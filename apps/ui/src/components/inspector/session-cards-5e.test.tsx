@@ -37,6 +37,13 @@ describe("BackgroundTasksCard", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/background/a/cancel")).toBe(true));
   });
 
+  it("giliran terpindah (conversation_id = source) berlabel Moved turn; /bg biasa tidak", async () => {
+    stubBackend({ "GET /api/background": { runs: [run("m", { conversation_id: "c1" }), run("n", { conversation_id: "lain" })], max_active: 3 } });
+    renderWithApp(<BackgroundTasksCard conversationId="c1" />, "/chat");
+    expect(await screen.findByText("Moved turn · Running")).toBeTruthy();
+    expect(screen.getAllByText("Running")).toHaveLength(1);
+  });
+
   it("disembunyikan tanpa tugas untuk percakapan ini", async () => {
     stubBackend({ "GET /api/background": { runs: [run("b", { source_conversation_id: "lain" })], max_active: 3 } });
     renderWithApp(<BackgroundTasksCard conversationId="c1" />, "/chat");

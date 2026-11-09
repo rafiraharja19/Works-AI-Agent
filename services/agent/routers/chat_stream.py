@@ -8,6 +8,7 @@ from chat_pipeline.stream_response import (
 from fastapi import APIRouter
 from fastapi import File, Form, Header, Request, UploadFile
 from fastapi.responses import StreamingResponse
+from api_errors import api_error
 from channels import layer, principal_for
 from typing import Optional
 
@@ -46,6 +47,10 @@ async def chat_stream(
     `side_chat_of=<conversation_id>` (Phase 303, /btw): giliran sampingan TANPA penulisan apa pun. Konteks =
     percakapan itu sampai `side_anchor` (id jawaban asisten) + `side_history` (JSON [{role,text}] milik side chat).
     """
+
+    # Giliran kedua di percakapan tersimpan yang gilirannya masih hidup (mis. dilepas ke latar) ditolak sebelum pesan ditulis. Kanal lain (Telegram/WhatsApp/email) menjaga dirinya sendiri dan tidak lewat sini.
+    if conversation_id and not side_chat_of and incognito.strip().lower() not in ("true", "1", "yes") and layer.runs.active_for(conversation_id):
+        raise api_error(409, "conversation_busy", "The previous answer in this conversation is still running. Wait for it to finish, or stop it, before sending another message.")
 
     # Menunggu notifikasi hasil menjaga task persiapan tetap hidup saat request dibatalkan.
     preparation: asyncio.Task[dict] = asyncio.create_task(asyncio.to_thread(

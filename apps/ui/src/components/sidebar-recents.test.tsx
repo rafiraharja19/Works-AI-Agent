@@ -97,37 +97,37 @@ describe("Recents (14b.2b)", () => {
     expect(container.querySelector(".conv-lamp")).toBeNull();
   });
 
-  it("percakapan yang bekerja memakai spinner, yang menunggu jawaban memakai titik biru (14b.9d)", async () => {
+  it("titik status 8px di kanan judul: generating, waiting, dan unread punya warna sendiri, tanpa kedip (14b 5.5)", async () => {
     stubBackend({
       "GET /api/conversations": {
         conversations: [
           row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }),
           row("b", "Beta chat", { ai_status: "awaiting_input", ai_status_at: new Date().toISOString() }),
-          row("c", "Gamma chat"),
+          row("c", "Gamma chat", { unread: true }),
+          row("d", "Delta chat"),
         ],
       },
     });
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Alpha chat");
-    expect(container.querySelectorAll("[data-conv-spinner]")).toHaveLength(1);
-    expect(container.querySelector(".conv-lamp--generating")).toBeNull();
-    expect(container.querySelectorAll(".conv-lamp--awaiting_input")).toHaveLength(1);
-    expect(container.querySelectorAll(".conv-lamp, [data-conv-spinner]")).toHaveLength(2);
+    const dot = (title: string) => screen.getByText(title).closest("[data-hit], div")!.querySelector("[data-conv-dot]");
+    expect(dot("Alpha chat")?.getAttribute("data-conv-dot")).toBe("generating");
+    expect(dot("Alpha chat")?.className).toContain("bg-accent-link");
+    expect(dot("Beta chat")?.getAttribute("data-conv-dot")).toBe("awaiting_input");
+    expect(dot("Beta chat")?.className).toContain("bg-warning");
+    expect(dot("Beta chat")?.className).not.toContain("animate");
+    expect(dot("Gamma chat")?.getAttribute("data-conv-dot")).toBe("unread");
+    expect(dot("Gamma chat")?.className).toContain("bg-muted-foreground");
+    expect(dot("Delta chat")).toBeNull();
+    expect(container.querySelectorAll("[data-conv-dot]")).toHaveLength(3);
+    expect(container.querySelector("[data-conv-spinner], .conv-lamp")).toBeNull();
   });
 
-  it("setiap baris riwayat menyisakan slot penanda yang sama, ada penanda atau tidak (judul rata)", async () => {
-    stubBackend({
-      "GET /api/conversations": {
-        conversations: [row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }), row("b", "Beta chat"), row("c", "Gamma chat", { unread: true })],
-      },
-    });
-    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
-    await screen.findByText("Alpha chat");
-    const slots = container.querySelectorAll("[data-conv-slot]");
-    expect(slots).toHaveLength(3);
-    expect(new Set([...slots].map((slot) => slot.className)).size).toBe(1);
-    expect(screen.getByText("Beta chat").closest("[data-conv-slot]")).toBeNull();
-    expect(slots[1].children).toHaveLength(0);
+  it("baris terpilih memakai surface-2 rata tanpa penanda aktif", () => {
+    const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
+    expect(recents).not.toContain("shadow-active-bar");
+    expect(recents).not.toContain("bg-accent/10");
+    expect(recents).toContain("bg-surface-2 text-foreground");
   });
 
   it("moved Archived and Incognito out of the list and off the sidebar (G1)", () => {
@@ -161,7 +161,7 @@ describe("Recents by channel (14b.2c)", () => {
     await screen.findByText("Tele chat");
     expect(container.querySelector('[data-channel-group="telegram"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: /Telegram\s*2/ }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("group", { name: "Filter by channel" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Filter by channel" })).toBeTruthy();
   });
 
   it("collapses a group and filters to one channel", async () => {
@@ -173,7 +173,7 @@ describe("Recents by channel (14b.2c)", () => {
     expect(screen.queryByText("Tele chat")).toBeNull();
     expect(window.localStorage.getItem("works.channelCollapsed")).toBe('["telegram"]');
     fireEvent.click(screen.getByRole("button", { name: /Telegram\s*2/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Desktop", pressed: false }));
+    fireEvent.click(screen.getByRole("radio", { name: "Desktop" }));
     expect(screen.queryByText("Tele chat")).toBeNull();
     expect(screen.getByText("Desk chat")).toBeTruthy();
   });
@@ -182,8 +182,55 @@ describe("Recents by channel (14b.2c)", () => {
     stubBackend({ "GET /api/conversations": { conversations: [row("d1", "Desk chat")] } });
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Desk chat");
-    expect(screen.queryByRole("group", { name: "Filter by channel" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Filter by channel" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Desktops*d/ })).toBeNull();
     expect(container.querySelector("[data-channel-group]")?.className ?? "").not.toContain("border-t");
+  });
+});
+
+describe("Recents style (5.3)", () => {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const mixedDays = {
+    "GET /api/conversations": {
+      conversations: [
+        row("a", "Today chat", { origin_channel: "desktop", last_message_at: ago(0) }),
+        row("b", "Yesterday chat", { origin_channel: "desktop", last_message_at: ago(1) }),
+        row("c", "Week chat", { origin_channel: "desktop", last_message_at: ago(4) }),
+        row("d", "Old chat", { origin_channel: "desktop", last_message_at: ago(30) }),
+        row("e", "Tele chat", { origin_channel: "telegram", last_message_at: ago(0) }),
+        row("f", "Starred chat", { origin_channel: "desktop", pinned: true }),
+      ],
+    },
+  };
+
+  it("labels days Today, Yesterday, Previous 7 days, Older and shows a Recents label", async () => {
+    stubBackend(mixedDays);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Week chat");
+    for (const label of ["Recents", "Yesterday", "Previous 7 days", "Older"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Last 7 days")).toBeNull();
+    expect(screen.getByText("Recents").className).toContain("text-footnote");
+  });
+
+  it("indents chat rows and day labels 28px under a channel header, with no divider lines", async () => {
+    stubBackend(mixedDays);
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Week chat");
+    const chat = screen.getByText("Week chat").closest("[class*=history-row]")!;
+    expect(chat.className).toContain("pl-7");
+    expect(screen.getByText("Previous 7 days").className).toContain("pl-7");
+    expect(screen.getByText("Starred chat").closest("[class*=history-row]")!.className).not.toContain("pl-7");
+    for (const section of container.querySelectorAll("[data-channel-group]")) expect(section.className).not.toContain("border");
+  });
+
+  it("gives the Starred label a star icon and channel headers hover surface and a right-hand count", async () => {
+    stubBackend(mixedDays);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const starred = await screen.findByText("Starred");
+    expect(starred.querySelector("svg")).not.toBeNull();
+    const header = screen.getByRole("button", { name: /Telegram\s*1/ });
+    expect(header.className).toContain("hover:bg-surface-2");
+    expect(header.className).toContain("text-footnote");
+    expect(header.lastElementChild!.textContent).toBe("1");
   });
 });

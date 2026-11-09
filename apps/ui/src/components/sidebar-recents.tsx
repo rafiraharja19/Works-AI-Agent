@@ -10,6 +10,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Star,
   Trash2,
 } from "lucide-react";
 import {
@@ -24,8 +25,14 @@ import {
 } from "@/lib/chat-store";
 import { listMessages, type ConversationRow } from "@/lib/conversations";
 import { lampFor, type ConversationLamp } from "@/lib/conversation-status";
-import { CHANNEL_FILTERS, groupByChannel, readCollapsedChannels, writeCollapsedChannels, type ChannelGroup } from "@/lib/conversation-channels";
-import { ConversationStatusDot } from "@/components/conversation-status-dot";
+import {
+  CHANNEL_FILTERS,
+  groupByChannel,
+  readCollapsedChannels,
+  writeCollapsedChannels,
+  type ChannelGroup,
+} from "@/lib/conversation-channels";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   buildConversationExport,
   downloadExport,
@@ -61,7 +68,10 @@ function groupConversations(
 ): Map<string, ConversationRow[]> {
   const groups = new Map<string, ConversationRow[]>();
   for (const conversation of conversations) {
-    const label = groupLabel(conversation.last_message_at ?? conversation.updated_at, t);
+    const label = groupLabel(
+      conversation.last_message_at ?? conversation.updated_at,
+      t,
+    );
     const bucket = groups.get(label) ?? [];
     bucket.push(conversation);
     groups.set(label, bucket);
@@ -91,8 +101,12 @@ export function SidebarRecents() {
   const { conversations, conversationId, liveConversationIds } = useChatStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
-  const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(null);
-  const [exportTarget, setExportTarget] = useState<ConversationRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(
+    null,
+  );
+  const [exportTarget, setExportTarget] = useState<ConversationRow | null>(
+    null,
+  );
   const exportMenuRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const exportReturnFocusRef = useRef<HTMLButtonElement | null>(null);
   // Item menu yang membuka dialog: jangan biarkan Radix mengembalikan fokus ke pemicu menu setelah dialog terbuka.
@@ -128,25 +142,42 @@ export function SidebarRecents() {
       });
       next.set(conversation.id, lamp);
       const before = previousLamps.current.get(conversation.id);
-      if (before === undefined || before === lamp || conversation.id === conversationId) continue;
+      if (
+        before === undefined ||
+        before === lamp ||
+        conversation.id === conversationId
+      )
+        continue;
       const title = conversation.title || t("bot.newChatTitle");
-      if (lamp === "unread") setAnnouncement(t("bot.statusAnnounceUnread", { title }));
+      if (lamp === "unread")
+        setAnnouncement(t("bot.statusAnnounceUnread", { title }));
       else if (lamp === "awaiting_input")
         setAnnouncement(t("bot.statusAnnounceAwaiting", { title }));
     }
     previousLamps.current = next;
   }, [conversations, conversationId, liveConversationIds, t]);
   const [filter, setFilter] = useState<"all" | ChannelGroup>("all");
-  const [collapsed, setCollapsed] = useState<ChannelGroup[]>(readCollapsedChannels);
+  const [collapsed, setCollapsed] = useState<ChannelGroup[]>(
+    readCollapsedChannels,
+  );
   const channels = groupByChannel(conversations);
   // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
   const multiChannel = channels.length > 1;
   const activeFilter = multiChannel ? filter : "all";
-  const visible = activeFilter === "all" ? conversations : conversations.filter((conversation) => channelGroupOf(conversation) === activeFilter);
-  const pinnedConversations = visible.filter((conversation) => conversation.pinned);
+  const visible =
+    activeFilter === "all"
+      ? conversations
+      : conversations.filter(
+          (conversation) => channelGroupOf(conversation) === activeFilter,
+        );
+  const pinnedConversations = visible.filter(
+    (conversation) => conversation.pinned,
+  );
   const toggleChannel = (id: ChannelGroup) =>
     setCollapsed((current) => {
-      const next = current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id];
+      const next = current.includes(id)
+        ? current.filter((entry) => entry !== id)
+        : [...current, id];
       writeCollapsedChannels(next);
       return next;
     });
@@ -170,11 +201,14 @@ export function SidebarRecents() {
     if (!deleteTarget) return;
     // Daftar sudah diperbarui secara optimistic oleh store: dialog tidak perlu menunggu jaringan
     // (jika tidak, tombol Hapus tetap nonaktif dan penghapusan berikutnya tidak bisa dikonfirmasi).
-    void removeConversation(deleteTarget.id).catch(() => notify.error(t("bot.deleteChatFailed")));
+    void removeConversation(deleteTarget.id).catch(() =>
+      notify.error(t("bot.deleteChatFailed")),
+    );
   };
   const openExport = (conversation: ConversationRow) => {
     menuOpensDialogRef.current = true;
-    exportReturnFocusRef.current = exportMenuRefs.current[conversation.id] ?? null;
+    exportReturnFocusRef.current =
+      exportMenuRefs.current[conversation.id] ?? null;
     setExportTarget(conversation);
   };
   const handleExport = async (format: ConversationExportFormat) => {
@@ -186,152 +220,173 @@ export function SidebarRecents() {
         return;
       }
       downloadExport(
-        buildConversationExport(exportTarget.title || t("bot.newChatTitle"), rows, lang, format),
+        buildConversationExport(
+          exportTarget.title || t("bot.newChatTitle"),
+          rows,
+          lang,
+          format,
+        ),
       );
       setExportTarget(null);
     } catch (error) {
       notify.error(t("bot.exportConversationFailed"), { cause: error });
     }
   };
-  const renderConversation = (conversation: ConversationRow) => (
-    <div
-      key={conversation.id}
-      className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
-    >
-      <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} reserveSlot />
-      {editingId === conversation.id ? (
-        <input
-          autoFocus
-          aria-label={t("bot.renameChat")}
-          value={editValue}
-          onChange={(event) => setEditValue(event.target.value)}
-          onBlur={() => void commitEdit()}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              void commitEdit();
-            }
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              setEditingId(null);
-            }
-          }}
-          className="min-h-8 min-w-0 flex-1 rounded-lg border border-accent bg-background px-2 py-1 text-body text-foreground"
-        />
-      ) : (
-        <UnstyledButton
-          type="button"
-          onClick={() => {
-            void navigate({ to: "/chat" });
-            void loadConversation(conversation.id);
-          }}
-          aria-current={conversation.id === conversationId ? "page" : undefined}
-          className="min-w-0 flex-1 truncate py-0.5 text-left"
-        >
-          {conversation.title || t("bot.newChatTitle")}
-          {conversation.forked_from_id ? (
-            <span className="ml-2 rounded border border-border px-1 text-caption uppercase tracking-wide text-muted-foreground">
-              {t("bot.treeBranchBadge")}
-            </span>
-          ) : null}
-        </UnstyledButton>
-      )}
-      {editingId !== conversation.id && (
-        <div className="flex w-8 shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-8 group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-8 group-focus-within/history-row:opacity-100">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton
-                ref={(node) => {
-                  exportMenuRefs.current[conversation.id] = node;
-                }}
-                label={t("bot.historyMenu")}
-                size="sm"
-              >
-                <MoreVertical className="size-4" />
-              </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              data-chat-history-menu=""
-              align="end"
-              className="min-w-[11rem] rounded-xl p-1.5 shadow-popover"
-              onCloseAutoFocus={(event) => {
-                if (!menuOpensDialogRef.current) return;
-                menuOpensDialogRef.current = false;
+  // Titik status 8px di kanan judul (mockup `.dot`); warna per keadaan, tanpa kedip.
+  const dotClass: Partial<Record<ConversationLamp, string>> = {
+    generating: "bg-accent-link",
+    awaiting_input: "bg-warning",
+    unread: "bg-muted-foreground",
+  };
+  // `indent`: baris di bawah judul kanal menjorok 28px (mockup `.chat`).
+  const renderConversation = (
+    conversation: ConversationRow,
+    indent = false,
+  ) => {
+    const lamp = lampOf(conversation);
+    return (
+      <div
+        key={conversation.id}
+        className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-control ${indent ? "pl-7 pr-2.5" : "px-2.5"} py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-surface-2 text-foreground" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
+      >
+        {editingId === conversation.id ? (
+          <input
+            autoFocus
+            aria-label={t("bot.renameChat")}
+            value={editValue}
+            onChange={(event) => setEditValue(event.target.value)}
+            onBlur={() => void commitEdit()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
                 event.preventDefault();
-              }}
-            >
-              <DropdownMenuItem
-                onClick={() => void toggleConversationPinned(conversation.id, !conversation.pinned)}
-                className="gap-2 rounded-lg"
-              >
-                {conversation.pinned ? (
-                  <PinOff className="size-4" aria-hidden="true" />
-                ) : (
-                  <Pin className="size-4" aria-hidden="true" />
-                )}
-                {conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => startEdit(conversation)}
-                className="gap-2 rounded-lg"
-              >
-                <Pencil className="size-4" aria-hidden="true" />
-                {t("bot.renameChat")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => openExport(conversation)}
-                className="gap-2 rounded-lg"
-              >
-                <Download className="size-4" aria-hidden="true" />
-                {t("bot.exportConversation")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => void archiveConversation(conversation, true)}
-                className="gap-2 rounded-lg"
-              >
-                <Archive className="size-4" aria-hidden="true" />
-                {t("bot.archiveChat")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  menuOpensDialogRef.current = true;
-                  setDeleteTarget(conversation);
+                void commitEdit();
+              }
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                setEditingId(null);
+              }
+            }}
+            className="min-h-8 min-w-0 flex-1 rounded-lg border border-accent bg-background px-2 py-1 text-body text-foreground"
+          />
+        ) : (
+          <UnstyledButton
+            type="button"
+            onClick={() => {
+              void navigate({ to: "/chat" });
+              void loadConversation(conversation.id);
+            }}
+            aria-current={
+              conversation.id === conversationId ? "page" : undefined
+            }
+            className="min-w-0 flex-1 truncate py-0.5 text-left"
+          >
+            {conversation.title || t("bot.newChatTitle")}
+            {conversation.forked_from_id ? (
+              <span className="ml-2 rounded border border-border px-1 text-caption uppercase tracking-wide text-muted-foreground">
+                {t("bot.treeBranchBadge")}
+              </span>
+            ) : null}
+          </UnstyledButton>
+        )}
+        {lamp !== "idle" && (
+          <span
+            role="img"
+            aria-label={lampLabels[lamp]}
+            title={lampLabels[lamp]}
+            data-conv-dot={lamp}
+            className={`size-2 flex-none rounded-full ${dotClass[lamp]}`}
+          />
+        )}
+        {editingId !== conversation.id && (
+          <div className="flex w-8 shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-8 group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-8 group-focus-within/history-row:opacity-100">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton
+                  ref={(node) => {
+                    exportMenuRefs.current[conversation.id] = node;
+                  }}
+                  label={t("bot.historyMenu")}
+                  size="sm"
+                >
+                  <MoreVertical className="size-4" />
+                </IconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                data-chat-history-menu=""
+                align="end"
+                className="min-w-[11rem] rounded-xl p-1.5 shadow-popover"
+                onCloseAutoFocus={(event) => {
+                  if (!menuOpensDialogRef.current) return;
+                  menuOpensDialogRef.current = false;
+                  event.preventDefault();
                 }}
-                className="gap-2 rounded-lg text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
               >
-                <Trash2 className="size-4" aria-hidden="true" />
-                {t("bot.deleteChat")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      )}
-    </div>
-  );
+                <DropdownMenuItem
+                  onClick={() =>
+                    void toggleConversationPinned(
+                      conversation.id,
+                      !conversation.pinned,
+                    )
+                  }
+                  className="gap-2 rounded-lg"
+                >
+                  {conversation.pinned ? (
+                    <PinOff className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Pin className="size-4" aria-hidden="true" />
+                  )}
+                  {conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => startEdit(conversation)}
+                  className="gap-2 rounded-lg"
+                >
+                  <Pencil className="size-4" aria-hidden="true" />
+                  {t("bot.renameChat")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => openExport(conversation)}
+                  className="gap-2 rounded-lg"
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  {t("bot.exportConversation")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => void archiveConversation(conversation, true)}
+                  className="gap-2 rounded-lg"
+                >
+                  <Archive className="size-4" aria-hidden="true" />
+                  {t("bot.archiveChat")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => {
+                    menuOpensDialogRef.current = true;
+                    setDeleteTarget(conversation);
+                  }}
+                  className="gap-2 rounded-lg text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  {t("bot.deleteChat")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div data-sidebar-recents="" className="flex min-h-0 flex-1 flex-col">
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
-      {multiChannel ? (
-        <div role="group" aria-label="Filter by channel" className="flex flex-wrap gap-0.5 px-2 pb-2">
-          {CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => (
-            <UnstyledButton
-              key={entry.id}
-              type="button"
-              aria-pressed={activeFilter === entry.id}
-              onClick={() => setFilter(entry.id)}
-              className={`inline-flex min-h-6 items-center rounded-full px-2 text-caption transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {entry.label}
-            </UnstyledButton>
-          ))}
-        </div>
-      ) : null}
-      <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
+      <OverlayScroll
+        className="space-y-0.5 px-3 pb-4"
+        deps={conversations.length}
+      >
         {conversations.length === 0 ? (
           <p className="py-6 text-center text-footnote text-muted-foreground">
             {t("bot.emptyHistory")}
@@ -340,30 +395,68 @@ export function SidebarRecents() {
           <>
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="px-2 pb-1 text-caption font-semibold text-muted-foreground">
+                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">
+                  <Star className="icon-sm shrink-0" aria-hidden="true" />
                   {t("bot.pinnedSection")}
                 </p>
-                <div className="space-y-0.5">{pinnedConversations.map(renderConversation)}</div>
+                <div className="space-y-0.5">
+                  {pinnedConversations.map((conversation) =>
+                    renderConversation(conversation),
+                  )}
+                </div>
               </div>
             )}
-            {(multiChannel && activeFilter === "all" ? channels : groupByChannel(visible)).map((channel) => {
-              const rows = channel.rows.filter((conversation) => !conversation.pinned);
+            {conversations.some((conversation) => !conversation.pinned) && (
+              <p className="px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">
+                Recents
+              </p>
+            )}
+            {multiChannel && (
+              // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.
+              <div className="sticky top-0 z-(--z-raised) bg-surface">
+                <SegmentedControl
+                  label="Filter by channel"
+                  value={activeFilter}
+                  onChange={setFilter}
+                  options={CHANNEL_FILTERS.filter(
+                    (entry) =>
+                      entry.id === "all" ||
+                      channels.some((channel) => channel.id === entry.id),
+                  ).map((entry) => ({ value: entry.id, label: entry.label }))}
+                  className="mx-1.5 mb-1.5 mt-0.5 flex"
+                />
+              </div>
+            )}
+            {(multiChannel && activeFilter === "all"
+              ? channels
+              : groupByChannel(visible)
+            ).map((channel) => {
+              const rows = channel.rows.filter(
+                (conversation) => !conversation.pinned,
+              );
               if (rows.length === 0) return null;
               const groups = groupConversations(rows, t);
-              const isCollapsed = multiChannel && activeFilter === "all" && collapsed.includes(channel.id);
+              const grouped = multiChannel && activeFilter === "all";
+              const isCollapsed = grouped && collapsed.includes(channel.id);
               return (
-                <section key={channel.id} data-channel-group={channel.id} className={multiChannel && activeFilter === "all" ? "border-t border-border pt-3 first:border-t-0 first:pt-0" : undefined}>
+                <section key={channel.id} data-channel-group={channel.id}>
                   {multiChannel && activeFilter === "all" ? (
                     <UnstyledButton
                       type="button"
                       aria-expanded={!isCollapsed}
                       onClick={() => toggleChannel(channel.id)}
-                      className="mb-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-caption font-semibold text-muted-foreground hover:text-foreground"
+                      className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-footnote text-muted-foreground hover:bg-surface-2"
                     >
-                      {isCollapsed ? <ChevronRight className="icon-sm" aria-hidden="true" /> : <ChevronDown className="icon-sm" aria-hidden="true" />}
+                      {isCollapsed ? (
+                        <ChevronRight className="icon-sm" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="icon-sm" aria-hidden="true" />
+                      )}
                       <ChannelIcon id={channel.id} />
-                      <span className="min-w-0 flex-1 truncate">{channel.label}</span>
-                      <span className="font-normal">{rows.length}</span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {channel.label}
+                      </span>
+                      <span>{rows.length}</span>
                     </UnstyledButton>
                   ) : null}
                   {isCollapsed
@@ -371,9 +464,19 @@ export function SidebarRecents() {
                     : groupOrder
                         .filter((label) => groups.has(label))
                         .map((label) => (
-                          <div key={label} className="mb-3 last:mb-0">
-                            <p className="px-2 pb-1 text-caption font-semibold text-muted-foreground">{label}</p>
-                            <div className="space-y-0.5">{groups.get(label)!.map(renderConversation)}</div>
+                          <div key={label}>
+                            <p
+                              className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}
+                            >
+                              {label}
+                            </p>
+                            <div className="space-y-0.5">
+                              {groups
+                                .get(label)!
+                                .map((conversation) =>
+                                  renderConversation(conversation, grouped),
+                                )}
+                            </div>
                           </div>
                         ))}
                 </section>

@@ -32,7 +32,10 @@ import {
   isValidSegment,
 } from "@/lib/chat-segments";
 import { parseExplainNotes } from "@/lib/explain-notes";
+import { ApiError } from "@/lib/api";
+import { backgroundApi } from "@/lib/bg-command";
 import {
+  ChatBusyError,
   ChatUploadError,
   streamChat,
   streamAskUserResponse,
@@ -1266,12 +1269,13 @@ export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>
 function rollbackRejectedUpload(
   run: ChatRun,
   params: { botMessageId: string; text: string; attachments: ChatAttachment[] },
-  error: ChatUploadError,
+  error: ChatUploadError | ChatBusyError,
 ) {
   const current = sliceOf(run);
   const request = current.lastRequest;
   const restored = params.attachments.map((attachment) => {
     const flagged =
+      error instanceof ChatUploadError &&
       error.code === "file_too_large" &&
       ((error.filename !== undefined && attachment.name === error.filename) ||
         Boolean(attachment.file && attachment.file.size > maxProcessBytes(attachment.file)));
@@ -1288,7 +1292,7 @@ function rollbackRejectedUpload(
   // Composer (lampiran + teks) hanya dipulihkan bila percakapan ini masih tampil.
   if (run.revoked) return;
   if (run.attached) setState({ ...state, attachments: restored, prefill: params.text || null });
-  notify.error(uploadErrorMessages[error.code]);
+  notify.error(error instanceof ChatBusyError ? error.message : uploadErrorMessages[error.code]);
 }
 
 export function removeChatAttachment(index: number) {
@@ -1683,7 +1687,8 @@ async function runStream(params: {
       finishTail(run);
       return true;
     }
-    if (err instanceof ChatUploadError) {
+    // Sama dengan unggahan ditolak: pesan ditarik dan teks kembali ke composer (juga untuk "Stop lalu langsung kirim").
+    if (err instanceof ChatUploadError || err instanceof ChatBusyError) {
       rollbackRejectedUpload(run, params, err);
       return false;
     }
@@ -1756,6 +1761,61 @@ export function cancelStream() {
   // Run Manager melepas tugas dari koneksi HTTP: memutus fetch saja tidak menghentikan pekerjaan di backend.
   if (run.taskId) void stopTask(run.taskId);
   run.controller.abort();
+}
+
+const MOVED_TO_BACKGROUND_TEXT = "Moved to background";
+const BACKGROUND_POLL_MS = 4000;
+const BACKGROUND_WATCH_MAX_MS = 20 * 60 * 1000;
+const backgroundDoneListeners = new Set<() => void>();
+
+/** Dipanggil saat giliran yang dipindah ke latar selesai (main.tsx memakainya untuk menyegarkan kueri `["background"]`). */
+export function onBackgroundTurnDone(listener: () => void): () => void {
+  backgroundDoneListeners.add(listener);
+  return () => backgroundDoneListeners.delete(listener);
+}
+
+/** Tunggu baris tugas latar tidak lagi `running`, lalu muat ulang pesan (bila percakapannya tampil) dan beri tahu pendengar. */
+async function watchAdoptedTurn(runId: string, conversationId: string) {
+  const deadline = Date.now() + BACKGROUND_WATCH_MAX_MS;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, BACKGROUND_POLL_MS));
+    try {
+      const row = (await backgroundApi.list()).find((item) => item.id === runId);
+      if (row && row.status === "running") continue;
+    } catch {
+      continue; // gangguan sesaat: coba lagi sampai batas waktu
+    }
+    break;
+  }
+  backgroundDoneListeners.forEach((listener) => listener());
+  if (state.conversationId === conversationId) void refreshTreeMessages(conversationId);
+}
+
+/**
+ * Pindahkan giliran yang sedang berjalan ke latar (5.7c S3): daftarkan lewat `adopt`, lalu lepas stream TANPA `stopTask`
+ * (giliran terus berjalan di backend) dan ganti bubble parsial dengan catatan. `already_background` dianggap sukses.
+ */
+export async function moveTurnToBackground(): Promise<boolean> {
+  const run = attachedRun();
+  const conversationId = state.conversationId;
+  if (!run?.taskId || !conversationId || run.incognito) return false;
+  let adoptedId: string | null = null;
+  try {
+    adoptedId = (await backgroundApi.adopt(run.taskId, conversationId)).id;
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === "already_background")) {
+      notify.error(error instanceof ApiError ? error.message : "Could not move this answer to the background.", { cause: error });
+      return false;
+    }
+  }
+  if (!runs.has(run.id) || run.finalized || run.revoked) return true; // selesai/terlepas selama menunggu: tidak ada yang dilepas
+  const bot = [...sliceOf(run).messages].reverse().find((message) => message.role === "bot");
+  if (bot) patchRunMessage(run, bot.id, { text: MOVED_TO_BACKGROUND_TEXT, streaming: false, streamStatus: "final", reconnecting: false });
+  applySlice(run, { pending: false });
+  run.revoked = true; // setelah patch: catch AbortError di runStream tidak boleh menimpa catatan
+  run.controller.abort();
+  if (adoptedId) void watchAdoptedTurn(adoptedId, conversationId);
+  return true;
 }
 
 function describeAttachments(list: ChatAttachment[]): MessageAttachment[] {

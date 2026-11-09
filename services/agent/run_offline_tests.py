@@ -6,6 +6,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 
 # Timpa lingkungan pemanggil sebelum mengimpor modul aplikasi atau test.
 # Data lokal (DB, files/) tidak boleh menyentuh %APPDATA%\Works milik pengguna selama test.
@@ -126,6 +127,35 @@ def import_error_test(module_name: str, error: Exception) -> unittest.FunctionTe
     return unittest.FunctionTestCase(failed_import)
 
 
+PER_TEST_LIMIT_SECONDS: float = 300.0
+
+
+def _abort_hung_test(test_id: str) -> None:
+    import faulthandler
+
+    sys.stderr.write(f"\nTes macet lebih dari {PER_TEST_LIMIT_SECONDS:.0f} detik: {test_id}\n")
+    faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+    sys.stderr.flush()
+    os._exit(1)
+
+
+class GuardedResult(unittest.TextTestResult):
+    """Hasil test yang memasang penjaga waktu per tes (dipakai di CI)."""
+
+    _watchdog: threading.Timer | None = None
+
+    def startTest(self, test: unittest.TestCase) -> None:
+        super().startTest(test)
+        self._watchdog = threading.Timer(PER_TEST_LIMIT_SECONDS, _abort_hung_test, args=(test.id(),))
+        self._watchdog.daemon = True
+        self._watchdog.start()
+
+    def stopTest(self, test: unittest.TestCase) -> None:
+        if self._watchdog is not None:
+            self._watchdog.cancel()
+        super().stopTest(test)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reverse", action="store_true", help="Balik urutan modul test.")
@@ -139,12 +169,13 @@ def main(argv: list[str] | None = None) -> int:
     if not paths:
         parser.error("Tidak ada modul test yang cocok dengan filter.")
 
-    # Di CI suite pernah macet tanpa keluaran (Fase 12): cetak jejak semua thread lalu keluar agar penyebabnya terlihat.
-    # Suite penuh selesai ±2-5 menit; 20 menit pasti macet. Nonaktif di luar CI.
+    # Di CI suite pernah macet tanpa keluaran (Fase 12). Penjaga per tes: satu tes yang diam lebih dari batas
+    # dicetak namanya beserta jejak semua thread, lalu proses keluar. Batas total suite tidak dipakai: suite
+    # penuh makan ±11 menit di mesin diam dan ±18-21 menit di runner yang dipakai bersama (T4), jadi batas 20 menit
+    # menembak suite yang sehat. Tes terlama ±10 detik, batas 300 detik pasti macet. Nonaktif di luar CI.
+    runner_class: type[unittest.TextTestRunner] = unittest.TextTestRunner
     if os.environ.get("CI"):
-        import faulthandler
-
-        faulthandler.dump_traceback_later(20 * 60, exit=True)
+        runner_class = type("GuardedRunner", (unittest.TextTestRunner,), {"resultclass": GuardedResult})
 
     loader: unittest.TestLoader = unittest.TestLoader()
     suite: unittest.TestSuite = unittest.TestSuite()
@@ -156,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
                 suite.addTests(module_suite(module, loader))
             except Exception as error:
                 suite.addTest(import_error_test(path.stem, error))
-        result: unittest.TestResult = unittest.TextTestRunner(
+        result: unittest.TestResult = runner_class(
             stream=sys.stdout, verbosity=1
         ).run(suite)
 

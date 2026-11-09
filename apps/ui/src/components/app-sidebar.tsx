@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
-import { sidebarRowBase, sidebarRowQuiet } from "@/components/ui/row-classes";
+import { sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -27,17 +27,19 @@ type AppSidebarProps = {
   onOverlayClose: () => void;
 };
 
+/** Baris nav (mockup `.row`): 34 px, radius kontrol 8, jarak 10, ikon 18. Aktif tidak tebal. */
+const navRowBase = "flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors";
 const rowClass = cn(
-  sidebarRowBase,
+  navRowBase,
   sidebarRowQuiet,
-  "[&.active]:bg-surface-2 [&.active]:font-semibold [&.active]:text-foreground [&_svg]:icon-md [&_svg]:shrink-0",
+  "[&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-[18px] [&_svg]:shrink-0",
 );
 
 /** Logo "W" (mockup 14b `#sidebar-kanal`): kotak aksen 24 px; kata "Works" menyertainya hanya saat sidebar lebar. */
 function SidebarLogo({ wordmark = true }: { wordmark?: boolean }) {
   return (
     <span className="flex items-center gap-2">
-      <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-md bg-primary text-footnote font-semibold text-primary-foreground">
+      <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-md bg-primary text-callout font-semibold text-primary-foreground">
         W
       </span>
       {wordmark ? <span className="text-headline">Works</span> : <span className="sr-only">Works</span>}
@@ -53,7 +55,7 @@ function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean
       aria-label={`${pending} waiting`}
       className={cn(
         "inline-flex items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground",
-        rail ? "absolute right-0 top-0.5 h-4 min-w-4 px-1 text-caption" : "ml-auto min-w-5 px-1.5 text-footnote",
+        rail ? "absolute right-0 top-0.5 h-4 min-w-4 px-1 text-caption" : "ml-auto min-w-5 px-1.5 text-caption",
       )}
     >
       {pending > 99 ? "99+" : pending}
@@ -90,6 +92,11 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
         >
           <Search aria-hidden="true" />
           <span className="nav-label">Search</span>
+          {rail ? null : (
+            <span aria-hidden="true" className="ml-auto text-caption text-muted-foreground">
+              Ctrl K
+            </span>
+          )}
         </UnstyledButton>
         <Link to="/inbox" className={rowClass} onClick={onNavigate}>
           <Inbox aria-hidden="true" />

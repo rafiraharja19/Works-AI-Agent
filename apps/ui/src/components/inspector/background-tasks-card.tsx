@@ -37,7 +37,7 @@ export function BackgroundTasksCard({ conversationId }: { conversationId: string
           <li key={run.id} className="flex items-center gap-2 text-footnote">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-foreground">{run.title}</span>
-              <span className="block text-muted-foreground">{STATUS_LABEL[run.status]}</span>
+              <span className="block text-muted-foreground">{run.conversation_id !== null && run.conversation_id === run.source_conversation_id ? "Moved turn · " : ""}{STATUS_LABEL[run.status]}</span>
             </span>
             {run.status === "running" ? (
               <Button variant="secondary" size="sm" aria-label={`Stop ${run.title}`} onClick={() => stop.mutate(run.id)} disabled={stop.isPending}>
