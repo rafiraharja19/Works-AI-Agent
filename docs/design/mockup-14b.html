@@ -309,9 +309,15 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .rail .bd{position:absolute;top:2px;right:0}
 .logo{width:24px;height:24px;border-radius:6px;background:var(--text-accent);color:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
 .hide{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:12px;color:var(--text-secondary)}
+.ctl button{font-size:12px;min-height:28px;padding:3px 10px}.ctl button.on{background:var(--surface-2);border-color:var(--border-accent);color:var(--text-primary)}
+.one .day{padding-left:10px}.one .chat{padding-left:10px}
+.cap{font-size:12px;line-height:1.5;color:var(--text-secondary);max-width:280px;margin:0 0 10px}
 &lt;/style&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;span&gt;Keadaan 5.3a:&lt;/span&gt;&lt;button id=&quot;one-0&quot; data-one=&quot;0&quot; class=&quot;on&quot;&gt;Banyak kanal&lt;/button&gt;&lt;button id=&quot;one-a&quot; data-one=&quot;a&quot;&gt;Satu kanal · A (rata 10px)&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;cap hide&quot; id=&quot;oneCap&quot;&gt;&lt;/div&gt;
 &lt;div style=&quot;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap&quot;&gt;
- &lt;nav class=&quot;sb&quot; aria-label=&quot;Sidebar, expanded&quot;&gt;
+ &lt;nav class=&quot;sb&quot; id=&quot;sbMulti&quot; aria-label=&quot;Sidebar, expanded&quot;&gt;
   &lt;div style=&quot;display:flex;align-items:center;gap:8px;padding:2px 6px 8px&quot;&gt;&lt;span class=&quot;logo&quot;&gt;W&lt;/span&gt;&lt;span style=&quot;font-weight:600&quot;&gt;Works&lt;/span&gt;&lt;/div&gt;
   &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;New chat&lt;/span&gt;&lt;/div&gt;
   &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;Search&lt;/span&gt;&lt;/div&gt;
@@ -349,6 +355,25 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
   &lt;div style=&quot;flex:1;min-height:12px&quot;&gt;&lt;/div&gt;
   &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;Settings&lt;/span&gt;&lt;/div&gt;
  &lt;/nav&gt;
+ &lt;nav class=&quot;sb one hide&quot; id=&quot;sbOne&quot; aria-label=&quot;Sidebar, expanded, satu kanal&quot;&gt;
+  &lt;div style=&quot;display:flex;align-items:center;gap:8px;padding:2px 6px 8px&quot;&gt;&lt;span class=&quot;logo&quot;&gt;W&lt;/span&gt;&lt;span style=&quot;font-weight:600&quot;&gt;Works&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;New chat&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;Search&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-inbox&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;Inbox&lt;/span&gt;&lt;span class=&quot;bd&quot;&gt;3&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-books&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;Knowledge&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-checklist&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;Tasks&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;sec&quot;&gt;&lt;i class=&quot;ti ti-star&quot; aria-hidden=&quot;true&quot; style=&quot;font-size:14px&quot;&gt;&lt;/i&gt;Starred&lt;/div&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;sp&quot;&gt;Quarterly report outline&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;sec&quot;&gt;Recents&lt;/div&gt;
+  &lt;div class=&quot;day&quot;&gt;Today&lt;/div&gt;
+  &lt;div class=&quot;row chat&quot;&gt;&lt;span class=&quot;sp&quot;&gt;Refactor the reports module&lt;/span&gt;&lt;span class=&quot;dot gen&quot; title=&quot;Generating&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;row chat&quot;&gt;&lt;span class=&quot;sp&quot;&gt;Migration plan for invoices&lt;/span&gt;&lt;span class=&quot;dot wait&quot; title=&quot;Waiting for you&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;day&quot;&gt;Yesterday&lt;/div&gt;
+  &lt;div class=&quot;row chat&quot;&gt;&lt;span class=&quot;sp&quot;&gt;Summarize the CI failures&lt;/span&gt;&lt;span class=&quot;dot unread&quot; title=&quot;Unread&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;row chat&quot;&gt;&lt;span class=&quot;sp&quot;&gt;Draft the release notes&lt;/span&gt;&lt;/div&gt;
+  &lt;div style=&quot;flex:1;min-height:12px&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sp&quot;&gt;Settings&lt;/span&gt;&lt;/div&gt;
+ &lt;/nav&gt;
  &lt;nav class=&quot;rail&quot; aria-label=&quot;Sidebar, rail&quot;&gt;
   &lt;span class=&quot;logo&quot; style=&quot;margin-bottom:4px&quot;&gt;W&lt;/span&gt;
   &lt;div class=&quot;row&quot; title=&quot;New chat&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
@@ -364,6 +389,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
  &lt;/div&gt;
 &lt;/div&gt;
 &lt;script&gt;
+var ONECAP={a:&#x27;&lt;b&gt;Varian A · rata 10px&lt;/b&gt;&lt;br&gt;Hanya satu kanal aktif, jadi judul kanal tidak tampil. Label hari dan baris chat rata 10px, sejajar dengan Starred dan label Recents.&#x27;};
+document.querySelector(&#x27;.ctl&#x27;).addEventListener(&#x27;click&#x27;,function(e){var b=e.target.closest(&#x27;button[data-one]&#x27;);if(!b)return;var v=b.dataset.one;this.querySelectorAll(&#x27;button&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x===b)});document.getElementById(&#x27;sbMulti&#x27;).classList.toggle(&#x27;hide&#x27;,v!==&#x27;0&#x27;);var o=document.getElementById(&#x27;sbOne&#x27;);o.classList.toggle(&#x27;hide&#x27;,v===&#x27;0&#x27;);var c=document.getElementById(&#x27;oneCap&#x27;);c.classList.toggle(&#x27;hide&#x27;,v===&#x27;0&#x27;);if(v!==&#x27;0&#x27;)c.innerHTML=ONECAP[v]});
 function tg(el){var open=el.getAttribute(&#x27;aria-expanded&#x27;)===&#x27;true&#x27;;el.setAttribute(&#x27;aria-expanded&#x27;,String(!open));el.nextElementSibling.classList.toggle(&#x27;hide&#x27;,open);var c=el.querySelector(&#x27;i.ti&#x27;);c.className=&#x27;ti &#x27;+(open?&#x27;ti-chevron-right&#x27;:&#x27;ti-chevron-down&#x27;)}
 document.getElementById(&#x27;seg&#x27;).addEventListener(&#x27;click&#x27;,function(e){var b=e.target.closest(&#x27;button&#x27;);if(!b)return;this.querySelectorAll(&#x27;button&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x===b)});var f=b.dataset.f;document.querySelectorAll(&#x27;[data-g]&#x27;).forEach(function(g){g.classList.toggle(&#x27;hide&#x27;,f!==&#x27;all&#x27;&amp;&amp;g.dataset.g!==f)})});
 &lt;/script&gt;
