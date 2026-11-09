@@ -161,7 +161,7 @@ describe("Recents by channel (14b.2c)", () => {
     await screen.findByText("Tele chat");
     expect(container.querySelector('[data-channel-group="telegram"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: /Telegram\s*2/ }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("group", { name: "Filter by channel" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Filter by channel" })).toBeTruthy();
   });
 
   it("collapses a group and filters to one channel", async () => {
@@ -173,7 +173,7 @@ describe("Recents by channel (14b.2c)", () => {
     expect(screen.queryByText("Tele chat")).toBeNull();
     expect(window.localStorage.getItem("works.channelCollapsed")).toBe('["telegram"]');
     fireEvent.click(screen.getByRole("button", { name: /Telegram\s*2/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Desktop", pressed: false }));
+    fireEvent.click(screen.getByRole("radio", { name: "Desktop" }));
     expect(screen.queryByText("Tele chat")).toBeNull();
     expect(screen.getByText("Desk chat")).toBeTruthy();
   });
@@ -182,7 +182,7 @@ describe("Recents by channel (14b.2c)", () => {
     stubBackend({ "GET /api/conversations": { conversations: [row("d1", "Desk chat")] } });
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Desk chat");
-    expect(screen.queryByRole("group", { name: "Filter by channel" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Filter by channel" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Desktops*d/ })).toBeNull();
     expect(container.querySelector("[data-channel-group]")?.className ?? "").not.toContain("border-t");
   });
