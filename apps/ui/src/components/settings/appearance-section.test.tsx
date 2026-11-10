@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppearanceSection } from "@/components/settings/appearance-section";
-import { TEXT_SIZE_STORAGE_KEY, applyTextSize } from "@/lib/text-size";
+import { APPEARANCE_STORAGE_KEY, applyAppearance } from "@/lib/appearance";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 function stubOs(dark: boolean) {
@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Appearance pane", () => {
-  it("shows Theme and Reading text size as radio groups with System and Default selected", () => {
+  it("shows Theme and Reading text size as radio groups with System and Medium selected", () => {
     render(<AppearanceSection />);
     const theme = screen.getByRole("radiogroup", { name: "Theme" });
     expect(theme).toBeTruthy();
@@ -30,7 +30,7 @@ describe("Appearance pane", () => {
     expect(screen.getByRole("radio", { name: "Light" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Dark" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Reading text size" })).toBeTruthy();
-    expect((screen.getByRole("radio", { name: "Default" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
   });
 
   it("choosing Dark applies data-theme immediately and stores the choice", () => {
@@ -51,13 +51,13 @@ describe("Appearance pane", () => {
   it("choosing Large sets the reading text size and stores it", () => {
     render(<AppearanceSection />);
     fireEvent.click(screen.getByRole("radio", { name: "Large" }));
-    expect(document.documentElement.dataset.textSize).toBe("large");
-    expect(window.localStorage.getItem(TEXT_SIZE_STORAGE_KEY)).toBe("large");
+    expect(document.documentElement.dataset.textSize).toBe("lg");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe("lg");
   });
 
   it("choices survive a restart: a fresh mount reads them back", () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, "light");
-    window.localStorage.setItem(TEXT_SIZE_STORAGE_KEY, "small");
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "sm" }));
     render(<AppearanceSection />);
     expect((screen.getByRole("radio", { name: "Light" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByRole("radio", { name: "Small" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
@@ -65,9 +65,9 @@ describe("Appearance pane", () => {
 });
 
 describe("text size", () => {
-  it("an unknown stored value falls back to Default (attribute removed)", () => {
-    window.localStorage.setItem(TEXT_SIZE_STORAGE_KEY, "huge");
-    applyTextSize();
+  it("an unknown stored value falls back to Medium (attribute removed)", () => {
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "huge" }));
+    applyAppearance();
     expect(document.documentElement.hasAttribute("data-text-size")).toBe(false);
   });
 });
