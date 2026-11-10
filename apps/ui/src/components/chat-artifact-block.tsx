@@ -21,6 +21,7 @@ import { ChatArtifactKpiCard } from "@/components/chat-artifact-kpi-card";
 import { ChatArtifactProgress } from "@/components/chat-artifact-progress";
 import { ChatArtifactStatus } from "@/components/chat-artifact-status";
 import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
+import { ChatFileResult } from "@/components/chat-file-result";
 import { ChatArtifactParametricChart } from "@/components/chat-artifact-parametric-chart";
 
 /**
@@ -45,6 +46,7 @@ export const INLINE_ARTIFACT_TYPES = new Set([
   "progress",
   "status",
   "audio",
+  "file",
   "parametric-chart",
 ]);
 
@@ -182,6 +184,13 @@ export function ChatArtifactBlock({
 
   if (type === "audio") {
     return frame(<ChatArtifactAudio artifact={artifact} />);
+  }
+
+  if (type === "file") {
+    // Kartu berkas berdiri sendiri (tanpa bingkai ChatBlock); data tidak lengkap = tidak dirender.
+    const { name, storage_path: storagePath, mime_type: mimeType, size } = artifact as Record<string, unknown>;
+    if (typeof name !== "string" || typeof storagePath !== "string") return null;
+    return <ChatFileResult name={name} storagePath={storagePath} mimeType={typeof mimeType === "string" ? mimeType : null} sizeBytes={typeof size === "number" ? size : null} />;
   }
 
   if (type === "parametric-chart") {

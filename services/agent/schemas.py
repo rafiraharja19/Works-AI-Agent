@@ -651,6 +651,25 @@ class AudioArtifact(BaseModel):
         return value
 
 
+class FileArtifact(BaseModel):
+    """Berkas hasil tool ``write_file`` (7.8): salinan di ``<files>/ai-generated/<percakapan>/<uuid>.<ext>``; UI menampilkan kartu berkas dan membuka preview yang ada."""
+
+    type: Literal["file"] = "file"
+    schema_version: str = "1.0"
+    title: Optional[str] = None
+    name: str = Field(min_length=1, max_length=255)
+    size: int = Field(ge=0)
+    mime_type: Optional[str] = Field(default=None, max_length=100)
+    storage_path: str = Field(max_length=200)
+
+    @field_validator("storage_path")
+    @classmethod
+    def _inside_ai_generated(cls, value: str) -> str:
+        if re.fullmatch(r"ai-generated/[A-Za-z0-9_-]{1,64}/[A-Za-z0-9-]{1,64}\.[A-Za-z0-9]{1,16}", value) is None:
+            raise ValueError("storage_path harus berkas di dalam ai-generated/.")
+        return value
+
+
 class ParametricParam(BaseModel):
     name: str
     label: Optional[str] = None
