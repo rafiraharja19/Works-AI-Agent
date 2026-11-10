@@ -1,30 +1,29 @@
 import type { WebSource } from "@/lib/chat-sse";
-import { setHighlightedSource, useHighlightedSource } from "@/lib/source-highlight";
+import { focusSource, setHighlightedSource, useHighlightedSource } from "@/lib/source-highlight";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
 
-/** Chip sitasi sebaris `[n]`: membuka sumber dan menyorot barisnya di kartu Sources saat disorot atau difokus (dan sebaliknya). */
+/** Sitasi sebaris `.cite` (mockup 14b): nomor kecil. Hover/fokus menyorot baris di kartu Sources; klik membuka rail, kartu, dan menggulir ke sumber N. Tautan keluar ada di baris kartu. */
 export function CitationChip({ source, num }: { source: WebSource; num: number | string }) {
   const active = useHighlightedSource() === source.url;
   return (
-    <a
-      href={source.url}
-      target="_blank"
-      rel="noopener noreferrer"
+    <UnstyledButton
+      type="button"
       title={source.title}
       aria-label={`${num}. ${source.title} (${source.domain})`}
       data-cite={source.url}
       data-active={active ? "" : undefined}
+      onClick={() => focusSource(source.url)}
       onMouseEnter={() => setHighlightedSource(source.url)}
       onMouseLeave={() => setHighlightedSource(null)}
       onFocus={() => setHighlightedSource(source.url)}
       onBlur={() => setHighlightedSource(null)}
       className={cn(
-        "mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-surface-2 px-1 py-0 align-middle text-caption leading-none font-semibold text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground ",
-        active && "border-accent bg-accent text-accent-foreground",
+        "mx-px inline-flex h-4 min-w-4 cursor-pointer items-center justify-center rounded border-hairline bg-surface px-1 align-[2px] font-sans text-caption leading-none text-muted-foreground transition-colors duration-(--duration-fast) hover:border-accent hover:bg-accent/12 hover:text-accent-link",
+        active && "border-accent bg-accent/12 text-accent-link",
       )}
     >
-      <img src={source.favicon} alt="" className="size-2.5 shrink-0 rounded-sm" />
-      <span className="max-w-[6rem] truncate">{source.domain}</span>
-    </a>
+      {num}
+    </UnstyledButton>
   );
 }

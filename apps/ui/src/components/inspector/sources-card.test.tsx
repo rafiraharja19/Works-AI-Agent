@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CitationChip } from "@/components/citation-chip";
 import { SourcesCard } from "@/components/inspector/sources-card";
 import type { ChatMessage } from "@/lib/chat-store";
@@ -78,6 +78,31 @@ describe("SourcesCard (14b.5f)", () => {
     expect(row.hasAttribute("data-active")).toBe(false);
     fireEvent.focus(row);
     expect(chip.hasAttribute("data-active")).toBe(true);
+  });
+
+  it("klik sitasi: kartu tertutup terbuka, jawaban pemilik sumber dipilih, sorotan hilang setelah 1,5 detik", () => {
+    vi.useFakeTimers();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const a = source(1);
+    const b = source(2);
+    render(
+      <>
+        <CitationChip source={a} num={1} />
+        <SourcesCard messages={[bot("a", [a]), bot("b", [b])]} />
+      </>,
+    );
+    fireEvent.click(screen.getByText("Sources"));
+    expect(screen.getByRole("region", { name: "Sources" }).getAttribute("data-state")).toBe("closed");
+    fireEvent.click(document.querySelector("[data-cite]") as HTMLElement);
+    expect(screen.getByRole("region", { name: "Sources" }).getAttribute("data-state")).toBe("open");
+    expect(screen.getByText("Answer 1 of 2")).toBeTruthy();
+    expect((document.querySelector("[data-source]") as HTMLElement).hasAttribute("data-active")).toBe(true);
+    act(() => vi.advanceTimersByTime(100));
+    expect(scroll).toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1400));
+    expect((document.querySelector("[data-source]") as HTMLElement).hasAttribute("data-active")).toBe(false);
+    vi.useRealTimers();
   });
 
   it("accordion sumber di bawah jawaban dihapus", () => {
