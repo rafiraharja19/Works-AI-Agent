@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, Copy, FileText, Shield, Terminal, Undo2, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Copy, FileText, Shield, Terminal, Undo2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
@@ -173,7 +173,6 @@ export function QuestionCard({
   questions,
   disabled,
   onSubmit,
-  onClose,
   composerAnswers = false,
   onOther,
   failed = false,
@@ -188,14 +187,15 @@ export function QuestionCard({
   failed?: boolean;
   retryAnswers?: AskUserQuestionAnswerInput[];
   onSubmit: (answers: AskUserQuestionAnswerInput[]) => void | boolean | Promise<void | boolean>;
-  /** Hanya untuk pertanyaan biasa (Skip/×); kartu izin tidak bisa dilewati. */
-  onClose: () => void;
+  /** Tidak dipakai lagi sejak 7.2 (× di header dihapus; melewati pertanyaan lewat composer). Dipertahankan agar pemanggil tidak berubah. */
+  onClose?: () => void;
 }) {
   const { t } = useI18n();
   const [stepIndex, setStepIndex] = useState(0);
   const [answersByStep, setAnswersByStep] = useState<Record<number, StepAnswer>>({});
   const [submitting, setSubmitting] = useState(false);
   const [sendFailed, setSendFailed] = useState(failed);
+  const [needChoice, setNeedChoice] = useState(false);
   const lastPayload = useRef<AskUserQuestionAnswerInput[] | null>(retryAnswers ?? null);
   const questionId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -249,7 +249,15 @@ export function QuestionCard({
   };
 
   const skip = () => commitAndAdvance({ selected: [], otherText: "" });
+  /** Next/Submit: tanpa pilihan menampilkan galat inline "Choose an option first" (tombol tidak dinonaktifkan). */
+  const advance = () => {
+    const answer = answersByStep[stepIndex];
+    if (!hasSelection(answer)) return setNeedChoice(true);
+    setNeedChoice(false);
+    commitAndAdvance(answer!);
+  };
   const back = () => {
+    setNeedChoice(false);
     if (stepIndex > 0) setStepIndex(stepIndex - 1);
   };
   const decide = (option: AskUserQuestionOption) => commitAndAdvance({ selected: [optionValue(kind, option)], otherText: "" });
@@ -263,7 +271,7 @@ export function QuestionCard({
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       if ((confirmPair || immediate) && primaryOption) decide(primaryOption);
-      else if (hasSelection(answersByStep[stepIndex])) commitAndAdvance(answersByStep[stepIndex]!);
+      else advance();
       return;
     }
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
@@ -273,6 +281,7 @@ export function QuestionCard({
       if (confirmPair || immediate) return decide(option);
       const current = answersByStep[stepIndex]?.selected ?? [];
       const selected = question.multiSelect ? (current.includes(option.label) ? current.filter((item) => item !== option.label) : [...current, option.label]) : [option.label];
+      setNeedChoice(false);
       setAnswersByStep((prev) => ({ ...prev, [stepIndex]: { selected, otherText: "" } }));
     }
     if (event.key === "Enter" && hasSelection(answersByStep[stepIndex])) {
@@ -282,6 +291,9 @@ export function QuestionCard({
     }
   };
 
+  // Konfirmasi: baris pertama = judul, sisanya deskripsi (mockup 0.2).
+  const [confirmTitle = "", ...confirmRest] = headline(question).split("\n");
+  const confirmDescription = confirmRest.join("\n").trim();
   const chip = kind === "approval" ? "Permission" : kind === "plan" ? "Plan" : question.header || "Question";
   const body =
     kind === "approval" && question.tool ? (
@@ -299,19 +311,30 @@ export function QuestionCard({
           {headline(question)}
         </p>
       </div>
+    ) : confirmPair ? (
+      <>
+        <p id={questionId} className="whitespace-pre-line text-headline leading-snug text-foreground">
+          {confirmTitle}
+        </p>
+        {confirmDescription ? <p className="mt-1 text-callout text-muted-foreground">{confirmDescription}</p> : null}
+      </>
     ) : (
-      <p id={questionId} className="whitespace-pre-line text-headline font-semibold leading-snug text-foreground">
+      <p id={questionId} className="mb-2 whitespace-pre-line text-headline leading-snug text-foreground">
         {headline(question)}
       </p>
     );
 
   return (
-    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex min-h-48 flex-col gap-2.5 rounded-xl border border-border bg-surface p-3 sm:p-4">
+    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className={cn(
+        "flex flex-col rounded-xl",
+        kind === "question" ? "mb-2 mt-1 border-[0.5px] border-border bg-background px-4 py-3.5" : "gap-2.5 border border-border bg-surface p-3 sm:p-4",
+      )}
+    >
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <span id={kind === "approval" && question.tool ? questionId : undefined} className={cn("flex items-center gap-1.5 text-footnote", kind === "approval" && question.tool ? "font-semibold text-foreground" : "text-muted-foreground")}>
+      {confirmPair ? null : <div className={cn("flex shrink-0 items-center justify-between gap-2", kind === "question" && "mb-1")}>
+        <span id={kind === "approval" && question.tool ? questionId : undefined} className={cn("flex items-center gap-1.5", kind === "question" ? "text-callout" : "text-footnote", kind === "approval" && question.tool ? "font-semibold text-foreground" : "text-muted-foreground")}>
           {kind === "approval" && question.tool ? <Shield className="icon-md" aria-hidden="true" /> : null}
           {kind === "approval" && question.tool ? approvalTitle(question.tool) : chip}
         </span>
@@ -322,20 +345,15 @@ export function QuestionCard({
             </span>
           ) : null}
           {questions.length > 1 && (
-            <span className="text-footnote text-muted-foreground">
+            <span className={cn("text-muted-foreground", kind === "question" ? "text-callout" : "text-footnote")}>
               {stepIndex + 1} of {questions.length}
             </span>
           )}
-          {kind !== "approval" ? (
-            <IconButton size="sm" onClick={onClose} label={t("bot.askUserQuestionSkipClear")} disabled={locked}>
-              <X aria-hidden />
-            </IconButton>
-          ) : null}
         </div>
-      </div>
+      </div>}
       {body}
       {kind !== "plan" ? <DetailBlock question={question} /> : null}
-      <div data-options className="shrink-0 overflow-y-auto">
+      <div data-options className={cn("shrink-0 overflow-y-auto", confirmPair && "mt-2.5")}>
         {expired ? (
           <p role="status" className="text-body text-muted-foreground">
             Expired. The action was not run.
@@ -350,10 +368,10 @@ export function QuestionCard({
                 disabled={locked}
                 onClick={() => decide(option)}
                 aria-keyshortcuts={index === 0 ? "Control+Enter" : undefined}
-                className={cn(index === 0 && SOLID_BUTTON, option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
+                className={cn("text-callout font-normal", index === 0 && SOLID_BUTTON, option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
               >
                 {option.label}
-                {index === 0 ? <kbd aria-hidden="true" className="ml-1 rounded border border-current/30 px-1 font-sans text-caption opacity-70">Ctrl ⏎</kbd> : null}
+                {index === 0 ? <kbd aria-hidden="true" className="ml-1.5 rounded-sm border-[0.5px] border-current px-1 font-sans text-caption opacity-80">Ctrl ⏎</kbd> : null}
               </Button>
             ))}
           </div>
@@ -368,7 +386,10 @@ export function QuestionCard({
             composerAnswers={composerAnswers}
             onOther={onOther}
             initial={answersByStep[stepIndex]}
-            onChange={(answer) => setAnswersByStep((prev) => ({ ...prev, [stepIndex]: answer }))}
+            onChange={(answer) => {
+              setNeedChoice(false);
+              setAnswersByStep((prev) => ({ ...prev, [stepIndex]: answer }));
+            }}
           />
         )}
       </div>
@@ -386,16 +407,21 @@ export function QuestionCard({
         </p>
       )}
       {!confirmPair && !immediate && !expired ? (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pt-0.5">
+        <div className={cn("flex shrink-0 flex-wrap items-center gap-2", kind === "question" ? "mt-2.5 justify-end text-callout" : "justify-between pt-0.5")}>
+          {kind === "question" ? (
+            <span role="alert" className="min-w-0 flex-1 text-callout text-destructive-text">
+              {needChoice ? t("bot.askUserQuestionChooseFirst") : null}
+            </span>
+          ) : null}
           {stepIndex > 0 ? (
-            <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={back}>
+            <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={back} className={cn(kind === "question" && "h-8 text-callout font-normal")}>
               {t("bot.askUserQuestionBack")}
             </Button>
-          ) : (
+          ) : kind === "question" ? null : (
             <span />
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {kind !== "approval" ? (
+            {kind === "plan" ? (
               <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={skip}>
                 {t("bot.askUserQuestionSkip")}
               </Button>
@@ -403,13 +429,13 @@ export function QuestionCard({
             <Button
               size="sm"
               data-hit
-              className={SOLID_BUTTON}
+              className={cn(SOLID_BUTTON, kind === "question" && "h-8 text-callout font-normal")}
               aria-keyshortcuts="Control+Enter"
-              disabled={locked || !hasSelection(answersByStep[stepIndex])}
-              onClick={() => commitAndAdvance(answersByStep[stepIndex] ?? { selected: [], otherText: "" })}
+              disabled={locked || (kind !== "question" && !hasSelection(answersByStep[stepIndex]))}
+              onClick={advance}
             >
               {isLast ? t("bot.askUserQuestionFinish") : t("bot.askUserQuestionNext")}
-              <kbd aria-hidden="true" className="rounded border border-current/30 px-1 font-sans text-caption opacity-70">Ctrl ⏎</kbd>
+              <kbd aria-hidden="true" className="ml-1.5 rounded-sm border-[0.5px] border-current px-1 font-sans text-caption opacity-80">Ctrl ⏎</kbd>
             </Button>
           </div>
         </div>
@@ -656,11 +682,15 @@ function SelectOptions({
     onChange({ selected, otherText: otherActive ? value : "", otherActive });
   };
 
+  // Approval (7.3) tetap gaya lama; pertanyaan memakai tombol .opt mockup 0.2: hairline, terpilih = border accent + latar tint, nomor tidak terisi.
+  const fresh = kind !== "approval";
   const badge = (number: number, active: boolean, tone?: string) => (
     <span
       className={cn(
-        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm border text-footnote font-semibold",
-        active ? "border-accent bg-accent text-accent-foreground" : tone === "danger" ? "border-destructive text-destructive-text" : "border-border text-muted-foreground",
+        "flex shrink-0 items-center justify-center",
+        fresh
+          ? "size-5 rounded-md border-[0.5px] border-border-strong text-caption text-muted-foreground"
+          : cn("mt-0.5 rounded-sm border text-footnote font-semibold", active ? "border-accent bg-accent text-accent-foreground" : tone === "danger" ? "border-destructive text-destructive-text" : "border-border text-muted-foreground"),
       )}
     >
       {number}
@@ -668,7 +698,7 @@ function SelectOptions({
   );
 
   return (
-    <div className="space-y-1.5">
+    <div className={fresh ? undefined : "space-y-1.5"}>
       <div role={question.multiSelect ? undefined : "radiogroup"} className="flex flex-col gap-1.5" onKeyDown={moveFocus}>
         {question.options.map((option, index) => {
           const isSelected = question.multiSelect ? selected.includes(option.label) : selected[0] === option.label && !otherActive;
@@ -690,15 +720,16 @@ function SelectOptions({
               onClick={() => (immediate ? onDecide(option) : question.multiSelect ? toggleMulti(option.label) : pickSingle(option.label))}
               onMouseEnter={() => setFocusedPreview(option.label)}
               className={cn(
-                "h-auto min-h-9 w-full items-start justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal",
-                isSelected ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2",
-                option.tone === "danger" && !isSelected && "hover:border-destructive/60",
+                "h-auto w-full items-start justify-start gap-2.5 whitespace-normal text-left font-normal",
+                fresh
+                  ? cn("min-h-0 rounded-control border-[0.5px] px-2.5 py-2", isSelected ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface")
+                  : cn("min-h-9 rounded-lg border px-3 py-2", isSelected ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2", option.tone === "danger" && !isSelected && "hover:border-destructive/60"),
               )}
             >
               {badge(index + 1, isSelected, option.tone)}
               <span className="flex-1">
-                <span className={cn("block text-body", isSelected ? "font-semibold text-accent-link" : option.tone === "danger" ? "text-destructive-text" : "text-foreground")}>{option.label}</span>
-                {option.description && <span className="mt-0.5 block text-footnote leading-snug text-muted-foreground">{option.description}</span>}
+                <span className={cn("block text-body", fresh ? "text-foreground" : isSelected ? "font-semibold text-accent-link" : option.tone === "danger" ? "text-destructive-text" : "text-foreground")}>{option.label}</span>
+                {option.description && <span className={cn("block leading-snug text-muted-foreground", fresh ? "text-callout" : "mt-0.5 text-footnote")}>{option.description}</span>}
               </span>
             </Button>
           );
@@ -719,12 +750,15 @@ function SelectOptions({
             onClick={pickOther}
             onMouseEnter={() => setFocusedPreview(null)}
             className={cn(
-              "h-auto min-h-9 w-full justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal",
-              otherActive ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2",
+              "h-auto w-full items-start justify-start gap-2.5 whitespace-normal text-left font-normal min-h-0 rounded-control border-[0.5px] px-2.5 py-2",
+              otherActive ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface",
             )}
           >
             {badge(question.options.length + 1, otherActive)}
-            <span className={cn("text-body", otherActive ? "font-semibold text-accent-link" : "text-foreground")}>{t("bot.askUserQuestionOther")}</span>
+            <span className="flex-1">
+              <span className="block text-body text-foreground">{t("bot.askUserQuestionOther")}</span>
+              {composerAnswers ? <span className="block text-callout leading-snug text-muted-foreground">{t("bot.askUserQuestionOtherHint")}</span> : null}
+            </span>
           </Button>
         )}
       </div>

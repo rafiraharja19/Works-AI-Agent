@@ -117,17 +117,54 @@ describe("QuestionCard: kartu izin (K2)", () => {
 });
 
 describe("QuestionCard: pertanyaan", () => {
-  it("opsi bernomor; pilih lalu Send mengirim label; Skip dan tombol tutup ada", async () => {
+  it("opsi bernomor; pilih lalu Submit mengirim label; tanpa Skip dan tanpa ×", async () => {
     const onSubmit = submitter();
     render(<QuestionCard questions={[choice()]} onSubmit={onSubmit} onClose={vi.fn()} />);
     const radios = screen.getAllByRole("radio");
     expect(within(radios[0]!).getByText("1")).toBeTruthy();
     expect(within(radios[3]!).getByText("4")).toBeTruthy(); // "Other"
     fireEvent.click(radios[1]!);
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
     await Promise.resolve();
     expect(onSubmit.mock.calls[0]![0][0]).toMatchObject({ selected: ["One long report"], other_text: null });
-    expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Skip/ })).toBeNull();
+  });
+
+  it("7.2: Submit tanpa pilihan menampilkan galat inline dan tidak mengirim; memilih menghapusnya", () => {
+    const onSubmit = submitter();
+    render(<QuestionCard questions={[choice()]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    expect(document.querySelector("[data-question-card]")?.className).not.toContain("min-h-48");
+    fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Choose an option first")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("radio")[0]!);
+    expect(screen.queryByText("Choose an option first")).toBeNull();
+  });
+
+  it("7.2: Back muncul di langkah 2+ dan mengembalikan pilihan langkah 1", () => {
+    render(<QuestionCard questions={[choice(), choice({ question: "Format?" })]} onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("radio")[1]!);
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getAllByRole("radio")[1]!.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("7.2: 'Other…' membawa petunjuk composer hanya saat composer menjawab kartu", () => {
+    render(<QuestionCard questions={[choice()]} composerAnswers onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.getByText("Type your own answer in the composer")).toBeTruthy();
+    cleanup();
+    render(<QuestionCard questions={[choice()]} onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.queryByText("Type your own answer in the composer")).toBeNull();
+  });
+
+  it("7.2: Confirm = judul, deskripsi, tombol utama + 'Not now'; tanpa header", () => {
+    const q = choice({ question: "Open the PR now?\nPushes the branch.", options: [{ id: "a", label: "Open PR" }, { id: "b", label: "Not now" }] });
+    render(<QuestionCard questions={[q]} onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.getByText("Open the PR now?")).toBeTruthy();
+    expect(screen.getByText("Pushes the branch.")).toBeTruthy();
+    expect(screen.queryByText("Approach")).toBeNull();
+    expect(screen.getByRole("button", { name: /Not now/ })).toBeTruthy();
   });
 
   it("konfirmasi dua opsi = dua tombol mendatar; Ctrl+Enter memilih yang utama", () => {
@@ -152,15 +189,15 @@ describe("QuestionCard: pertanyaan", () => {
     expect(onSubmit.mock.calls[1]![0]).toEqual(onSubmit.mock.calls[0]![0]);
   });
 
-  it("banyak pertanyaan: '1 of 2', Next lalu Send", async () => {
+  it("banyak pertanyaan: '1 of 2', Next lalu Submit", async () => {
     const onSubmit = submitter();
     render(<QuestionCard questions={[choice(), choice({ question: "Format?" })]} onSubmit={onSubmit} onClose={vi.fn()} />);
     expect(screen.getByText("1 of 2")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("radio")[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(screen.getByText("Format?")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("radio")[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
     await Promise.resolve();
     expect(onSubmit.mock.calls[0]![0]).toHaveLength(2);
   });
