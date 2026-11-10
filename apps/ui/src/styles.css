@@ -1095,14 +1095,26 @@ input:focus-visible + [data-checkbox-box] {
   border-color: var(--accent-link);
 }
 
-/* Teks aktivitas (R4b, apple-design §2.5): baris dan header = ukuran jawaban; isi kartu satu langkah di bawahnya. Dihitung di elemen, jadi side chat (yang menimpa --chat-body-size) ikut. */
+/* Teks aktivitas (7.1, mockup activity-stream): baris dan header 13px (callout), rincian dan keluaran 12px (footnote). */
 .activity-text {
-  font-size: var(--chat-body-size);
+  font-size: var(--text-callout);
   line-height: 1.5;
 }
 .activity-detail-text {
-  font-size: calc(var(--chat-body-size) - 0.125rem);
+  font-size: var(--text-footnote);
   line-height: 1.5;
+}
+/* Baris aktivitas baru masuk: opacity + translateY(2px) 250ms (7.1); reduced-motion mematikannya. */
+@keyframes activity-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .activity-enter {
+    animation: activity-in var(--duration-base) var(--ease-standard);
+  }
 }
 
 /* 5.8: side chat masuk: lebar 0 -> ukuran panel, isi geser 24px + fade (mockup side-chat v3). Tutup tanpa animasi (panel dilepas). */

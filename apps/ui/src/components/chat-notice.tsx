@@ -19,7 +19,7 @@ export function ChatNotice({ kind, contextPercent, onCompact }: { kind: ChatNoti
     // Mockup G4b: satu baris kecil di tengah, tepat di atas composer, tanpa kotak dan tanpa tombol tutup.
     return (
       <div className="mx-auto flex w-full max-w-(--chat-column-width) justify-center px-4 pb-1">
-        <div role="status" data-reconnecting="" className="flex min-h-6 items-center gap-2 text-footnote text-muted-foreground">
+        <div role="status" data-reconnecting="" className="flex min-h-6 items-center gap-1.5 text-footnote text-muted-foreground">
           <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <span>{t("act.reconnecting")}</span>
         </div>

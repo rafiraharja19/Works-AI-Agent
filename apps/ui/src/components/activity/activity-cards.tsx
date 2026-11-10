@@ -12,7 +12,7 @@ const ERROR_PREVIEW_LINES = 4;
 const looksLikeDiff = (text: string) => /^(---|\+\+\+|@@)/m.test(text) && /^[+-]/m.test(text);
 
 function Mono({ children }: { children: string }) {
-  return <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-surface-2/40 px-3 py-2 font-mono activity-detail-text leading-snug text-foreground">{children}</pre>;
+  return <pre className="max-h-64 overflow-auto bg-surface px-3 py-2 font-mono activity-detail-text whitespace-pre text-foreground">{children}</pre>;
 }
 
 function ShellCard({ item }: { item: ToolActivityItem }) {
@@ -40,9 +40,9 @@ function ShellCard({ item }: { item: ToolActivityItem }) {
     }
   };
   return (
-    <div className="space-y-1.5">
+    <div>
       {shown ? <Mono>{shown}</Mono> : null}
-      <div className="flex flex-wrap items-center gap-3 activity-detail-text text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-3 bg-surface px-3 pb-2 activity-detail-text text-muted-foreground">
         {canExpand ? (
           <UnstyledButton type="button" onClick={() => void showAll()} className="cursor-pointer text-accent-link hover:underline">
             {state === "loading" ? t("act.loadingOutput") : t("act.showAll", { n: Math.max(total, lines.length) })}
@@ -62,7 +62,7 @@ function EditCard({ item }: { item: ToolActivityItem }) {
 function SearchCard({ item }: { item: ToolActivityItem }) {
   const preview = (item.result_preview ?? "").split("\n").slice(0, 6).join("\n");
   return (
-    <div className="space-y-1.5">
+    <div>
       {preview ? <Mono>{preview}</Mono> : null}
     </div>
   );
@@ -70,16 +70,16 @@ function SearchCard({ item }: { item: ToolActivityItem }) {
 
 function McpCard({ item }: { item: ToolActivityItem }) {
   return (
-    <div className="space-y-1.5">
+    <div>
       {item.input_summary ? <Mono>{item.input_summary}</Mono> : null}
-      {item.result_preview ? <p className="break-words activity-detail-text text-foreground">{item.result_preview}</p> : null}
+      {item.result_preview ? <p className="break-words px-3 py-2 activity-text text-foreground">{item.result_preview}</p> : null}
     </div>
   );
 }
 
 function GenericToolCard({ item }: { item: ToolActivityItem }) {
   return (
-    <div className="space-y-1.5">
+    <div>
       {item.result_preview ? <Mono>{item.result_preview}</Mono> : null}
     </div>
   );
