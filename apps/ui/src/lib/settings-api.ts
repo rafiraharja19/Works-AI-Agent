@@ -278,9 +278,12 @@ export const subagentsApi = {
 
 // --- anggaran token dan backup -------------------------------------------------------------------------------------------
 
+/** `max_usd_per_month` null = tanpa batas; belum ditegakkan (hanya ditampilkan). */
+export type BudgetSettings = { max_tokens_per_task: number; max_usd_per_month: number | null };
+
 export const budgetApi = {
-  get: () => apiJson<{ max_tokens_per_task: number }>("/api/settings/budget"),
-  save: (max_tokens_per_task: number) => apiJson<{ max_tokens_per_task: number }>("/api/settings/budget", { method: "PUT", json: { max_tokens_per_task } }),
+  get: () => apiJson<BudgetSettings>("/api/settings/budget"),
+  save: (changes: Partial<BudgetSettings>) => apiJson<BudgetSettings>("/api/settings/budget", { method: "PUT", json: changes }),
 };
 
 export type RetentionSettings = { log_days: number; audit_days: number; backups_keep: number; tool_versions_keep: number };

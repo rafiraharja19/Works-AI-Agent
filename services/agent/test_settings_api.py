@@ -199,14 +199,23 @@ class BackupTests(ApiCase):
 
 class BudgetTests(ApiCase):
     def test_default_zero_set_read_and_validate(self):
-        self.assertEqual(self.client.get("/api/settings/budget").json(), {"max_tokens_per_task": 0})
-        self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 120000}).json(), {"max_tokens_per_task": 120000})
+        self.assertEqual(self.client.get("/api/settings/budget").json(), {"max_tokens_per_task": 0, "max_usd_per_month": None})
+        self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 120000}).json(), {"max_tokens_per_task": 120000, "max_usd_per_month": None})
         self.assertEqual(app_settings.max_tokens_per_task(), 120000)
         self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": -1}).status_code, 422)
         self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 1.5}).status_code, 422)
         self.assertEqual(self.client.put("/api/settings/budget", json={"other": 1}).status_code, 422)
         self.assertEqual(app_settings.max_tokens_per_task(), 120000)
         self.assertIn("settings", self.audit_tools())
+
+    def test_monthly_usd_limit_set_keep_clear_and_validate(self):
+        url = "/api/settings/budget"
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": 10.5}).json(), {"max_tokens_per_task": 0, "max_usd_per_month": 10.5})
+        self.assertEqual(self.client.put(url, json={"max_tokens_per_task": 50000}).json(), {"max_tokens_per_task": 50000, "max_usd_per_month": 10.5})  # tidak terhapus
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": None}).json()["max_usd_per_month"], None)
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": -1}).status_code, 422)
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": "x"}).status_code, 422)
+        self.assertEqual(self.client.get(url).json(), {"max_tokens_per_task": 50000, "max_usd_per_month": None})
 
     @staticmethod
     def telemetry(*totals):
