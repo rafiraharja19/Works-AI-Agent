@@ -106,6 +106,7 @@ async function suite(theme, width) {
   const g = await ev(`(() => { const c = ${card}; const cs = getComputedStyle(c); const o = c.querySelector("[data-option]"); const os = getComputedStyle(o); const n = o.querySelector("span"); return { minH: cs.minHeight, radius: cs.borderTopLeftRadius, pad: cs.padding, bw: cs.borderTopWidth, optBw: os.borderTopWidth, optRad: os.borderTopLeftRadius, optPad: os.padding, gap: getComputedStyle(o.parentElement).rowGap, numW: n.getBoundingClientRect().width, numRad: getComputedStyle(n).borderTopLeftRadius, closeBtn: !!c.querySelector("button[aria-label*='Skip']"), hdr: c.children[1].innerText.replace(/\\s+/g, " ") }; })()`);
   check("kartu: tanpa min-height; radius 12; padding 14px 16px; hairline", g.minH === "0px" && g.radius === "12px" && g.pad === "14px 16px" && parseFloat(g.bw) < 1, JSON.stringify(g));
   check("opsi: tombol terpisah hairline radius 8, padding, jarak 6px; nomor 20px radius 8 (token kontrol; mockup 6 tanpa token)", parseFloat(g.optBw) < 1 && g.optRad === "8px" && g.optPad === "8px 10px" && g.gap === "6px" && g.numW === 20 && g.numRad === "8px", JSON.stringify(g));
+  check("judul pertanyaan berat 500 (mockup)", (await ev(`getComputedStyle(${card}.querySelector("[id]:not(.sr-only):is(p)")).fontWeight`)) === "500");
   check("header berisi label + '1 of 2'; tanpa × skip", /Approach/.test(g.hdr) && !g.closeBtn, g.hdr);
   const tx = await text();
   check("langkah 1: 'Other…' ada; tanpa Back", /Other…/.test(tx) && !(await ev(`!!${btn("/^Back$/")}`)), tx);
@@ -139,6 +140,8 @@ async function suite(theme, width) {
   await openChat(ids[1]);
   const c = await ev(`(() => { const c = ${card}; const ps = [...c.querySelectorAll("button")].map((b) => b.innerText.replace(/\\s+/g, " ").trim()); const title = c.querySelector("p:not(.sr-only)"); return { btns: ps, titleSize: getComputedStyle(title).fontSize, radios: c.querySelectorAll("[role=radio]").length, minH: getComputedStyle(c).minHeight }; })()`);
   check("Confirm: judul 15px, tombol utama 'Open PR' + 'Ctrl ⏎' dan 'Not now', tanpa baris opsi", c.titleSize === "15px" && c.btns.some((b) => /^Open PR.*Ctrl/.test(b)) && c.btns.includes("Not now") && c.radios === 0 && c.minH === "0px", JSON.stringify(c));
+  check("Confirm: 'Not now' latar transparan", (await ev(`getComputedStyle(${btn("/^Not now$/")}).backgroundColor`)) === "rgba(0, 0, 0, 0)");
+  check("Confirm: judul berat 500", (await ev(`getComputedStyle(${card}.querySelector("p:not(.sr-only)")).fontWeight`)) === "500");
   check("Confirm: deskripsi tampil", /Pushes branch refactor-reports/.test(await text()));
   await shot(`confirm-${tag}`);
 }
