@@ -59,13 +59,7 @@ async function key(keyName, { ctrl = false, shift = false, code = keyName, vk = 
   await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", modifiers, key: keyName, code, windowsVirtualKeyCode: vk, text });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key: keyName, code, windowsVirtualKeyCode: vk });
 }
-// Setelah muat ulang pintasan bisa hilang sebelum handler terpasang: ulangi hanya selama panel belum ada (jangan menutup panel yang terlambat terbuka).
-const ctrlSemicolon = async () => {
-  for (let i = 0; i < 4; i++) {
-    await key(";", { ctrl: true, code: "Semicolon", vk: 186 });
-    if (await waitFor(() => ev(`!!document.querySelector("[data-side-chat-wrapper]")`), 2500)) return;
-  }
-};
+const ctrlSemicolon = () => key(";", { ctrl: true, code: "Semicolon", vk: 186 });
 const ctrlW = () => key("w", { ctrl: true, code: "KeyW", vk: 87 });
 const enter = () => key("Enter", { code: "Enter", vk: 13, text: "\r" });
 
@@ -338,7 +332,9 @@ async function runStrip(theme, width) {
   await ev(`location.hash = "#/chat?c=${id}"`);
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-chat-column]") && document.readyState === "complete"`));
-  await sleep(1500);
+  // Ctrl+; butuh jawaban terakhir (anchor) dari main chat; tanpa itu panel tak terbuka dan hanya muncul toast (sama dengan `run`).
+  await waitFor(() => ev(`document.querySelectorAll("[data-chat-column] [data-message-time]").length >= 1`), 15_000);
+  await sleep(500);
   await ctrlSemicolon();
   await waitFor(() => ev(`!!${PANEL}`));
   for (let i = 0; i < 5 && (await tabButtons()) < 6; i++) {
