@@ -1,5 +1,6 @@
 // Memasang data-theme sebelum CSS dimuat agar tidak ada kilatan tema. Dimuat sebagai berkas (bukan skrip inline) karena CSP aplikasi
-// melarang skrip inline. Logika ini harus setara dengan applyTheme di src/lib/theme.ts (dijaga theme.test.ts).
+// melarang skrip inline. Logika ini harus setara dengan applyTheme di src/lib/theme.ts dan applyAppearance di src/lib/appearance.ts
+// (dijaga theme.test.ts dan appearance.test.ts). Daftar nilai di bawah harus sama dengan APPEARANCE_FIELDS.
 (function () {
   var root = document.documentElement;
   try {
@@ -11,5 +12,29 @@
     root.style.colorScheme = theme;
   } catch (_) {
     root.setAttribute("data-theme", "dark");
+  }
+  try {
+    var fields = {
+      textSize: ["data-text-size", ["md", "xs", "sm", "lg"]],
+      chatWidth: ["data-chat-width", ["medium", "narrow", "wide"]],
+      uiFont: ["data-ui-font", ["default", "system", "serif"]],
+      responseFont: ["data-response-font", ["serif", "match", "sans", "system"]],
+      motion: ["data-motion", ["system", "reduced", "full"]],
+    };
+    var stored = window.localStorage.getItem("works.appearance");
+    var saved = {};
+    if (stored !== null) {
+      saved = JSON.parse(stored);
+      if (!saved || typeof saved !== "object") saved = {};
+    } else {
+      var legacy = { small: "sm", large: "lg" }[window.localStorage.getItem("works.textSize")];
+      if (legacy) saved = { textSize: legacy };
+    }
+    for (var key in fields) {
+      var values = fields[key][1];
+      if (values.indexOf(saved[key]) > 0) root.setAttribute(fields[key][0], saved[key]);
+    }
+  } catch (_) {
+    // JSON rusak atau penyimpanan diblokir: bawaan (tanpa atribut)
   }
 })();

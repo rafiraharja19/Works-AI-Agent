@@ -843,12 +843,33 @@ button:not(:disabled):active {
   --chat-block-gap: 0.875rem; /* 14px */
 }
 
-/* Ukuran teks baca pilihan pengguna (Settings > Appearance): hanya badan jawaban; heading tetap. */
-:root[data-text-size="small"] {
-  --chat-body-size: 0.9375rem; /* 15px */
+/* Ukuran teks baca pilihan pengguna (Settings > Appearance, appearance.ts): Very small 12 / Small 14 / Medium 16 (bawaan) / Large 18. */
+:root[data-text-size="xs"] {
+  --chat-body-size: 0.75rem; /* 12px */
 }
-:root[data-text-size="large"] {
+:root[data-text-size="sm"] {
+  --chat-body-size: 0.875rem; /* 14px */
+}
+:root[data-text-size="lg"] {
   --chat-body-size: 1.125rem; /* 18px */
+}
+
+/* Lebar transkrip: Narrow 672 / Medium 768 (bawaan) / Wide 896. */
+:root[data-chat-width="narrow"] {
+  --chat-column-width: 42rem;
+}
+:root[data-chat-width="wide"] {
+  --chat-column-width: 56rem;
+}
+
+/* Font antarmuka dan font jawaban (data-ui-font, data-response-font). */
+:root[data-ui-font="system"] {
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+}
+:root[data-ui-font="serif"] {
+  --font-sans: var(--font-serif);
+  --font-display: var(--font-serif);
 }
 
 /* Mobile: heading 26/22/18px; body tetap 16px. */
