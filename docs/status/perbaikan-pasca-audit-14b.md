@@ -81,7 +81,9 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 6.5a | Mockup pemilihan jawaban | ☑ | [#362](https://github.com/rafiraharja19/Works-AI-Agent/pull/362) | 6ae4c382 | PNG `sources` (seksi baru di gerbang) | "No sources for this answer"; "Answer N of M" (disetujui pemilik) |
 | 6.6 | Kartu Subagen | ☑ | [#365](https://github.com/rafiraharja19/Works-AI-Agent/pull/365) | 711dd742 | Electron 36/36; vitest kartu 7/7 | sisi Works gerbang lewat skrip Electron; klik baris "Started N subagents" hanya diuji unit |
 | 6.6a | Mockup warna avatar cod | ☑ | [#366](https://github.com/rafiraharja19/Works-AI-Agent/pull/366) | aca476a6 | PNG `subagen`; kontras 5.08/5.86:1 | violet `--status-pro-*` dipilih pemilik |
-| T6 | Timeout CDP `Page.captureScreenshot` | ☑ | [#368](https://github.com/rafiraharja19/Works-AI-Agent/pull/368) | 2194d7a5 | activity 3× 94/94; p6-4 3× 32/32; beban 3 Electron | akar: jendela uji diminimalkan OS; activity ~10,5 mnt; start Electron sesekali gagal di p6-4 |
+| T6 | Timeout CDP `Page.captureScreenshot` | ☑ | [#368](https://github.com/rafiraharja19/Works-AI-Agent/pull/368) | 2194d7a5 | activity 3× 94/94; p6-4 3× 32/32; beban 3 Electron | akar: jendela uji diminimalkan OS; sisa durasi dan start Electron selesai di T7 |
+| 4C-sisa | Sorot GitHub di Catalog, popover Git <1280, uji klik subagen | ☑ | [#370](https://github.com/rafiraharja19/Works-AI-Agent/pull/370) | e24e81bf | git 76/76 (1024–1712); subagen 52/52 | sorot: garis aksen + jarak dalam (pilihan pemilik) |
+| T7 | Durasi activity-interaksi, Electron gagal mulai | ☑ | [#371](https://github.com/rafiraharja19/Works-AI-Agent/pull/371) | 3b88a000 | activity 649 → ±92 dtk, 3× 94/94; p6-4 5× 32/32 | gagal mulai tidak tereproduksi (akar dari penalaran: port acak → `freePort()`); kandidat T8: timing `test_stream_offload` |
 | 7.1–7.11 | Kolom chat | ☐ | | | | |
 | 8.1–8.5 | Settings + Inbox | ☐ | | | | |
 | 9.0–9.n | Appearance + Notifications (14b.21) | ☐ | | | | |

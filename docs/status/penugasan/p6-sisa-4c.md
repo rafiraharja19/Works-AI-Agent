@@ -63,3 +63,6 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b. Batch 4C (isi kartu rail P6) sudah merge (PR 358–368) dengan beberapa sisa. Pemilik meminta sisa itu diperbaiki sebelum gelombang 5. Mockup adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 370 merge (e24e81bf). CI hijau (backend sempat gagal karena tes timing `test_stream_offload` /health 0,236 dtk > 0,2; tidak terkait, jalan ulang lulus). Electron git 76/76, subagen 52/52 (laporan sesi). Pemilik memilih sorot GitHub "garis aksen + jarak dalam" (8px, 1,2 dtk; mockup diam, pola sorot 6.6).

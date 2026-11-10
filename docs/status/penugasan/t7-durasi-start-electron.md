@@ -56,3 +56,6 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b. CI berjalan di 2 runner self-hosted yang berbagi mesin (RAM 11,7 GB) dengan sesi uji. Tes goyah diperbaiki lewat sub-phase T-n (T1 PR 313 sampai T6 PR 368). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 371 merge (3b88a000). CI hijau. Akar durasi: 14 tunggu `[data-composer-controls]` (elemen sudah tidak ada) habis waktu 30 dtk tiap kali; diganti `[data-composer-input]`. activity-interaksi 649 → ±92 dtk, 3× 94/94 (laporan sesi). p6-4 memakai `freePort()`; gagal mulai tidak tereproduksi, 5× 32/32.
