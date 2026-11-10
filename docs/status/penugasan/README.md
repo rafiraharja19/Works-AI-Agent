@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (126)
+## Penugasan (135)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -137,6 +137,15 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-10 | [p8-2f-diagnostics-dev](p8-2f-diagnostics-dev.md) | 14b 8.2f Pane Diagnostics + Developer mode (5C) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [p7-6c-kartu-plan](p7-6c-kartu-plan.md) | 14b 7.6c Kartu Plan (5A) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [p8-2d-access-personal](p8-2d-access-personal.md) | 14b 8.2d Pane Access dan Personal (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-5-action-row](p7-5-action-row.md) | 14b 7.5 Action row (5B) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-9-explain](p7-9-explain.md) | 14b 7.9 Explain (5B) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-10-sitasi](p7-10-sitasi.md) | 14b 7.10 Sitasi (5B) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2e-automations](p8-2e-automations.md) | 14b 8.2e Pane Automations (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-7-chapters](p7-7-chapters.md) | 14b 7.7 Chapters UI (5B) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-11-side-chat](p7-11-side-chat.md) | 14b 7.11 Isi side chat (5B) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-3-ingatan](p8-3-ingatan.md) | 14b 8.3 What Works remembers (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [t9-side-chat-reload](t9-side-chat-reload.md) | 14b T9 Side chat tidak terbuka setelah muat ulang (R7) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [r1-ruang-bawah](r1-ruang-bawah.md) | 14b R1 Ruang kosong di bawah viewport | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
