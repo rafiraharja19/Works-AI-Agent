@@ -28,6 +28,14 @@ Semua usulan main chat di bawah disetujui pemilik.
 | G5-3 | Lajur E (kolom chat) | Dipecah menjadi lajur paralel menurut berkas (rencana induk menjalankannya berurutan 7.1 → … → 7.11) |
 | G5-4 | Urutan P7 dan P8 | Batch 5C (Settings) berjalan bersamaan dengan 5A/5B bila ada slot Electron; P8 tidak menunggu P7 selesai |
 
+### Keputusan pemilik selama batch 5A (2026-11-10)
+| # | Topik | Keputusan |
+|---|---|---|
+| G5-5 | Berat huruf 500 | Diizinkan (mockup menang). Tes `design-tokens` hanya melarang 700; `apple-design.md` §2.5 diperbarui (PR 373) |
+| G5-6 | 7.8 data berkas | Backend kecil tanpa migrasi: `write_file`/ekspor mengeluarkan artefak berkas (`name`, `size`, `mime`, `file_id`/`storage_path`); kartu memakai `openFilePreview` |
+| G5-7 | Latar modal Settings (8.1) | Ikuti mockup: modal di atas halaman sebelumnya (chat sebagai latar bawaan), bukan latar kosong |
+| G5-8 | "Other…" di kartu multi-langkah (7.2) | Tetap kotak input di kartu; deskripsi "Type your own answer in the composer" hanya di kartu satu pertanyaan |
+
 ## Keputusan orkestrasi (main chat)
 - **Model dan effort:** semua sesi Sonnet medium, kecuali 8.2a Haiku medium. Sub-phase bertanda "Sonnet high" di rencana induk (7.9, 8.1) dijalankan Sonnet medium; bila terlalu berat, sesi berhenti dan meminta main chat memecahnya.
 - **Electron:** maksimal 3 sesi dengan uji Electron bersamaan (aturan pemilik). Sesi tanpa Electron tidak dihitung.
