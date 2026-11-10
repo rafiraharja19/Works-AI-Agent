@@ -253,6 +253,19 @@ describe("Catalog tab", () => {
     expect(screen.getByText(/Missing: pandoc \(winget install/)).toBeTruthy();
   });
 
+  it("?item=<id> menggulir dan menyorot baris itu sekejap, hanya itu", async () => {
+    backend();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderWithApp(<CatalogTab />, "/knowledge?tab=catalog&item=alpha");
+    await screen.findByText("alpha");
+    const active = (id: string) => document.querySelector(`[data-catalog-item="${id}"]`)?.hasAttribute("data-active");
+    await waitFor(() => expect(active("alpha")).toBe(true));
+    expect(active("hermes-docx")).toBe(false);
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    await waitFor(() => expect(active("alpha")).toBe(false), { timeout: 2500 });
+  });
+
   it("installing a recommended item only queues it", async () => {
     const calls = backend();
     renderWithApp(<CatalogTab />);

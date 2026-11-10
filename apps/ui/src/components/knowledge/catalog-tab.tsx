@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { autoApproveApi, catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type SyncResult, type UpdateCheck } from "@/lib/knowledge-api";
 import { RISK, catalogApprovalText } from "@/lib/catalog";
 import { confirmAction } from "@/lib/confirm";
+import { cn } from "@/lib/utils";
 
 function ItemCard({ item }: { item: CatalogItem }) {
   const queryClient = useQueryClient();
@@ -155,14 +157,29 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
 const STATE_LABEL: Record<RecommendedItem["state"], string> = { available: "Not installed", queued: "Waiting for review", approved: "Installed", rejected: "Rejected", new: "Changed, review again" };
 const WINDOWS_LABEL: Record<RecommendedItem["windows"], string> = { ok: "Works on Windows", needs_bins: "Needs extra programs", unsupported: "Not for Windows" };
 
-function RecommendedRow({ item, update }: { item: RecommendedItem; update?: UpdateCheck }) {
+function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; update?: UpdateCheck; highlight?: boolean }) {
   const queryClient = useQueryClient();
+  const ref = useRef<HTMLLIElement>(null);
+  const [flash, setFlash] = useState(false);
+  // Pola sorot sama dengan kartu subagen (6.6): garis aksen 1,2 dtk; mockup tidak mengatur sorot item katalog.
+  useEffect(() => {
+    if (!highlight) return;
+    setFlash(true);
+    ref.current?.scrollIntoView?.({ block: "nearest" });
+    const timer = setTimeout(() => setFlash(false), 1200);
+    return () => clearTimeout(timer);
+  }, [highlight]);
   const { busy, run } = useAction({ quiet: true });
   const canInstall = item.installable && item.state === "available" && item.windows !== "unsupported";
   const canReset = item.state === "rejected" && Boolean(item.catalog_id);
 
   return (
-    <li className="py-3 first:pt-0">
+    <li
+      ref={ref}
+      data-catalog-item={item.id}
+      data-active={flash ? "" : undefined}
+      className={cn("-mx-2 rounded-lg px-2 py-3 outline outline-1 -outline-offset-1 transition-colors duration-(--duration-fast) first:-mt-1.5 first:pt-1.5 motion-reduce:transition-none", flash ? "outline-accent" : "outline-transparent")}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{item.id}</span>
         <Badge>{item.kind}</Badge>
@@ -344,6 +361,7 @@ function RecommendedView() {
   const recommended = useQuery({ queryKey: ["catalog", "recommended"], queryFn: recommendedApi.list });
   const { busy, run } = useAction({ quiet: true });
   const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
+  const focus = useRouterState({ select: (state) => (state.location.search as { item?: string }).item });
 
   return (
     <>
@@ -370,7 +388,7 @@ function RecommendedView() {
     >
       <QueryState query={recommended}>
         {recommended.data && recommended.data.length > 0 ? (
-          <ul className="divide-y divide-border">{recommended.data.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} />)}</ul>
+          <ul className="divide-y divide-border">{recommended.data.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />)}</ul>
         ) : (
           <EmptyState icon={Sparkles}>No recommended items yet.</EmptyState>
         )}
