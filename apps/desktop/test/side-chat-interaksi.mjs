@@ -453,7 +453,7 @@ try {
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   if (!process.env.WORKS_ONLY_R7 && !process.env.WORKS_ONLY_R6) for (const theme of ["dark", "light"]) await run(theme);
   if (!process.env.WORKS_ONLY_R6) for (const theme of ["dark", "light"]) for (const width of [1280, 1600]) await runStrip(theme, width);
-  if (!process.env.WORKS_ONLY_R7) for (const theme of ["dark", "light"]) for (const width of [1280, 1600]) await runR6(theme, width);
+  if (!process.env.WORKS_ONLY_R7) for (const theme of ["dark", "light"]) for (const width of [1280, 1712]) await runR6(theme, width);
 } catch (error) {
   check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
 } finally {
