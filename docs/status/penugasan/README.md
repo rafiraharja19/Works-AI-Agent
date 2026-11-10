@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (120)
+## Penugasan (124)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -131,6 +131,10 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-10 | [p8-2a-nav-settings](p8-2a-nav-settings.md) | 14b 8.2a Nav Settings (5C) | claude-haiku-5-5 | medium | — | — |
 | 2026-11-10 | [t8-stream-offload](t8-stream-offload.md) | 14b T8 Tes timing test_stream_offload | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [p7-3-kartu-izin](p7-3-kartu-izin.md) | 14b 7.3 Kartu izin (Approval) (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-4-keadaan-kartu](p7-4-keadaan-kartu.md) | 14b 7.4 Keadaan kartu dan pil tunggu (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2b-models-keys](p8-2b-models-keys.md) | 14b 8.2b Pane Models & keys (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2c-usage-budget](p8-2c-usage-budget.md) | 14b 8.2c Pane Usage & budget (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2f-diagnostics-dev](p8-2f-diagnostics-dev.md) | 14b 8.2f Pane Diagnostics + Developer mode (5C) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
