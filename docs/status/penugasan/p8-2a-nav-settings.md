@@ -62,3 +62,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5. Batch 5C (Settings P8): 8.1 modal sudah merge (PR 376). Sesi ini 8.2a; pane 8.2b–8.2f menyusul. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — keputusan pemilik (titik berhenti)
+- Plugins & skills menjadi isi item "Connectors" (grup Work); `section=plugins` tetap alias.
+- Desktop menjadi item tambahan di grup Devices (setelah Data & backups, sebelum Diagnostics), hanya di aplikasi desktop.
+- Developer tetap tampil; penyembunyian sampai Developer mode nyala dikerjakan 8.2f.
