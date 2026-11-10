@@ -167,6 +167,14 @@ async function openPage(hash) {
   }
 }
 
+/** Memuat ulang halaman chat. Stream chat diganti stub lebih dulu (giliran lanjutan goal tidak boleh menyentuh penyedia AI). */
+async function reloadChat() {
+  await ev(`location.reload()`);
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]") && document.readyState === "complete"`));
+  await sleep(900);
+}
+const STUB_STREAM = `(() => { const real = window.fetch.bind(window); window.fetch = (input, init) => { const url = typeof input === "string" ? input : input.url; if (!url.endsWith("/api/chat/stream")) return real(input, init); const enc = new TextEncoder(); return Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(enc.encode("data: " + JSON.stringify({ type: "done", message: "ok" }) + String.fromCharCode(10, 10))); c.close(); } }), { status: 200, headers: { "Content-Type": "text/event-stream" } })); }; })()`;
+
 async function suite(theme, where, hash) {
   console.log(`\n== ${theme} · ${where} ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
@@ -204,6 +212,26 @@ async function suite(theme, where, hash) {
   check("placeholder Reply to Works… (chat; halaman awal punya contoh sendiri)", hash === "landing" || /^Reply to Works/.test(geo.ph || ""), String(geo.ph));
   check("baris kontrol memuat suara, model, mode, kirim; tanpa kalimat peringatan", /Voice input/.test(labels) && /Model:/.test(labels) && /Work mode:/.test(labels) && /Send/.test(labels) && !layout.disclaimer, labels);
   await shot(`${theme}-${where}-1-kosong`);
+
+  if (hash === "chat") {
+    // 7.6b (mockup .goal/.prog): tanpa goal tidak ada bilah; dengan goal satu baris 12px selebar composer, bar 60×3, chevron membuka detail.
+    check("tanpa goal: tidak ada bilah goal", await ev(`!document.querySelector("[data-goal-bar]")`));
+    const goalApi = (method, body) => ev(`(async () => { const id = new URLSearchParams(location.hash.split("?")[1]).get("c"); const r = await fetch(window.works.apiBase + "/api/conversations/" + id + "/goal", { method: ${JSON.stringify(method)}, headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: ${JSON.stringify(body ? JSON.stringify(body) : null)} }); return r.status; })()`);
+    const stub = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: STUB_STREAM });
+    await goalApi("PUT", { text: "semua test ekspor hijau" });
+    await reloadChat();
+    const bar = await waitFor(() => ev(`(() => { const b = document.querySelector("[data-goal-bar]"); if (!b) return null; const line = b.lastElementChild; const prog = b.querySelector("[data-goal-prog]"); const cs = getComputedStyle(line); const pr = prog.getBoundingClientRect(); const shell = document.querySelector(".composer-shell").getBoundingClientRect(); const br = b.getBoundingClientRect(); return { text: line.textContent, fs: cs.fontSize, gap: cs.columnGap, pad: cs.paddingLeft, pw: Math.round(pr.width), ph: Math.round(pr.height), left: Math.round(br.left - shell.left), w: Math.round(br.width - shell.width), above: br.bottom <= shell.top, chevron: !!b.querySelector("button[aria-expanded=false]"), fill: getComputedStyle(prog.firstElementChild).backgroundColor }; })()`), 10_000);
+    check("dengan goal: bilah satu baris 12px, bar 60×3, selebar composer, di atas composer", Boolean(bar) && bar.fs === "12px" && bar.gap === "8px" && bar.pad === "10px" && bar.pw === 60 && bar.ph === 3 && bar.left === 0 && bar.w === 0 && bar.above && /^Goal: semua test ekspor hijau.*steps$/.test(bar.text), JSON.stringify(bar));
+    await shot(`${theme}-${where}-1b-goal`);
+    await click(`document.querySelector("[data-goal-bar] button[aria-expanded]")`);
+    check("chevron membuka detail goal", Boolean(await waitFor(() => ev(`!!document.querySelector("[data-goal-detail]")`), 3000)));
+    await shot(`${theme}-${where}-1c-goal-detail`);
+    await goalApi("DELETE");
+    await reloadChat();
+    check("goal dihapus: bilah hilang", await ev(`!document.querySelector("[data-goal-bar]")`));
+    await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: stub.identifier });
+    await installFetchMock();
+  }
 
   if (hash === "landing") check("halaman awal: composer langsung fokus", Boolean(await waitFor(() => ev(`document.activeElement === ${editorBox}`), 4000)));
   await click(editorBox);
