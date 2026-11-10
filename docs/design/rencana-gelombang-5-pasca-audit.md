@@ -45,6 +45,7 @@ Tiga lajur paralel. Di dalam satu lajur, sub-phase berjalan berurutan.
 | E2 composer | 7.6 → 7.6b | `chat-composer.tsx`, kartu Plan, `chat-goal-bar.tsx` | ya |
 
 - 7.4 menyentuh composer (pil tunggu dan placeholder). 7.4 mulai setelah 7.6 merge.
+- **7.6c Kartu Plan** (tambahan 2026-11-10): kartu Plan `.plan` dari §7.6 ada di `question-card/question-card.tsx`, jadi dipindah ke lajur C setelah 7.4 (C: 7.2 → 7.3 → 7.4 → 7.6c).
 - 7.1 diuji di lebar 1280/1488/1712 (crash #185 pernah di 1488–1712).
 
 ## Batch 5B — kolom chat bagian 2 (P7, setelah 5A merge)
