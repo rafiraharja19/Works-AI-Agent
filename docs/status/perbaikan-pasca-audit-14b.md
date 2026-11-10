@@ -1,10 +1,10 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-10 (main chat, Opus; batch 4C selesai, gelombang 4 selesai)
+- Diperbarui: 2026-11-10 (main chat, Opus; gelombang 4 + sisa 4C selesai; rencana gelombang 5 diajukan)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 4C merge (PR 358–368: 6.1–6.6 dengan sisipan 6.1a, 6.4a, 6.5a, 6.6a, T6)
-- Langkah berikutnya: gelombang 5 (P7 kolom chat, P8 Settings + Inbox); main chat menyusun rencana gelombang 5 lebih dulu
-- Menunggu: aba-aba pemilik untuk gelombang 5
+- Langkah terakhir selesai: batch 4C merge (PR 358–371: 6.1–6.6 dengan sisipan 6.1a, 6.4a, 6.5a, 6.6a, T6, sisa 4C, T7)
+- Langkah berikutnya: gelombang 5 (P7 kolom chat, P8 Settings + Inbox) menurut [rencana-gelombang-5-pasca-audit.md](../design/rencana-gelombang-5-pasca-audit.md); T8 hanya bila `test_stream_offload` gagal lagi
+- Menunggu: persetujuan pemilik atas rencana gelombang 5 (G5-0 sampai G5-4)
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
