@@ -337,6 +337,8 @@ async function runStrip(theme, width) {
   await sleep(500);
   await ctrlSemicolon();
   await waitFor(() => ev(`!!${PANEL}`));
+  // Animasi masuk panel (5.8) bergeser; klik koordinat saat panel masih bergerak mengenai tombol tutup (log: panelOpen true → false lewat onClick 45 ms setelah buka).
+  await panelBox();
   for (let i = 0; i < 5 && (await tabButtons()) < 6; i++) {
     await click(`document.querySelector('[data-side-chat] [aria-label="New side chat"]')`);
     await sleep(500);
