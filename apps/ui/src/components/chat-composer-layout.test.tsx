@@ -56,15 +56,15 @@ describe("susunan composer ala Claude.ai (14b.10a-R)", () => {
     expect(controls.contains(editor)).toBe(false);
   });
 
-  it("baris kontrol berurutan: lampiran, suara, model, mode, kirim", async () => {
+  it("baris kontrol berurutan (mockup 7.6): lampiran, mode, model, suara, kirim", async () => {
     const { container } = setup();
     await screen.findByRole("button", { name: "Work mode: Manual" });
     const controls = container.querySelector("[data-composer-controls]")!;
     const order = [
       controls.querySelector('[aria-label="Add files"], [aria-label="Attach"], [data-attach-trigger]') ?? screen.getAllByRole("button").find((b) => /attach/i.test(b.getAttribute("aria-label") ?? "")),
-      screen.getByRole("button", { name: "Voice input" }),
-      screen.getByRole("button", { name: /^Model:/ }),
       screen.getByRole("button", { name: /^Work mode:/ }),
+      screen.getByRole("button", { name: /^Model:/ }),
+      screen.getByRole("button", { name: "Voice input" }),
       screen.getByRole("button", { name: "Send" }),
     ] as HTMLElement[];
     expect(order.every(Boolean)).toBe(true);
