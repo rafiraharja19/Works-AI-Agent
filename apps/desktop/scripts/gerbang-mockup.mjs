@@ -73,6 +73,8 @@ export const SECTIONS = {
       // 8.2d: pane Access dan Personal
       "access": { mock: `.it[data-p="access"]`, works: null },
       "personal": { mock: `.it[data-p="personal"]`, works: null },
+      // 8.2e: pane Automations
+      "automations": { mock: `.it[data-p="auto"]`, works: null },
     },
   },
   "sidebar-kanal": {
