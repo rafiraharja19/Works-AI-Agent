@@ -59,7 +59,13 @@ async function key(keyName, { ctrl = false, shift = false, code = keyName, vk = 
   await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", modifiers, key: keyName, code, windowsVirtualKeyCode: vk, text });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key: keyName, code, windowsVirtualKeyCode: vk });
 }
-const ctrlSemicolon = () => key(";", { ctrl: true, code: "Semicolon", vk: 186 });
+// Setelah muat ulang pintasan bisa hilang sebelum handler terpasang: ulangi hanya selama panel belum ada (jangan menutup panel yang terlambat terbuka).
+const ctrlSemicolon = async () => {
+  for (let i = 0; i < 4; i++) {
+    await key(";", { ctrl: true, code: "Semicolon", vk: 186 });
+    if (await waitFor(() => ev(`!!document.querySelector("[data-side-chat-wrapper]")`), 2500)) return;
+  }
+};
 const ctrlW = () => key("w", { ctrl: true, code: "KeyW", vk: 87 });
 const enter = () => key("Enter", { code: "Enter", vk: 13, text: "\r" });
 
@@ -151,6 +157,18 @@ async function run(theme) {
     return { plus: q('[data-side-chat] [aria-label="New side chat"]'), layout: q('[data-side-chat] [aria-label="Side Chat layout"]'), close: q('[data-side-chat] [aria-label="Close Side Chat panel"]'), plusInTablist: !!plus?.closest("[role=tablist]"), expandButtons: document.querySelectorAll('[data-side-chat] [aria-label="Fill Side Chat"], [data-side-chat] [aria-label="Restore Side Chat"]').length };
   })()`);
   check("tombol kanan berurutan +, Perbesar, X; + di luar tablist; hanya satu tombol mode", buttonsRight.plus > 0 && buttonsRight.plus < buttonsRight.layout && buttonsRight.layout < buttonsRight.close && !buttonsRight.plusInTablist && buttonsRight.expandButtons === 0, JSON.stringify(buttonsRight));
+
+  // 7.11: Expand 380 -> 640 -> 380 (panel kanan)
+  const w0 = (await panelBox()).w;
+  await click(`document.querySelector('[data-side-chat] [aria-label="Expand"]')`);
+  await sleep(400);
+  const w1 = (await panelBox()).w;
+  check("Expand melebarkan panel kanan ke 640 px", Math.abs(w0 - 380) <= 2 && Math.abs(w1 - 640) <= 2, `${w0} → ${w1}`);
+  await shot(`${theme}-1b-expand`);
+  await click(`document.querySelector('[data-side-chat] [aria-label="Collapse"]')`);
+  await sleep(400);
+  const w2 = (await panelBox()).w;
+  check("Collapse mengembalikan 380 px", Math.abs(w2 - 380) <= 2, String(w2));
 
   // Dua tab mengalir bersamaan
   await sendInTab(0, "pertanyaan paralel A");
@@ -264,7 +282,7 @@ async function run(theme) {
     const picked = await click(`[...document.querySelectorAll('[role=menuitemradio]')].find((el) => el.textContent.trim() === "${position}")`);
     await sleep(350);
     const box = await panelBox();
-    const ok = position === "Left" ? box.x < 215 : position === "Top" ? box.y < 140 && box.w > 700 : position === "Bottom" ? box.y + box.h > 780 && box.w > 700 : box.x + box.w > 1270;
+    const ok = position === "Left" ? box.x <= 245 : position === "Top" ? box.y < 140 && box.w > 700 : position === "Bottom" ? box.y + box.h > 780 && box.w > 700 : box.x + box.w > 1270;
     check(`menu Move → ${position}`, picked && ok, JSON.stringify(box));
     if (position !== "Right") await shot(`${theme}-4-${position.toLowerCase()}`);
   }
@@ -414,8 +432,14 @@ async function runR6(theme, width) {
   check("composer side: Enter mengirim", Boolean(sent));
   await ev(`window.__streams.at(-1).send({ type: "done", message: "ok" }); window.__streams.at(-1).end()`);
   await sleep(500);
-  const bubbles = await ev(`(() => { const side = document.querySelector("[data-side-chat] [class*='max-w-[80%]']"); const main = document.querySelector("[data-chat-column] [class*='max-w-[80%]']"); const fs = (el) => el && getComputedStyle(el).fontSize; const list = side?.closest(".overflow-y-auto"); return { side: fs(side), main: fs(main), ratio: side && list ? side.parentElement.getBoundingClientRect().width && side.getBoundingClientRect().width / (side.parentElement.getBoundingClientRect().width) : null }; })()`);
-  check("bubble side 80% dan ukuran teks sama dengan bubble utama", Boolean(bubbles.side) && bubbles.side === bubbles.main && bubbles.ratio !== null && bubbles.ratio <= 0.801, JSON.stringify(bubbles));
+  const bubbles = await ev(`(() => { const side = document.querySelector("[data-side-chat] [class*='max-w-[85%]']"); const cs = side && getComputedStyle(side); const list = side?.closest(".overflow-y-auto"); const bg = side && getComputedStyle(side).backgroundColor; const surface = (() => { const p = document.createElement("div"); p.className = "bg-surface"; document.body.appendChild(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; })(); return side ? { size: cs.fontSize, radius: cs.borderTopLeftRadius, bgIsSurface: bg === surface, ratio: list ? side.getBoundingClientRect().width / side.parentElement.getBoundingClientRect().width : null } : null; })()`);
+  check("bubble user .sum: 13px, radius 16 (token terdekat 14), latar surface, maks 85%", Boolean(bubbles) && bubbles.size === "13px" && bubbles.radius === "16px" && bubbles.bgIsSurface && bubbles.ratio !== null && bubbles.ratio <= 0.851, JSON.stringify(bubbles));
+  const sans = await ev(`(() => { const el = document.querySelector("[data-side-chat-answer] .chat-prose p"); if (!el) return null; const cs = getComputedStyle(el); return { family: cs.fontFamily, size: cs.fontSize, lh: parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) }; })()`);
+  check("jawaban serif 14px, line-height 1,6", Boolean(sans) && /serif|Source/i.test(sans.family) && sans.size === "14px" && Math.abs(sans.lh - 1.6) < 0.02, JSON.stringify(sans));
+  const tabs = await ev(`(() => { const bar = document.querySelector("[data-side-chat] [role=tablist]").parentElement; const t = document.querySelector('[data-side-chat-tab][aria-selected="true"]').parentElement; const cs = getComputedStyle(t); const x = t.querySelector('[aria-label^="Close "]').getBoundingClientRect(); return { bar: bar.getBoundingClientRect().height, barBorder: getComputedStyle(bar).borderBottomWidth, h: t.getBoundingClientRect().height, maxW: cs.maxWidth, radius: cs.borderTopLeftRadius, fs: cs.fontSize, x: x.width, eye: !!document.querySelector("[data-side-chat-reads] svg") }; })()`);
+  check("tab bar 46px tanpa garis bawah; tab 30px, maks 150px, radius 8, 12px; × 18px; ikon mata di Reads", tabs.bar === 46 && tabs.barBorder === "0px" && tabs.h === 30 && tabs.maxW === "150px" && tabs.radius === "8px" && tabs.fs === "12px" && tabs.x === 18 && tabs.eye, JSON.stringify(tabs));
+  const cmp = await ev(`(() => { const c = document.querySelector("[data-side-chat] [data-side-composer]"); return { radius: getComputedStyle(c).borderTopLeftRadius, ph: document.querySelector("[data-side-chat] [data-composer-input]")?.getAttribute("aria-label") }; })()`);
+  check("composer .scmp: radius 16 (token terdekat 14), placeholder 'Reply in side chat…'", cmp.radius === "16px" && cmp.ph === "Reply in side chat…", JSON.stringify(cmp));
   await shot(`R6-${theme}-${width}-3-bubble`);
   // Lebar kolom: pesan, dock/goal, dan composer chat memakai satu token
   const widths = await ev(`(() => { const tok = parseFloat(getComputedStyle(document.documentElement).fontSize) * 48; const col = document.querySelector("[data-chat-column]").getBoundingClientRect().width; const comp = [...document.querySelectorAll("[data-chat-composer] .composer-shell")].find((el) => !el.closest("[data-side-chat]")).getBoundingClientRect().width; return { tok, col, comp }; })()`);

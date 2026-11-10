@@ -5,6 +5,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SideChatPanel } from "@/components/chat-side-chat";
 import { addTab, emptyState, newTab, patchTab, type SideChatTab } from "@/lib/side-chat/model";
+import { DEFAULT_LAYOUT, setSideChatLayout, getSideChatLayout } from "@/lib/side-chat/layout";
 import { __devSeedSideChat, getSideChat } from "@/lib/side-chat/store";
 import { renderWithApp } from "@/test/render";
 
@@ -231,5 +232,19 @@ describe("SideChatPanel strip tab (R7, N14b-68)", () => {
     strip().scrollLeft = 800;
     fireEvent.scroll(strip());
     expect(strip().dataset.fadeEnd).toBeUndefined();
+  });
+});
+
+describe("SideChatPanel isi 7.11", () => {
+  it("Expand melebarkan panel 380 → 640 lalu Collapse mengembalikan; Reads memakai ikon mata", async () => {
+    setSideChatLayout({ ...DEFAULT_LAYOUT });
+    seed([answered("a", "q", "jawaban")]);
+    const { container } = renderWithApp(<SideChatPanel {...props()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Expand" }));
+    expect(getSideChatLayout().width).toBe(640);
+    fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
+    expect(getSideChatLayout().width).toBe(380);
+    expect(container.querySelector("[data-side-chat-reads] svg")).toBeTruthy();
+    setSideChatLayout({ ...DEFAULT_LAYOUT });
   });
 });

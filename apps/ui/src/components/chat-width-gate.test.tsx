@@ -32,14 +32,14 @@ describe("gerbang lebar kolom chat (R6)", () => {
     expect(read("styles.css")).toMatch(/--chat-content-width:[^;]*var\(--chat-column-width\)/);
   });
 
-  it("SideComposer dihapus dan bubble side chat 80% dengan teks text-body", () => {
+  it("SideComposer dihapus dan bubble side chat 85% dengan teks text-callout (mockup .sum 13px)", () => {
     expect(existsSync(src("components/chat-side-composer.tsx"))).toBe(false);
     const side = read("components/chat-side-chat.tsx");
     expect(side).not.toContain("SideComposer");
     expect(side).toContain('variant="side"');
-    expect(side).toContain("max-w-[80%]");
+    expect(side).toContain("max-w-[85%]");
     expect(side).not.toContain("max-w-[88%]");
-    const bubble = side.match(/max-w-\[80%\][^"]*/)?.[0] ?? "";
-    expect(bubble).toContain("text-body");
+    const bubble = side.match(/max-w-\[85%\][^"]*/)?.[0] ?? "";
+    expect(bubble).toContain("text-callout");
   });
 });
