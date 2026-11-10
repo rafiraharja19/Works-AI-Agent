@@ -75,6 +75,8 @@ try {
     check(`${theme}: tautan Settings ada di sidebar`, opened);
     check(`${theme}: modal terbuka`, !!(await waitFor(() => ev(`!!${modal}`), 10_000)));
     await sleep(600);
+    const bg = await ev(`(() => { const b = document.querySelector("main [inert]"); return { has: !!b, text: b?.innerText.length ?? 0, hash: location.hash }; })()`);
+    check(`${theme}: latar modal = halaman sebelumnya (inert, berisi)`, bg.has && bg.text > 20, JSON.stringify(bg));
     const names = await panes();
     console.log("  pane:", names.join(" | "));
     for (const w of [1280, 1712, 1024, 760]) {
