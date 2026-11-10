@@ -35,6 +35,9 @@ Semua usulan main chat di bawah disetujui pemilik.
 | G5-6 | 7.8 data berkas | Backend kecil tanpa migrasi: `write_file`/ekspor mengeluarkan artefak berkas (`name`, `size`, `mime`, `file_id`/`storage_path`); kartu memakai `openFilePreview` |
 | G5-7 | Latar modal Settings (8.1) | Ikuti mockup: modal di atas halaman sebelumnya (chat sebagai latar bawaan), bukan latar kosong |
 | G5-8 | "Other…" di kartu multi-langkah (7.2) | Tetap kotak input di kartu; deskripsi "Type your own answer in the composer" hanya di kartu satu pertanyaan |
+| G5-9 | Role "Risk check" (8.2b) | Satu baris gabungan "Fast tasks, titles and risk check" untuk role `light`; tanpa role baru |
+| G5-10 | Chip kapabilitas (8.2b) | Hanya chip yang berpengaruh di backend (Vision; batas output) |
+| G5-11 | Budget bulanan (8.2c) | Setelan `max_usd_per_month` tanpa migrasi; tampil "Spent $X of $Y" + bar; belum ada penegakan |
 
 ## Keputusan orkestrasi (main chat)
 - **Model dan effort:** semua sesi Sonnet medium, kecuali 8.2a Haiku medium. Sub-phase bertanda "Sonnet high" di rencana induk (7.9, 8.1) dijalankan Sonnet medium; bila terlalu berat, sesi berhenti dan meminta main chat memecahnya.
