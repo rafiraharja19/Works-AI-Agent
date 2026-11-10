@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (141)
+## Penugasan (144)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -152,6 +152,9 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-11 | [p9-1-appearance-ts](p9-1-appearance-ts.md) | 14b 9.1 Fondasi appearance.ts | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-11 | [p9-5a-mockup-dropdown-font](p9-5a-mockup-dropdown-font.md) | 14b 9.5a Mockup dropdown font | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-11 | [p9-12-notify-events](p9-12-notify-events.md) | 14b 9.12 NOTIFY_EVENTS dan kunci notifikasi | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-2-ukuran-transkrip](p9-2-ukuran-transkrip.md) | 14b 9.2 Transcript text size | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-13-ipc-notify](p9-13-ipc-notify.md) | 14b 9.13 IPC desktop:notify | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-2-batas-browser](p10-2-batas-browser.md) | 14b 10.2 Batas browser (15.7d) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
