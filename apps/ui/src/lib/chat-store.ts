@@ -542,6 +542,12 @@ function patchMessage(id: string, patch: Partial<ChatMessage>) {
   });
 }
 
+/** Buang satu catatan Explain dari pesan di memori (setelah backend menghapusnya). */
+export function removeExplainNote(messageId: string, noteId: string) {
+  const message = state.messages.find((item) => item.id === messageId);
+  if (message?.explainNotes) patchMessage(messageId, { explainNotes: message.explainNotes.filter((note) => note.id !== noteId) });
+}
+
 /**
  * N14b-18: stream menutup dengan fase `judging`; hasil hakim (continue/done/stopped) terjadi sesudahnya dan hanya sampai lewat
  * polling `GET …/goal`. Pesan terakhir yang memuat tujuan disamakan dengannya supaya pembatas di Agentic Activity tidak macet.

@@ -385,6 +385,13 @@ async def read_explain_notes(ids: str = Query(min_length=1, max_length=chat_data
     return {"notes": await asyncio.to_thread(chat_data.explain_notes, [part.strip() for part in ids.split(",")])}
 
 
+@router.delete("/api/messages/{message_id}/explain-notes/{note_id}")
+async def delete_explain_note(message_id: str, note_id: str) -> dict:
+    if not await asyncio.to_thread(chat_data.delete_explain_note, message_id, note_id):
+        raise api_error(404, "explain_note_not_found", "Explain note not found.")
+    return {"deleted": True}
+
+
 @router.get("/api/messages/{message_id}/action-decisions")
 async def read_action_decisions(message_id: str) -> dict:
     return {"decisions": await asyncio.to_thread(chat_data.action_decisions, message_id)}

@@ -21,6 +21,12 @@ describe("Proactive check card", () => {
     expect((screen.getByLabelText(/Check every/) as HTMLInputElement).value).toBe("60");
   });
 
+  it("shows the schedule from the saved interval and hours", async () => {
+    stubBackend({ "GET /api/proactive": { ...STATUS, interval_minutes: 30, start_hour: 8, end_hour: 22 } });
+    renderWithApp(<ProactiveCard />);
+    expect(await screen.findByText("every 30 min · 08:00–22:00")).toBeTruthy();
+  });
+
   it("turns the check on", async () => {
     const calls = stubBackend({ "GET /api/proactive": STATUS, "PUT /api/proactive/settings": { ...STATUS, enabled: true } });
     renderWithApp(<ProactiveCard />);

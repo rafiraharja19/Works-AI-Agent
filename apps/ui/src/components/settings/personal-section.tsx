@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Field, QueryState, textareaClass, useAction } from "@/components/kit";
+import { RemembersCard } from "@/components/settings/remembers-card";
 import { LearningCard } from "@/components/settings/learning-card";
 import { personalApi, type PersonalDocument, type PersonalKey, type PersonalVersion } from "@/lib/settings-api";
 
@@ -106,6 +107,7 @@ export function PersonalSection() {
           </>
         ) : null}
       </QueryState>
+      <RemembersCard />
       <LearningCard />
     </div>
   );

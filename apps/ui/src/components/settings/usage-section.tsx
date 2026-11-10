@@ -131,9 +131,10 @@ export function PaneCard({ title, note, badge, actions, children }: { title: str
   );
 }
 
-export function PaneRow({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
+export function PaneRow({ label, hint, icon, children }: { label: string; hint?: string; icon?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex items-center gap-2.5 border-t border-border px-3.5 py-2 text-callout text-foreground">
+      {icon}
       {label}
       {hint ? <span className="text-footnote text-muted-foreground">{hint}</span> : null}
       {children ? <span className="ml-auto flex items-center gap-1.5">{children}</span> : null}

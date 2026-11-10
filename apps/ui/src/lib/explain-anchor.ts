@@ -39,3 +39,40 @@ export function matchNoteToBlock(note: Pick<ExplainNote, "anchorQuote" | "blockI
   }
   return -1;
 }
+
+/**
+ * Range teks frasa `anchorQuote` di dalam `block` (untuk CSS Highlight API), atau null bila tidak ketemu. Pencocokan per kata
+ * (huruf/angka, tanpa kapital) pada teks DOM, sehingga markup sebaris (tebal, tautan, kode) tidak menghalangi.
+ */
+export function findPhraseRange(block: Element, anchorQuote: string): Range | null {
+  const words = normalizeForMatch(anchorQuote).split(" ").filter(Boolean);
+  if (words.length === 0) return null;
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const nodes: { node: Text; start: number }[] = [];
+  let text = "";
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    nodes.push({ node: node as Text, start: text.length });
+    text += node.textContent ?? "";
+    text += "\u0000"; // pemisah agar kata di dua simpul tidak menyatu
+  }
+  const tokens = [...text.matchAll(/[\p{L}\p{N}]+/gu)].map((m) => ({ word: m[0].toLowerCase(), start: m.index!, end: m.index! + m[0].length }));
+  // Penanda yang tidak ada di DOM (nomor daftar, nama bahasa fence): coba juga tanpa kata pertama.
+  for (const variant of [words, words.slice(1)]) {
+    if (variant.length === 0 || variant.join(" ").length < 8) continue;
+    for (let i = 0; i + variant.length <= tokens.length; i++) {
+      if (!variant.every((word, k) => tokens[i + k]!.word === word)) continue;
+      const locate = (offset: number, atEnd: boolean) => {
+        const found = [...nodes].reverse().find((n) => n.start <= offset - (atEnd ? 1 : 0));
+        return found ? { node: found.node, offset: offset - found.start } : null;
+      };
+      const from = locate(tokens[i]!.start, false);
+      const to = locate(tokens[i + variant.length - 1]!.end, true);
+      if (!from || !to) return null;
+      const range = document.createRange();
+      range.setStart(from.node, from.offset);
+      range.setEnd(to.node, to.offset);
+      return range;
+    }
+  }
+  return null;
+}

@@ -27,6 +27,8 @@ export const DEFAULT_LAYOUT: SideChatLayout = {
   float: { x: 48, y: 64, width: 420, height: 480 },
 };
 
+/** Lebar tombol Expand (mockup 5.8). */
+export const EXPANDED_WIDTH = 640;
 export const MIN_PANEL_WIDTH = 280;
 export const MIN_PANEL_HEIGHT = 200;
 export const MIN_MAIN_WIDTH = 360;

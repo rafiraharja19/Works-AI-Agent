@@ -54,10 +54,10 @@ describe("Tool hooks card", () => {
   it("shows an unapproved hook with its exact command and approves it after confirmation", async () => {
     const calls = stubBackend({ "GET /api/tool-hooks": { enabled: true, hooks: [HOOK], max_hooks: 20 }, "POST /api/tool-hooks/h1/approve": { ...HOOK, enabled: true } });
     renderWithApp(<ToolHooksCard />);
-    expect(await screen.findByText("Not approved")).toBeTruthy();
+    expect(await screen.findByText(/Not approved/)).toBeTruthy();
     expect(screen.getByText("python C:\\Scripts\\check.py")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Test" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Approve…" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Hook Block deletes" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/tool-hooks/h1/approve")).toBe(true));
   });
 

@@ -62,6 +62,17 @@ class ExplainNotesTests(ApiCase):
         self.assertEqual(self.client.get("/api/messages/explain-notes", params={"ids": many}).status_code, 200)
 
 
+    def test_delete_removes_one_note_then_the_row(self):
+        db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1"}, {"id": "n2"}]})
+        url = f"/api/messages/{self.mid}/explain-notes"
+        self.assertEqual(self.client.delete(f"{url}/n1").json(), {"deleted": True})
+        self.assertEqual(self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid], [{"id": "n2"}])
+        self.assertEqual(self.client.delete(f"{url}/n1").status_code, 404)
+        self.assertEqual(self.client.delete(f"{url}/n2").json(), {"deleted": True})
+        self.assertEqual(db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
+        self.assertEqual(self.client.delete(f"/api/messages/tidak-ada/explain-notes/n1").status_code, 404)
+
+
 class ActionDecisionTests(ApiCase):
     def test_only_final_decisions_are_returned_keyed_by_op(self):
         for op_id, status, detail in (("a", "applied", "ok"), ("b", "rejected", None), ("c", "failed", "gagal"), ("d", "pending", None)):

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowDownToLine, Coffee, Download, GitFork, ListChecks, MessageSquare, Minimize2, MoreHorizontal, Pencil, Play, Target, VenetianMask } from "lucide-react";
+import { Archive, ArrowDownToLine, Bookmark, Coffee, Download, GitFork, ListChecks, MessageSquare, Minimize2, MoreHorizontal, Pencil, Play, Target, VenetianMask } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
@@ -37,6 +37,9 @@ export type ConversationMenuProps = {
   /** Mulai atau tinggalkan incognito chat (pindah dari menu New chat di sidebar, G1). Tidak diberikan = item tidak tampil. */
   onIncognito?: () => void;
   incognito?: boolean;
+  /** Buka daftar Chapters (7.7). Tidak diberikan = item tidak tampil; diberikan tapi tanpa chapter = dinonaktifkan. */
+  onChapters?: () => void;
+  hasChapters?: boolean;
 };
 
 /** Pembaca pilihan "Keep computer awake" (Electron saja; di browser biasa item tidak muncul). */
@@ -59,8 +62,8 @@ function useKeepAwake() {
   return bridge ? { value: value ?? false, toggle } : null;
 }
 
-/** Menu ⋯ di toolbar chat (14b.5g, 5.7): urutan dan isi mengikuti mockup side-chat. Chapters menyusul di 7.7. */
-export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCompact, onRunInBackground, onExport, onIncognito, incognito = false }: ConversationMenuProps) {
+/** Menu ⋯ di toolbar chat (14b.5g, 5.7): urutan dan isi mengikuti mockup side-chat. Item Chapters (7.7) tampil bila `onChapters` diberikan. */
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCompact, onRunInBackground, onExport, onIncognito, incognito = false, onChapters, hasChapters = false }: ConversationMenuProps) {
   const [dialog, setDialog] = useState<"rename" | "goal" | "export" | null>(null);
   const keepAwake = useKeepAwake();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -88,6 +91,12 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <ListChecks className="icon-md" aria-hidden="true" />
             Plan
           </DropdownMenuItem>
+          {onChapters ? (
+            <DropdownMenuItem disabled={!hasChapters} onSelect={onChapters}>
+              <Bookmark className="icon-md" aria-hidden="true" />
+              Chapters
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("goal")}>
             <Target className="icon-md" aria-hidden="true" />
             Set goal
