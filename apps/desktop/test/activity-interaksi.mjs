@@ -50,7 +50,7 @@ async function waitFor(fn, timeout = 20_000) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const shot = async (name) => writeFileSync(join(outDir, `activity-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+const shot = async (name) => writeFileSync(join(outDir, `activity-${process.env.ACTIVITY_WIDTH ?? 1280}-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 
 /** Tombol sungguhan lewat Input (melewati menu aplikasi Electron seperti pengguna). */
 async function key(keyName, { ctrl = false, shift = false, code = keyName, vk = 0, text } = {}) {
@@ -251,7 +251,7 @@ async function suite(theme) {
   check("grup tetap terbuka karena ada galat", (await expanded()) === "true");
   const state = await rows();
   check("baris ok menutup, baris galat tetap terbuka", await ev(`(() => { const open = [...document.querySelectorAll("[data-activity-card]")].filter((c) => c.querySelector("[id]")).map((c) => c.getAttribute("data-activity-card")); return open.length === 1 && open[0] === "edit"; })()`), JSON.stringify(state));
-  check("kartu galat bertepi merah dan memuat kode", await ev(`(() => { const card = document.querySelector('[data-activity-card="edit"]'); return !!card && /border-l-2/.test(card.className) && /E_LOCKED/.test(card.innerText); })()`));
+  check("kartu galat bertepi merah dan memuat kode", await ev(`(() => { const card = document.querySelector('[data-activity-card="edit"]'); return !!card && parseFloat(getComputedStyle(card).borderLeftWidth) >= 2 && /E_LOCKED/.test(card.innerText); })()`), String(await ev(`(() => { const c = document.querySelector('[data-activity-card="edit"]'); return c ? getComputedStyle(c).borderLeftWidth + "|" + getComputedStyle(c).borderLeftStyle : "none"; })()`)));
   await shot(`${theme}-2-selesai-galat`);
 
   // buka baris shell dan tampilkan seluruh output
@@ -427,7 +427,7 @@ async function suite(theme) {
   await click(errBtn);
   await sleep(300);
   check("klik lagi membuka kartu galat (kode dan rincian)", await ev(`/E_LOCKED/.test(document.querySelector('[data-activity-row="edit"] [data-activity-card]')?.innerText ?? "")`));
-  check("ukuran teks baris = ukuran jawaban (--chat-body-size)", await ev(`(() => { const row = document.querySelector("[data-activity-row] button"); const answer = document.querySelector("[data-chat-column] .chat-prose"); return !!row && !!answer && getComputedStyle(row).fontSize === getComputedStyle(answer).fontSize; })()`), String(await ev(`getComputedStyle(document.querySelector("[data-activity-row] button")).fontSize + " vs " + getComputedStyle(document.querySelector("[data-chat-column] .chat-prose")).fontSize`)));
+  check("ukuran teks baris = 13px (callout, mockup 7.1)", await ev(`(() => { const row = document.querySelector("[data-activity-row] button"); const answer = document.querySelector("[data-chat-column] .chat-prose"); return !!row && getComputedStyle(row).fontSize === "13px"; })()`), String(await ev(`getComputedStyle(document.querySelector("[data-activity-row] button")).fontSize + " vs " + getComputedStyle(document.querySelector("[data-chat-column] .chat-prose")).fontSize`)));
   await shot(`${theme}-4d-narasi-grup`);
   await push({ type: "tool_activity", id: "n3", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls", status: "ok", duration_ms: 900, exit_code: 0 });
   await push({ type: "token", text: "Selesai." });
@@ -457,7 +457,7 @@ async function suite(theme) {
   check("selesai berpikir: 'Thought for 4s' dan baris melipat sendiri", await ev(`document.querySelector("[data-reasoning-label]")?.innerText === "Thought for 4s" && document.querySelector("[data-reasoning-row] button[aria-expanded]")?.getAttribute("aria-expanded") === "false"`), String(await ev(`document.querySelector("[data-reasoning-label]")?.innerText`)));
   const rorder = () => ev(`(() => [...document.querySelectorAll("[data-chat-column] [data-reasoning-row], [data-chat-column] .chat-prose")].map((n) => (n.hasAttribute("data-reasoning-row") ? "R" : "T")).join(""))()`);
   check("baris reasoning ada di posisinya (di atas teks, offset 0)", (await rorder()) === "RT", String(await rorder()));
-  check("baris reasoning memakai ikon Sparkles dan ukuran teks yang sama dengan baris aksi", await ev(`(() => { const b = document.querySelector("[data-reasoning-row] button"); const p = document.createElement("div"); p.className = "activity-text"; document.body.append(p); const ok = !!b.querySelector("svg.lucide-sparkles") && getComputedStyle(b).fontSize === getComputedStyle(p).fontSize; p.remove(); return ok; })()`));
+  check("baris reasoning tanpa ikon Sparkles dengan ukuran teks yang sama dengan baris aksi", await ev(`(() => { const b = document.querySelector("[data-reasoning-row] button"); const p = document.createElement("div"); p.className = "activity-text"; document.body.append(p); const ok = !b.querySelector("svg.lucide-sparkles") && getComputedStyle(b).fontSize === getComputedStyle(p).fontSize; p.remove(); return ok; })()`));
   const rBtn = `document.querySelector("[data-reasoning-row] button[aria-expanded]")`;
   await click(rBtn);
   await sleep(300);
@@ -507,7 +507,7 @@ try {
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {}); // jendela lain boleh mencuri fokus OS (N14b-50)
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
-  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: Number(process.env.ACTIVITY_WIDTH ?? 1280), height: 800, deviceScaleFactor: 1, mobile: false });
   for (const theme of ["dark", "light"]) await suite(theme);
 } catch (error) {
   check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
