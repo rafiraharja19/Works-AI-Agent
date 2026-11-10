@@ -108,7 +108,7 @@ Teks percakapan tetap memakai `--chat-*` (16px). WAJIB: hanya token di atas. JAN
 ### 2.5 Token tambahan 14b **[14b.6]**
 - **Serif jawaban:** Source Serif 4 (aset lokal, lisensi OFL) hanya untuk teks jawaban asisten (`--font-answer`, leading 1,65). Chrome, label, dan bubble pengguna tetap Inter. Teks percakapan lain tetap `--chat-*`.
 - **Hairline dan radius kontrol [4.1]:** utilitas `border-hairline` (0.5px `border`) dan `border-hairline-strong` (0.5px `border-strong`); token `--radius-control` 8px (`rounded-control`). Dipakai pertama di `Button` secondary.
-- **Berat huruf:** hanya 400 dan 600. JANGAN 500 atau 700 (`font-bold` menjadi 600).
+- **Berat huruf:** 400, 500, dan 600. 500 (`font-medium`) hanya mengikuti mockup 14b (mis. judul kartu pertanyaan 15/500); selebihnya 400 atau 600. JANGAN 700 (`font-bold` menjadi 600).
 - **Monospace:** hanya untuk kode, jalur, perintah, dan output tool. Bukan untuk label, lencana, atau judul.
 - **Ukuran kontrol:** ikon kontrol 32 px (`rounded` token kontrol); target klik minimum 24 px; tombol kirim/stop composer 32 px.
 - **Scrollbar global [4.1]:** tipis (lebar 8 px, track transparan, thumb `border-strong` radius 8 dengan batas 2 px transparan sehingga tampak 4 px, hover thumb `muted-foreground`, tanpa panah; `scrollbar-width` hanya di `@supports not selector(::-webkit-scrollbar)`), selalu di tepi paling kanan viewport dan tidak disembunyikan. Area gulir yang tertutup panel melayang memakai `padding-right` selebar panel, bukan menggeser kolom.
@@ -367,6 +367,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-11-10 | 7.6: composer chat radius 20 (token `--radius-3xl`), hairline-strong, urutan bar + · Mode · Model · Mic · Send, pill 28 px bulat (Plan `accent-link`, Auto `warning-text`), placeholder "Reply to Works…" | Mockup 14b `chat-changes` `.cmp` (sumber kebenaran) | Mockup 20 px melebihi tiga radius 8/12/16; radius ke-4 hanya untuk composer chat |
 | 2026-11-10 | Urutan pane Settings mengikuti mockup `mockup-14b.html` (8.2a): grup General / Models / Safety / Work / Devices; Developer di akhir; Connectors = pane Plugins & skills; Coding agents = External agents; Usage & budget; Data & backups; Desktop tampil sebagai item grup Devices di aplikasi desktop | Mockup 14b sumber kebenaran (brief 8.2a, keputusan pemilik 2026-11-10) | Peta §3.1 lama tidak cocok dengan mockup; tabel §3.1 diselaraskan. Notifications dan Automations belum punya pane (P9 dan 8.2e) |
 | 2026-11-08 | 4.1 token global: fokus keyboard 2px `accent` offset 2, tekan `scale(.98)`, hover tombol tanpa pop up; hairline, `--radius-control`, scrollbar sesuai `.thin`; tabel padanan §2.6 | Keputusan pemilik L1/A1 (rencana-perbaikan-pasca-audit-14b); WCAG 2.4.7 | Mencabut O3 (14b.10e-3) dan efek pop up; mockup 14b sumber kebenaran |
+| 2026-11-10 | Berat huruf 500 diizinkan di gelombang 5 | Keputusan pemilik; mockup 14b sumber kebenaran (preseden 6.6, judul kartu 7.2) | Mockup memakai 500 untuk judul kartu pertanyaan; tes `design-tokens.test.ts` kini hanya melarang 700 |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |
