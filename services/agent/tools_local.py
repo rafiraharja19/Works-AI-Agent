@@ -20,7 +20,7 @@ import shutil
 import time
 import unicodedata
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import approval_card
 import approval_policy
@@ -287,9 +287,17 @@ MOVE_FILES = FunctionDeclaration(
         "required": ["moves"],
     },
 )
-LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
-LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "browser_manage": TIER_WRITE}
+CLEANUP_TEMP_FILES = FunctionDeclaration(
+    name="cleanup_temp_files",
+    description=(
+        "Hapus berkas sementara yang KAMU buat di tugas ini (skrip percobaan, keluaran antara; bernama tmp_*, *.tmp, atau di subfolder scratch). Panggil SEKALI di akhir tugas bila ada. "
+        "Tanpa argumen: Works mendaftar sendiri berkas buatan tugas ini; pengguna menyetujui daftarnya di satu kartu dan berkas disalin dulu agar bisa dipulihkan lewat Roll back. Berkas yang sudah ada sebelum tugas tidak pernah masuk daftar."
+    ),
+    parameters={"type": "OBJECT", "properties": {}},
+)
+LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, CLEANUP_TEMP_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
+LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE}
 
 
 def local_tools_available() -> bool:
@@ -340,6 +348,8 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             return _prepare_patch(args), None
         if name == "move_files":
             return _prepare_move(args), None
+        if name == "cleanup_temp_files":
+            return _prepare_cleanup(), None
         if name == "run_shell":
             return _prepare_shell(args), None
         if name == "process_manage":
@@ -837,6 +847,8 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             return _do_changes(tool, args)
         if tool == "move_files":
             return _do_move(args)
+        if tool == "cleanup_temp_files":
+            return _do_cleanup(args)
         if tool == "mcp_call":
             return _do_mcp(args)
         if tool == "schedule_manage":
@@ -862,7 +874,7 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
         if tool == "execute_code":
             import tools_execute_code
 
-            return tools_execute_code.apply(args)
+            return scan_new_files("execute_code", lambda: tools_execute_code.apply(args))
         if tool == "browser_manage":
             import tools_browser
 
@@ -1137,6 +1149,78 @@ def _do_move(args: dict) -> dict:
             failed.append({"from": str(source), "error": type(exc).__name__})
     audit_event("move_files", "executed" if not failed else "failed", f"move {done}/{len(plan)} file", {"moved": done, "failed": len(failed)})
     return {"ok": not failed, "moved": done, "failed": failed[:20], "total": len(plan)}
+
+
+# --- berkas sementara buatan agen (14b 10.6, 21.7) ---------------------------------------------------------------------
+
+TEMP_NAME_RE = re.compile(r"^(tmp|temp|scratch|debug)[-_.]|[-_.](tmp|temp|scratch)(\.|$)|\.(tmp|temp|bak|swp|orig)$|~$", re.IGNORECASE)
+TEMP_DIRS = frozenset({"scratch", ".works-scratch", "tmp", "temp", ".tmp"})
+CLEANUP_MAX = 50
+
+
+def is_temp_name(path: Path) -> bool:
+    """Heuristik nama/lokasi: pola nama sementara, atau folder induk langsung bernama scratch/tmp/temp."""
+    return bool(TEMP_NAME_RE.search(path.name)) or path.parent.name.lower() in TEMP_DIRS
+
+
+def temp_candidates() -> list[Path]:
+    """Berkas sementara yang DIBUAT tugas ini: baris checkpoint ``existed`` = 0 pada ``task_id`` berjalan (berkas yang sudah ada sebelum tugas tidak pernah tercatat begitu),
+    masih ada, cocok heuristik, di dalam folder izin tulis, dan belum pernah dibersihkan. Tanpa ``task_id`` = kosong."""
+    context = run_context.current()
+    if not context.task_id:
+        return []
+    cleaned = {row["path"] for row in db.rows("SELECT path FROM checkpoints WHERE task_id = ? AND tool = 'cleanup_temp_files'", (context.task_id,))}
+    found: list[Path] = []
+    for row in db.rows("SELECT DISTINCT path FROM checkpoints WHERE task_id = ? AND existed = 0 ORDER BY path", (context.task_id,)):
+        path = Path(row["path"])
+        if row["path"] in cleaned or not is_temp_name(path) or not path.is_file():
+            continue
+        if permissions_module.is_link_like(path) or permissions_module.is_protected(path) or not permissions_module.inside_allowed(str(path), "readwrite", context.conversation_id):
+            continue
+        found.append(path)
+    return found[:CLEANUP_MAX]
+
+
+def _prepare_cleanup() -> dict:
+    paths = temp_candidates()
+    if not paths:
+        return {"ok": True, "found": 0, "message": "No temporary files made in this task need removing."}
+    lines = "\n".join(str(path) for path in paths)
+    preview = "Each file is copied first, so Roll back can restore it.\n\n" + lines
+    return request_approval("cleanup_temp_files", {"paths": [str(path) for path in paths]}, f"Delete {len(paths)} temporary file(s) made in this task", preview)
+
+
+def _do_cleanup(args: dict) -> dict:
+    """Setelah disetujui: hanya jalur yang masih kandidat tugas ini (diperiksa ulang), checkpoint dulu, baru hapus."""
+    asked = args.get("paths")
+    wanted = {str(item) for item in asked} if isinstance(asked, list) else set()
+    paths = [path for path in temp_candidates() if str(path) in wanted]
+    if not paths:
+        return _error("nothing_to_delete", "None of those files are temporary files of this task any more; nothing was deleted.")
+    if (blocked := _checkpoint("cleanup_temp_files", paths)) is not None:
+        return blocked
+    deleted, failed = 0, []
+    for path in paths:
+        try:
+            path.unlink()
+            deleted += 1
+        except OSError as exc:
+            failed.append({"path": str(path), "error": type(exc).__name__})
+    audit_event("cleanup_temp_files", "executed" if not failed else "failed", f"delete {deleted}/{len(paths)} temp file", {"deleted": deleted, "failed": len(failed)})
+    return {"ok": not failed, "deleted": deleted, "failed": failed[:20], "restorable": "Roll back restores the deleted files."}
+
+
+def scan_new_files(tool: str, run: Callable[[], Any]) -> Any:
+    """Jalankan ``run`` dan catat berkas baru di folder kerja bawaan percakapan (execute_code, run_skill_script) sebagai buatan tugas ini. Tanpa folder kerja = hanya jalan. Pemindaian tidak pernah menggagalkan ``run``."""
+    try:
+        cwd = resolve_cwd("")
+        before = snapshot_dir(cwd)
+    except Exception:  # noqa: BLE001 - tanpa folder kerja tidak ada yang dipindai
+        return run()
+    try:
+        return run()
+    finally:
+        record_new_files(tool, cwd, before)
 
 
 # --- edit / apply_patch (15.1-c) -------------------------------------------------------------------------------------

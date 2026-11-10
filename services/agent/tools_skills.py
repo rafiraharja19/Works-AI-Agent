@@ -220,7 +220,9 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             _audit("find_skill", "read", "allowed", query[:80])
             return {"skills": found, "hint": "Use use_skill(name) to load one. Nothing was installed or enabled."}, None
         if name == "run_skill_script":
-            return skill_sandbox.run_script(str(args.get("name") or ""), str(args.get("script") or ""), args.get("args")), None
+            import tools_local  # lambat dimuat agar tidak melingkar
+
+            return tools_local.scan_new_files("run_skill_script", lambda: skill_sandbox.run_script(str(args.get("name") or ""), str(args.get("script") or ""), args.get("args"))), None
         if name == "report_skill_outcome":
             ok = skills_store.record_outcome(str(args.get("name") or ""), bool(args.get("success")))
             return ({"ok": True} if ok else _error("not_found", "Skill not found.")), None

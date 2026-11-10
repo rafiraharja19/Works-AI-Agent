@@ -80,7 +80,7 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
 def tool_has_own_approval(name: str, args: dict) -> bool:
     """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini."""
-    if name in ("write_file", "edit", "apply_patch", "move_files", "run_shell", "propose_plan", "execute_code", "send_message", "coding_agent", "vault_fill", "outside_access"):
+    if name in ("write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "propose_plan", "execute_code", "send_message", "coding_agent", "vault_fill", "outside_access"):
         return True  # 21.6-1 (B-F9): semua tool yang memang meminta kartu sendiri, supaya hook "ask" tidak mematikannya
     if name == "schedule_manage":
         return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")

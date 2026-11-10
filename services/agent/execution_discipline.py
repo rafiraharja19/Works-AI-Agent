@@ -57,7 +57,9 @@ RULES = (
     "4. Work in this order for a multi-step job: list or read what is needed, then act, then verify with a read-only tool. Report only what the tool results "
     "show. Never say something was renamed, written, or run unless a tool result in this turn confirms it, and never mention files, scripts, or settings "
     "you did not see in a tool result.\n"
-    "5. If a tool is denied or fails, say exactly what happened and what you will try next; do not retry the same denied action, and do not pretend it worked."
+    "5. If a tool is denied or fails, say exactly what happened and what you will try next; do not retry the same denied action, and do not pretend it worked.\n"
+    "6. Write throwaway files (test scripts, intermediate output) in a scratch subfolder of the work folder, named tmp_* or *.tmp. At the end of the task, if you made any, call "
+    "cleanup_temp_files once: it lists only files made in this task and asks the user before deleting. Never delete other files."
 )
 
 CONFIRM_DIRECTIVE = (
