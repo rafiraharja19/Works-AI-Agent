@@ -38,6 +38,8 @@ Semua usulan main chat di bawah disetujui pemilik.
 | G5-9 | Role "Risk check" (8.2b) | Satu baris gabungan "Fast tasks, titles and risk check" untuk role `light`; tanpa role baru |
 | G5-10 | Chip kapabilitas (8.2b) | Hanya chip yang berpengaruh di backend (Vision; batas output) |
 | G5-11 | Budget bulanan (8.2c) | Setelan `max_usd_per_month` tanpa migrasi; tampil "Spent $X of $Y" + bar; belum ada penegakan |
+| G5-12 | Bentuk 7.9 Explain | Dipecah. 7.9a: penanda dotted pada `anchor_quote` (Highlight API), popover `.pop`, toolbar seleksi dengan Copy, Delete note (endpoint DELETE kecil, tanpa migrasi). 7.9b: Explain dari seleksi + Explain again (backend baru, rencana terpisah) |
+| G5-13 | Waktu terakhir webhook (8.2e) | Tampil "last <waktu>" dari `webhooks.last_triggered_at` (sudah ada di API); jadwal Proactive ditulis dari interval + jam aktif |
 
 ## Keputusan orkestrasi (main chat)
 - **Model dan effort:** semua sesi Sonnet medium, kecuali 8.2a Haiku medium. Sub-phase bertanda "Sonnet high" di rencana induk (7.9, 8.1) dijalankan Sonnet medium; bila terlalu berat, sesi berhenti dan meminta main chat memecahnya.
