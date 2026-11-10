@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p7-9-explain`
 - Batch: 5B (lajur E4)
-- PR: (belum)
+- PR: [#394](https://github.com/rafiraharja19/Works-AI-Agent/pull/394)
 
 ## Brief
 
@@ -58,3 +58,6 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5. Batch 5A selesai. Batch 5B lajur E4: Explain menggantikan gutter yang menyebabkan crash #185 di 1488–1712. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 394 merge (4f72259f). CI hijau. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

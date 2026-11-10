@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p7-7-chapters`
 - Batch: 5B (lajur E3)
-- PR: (belum)
+- PR: [#393](https://github.com/rafiraharja19/Works-AI-Agent/pull/393)
 
 ## Brief
 
@@ -61,3 +61,6 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5. Batch 5B lajur E3: 7.5 sudah merge (PR 390); sesi ini 7.7 Chapters. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 393 merge (4173b5ce). CI hijau. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

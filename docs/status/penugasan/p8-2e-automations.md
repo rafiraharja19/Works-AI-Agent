@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p8-2e-automations`
 - Batch: 5C
-- PR: (belum)
+- PR: [#389](https://github.com/rafiraharja19/Works-AI-Agent/pull/389)
 
 ## Brief
 
@@ -58,3 +58,6 @@ Acuan umum §8.2: kartu `.card` (hairline, radius 12, margin-bottom 12); header 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5. Batch 5C Settings: 8.1, 8.2a–8.2d, 8.2f sudah merge. Sesudah sesi ini: 8.3 What Works remembers. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 389 merge (3a054818). CI hijau. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

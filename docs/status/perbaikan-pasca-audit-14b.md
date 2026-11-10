@@ -1,10 +1,10 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-10 malam (main chat, Opus; dijeda atas perintah pemilik)
+- Diperbarui: 2026-11-10 (main chat, Opus; batch 5B dan 5C selesai kecuali 7.9b; T9 berjalan; R1 menunggu foto)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 5B dan 5C merge (PR 389–395: 7.5, 7.7, 7.9a, 7.10, 7.11, 8.2e, 8.3); tabel 5B/5C belum diperbarui
-- Langkah berikutnya: (1) T9 R7 side chat setelah muat ulang (branch `fase-14b-t9-side-chat-reload`, sesi dihentikan, belum ada PR); (2) R1 ruang bawah viewport (branch `fase-14b-r1-ruang-bawah`, audit 57d0cdc5: tidak ada pita terukur); (3) PR dokumen akhir batch 5B/5C; (4) 7.9b Explain dari seleksi (rencana terpisah); 5D setelah P9
-- Menunggu: pemilik mengirim foto jendela utuh untuk R1 (keputusan 2026-11-10); runner CI dimatikan, nyalakan lagi sebelum lanjut
+- Langkah terakhir selesai: batch 5B dan 5C merge (PR 389–395: 7.5, 7.7, 7.9a, 7.10, 7.11, 8.2e, 8.3)
+- Langkah berikutnya: T9 (branch `fase-14b-t9-side-chat-reload`); R1 setelah foto; 7.9b (rencana terpisah); 5D setelah P9
+- Menunggu: pemilik mengirim foto jendela utuh untuk R1
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -92,7 +92,13 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 7.6b | Bilah goal | ☑ | [#379](https://github.com/rafiraharja19/Works-AI-Agent/pull/379) | 2d59c0c9 | `composer-interaksi` 166/166; docs/status/uji-14b/p7-6b/ | bilah juga untuk goal selesai/dihentikan (agar bisa Dismiss); lebar ikut composer, bukan 660px tetap |
 | 7.6c | Kartu Plan | ☑ | [#386](https://github.com/rafiraharja19/Works-AI-Agent/pull/386) | 5496640c | Electron 40/40; `chat-16-lanjut` N14b-32 diperbarui 20/20; docs/status/uji-14b/p7-6c/ | Skip/Next/Back dihapus (Cancel menggantikan Skip); Touches/Risk/Undo menggantikan chip dan Risks/How to undo; "Revision N" tidak ada (backend tanpa nomor revisi) |
 | 7.8 | Kartu berkas di jawaban | ☑ | [#377](https://github.com/rafiraharja19/Works-AI-Agent/pull/377) | 7d3fa047 | backend 4893 0 gagal; Electron 36/36; docs/status/uji-14b/p7-8/ | artefak berkas dari backend (G5-6); ikon lucide `FileText`; latar `bg-background` |
-| 7.5, 7.7, 7.9, 7.10, 7.11 | Kolom chat bagian 2 (batch 5B) | ☐ | | | | |
+| 7.5 | Action row | ☑ | [#390](https://github.com/rafiraharja19/Works-AI-Agent/pull/390) | bed27f00 | Electron 40/40; docs/status/uji-14b/p7-5/ | `.usage` ditunda (pesan belum membawa data usage; perlu backend); "Just now" 11px mengikuti brief |
+| 7.7 | Chapters UI | ☑ | [#393](https://github.com/rafiraharja19/Works-AI-Agent/pull/393) | 4173b5ce | Electron 60/60; docs/status/uji-14b/p7-7/ | judul bawaan = teks pertanyaan ≤80 karakter (G5-14); radius 6/10 → token 8/12 |
+| 7.9a | Explain (penanda, popover, Delete) | ☑ | [#394](https://github.com/rafiraharja19/Works-AI-Agent/pull/394) | 4f72259f | Electron 75/75 di 1280/1488/1600/1712; docs/status/uji-14b/p7-9/ | G5-12: Explain dari seleksi dan Explain again ditunda ke 7.9b; meta waktu tidak ada; penanda frasa lewat tombol sr-only untuk keyboard |
+| 7.9b | Explain dari seleksi + Explain again | ☐ | | | | butuh backend baru, rencana terpisah (G5-12) |
+| 7.10 | Sitasi | ☑ | [#391](https://github.com/rafiraharja19/Works-AI-Agent/pull/391) | 1fce510e | Electron 32/32; docs/status/uji-14b/p7-10/ | nomor 11px (token terdekat 10.5px); hover tidak memindah jawaban |
+| 7.11 | Isi side chat | ☑ | [#392](https://github.com/rafiraharja19/Works-AI-Agent/pull/392) | 2cc99f7f | R6 36/36; docs/status/uji-14b/p7-11/ | R7 goyah juga di main → T9; radius 14 → `rounded-2xl` (16); perbandingan berdampingan otomatis belum ada |
+| T9 | R7 side chat setelah muat ulang | ◐ | | | | sesi berjalan |
 | T8 | `test_stream_offload` tahan beban | ☑ | [#378](https://github.com/rafiraharja19/Works-AI-Agent/pull/378) | 3a0d3f24 | urutan dibuktikan dengan `threading.Event`; 20/20 | ambang `wait_for(task, 0.8)` dan `< 1.0` di berkas sama tidak diubah |
 | 8.1 | Settings sebagai modal | ☑ | [#376](https://github.com/rafiraharja19/Works-AI-Agent/pull/376) | e67a1aad | Electron 84/84; docs/status/uji-14b/p8-1/ | latar modal = halaman sebelumnya (G5-7); overlay memakai token terdekat |
 | 8.2a | Nav Settings | ☑ | [#380](https://github.com/rafiraharja19/Works-AI-Agent/pull/380) | af298cfa | `settings-panes` 13/13; Electron 84/84; docs/status/uji-14b/p8-2a/ | `apple-design` §3.1 diselaraskan dengan mockup |
@@ -100,7 +106,9 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 8.2c | Usage & budget | ☑ | [#384](https://github.com/rafiraharja19/Works-AI-Agent/pull/384) | 54ba5a9a | backend 4894 0 gagal; Electron 12/12; docs/status/uji-14b/p8-2c/ | `max_usd_per_month` tampil saja, belum ditegakkan (G5-11); baris budget berupa input + Save |
 | 8.2d | Access dan Personal | ☑ | [#387](https://github.com/rafiraharja19/Works-AI-Agent/pull/387) | ccc50856 | vitest settings 165/165; Electron 22/22; docs/status/uji-14b/p8-2d/ | "About you" tetap textarea + riwayat; badge New 11px; kartu Project instructions/MCP/Persona dipertahankan; "lessons this week" dari maks 50 proposal |
 | 8.2f | Diagnostics + Developer mode | ☑ | [#385](https://github.com/rafiraharja19/Works-AI-Agent/pull/385) | ba6ba439 | vitest 1105; gerbang terang+gelap 1280/1712; docs/status/uji-14b/p8-2f/ | "N providers ready"; token tersamar penuh; Build menampilkan versi app (versi Electron tidak ada); data kompresi dari mode bayangan; tanpa skrip Electron interaksi |
-| 8.2e, 8.3 | Automations; What Works remembers (batch 5C) | ☐ | | | | |
+| 8.2e | Automations | ☑ | [#389](https://github.com/rafiraharja19/Works-AI-Agent/pull/389) | 3a054818 | Electron 27/27; docs/status/uji-14b/p8-2e/ | G5-13: "last <waktu>" dari `last_triggered_at`; fungsi lama (detail, Replace token, Test, form) tetap tampil |
+| 8.3 | What Works remembers | ☑ | [#395](https://github.com/rafiraharja19/Works-AI-Agent/pull/395) | 2625b948 | Electron 20/20; docs/status/uji-14b/p8-3/ | hapus-tertunda di klien 5 dtk (API tanpa pulih); pane ditutup <5 dtk = hapusan tetap dikirim |
+| R1 | Ruang kosong bawah viewport | ⏸ | | | audit 57d0cdc5 di `fase-14b-r1-ruang-bawah` | tidak ada pita terukur; menunggu foto utuh dari pemilik |
 | 8.4, 8.5 | Inbox (batch 5D, setelah P9) | ☐ | | | | |
 | 9.0–9.n | Appearance + Notifications (14b.21) | ☐ | | | | |
 | 10.1–10.8 | Backlog non-UI | ☐ | | | | |
