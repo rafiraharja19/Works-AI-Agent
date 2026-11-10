@@ -55,7 +55,7 @@ export const SECTIONS = {
   settings: {
     mockShot: "#vp",
     states: Object.fromEntries(
-      ["appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-salah", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: `button[data-st="${k}"]`, works: null }]),
+      ["models-awal", "appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-salah", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: k === "models-awal" ? `.it[data-p="models"]` : `button[data-st="${k}"]`, works: null }]), // 8.2b: pane Models & keys dipilih lewat nav mockup
     ),
   },
   "sidebar-kanal": {
