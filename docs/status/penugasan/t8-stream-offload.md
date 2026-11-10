@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-t8-stream-offload`
 - Batch: 5A (sisipan; tes goyah)
-- PR: (belum)
+- PR: [#378](https://github.com/rafiraharja19/Works-AI-Agent/pull/378)
 
 ## Brief
 
@@ -64,3 +64,6 @@ Log: `gh api repos/rafiraharja19/Works-AI-Agent/actions/jobs/<job>/logs --allow-
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b. Tes goyah diperbaiki lewat sub-phase T-n tanpa melonggarkan tes (T1 PR 313 sampai T7 PR 371). Pemilik memutuskan 2026-11-10: T8 dibuat bila `test_stream_offload` gagal lagi; gagal kedua terjadi di PR 373. CI berjalan di runner self-hosted yang berbagi mesin dengan uji Electron. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 378 merge (3a0d3f24). CI hijau. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

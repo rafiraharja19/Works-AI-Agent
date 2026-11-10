@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p8-2a-nav-settings`
 - Batch: 5C
-- PR: (belum)
+- PR: [#380](https://github.com/rafiraharja19/Works-AI-Agent/pull/380)
 
 ## Brief
 
@@ -67,3 +67,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5. Ba
 - Plugins & skills menjadi isi item "Connectors" (grup Work); `section=plugins` tetap alias.
 - Desktop menjadi item tambahan di grup Devices (setelah Data & backups, sebelum Diagnostics), hanya di aplikasi desktop.
 - Developer tetap tampil; penyembunyian sampai Developer mode nyala dikerjakan 8.2f.
+
+### 2026-11-10 — merge
+PR 380 merge (af298cfa). CI hijau. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

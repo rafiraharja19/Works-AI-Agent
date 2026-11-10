@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p8-2f-diagnostics-dev`
 - Batch: 5C
-- PR: (belum)
+- PR: [#385](https://github.com/rafiraharja19/Works-AI-Agent/pull/385)
 
 ## Brief
 
@@ -60,3 +60,6 @@ Acuan umum §8.2: kartu `.card` (hairline, radius 12, margin-bottom 12); header 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5. Batch 5C Settings: 8.1 dan 8.2a sudah merge. 8.2b, 8.2c, 8.2f berjalan paralel (berkas pane berbeda). Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 385 merge (ba6ba439). CI hijau. Konflik `gerbang-mockup.mjs` diselesaikan sesi (de0f1677). Backend sempat gagal di tes flaky `test_channels_21_6_8` (tidak terkait); jalan ulang lulus. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

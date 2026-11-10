@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p8-1-settings-modal`
 - Batch: 5C
-- PR: (belum)
+- PR: [#376](https://github.com/rafiraharja19/Works-AI-Agent/pull/376)
 
 ## Brief
 
@@ -59,3 +59,6 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5 batch 5C (Settings P8), berjalan paralel dengan P7 sesuai keputusan pemilik 2026-11-10. 8.1 adalah sub-phase pertama; 8.2a (nav) dan pane lain menyusul. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 376 merge (e67a1aad). CI hijau. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p7-2-kartu-choice`
 - Batch: 5A (lajur C)
-- PR: (belum)
+- PR: [#373](https://github.com/rafiraharja19/Works-AI-Agent/pull/373)
 
 ## Brief
 
@@ -60,3 +60,6 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5 batch 5A (kolom chat P7). Rencana gelombang 5 disetujui pemilik 2026-11-10. Tiga lajur berjalan paralel: C kartu (7.2), E1 stream (7.1), E2 composer (7.6). Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran; nilai tanpa token memakai token terdekat. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 373 merge (3ef3b344). CI hijau. Gagal pertama karena larangan berat 500 di `design-tokens.test.ts`; pemilik mengizinkan 500 (G5-5). Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.

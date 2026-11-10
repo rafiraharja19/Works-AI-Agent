@@ -8,7 +8,7 @@
 - Konteks: fresh
 - Branch: `fase-14b-p7-8-kartu-berkas`
 - Batch: 5A (lajur E1)
-- PR: (belum)
+- PR: [#377](https://github.com/rafiraharja19/Works-AI-Agent/pull/377)
 
 ## Brief
 
@@ -59,3 +59,6 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 5 batch 5A (kolom chat P7), disetujui pemilik 2026-11-10. Lajur E1: 7.1 sudah merge (PR 375), sesi ini 7.8. Lajur lain paralel: C kartu (7.2), E2 composer (7.6). Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-10 — merge
+PR 377 merge (7d3fa047). CI hijau. Uji dan beda tersisa: lihat bagian Status PR dan tabel sub-phase di `docs/status/perbaikan-pasca-audit-14b.md`.
