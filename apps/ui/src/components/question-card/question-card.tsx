@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FileText, FolderOpen, Terminal, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FolderOpen, ListOrdered, Terminal } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
@@ -118,80 +118,57 @@ const DIFF_TOOLS = new Set(["write_file", "edit_file"]);
 
 function PlanBody({ id, text }: { id: string; text: string }) {
   const plan = parsePlan(text);
+  const title = (label: string) => (
+    <h4 id={id} className="mb-2 flex items-center gap-2 text-body font-medium text-foreground">
+      <ListOrdered className="icon-md shrink-0" aria-hidden="true" />
+      {label}
+    </h4>
+  );
   if (!plan) {
     return (
-      <p id={id} className="whitespace-pre-line text-body leading-relaxed text-foreground">
-        {text}
-      </p>
+      <div data-testid="plan-structured-fallback">
+        {title("Plan")}
+        <p className="whitespace-pre-line text-callout leading-relaxed text-foreground">{text}</p>
+      </div>
     );
   }
-  const files = plan.steps.reduce((total, step) => total + step.paths.length, 0);
-  const commands = plan.steps.reduce((total, step) => total + step.commands.length, 0);
+  const touches = plan.steps.flatMap((step) => [...step.paths, ...step.commands]);
   return (
-    <div data-testid="plan-structured" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <span className="text-footnote text-muted-foreground">
-          {plan.steps.length} steps · {files} files · {commands} commands
-        </span>
-        <p id={id} className="text-headline font-semibold leading-snug text-foreground">
-          {plan.goal}
-        </p>
-      </div>
-      <ol className="flex flex-col gap-2.5">
+    <div data-testid="plan-structured">
+      {title(`Plan · ${plan.goal}`)}
+      <ol className="mb-2.5 list-decimal pl-5 text-callout leading-[1.7] text-foreground">
         {plan.steps.map((step, index) => (
-          <li key={index} className="flex items-start gap-2.5">
-            <span aria-hidden="true" className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong text-footnote text-muted-foreground">
-              {index + 1}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-body text-foreground">{step.text}</p>
-              {step.paths.length + step.commands.length > 0 ? (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {step.paths.map((path) => (
-                    <span key={`p-${path}`} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-footnote text-muted-foreground">
-                      <FileText className="icon-sm shrink-0" aria-hidden="true" />
-                      <span className="truncate">{path}</span>
-                    </span>
-                  ))}
-                  {step.commands.map((command) => (
-                    <span key={`c-${command}`} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-footnote text-muted-foreground">
-                      <Terminal className="icon-sm shrink-0" aria-hidden="true" />
-                      <span className="truncate">{command}</span>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </li>
+          <li key={index}>{step.text}</li>
         ))}
       </ol>
-      {plan.risks.length > 0 || plan.rollback ? (
-        <div className="grid gap-2 sm:grid-cols-2">
+      {touches.length > 0 || plan.risks.length > 0 || plan.rollback ? (
+        <dl className="mb-3 grid grid-cols-[70px_1fr] gap-x-2 gap-y-1 text-footnote text-muted-foreground">
+          {touches.length > 0 ? (
+            <>
+              <dt>Touches</dt>
+              <dd className="min-w-0 break-words">{touches.map((item, index) => <span key={`${index}-${item}`}>{index > 0 ? " · " : null}<code className="font-mono text-caption">{item}</code></span>)}</dd>
+            </>
+          ) : null}
           {plan.risks.length > 0 ? (
-            <div className="rounded-lg bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
-              <p className="mb-0.5 flex items-center gap-1 font-semibold">
-                <AlertTriangle className="icon-sm" aria-hidden="true" /> Risks
-              </p>
-              <ul className="list-disc pl-4">
-                {plan.risks.map((risk) => (
-                  <li key={risk}>{risk}</li>
-                ))}
-              </ul>
-            </div>
+            <>
+              <dt>Risk</dt>
+              <dd className="text-warning-text">{plan.risks.join(" · ")}</dd>
+            </>
           ) : null}
           {plan.rollback ? (
-            <div className="rounded-lg bg-surface-2 px-3 py-2 text-body text-muted-foreground">
-              <p className="mb-0.5 flex items-center gap-1 font-semibold text-foreground">
-                <Undo2 className="icon-sm" aria-hidden="true" /> How to undo
-              </p>
-              {plan.rollback}
-            </div>
+            <>
+              <dt>Undo</dt>
+              <dd>{plan.rollback}</dd>
+            </>
           ) : null}
-        </div>
+        </dl>
       ) : null}
     </div>
   );
 }
+
+/** Label tampil kartu Plan (mockup); id opsi yang dikirim ke backend tidak berubah. */
+const PLAN_LABELS: Record<string, string> = { run_manual: "Approve and run" };
 
 /** Tombol keputusan utama sesuai mockup: putih di tema gelap, gelap di tema terang. */
 const SOLID_BUTTON = "bg-foreground text-background hover:bg-foreground/90 active:bg-foreground/80";
@@ -297,7 +274,8 @@ export function QuestionCard({
   const primaryOption = question.options.find((option) => option.tone === "primary") ?? question.options[0];
   // Konfirmasi sederhana: tepat dua opsi pada pertanyaan satu pilihan (AS-57). Kartu izin dan selebihnya tetap baris bernomor.
   const confirmPair = kind === "question" && questions.length === 1 && question.options.length === 2 && !question.multiSelect && !question.rank && !question.input_type;
-  const immediate = kind === "approval" && !question.multiSelect && !question.rank && !question.input_type;
+  const planButtons = kind === "plan" && !question.multiSelect && !question.rank && !question.input_type;
+  const immediate = (kind === "approval" || planButtons) && !question.multiSelect && !question.rank && !question.input_type;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (locked) return;
@@ -338,7 +316,7 @@ export function QuestionCard({
         </div>
       </>
     ) : kind === "plan" ? (
-      <div className="max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] overflow-auto" data-testid="plan-card">
+      <div data-testid="plan-card">
         <PlanBody id={questionId} text={question.detail?.text ?? headline(question)} />
       </div>
     ) : kind === "approval" ? (
@@ -386,13 +364,13 @@ export function QuestionCard({
   return (
     <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className={cn(
         "flex flex-col rounded-xl",
-        kind === "question" || toolApproval ? "mb-2 mt-1 border-[0.5px] border-border bg-background px-4 py-3.5" : "gap-2.5 border border-border bg-surface p-3 sm:p-4",
+        planButtons ? "my-2.5 border-hairline-strong bg-background px-3.5 py-3" : kind === "question" || toolApproval ? "mb-2 mt-1 border-[0.5px] border-border bg-background px-4 py-3.5" : "gap-2.5 border border-border bg-surface p-3 sm:p-4",
       )}
     >
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
-      {confirmPair ? null : <div className={cn("flex shrink-0 items-center justify-between gap-2", kind === "question" && "mb-1")}>
+      {confirmPair || planButtons ? null : <div className={cn("flex shrink-0 items-center justify-between gap-2", kind === "question" && "mb-1")}>
         <span id={toolApproval ? questionId : undefined} className={cn("flex min-w-0 items-center gap-1.5", kind === "question" ? "text-callout" : toolApproval ? "text-callout" : "text-footnote", "text-muted-foreground")}>
           {toolApproval ? (DIFF_TOOLS.has(question.tool!) ? <FileDiff className="icon-md shrink-0" aria-hidden="true" /> : question.tool === "outside_access" ? <FolderOpen className="icon-md shrink-0" aria-hidden="true" /> : <Terminal className="icon-md shrink-0" aria-hidden="true" />) : null}
           {kind === "approval" && question.tool ? approvalTitle(question.tool) : chip}
@@ -414,13 +392,13 @@ export function QuestionCard({
       </div>}
       {body}
       {kind !== "plan" && !toolApproval ? <DetailBlock question={question} /> : null}
-      <div data-options className={cn("shrink-0 overflow-y-auto", confirmPair && "mt-2.5")}>
+      <div data-options className={cn("shrink-0 overflow-y-auto", (confirmPair || planButtons) && "mt-2.5")}>
         {expired ? (
           <p role="status" className="text-body text-muted-foreground">
             Expired. The action was not run.
           </p>
-        ) : confirmPair ? (
-          <div className="flex flex-wrap items-center gap-2">
+        ) : confirmPair || planButtons ? (
+          <div className={cn("flex flex-wrap items-center", planButtons ? "gap-1.5" : "gap-2")}>
             {question.options.map((option, index) => (
               <Button
                 key={option.label}
@@ -429,10 +407,10 @@ export function QuestionCard({
                 disabled={locked}
                 onClick={() => decide(option)}
                 aria-keyshortcuts={index === 0 ? "Control+Enter" : undefined}
-                className={cn("text-callout font-normal", index === 0 ? SOLID_BUTTON : "border-hairline-strong", option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
+                className={cn(planButtons ? "h-auto px-3 py-1.5 text-footnote font-normal" : "text-callout font-normal", index === 0 ? SOLID_BUTTON : "border-hairline-strong", option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
               >
-                {option.label}
-                {index === 0 ? <kbd aria-hidden="true" className="ml-1.5 rounded-sm border-[0.5px] border-current px-1 font-sans text-caption opacity-80">Ctrl ⏎</kbd> : null}
+                {planButtons ? (PLAN_LABELS[option.id ?? ""] ?? option.label) : option.label}
+                {index === 0 && !planButtons ? <kbd aria-hidden="true" className="ml-1.5 rounded-sm border-[0.5px] border-current px-1 font-sans text-caption opacity-80">Ctrl ⏎</kbd> : null}
               </Button>
             ))}
           </div>
