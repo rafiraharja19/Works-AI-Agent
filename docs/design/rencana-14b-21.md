@@ -158,6 +158,8 @@ Opsi umum di atas daftar: **Show desktop notifications** (induk, = `settings.not
 
 Format per sub-phase mengikuti brief: berkas, acuan mockup (keadaan `data-st` di `mockup-14b-spec/settings.md`), logika, uji, selesai bila, titik berhenti, model, urutan. Gerbang kesesuaian 1.2 (1280 dan 1712 px, terang dan gelap) berlaku untuk tiap sub-phase UI. Uji Electron terang dan gelap untuk tiap sub-phase yang menyentuh UI.
 
+Catatan model: butir bertanda "Sonnet high" dijalankan Sonnet medium (effort sesi tidak boleh melebihi main chat). Bila terlalu berat, sesi berhenti dan main chat memecahnya lagi.
+
 ### Jalur A: Appearance (berurutan, karena banyak berkas yang sama, terutama `styles.css`)
 
 **9.1 — 14b.21a: fondasi `appearance.ts`.** Model: Sonnet medium.
@@ -187,19 +189,27 @@ Format per sub-phase mengikuti brief: berkas, acuan mockup (keadaan `data-st` di
 - Uji: sapuan `chat-width` (Narrow/Medium/Wide × 600–2400 px, Session rail terbuka): kolom tidak keluar viewport; Medium identik dengan sekarang.
 - Urutan: setelah 9.2 (composer) dan 9.3.
 
+**9.5a — mockup sisipan: dropdown Interface font, Response font, dan Code font size.** Model: Sonnet medium.
+- Berkas: `docs/design/mockup-14b.html` (keadaan baru di seksi `settings`), `docs/design/mockup-14b-spec/settings.md` (lembar spesifikasi), gambar keadaan ke `docs/status/uji-14b/p0-4/`.
+- Pola: sama dengan 6.1a–6.6a (tambah keadaan, bukan mengubah keadaan lama).
+- Isi: pop terbuka untuk Interface font (Default/System UI/Serif), Response font (Serif bawaan/Match interface/Sans/System), dan Code font size (11, 12, 13 bawaan, 14, 15, 16 px), memakai pola pop Code theme.
+- Selesai bila: pemilik menyetujui tampilan (gambar dikirim ke pemilik). Tidak ada kode Works.
+- Urutan: setelah 9.4, sebelum 9.5 dan 9.6. Berkas mockup disentuh sesi ini saja.
+- Titik berhenti: pemilik belum menyetujui tampilan, sesi menunggu.
+
 **9.5 — 14b.21d: Interface font, Response font, Motion.** Model: Sonnet medium.
 - Berkas: `styles.css`, `chat-markdown.tsx`, `routes/__root.tsx` (`MotionConfig`).
 - Mockup: `appearance-awal` (baris "Interface font", "Response font", "Motion").
 - Uji: vitest; sapuan `reduced-motion` (Reduced mematikan animasi walau OS Full).
-- Urutan: setelah 9.3 (`styles.css`).
-- Titik berhenti: isi dropdown terbuka Interface font dan Response font belum digambar mockup. Lihat §12 nomor 4.
+- Urutan: setelah 9.5a (dropdown sudah disetujui) dan 9.3 (`styles.css`).
+- Titik berhenti: dropdown belum disetujui di 9.5a; sesi menunggu.
 
 **9.6 — 14b.21e: Code font dan Code font size.** Model: Sonnet medium.
 - Berkas: `chat-code-block.tsx`, `chat-diff-view.tsx`, `chat-file-preview-panel.tsx`, `code-run-panel.tsx`, `math-code.tsx`.
 - Mockup: `appearance-kode` (baris "Code font", "Code font size" 13 px), `appearance-font-salah` (pesan galat, fallback ke bawaan).
 - Logika: `--code-font-size` dan `--font-code-user` menggantikan konstanta `CODE_TEXT_SIZE`/`BODY_TEXT_SIZE`. Kartu Shell (14b.9b) belum ada: ikut nanti, dicatat di PR.
 - Uji: vitest nilai token; sapuan `code-size` (blok kode lebar tidak meluap pada 16 px).
-- Urutan: setelah 9.1. Sebelum 9.8 (berkas yang sama).
+- Urutan: setelah 9.5a (dropdown Code font size sudah disetujui) dan 9.1. Sebelum 9.8 (berkas yang sama).
 
 **9.7 — 14b.21f-1: data tema kode dan mesin penyorot (Shiki, K-h = A).** Model: Sonnet high (dependensi baru, kontras, ukuran paket).
 - Berkas: `lib/code-themes.ts` (baru), `lib/code-highlight.ts` (baru), `package.json` (`shiki`, pengecualian dependensi yang sudah disetujui K-h), `components/prism-light.ts`.
@@ -208,7 +218,8 @@ Format per sub-phase mengikuti brief: berkas, acuan mockup (keadaan `data-st` di
 - Uji: vitest setiap tema lengkap; kontras teks ≥ 4,5:1 dan gutter/komentar ≥ 3:1; tema tak dikenal → bawaan.
 - Selesai bila: 32 tema lolos uji kontras.
 - Urutan: setelah 9.1 (`lib/appearance.ts`).
-- Titik berhenti: nama `pierre-*` tidak ada di Shiki versi yang dipasang, atau ukuran paket melewati batas. Batas ukuran belum punya angka, lihat §12 nomor 3.
+- Pengukuran (keputusan pemilik 2026-11-11): ukur ukuran gzip mesin Shiki dan tiap tema secara terpisah, dan catat di PR. Tema dimuat malas per mode. Lalu **berhenti dan lapor angka**. Batas diputuskan pemilik setelah melihat angka; sesi tidak melanjutkan ke 32 tema bila batas belum disetujui.
+- Titik berhenti: nama `pierre-*` tidak ada di Shiki versi yang dipasang, atau angka ukuran belum disetujui pemilik (§12 nomor 3).
 
 **9.8 — 14b.21f-2: `CodeView` dan Show line numbers.** Model: Sonnet high (komponen bersama, dipakai semua permukaan).
 - Berkas: `components/code-view.tsx` (baru), `chat-code-block.tsx`, `lib/appearance.ts`.
@@ -246,15 +257,15 @@ Format per sub-phase mengikuti brief: berkas, acuan mockup (keadaan `data-st` di
 - Mockup: `appearance-awal`, `appearance-kode`, `appearance-tema-terang`, `appearance-tema-gelap`, `appearance-font-salah`, `appearance-penuh`. Lembar: `settings.md`.
 - Uji: `appearance-section.test.tsx` diperluas; gerbang 1.2 terang dan gelap, 1280 dan 1712 px.
 - Urutan: setelah 9.1–9.10.
-- Titik berhenti: keadaan visual yang tidak digambar mockup, lihat §12.
+- Titik berhenti: keadaan visual yang tidak digambar mockup (dropdown sudah dibuat di 9.5a).
 
 ### Jalur B: Notifications (bisa paralel dengan Jalur A sampai 9.13)
 
 **9.12 — 14b.21h: verifikasi dan normalisasi `NOTIFY_EVENTS`.** Model: Sonnet medium.
 - Berkas: `apps/desktop/src/settings.mjs`, `apps/desktop/src/units.test.mjs`.
 - Mockup: `notif-awal` (grup Chat, Scheduled work, Inbox and app, Delivery) dan `notif-jenis`.
-- Logika: `NOTIFY_EVENTS` dari 4 menjadi 10 jenis (`completed, failed, needs_approval, missed, response_done, needs_answer, background_done, reminder, inbox, update`); kunci baru `notifyOnlyUnfocused`, `notifySound`. Verifikasi di awal sesi: apakah pengingat dan pembaruan sudah memicu notifikasi (catat hasilnya di PR).
-- Uji: `units.test.mjs` (kunci asing ditolak, bawaan benar, `settings.json` lama tetap terbaca).
+- Logika: `NOTIFY_EVENTS` dari 4 menjadi 10 jenis (`completed, failed, needs_approval, missed, response_done, needs_answer, background_done, reminder, inbox, update`); kunci baru `notifyOnlyUnfocused`, `notifySound`, `notifyTelegram` (saklar Telegram global, keputusan pemilik: ikut mockup), dan `quietHours` (`{enabled, from, to}`, jam lokal, bawaan mati, `from` 22:00 dan `to` 07:00). Verifikasi di awal sesi: apakah pengingat dan pembaruan sudah memicu notifikasi (catat hasilnya di PR).
+- Uji: `units.test.mjs` (kunci asing ditolak, bawaan benar, `settings.json` lama tetap terbaca, `quietHours` tanpa `from`/`to` valid jatuh ke bawaan).
 - Urutan: bisa paralel dengan Jalur A.
 - Titik berhenti: pengingat atau pembaruan belum memicu notifikasi. Penambahan pemicu butuh keputusan pemilik.
 
@@ -262,16 +273,21 @@ Format per sub-phase mengikuti brief: berkas, acuan mockup (keadaan `data-st` di
 - Berkas: `apps/desktop/src/main.mjs`, `apps/desktop/preload.cjs`, `apps/ui/src/lib/desktop-notify.ts` (baru).
 - Logika: hanya renderer tepercaya (`assertTrusted`); teks lewat `notificationText`; argumen dibatasi judul, isi, kategori, dan rute dari daftar putih. Aturan: kategori mati tidak tampil; jendela fokus + `notifyOnlyUnfocused` tidak tampil; rute di luar daftar ditolak.
 - Uji: `units.test.mjs`; tinjauan keamanan singkat di PR.
-- Urutan: setelah 9.12. Sekaligus memeriksa butir 17j yang dibuang: lihat §12 nomor 5.
-- Titik berhenti: IPC perlu argumen di luar daftar putih, atau tinjauan keamanan menemukan celah. Berhenti dan tanya main chat.
+- Kategori chat disambungkan di sini (keputusan pemilik): menunggu jawaban (`needs_answer`), izin (`needs_approval` untuk kartu izin), dan latar selesai (`background_done`) memanggil `desktop-notify`. Tidak ada jalur kedua (Web Notification dihapus, sesuai 12f).
+- Urutan: setelah 9.12.
+- Uji tambahan: tidak ada notifikasi ganda; kategori mati tidak memanggil IPC.
+- Titik berhenti: kategori chat butuh pemicu backend baru (mis. frame yang belum ada), atau IPC perlu argumen di luar daftar putih, atau tinjauan keamanan menemukan celah. Berhenti dan lapor ke main chat.
 
 **9.14 — 14b.21k: pane Notifications.** Model: Sonnet high (gerbang visual, deep link).
 - Berkas: `settings/notifications-section.tsx` (baru), `settings/desktop-section.tsx`, `routes/settings.tsx`.
 - Mockup: `notif-awal`, `notif-jenis`, `notif-mati`, `notif-jam-tenang`, `notif-tersimpan`, `notif-penuh`, `notif-mati-penuh`, `notif-jam-tenang-penuh`.
 - Logika: daftar kategori dengan switch dan opsi umum; empat toggle job dipindah dari Settings › Desktop; deep link `?section=desktop` tetap berfungsi. Toggle menyimpan otomatis dengan toast.
-- Uji: `notifications-section.test.tsx`; gerbang 1.2 terang dan gelap.
+- Jam tenang (keputusan pemilik): selama rentang `quietHours` (zona waktu lokal, mis. 22:00–07:00), notifikasi OS tidak tampil. Item tetap masuk Inbox. Logika di `settings.mjs` / jalur `desktop:notify` (cek jam saat notifikasi akan tampil); baris From/To dan switch di pane.
+- Saklar Telegram global (`notifyTelegram`) ada di grup Channels, sesuai mockup. Mematikannya mematikan semua notifikasi Telegram; pilihan per job di Tasks tetap ada.
+- Uji tambahan: vitest jam tenang (dalam rentang, melewati tengah malam, di luar rentang); `notifications-section.test.tsx` untuk switch Telegram dan jam tenang.
+- Uji: `notifications-section.test.tsx`; gerbang 1.2 terang dan gelap (keadaan `notif-jam-tenang`, `notif-jam-tenang-penuh`, `notif-mati`).
 - Urutan: setelah 9.11 (`routes/settings.tsx`, `settings-index`) dan 9.13.
-- Titik berhenti: jam tenang dan saklar Telegram global belum diputuskan, lihat §12 nomor 1 dan 2. Pane bisa dikirim tanpa keduanya bila pemilik setuju.
+- Titik berhenti: pemicu backend baru diperlukan untuk jam tenang (mis. zona waktu tidak tersedia di settings), berhenti dan lapor.
 
 **9.15 — 14b.21l: uji manual Electron.** Model: Sonnet high (Electron berat).
 - Berkas: tidak ada perubahan kode, hanya catatan di PR.
@@ -279,19 +295,19 @@ Format per sub-phase mengikuti brief: berkas, acuan mockup (keadaan `data-st` di
 - Urutan: setelah 9.13 dan 9.14. Satu sesi Electron pada satu waktu.
 - Titik berhenti: notifikasi OS yang tampil di layar hanya bisa dinilai pemilik. Sesi merekam bukti dan pemilik menilai.
 
-## 12. Butuh keputusan pemilik
+## 12. Keputusan pemilik (2026-11-11)
 
-Butir berikut tidak diatur keputusan K atau tidak digambar mockup 0.4 secara konsisten. Sesi tidak memutuskan sendiri.
+Keputusan pemilik atas butir yang sebelumnya terbuka. Dicatat di sini, lalu diterapkan di sub-phase yang disebut.
 
-1. **Jam tenang (quiet hours).** K14 menyebut jam tenang sebagai preferensi. Mockup 0.4 menggambar switch dan rentang 22:00–07:00. Rencana 17 tidak punya baris ini dan tidak punya semantik (jadwal, zona waktu, perilaku saat jam tenang, dan item Inbox). Pertanyaan: masuk P9 (sebagai bagian 9.14 atau sub-phase baru) atau ditunda?
-2. **Saklar Telegram global.** Mockup 0.4 menggambar "Telegram notifications" di grup Channels. Rencana 17 §6 menyatakan tidak ada pengaturan Telegram global (Telegram tetap per job). Pertanyaan: ikut mockup (tambah kunci global) atau ikut rencana 17?
-3. **Batas ukuran paket Shiki (9.7).** Rencana 17f-1 menyebut "batas yang disepakati", tetapi belum ada angka. Pertanyaan: berapa batas gzip awal dan batas per tema?
-4. **Dropdown terbuka yang belum digambar.** Mockup 0.4 menggambar baris Interface font, Response font, dan Code font size, tetapi tidak isi dropdown terbukanya (opsi Default/System UI/Serif, Match interface/Sans/System, 11–16 px). Usulan: pakai pola pop Code theme (9.5, 9.6). Pertanyaan: setujui, atau minta gambar tambahan?
-5. **Kategori chat dan 12f.** Rencana 17j dibuang sebagai duplikat 14b.12f. 12f menghapus Web Notification dan menyatukan jalur lewat Electron, tetapi belum tentu menyambungkan kategori baru (menunggu jawaban, izin, latar). Usulan: 9.13 memeriksa dan menyambungkannya. Pertanyaan: setujui?
+1. **Jam tenang (quiet hours): dipertahankan** (sudah di 0.4, PR 307). Perilaku: selama rentang (zona waktu lokal, mis. 22:00–07:00) notifikasi OS tidak tampil, item tetap masuk Inbox. Masuk **9.14** (logika dan uji); kunci `quietHours` di **9.12**.
+2. **Saklar Telegram global: ikut mockup** (tambah kunci `notifyTelegram`). Masuk **9.12** (kunci) dan **9.14** (saklar di pane).
+3. **Batas ukuran Shiki: belum diputuskan.** **9.7** mengukur ukuran gzip mesin dan tiap tema (tema dimuat malas per mode), lalu melapor. Batas ditetapkan pemilik setelah melihat angka. Bila belum disetujui, 9.7 berhenti setelah mengukur.
+4. **Dropdown Interface font, Response font, dan Code font size: buat mockup sisipan 9.5a.** Pola 6.1a–6.6a: tambah keadaan di `mockup-14b.html` dan lembar spesifikasi, pemilik menyetujui tampilan, sebelum 9.5 dan 9.6.
+5. **Kategori chat (menunggu jawaban, izin, latar selesai): disambungkan di 9.13.** Berhenti dan lapor bila butuh pemicu backend baru.
 
 ## 13. Urutan dan bergantungan (ringkas)
 
-- Jalur A berurutan: 9.1 → 9.2 → 9.3 → 9.4 → 9.5 → 9.6 → 9.7 → 9.8 → 9.9a → 9.9b → 9.9c → 9.10 → 9.11. Alasan: berkas yang sama (`styles.css`, `chat-code-block.tsx`, `question-card/*`, `routes/settings.tsx`).
+- Jalur A berurutan: 9.1 → 9.2 → 9.3 → 9.4 → 9.5a (mockup, menunggu persetujuan pemilik) → 9.5 → 9.6 → 9.7 → 9.8 → 9.9a → 9.9b → 9.9c → 9.10 → 9.11. Alasan: berkas yang sama (`styles.css`, `chat-code-block.tsx`, `question-card/*`, `routes/settings.tsx`).
 - Jalur B: 9.12 → 9.13 (bisa paralel dengan Jalur A sampai 9.13).
 - 9.14 setelah 9.11 dan 9.13. 9.15 terakhir.
 - Electron: paling banyak tiga sesi bersamaan (aturan kerja tiap sub-phase, butir 10).
