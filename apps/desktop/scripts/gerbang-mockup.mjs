@@ -68,6 +68,8 @@ export const SECTIONS = {
           click: `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('[role=dialog] [role=switch][aria-label="Developer mode"]')?.click(); await wait(500); [...document.querySelectorAll('[role=dialog] nav a')].find((a) => a.textContent.trim() === "Developer")?.click(); await wait(800); return true; })()`,
         },
       },
+      // 8.2c: pane Usage & budget (klik item nav; pembanding Works = screenshot Electron di docs/status/uji-14b/p8-2c/)
+      "usage-budget": { mock: `.it[data-p="usage"]`, works: null },
     },
   },
   "sidebar-kanal": {
