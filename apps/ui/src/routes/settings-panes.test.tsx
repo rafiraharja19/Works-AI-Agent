@@ -43,14 +43,21 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Usage", "Personal", "Approvals & safety", "Access", "Subagents", "Browser & vault", "Plugins & skills", "External agents", "Developer", "Data", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Data & backups", "Diagnostics", "Developer"]);
   });
 
   it("adds Remote and Desktop (desktop app only) in their place in the map", async () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Usage", "Personal", "Approvals & safety", "Access", "Subagents", "Browser & vault", "Plugins & skills", "External agents", "Remote", "Developer", "Desktop", "Data", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics", "Developer"]);
+  });
+
+  it("groups the panes as the mockup does, and the old section=plugins link opens Connectors", async () => {
+    await renderAt("/settings?section=plugins");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    for (const group of ["General", "Models", "Safety", "Work", "Devices"]) expect(nav.textContent).toContain(group);
+    expect(within(nav).getByRole("link", { name: "Connectors" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("marks the current pane and shows its content", async () => {

@@ -156,19 +156,19 @@ Mockup (`mockup-14b.html`, `docs/design/mockup-14b-spec/_root.md`) memakai nama 
 |---|---|---|---|
 | 1 | General | pengaturan umum | ada |
 | 2 | Appearance | tema System/Light/Dark, ukuran teks baca | 14.1 |
-| 3 | Models & keys | provider, kunci API, pool kunci | ada; pool 15.3 |
-| 4 | Usage | token, biaya, cache, kuota pembelajaran | 15.3 |
-| 5 | Personal | About me, Persona | 15.4 |
+| 3 | Personal | About me, Persona | 15.4 |
+| 4 | Models & keys | provider, kunci API, pool kunci | ada; pool 15.3 |
+| 5 | Usage & budget | token, biaya, cache, budget, kuota pembelajaran | 15.3 |
 | 6 | Approvals & safety | aturan persetujuan, smart approval | ada; 15.1 |
 | 7 | Access | folder diizinkan, MCP | ada |
 | 8 | Automation | jadwal, webhook, proactive check | ada; 15.5 |
-| 9 | Browser & vault | browser asli, brankas | 15.7 |
-| 10 | Plugins & skills | plugin dan skill | ada |
+| 9 | Connectors | plugin dan skill (pane Plugins & skills) | ada |
+| 10 | Browser & vault | browser asli, brankas | 15.7 |
 | 11 | Remote | Telegram, Tailscale | ada |
-| 12 | Developer | server MCP, `execute_code` | ada; 15.8 |
+| 12 | Data & backups | backup, retensi | ada |
 | 13 | Desktop | autostart, tray, pembaruan | ada |
-| 14 | Data | backup, retensi | ada |
-| 15 | Diagnostics | diagnostik | ada |
+| 14 | Diagnostics | diagnostik | ada |
+| 15 | Developer | server MCP, `execute_code` | ada; 15.8 |
 
 Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya menjaga urutan dan pengelompokan tidak berubah.
 
@@ -365,6 +365,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-11-04 | Revisi audit 14b (R0, dokumen): §2.5 teks baris aktivitas = `--chat-body-size` sans abu-abu; K12 dan mockup acuan = accordion per aksi, narasi memutus grup; K1 "Reconnecting…" pindah ke kolom chat sebagai baris aktivitas; satu token `--chat-column-width`; urutan toolbar chat Session Rail · Side chat · ⋯ (Globe, Terminal, Folder menyusul lewat sub-fase Folder kerja); tanpa cincin fokus (N14b-53 ditutup) | Keputusan pemilik 2026-11-04 ([rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md), N14b-43, 53, 69, 80, 83, 86, 67) | Kode mengikuti setelah irisan R4b, R4d, R6, R8 di-merge; sampai saat itu kode lama berlaku |
 | 2026-11-06 | G1: sidebar sesuai mockup (240/56 px, logo W, ikon +, baris 34/30 px); ikon WhatsApp dan Telegram buatan sendiri (`components/icons/`); `scrollbar-width`/`scrollbar-color` dihapus dari `*` | Keputusan pemilik 2026-11-04 (N14b-24, N14b-25); N14b-36 | Pengecualian Lucide hanya untuk dua ikon kanal tanpa padanan Lucide bermerek; properti `scrollbar-width` di `*` mematikan `::-webkit-scrollbar*` di Chromium sehingga panah muncul |
 | 2026-11-10 | 7.6: composer chat radius 20 (token `--radius-3xl`), hairline-strong, urutan bar + · Mode · Model · Mic · Send, pill 28 px bulat (Plan `accent-link`, Auto `warning-text`), placeholder "Reply to Works…" | Mockup 14b `chat-changes` `.cmp` (sumber kebenaran) | Mockup 20 px melebihi tiga radius 8/12/16; radius ke-4 hanya untuk composer chat |
+| 2026-11-10 | Urutan pane Settings mengikuti mockup `mockup-14b.html` (8.2a): grup General / Models / Safety / Work / Devices; Developer di akhir; Connectors = pane Plugins & skills; Coding agents = External agents; Usage & budget; Data & backups; Desktop tampil sebagai item grup Devices di aplikasi desktop | Mockup 14b sumber kebenaran (brief 8.2a, keputusan pemilik 2026-11-10) | Peta §3.1 lama tidak cocok dengan mockup; tabel §3.1 diselaraskan. Notifications dan Automations belum punya pane (P9 dan 8.2e) |
 | 2026-11-08 | 4.1 token global: fokus keyboard 2px `accent` offset 2, tekan `scale(.98)`, hover tombol tanpa pop up; hairline, `--radius-control`, scrollbar sesuai `.thin`; tabel padanan §2.6 | Keputusan pemilik L1/A1 (rencana-perbaikan-pasca-audit-14b); WCAG 2.4.7 | Mencabut O3 (14b.10e-3) dan efek pop up; mockup 14b sumber kebenaran |
 | 2026-11-10 | Berat huruf 500 diizinkan di gelombang 5 | Keputusan pemilik; mockup 14b sumber kebenaran (preseden 6.6, judul kartu 7.2) | Mockup memakai 500 untuk judul kartu pertanyaan; tes `design-tokens.test.ts` kini hanya melarang 700 |
 
