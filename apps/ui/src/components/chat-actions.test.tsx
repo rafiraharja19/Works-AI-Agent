@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatActionBar } from "@/components/chat-actions";
 import { renderWithApp } from "@/test/render";
 
@@ -31,13 +31,34 @@ describe("ChatActionBar (14b.10a-4)", () => {
   });
 });
 
-describe("ChatActionBar timestamp (revisi pemilik)", () => {
-  it("timestamp hanya tampil saat hover walau aksi jawaban terakhir selalu terlihat", async () => {
+describe("ChatActionBar 7.5 (mockup .acts)", () => {
+  it("urutan Copy, Retry, Pin as chapter (nonaktif), Read aloud, More", async () => {
+    renderWithApp(<ChatActionBar {...base} />);
+    await screen.findByRole("button", { name: "Copy answer" });
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Copy answer",
+      "Regenerate answer",
+      "Pin as chapter",
+      "Read answer aloud",
+      "More actions",
+    ]);
+    expect((screen.getByRole("button", { name: "Pin as chapter" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("waktu relatif selalu tampil di dalam baris (tidak punya opacity sendiri)", async () => {
     const { container } = renderWithApp(<ChatActionBar {...base} createdAt={Date.now()} alwaysVisible />);
     await screen.findByRole("button", { name: "Copy answer" });
     const wrapper = container.querySelector("time")!.closest("[data-message-time]") as HTMLElement;
-    expect(wrapper.className).toContain("opacity-0");
-    expect(wrapper.className).toContain("group-hover/message:opacity-100");
-    expect(wrapper.className).toContain("focus-within:opacity-100");
+    expect(wrapper.className).not.toContain("opacity-0");
+  });
+
+  it("Fork ada di menu More dan memanggil onFork", async () => {
+    const onFork = vi.fn();
+    renderWithApp(<ChatActionBar {...base} onFork={onFork} />);
+    const more = await screen.findByRole("button", { name: "More actions" });
+    fireEvent.keyDown(more, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Continue in a new conversation" }));
+    expect(onFork).toHaveBeenCalledTimes(1);
   });
 });

@@ -79,7 +79,7 @@ export function formatMessageTime(
 /** Elemen waktu ringkas dengan nama aksesibel berupa tanggal dan jam lengkap. */
 export function MessageTimestamp({
   createdAt,
-  className = "",
+  className = "text-footnote",
 }: {
   createdAt: number;
   className?: string;
@@ -95,7 +95,7 @@ export function MessageTimestamp({
       dateTime: iso,
       title: full,
       "aria-label": full,
-      className: `inline-flex min-w-0 shrink-0 items-center whitespace-nowrap px-1 text-footnote text-muted-foreground ${className}`,
+      className: `inline-flex min-w-0 shrink-0 items-center whitespace-nowrap px-1 text-muted-foreground ${className}`,
     },
     label,
   );

@@ -737,6 +737,8 @@ const en = {
   "bot.artifactParametricDerivativeUnavailable": "Derivative can't be computed for this function",
   "bot.dropHere": "Drop your file here to analyse it",
   "bot.copyText": "Copy answer",
+  "bot.pinChapter": "Pin as chapter",
+  "bot.moreActions": "More actions",
   "bot.copyMessage": "Copy message",
   "bot.editMessage": "Edit message",
   "bot.editMessageInput": "Edited message text",
