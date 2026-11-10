@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, Clock, Copy, FileDiff, FileText, FolderOpen, Terminal, Undo2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FileText, FolderOpen, Terminal, Undo2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
@@ -31,29 +31,45 @@ function labelFor(question: AskUserQuestionItem, value: string): string {
   return question.options.find((option) => option.id === value || option.label === value)?.label ?? value;
 }
 
-/** Baris jejak setelah kartu dijawab: ciut di tempat, "Show" membuka rinciannya. */
+/** Baris jejak setelah kartu dijawab (mockup 0.2): satu baris 13px tanpa kartu; "Show" membuka rincian. */
 export function QuestionAnswered({ questions, answers }: { questions: AskUserQuestionItem[]; answers: AskUserQuestionAnswerInput[] }) {
-  const title = "Answered";
   const describe = (answer: AskUserQuestionAnswerInput, index: number) =>
     [...answer.selected.map((value) => (questions[index] ? labelFor(questions[index]!, value) : value)), answer.other_text].filter(Boolean).join(", ");
-  const brief = answers.map(describe).filter(Boolean).join(" · ");
+  const brief = answers
+    .map((answer, index) => {
+      const text = describe(answer, index);
+      const header = questions[index]?.header;
+      return text && header && answers.length > 1 ? `${header}: ${text}` : text;
+    })
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <details className="group rounded-xl border border-border bg-surface px-3 py-2 text-body" data-ask-summary="">
-      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 text-foreground ">
-        <span className="font-semibold">{title}</span>
-        {brief ? <span className="min-w-0 flex-1 truncate text-muted-foreground">· {brief}</span> : <span className="flex-1" />}
-        <span className="shrink-0 text-footnote text-muted-foreground group-open:hidden">Show</span>
-        <span className="hidden shrink-0 text-footnote text-muted-foreground group-open:inline">Hide</span>
+    <details className="group text-callout text-muted-foreground" data-ask-summary="">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5">
+        <CircleCheck className="icon-md shrink-0" aria-hidden="true" />
+        <span className="min-w-0 truncate">Answered{brief ? ` · ${brief}` : ""}</span>
+        <span className="ml-1.5 shrink-0 text-accent-link group-open:hidden">Show</span>
+        <span className="ml-1.5 hidden shrink-0 text-accent-link group-open:inline">Hide</span>
       </summary>
-      <dl className="space-y-2 pt-2">
+      <dl className="space-y-2 pb-1 pl-6 pt-2">
         {answers.map((answer, index) => (
           <div key={index}>
-            <dt className="font-semibold">{questions[index]?.question ?? answer.question}</dt>
-            <dd className="mt-0.5 text-muted-foreground">{describe(answer, index) || "Skipped"}</dd>
+            <dt className="font-semibold text-foreground">{questions[index]?.question ?? answer.question}</dt>
+            <dd className="mt-0.5">{describe(answer, index) || "Skipped"}</dd>
           </div>
         ))}
       </dl>
     </details>
+  );
+}
+
+/** Baris jejak kartu yang tidak dijawab karena giliran dihentikan (mockup 0.2). */
+export function QuestionCancelled({ question }: { question: string }) {
+  return (
+    <p role="status" data-ask-cancelled="" className="flex items-center gap-1.5 text-callout text-muted-foreground">
+      <CircleX className="icon-md shrink-0" aria-hidden="true" />
+      <span className="min-w-0 truncate">Cancelled · {question.split("\n")[0]}</span>
+    </p>
   );
 }
 
@@ -188,6 +204,7 @@ export function QuestionCard({
   onOther,
   failed = false,
   retryAnswers,
+  onExpired,
 }: {
   questions: AskUserQuestionItem[];
   disabled?: boolean;
@@ -200,6 +217,8 @@ export function QuestionCard({
   onSubmit: (answers: AskUserQuestionAnswerInput[]) => void | boolean | Promise<void | boolean>;
   /** Tidak dipakai lagi sejak 7.2 (× di header dihapus; melewati pertanyaan lewat composer). Dipertahankan agar pemanggil tidak berubah. */
   onClose?: () => void;
+  /** Kartu izin habis waktu: pemanggil menyembunyikan pil "waiting". */
+  onExpired?: () => void;
 }) {
   const { t } = useI18n();
   const [stepIndex, setStepIndex] = useState(0);
@@ -223,8 +242,11 @@ export function QuestionCard({
   const kind = question ? cardKind(question) : "question";
   const secondsLeft = useSecondsLeft(question?.expires_at, kind === "approval");
 
-  if (!question) return null;
   const expired = secondsLeft === 0;
+  useEffect(() => {
+    if (expired) onExpired?.();
+  }, [expired, onExpired]);
+  if (!question) return null;
   const isLast = stepIndex === questions.length - 1;
   const locked = Boolean(disabled) || submitting || expired;
 
@@ -337,6 +359,29 @@ export function QuestionCard({
         {headline(question)}
       </p>
     );
+
+  if (expired && toolApproval) {
+    return (
+      <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} data-expired="" className="mb-2 mt-1 flex flex-col rounded-xl border-[0.5px] border-border bg-background px-4 py-3.5">
+        <div className="flex items-center justify-between gap-2 text-callout text-muted-foreground">
+          <span id={questionId} className="flex min-w-0 items-center gap-1.5">
+            {DIFF_TOOLS.has(question.tool!) ? <FileDiff className="icon-md shrink-0" aria-hidden="true" /> : question.tool === "outside_access" ? <FolderOpen className="icon-md shrink-0" aria-hidden="true" /> : <Terminal className="icon-md shrink-0" aria-hidden="true" />}
+            {approvalTitle(question.tool!)}
+          </span>
+          <span role="timer" className="flex items-center gap-1.5">
+            <ClockAlert className="icon-md" aria-hidden="true" />
+            Expired
+          </span>
+        </div>
+        <div className="mt-2 opacity-40">
+          <ApprovalDetail question={question} />
+        </div>
+        <p role="status" className="mt-2 text-callout text-muted-foreground">
+          The {DIFF_TOOLS.has(question.tool!) ? "change" : question.tool === "outside_access" ? "access" : "command"} was not {DIFF_TOOLS.has(question.tool!) ? "applied" : question.tool === "outside_access" ? "granted" : "run"}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className={cn(

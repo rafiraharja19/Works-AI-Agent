@@ -1,6 +1,7 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { DockHint } from "@/components/dock-hint";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatMessageViewport } from "@/components/chat-message-viewport";
@@ -55,7 +56,7 @@ import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFilePreviewPanel } from "@/components/chat-file-preview-panel";
 import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
-import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
+import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { cardKind } from "@/components/question-card/card-utils";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
@@ -129,6 +130,8 @@ function BotPage() {
     questions: AskUserQuestionItem[];
     answers: AskUserQuestionAnswerInput[];
   } | null>(null);
+  // Giliran dihentikan saat kartu terbuka: kartu menciut menjadi baris "Cancelled · <pertanyaan>".
+  const [cancelledQuestion, setCancelledQuestion] = useState<{ scope: string; botMessageId: string; question: string } | null>(null);
   const search = useSearch({ from: "/chat" });
   const {
     messages,
@@ -303,6 +306,7 @@ function BotPage() {
     setActiveArtifact(null);
     closeFilePreview();
     setCompletedQuestions(null);
+    setCancelledQuestion(null);
   }, [branchScope]);
   const [artifactWidth, setArtifactWidth] = usePanelWidth(
     ARTIFACT_WIDTH.key,
@@ -591,6 +595,19 @@ function BotPage() {
           },
         }
       : null;
+  // Setelah jawaban, giliran dimuat ulang dari server dan id bubble sementara hilang: jejak Answered/Cancelled pindah ke pesan terakhir.
+  const traceHostId = (botMessageId: string) => (messages.some((x) => x.id === botMessageId) ? botMessageId : messages.findLast((x) => x.role === "bot")?.id ?? messages.at(-1)?.id);
+  const stopTurn = () => {
+    const asked = activeQuestion;
+    if (asked) {
+      setCancelledQuestion({ scope: getChatDraftScope(), botMessageId: asked.botMessageId, question: asked.questions[0]?.question ?? "" });
+      void closeActiveQuestion();
+    }
+    cancelStream();
+  };
+  // Pil "waiting" hanya untuk kartu yang menunggu jawaban (Choice, Confirm, Approval), bukan kartu Plan.
+  const [expiredPendingId, setExpiredPendingId] = useState<string | null>(null);
+  const waitingForAnswer = Boolean(activeQuestion && activeQuestion.pendingId !== expiredPendingId && activeQuestion.questions.some((q) => cardKind(q) !== "plan"));
   // Pesan yang diketik saat agent bekerja (AS-32): diantre di klien dan dikirim berurutan setelah giliran selesai.
   const [queued, setQueued] = useState<string[]>([]);
   useEffect(() => {
@@ -717,10 +734,16 @@ function BotPage() {
                           onOther={focusComposer}
                           onSubmit={submitAnswers}
                           onClose={() => void closeActiveQuestion()}
+                          onExpired={() => setExpiredPendingId(activeQuestion.pendingId)}
                         />
                       </div>
                     ) : null}
-                    {completedQuestions?.scope === getChatDraftScope() && completedQuestions.botMessageId === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") ? (
+                    {cancelledQuestion?.scope === getChatDraftScope() && traceHostId(cancelledQuestion.botMessageId) === m.id ? (
+                      <div className="mt-3">
+                        <QuestionCancelled question={cancelledQuestion.question} />
+                      </div>
+                    ) : null}
+                    {completedQuestions?.scope === getChatDraftScope() && traceHostId(completedQuestions.botMessageId) === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") ? (
                       <div className="mt-3">
                         <QuestionAnswered questions={completedQuestions.questions} answers={completedQuestions.answers} />
                       </div>
@@ -734,15 +757,16 @@ function BotPage() {
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
           <div className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--insw)" }}>
-          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : undefined} onHintClick={() => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" })}>
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
+              placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? "Type your own answer" : undefined}
               streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
               answerTarget={answerTarget}
               onQueue={(text) => setQueued((current) => [...current, text])}
-              canStop={chatStreaming}
-              onStop={cancelStream}
+              canStop={chatStreaming || (Boolean(activeQuestion) && answerTarget === null)}
+              onStop={stopTurn}
               attachments={attachments}
               prefill={prefill}
               onSend={send}
