@@ -54,9 +54,13 @@ export const SECTIONS = {
   // P0.4: pane Appearance dan Notifications (mockup saja; sisi Works menunggu 5.x/6.x/7.x)
   settings: {
     mockShot: "#vp",
-    states: Object.fromEntries(
+    states: {
+      ...Object.fromEntries(
       ["appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-salah", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: `button[data-st="${k}"]`, works: null }]),
-    ),
+      ),
+      // 8.2c: pane Usage & budget (klik item nav; pembanding Works = screenshot Electron di docs/status/uji-14b/p8-2c/)
+      "usage-budget": { mock: `.it[data-p="usage"]`, works: null },
+    },
   },
   "sidebar-kanal": {
     mockShot: "body",
