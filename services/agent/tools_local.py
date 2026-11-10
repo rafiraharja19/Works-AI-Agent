@@ -13,6 +13,7 @@ from __future__ import annotations
 import difflib
 import fnmatch
 import logging
+import mimetypes
 import os
 import re
 import shutil
@@ -1036,7 +1037,23 @@ def _do_write(args: dict) -> dict:
     with open(path, "w" if args.get("overwrite") else "x", encoding="utf-8", newline="") as handle:
         handle.write(content)
     audit_event("write_file", "executed", f"write {path.name}", {"chars": len(content)})
-    return {"ok": True, "path": str(path), "chars": len(content)}
+    result = {"ok": True, "path": str(path), "chars": len(content)}
+    if (artifact := _file_artifact(path)) is not None:
+        result["__artifact__"] = artifact
+    return result
+
+
+def _file_artifact(path: Path) -> Optional[dict]:
+    """Kartu berkas (7.8): salin berkas yang baru ditulis ke ai-generated/ supaya preview yang ada bisa membukanya. Gagal = tanpa kartu, bukan galat tool."""
+    extension = path.suffix.lstrip(".")
+    if not re.fullmatch(r"[A-Za-z0-9]{1,16}", extension):
+        return None
+    try:
+        data = path.read_bytes()
+        stored = storage_utils.upload_ai_generated_file(run_context.current().conversation_id, data, extension.lower())
+    except Exception:  # noqa: BLE001 - HTTPException 502 / OSError: berkas tetap tertulis, hanya kartunya yang tidak ada
+        return None
+    return {"type": "file", "name": path.name[:255], "size": len(data), "mime_type": mimetypes.guess_type(path.name)[0], "storage_path": stored}
 
 
 # --- move_files: rencana pemindahan massal, satu kartu (Fase 16b) -----------------------------------------------------

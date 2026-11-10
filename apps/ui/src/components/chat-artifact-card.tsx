@@ -25,6 +25,7 @@ const ARTIFACT_TYPE_KEYS: Record<string, TranslationKey> = {
   progress: "bot.artifactTypeProgress",
   status: "bot.artifactTypeStatus",
   audio: "bot.artifactTypeAudio",
+  file: "bot.artifactTypeFile",
   "parametric-chart": "bot.artifactTypeParametricChart",
 };
 
