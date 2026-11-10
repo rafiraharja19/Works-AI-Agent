@@ -61,7 +61,8 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
   it("only rearranges the draft; nothing is saved until Save order", async () => {
     const calls = stub(["big", "small", "local"]);
     renderWithApp(<ProvidersSection />);
-    const role = (await screen.findByText("agent_step")).closest("li") as HTMLElement;
+    const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
+    fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
     const names = () => within(role).getAllByRole("listitem").map((item) => item.textContent ?? "").filter((text) => /^\d|1st/.test(text)).map((text) => text.replace(/^(1st|\d+)/, "").replace(/(Free|Cheap|Paid|No price set|Built-in default).*$/, ""));
     expect(names()).toEqual(["big", "small", "local"]);
     fireEvent.click(within(role).getByRole("button", { name: "Order by cost" }));
@@ -75,7 +76,8 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
   it("shows no cost labels and keeps Order by cost off until the model list has loaded", async () => {
     stubBackend({ "GET /api/providers": { providers: [] }, "GET /api/roles": { roles: { agent_step: ["big", "small"] } } }); // GET /api/models -> 404
     renderWithApp(<ProvidersSection />);
-    const role = (await screen.findByText("agent_step")).closest("li") as HTMLElement;
+    const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
+    fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
     expect(within(role).queryByText("Built-in default")).toBeNull();
     expect((within(role).getByRole("button", { name: "Order by cost" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -83,7 +85,8 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
   it("is disabled for a role with fewer than two models", async () => {
     stub(["big"]);
     renderWithApp(<ProvidersSection />);
-    const role = (await screen.findByText("agent_step")).closest("li") as HTMLElement;
+    const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
+    fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
     expect((within(role).getByRole("button", { name: "Order by cost" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
