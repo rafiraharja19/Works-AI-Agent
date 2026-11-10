@@ -1,7 +1,7 @@
-import { useRef, type ComponentType } from "react";
+import { Fragment, useRef, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { Activity, BarChart3, Bot, Code2, Database, Globe, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bot, Code2, Cpu, Database, Globe, FolderLock, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, type LucideIcon } from "lucide-react";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { AccessSection } from "@/components/settings/access-section";
@@ -31,29 +31,29 @@ function ModelsAndKeys() {
   );
 }
 
-type Pane = { id: string; label: string; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean };
+type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
+type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean };
 
 /**
- * Daftar pane Settings, urutannya mengikuti peta informasi di docs/design/apple-design.md §3.1 (General, Usage, Personal,
- * Automation, dan Developer belum dibuat (Browser & vault ada sejak 15.7): pane baru menunggu isinya, lihat Fase 15).
- * "Subagents" belum ada di peta; ditaruh di posisi Automation sampai 15.5 menggabungkannya.
+ * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
+ * tetap jalan. Item tanpa pane di Works (Notifications, Automations) belum ada; Developer tetap tampil sampai 8.2f.
  */
 const PANES = [
-  { id: "appearance", label: "Appearance", icon: Palette, component: AppearanceSection },
-  { id: "models", label: "Models & keys", icon: KeyRound, component: ModelsAndKeys },
-  { id: "usage", label: "Usage", icon: BarChart3, component: UsageSection },
-  { id: "personal", label: "Personal", icon: User, component: PersonalSection },
-  { id: "approvals", label: "Approvals & safety", icon: ShieldCheck, component: ApprovalsSection },
-  { id: "access", label: "Access", icon: FolderLock, component: AccessSection },
-  { id: "subagents", label: "Subagents", icon: Users, component: SubagentsSection },
-  { id: "browser", label: "Browser & vault", icon: Globe, component: BrowserSection },
-  { id: "plugins", label: "Plugins & skills", icon: Puzzle, component: PluginsSection },
-  { id: "external-agents", label: "External agents", icon: Bot, component: ExternalAgentsSection },
-  { id: "remote", label: "Remote", icon: Smartphone, component: RemoteSection, desktopOnly: true },
-  { id: "developer", label: "Developer", icon: Code2, component: DeveloperSection },
-  { id: "desktop", label: "Desktop", icon: Monitor, component: DesktopSection, desktopOnly: true },
-  { id: "data", label: "Data", icon: Database, component: DataSection },
-  { id: "diagnostics", label: "Diagnostics", icon: Activity, component: DiagnosticsSection },
+  { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
+  { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },
+  { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys },
+  { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection },
+  { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection },
+  { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection },
+  { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection },
+  { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection },
+  { id: "plugins", label: "Connectors", group: "Work", icon: Plug, component: PluginsSection },
+  { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },
+  { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true },
+  { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection },
+  { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true },
+  { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
+  { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },
 ] as const satisfies readonly Pane[];
 
 type PaneId = (typeof PANES)[number]["id"];
@@ -103,22 +103,25 @@ function SettingsPage() {
           <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
             <DialogPrimitive.Title className="m-0 hidden px-2.5 pb-3 pt-0.5 text-headline font-semibold md:block">Settings</DialogPrimitive.Title>
             <ul className="flex gap-1 md:flex-col">
-              {panes.map(({ id, label, icon: Icon }) => (
-                <li key={id} className="shrink-0">
-                  <Link
-                    to="/settings"
-                    search={{ section: id }}
-                    replace
-                    className={cn(
-                      "flex h-[30px] items-center gap-[9px] whitespace-nowrap rounded-md border-[0.5px] border-transparent px-2.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 [&.active]:border-border [&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
-                    )}
-                    activeOptions={{ includeSearch: true }}
-                    aria-current={id === active.id ? "page" : undefined}
-                  >
-                    <Icon aria-hidden="true" />
-                    {label}
-                  </Link>
-                </li>
+              {panes.map(({ id, label, group, icon: Icon }, index) => (
+                <Fragment key={id}>
+                  {group !== panes[index - 1]?.group && <li className="hidden px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground md:block">{group}</li>}
+                  <li className="shrink-0">
+                    <Link
+                      to="/settings"
+                      search={{ section: id }}
+                      replace
+                      className={cn(
+                        "flex h-[30px] items-center gap-[9px] whitespace-nowrap rounded-md border-[0.5px] border-transparent px-2.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 [&.active]:border-border [&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+                      )}
+                      activeOptions={{ includeSearch: true }}
+                      aria-current={id === active.id ? "page" : undefined}
+                    >
+                      <Icon aria-hidden="true" />
+                      {label}
+                    </Link>
+                  </li>
+                </Fragment>
               ))}
             </ul>
           </nav>
