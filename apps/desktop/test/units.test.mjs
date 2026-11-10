@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
-import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
+import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
@@ -75,6 +75,33 @@ test("berkas statis: MIME dan header (CSP hanya untuk HTML, ACAO hanya untuk /py
   assert.equal(wasm["X-Content-Type-Options"], "nosniff");
 });
 
+test("pengaturan 9.12: 10 jenis notifikasi, bawaan mockup, kunci baru, quietHours, settings.json lama", () => {
+  assert.equal(NOTIFY_EVENTS.length, 10);
+  assert.deepEqual(DEFAULT_SETTINGS.notifyEvents, { completed: true, failed: true, needs_approval: true, missed: true, response_done: true, needs_answer: true, background_done: true, reminder: true, inbox: false, update: true });
+  assert.deepEqual([DEFAULT_SETTINGS.notifyOnlyUnfocused, DEFAULT_SETTINGS.notifySound, DEFAULT_SETTINGS.notifyTelegram], [true, false, true]);
+  assert.deepEqual(DEFAULT_SETTINGS.quietHours, { enabled: false, from: "22:00", to: "07:00" });
+  // berkas lama (4 jenis, tanpa kunci baru) tetap terbaca; jenis baru memakai bawaan
+  const old = normalizeSettings({ autostart: true, notifications: false, notifyEvents: { completed: false, failed: true, needs_approval: true, missed: false } });
+  assert.equal(old.autostart, true);
+  assert.equal(old.notifyEvents.completed, false);
+  assert.equal(old.notifyEvents.update, true);
+  assert.deepEqual(old.quietHours, DEFAULT_SETTINGS.quietHours);
+  // quietHours: valid diterima; from/to tidak valid atau tidak lengkap jatuh ke bawaan; kunci asing dibuang
+  assert.deepEqual(normalizeSettings({ quietHours: { enabled: true, from: "23:30", to: "06:15", x: 1 } }).quietHours, { enabled: true, from: "23:30", to: "06:15" });
+  for (const bad of [{ enabled: true }, { enabled: true, from: "24:00", to: "07:00" }, { from: "22:00", to: "7:00" }, { enabled: "ya", from: 1, to: 2 }, "x", [], null]) {
+    const q = normalizeSettings({ quietHours: bad }).quietHours;
+    assert.deepEqual({ from: q.from, to: q.to }, { from: "22:00", to: "07:00" }, JSON.stringify(bad));
+    assert.equal(q.enabled, Boolean(bad && typeof bad === "object" && bad.enabled === true));
+  }
+  const patched = applySettingsPatch(DEFAULT_SETTINGS, { notifySound: true, notifyTelegram: false, notifyOnlyUnfocused: false, notifyEvents: { reminder: false, update: false }, quietHours: { enabled: true, from: "21:00" } });
+  assert.deepEqual([patched.notifySound, patched.notifyTelegram, patched.notifyOnlyUnfocused, patched.notifyEvents.reminder], [true, false, false, false]);
+  assert.deepEqual(patched.quietHours, { enabled: true, from: "21:00", to: "07:00" });
+  assert.equal(DEFAULT_SETTINGS.quietHours.enabled, false);
+  for (const bad of [{ notifyEvents: { nope: true } }, { notifyEvents: { inbox: "ya" } }, { quietHours: { from: "25:00" } }, { quietHours: { enabled: 1 } }, { quietHours: { extra: true } }, { quietHours: [] }, { quietHours: null }, { notifySound: "ya" }, { notifyTelegramX: true }]) {
+    assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, bad), /tidak valid/, JSON.stringify(bad));
+  }
+});
+
 test("pengaturan: bawaan, normalisasi, simpan atomik, dan patch hanya untuk kunci boolean yang dikenal", () => {
   const dir = mkdtempSync(join(tmpdir(), "works-settings-"));
   const path = join(dir, "sub", "desktop-settings.json");
@@ -92,7 +119,8 @@ test("pengaturan: bawaan, normalisasi, simpan atomik, dan patch hanya untuk kunc
   const patched = applySettingsPatch(DEFAULT_SETTINGS, { startInTray: false, notifyEvents: { missed: true } });
   assert.equal(patched.startInTray, false);
   assert.equal(patched.notifyEvents.missed, true);
-  assert.equal(DEFAULT_SETTINGS.notifyEvents.missed, false); // bawaan tidak ikut berubah
+  assert.equal(DEFAULT_SETTINGS.notifyEvents.missed, true); // bawaan tidak ikut berubah
+  assert.equal(patched.notifyEvents.completed, true);
   for (const bad of [{ autostart: "true" }, { __proto__x: true }, { unknown: true }, { notifyEvents: { nope: true } }, { notifyEvents: { failed: 1 } }, null, []]) {
     assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, bad), /tidak valid/, JSON.stringify(bad));
   }
