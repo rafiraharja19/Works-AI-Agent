@@ -3,7 +3,7 @@
 - Diperbarui: 2026-11-10 (main chat, Opus; batch 5B dan 5C selesai kecuali 7.9b; T9 berjalan; R1 menunggu foto)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: batch 5B dan 5C merge (PR 389–395: 7.5, 7.7, 7.9a, 7.10, 7.11, 8.2e, 8.3)
-- Langkah berikutnya: T9 (branch `fase-14b-t9-side-chat-reload`); R1 setelah foto; 7.9b (rencana terpisah); 5D setelah P9
+- Langkah berikutnya: R1 setelah foto; 7.9b (rencana terpisah); 5D setelah P9
 - Menunggu: pemilik mengirim foto jendela utuh untuk R1
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
@@ -98,7 +98,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 7.9b | Explain dari seleksi + Explain again | ☐ | | | | butuh backend baru, rencana terpisah (G5-12) |
 | 7.10 | Sitasi | ☑ | [#391](https://github.com/rafiraharja19/Works-AI-Agent/pull/391) | 1fce510e | Electron 32/32; docs/status/uji-14b/p7-10/ | nomor 11px (token terdekat 10.5px); hover tidak memindah jawaban |
 | 7.11 | Isi side chat | ☑ | [#392](https://github.com/rafiraharja19/Works-AI-Agent/pull/392) | 2cc99f7f | R6 36/36; docs/status/uji-14b/p7-11/ | R7 goyah juga di main → T9; radius 14 → `rounded-2xl` (16); perbandingan berdampingan otomatis belum ada |
-| T9 | R7 side chat setelah muat ulang | ◐ | | | | sesi berjalan |
+| T9 | R7 side chat setelah muat ulang | ☑ | [#397](https://github.com/rafiraharja19/Works-AI-Agent/pull/397) | 230b8f75 | R7 10/10; `side-chat-interaksi` 3/3 (140/140) | dua akar di tes (reload sebelum redirect boot; klik saat panel beranimasi); kode produk tidak diubah |
 | T8 | `test_stream_offload` tahan beban | ☑ | [#378](https://github.com/rafiraharja19/Works-AI-Agent/pull/378) | 3a0d3f24 | urutan dibuktikan dengan `threading.Event`; 20/20 | ambang `wait_for(task, 0.8)` dan `< 1.0` di berkas sama tidak diubah |
 | 8.1 | Settings sebagai modal | ☑ | [#376](https://github.com/rafiraharja19/Works-AI-Agent/pull/376) | e67a1aad | Electron 84/84; docs/status/uji-14b/p8-1/ | latar modal = halaman sebelumnya (G5-7); overlay memakai token terdekat |
 | 8.2a | Nav Settings | ☑ | [#380](https://github.com/rafiraharja19/Works-AI-Agent/pull/380) | af298cfa | `settings-panes` 13/13; Electron 84/84; docs/status/uji-14b/p8-2a/ | `apple-design` §3.1 diselaraskan dengan mockup |
