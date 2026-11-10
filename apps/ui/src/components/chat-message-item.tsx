@@ -209,7 +209,8 @@ export function ChatMessageItem({
           text={displayedBotText}
           canRetry={canRetry}
           onRetry={() => onRetry(m.id)}
-          forkAction={placement === "action-bar" ? forkButton : undefined}
+          onFork={placement === "action-bar" ? () => void forkConversationAt(m.id) : undefined}
+          forkDisabled={forkDisabled}
           alwaysVisible={isLast}
         />
       )}
