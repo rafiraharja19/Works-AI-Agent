@@ -9,8 +9,6 @@ import { Bot } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
-import { ProactiveCard } from "@/components/settings/proactive-card";
-import { WebhooksCard } from "@/components/settings/webhooks-card";
 import { Combobox, Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
 import { FilePickButton } from "@/components/ui/file-pick-button";
@@ -556,8 +554,6 @@ export function SubagentsSection() {
       <QueryState query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</QueryState>
       <SuggestionsCard />
       <QueryState query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} defaultProfile={settings.data?.default_profile} /> : null}</QueryState>
-      <ProactiveCard />
-      <WebhooksCard />
     </div>
   );
 }
