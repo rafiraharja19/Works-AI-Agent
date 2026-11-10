@@ -33,3 +33,13 @@ export async function withExplainNotes<T extends { id: string; role: string; exp
   if (notes.size === 0) return items;
   return items.map((item) => (notes.has(item.id) ? { ...item, explainNotes: notes.get(item.id) } : item));
 }
+
+/** Hapus satu catatan di backend; true bila berhasil (404 = sudah tidak ada, dianggap gagal agar UI tidak berbohong). */
+export async function deleteExplainNote(messageId: string, noteId: string): Promise<boolean> {
+  try {
+    await apiJson(`/api/messages/${encodeURIComponent(messageId)}/explain-notes/${encodeURIComponent(noteId)}`, { method: "DELETE" });
+    return true;
+  } catch {
+    return false;
+  }
+}

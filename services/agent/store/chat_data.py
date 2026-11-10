@@ -252,6 +252,20 @@ def explain_notes(message_ids: list[str]) -> dict[str, Any]:
     return {row["message_id"]: row["notes"] for row in rows}
 
 
+def delete_explain_note(message_id: str, note_id: str) -> bool:
+    """Hapus satu catatan dari baris pesan; baris ikut dihapus bila kosong. False bila catatan tidak ada."""
+    row = db.row("SELECT notes FROM message_explain_notes WHERE message_id = ?", (message_id,))
+    notes = (row or {}).get("notes") or []
+    kept = [n for n in notes if not (isinstance(n, dict) and n.get("id") == note_id)]
+    if len(kept) == len(notes):
+        return False
+    if kept:
+        db.execute("UPDATE message_explain_notes SET notes = ? WHERE message_id = ?", (db.dumps(kept), message_id))
+    else:
+        db.execute("DELETE FROM message_explain_notes WHERE message_id = ?", (message_id,))
+    return True
+
+
 def action_decisions(message_id: str) -> dict[str, dict[str, Any]]:
     """Keputusan akhir per ``op_id``; baris ``pending`` diabaikan agar operasi tetap bisa diklik."""
     marks = ", ".join("?" for _ in FINAL_ACTION_STATUSES)
