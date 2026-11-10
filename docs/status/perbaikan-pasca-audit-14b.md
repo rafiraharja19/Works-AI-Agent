@@ -3,8 +3,8 @@
 - Diperbarui: 2026-11-10 (main chat, Opus; batch 5B dan 5C selesai kecuali 7.9b; T9 berjalan; R1 menunggu foto)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: batch 5B dan 5C merge (PR 389–395: 7.5, 7.7, 7.9a, 7.10, 7.11, 8.2e, 8.3)
-- Langkah berikutnya: R1 setelah foto; 7.9b (rencana terpisah); 5D setelah P9
-- Menunggu: pemilik mengirim foto jendela utuh untuk R1
+- Langkah berikutnya: P9 (9.0 dokumen) dan P10 paralel; 7.9b (rencana terpisah); 5D setelah P9
+- Menunggu: — (R1 terbuka sampai pemilik melapor lagi)
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -108,7 +108,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 8.2f | Diagnostics + Developer mode | ☑ | [#385](https://github.com/rafiraharja19/Works-AI-Agent/pull/385) | ba6ba439 | vitest 1105; gerbang terang+gelap 1280/1712; docs/status/uji-14b/p8-2f/ | "N providers ready"; token tersamar penuh; Build menampilkan versi app (versi Electron tidak ada); data kompresi dari mode bayangan; tanpa skrip Electron interaksi |
 | 8.2e | Automations | ☑ | [#389](https://github.com/rafiraharja19/Works-AI-Agent/pull/389) | 3a054818 | Electron 27/27; docs/status/uji-14b/p8-2e/ | G5-13: "last <waktu>" dari `last_triggered_at`; fungsi lama (detail, Replace token, Test, form) tetap tampil |
 | 8.3 | What Works remembers | ☑ | [#395](https://github.com/rafiraharja19/Works-AI-Agent/pull/395) | 2625b948 | Electron 20/20; docs/status/uji-14b/p8-3/ | hapus-tertunda di klien 5 dtk (API tanpa pulih); pane ditutup <5 dtk = hapusan tetap dikirim |
-| R1 | Ruang kosong bawah viewport | ⏸ | | | audit 57d0cdc5 di `fase-14b-r1-ruang-bawah` | tidak ada pita terukur; menunggu foto utuh dari pemilik |
+| R1 | Ruang kosong bawah viewport | ◐ terbuka | | | audit 57d0cdc5 di `fase-14b-r1-ruang-bawah` | tidak tereproduksi: audit tanpa pita terukur, dan pemilik tidak melihatnya di Electron uji (2026-11-11); dibiarkan terbuka, pemilik melapor lagi bila muncul |
 | 8.4, 8.5 | Inbox (batch 5D, setelah P9) | ☐ | | | | |
 | 9.0–9.n | Appearance + Notifications (14b.21) | ☐ | | | | |
 | 10.1–10.8 | Backlog non-UI | ☐ | | | | |
