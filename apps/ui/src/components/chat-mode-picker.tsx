@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { describeError } from "@/components/kit";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Hand, ListOrdered, Zap } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { autoWarningSeen, markAutoWarningSeen, workModeApi, type WorkMode } from "@/lib/work-mode";
 
 /**
@@ -49,6 +50,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
 
   if (query.isError) return null;
   const modes: WorkMode[] = ["manual", "plan", "auto"];
+  const ModeIcon = mode === "plan" ? ListOrdered : mode === "auto" ? Zap : Hand;
   return (
     <>
       <DropdownMenu>
@@ -58,8 +60,12 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
             data-hit
             data-mode-picker=""
             aria-label={t("bot.modePicker", { mode: t(`bot.mode_${mode}`) })}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-footnote text-composer-muted transition-colors hover:bg-composer-foreground/10 hover:text-composer-foreground"
+            className={cn(
+              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote transition-colors hover:bg-surface",
+              mode === "plan" ? "text-accent-link" : mode === "auto" ? "text-status-warning-text" : "text-composer-muted hover:text-composer-foreground",
+            )}
           >
+            <ModeIcon className="icon-sm shrink-0" aria-hidden />
             <span>{t(`bot.mode_${mode}`)}</span>
             <ChevronDown className="icon-sm shrink-0" aria-hidden />
           </UnstyledButton>

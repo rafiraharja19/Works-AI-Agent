@@ -94,6 +94,8 @@ export const SECTIONS = {
     states: Object.fromEntries([["1280-expand", "p1b"], ["1024-side-overlay", "p2b"], ["1024-polos-overlay", "p2b0"], ["bg-b1-menu", "bgB1"], ["bg-b2-sesudah", "bgB2"], ["bg-b3-tanpa-giliran", "bgB3"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
   },
   // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
+  // 7.6: composer dan kartu Plan (mockup saja; sisi Works difoto oleh test/composer-interaksi.mjs)
+  "chat-changes": { mockShot: "body", states: { done: { mock: null, works: null }, plan: { mock: '.ctl button[data-s="plan"]', works: null } } },
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
   // 7.1: lima keadaan stream aktivitas (mockup saja; sisi Works difoto oleh test/activity-interaksi.mjs)
   "activity-stream": { mockShot: "#as", states: Object.fromEntries(["done", "run", "wait", "stop", "rec"].map((k) => [k, { mock: `#seg [data-k="${k}"]`, works: null }])) },

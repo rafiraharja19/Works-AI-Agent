@@ -35,6 +35,7 @@ from schemas import (
     ProgressArtifact,
     StatusArtifact,
     AudioArtifact,
+    FileArtifact,
     ParametricChartArtifact,
     TERMINAL_ARTIFACT_TYPES,
 )
@@ -70,6 +71,7 @@ JSON_MODEL_BY_TYPE = {
     "progress": ProgressArtifact,
     "status": StatusArtifact,
     "audio": AudioArtifact,
+    "file": FileArtifact,
     "parametric-chart": ParametricChartArtifact,
 }
 

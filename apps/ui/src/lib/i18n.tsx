@@ -107,7 +107,7 @@ const en = {
 
 
 
-  "bot.placeholder": "Type a message or ask anything…",
+  "bot.placeholder": "Reply to Works…",
   "bot.send": "Send",
   "act.working": "Working…",
   "act.thinking": "Thinking…",
@@ -447,7 +447,6 @@ const en = {
   "bot.filesMoreActions": "File actions",
   "bot.artifactOpen": "Open",
   "bot.filePreview": "Preview",
-  "bot.fileShowInFolder": "Show in folder",
   "bot.artifactShowMore": "Show more",
   "bot.artifactShowMoreRows": "Show {count} more rows",
   "bot.artifactShowLess": "Show less",
@@ -716,6 +715,7 @@ const en = {
   "bot.artifactTypeProgress": "Progress",
   "bot.artifactTypeStatus": "Status",
   "bot.artifactTypeAudio": "Audio",
+  "bot.artifactTypeFile": "File",
   "bot.audioLabel": "Spoken audio",
   "bot.audioTranscript": "Transcript",
   "bot.audioUnavailable": "The audio could not be loaded. It may have been deleted.",

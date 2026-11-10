@@ -151,6 +151,9 @@ APP_TALL = "<html><body style='margin:0'><div style='height:1800px;background:li
 APP_ERR = "<html><body><script>throw new Error('boom dari plugin')</script><p>Plugin dengan galat skrip</p></body></html>"
 APP_WIDE = "<html><body><div style='width:2400px;background:#fed;padding:8px'>Lebar tetap 2400px</div></body></html>"
 
+SEED_FILE_PATH = "ai-generated/seed-berkas/00000000-0000-4000-8000-000000000078.md"  # berkas nyatanya ditulis seed() di folder files
+SEED_FILE_TEXT = "# Laporan CI\n\n" + "Semua 42 tes lulus; PR terbuka.\n" * 60
+
 # (judul, pertanyaan, jawaban, artifacts)
 WIDGETS = {
     "W1 Data": ("Tampilkan data", "Berikut datanya:\n\n| Kolom |\n|---|\n| a |", [
@@ -170,6 +173,9 @@ WIDGETS = {
         {"type": "recipe", "description": "Resep " * 30, "ingredients": [{"name": f"Bahan {i} " + LONG[:20], "amount": "100 g"} for i in range(24)], "steps": [{"title": f"Langkah {i}", "content": "Isi langkah " * 25} for i in range(8)], "notes": "Catatan " * 40},
         {"type": "options-card", "options": [{"title": "Opsi 1 " + LONG[:40], "description": "Deskripsi " * 25, "bullets": ["poin " * 15] * 6}, {"title": "Opsi 2", "description": "d", "bullets": []}]},
         {"type": "featured-card", "title": "Judul " + LONG, "subtitle": "Sub", "url": URL, "description": "Deskripsi " * 80},
+    ]),
+    "W8 Berkas": ("Tulis laporan CI", "Laporan sudah kutulis:", [
+        {"type": "file", "name": "ci-report.md", "size": len(SEED_FILE_TEXT.encode()), "mime_type": "text/markdown", "storage_path": SEED_FILE_PATH},
     ]),
     "W3 Media": ("Tampilkan gambar", "Berikut gambar:", [
         {"type": "image", "title": "Banner lebar " + "x" * 80, "url": SVG, "alt": "banner"},
@@ -282,6 +288,9 @@ def seed(data_dir: Path) -> dict[str, int]:
         save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], "uji kartu", questions), questions=questions)
         made["ask"] += 1
 
+    seed_file = db.files_dir() / SEED_FILE_PATH
+    seed_file.parent.mkdir(parents=True, exist_ok=True)
+    seed_file.write_text(SEED_FILE_TEXT, encoding="utf-8", newline="")
     for key, (question, answer, artifacts) in WIDGETS.items():
         title = PREFIX_WIDGET + key
         if not exists(title):
