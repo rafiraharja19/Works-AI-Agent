@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, Copy, FileText, Shield, Terminal, Undo2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Clock, Copy, FileDiff, FileText, FolderOpen, Terminal, Undo2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { ChatDiffView } from "@/components/chat-diff-view";
+import { CommandBlock, DiffBlock } from "@/components/question-card/approval-blocks";
 import { cn } from "@/lib/utils";
 import { approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, type CardKind } from "@/components/question-card/card-utils";
 
@@ -88,6 +89,16 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
     </div>
   );
 }
+
+/** Blok detail kartu izin (mockup 0.2): diff berwarna untuk edit, selain itu blok perintah bergaya editor (perintah, kode, atau jalur target). */
+function ApprovalDetail({ question }: { question: AskUserQuestionItem }) {
+  const diff = question.diff ?? (question.detail?.type === "diff" ? question.detail.text : undefined);
+  if (diff) return <DiffBlock diff={diff} />;
+  const text = question.detail?.text ?? question.target;
+  return text ? <CommandBlock text={text} /> : null;
+}
+
+const DIFF_TOOLS = new Set(["write_file", "edit_file"]);
 
 function PlanBody({ id, text }: { id: string; text: string }) {
   const plan = parsePlan(text);
@@ -294,12 +305,15 @@ export function QuestionCard({
   // Konfirmasi: baris pertama = judul, sisanya deskripsi (mockup 0.2).
   const [confirmTitle = "", ...confirmRest] = headline(question).split("\n");
   const confirmDescription = confirmRest.join("\n").trim();
+  const toolApproval = kind === "approval" && Boolean(question.tool);
   const chip = kind === "approval" ? "Permission" : kind === "plan" ? "Plan" : question.header || "Question";
   const body =
-    kind === "approval" && question.tool ? (
+    toolApproval ? (
       <>
-        {question.reason ? <p className="text-footnote text-muted-foreground">{question.reason}</p> : null}
-        {question.target ? <p className="break-all rounded-md bg-surface-2 px-2 py-1 font-mono text-footnote text-foreground">{question.target}</p> : null}
+        {question.reason ? <p className="mb-2 mt-1 text-callout text-muted-foreground">{question.reason}</p> : null}
+        <div className={question.reason ? undefined : "mt-2"}>
+          <ApprovalDetail question={question} />
+        </div>
       </>
     ) : kind === "plan" ? (
       <div className="max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] overflow-auto" data-testid="plan-card">
@@ -327,20 +341,22 @@ export function QuestionCard({
   return (
     <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className={cn(
         "flex flex-col rounded-xl",
-        kind === "question" ? "mb-2 mt-1 border-[0.5px] border-border bg-background px-4 py-3.5" : "gap-2.5 border border-border bg-surface p-3 sm:p-4",
+        kind === "question" || toolApproval ? "mb-2 mt-1 border-[0.5px] border-border bg-background px-4 py-3.5" : "gap-2.5 border border-border bg-surface p-3 sm:p-4",
       )}
     >
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
       {confirmPair ? null : <div className={cn("flex shrink-0 items-center justify-between gap-2", kind === "question" && "mb-1")}>
-        <span id={kind === "approval" && question.tool ? questionId : undefined} className={cn("flex items-center gap-1.5", kind === "question" ? "text-callout" : "text-footnote", kind === "approval" && question.tool ? "font-semibold text-foreground" : "text-muted-foreground")}>
-          {kind === "approval" && question.tool ? <Shield className="icon-md" aria-hidden="true" /> : null}
+        <span id={toolApproval ? questionId : undefined} className={cn("flex min-w-0 items-center gap-1.5", kind === "question" ? "text-callout" : toolApproval ? "text-callout" : "text-footnote", "text-muted-foreground")}>
+          {toolApproval ? (DIFF_TOOLS.has(question.tool!) ? <FileDiff className="icon-md shrink-0" aria-hidden="true" /> : question.tool === "outside_access" ? <FolderOpen className="icon-md shrink-0" aria-hidden="true" /> : <Terminal className="icon-md shrink-0" aria-hidden="true" />) : null}
           {kind === "approval" && question.tool ? approvalTitle(question.tool) : chip}
+          {toolApproval && DIFF_TOOLS.has(question.tool!) && question.target ? <span className="ml-1 truncate font-mono text-footnote text-foreground">{question.target}</span> : null}
         </span>
         <div className="flex items-center gap-1">
           {secondsLeft !== null ? (
-            <span className="text-footnote text-status-warning-text" role="timer">
+            <span className="flex items-center gap-1.5 text-callout text-muted-foreground" role="timer">
+              <Clock className="icon-md" aria-hidden="true" />
               {expired ? "Expired" : `Expires in ${formatCountdown(secondsLeft)}`}
             </span>
           ) : null}
@@ -352,7 +368,7 @@ export function QuestionCard({
         </div>
       </div>}
       {body}
-      {kind !== "plan" ? <DetailBlock question={question} /> : null}
+      {kind !== "plan" && !toolApproval ? <DetailBlock question={question} /> : null}
       <div data-options className={cn("shrink-0 overflow-y-auto", confirmPair && "mt-2.5")}>
         {expired ? (
           <p role="status" className="text-body text-muted-foreground">
@@ -682,8 +698,8 @@ function SelectOptions({
     onChange({ selected, otherText: otherActive ? value : "", otherActive });
   };
 
-  // Approval (7.3) tetap gaya lama; pertanyaan memakai tombol .opt mockup 0.2: hairline, terpilih = border accent + latar tint, nomor tidak terisi.
-  const fresh = kind !== "approval";
+  // Approval (7.3) dan pertanyaan (7.2) memakai tombol .opt mockup 0.2: hairline, terpilih = border accent + latar tint, nomor tidak terisi.
+  const fresh = kind !== "plan";
   const badge = (number: number, active: boolean, tone?: string) => (
     <span
       className={cn(

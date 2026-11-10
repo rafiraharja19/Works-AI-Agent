@@ -10,8 +10,8 @@ export function cardKind(question: AskUserQuestionItem): CardKind {
 const TOOL_TITLES: Record<string, string> = {
   run_shell: "Run command",
   execute_code: "Run code",
-  write_file: "Write a file",
-  edit_file: "Edit a file",
+  write_file: "Write file",
+  edit_file: "Edit file",
   outside_access: "Access a folder",
   coding_agent: "Run the coding agent",
 };
