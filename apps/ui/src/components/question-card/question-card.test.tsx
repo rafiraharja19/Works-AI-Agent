@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
+import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { approvalTitle, cardKind, formatCountdown, remainingSeconds } from "@/components/question-card/card-utils";
 import { sanitizeAskUserQuestions, type AskUserQuestionAnswerInput, type AskUserQuestionItem } from "@/lib/chat-sse";
 
@@ -113,7 +113,8 @@ describe("QuestionCard: kartu izin (K2)", () => {
     cleanup();
     render(<QuestionCard questions={[approval({ expires_at: "2026-11-02T09:59:00Z" })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole("timer").textContent).toBe("Expired");
-    expect(screen.getByText(/The action was not run/)).toBeTruthy();
+    expect(screen.getByText(/The command was not run/)).toBeTruthy();
+    expect(document.querySelector("[data-expired] .opacity-40")).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
@@ -218,6 +219,19 @@ describe("QuestionAnswered dan helper", () => {
   it("ringkasan jawaban memakai label dari id", () => {
     render(<QuestionAnswered questions={[choice()]} answers={[{ question: "Which approach?", selected: ["opt-1"], other_text: null }]} />);
     expect(document.querySelector("[data-ask-summary]")?.textContent).toContain("Split by report type");
+  });
+
+  it("Answered: satu baris tanpa kartu, Show membuka rincian", () => {
+    render(<QuestionAnswered questions={[choice()]} answers={[{ question: "Which approach?", selected: ["opt-1"], other_text: null }]} />);
+    const row = document.querySelector("[data-ask-summary]")!;
+    expect(row.tagName).toBe("DETAILS");
+    expect(row.querySelector("summary")?.textContent).toMatch(/^Answered · .*Show/);
+    expect(row.className).not.toMatch(/border|bg-/);
+  });
+
+  it("Cancelled: baris dengan pertanyaan", () => {
+    render(<QuestionCancelled question={"How should I restructure?\nmore"} />);
+    expect(screen.getByRole("status").textContent).toBe("Cancelled · How should I restructure?");
   });
 
   it("judul tool, hitung mundur, dan sanitizer meneruskan metadata kartu", () => {

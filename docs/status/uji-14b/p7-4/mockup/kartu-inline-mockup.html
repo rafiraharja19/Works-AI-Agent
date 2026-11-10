@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css"><style>:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
+--text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
+--text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
+--text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
+--text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--font-sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--font-voice:"Source Serif 4",Georgia,"Times New Roman",serif;
+--font-mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}}
+:root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--text-primary);font:14px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;margin:0}
+p{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 12px;min-height:32px;cursor:pointer}
+button:hover{background:var(--surface-1)}
+button:active{transform:scale(.98)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;min-height:36px}
+:focus-visible{outline:2px solid var(--border-accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}</style></head><body><h2 class="sr-only">Mockup kartu pertanyaan Works yang tampil inline di kolom chat, dengan enam keadaan yang bisa dipilih.</h2>
+<style>
+.st{font-size:13px;padding:4px 10px;border-radius:999px;border:0.5px solid var(--border-strong);background:transparent;color:var(--text-secondary);cursor:pointer}
+.st.on{background:var(--surface-2);color:var(--text-primary);border-color:var(--text-secondary)}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:8px;cursor:pointer;border:0.5px solid var(--border);background:var(--surface-2)}
+.opt:hover{background:var(--surface-1);border-color:var(--border-strong)}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt.sel{border-color:var(--border-accent);background:var(--bg-accent-muted,var(--bg-accent))}
+.num{flex:none;width:20px;height:20px;border-radius:6px;border:0.5px solid var(--border-strong);font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.kbd{font-size:11px;padding:1px 5px;border-radius:4px;border:0.5px solid var(--border-strong);margin-left:6px;opacity:.8}
+.muted{color:var(--text-secondary);font-size:13px}
+.voice{font-family:var(--font-voice);font-size:15px;line-height:1.65;margin:0 0 10px}
+.dim{opacity:.4}
+@supports not selector(::-webkit-scrollbar){.thin{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}}
+.thin::-webkit-scrollbar{width:8px;height:8px}
+.thin::-webkit-scrollbar-track{background:transparent}
+.thin::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+.thin::-webkit-scrollbar-thumb:hover{background-color:var(--text-muted)}
+.thin::-webkit-scrollbar-corner{background:transparent}
+.thin::-webkit-scrollbar-button{display:none;width:0;height:0}
+</style>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px" id="tabs"></div>
+<div style="background:var(--surface-1);border-radius:12px;padding:16px">
+ <div style="max-width:620px;margin:0 auto">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><div style="background:var(--surface-2);border-radius:16px;padding:8px 14px;font-size:14px;max-width:80%">Rapikan modul laporan dan siapkan PR-nya</div></div>
+  <p class="voice">Saya sudah membaca <code>reports/</code>. Ada dua cara merapikannya, dan tes saat ini hijau (412 tes, 0 gagal).</p>
+  <div style="font-size:13px;color:var(--text-secondary);margin:0 0 10px"><i class="ti ti-chevron-right" aria-hidden="true"></i> Read 6 files · Ran 1 command</div>
+  <div id="card"></div>
+  <div id="after"></div>
+ </div>
+ <div style="max-width:620px;margin:16px auto 0">
+  <div id="chip"></div>
+  <div style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px">
+   <i class="ti ti-paperclip muted" aria-hidden="true"></i>
+   <span id="ph" style="flex:1;font-size:14px;color:var(--text-muted)"></span>
+   <span style="width:32px;height:32px;border-radius:8px;background:var(--surface-1);display:flex;align-items:center;justify-content:center"><i class="ti ti-arrow-up" aria-hidden="true"></i></span>
+  </div>
+ </div>
+</div>
+<script>
+const S={choice:"Choice (2 questions)",confirm:"Confirm (2 options)",approval:"Approval",answered:"Answered",expired:"Expired",cancelled:"Cancelled",approvalLong:"Approval (long command)",approvalFile:"Approval (file edit)"};
+const LONG=["$ErrorActionPreference = 'Stop'","$root = Join-Path $env:USERPROFILE 'Works\\reports'","$out  = Join-Path $root 'build'","","Write-Host 'Cleaning generated files...'","if (Test-Path $out) { Remove-Item -Recurse -Force $out }","New-Item -ItemType Directory -Path $out | Out-Null","","Write-Host 'Installing dependencies...'","npm ci --prefix $root --no-audit --no-fund","","Write-Host 'Running tests...'","python -m pytest $root\\tests -q --maxfail=1","","Write-Host 'Building bundles...'","foreach ($t in 'sales','finance','inventory') {","  npm run build --prefix $root -- --target $t --out (Join-Path $out $t)","}","","Write-Host 'Fetching template...'","Invoke-WebRequest -Uri 'https://templates.example.com/reports/v2/assets/layouts/quarterly/summary-with-charts-and-appendix/default-layout-2026-q4-final-revision-3.json?token=abc123def456ghi789&download=1&format=json&compat=legacy' -OutFile (Join-Path $out 'layout.json')","Compress-Archive -Path $out\\* -DestinationPath $root\\reports-build.zip -Force","Write-Host 'Done'"].join("\n");
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+const TOK=/(#.*)|('[^']*'|"[^"]*")|([$][A-Za-z_][A-Za-z0-9_:]*)|((?<![A-Za-z0-9_-])--?[A-Za-z][A-Za-z0-9-]*)|((?<![A-Za-z0-9_-])(?:if|foreach|in|npm|python|rm|[A-Z][a-z]+-[A-Z][A-Za-z]+)(?![A-Za-z0-9_-]))/g;
+const TC=[null,'color:var(--text-muted);font-style:italic','color:var(--text-success)','color:var(--text-warning)','color:var(--text-secondary)','color:var(--text-accent)'];
+function hl(t){let o='',l=0,m;TOK.lastIndex=0;while((m=TOK.exec(t))){o+=esc(t.slice(l,m.index));const g=m.findIndex((x,i)=>i&&x!==undefined);o+=`<span style="${TC[g]}">${esc(m[0])}</span>`;l=m.index+m[0].length}return o+esc(t.slice(l))}
+function sh(txt){return txt.split("\n").map((t,i)=>({nums:[i+1],html:hl(t)}))}
+function code(rows,o){o=o||{};const w=Math.max(2,...rows.flatMap(r=>r.nums.map(n=>String(n).length)));return `<div ${o.id?'id="'+o.id+'" onscroll="fade(this)" tabindex="0" aria-label="Scrollable code" ':''}class="thin ${o.cls||''}" style="background:var(--surface-1);border-radius:8px;max-height:128px;overflow:auto;padding-bottom:10px;font:12px/20px var(--font-mono)"><div style="width:max-content;min-width:100%">${rows.map(r=>`<div style="display:flex;height:20px;${r.tint?'background:var(--bg-'+r.tint+')':''}"><span style="position:sticky;left:0;flex:none;box-sizing:content-box;display:flex;gap:10px;padding:0 10px;background:${r.tint?'linear-gradient(var(--bg-'+r.tint+'),var(--bg-'+r.tint+')),var(--surface-1)':'var(--surface-1)'};color:var(--text-muted);border-right:0.5px solid var(--border);user-select:none">${r.nums.map(n=>`<span style="min-width:${w}ch;text-align:right">${n}</span>`).join('')}</span><span style="padding:0 10px;white-space:pre;color:${r.fg||'var(--text-primary)'}">${r.sign?`<span style="display:inline-block;width:2ch">${r.sign}</span>`:''}${r.html}</span></div>`).join('')}</div></div>`}
+const DIFF=[[20,20,' ','  if (!value) return null'],[21,21,' ',''],[22,'','\u2212','  return parseISO(value)'],['',22,'+','  return parseISO(value, {'],['',23,'+','    in: tz("UTC"),'],['',24,'+','  })'],[23,25,' ','}']].map(([a,b,s,t])=>({nums:[a,b],sign:s,html:esc(t),tint:s=='+'?'success':s=='\u2212'?'danger':'',fg:s=='+'?'var(--text-success)':s=='\u2212'?'var(--text-danger)':'var(--text-secondary)'}));
+function fade(e){document.getElementById('fade').style.opacity=e.scrollTop+e.clientHeight>=e.scrollHeight-2?0:1}
+let cur="choice",step=0,pick=[null,null];
+const Q=[{h:"Approach",q:"How should I restructure the reports module?",o:[["Split by report type","One file per report; smallest diff per file"],["Shared base class","Less duplication, touches every report"],["Other…","Type your own answer in the composer"]]},{h:"Scope",q:"Include the CSV exporter?",o:[["Yes","Same PR"],["No, later","Separate PR"]]}];
+function tabs(){document.getElementById('tabs').innerHTML=Object.entries(S).map(([k,v])=>`<button class="st ${k==cur?'on':''}" onclick="go('${k}')">${v}</button>`).join('')}
+function go(k){cur=k;step=0;pick=[null,null];render()}
+function shell(inner,label){return `<div role="group" aria-label="${label}" style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:14px 16px;margin:4px 0 8px">${inner}</div>`}
+function row(i,t,d,sel){return `<div class="opt ${sel?'sel':''}" onclick="choose(${i})"><span class="num">${i+1}</span><div><div style="font-size:14px">${t}</div>${d?`<div class="muted">${d}</div>`:''}</div></div>`}
+function choose(i){if(cur!='choice')return;pick[step]=i;render()}
+function next(){if(pick[step]==null){document.getElementById('err').textContent='Choose an option first';return}if(step<1){step++;render()}else{cur='answered';render()}}
+function render(){tabs();const c=document.getElementById('card'),a=document.getElementById('after'),ch=document.getElementById('chip'),ph=document.getElementById('ph');a.innerHTML='';ch.innerHTML='';
+ const wait=`<div style="display:flex;justify-content:center;margin-bottom:8px"><span style="font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-2);border:0.5px solid var(--border)"><i class="ti ti-arrow-up" aria-hidden="true"></i> Works is waiting for your answer</span></div>`;
+ if(cur=='choice'){const q=Q[step];c.innerHTML=shell(`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-secondary);margin-bottom:4px"><span>${q.h}</span><span>${step+1} of 2</span></div><div style="font-size:15px;font-weight:500;margin:0 0 8px">${q.q}</div><div class="opts">${q.o.map((o,i)=>row(i,o[0],o[1],pick[step]==i)).join('')}</div><div style="display:flex;justify-content:flex-end;gap:8px;align-items:center;font-size:13px;margin-top:10px"><span id="err" style="font-size:13px;color:var(--text-danger);flex:1"></span>${step?'<button onclick="step=0;render()">Back</button>':''}<button onclick="next()" style="background:var(--text-primary);color:var(--surface-2)">${step?'Submit':'Next'}<span class="kbd">Ctrl ⏎</span></button></div>`,q.q);ch.innerHTML=wait;ph.textContent='Type your own answer'}
+ else if(cur=='confirm'){c.innerHTML=shell(`<div style="font-size:15px;font-weight:500;margin-bottom:4px">Open the PR now?</div><div class="muted">Pushes branch refactor-reports and opens a draft PR.</div><div style="display:flex;gap:8px;font-size:13px;margin-top:10px"><button style="background:var(--text-primary);color:var(--surface-2)" onclick="go('answered')">Open PR<span class="kbd">Ctrl ⏎</span></button><button>Not now</button></div>`,'Open the PR now?');ch.innerHTML=wait;ph.textContent='Type your own answer'}
+ else if(cur=='approval'){c.innerHTML=shell(`<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-secondary)"><span><i class="ti ti-terminal-2" aria-hidden="true"></i> Run command</span><span><i class="ti ti-clock" aria-hidden="true"></i> Expires in 9:42</span></div><div class="muted" style="margin:4px 0 8px">Deletes generated files before rebuilding.</div><div style="margin:0 0 8px">${code(sh("rm -rf build/ && npm run build"))}</div><div class="opts">${row(0,'Allow once','',false)}${row(1,'Allow for this chat','',false)}${row(2,'Deny','',false)}</div>`,'Run command');ch.innerHTML=wait;ph.textContent='Tell Works what to do instead'}
+ else if(cur=='approvalLong'){c.innerHTML=shell(`<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-secondary)"><span><i class="ti ti-terminal-2" aria-hidden="true"></i> Run command</span><span><i class="ti ti-clock" aria-hidden="true"></i> Expires in 9:42</span></div><div class="muted" style="margin:4px 0 8px">Rebuilds all report bundles and downloads the layout template.</div><div style="position:relative;min-width:0">${code(sh(LONG),{id:'lp'})}<div id="fade" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:8px;height:16px;border-radius:0 0 8px 8px;background:linear-gradient(transparent,var(--surface-1));pointer-events:none;transition:opacity .15s"></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin:4px 0 8px"><span>25 lines</span><a href="#" onclick="return false" style="color:var(--text-accent)">Copy</a></div><div class="opts">${row(0,'Allow once','',false)}${row(1,'Allow for this chat','',false)}${row(2,'Deny','',false)}</div>`,'Run command');ch.innerHTML=wait;ph.textContent='Tell Works what to do instead'}
+ else if(cur=='approvalFile'){c.innerHTML=shell(`<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-secondary)"><span><i class="ti ti-file-diff" aria-hidden="true"></i> Edit file <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);margin-left:4px">src/reports/date.ts</span></span><span><i class="ti ti-clock" aria-hidden="true"></i> Expires in 9:42</span></div><div class="muted" style="margin:4px 0 8px">Applies the UTC timezone when parsing report dates.</div><div style="position:relative;min-width:0">${code(DIFF,{id:'lp'})}<div id="fade" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:8px;height:16px;border-radius:0 0 8px 8px;background:linear-gradient(transparent,var(--surface-1));pointer-events:none;transition:opacity .15s"></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin:4px 0 8px"><span>+3 −1 lines</span><a href="#" onclick="return false" style="color:var(--text-accent)">Copy</a></div><div class="opts">${row(0,'Allow once','',false)}${row(1,'Allow for this chat','',false)}${row(2,'Deny','',false)}</div>`,'Edit file');ch.innerHTML=wait;ph.textContent='Tell Works what to do instead'}
+ else if(cur=='answered'){c.innerHTML=`<div style="font-size:13px;color:var(--text-secondary);margin:4px 0 10px"><i class="ti ti-circle-check" aria-hidden="true"></i> Answered · Approach: Split by report type · Scope: No, later <a href="#" onclick="return false" style="margin-left:6px">Show</a></div>`;a.innerHTML='<p class="voice">Oke, saya pecah per jenis laporan dan menunda exporter CSV. Mulai dari <code>sales_report.py</code>…</p>';ph.textContent='Reply to Works'}
+ else if(cur=='expired'){c.innerHTML=shell(`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-secondary)"><span><i class="ti ti-terminal-2" aria-hidden="true"></i> Run command</span><span><i class="ti ti-clock-off" aria-hidden="true"></i> Expired</span></div><div style="margin:0 0 8px">${code(sh("rm -rf build/ && npm run build"),{cls:"dim"})}</div><div class="muted">The command was not run</div>`,'Expired');ph.textContent='Reply to Works'}
+ else{c.innerHTML=`<div style="font-size:13px;color:var(--text-secondary);margin:4px 0 10px"><i class="ti ti-circle-x" aria-hidden="true"></i> Cancelled · How should I restructure the reports module?</div>`;ph.textContent='Reply to Works'}}
+render();
+</script>
+<script>
+window.sendPrompt=function(t){console.info('sendPrompt:',t)};window.openLink=function(){};
+(function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},'*')}
+if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener('load',function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(function(){window.dispatchEvent(new Event('resize'));ph()},t)})});
+window.addEventListener('message',function(e){var t=e.data&&e.data.theme;if(!t)return;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)});})();
+</script></body></html>
