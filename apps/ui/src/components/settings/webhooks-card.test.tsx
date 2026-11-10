@@ -25,6 +25,7 @@ describe("Incoming webhooks card", () => {
     const calls = stubBackend({ "GET /api/hooks": { hooks: [], rate_limit_per_minute: 30 }, "POST /api/hooks": { ...HOOK, token: "tok-SECRET-123" } });
     renderWithApp(<WebhooksCard />);
     await screen.findByText("No webhooks yet.");
+    fireEvent.click(screen.getByRole("button", { name: "Add webhook" }));
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Deploy done" } });
     fireEvent.change(screen.getByLabelText(/What should the agent do/), { target: { value: "Summarise the deploy." } });
     fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
@@ -39,6 +40,7 @@ describe("Incoming webhooks card", () => {
   it("keeps Create disabled until both fields are filled", async () => {
     stubBackend({ "GET /api/hooks": LIST });
     renderWithApp(<WebhooksCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add webhook" }));
     const create = (await screen.findByRole("button", { name: "Create webhook" })) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "x" } });
@@ -50,7 +52,7 @@ describe("Incoming webhooks card", () => {
   it("turns a webhook off", async () => {
     const calls = stubBackend({ "GET /api/hooks": LIST, "PATCH /api/hooks/abcdEFGH12": { ...HOOK, enabled: false } });
     renderWithApp(<WebhooksCard />);
-    fireEvent.click(await screen.findByRole("switch", { name: "On" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Webhook Deploy done" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/hooks/abcdEFGH12")?.body).toEqual({ enabled: false }));
   });
 
@@ -59,5 +61,13 @@ describe("Incoming webhooks card", () => {
     renderWithApp(<WebhooksCard />);
     expect(await screen.findByText("Needs approval")).toBeTruthy();
     expect(screen.getByText("3 calls")).toBeTruthy();
+  });
+
+  it("shows mode and relative last-run time, and omits 'last' when never triggered", async () => {
+    const recent = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    stubBackend({ "GET /api/hooks": { hooks: [{ ...HOOK, last_triggered_at: recent }, { ...HOOK, id: "zzzz", name: "Never", last_triggered_at: null }], rate_limit_per_minute: 30 } });
+    renderWithApp(<WebhooksCard />);
+    expect(await screen.findByText("runs in Manual · last 2h ago")).toBeTruthy();
+    expect(screen.getByText("runs in Manual")).toBeTruthy();
   });
 });

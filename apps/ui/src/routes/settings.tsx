@@ -1,9 +1,10 @@
 import { Fragment, useRef, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bot, Code2, Cpu, Database, Globe, FolderLock, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bot, Code2, Cpu, Database, Globe, FolderLock, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
+import { AutomationsSection } from "@/components/settings/automations-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
 import { DiagnosticsSection, useDeveloperMode } from "@/components/settings/diagnostics-section";
@@ -36,7 +37,7 @@ type Pane = { id: string; label: string; group: Group; icon: LucideIcon; compone
 
 /**
  * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
- * tetap jalan. Item tanpa pane di Works (Notifications, Automations) belum ada; Developer tampil hanya saat Developer mode nyala (Diagnostics).
+ * tetap jalan. Item tanpa pane di Works (Notifications) belum ada; Developer tampil hanya saat Developer mode nyala (Diagnostics).
  */
 const PANES = [
   { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
@@ -45,6 +46,7 @@ const PANES = [
   { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection },
   { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection },
   { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection },
+  { id: "automations", label: "Automations", group: "Work", icon: Zap, component: AutomationsSection },
   { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection },
   { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection },
   { id: "plugins", label: "Connectors", group: "Work", icon: Plug, component: PluginsSection },
