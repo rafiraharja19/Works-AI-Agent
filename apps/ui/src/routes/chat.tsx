@@ -761,7 +761,7 @@ function BotPage() {
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
-              placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? "Type your own answer" : undefined}
+              placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? t("bot.placeholder") : undefined}
               streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
               answerTarget={answerTarget}
               onQueue={(text) => setQueued((current) => [...current, text])}

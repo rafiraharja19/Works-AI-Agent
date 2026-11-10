@@ -110,7 +110,7 @@ async function suite(theme, width) {
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
 
   // Pil + placeholder: Choice, Confirm, Approval
-  for (const [name, idx, ph] of [["choice", 0, "Type your own answer"], ["confirm", 1, "Type your own answer"], ["approval", 2, "Tell Works what to do instead"]]) {
+  for (const [name, idx, ph] of [["choice", 0, "Reply to Works…"], ["confirm", 1, "Type your own answer"], ["approval", 2, "Tell Works what to do instead"]]) {
     await openChat(ids[idx]);
     const p = await pill();
     check(`${name}: pil 'Works is waiting for your answer' (12px, 4px 10px, bulat, hairline, arrow-up, tengah)`, p && p.text === "Works is waiting for your answer" && p.fs === "12px" && p.pad === "4px 10px" && parseFloat(p.rad) >= 99 && parseFloat(p.bw) < 1 && p.arrow && p.centered, JSON.stringify(p));
