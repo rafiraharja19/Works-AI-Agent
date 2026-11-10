@@ -107,7 +107,7 @@ const en = {
 
 
 
-  "bot.placeholder": "Type a message or ask anything…",
+  "bot.placeholder": "Reply to Works…",
   "bot.send": "Send",
   "act.working": "Working…",
   "act.thinking": "Thinking…",

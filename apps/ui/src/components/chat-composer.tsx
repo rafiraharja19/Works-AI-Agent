@@ -436,7 +436,7 @@ export function ChatComposer({
     !compressing;
   // Hover/aktif sama dengan Button (buttonVariants), warna mengikuti token composer.
   const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: "icon" }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
-  const sendButton = "bg-send text-send-foreground hover:bg-send/90 active:bg-send/80 disabled:bg-composer-foreground/10 disabled:text-composer-muted";
+  const sendButton = "rounded-full bg-send text-send-foreground hover:bg-send/90 active:bg-send/80 disabled:bg-composer-foreground/10 disabled:text-composer-muted";
   const iconButton = controlButton();
   return (
     <div
@@ -464,7 +464,7 @@ export function ChatComposer({
       />
       <div
         data-side-composer={variant === "side" ? "" : undefined}
-        className={`${variant === "landing" ? "max-w-2xl" : "max-w-(--chat-column-width)"} composer-shell @container/composer relative mx-auto w-full rounded-2xl border border-border bg-composer px-2 py-1.5 text-composer-foreground`}
+        className={`${variant === "landing" ? "max-w-2xl" : "max-w-(--chat-column-width)"} composer-shell @container/composer relative mx-auto w-full rounded-3xl border-hairline-strong bg-composer px-3 pb-2 pt-2.5 text-composer-foreground`}
       >
         {showSlashMenu && (
           <div
@@ -593,6 +593,9 @@ export function ChatComposer({
             <span id="attachment-help" className="sr-only">
               {t("bot.attachHelp", { max: MAX_PROCESS_FILE_BYTES / MB, n: MAX_FILES_PER_MESSAGE })}
             </span>
+            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
+            <span className="min-w-0 flex-1" aria-hidden />
+            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} /> : null}
             {showMic ? (
               <UnstyledButton
                 type="button"
@@ -605,9 +608,6 @@ export function ChatComposer({
                 <Mic className="size-4" aria-hidden />
               </UnstyledButton>
             ) : null}
-            <span className="min-w-0 flex-1" aria-hidden />
-            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} /> : null}
-            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
             {canStop ? (
               <UnstyledButton
                 type="button"
