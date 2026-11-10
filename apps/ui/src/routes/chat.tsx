@@ -11,6 +11,7 @@ import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
+import { useSourceFocus } from "@/lib/source-highlight";
 import { SubagentsCard } from "@/components/inspector/subagents-card";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
@@ -337,6 +338,16 @@ function BotPage() {
     writeRailOpen(!railOpen);
     setRailOpen(!railOpen);
   };
+  // Klik sitasi (7.10): buka rail bila tertutup; SourcesCard menangani kartu dan gulir.
+  const citeSeq = useSourceFocus()?.seq;
+  const seenCiteSeq = useRef(citeSeq);
+  useEffect(() => {
+    if (citeSeq === seenCiteSeq.current) return;
+    seenCiteSeq.current = citeSeq;
+    setRailAutoClosed(false);
+    setRailOpen(true);
+    writeRailOpen(true);
+  }, [citeSeq]);
   const previewFile = useFilePreview();
   const closeRightPanel = () => {
     setActiveArtifact(null);
