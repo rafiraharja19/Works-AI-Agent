@@ -13,6 +13,7 @@ import { BackgroundTasksCard } from "@/components/inspector/background-tasks-car
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { useSourceFocus } from "@/lib/source-highlight";
 import { SubagentsCard } from "@/components/inspector/subagents-card";
+import { ChapterDivider, ChapterToc, ChaptersProvider, TOC_WIDE_MIN_PX, useChaptersState } from "@/components/chat-chapters";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { ChatDock } from "@/components/chat-dock";
@@ -638,6 +639,19 @@ function BotPage() {
     if (viewportMode !== "wide") setActiveArtifact(null);
     window.requestAnimationFrame(() => highlightMessage(messageId));
   };
+  const chaptersApi = useChaptersState(
+    incognito ? null : conversationId,
+    messages.map((m) => m.id),
+    (id) => {
+      const index = messages.findIndex((m) => m.id === id);
+      const asker = messages[index - 1];
+      return (asker?.role === "user" ? asker.text : messages[index]?.text ?? "").replace(/\s+/g, " ");
+    },
+  );
+  const tocWide = areaWidth - railInset >= TOC_WIDE_MIN_PX;
+  const tocAsButton = chaptersApi.chapters.length > 0 && !tocWide;
+  const goToChapter = (messageId: string) =>
+    document.querySelector(`[data-chapter-id="${CSS.escape(messageId)}"]`)?.scrollIntoView({ block: "start", behavior: shouldReduceMotion ? "auto" : "smooth" });
   const focusComposer = () => {
     // Langsung dan sekali lagi di frame berikutnya: rAF ditunda saat jendela tidak terlihat, dan fokus tidak boleh tertinggal di opsi kartu.
     document.querySelector<HTMLElement>("[data-composer-input]")?.focus();
@@ -656,6 +670,7 @@ function BotPage() {
     focusComposer();
   };
   const centerColumn = (
+    <ChaptersProvider value={chaptersApi}>
     <div
       data-chat-page=""
       className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
@@ -703,7 +718,7 @@ function BotPage() {
             ref={scrollRef}
             data-page-scroll
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pl-4 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none sm:pl-6"
-            style={{ paddingRight: "calc(var(--insw) + 24px)" }}
+            style={{ paddingRight: "calc(var(--insw) + 24px)", paddingTop: tocAsButton ? 44 : undefined }}
             onScroll={handleScroll}
           >
             <div
@@ -713,8 +728,13 @@ function BotPage() {
               className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-16"
             >
               {messages.map((m, index) => {
+                // Divider di atas giliran yang di-pin: sebelum pertanyaan pengguna yang mendahului jawaban itu.
+                const next = messages[index + 1];
+                const chapter = m.role === "user" && next?.role === "bot" ? chaptersApi.byMessage.get(next.id) : chaptersApi.byMessage.get(m.id);
+                const showDivider = chapter && (m.role === "user" ? next?.role === "bot" : messages[index - 1]?.role !== "user");
                 return (
                   <Fragment key={m.renderKey ?? m.id}>
+                    {showDivider ? <ChapterDivider chapter={chapter} /> : null}
                     <ChatMessageViewport
                       active={Boolean(m.streaming || index === messages.length - 1)}
                     >
@@ -796,7 +816,9 @@ function BotPage() {
           </div>
         </>
       )}
+      {!isLanding && <ChapterToc wide={tocWide} onNavigate={goToChapter} />}
     </div>
+    </ChaptersProvider>
   );
   return (
     <>
@@ -833,6 +855,8 @@ function BotPage() {
               onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
               onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
               incognito={incognito}
+              onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
+              hasChapters={chaptersApi.chapters.length > 0}
               onIncognito={() => toggleIncognito(!incognito)}
               onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
               onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}

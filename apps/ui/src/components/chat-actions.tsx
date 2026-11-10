@@ -7,6 +7,7 @@ import { plainCalcText } from "@/lib/calc/plain";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import { useI18n } from "@/lib/i18n";
 import { fetchTtsAudioInfo } from "@/lib/chat-sse";
+import { useChapters } from "@/components/chat-chapters";
 import { isTtsActive, playTts, stopTts, subscribeTts } from "@/lib/tts-player";
 
 const btn = "hover:bg-surface-2 hover:text-foreground";
@@ -39,6 +40,8 @@ export function ChatActionBar({
   const [loadingAudio, setLoadingAudio] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [retrying, setRetrying] = useState(false);
+  const chapters = useChapters();
+  const pinned = chapters?.byMessage.has(messageId) ?? false;
 
   const copy = async () => {
     try {
@@ -97,7 +100,7 @@ export function ChatActionBar({
           alwaysVisible ? "" : "[@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover/message:opacity-100"
         }`}
       >
-        {/* Urutan mockup: Copy, Retry, Pin as chapter (nonaktif sampai 7.7), Read aloud, More. */}
+        {/* Urutan mockup: Copy, Retry, Pin as chapter, Read aloud, More. */}
         <IconButton
           data-hit
           size="sm"
@@ -127,8 +130,17 @@ export function ChatActionBar({
             <RotateCcw className={retrying ? "animate-spin" : ""} aria-hidden />
           </IconButton>
         )}
-        {/* 7.7 mengaktifkan; kelas `.pinned` (--text-accent) dipasang saat pesan sudah jadi chapter. */}
-        <IconButton data-hit size="sm" label={t("bot.pinChapter")} showTooltip disabled className={btn}>
+        {/* Kelas `.pinned` (--text-accent) saat pesan sudah jadi chapter; klik lagi melepas. */}
+        <IconButton
+          data-hit
+          size="sm"
+          label={pinned ? t("bot.unpinChapter") : t("bot.pinChapter")}
+          showTooltip
+          disabled={!chapters}
+          aria-pressed={pinned}
+          onClick={() => void chapters?.toggle(messageId)}
+          className={`${btn} ${pinned ? "text-accent-link" : ""}`}
+        >
           <Bookmark aria-hidden />
         </IconButton>
         <IconButton
