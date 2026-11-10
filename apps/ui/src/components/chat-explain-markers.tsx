@@ -1,89 +1,120 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, Lightbulb, Puzzle, Sparkles, SquareCode } from "lucide-react";
+import { Lightbulb, Puzzle, Sparkles, SquareCode } from "lucide-react";
+import { ChatSelectionToolbar } from "@/components/chat-selection-toolbar";
 import { ExplainRichText } from "@/components/explain-rich-text";
+import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { matchNoteToBlock } from "@/lib/explain-anchor";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { findPhraseRange, matchNoteToBlock } from "@/lib/explain-anchor";
+import { deleteExplainNote } from "@/lib/explain-notes-api";
+import { removeExplainNote } from "@/lib/chat-store";
 import { stripInlineMarkdown } from "@/lib/math-text";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ChatMessage } from "@/lib/chat/types";
 import type { ExplainKind, ExplainNote } from "@/lib/explain-notes";
 
 /**
- * Mode Explain (14b.5a, menutup I9.1/crash #185): setiap catatan menjadi penanda kecil di ujung paragraf asalnya dan isinya
- * muncul sebagai popover. Tidak ada overlay, tidak ada pergeseran kolom chat, dan tidak ada state yang bergantung pada
+ * Mode Explain (14b.5a + 7.9a, menutup I9.1/crash #185): frasa `anchorQuote` ber-catatan digaris-bawahi dengan CSS Highlight
+ * API (DOM teks tidak diubah); klik pada frasa membuka popover. Bila frasa tidak ketemu, dipakai ikon penanda di ujung blok. Tidak ada overlay, tidak ada pergeseran kolom chat, dan tidak ada state yang bergantung pada
  * geometri layout: penanda dipasang ke blok DOM lewat portal, dan pemasangan ulang hanya mengubah state bila himpunan
  * (kunci, elemen) benar-benar berbeda.
  */
 const KIND_ICON: Record<ExplainKind, typeof Lightbulb> = { reason: Lightbulb, fun_fact: Sparkles, code_breakdown: SquareCode, context: Puzzle };
-const COPIED_MS = 1600;
+const HIGHLIGHT = "explain-note";
 
-type Target = { key: string; note: ExplainNote; host: HTMLElement };
+type Target = { key: string; messageId: string; note: ExplainNote; host: HTMLElement; range: Range | null };
 
 function collectBlocks(messageEl: Element): HTMLElement[] {
   return Array.from(messageEl.querySelectorAll(".chat-prose")).flatMap((root) => Array.from(root.children).filter((child): child is HTMLElement => child instanceof HTMLElement));
 }
 
-function sameTargets(a: Target[], b: Target[]): boolean {
-  return a.length === b.length && a.every((item, index) => item.key === b[index]!.key && item.host === b[index]!.host);
+function sameRange(a: Range | null, b: Range | null): boolean {
+  if (!a || !b) return a === b;
+  return a.startContainer === b.startContainer && a.startOffset === b.startOffset && a.endContainer === b.endContainer && a.endOffset === b.endOffset;
 }
 
-function Marker({ note }: { note: ExplainNote }) {
+function sameTargets(a: Target[], b: Target[]): boolean {
+  return a.length === b.length && a.every((item, index) => item.key === b[index]!.key && item.host === b[index]!.host && sameRange(item.range, b[index]!.range));
+}
+
+type OpenAt = { key: string; at: { x: number; y: number } | HTMLElement };
+
+/** Titik klik -> posisi teks (Chromium: caretRangeFromPoint; standar: caretPositionFromPoint). */
+function caretAt(x: number, y: number): { node: Node; offset: number } | null {
+  const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null; caretRangeFromPoint?: (x: number, y: number) => Range | null };
+  const position = doc.caretPositionFromPoint?.(x, y);
+  if (position) return { node: position.offsetNode, offset: position.offset };
+  const range = doc.caretRangeFromPoint?.(x, y);
+  return range ? { node: range.startContainer, offset: range.startOffset } : null;
+}
+
+/** Penanda tombol: dipakai bila frasa tidak ketemu (terlihat) atau sebagai jalur keyboard untuk frasa bergaris (tersembunyi sampai fokus). */
+function Marker({ note, visible, onOpen }: { note: ExplainNote; visible: boolean; onOpen: (el: HTMLElement) => void }) {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-  const contentRef = useRef<HTMLDivElement>(null);
   const Icon = KIND_ICON[note.kind];
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
   const kind = t(`bot.explainKind.${note.kind}` as TranslationKey);
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <IconButton label={`${kind}: ${stripInlineMarkdown(note.title)}`} size="sm" variant="plain" className="ml-1 inline-flex size-6 align-text-bottom text-accent-link" data-explain-marker={note.id}>
-          <Icon aria-hidden="true" />
-        </IconButton>
-      </PopoverTrigger>
+    <IconButton
+      label={`${kind}: ${stripInlineMarkdown(note.title)}`}
+      size="sm"
+      variant="plain"
+      className={visible ? "ml-1 inline-flex size-6 align-text-bottom text-accent-link" : "sr-only focus-visible:not-sr-only focus-visible:ml-1 focus-visible:inline-flex focus-visible:size-6 focus-visible:align-text-bottom focus-visible:text-accent-link"}
+      data-explain-marker={note.id}
+      onClick={(event) => onOpen(event.currentTarget)}
+    >
+      <Icon aria-hidden="true" />
+    </IconButton>
+  );
+}
+
+function NoteCard({ target, at, onClose, onDelete }: { target: Target; at: OpenAt["at"]; onClose: () => void; onDelete: (target: Target) => Promise<void> }) {
+  const { t } = useI18n();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const { note } = target;
+  const kind = t(`bot.explainKind.${note.kind}` as TranslationKey);
+  return (
+    <Popover open onOpenChange={(open) => !open && onClose()}>
+      {at instanceof HTMLElement ? (
+        <PopoverAnchor virtualRef={{ current: at }} />
+      ) : (
+        <PopoverAnchor asChild>
+          <span aria-hidden="true" className="pointer-events-none fixed size-0" style={{ left: at.x, top: at.y }} />
+        </PopoverAnchor>
+      )}
       <PopoverContent
-        ref={contentRef}
+        ref={cardRef}
         align="start"
-        className="w-80 max-w-[90vw] p-3"
+        role="dialog"
+        aria-label={stripInlineMarkdown(note.title)}
+        className="w-[300px] max-w-[90vw] rounded-xl border-hairline-strong bg-surface-2 px-3.5 pb-[13px] pt-3 text-callout leading-[1.55] text-foreground shadow-none"
         data-explain-card={note.id}
-        // Fokus awal ke kartu, bukan tombol Copy: fokus di Copy membuka tooltip-nya dan Esc pertama hanya menutup tooltip itu.
+        // Fokus awal ke kartu, bukan tombol: Esc pertama langsung menutup popover.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          contentRef.current?.focus();
+          cardRef.current?.focus();
         }}
       >
-        <header className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-footnote font-semibold text-muted-foreground">
-            <Icon className="icon-sm" aria-hidden="true" />
-            {kind}
-          </span>
-          <IconButton
-            label={t("bot.explainCopy")}
+        <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">{stripInlineMarkdown(note.title)}</h3>
+        <ExplainRichText text={note.body} />
+        <div className="mt-2 text-footnote text-muted-foreground">{kind}</div>
+        <div className="mt-2.5 flex gap-1.5">
+          <Button
+            type="button"
+            variant="plain"
             size="sm"
-            showTooltip
+            disabled={busy}
+            className="border-hairline-strong font-normal"
             onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(`${stripInlineMarkdown(note.title)}\n${stripInlineMarkdown(note.body)}`);
-                setCopied(true);
-              } catch {
-                /* clipboard tidak tersedia: tanpa umpan balik palsu */
-              }
+              setBusy(true);
+              await onDelete(target);
+              setBusy(false);
             }}
           >
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          </IconButton>
-        </header>
-        <h3 className="mt-1 text-body font-semibold leading-snug">{stripInlineMarkdown(note.title)}</h3>
-        <ExplainRichText text={note.body} />
-        <span className="sr-only" role="status" aria-live="polite">
-          {copied ? t("bot.explainCopied") : ""}
-        </span>
+            {t("bot.explainDelete")}
+          </Button>
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -122,7 +153,7 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
           block.appendChild(host);
           hosts.current.set(key, host);
         }
-        next.push({ key, note, host });
+        next.push({ key, messageId, note, host, range: findPhraseRange(block, note.anchorQuote) });
       }
       setTargets((current) => (sameTargets(current, next) ? current : next));
     };
@@ -150,5 +181,54 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     }
   }, [notes]);
 
-  return <>{targets.map(({ key, note, host }) => createPortal(<Marker note={note} />, host, key))}</>;
+  // Garis bawah frasa lewat CSS Highlight API: tidak menyentuh DOM teks.
+  useEffect(() => {
+    const registry = typeof CSS === "undefined" ? undefined : (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
+    const HighlightCtor = (window as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
+    if (!registry || !HighlightCtor) return;
+    const ranges = targets.flatMap((target) => (target.range ? [target.range] : []));
+    if (ranges.length > 0) registry.set(HIGHLIGHT, new HighlightCtor(...ranges));
+    else registry.delete(HIGHLIGHT);
+    return () => {
+      registry.delete(HIGHLIGHT);
+    };
+  }, [targets]);
+
+  const [open, setOpen] = useState<OpenAt | null>(null);
+  const openTarget = open ? targets.find((target) => target.key === open.key) : undefined;
+
+  // Klik pada frasa bergaris membuka catatannya; klik yang mengakhiri seleksi teks diabaikan.
+  useEffect(() => {
+    const column = contentRef.current;
+    if (!column) return;
+    const onClick = (event: MouseEvent) => {
+      if (!window.getSelection()?.isCollapsed) return;
+      const caret = caretAt(event.clientX, event.clientY);
+      if (!caret) return;
+      const hit = targets.find((target) => {
+        try {
+          return target.range?.isPointInRange(caret.node, caret.offset);
+        } catch {
+          return false;
+        }
+      });
+      if (hit) setOpen({ key: hit.key, at: { x: event.clientX, y: event.clientY } });
+    };
+    column.addEventListener("click", onClick);
+    return () => column.removeEventListener("click", onClick);
+  }, [contentRef, targets]);
+
+  const onDelete = async (target: Target) => {
+    if (!(await deleteExplainNote(target.messageId, target.note.id))) return;
+    removeExplainNote(target.messageId, target.note.id);
+    setOpen(null);
+  };
+
+  return (
+    <>
+      {targets.map(({ key, note, host, range }) => createPortal(<Marker note={note} visible={!range} onOpen={(el) => setOpen({ key, at: el })} />, host, key))}
+      {open && openTarget ? <NoteCard key={open.key} target={openTarget} at={open.at} onClose={() => setOpen(null)} onDelete={onDelete} /> : null}
+      <ChatSelectionToolbar contentRef={contentRef} />
+    </>
+  );
 }

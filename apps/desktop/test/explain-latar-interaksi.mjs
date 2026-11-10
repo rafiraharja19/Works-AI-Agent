@@ -121,7 +121,7 @@ async function explainSuite(theme, explainId) {
   check("percakapan Explain memuat penanda catatan", Boolean(marker));
   if (!marker) return;
   await sleep(500);
-  await click(`document.querySelector("[data-explain-marker]")`);
+  await ev(`document.querySelector("[data-explain-marker]").click()`);
   const opened = await waitFor(() => ev(`!!document.querySelector("[data-explain-card]")`), 5000);
   check("klik penanda membuka popover Explain", Boolean(opened));
   await sleep(500); // tooltip (bila ada) sempat tampil

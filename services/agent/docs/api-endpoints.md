@@ -96,6 +96,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/conversations/{conversation_id}/pending-tool-call` | Bearer | Pertanyaan tertunda percakapan (`id`, `tool_name`, `questions`, `status`) atau `null`; `state` tidak pernah dikembalikan | 401, 404 |
 | `DELETE /api/pending-tool-calls/{pending_id}` | Bearer | Batalkan pertanyaan tertunda (mis. ditutup pengguna) | 401, 404, 409 (`pending_running`: sedang diproses) |
 | `GET /api/messages/explain-notes` | Bearer | Catatan penjelasan per pesan: `?ids=a,b,c` (maks 200); pesan tanpa catatan tidak muncul | 401, 422 |
+| `DELETE /api/messages/{message_id}/explain-notes/{note_id}` | Bearer | Hapus satu catatan penjelasan (baris ikut hilang bila kosong) | 401, 404 |
 | `GET /api/messages/{message_id}/action-decisions` | Bearer | Keputusan akhir per `op_id` (`applied`/`rejected`/`failed`; `pending` diabaikan) | 401 |
 | `GET /api/reminders` | Bearer | Pengingat pribadi: `?status=` (`all`, `pending`, `completed`), `?limit=`, `?offset=`; belum selesai dulu, urut `due_at` (tanpa tanggal di akhir) | 401, 422 |
 | `POST /api/reminders` | Bearer | Buat pengingat (`title`, `detail`, `category`, `due_at` ISO 8601, `priority`, `recurrence`, `tags`); tindakan langsung pengguna | 401, 422 |
