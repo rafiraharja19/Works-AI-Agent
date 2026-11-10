@@ -178,7 +178,7 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
       ref={ref}
       data-catalog-item={item.id}
       data-active={flash ? "" : undefined}
-      className={cn("rounded-lg py-3 outline outline-1 -outline-offset-1 transition-colors duration-(--duration-fast) first:pt-0 motion-reduce:transition-none", flash ? "outline-accent" : "outline-transparent")}
+      className={cn("-mx-2 rounded-lg px-2 py-3 outline outline-1 -outline-offset-1 transition-colors duration-(--duration-fast) first:-mt-1.5 first:pt-1.5 motion-reduce:transition-none", flash ? "outline-accent" : "outline-transparent")}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{item.id}</span>

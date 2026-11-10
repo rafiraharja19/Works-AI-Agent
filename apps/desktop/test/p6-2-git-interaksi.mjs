@@ -170,12 +170,15 @@ async function suite(theme, width) {
   await click(`[...${card}.querySelectorAll("button")].find((b) => b.textContent.trim() === "Connect GitHub")`);
   check("Connect GitHub membuka Catalog dengan item=github", Boolean(await waitFor(() => ev(`location.hash.includes("/knowledge") && location.hash.includes("tab=catalog") && location.hash.includes("item=github")`), 8000)), await ev(`location.hash`));
   // sorot hanya 1,2 dtk: baca atribut, posisi, dan garis sekaligus dalam satu evaluasi
-  const hl = await waitFor(() => ev(`(() => { const el = document.querySelector('[data-catalog-item="github"][data-active]'); if (!el) return null; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return s.outlineColor === "rgba(0, 0, 0, 0)" ? null : { inView: r.top >= 0 && r.bottom <= window.innerHeight, outline: s.outlineStyle, color: s.outlineColor }; })()`), 6000); // transisi warna 150ms: tunggu sampai garis tidak lagi transparan
+  const hl = await waitFor(() => ev(`(() => { const el = document.querySelector('[data-catalog-item="github"][data-active]'); if (!el) return null; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return s.outlineColor === "rgba(0, 0, 0, 0)" ? null : { inView: r.top >= 0 && r.bottom <= window.innerHeight, outline: s.outlineStyle, color: s.outlineColor, padL: parseFloat(s.paddingLeft), box: [Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.width), Math.round(r.height)].join() }; })()`), 6000); // transisi warna 150ms: tunggu sampai garis tidak lagi transparan
   check("item GitHub tersorot (data-active)", Boolean(hl));
   check("item GitHub terlihat di viewport", hl?.inView === true, JSON.stringify(hl));
   check("sorot item GitHub: garis aksen", hl?.outline === "solid" && hl.color !== "rgba(0, 0, 0, 0)", JSON.stringify(hl));
+  check("sorot: jarak dalam >= 8px antara garis dan teks", (hl?.padL ?? 0) >= 8, JSON.stringify(hl));
   await shot(`${tag}-6-connect-github`);
   check("sorot hilang sendiri", Boolean(await waitFor(() => ev(`!document.querySelector('[data-catalog-item="github"]')?.hasAttribute("data-active")`), 4000)));
+  const after = await ev(`(() => { const r = document.querySelector('[data-catalog-item="github"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.width), Math.round(r.height)].join(); })()`);
+  check("tata letak tidak bergeser saat sorot hilang", after === hl?.box, `${hl?.box} -> ${after}`);
 }
 
 try {
