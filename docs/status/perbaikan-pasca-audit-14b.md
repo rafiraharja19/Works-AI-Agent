@@ -1,10 +1,10 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-10 (main chat, Opus; batch 5A selesai, 5C sampai 8.2d)
+- Diperbarui: 2026-11-10 malam (main chat, Opus; dijeda atas perintah pemilik)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 5A merge (PR 373–382, 386: 7.1–7.4, 7.6, 7.6b, 7.6c, 7.8, T8) dan 5C sebagian (PR 376, 380, 383–385, 387: 8.1, 8.2a–8.2d, 8.2f)
-- Langkah berikutnya: batch 5B (7.5 → 7.7, 7.9, 7.10 → 7.11) dan sisa 5C (8.2e → 8.3) menurut [rencana-gelombang-5-pasca-audit.md](../design/rencana-gelombang-5-pasca-audit.md); 5D setelah P9
-- Menunggu: aba-aba pemilik untuk batch 5B dan 8.2e
+- Langkah terakhir selesai: batch 5B dan 5C merge (PR 389–395: 7.5, 7.7, 7.9a, 7.10, 7.11, 8.2e, 8.3); tabel 5B/5C belum diperbarui
+- Langkah berikutnya: (1) T9 R7 side chat setelah muat ulang (branch `fase-14b-t9-side-chat-reload`, sesi dihentikan, belum ada PR); (2) R1 ruang bawah viewport (branch `fase-14b-r1-ruang-bawah`, audit 57d0cdc5: tidak ada pita terukur); (3) PR dokumen akhir batch 5B/5C; (4) 7.9b Explain dari seleksi (rencana terpisah); 5D setelah P9
+- Menunggu: pemilik mengirim foto jendela utuh untuk R1 (keputusan 2026-11-10); runner CI dimatikan, nyalakan lagi sebelum lanjut
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
