@@ -66,7 +66,7 @@ class ExplainNotesTests(ApiCase):
         db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1"}, {"id": "n2"}]})
         url = f"/api/messages/{self.mid}/explain-notes"
         self.assertEqual(self.client.delete(f"{url}/n1").json(), {"deleted": True})
-        self.assertEqual(self.client.get(url, params={"ids": self.mid}).json()["notes"][self.mid], [{"id": "n2"}])
+        self.assertEqual(self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid], [{"id": "n2"}])
         self.assertEqual(self.client.delete(f"{url}/n1").status_code, 404)
         self.assertEqual(self.client.delete(f"{url}/n2").json(), {"deleted": True})
         self.assertEqual(db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
