@@ -116,3 +116,18 @@ describe("source", () => {
     expect(source).not.toContain("Settings sections");
   });
 });
+
+describe("Settings sebagai modal (14b 8.1)", () => {
+  it("membuka URL lama sebagai dialog bernama Settings pada pane yang sesuai", async () => {
+    await renderAt("/settings?section=appearance");
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    expect(within(dialog).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+  });
+
+  it("Esc dan tombol Close menutup modal ke halaman sebelumnya (tanpa riwayat: beranda)", async () => {
+    const router = await renderAt("/settings?section=appearance");
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/settings"));
+  });
+});

@@ -1,7 +1,7 @@
-import type { ComponentType } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { Activity, BarChart3, Bot, Code2, Database, Globe, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, type LucideIcon } from "lucide-react";
-import { AppToolbar } from "@/components/app-toolbar";
+import { useRef, type ComponentType } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
+import { Activity, BarChart3, Bot, Code2, Database, Globe, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, X, type LucideIcon } from "lucide-react";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { AccessSection } from "@/components/settings/access-section";
@@ -18,6 +18,8 @@ import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
+import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function ModelsAndKeys() {
@@ -70,43 +72,70 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { section } = Route.useSearch();
+  const router = useRouter();
+  const { t } = useI18n();
+  // Radix hanya mengembalikan fokus ke Trigger; modal ini dibuka lewat rute, jadi elemen pemicu dicatat sendiri.
+  const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
   const panes = PANES.filter((pane) => !("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable());
   const active = panes.find((pane) => pane.id === section) ?? panes[0];
   const Active = active.component;
+  // Tutup = kembali ke halaman sebelumnya; tanpa riwayat (tautan dalam yang dibuka langsung) ke beranda.
+  const close = () => {
+    if (window.history.length > 1) router.history.back();
+    else void router.navigate({ to: "/" });
+  };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <AppToolbar title="Settings" />
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* Gaya System Settings: daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
-        <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b border-border p-2 md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
-          <ul className="flex gap-1 md:flex-col">
-            {panes.map(({ id, label, icon: Icon }) => (
-              <li key={id} className="shrink-0">
-                <Link
-                  to="/settings"
-                  search={{ section: id }}
-                  replace
-                  className={cn(
-                    "flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-body text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground [&.active]:bg-surface-2 [&.active]:font-semibold [&.active]:text-foreground [&_svg]:icon-md [&_svg]:shrink-0",
-                  )}
-                  activeOptions={{ includeSearch: true }}
-                  aria-current={id === active.id ? "page" : undefined}
-                >
-                  <Icon aria-hidden="true" />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-3 py-4 sm:px-4 sm:py-6">
-            <Active />
+    <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) close(); }}>
+      <DialogPortal>
+        <DialogOverlay />
+        {/* Mockup `settings`: modal 900×600, radius 16, hairline-strong; menyusut di jendela kecil dan isi bergulir. */}
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (opener.current instanceof HTMLElement && opener.current !== document.body) opener.current.focus();
+          }}
+          className="fixed left-1/2 top-1/2 z-(--z-modal) flex h-[min(600px,calc(100vh-32px))] w-[min(900px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-surface-2 shadow-popover outline-none max-md:flex-col"
+        >
+          {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
+          <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
+            <DialogPrimitive.Title className="m-0 hidden px-2.5 pb-3 pt-0.5 text-headline font-semibold md:block">Settings</DialogPrimitive.Title>
+            <ul className="flex gap-1 md:flex-col">
+              {panes.map(({ id, label, icon: Icon }) => (
+                <li key={id} className="shrink-0">
+                  <Link
+                    to="/settings"
+                    search={{ section: id }}
+                    replace
+                    className={cn(
+                      "flex h-[30px] items-center gap-[9px] whitespace-nowrap rounded-md border-[0.5px] border-transparent px-2.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 [&.active]:border-border [&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+                    )}
+                    activeOptions={{ includeSearch: true }}
+                    aria-current={id === active.id ? "page" : undefined}
+                  >
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="flex h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 font-semibold">
+              {active.label}
+              <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
+                <X className="size-4" aria-hidden="true" />
+                <span className="sr-only">{t("common.close")}</span>
+              </DialogPrimitive.Close>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <Active />
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    </DialogPrimitive.Root>
   );
 }

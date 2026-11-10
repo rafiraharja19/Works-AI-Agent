@@ -1,5 +1,5 @@
-import { Outlet, createRootRoute, type ErrorComponentProps } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRouter, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
@@ -40,7 +40,28 @@ function RootNotFound() {
 
 export const Route = createRootRoute({ component: RootLayout, errorComponent: RootError, notFoundComponent: RootNotFound });
 
+/** Router latar modal Settings (14b 8.1): hanya isi halaman, tanpa shell, lihat `RootLayout`. */
+const BackgroundContext = createContext(false);
+
+/** Halaman sebelum Settings dirender redup di belakang modal (mockup `settings`). Router kedua dengan riwayat memori; tidak bisa diklik atau difokus. */
+function SettingsBackdrop({ href }: { href: string }) {
+  const parent = useRouter();
+  const router = useMemo(() => createRouter({ routeTree: parent.options.routeTree, history: createMemoryHistory({ initialEntries: [href] }) }), [parent, href]);
+  return (
+    <div inert aria-hidden="true" className="pointer-events-none absolute inset-0 flex min-h-0 flex-col">
+      <BackgroundContext.Provider value>
+        <RouterProvider router={router} />
+      </BackgroundContext.Provider>
+    </div>
+  );
+}
+
 function Shell() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const href = useRouterState({ select: (state) => state.location.href });
+  // Halaman terakhir selain Settings; dibuka langsung dari URL (tanpa halaman sebelumnya) -> latar chat.
+  const lastPage = useRef("/chat");
+  if (pathname !== "/settings") lastPage.current = href;
   const pending = useInboxCount();
   const { collapsed, mode, overlayOpen, closeOverlay, cycleMode, searchOpen, setSearchOpen } = useAppShell();
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
@@ -66,6 +87,7 @@ function Shell() {
       <AppSidebar pending={pending} showSettings={!isRemoteBrowser()} collapsed={collapsed} mode={mode} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
       {/* Toolbar (toggle sidebar, judul, aksi) dirender oleh setiap halaman: lihat AppToolbar. */}
       <main id="main" className="relative flex min-w-0 min-h-0 flex-1 flex-col">
+        {pathname === "/settings" && <SettingsBackdrop href={lastPage.current} />}
         <Outlet />
       </main>
       <ChatHistorySearchModal open={searchOpen} onOpenChange={setSearchOpen} />
@@ -77,6 +99,7 @@ function Shell() {
 }
 
 function RootLayout() {
+  if (useContext(BackgroundContext)) return <Outlet />;
   return (
     <AppShellProvider>
       <Shell />
