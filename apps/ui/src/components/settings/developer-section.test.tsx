@@ -44,6 +44,16 @@ describe("Developer pane: MCP server", () => {
   });
 });
 
+describe("Developer pane: compression preview and build", () => {
+  it("shows the measured saving and the build commit", async () => {
+    const compression = { mode: "shadow", tools: [], verdict: "worth_reviewing", totals: { calls: 4, observed_tokens: 10, saved_tokens: 2, saved_pct_of_tool_results: 20, saved_pct_of_input: 18.2, input_tokens: 100 } };
+    stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "GET /api/tools-catalog": { items: [], counts: {} }, "GET /api/usage": { compression }, "GET /health": { status: "healthy", build: { commit: "ab55a05ffff" } } });
+    renderWithApp(<DeveloperSection />);
+    expect(await screen.findByText("Would save 18% of input tokens this week")).toBeTruthy();
+    expect(await screen.findByText("commit ab55a05")).toBeTruthy();
+  });
+});
+
 describe("Developer pane: run code", () => {
   it("is off by default and shows Docker status and the limits", async () => {
     stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code({ docker_ready: false }), "GET /api/agent-import": { items: [] }, "GET /api/tools-catalog": { items: [], counts: {} } });

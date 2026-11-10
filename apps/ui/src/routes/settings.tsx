@@ -6,7 +6,7 @@ import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
-import { DiagnosticsSection } from "@/components/settings/diagnostics-section";
+import { DiagnosticsSection, useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
 import { BrowserSection } from "@/components/settings/browser-section";
 import { DeveloperSection } from "@/components/settings/developer-section";
@@ -36,7 +36,7 @@ type Pane = { id: string; label: string; group: Group; icon: LucideIcon; compone
 
 /**
  * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
- * tetap jalan. Item tanpa pane di Works (Notifications, Automations) belum ada; Developer tetap tampil sampai 8.2f.
+ * tetap jalan. Item tanpa pane di Works (Notifications, Automations) belum ada; Developer tampil hanya saat Developer mode nyala (Diagnostics).
  */
 const PANES = [
   { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
@@ -77,8 +77,10 @@ function SettingsPage() {
   // Radix hanya mengembalikan fokus ke Trigger; modal ini dibuka lewat rute, jadi elemen pemicu dicatat sendiri.
   const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
-  const panes = PANES.filter((pane) => !("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable());
-  const active = panes.find((pane) => pane.id === section) ?? panes[0];
+  const devMode = useDeveloperMode();
+  const panes = PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode));
+  // section=developer tanpa Developer mode membuka Diagnostics (saklar disorot di sana).
+  const active = panes.find((pane) => pane.id === (section === "developer" && !devMode ? "diagnostics" : section)) ?? panes[0];
   const Active = active.component;
   // Tutup = kembali ke halaman sebelumnya; tanpa riwayat (tautan dalam yang dibuka langsung) ke beranda.
   const close = () => {

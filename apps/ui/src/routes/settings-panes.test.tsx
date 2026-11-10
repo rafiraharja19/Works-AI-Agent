@@ -22,6 +22,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.removeItem("works.developerMode");
   delete (window as unknown as { works?: unknown }).works;
 });
 
@@ -43,14 +44,26 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Data & backups", "Diagnostics", "Developer"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Data & backups", "Diagnostics"]);
+  });
+
+  it("shows Developer in the list only while Developer mode is on, and section=developer falls back to Diagnostics", async () => {
+    await renderAt("/settings?section=developer");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).queryByRole("link", { name: "Developer" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Diagnostics" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(await screen.findByRole("switch", { name: "Developer mode" }));
+    await waitFor(() => expect(within(nav).getByRole("link", { name: "Developer" })).toBeTruthy());
+    fireEvent.click(within(nav).getByRole("link", { name: "Diagnostics" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Developer mode" }));
+    await waitFor(() => expect(within(nav).queryByRole("link", { name: "Developer" })).toBeNull());
   });
 
   it("adds Remote and Desktop (desktop app only) in their place in the map", async () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics", "Developer"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
   });
 
   it("groups the panes as the mockup does, and the old section=plugins link opens Connectors", async () => {
