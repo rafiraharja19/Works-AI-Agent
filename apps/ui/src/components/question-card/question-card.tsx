@@ -313,13 +313,13 @@ export function QuestionCard({
       </div>
     ) : confirmPair ? (
       <>
-        <p id={questionId} className="whitespace-pre-line text-headline leading-snug text-foreground">
+        <p id={questionId} className="whitespace-pre-line text-headline font-medium leading-snug text-foreground">
           {confirmTitle}
         </p>
         {confirmDescription ? <p className="mt-1 text-callout text-muted-foreground">{confirmDescription}</p> : null}
       </>
     ) : (
-      <p id={questionId} className="mb-2 whitespace-pre-line text-headline leading-snug text-foreground">
+      <p id={questionId} className="mb-2 whitespace-pre-line text-headline font-medium leading-snug text-foreground">
         {headline(question)}
       </p>
     );
@@ -364,11 +364,11 @@ export function QuestionCard({
               <Button
                 key={option.label}
                 data-hit
-                variant={index === 0 ? "primary" : "secondary"}
+                variant={index === 0 ? "primary" : "plain"}
                 disabled={locked}
                 onClick={() => decide(option)}
                 aria-keyshortcuts={index === 0 ? "Control+Enter" : undefined}
-                className={cn("text-callout font-normal", index === 0 && SOLID_BUTTON, option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
+                className={cn("text-callout font-normal", index === 0 ? SOLID_BUTTON : "border-hairline-strong", option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
               >
                 {option.label}
                 {index === 0 ? <kbd aria-hidden="true" className="ml-1.5 rounded-sm border-[0.5px] border-current px-1 font-sans text-caption opacity-80">Ctrl ⏎</kbd> : null}
