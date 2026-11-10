@@ -60,6 +60,38 @@ describe("Usage pane", () => {
     renderWithApp(<UsageSection />);
     await screen.findByText("6,000");
     fireEvent.click(screen.getByRole("radio", { name: "30 days" }));
-    await waitFor(() => expect(calls.filter((call) => call.key === "GET /api/usage")).toHaveLength(2));
+    await waitFor(() => expect(calls.filter((call) => call.key === "GET /api/usage")).toHaveLength(3)); // bulan berjalan + 7 hari + 30 hari
+  });
+
+  it("shows This month, Budget and By model cards and saves the budget", async () => {
+    let budget = { max_tokens_per_task: 50000, max_usd_per_month: 0.02 as number | null };
+    const calls = stubBackend({
+      "GET /api/usage": DATA,
+      "GET /api/settings/budget": () => budget,
+      "PUT /api/settings/budget": (init?: RequestInit) => {
+        budget = { ...budget, ...JSON.parse(String(init?.body)) };
+        return budget;
+      },
+    });
+    renderWithApp(<UsageSection />);
+    expect(await screen.findByText("$0.0240 of $0.0200")).toBeTruthy(); // lewat batas, tetap tampil
+    expect(screen.getByRole("progressbar", { name: "Spent this month" }).getAttribute("aria-valuenow")).toBe("100");
+    expect(screen.getByText(/this limit is not enforced yet/)).toBeTruthy();
+    expect(screen.getByText("4 requests · $0.0240")).toBeTruthy();
+    expect(screen.getByText("2 requests · No price")).toBeTruthy();
+    const perMonth = screen.getByRole("textbox", { name: "Per month" });
+    fireEvent.change(perMonth, { target: { value: "" } });
+    fireEvent.click(within(perMonth.closest("form")!).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/settings/budget")?.body).toEqual({ max_usd_per_month: null }));
+    expect(await screen.findByText("$0.0240", { selector: "span.tabular-nums" })).toBeTruthy(); // tanpa batas: tanpa "of" dan tanpa bar
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("rejects an invalid per-task budget", async () => {
+    stubBackend({ "GET /api/usage": DATA, "GET /api/settings/budget": { max_tokens_per_task: 0, max_usd_per_month: null } });
+    renderWithApp(<UsageSection />);
+    const perTask = await screen.findByRole("textbox", { name: "Per task" });
+    fireEvent.change(perTask, { target: { value: "-5" } });
+    expect((within(perTask.closest("form")!).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

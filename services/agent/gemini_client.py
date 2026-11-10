@@ -1204,12 +1204,15 @@ def resume_agentic_stream(
         images = list(approval.get("image_parts") or [])
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])
+        resumed_artifact = approved_result.pop("__artifact__", None) if isinstance(approved_result, dict) else None  # mis. write_file -> kartu berkas (7.8)
         parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
         tool_compression.measure(approval["tool"], approved_result, resumable_state.get("model"))
         messages.append(message("user", parts + images))
         prune_tool_results(messages)
         if approval.get("call_id"):
             yield ("__tool_result__", approval["tool"], approved_result, approval["call_id"], None)  # G4c: panggilan yang menunggu izin mendapat hasilnya
+        if resumed_artifact is not None and (built := build_tool_artifact(resumed_artifact)) is not None:
+            yield ("__artifact__", built)
         if action_done:
             yield ("__action_done__", approval["tool"])  # untuk gerbang kualitas: tool aksi benar-benar dijalankan (T16-16)
     else:

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { backupsApi, budgetApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
+import { backupsApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
 import { Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { Archive, DatabaseBackup } from "lucide-react";
@@ -10,40 +10,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
 import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
 import { confirmAction } from "@/lib/confirm";
-
-function BudgetCard() {
-  const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["budget"], queryFn: budgetApi.get });
-  const { busy, run } = useAction();
-  const [value, setValue] = useState<string | null>(null);
-  const shown = value ?? String(query.data?.max_tokens_per_task ?? 0);
-  const parsed = Number(shown);
-  const invalid = !Number.isInteger(parsed) || parsed < 0 || parsed > 50_000_000;
-
-  return (
-    <Card title="Token budget" description="Stops a task between tool steps once the tokens reported by the provider reach this number. It protects you from a task that loops and burns paid quota.">
-      <QueryState query={query}>
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (await run(() => budgetApi.save(parsed), parsed === 0 ? "Token budget removed" : "Token budget saved")) {
-              setValue(null);
-              await queryClient.invalidateQueries({ queryKey: ["budget"] });
-            }
-          }}
-        >
-          <Field label="Tokens per task" hint="0 = no limit. Providers that do not report token usage are not counted." className="flex-1 basis-56">
-            <input className={inputClass} value={shown} onChange={(e) => setValue(e.target.value)} inputMode="numeric" />
-          </Field>
-          <Button type="submit" variant="secondary" disabled={busy || invalid || value === null}>
-            Save
-          </Button>
-        </form>
-      </QueryState>
-    </Card>
-  );
-}
 
 const RETENTION_FIELDS: { key: keyof RetentionSettings; label: string; hint: string; min: number; max: number }[] = [
   { key: "log_days", label: "Keep history for (days)", hint: "Notifications, job runs, subagent runs and usage records older than this are deleted.", min: 7, max: 3650 },
@@ -202,7 +168,6 @@ function ArchivedChatsCard() {
 export function DataSection() {
   return (
     <div className="flex flex-col gap-4">
-      <BudgetCard />
       <RetentionCard />
       <MemoryUpkeepCard />
       <ArchivedChatsCard />

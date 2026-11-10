@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
+import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { approvalTitle, cardKind, formatCountdown, remainingSeconds } from "@/components/question-card/card-utils";
 import { sanitizeAskUserQuestions, type AskUserQuestionAnswerInput, type AskUserQuestionItem } from "@/lib/chat-sse";
 
@@ -44,14 +44,27 @@ const choice = (extra: Partial<AskUserQuestionItem> = {}): AskUserQuestionItem =
 });
 
 describe("QuestionCard: kartu izin (K2)", () => {
-  it("judul dari tool, target, alasan, dan detail berindentasi dalam <pre> (bukan teks bebas)", () => {
+  it("7.3: header 13px dengan ikon terminal, deskripsi, dan blok perintah bernomor baris (bukan Shield)", () => {
     render(<QuestionCard questions={[approval()]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText("Run command")).toBeTruthy();
-    expect(screen.getByText("npm test")).toBeTruthy();
     expect(screen.getByText("Works wants to run something on your computer.")).toBeTruthy();
-    const pre = document.querySelector("[data-detail] pre") as HTMLElement;
-    expect(pre.textContent).toBe(CODE);
+    const block = document.querySelector("[data-detail]") as HTMLElement;
+    expect(block.textContent).toContain("for i in range(3):");
+    expect(block.textContent).toContain("3 lines");
     expect(document.querySelector("[data-question-card]")?.getAttribute("data-kind")).toBe("approval");
+    expect(document.querySelector("[data-question-card] svg.lucide-terminal")).toBeTruthy();
+    expect(document.querySelector("[data-question-card] svg.lucide-shield")).toBeNull();
+  });
+
+  it("7.3: edit file = ikon file-diff, path di header, diff berwarna dengan hitungan +N −M", () => {
+    const diff = ["--- a/x.ts", "+++ b/x.ts", "@@ -20,3 +20,4 @@", " if (!v) return null", "-  return a(v)", "+  return a(v, {", "+    in: tz,", "+  })", ""].join("\n");
+    render(<QuestionCard questions={[approval({ tool: "edit_file", target: "src/x.ts", diff, detail: { type: "diff", text: diff } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Edit file")).toBeTruthy();
+    expect(screen.getByText("src/x.ts")).toBeTruthy();
+    expect(document.querySelector("svg.lucide-file-diff")).toBeTruthy();
+    expect(screen.getByText("+3 −1 lines")).toBeTruthy();
+    expect(document.querySelectorAll("[data-detail] .bg-status-success-bg.flex").length).toBe(3);
+    expect(document.querySelectorAll("[data-detail] .bg-status-danger-bg.flex").length).toBe(1);
   });
 
   it("jawaban mengirim id opsi dan label yang diganti tidak mengubahnya; tanpa Skip dan tanpa tombol tutup", async () => {
@@ -76,14 +89,12 @@ describe("QuestionCard: kartu izin (K2)", () => {
     expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["deny"]);
   });
 
-  it("N14b-34: blok detail dibatasi (sisa 40% tinggi jendela, min 3 baris) dan menggulir; opsi tidak", () => {
-    const long = Array.from({ length: 500 }, (_, i) => `baris ${i}`).join(" ");
-    render(<QuestionCard questions={[approval({ detail: { type: "text", text: long } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
-    expect(document.querySelector("[data-detail]")?.className).toContain("calc(40vh-12rem)");
-    const scroller = document.querySelector("[data-detail] .overflow-auto");
-    expect(scroller?.textContent).toContain("baris 499");
+  it("7.3: blok perintah menggulir (max-h 128 px), opsi tidak; perintah panjang punya jumlah baris", () => {
+    const long = Array.from({ length: 25 }, (_, i) => `echo ${i}`).join("\n");
+    render(<QuestionCard questions={[approval({ detail: { type: "command", text: long } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(document.querySelector("[data-detail] .max-h-32")?.textContent).toContain("echo 24");
+    expect(screen.getByText("25 lines")).toBeTruthy();
     expect(document.querySelector("[data-options]")?.closest("[data-detail]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 
   it("N14b-34: Copy menyalin isi detail", () => {
@@ -102,7 +113,8 @@ describe("QuestionCard: kartu izin (K2)", () => {
     cleanup();
     render(<QuestionCard questions={[approval({ expires_at: "2026-11-02T09:59:00Z" })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole("timer").textContent).toBe("Expired");
-    expect(screen.getByText(/The action was not run/)).toBeTruthy();
+    expect(screen.getByText(/The command was not run/)).toBeTruthy();
+    expect(document.querySelector("[data-expired] .opacity-40")).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
@@ -117,17 +129,54 @@ describe("QuestionCard: kartu izin (K2)", () => {
 });
 
 describe("QuestionCard: pertanyaan", () => {
-  it("opsi bernomor; pilih lalu Send mengirim label; Skip dan tombol tutup ada", async () => {
+  it("opsi bernomor; pilih lalu Submit mengirim label; tanpa Skip dan tanpa ×", async () => {
     const onSubmit = submitter();
     render(<QuestionCard questions={[choice()]} onSubmit={onSubmit} onClose={vi.fn()} />);
     const radios = screen.getAllByRole("radio");
     expect(within(radios[0]!).getByText("1")).toBeTruthy();
     expect(within(radios[3]!).getByText("4")).toBeTruthy(); // "Other"
     fireEvent.click(radios[1]!);
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
     await Promise.resolve();
     expect(onSubmit.mock.calls[0]![0][0]).toMatchObject({ selected: ["One long report"], other_text: null });
-    expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Skip/ })).toBeNull();
+  });
+
+  it("7.2: Submit tanpa pilihan menampilkan galat inline dan tidak mengirim; memilih menghapusnya", () => {
+    const onSubmit = submitter();
+    render(<QuestionCard questions={[choice()]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    expect(document.querySelector("[data-question-card]")?.className).not.toContain("min-h-48");
+    fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Choose an option first")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("radio")[0]!);
+    expect(screen.queryByText("Choose an option first")).toBeNull();
+  });
+
+  it("7.2: Back muncul di langkah 2+ dan mengembalikan pilihan langkah 1", () => {
+    render(<QuestionCard questions={[choice(), choice({ question: "Format?" })]} onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("radio")[1]!);
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getAllByRole("radio")[1]!.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("7.2: 'Other…' membawa petunjuk composer hanya saat composer menjawab kartu", () => {
+    render(<QuestionCard questions={[choice()]} composerAnswers onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.getByText("Type your own answer in the composer")).toBeTruthy();
+    cleanup();
+    render(<QuestionCard questions={[choice()]} onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.queryByText("Type your own answer in the composer")).toBeNull();
+  });
+
+  it("7.2: Confirm = judul, deskripsi, tombol utama + 'Not now'; tanpa header", () => {
+    const q = choice({ question: "Open the PR now?\nPushes the branch.", options: [{ id: "a", label: "Open PR" }, { id: "b", label: "Not now" }] });
+    render(<QuestionCard questions={[q]} onSubmit={submitter()} onClose={vi.fn()} />);
+    expect(screen.getByText("Open the PR now?")).toBeTruthy();
+    expect(screen.getByText("Pushes the branch.")).toBeTruthy();
+    expect(screen.queryByText("Approach")).toBeNull();
+    expect(screen.getByRole("button", { name: /Not now/ })).toBeTruthy();
   });
 
   it("konfirmasi dua opsi = dua tombol mendatar; Ctrl+Enter memilih yang utama", () => {
@@ -152,15 +201,15 @@ describe("QuestionCard: pertanyaan", () => {
     expect(onSubmit.mock.calls[1]![0]).toEqual(onSubmit.mock.calls[0]![0]);
   });
 
-  it("banyak pertanyaan: '1 of 2', Next lalu Send", async () => {
+  it("banyak pertanyaan: '1 of 2', Next lalu Submit", async () => {
     const onSubmit = submitter();
     render(<QuestionCard questions={[choice(), choice({ question: "Format?" })]} onSubmit={onSubmit} onClose={vi.fn()} />);
     expect(screen.getByText("1 of 2")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("radio")[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(screen.getByText("Format?")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("radio")[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
     await Promise.resolve();
     expect(onSubmit.mock.calls[0]![0]).toHaveLength(2);
   });
@@ -170,6 +219,19 @@ describe("QuestionAnswered dan helper", () => {
   it("ringkasan jawaban memakai label dari id", () => {
     render(<QuestionAnswered questions={[choice()]} answers={[{ question: "Which approach?", selected: ["opt-1"], other_text: null }]} />);
     expect(document.querySelector("[data-ask-summary]")?.textContent).toContain("Split by report type");
+  });
+
+  it("Answered: satu baris tanpa kartu, Show membuka rincian", () => {
+    render(<QuestionAnswered questions={[choice()]} answers={[{ question: "Which approach?", selected: ["opt-1"], other_text: null }]} />);
+    const row = document.querySelector("[data-ask-summary]")!;
+    expect(row.tagName).toBe("DETAILS");
+    expect(row.querySelector("summary")?.textContent).toMatch(/^Answered · .*Show/);
+    expect(row.className).not.toMatch(/border|bg-/);
+  });
+
+  it("Cancelled: baris dengan pertanyaan", () => {
+    render(<QuestionCancelled question={"How should I restructure?\nmore"} />);
+    expect(screen.getByRole("status").textContent).toBe("Cancelled · How should I restructure?");
   });
 
   it("judul tool, hitung mundur, dan sanitizer meneruskan metadata kartu", () => {

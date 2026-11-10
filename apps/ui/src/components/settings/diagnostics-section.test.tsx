@@ -38,3 +38,19 @@ describe("Diagnostics: export capabilities", () => {
     expect(summary.textContent).not.toMatch(/skills/);
   });
 });
+
+describe("Diagnostics: status and Developer mode", () => {
+  it("shows the status card and stores the Developer mode switch", async () => {
+    stubBackend({ "GET /health": { status: "healthy" }, "GET /api/providers": { providers: [{ id: "a", enabled: true, has_key: true, base_url: null }, { id: "b", enabled: true, has_key: false, base_url: null }] } });
+    renderWithApp(<DiagnosticsSection />);
+    expect(await screen.findByText("Works is running")).toBeTruthy();
+    expect(await screen.findByText("1 provider ready")).toBeTruthy();
+    const toggle = screen.getByRole("switch", { name: "Developer mode" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+    expect(window.localStorage.getItem("works.developerMode")).toBe("1");
+    fireEvent.click(toggle);
+    expect(window.localStorage.getItem("works.developerMode")).toBe("0");
+  });
+});

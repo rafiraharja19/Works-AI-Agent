@@ -1,12 +1,12 @@
-import type { ComponentType } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { Activity, BarChart3, Bot, Code2, Database, Globe, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, type LucideIcon } from "lucide-react";
-import { AppToolbar } from "@/components/app-toolbar";
+import { Fragment, useRef, type ComponentType } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
+import { BarChart3, Bot, Code2, Cpu, Database, Globe, FolderLock, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, type LucideIcon } from "lucide-react";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
-import { DiagnosticsSection } from "@/components/settings/diagnostics-section";
+import { DiagnosticsSection, useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
 import { BrowserSection } from "@/components/settings/browser-section";
 import { DeveloperSection } from "@/components/settings/developer-section";
@@ -18,6 +18,8 @@ import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
+import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function ModelsAndKeys() {
@@ -29,29 +31,29 @@ function ModelsAndKeys() {
   );
 }
 
-type Pane = { id: string; label: string; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean };
+type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
+type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean };
 
 /**
- * Daftar pane Settings, urutannya mengikuti peta informasi di docs/design/apple-design.md §3.1 (General, Usage, Personal,
- * Automation, dan Developer belum dibuat (Browser & vault ada sejak 15.7): pane baru menunggu isinya, lihat Fase 15).
- * "Subagents" belum ada di peta; ditaruh di posisi Automation sampai 15.5 menggabungkannya.
+ * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
+ * tetap jalan. Item tanpa pane di Works (Notifications, Automations) belum ada; Developer tampil hanya saat Developer mode nyala (Diagnostics).
  */
 const PANES = [
-  { id: "appearance", label: "Appearance", icon: Palette, component: AppearanceSection },
-  { id: "models", label: "Models & keys", icon: KeyRound, component: ModelsAndKeys },
-  { id: "usage", label: "Usage", icon: BarChart3, component: UsageSection },
-  { id: "personal", label: "Personal", icon: User, component: PersonalSection },
-  { id: "approvals", label: "Approvals & safety", icon: ShieldCheck, component: ApprovalsSection },
-  { id: "access", label: "Access", icon: FolderLock, component: AccessSection },
-  { id: "subagents", label: "Subagents", icon: Users, component: SubagentsSection },
-  { id: "browser", label: "Browser & vault", icon: Globe, component: BrowserSection },
-  { id: "plugins", label: "Plugins & skills", icon: Puzzle, component: PluginsSection },
-  { id: "external-agents", label: "External agents", icon: Bot, component: ExternalAgentsSection },
-  { id: "remote", label: "Remote", icon: Smartphone, component: RemoteSection, desktopOnly: true },
-  { id: "developer", label: "Developer", icon: Code2, component: DeveloperSection },
-  { id: "desktop", label: "Desktop", icon: Monitor, component: DesktopSection, desktopOnly: true },
-  { id: "data", label: "Data", icon: Database, component: DataSection },
-  { id: "diagnostics", label: "Diagnostics", icon: Activity, component: DiagnosticsSection },
+  { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
+  { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },
+  { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys },
+  { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection },
+  { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection },
+  { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection },
+  { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection },
+  { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection },
+  { id: "plugins", label: "Connectors", group: "Work", icon: Plug, component: PluginsSection },
+  { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },
+  { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true },
+  { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection },
+  { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true },
+  { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
+  { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },
 ] as const satisfies readonly Pane[];
 
 type PaneId = (typeof PANES)[number]["id"];
@@ -70,43 +72,75 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { section } = Route.useSearch();
+  const router = useRouter();
+  const { t } = useI18n();
+  // Radix hanya mengembalikan fokus ke Trigger; modal ini dibuka lewat rute, jadi elemen pemicu dicatat sendiri.
+  const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
-  const panes = PANES.filter((pane) => !("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable());
-  const active = panes.find((pane) => pane.id === section) ?? panes[0];
+  const devMode = useDeveloperMode();
+  const panes = PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode));
+  // section=developer tanpa Developer mode membuka Diagnostics (saklar disorot di sana).
+  const active = panes.find((pane) => pane.id === (section === "developer" && !devMode ? "diagnostics" : section)) ?? panes[0];
   const Active = active.component;
+  // Tutup = kembali ke halaman sebelumnya; tanpa riwayat (tautan dalam yang dibuka langsung) ke beranda.
+  const close = () => {
+    if (window.history.length > 1) router.history.back();
+    else void router.navigate({ to: "/" });
+  };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <AppToolbar title="Settings" />
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* Gaya System Settings: daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
-        <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b border-border p-2 md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
-          <ul className="flex gap-1 md:flex-col">
-            {panes.map(({ id, label, icon: Icon }) => (
-              <li key={id} className="shrink-0">
-                <Link
-                  to="/settings"
-                  search={{ section: id }}
-                  replace
-                  className={cn(
-                    "flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-body text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground [&.active]:bg-surface-2 [&.active]:font-semibold [&.active]:text-foreground [&_svg]:icon-md [&_svg]:shrink-0",
-                  )}
-                  activeOptions={{ includeSearch: true }}
-                  aria-current={id === active.id ? "page" : undefined}
-                >
-                  <Icon aria-hidden="true" />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-3 py-4 sm:px-4 sm:py-6">
-            <Active />
+    <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) close(); }}>
+      <DialogPortal>
+        <DialogOverlay />
+        {/* Mockup `settings`: modal 900×600, radius 16, hairline-strong; menyusut di jendela kecil dan isi bergulir. */}
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (opener.current instanceof HTMLElement && opener.current !== document.body) opener.current.focus();
+          }}
+          className="fixed left-1/2 top-1/2 z-(--z-modal) flex h-[min(600px,calc(100vh-32px))] w-[min(900px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-surface-2 shadow-popover outline-none max-md:flex-col"
+        >
+          {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
+          <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
+            <DialogPrimitive.Title className="m-0 hidden px-2.5 pb-3 pt-0.5 text-headline font-semibold md:block">Settings</DialogPrimitive.Title>
+            <ul className="flex gap-1 md:flex-col">
+              {panes.map(({ id, label, group, icon: Icon }, index) => (
+                <Fragment key={id}>
+                  {group !== panes[index - 1]?.group && <li className="hidden px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground md:block">{group}</li>}
+                  <li className="shrink-0">
+                    <Link
+                      to="/settings"
+                      search={{ section: id }}
+                      replace
+                      className={cn(
+                        "flex h-[30px] items-center gap-[9px] whitespace-nowrap rounded-md border-[0.5px] border-transparent px-2.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 [&.active]:border-border [&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+                      )}
+                      activeOptions={{ includeSearch: true }}
+                      aria-current={id === active.id ? "page" : undefined}
+                    >
+                      <Icon aria-hidden="true" />
+                      {label}
+                    </Link>
+                  </li>
+                </Fragment>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="flex h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 font-semibold">
+              {active.label}
+              <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
+                <X className="size-4" aria-hidden="true" />
+                <span className="sr-only">{t("common.close")}</span>
+              </DialogPrimitive.Close>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <Active />
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    </DialogPrimitive.Root>
   );
 }

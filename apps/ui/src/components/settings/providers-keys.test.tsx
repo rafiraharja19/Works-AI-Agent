@@ -104,3 +104,42 @@ describe("Provider key pool", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/providers/groq")?.body).toMatchObject({ extra_key_refs: ["env:GROQ_KEY_2", "env:GROQ_KEY_3"] }));
   });
 });
+
+describe("Models & keys pane (8.2b)", () => {
+  const REJECTED = { ...SINGLE, id: "anthropic", name: "Anthropic", keys: [{ ref: "env:A", primary: true, state: "disabled", reason: "http_401", cooldown_seconds: 0, has_key: true }] };
+  const MODEL = { model_id: "alpha/one", provider_id: "solo", remote_name: "alpha/one", capabilities: { max_output_tokens: 1000 }, input_usd_per_mtok: null, output_usd_per_mtok: null };
+
+  it("counts connected providers and flags a rejected key with a Replace key button", async () => {
+    stubBackend({ "GET /api/providers": { providers: [POOL, SINGLE, REJECTED] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection />);
+    expect(await screen.findByText("· 2 connected")).toBeTruthy();
+    expect(screen.getByText("Key rejected. Replace it to use Anthropic models.")).toBeTruthy();
+    expect(screen.getByText("1 key")).toBeTruthy();
+    expect(screen.getByText("3 keys · rotates on limit")).toBeTruthy();
+    const row = screen.getByText("Anthropic").closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Replace key" }));
+    expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy();
+  });
+
+  it("toggles the Vision chip and keeps other capabilities", async () => {
+    const calls = stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: {} }, "PUT /api/models/alpha/one": {} });
+    renderWithApp(<ProvidersSection />);
+    const chip = await screen.findByRole("button", { name: "Vision" });
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(chip);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/models/alpha/one")?.body).toMatchObject({ capabilities: { vision: false, max_output_tokens: 1000 } }));
+  });
+
+  it("picks the first model of a role and keeps the old ones as fallbacks", async () => {
+    const calls = stubBackend({
+      "GET /api/providers": { providers: [SINGLE] },
+      "GET /api/models": { models: [MODEL, { ...MODEL, model_id: "beta/two", remote_name: "beta/two" }] },
+      "GET /api/roles": { roles: { agent_step: ["alpha/one"] } },
+      "PUT /api/roles/agent_step": { models: [] },
+    });
+    renderWithApp(<ProvidersSection />);
+    await screen.findByRole("combobox", { name: "Chat model" });
+    pickOption("Chat model", "beta/two");
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["beta/two", "alpha/one"] }));
+  });
+});

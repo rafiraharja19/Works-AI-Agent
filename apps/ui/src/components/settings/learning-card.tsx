@@ -4,8 +4,9 @@ import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { SwitchRow } from "@/components/ui/switch";
+import { Badge, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Switch } from "@/components/ui/switch";
+import { PaneCard } from "@/components/settings/usage-section";
 import { memoryApi } from "@/lib/knowledge-api";
 import { learningApi, type LearningMode, type LearningProposal } from "@/lib/settings-api";
 
@@ -85,18 +86,28 @@ export function LearningCard() {
   const unlimited = overview.data?.quota.unlimited ?? true;
   const parsedLimit = Number.parseInt(limit, 10);
 
+  const weekAgo = Date.now() - 7 * 86_400_000;
+  const lessons = (recent.data ?? []).filter((item) => item.decided_at && new Date(item.decided_at).getTime() >= weekAgo).length;
+  const enabled = overview.data?.enabled ?? true;
+
   return (
-    <Card
-      title="Learning suggestions"
-      description="Works looks back at what worked, what failed, and how you work, and learns on its own. Memories it learns are saved automatically and you can undo any of them. A skill it proposes only goes to the safety checks and is never turned on automatically."
-    >
-      <QueryState query={overview}>
-        <SwitchRow
-          label="Learn from my work in the background"
-          checked={overview.data?.enabled ?? true}
-          disabled={busy}
-          onCheckedChange={async (enabled) => (await run(() => learningApi.save({ enabled }), enabled ? "Background learning on" : "Background learning off")) && (await refresh())}
+    <PaneCard
+      title="Learning"
+      note="moved here from Approvals"
+      actions={
+        <Switch
+          aria-label="Learn from my work in the background"
+          checked={enabled}
+          disabled={busy || !overview.data}
+          onCheckedChange={async (value) => (await run(() => learningApi.save({ enabled: value }), value ? "Background learning on" : "Background learning off")) && (await refresh())}
         />
+      }
+    >
+      <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">
+        Works learns from your feedback in the background. {lessons === 1 ? "1 lesson" : `${lessons} lessons`} this week. Memories it learns are saved automatically and you can undo any of them. A skill it proposes only goes to the safety checks and is never turned on automatically.
+      </p>
+      <div className="border-t border-border px-3.5 py-3">
+      <QueryState query={overview}>
         {overview.data?.enabled ?? true ? (
           <div className="mt-3 space-y-1">
             <SegmentedControl<Exclude<LearningMode, "off">>
@@ -181,6 +192,7 @@ export function LearningCard() {
           )}
         </QueryState>
       </div>
-    </Card>
+      </div>
+    </PaneCard>
   );
 }

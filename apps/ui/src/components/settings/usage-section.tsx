@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
-import { Badge, Card, QueryState, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, inputClass, useAction } from "@/components/kit";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { usageApi, type CompressionSnapshot, type UsageRow } from "@/lib/settings-api";
+import { budgetApi, usageApi, type CompressionSnapshot, type UsageRow } from "@/lib/settings-api";
 
 const PERIODS = [
   { value: "7", label: "7 days" },
@@ -113,6 +114,155 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
   );
 }
 
+const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Kartu gaya mockup 14b (.card/.ch/.r): hairline, radius kartu, header 13/500, baris 13 dengan hairline atas. */
+export function PaneCard({ title, note, badge, actions, children }: { title: string; note?: string; badge?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-card border-hairline">
+      <h2 className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
+        {title}
+        {note ? <small className="text-footnote font-normal text-muted-foreground">· {note}</small> : null}
+        {badge}
+        {actions ? <span className="ml-auto flex items-center gap-1.5 font-normal">{actions}</span> : null}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+export function PaneRow({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5 border-t border-border px-3.5 py-2 text-callout text-foreground">
+      {label}
+      {hint ? <span className="text-footnote text-muted-foreground">{hint}</span> : null}
+      {children ? <span className="ml-auto flex items-center gap-1.5">{children}</span> : null}
+    </div>
+  );
+}
+
+type BudgetValueProps = {
+  label: string;
+  hint?: string;
+  unit: string;
+  current: string;
+  /** undefined = tidak valid. */
+  parse: (text: string) => number | null | undefined;
+  save: (value: number | null) => Promise<unknown>;
+  saved: string;
+};
+
+function BudgetValue({ label, hint, unit, current, parse, save, saved }: BudgetValueProps) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? current;
+  const parsed = parse(shown);
+  return (
+    <PaneRow label={label} hint={hint}>
+      <form
+        className="flex items-center gap-1.5"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (parsed !== undefined && (await run(() => save(parsed), saved))) {
+            setDraft(null);
+            await queryClient.invalidateQueries({ queryKey: ["budget"] });
+          }
+        }}
+      >
+        <input aria-label={label} className={`${inputClass} h-8 w-24 text-right text-footnote tabular-nums`} value={shown} onChange={(e) => setDraft(e.target.value)} inputMode="decimal" />
+        <span className="whitespace-nowrap text-footnote text-muted-foreground">{unit}</span>
+        <Button type="submit" variant="secondary" size="sm" disabled={busy || parsed === undefined || draft === null}>
+          Save
+        </Button>
+      </form>
+    </PaneRow>
+  );
+}
+
+/** Tiga kartu mockup 8.2c. Spent bulan ini dihitung dari /api/usage (hari 1 sampai hari ini, UTC); batas bulanan belum ditegakkan. */
+function MonthCards() {
+  const now = new Date();
+  const month = useQuery({ queryKey: ["usage", "month", now.getUTCFullYear(), now.getUTCMonth()], queryFn: () => usageApi.get(now.getUTCDate()) });
+  const budget = useQuery({ queryKey: ["budget"], queryFn: budgetApi.get });
+  const spent = month.data?.totals.cost_usd ?? 0;
+  const limit = budget.data?.max_usd_per_month ?? null;
+  const over = limit !== null && limit > 0 && spent > limit;
+  const pct = limit ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+  const byModel = new Map<string, { model: string; provider: string; requests: number; cost: number; priced: boolean }>();
+  for (const row of month.data?.rows ?? []) {
+    const key = `${row.provider_id}/${row.model_id}`;
+    const entry = byModel.get(key) ?? { model: row.model_id, provider: row.provider_id, requests: 0, cost: 0, priced: true };
+    entry.requests += row.requests;
+    entry.cost += row.cost_usd ?? 0;
+    entry.priced &&= row.priced;
+    byModel.set(key, entry);
+  }
+
+  return (
+    <>
+      <PaneCard title="This month" note={monthLabel.format(now)}>
+        <QueryState query={month}>
+          <PaneRow label="Spent">
+            <span className="tabular-nums">{limit === null ? dollars(spent) : `${dollars(spent)} of ${dollars(limit)}`}</span>
+          </PaneRow>
+          {limit !== null && limit > 0 ? (
+            <div className="border-t border-border px-3.5 py-2">
+              <div role="progressbar" aria-label="Spent this month" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-surface">
+                <span className={`block h-full ${over ? "bg-warning" : "bg-success"}`} style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          ) : null}
+          {over ? <p className="mx-3.5 mb-3 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">Over the monthly budget. Works keeps going; this limit is not enforced yet.</p> : null}
+          {month.data && !month.data.totals.cost_complete ? <p className="px-3.5 pb-3 text-footnote text-muted-foreground">Some models have no price, so the total may be higher.</p> : null}
+        </QueryState>
+      </PaneCard>
+      <PaneCard title="Budget" note="moved here from Data">
+        <QueryState query={budget}>
+          <BudgetValue
+            label="Per task"
+            hint="stop and ask when reached"
+            unit="tokens"
+            current={String(budget.data?.max_tokens_per_task ?? 0)}
+            parse={(text) => {
+              const n = Number(text.trim());
+              return text.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 50_000_000 ? n : undefined;
+            }}
+            save={(value) => budgetApi.save({ max_tokens_per_task: value ?? 0 })}
+            saved="Token budget saved"
+          />
+          <BudgetValue
+            label="Per month"
+            unit="USD"
+            current={limit === null ? "" : String(limit)}
+            parse={(text) => {
+              if (text.trim() === "") return null;
+              const n = Number(text.trim());
+              return Number.isFinite(n) && n >= 0 && n <= 1_000_000 ? n : undefined;
+            }}
+            save={(value) => budgetApi.save({ max_usd_per_month: value })}
+            saved="Monthly budget saved"
+          />
+          <p className="px-3.5 pb-3 pt-1 text-footnote text-muted-foreground">Per task: 0 means no limit; providers that do not report token usage are not counted. Per month: empty means no limit. The monthly limit is shown here only; it does not stop anything yet.</p>
+        </QueryState>
+      </PaneCard>
+      <PaneCard title="By model">
+        {byModel.size === 0 ? (
+          <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">No model calls this month yet.</p>
+        ) : (
+          [...byModel.values()].map((entry) => (
+            <PaneRow key={`${entry.provider}/${entry.model}`} label={entry.model} hint={entry.provider}>
+              <span className="tabular-nums text-foreground">
+                {number.format(entry.requests)} requests · {entry.priced ? dollars(entry.cost) : "No price"}
+              </span>
+            </PaneRow>
+          ))
+        )}
+      </PaneCard>
+    </>
+  );
+}
+
 export function UsageSection() {
   const [days, setDays] = useState<"7" | "30" | "90">("7");
   const query = useQuery({ queryKey: ["usage", days], queryFn: () => usageApi.get(Number(days)) });
@@ -120,6 +270,7 @@ export function UsageSection() {
 
   return (
     <div className="flex flex-col gap-4">
+      <MonthCards />
       <Card
         title="Usage"
         description="Model calls, tokens, cache hits and estimated cost, by day (UTC). Cost uses the list prices you set on each model; it ignores cache discounts."

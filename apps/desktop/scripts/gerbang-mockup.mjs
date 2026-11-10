@@ -54,9 +54,26 @@ export const SECTIONS = {
   // P0.4: pane Appearance dan Notifications (mockup saja; sisi Works menunggu 5.x/6.x/7.x)
   settings: {
     mockShot: "#vp",
-    states: Object.fromEntries(
-      ["appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-salah", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: `button[data-st="${k}"]`, works: null }]),
-    ),
+    states: {
+      ...Object.fromEntries(
+      ["models-awal", "appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-salah", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: k === "models-awal" ? `.it[data-p="models"]` : `button[data-st="${k}"]`, works: null }]), // 8.2b: pane Models & keys dipilih lewat nav mockup
+      ),
+      // 8.2f: pane Diagnostics (kartu Status + saklar Developer mode) dan pane Developer sesudah saklar dinyalakan
+      "diag-awal": { mock: '.it[data-p="diag"]', works: { route: "#/settings?section=diagnostics", shot: "[role=dialog]", click: `(async () => { const sw = document.querySelector('[role=dialog] [role=switch][aria-label="Developer mode"]'); if (sw?.getAttribute("aria-checked") === "true") sw.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } },
+      "dev-nyala": {
+        mock: ['.it[data-p="diag"]', "#devTg", '.it[data-p="dev"]'],
+        works: {
+          route: "#/settings?section=diagnostics",
+          shot: "[role=dialog]",
+          click: `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('[role=dialog] [role=switch][aria-label="Developer mode"]')?.click(); await wait(500); [...document.querySelectorAll('[role=dialog] nav a')].find((a) => a.textContent.trim() === "Developer")?.click(); await wait(800); return true; })()`,
+        },
+      },
+      // 8.2c: pane Usage & budget (klik item nav; pembanding Works = screenshot Electron di docs/status/uji-14b/p8-2c/)
+      "usage-budget": { mock: `.it[data-p="usage"]`, works: null },
+      // 8.2d: pane Access dan Personal
+      "access": { mock: `.it[data-p="access"]`, works: null },
+      "personal": { mock: `.it[data-p="personal"]`, works: null },
+    },
   },
   "sidebar-kanal": {
     mockShot: "body",
@@ -94,6 +111,8 @@ export const SECTIONS = {
     states: Object.fromEntries([["1280-expand", "p1b"], ["1024-side-overlay", "p2b"], ["1024-polos-overlay", "p2b0"], ["bg-b1-menu", "bgB1"], ["bg-b2-sesudah", "bgB2"], ["bg-b3-tanpa-giliran", "bgB3"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
   },
   // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
+  // 7.6: composer dan kartu Plan (mockup saja; sisi Works difoto oleh test/composer-interaksi.mjs)
+  "chat-changes": { mockShot: "body", states: { done: { mock: null, works: null }, plan: { mock: '.ctl button[data-s="plan"]', works: null } } },
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
   // 7.1: lima keadaan stream aktivitas (mockup saja; sisi Works difoto oleh test/activity-interaksi.mjs)
   "activity-stream": { mockShot: "#as", states: Object.fromEntries(["done", "run", "wait", "stop", "rec"].map((k) => [k, { mock: `#seg [data-k="${k}"]`, works: null }])) },
@@ -188,14 +207,16 @@ async function runMockup() {
         for (const name of stateNames) {
           const st = section.states[name];
           const row = rowFor(name, theme, width);
-          if (st.mock) {
-            const ok = await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(st.mock)}); if (!b) return false; b.click(); return true; })()`);
+          // `mock` boleh berupa daftar selector yang diklik berurutan (mis. buka pane lalu nyalakan saklar).
+          for (const selector of [st.mock].flat().filter(Boolean)) {
+            const ok = await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}); if (!b) return false; b.click(); return true; })()`);
             if (!ok) {
-              row.note = `tombol mockup tidak ditemukan: ${st.mock}`;
-              continue;
+              row.note = `tombol mockup tidak ditemukan: ${selector}`;
+              break;
             }
             await sleep(250);
           }
+          if (row.note?.startsWith("tombol mockup tidak ditemukan")) continue;
           await shoot(page, st.shot ?? section.mockShot, file(name, theme, width, "mockup"));
           row.mockup = file(name, theme, width, "mockup");
         }

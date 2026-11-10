@@ -32,7 +32,8 @@ const check = (name, ok, detail = "") => {
   results.push({ name, ok, detail });
   console.log(`  ${ok ? "OK  " : "GAGAL"} ${name}${detail ? ` — ${detail}` : ""}`);
 };
-const outDir = join(here, "out", "shots");
+const outDir = process.env.COMPOSER_SHOT_DIR || join(here, "out", "shots");
+let width = 1280;
 mkdirSync(outDir, { recursive: true });
 let page;
 
@@ -50,7 +51,7 @@ async function waitFor(fn, timeout = 20_000) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const shot = async (name) => writeFileSync(join(outDir, `composer-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+const shot = async (name) => writeFileSync(join(outDir, `composer-${width}-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 
 /** Tombol sungguhan lewat Input (melewati menu aplikasi Electron seperti pengguna). */
 async function key(keyName, { ctrl = false, shift = false, code = keyName, vk = 0, text } = {}) {
@@ -166,6 +167,14 @@ async function openPage(hash) {
   }
 }
 
+/** Memuat ulang halaman chat. Stream chat diganti stub lebih dulu (giliran lanjutan goal tidak boleh menyentuh penyedia AI). */
+async function reloadChat() {
+  await ev(`location.reload()`);
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]") && document.readyState === "complete"`));
+  await sleep(900);
+}
+const STUB_STREAM = `(() => { const real = window.fetch.bind(window); window.fetch = (input, init) => { const url = typeof input === "string" ? input : input.url; if (!url.endsWith("/api/chat/stream")) return real(input, init); const enc = new TextEncoder(); return Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(enc.encode("data: " + JSON.stringify({ type: "done", message: "ok" }) + String.fromCharCode(10, 10))); c.close(); } }), { status: 200, headers: { "Content-Type": "text/event-stream" } })); }; })()`;
+
 async function suite(theme, where, hash) {
   console.log(`\n== ${theme} · ${where} ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
@@ -185,8 +194,44 @@ async function suite(theme, where, hash) {
   })()`);
   check("area tulis di atas baris kontrol; tidak ada bar mode lama", layout.editorAbove && !layout.oldBar, JSON.stringify(layout));
   const labels = layout.controls.join("|");
+  // 7.6 (mockup .cmp): urutan + · Mode · spacer · Model · Mic · Send; pill 28px bulat; Send 32px bulat; radius 20; placeholder.
+  const geo = await ev(`(() => {
+    const shell = document.querySelector(".composer-shell");
+    const by = (re) => [...document.querySelectorAll("[data-composer-controls] button")].find((b) => re.test(b.getAttribute("aria-label") || ""));
+    const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, h: Math.round(r.height), w: Math.round(r.width), r: parseFloat(getComputedStyle(el).borderTopLeftRadius) }; };
+    const attach = by(/Attach|Add/i), mode = by(/Work mode:/), model = by(/Model:/), mic = by(/Voice input/), send = by(/^Send$|^Stop/);
+    return { shellRadius: parseFloat(getComputedStyle(shell).borderTopLeftRadius), shellBorder: getComputedStyle(shell).borderTopWidth,
+      xs: [attach, mode, model, mic, send].map((el) => (el ? Math.round(el.getBoundingClientRect().left) : null)),
+      mode: mode && box(mode), model: model && box(model), send: send && box(send),
+      ph: document.querySelector("[data-composer-input]")?.getAttribute("data-placeholder") };
+  })()`);
+  const sortedX = geo.xs.every((x, i, a) => x !== null && (i === 0 || x > a[i - 1]));
+  check("urutan bar: + · Mode · Model · Mic · Send", sortedX || (hash === "landing" && geo.xs.slice(1).every((x) => x !== null)), JSON.stringify(geo.xs));
+  check("composer radius 20 dan hairline", geo.shellRadius === 20 && parseFloat(geo.shellBorder) <= 1, `${geo.shellRadius} ${geo.shellBorder}`);
+  check("pill Mode dan Model 28px bulat; Send 32px bulat", geo.mode?.h === 28 && geo.mode.r >= 14 && geo.model?.h === 28 && geo.model.r >= 14 && geo.send?.h === 32 && geo.send.w === 32 && geo.send.r >= 16, JSON.stringify({ m: geo.mode, d: geo.model, s: geo.send }));
+  check("placeholder Reply to Works… (chat; halaman awal punya contoh sendiri)", hash === "landing" || /^Reply to Works/.test(geo.ph || ""), String(geo.ph));
   check("baris kontrol memuat suara, model, mode, kirim; tanpa kalimat peringatan", /Voice input/.test(labels) && /Model:/.test(labels) && /Work mode:/.test(labels) && /Send/.test(labels) && !layout.disclaimer, labels);
   await shot(`${theme}-${where}-1-kosong`);
+
+  if (hash === "chat") {
+    // 7.6b (mockup .goal/.prog): tanpa goal tidak ada bilah; dengan goal satu baris 12px selebar composer, bar 60×3, chevron membuka detail.
+    check("tanpa goal: tidak ada bilah goal", await ev(`!document.querySelector("[data-goal-bar]")`));
+    const goalApi = (method, body) => ev(`(async () => { const id = new URLSearchParams(location.hash.split("?")[1]).get("c"); const r = await fetch(window.works.apiBase + "/api/conversations/" + id + "/goal", { method: ${JSON.stringify(method)}, headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: ${JSON.stringify(body ? JSON.stringify(body) : null)} }); return r.status; })()`);
+    const stub = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: STUB_STREAM });
+    await goalApi("PUT", { text: "semua test ekspor hijau" });
+    await reloadChat();
+    const bar = await waitFor(() => ev(`(() => { const b = document.querySelector("[data-goal-bar]"); if (!b) return null; const line = b.lastElementChild; const prog = b.querySelector("[data-goal-prog]"); const cs = getComputedStyle(line); const pr = prog.getBoundingClientRect(); const shell = document.querySelector(".composer-shell").getBoundingClientRect(); const br = b.getBoundingClientRect(); return { text: line.textContent, fs: cs.fontSize, gap: cs.columnGap, pad: cs.paddingLeft, pw: Math.round(pr.width), ph: Math.round(pr.height), left: Math.round(br.left - shell.left), w: Math.round(br.width - shell.width), above: br.bottom <= shell.top, chevron: !!b.querySelector("button[aria-expanded=false]"), fill: getComputedStyle(prog.firstElementChild).backgroundColor }; })()`), 10_000);
+    check("dengan goal: bilah satu baris 12px, bar 60×3, selebar composer, di atas composer", Boolean(bar) && bar.fs === "12px" && bar.gap === "8px" && bar.pad === "10px" && bar.pw === 60 && bar.ph === 3 && bar.left === 0 && bar.w === 0 && bar.above && /^Goal: semua test ekspor hijau.*steps$/.test(bar.text), JSON.stringify(bar));
+    await shot(`${theme}-${where}-1b-goal`);
+    await click(`document.querySelector("[data-goal-bar] button[aria-expanded]")`);
+    check("chevron membuka detail goal", Boolean(await waitFor(() => ev(`!!document.querySelector("[data-goal-detail]")`), 3000)));
+    await shot(`${theme}-${where}-1c-goal-detail`);
+    await goalApi("DELETE");
+    await reloadChat();
+    check("goal dihapus: bilah hilang", await ev(`!document.querySelector("[data-goal-bar]")`));
+    await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: stub.identifier });
+    await installFetchMock();
+  }
 
   if (hash === "landing") check("halaman awal: composer langsung fokus", Boolean(await waitFor(() => ev(`document.activeElement === ${editorBox}`), 4000)));
   await click(editorBox);
@@ -225,9 +270,21 @@ async function suite(theme, where, hash) {
   check("Auto meminta konfirmasi dahulu", await ev(`!!document.querySelector("[role=alertdialog], [role=dialog]")`));
   await click(`[...document.querySelectorAll("[role=alertdialog] button, [role=dialog] button")].find((b) => /cancel/i.test(b.textContent))`);
   await sleep(400);
+  await openMenuAndPick("Work mode:", "^Auto");
+  await sleep(500);
+  await click(`[...document.querySelectorAll("[role=alertdialog] button, [role=dialog] button")].find((b) => /turn on auto/i.test(b.textContent))`);
+  const autoOk = await waitFor(() => ev(`!![...document.querySelectorAll("[data-composer-controls] button")].find((b) => b.getAttribute("aria-label") === "Work mode: Auto")`), 6000);
+  const modeColor = (label) => ev(`(() => { const b = [...document.querySelectorAll("[data-composer-controls] button")].find((x) => x.getAttribute("aria-label") === "Work mode: ${label}"); return b ? getComputedStyle(b).color : null; })()`);
+  const editorColor = await ev(`getComputedStyle(${editorBox}).color`);
+  // Warna bertransisi 150 ms setelah kelas berganti: tunggu sampai berbeda dari warna teks biasa.
+  const autoColor = (await waitFor(async () => ((await modeColor("Auto")) !== editorColor ? modeColor("Auto") : null), 3000)) ?? (await modeColor("Auto"));
+  check("memilih Auto: label dan warna peringatan", Boolean(autoOk) && autoColor !== editorColor, String(autoColor));
+  await shot(`${theme}-${where}-5-auto`);
   await openMenuAndPick("Work mode:", "^Plan");
   const planOk = await waitFor(() => ev(`!![...document.querySelectorAll("[data-composer-controls] button")].find((b) => b.getAttribute("aria-label") === "Work mode: Plan")`), 6000);
   check("memilih Plan mengganti label di tombol", Boolean(planOk), planOk ? "" : await ev(`JSON.stringify({ toasts: [...document.querySelectorAll("[data-sonner-toast]")].map((e) => e.innerText), label: [...document.querySelectorAll("[data-composer-controls] button")].map((b) => b.getAttribute("aria-label")).filter((l) => /Work mode/.test(l || "")), menu: !!document.querySelector("[role=menu]") })`));
+  const planColor = (await waitFor(async () => ((await modeColor("Plan")) !== editorColor ? modeColor("Plan") : null), 3000)) ?? (await modeColor("Plan"));
+  check("mode Plan memakai warna aksen, berbeda dari Auto", Boolean(planColor) && planColor !== autoColor, `${planColor} vs ${autoColor}`);
   await shot(`${theme}-${where}-4-plan`);
   await openMenuAndPick("Work mode:", "^Manual");
   await sleep(500);
@@ -270,10 +327,12 @@ try {
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {}); // jendela lain boleh mencuri fokus OS (N14b-50)
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
-  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  for (const theme of ["dark", "light"]) {
-    await suite(theme, "awal", "landing");
-    await suite(theme, "chat", "chat");
+  for (width of [1280, 1712]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
+    for (const theme of ["dark", "light"]) {
+      await suite(theme, "awal", "landing");
+      await suite(theme, "chat", "chat");
+    }
   }
   await landingModel();
 } catch (error) {

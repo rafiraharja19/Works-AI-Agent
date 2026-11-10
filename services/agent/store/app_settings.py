@@ -7,8 +7,9 @@ from typing import Any
 
 from store import db
 
-DEFAULTS: dict[str, Any] = {"max_tokens_per_task": 0}
+DEFAULTS: dict[str, Any] = {"max_tokens_per_task": 0, "max_usd_per_month": None}
 BOUNDS: dict[str, tuple[int, int]] = {"max_tokens_per_task": (0, 50_000_000)}
+MAX_USD_PER_MONTH = 1_000_000  # batas atas wajar; None = tanpa batas. Belum ditegakkan, hanya ditampilkan (8.2c)
 
 
 def get_settings() -> dict[str, Any]:
@@ -27,6 +28,11 @@ def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
     for key, value in changes.items():
         if key not in DEFAULTS:
             raise ValueError(f"unknown setting: {key}")
+        if key == "max_usd_per_month":
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= MAX_USD_PER_MONTH):
+                raise ValueError(f"{key} must be null or a number from 0 to {MAX_USD_PER_MONTH}")
+            clean[key] = value
+            continue
         low, high = BOUNDS[key]
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
             raise ValueError(f"{key} must be an integer from {low} to {high}")

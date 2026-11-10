@@ -293,10 +293,10 @@ describe("tipografi bertoken", () => {
     expect(found).toEqual([]);
   });
 
-  it("tanpa font-weight 500/700 (font-medium, font-bold) di kelas maupun CSS", () => {
-    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])font-(medium|bold|extrabold|black|light|thin)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+  it("tanpa font-weight 700 (font-bold dst.); 500 (font-medium) diizinkan mengikuti mockup 14b", () => {
+    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])font-(bold|extrabold|black|light|thin)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
     expect(found).toEqual([]);
-    expect([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => !["400", "600", "200 900"].includes(value))).toEqual(["500"]); // satu-satunya: --text-toolbar-title--font-weight
+    expect([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => !["400", "500", "600", "200 900"].includes(value))).toEqual([]);
     expect(css).toContain("--text-toolbar-title--font-weight: 500;");
   });
 

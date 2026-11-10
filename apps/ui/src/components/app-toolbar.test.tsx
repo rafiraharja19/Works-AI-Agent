@@ -142,7 +142,7 @@ describe("AppSidebar collapsed", () => {
 describe("every page uses the toolbar", () => {
   const read = (path: string) => readFileSync(new NodeURL(`../${path}`, import.meta.url), "utf8");
 
-  for (const file of ["routes/chat.tsx", "routes/knowledge.tsx", "routes/tasks.tsx", "routes/settings.tsx", "routes/pair.tsx", "components/inbox-page.tsx", "components/setup-page.tsx"]) {
+  for (const file of ["routes/chat.tsx", "routes/knowledge.tsx", "routes/tasks.tsx", "routes/pair.tsx", "components/inbox-page.tsx", "components/setup-page.tsx"]) {
     it(`${file} renders AppToolbar and no second h1`, () => {
       const source = read(file);
       expect(source).toContain("<AppToolbar");
