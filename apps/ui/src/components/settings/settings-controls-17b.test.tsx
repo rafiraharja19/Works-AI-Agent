@@ -41,9 +41,10 @@ describe("Providers pane controls (14b.17b)", () => {
       "GET /api/roles": { roles: { light: [] } },
     });
     renderWithApp(<ProvidersSection />);
+    const light = (await screen.findByText("Fast tasks, titles and risk check")).closest("li") as HTMLElement;
+    fireEvent.click(within(light).getByRole("button", { name: "Fallbacks" }));
     await screen.findByRole("combobox", { name: "Add a model to light" });
     expect(selectedLabel("Add a model to light")).toBe("Add a model…");
-    const light = screen.getByText("light").closest("li") as HTMLElement;
     expect((within(light).getByRole("button", { name: "Add" }) as HTMLButtonElement).disabled).toBe(true);
     pickOption("Add a model to light", "beta/two", { filter: "beta" });
     expect(selectedLabel("Add a model to light")).toBe("beta/two");
