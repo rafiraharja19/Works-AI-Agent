@@ -10,7 +10,7 @@ type UndoState = "idle" | "busy" | "done";
 
 function Row({ icon: Icon, text, action }: { icon: LucideIcon; text: string; action?: { label: string; onClick: () => void; disabled?: boolean } }) {
   return (
-    <li className="flex min-h-7 flex-wrap items-center gap-x-2 px-1 text-footnote text-muted-foreground" data-learning-row="">
+    <li className="activity-enter flex flex-wrap items-center gap-x-2 py-1 activity-text text-muted-foreground" data-learning-row="">
       <Icon className="icon-sm shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{text}</span>
       {action ? (
@@ -79,7 +79,7 @@ export function LearningRows({ preferences, learned }: { preferences?: readonly 
   const hasLearned = Boolean(learned && learned.length > 0);
   if (!hasPrefs && !hasLearned) return null;
   return (
-    <ul className="space-y-0.5" data-learning-rows="">
+    <ul data-learning-rows="">
       {hasPrefs ? preferences!.map((saved) => <PreferenceRow key={`${saved.key}-${saved.version}`} saved={saved} />) : null}
       {hasLearned ? <LearnedRows items={learned!} /> : null}
     </ul>

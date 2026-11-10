@@ -27,17 +27,17 @@ function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
         type="button"
         onClick={() => setManual(!open)}
         aria-expanded={open}
-        className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-left text-footnote font-semibold text-muted-foreground hover:text-foreground"
+        className="flex cursor-pointer items-center gap-2 rounded-md py-1 text-left activity-text text-muted-foreground hover:text-foreground"
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
         <Network className="icon-sm shrink-0" aria-hidden />
         <span>{runs.length === 1 ? t("act.subagents.one") : t("act.subagents.many", { n: runs.length })}</span>
       </UnstyledButton>
       {open ? (
-        <ul className="ml-2 space-y-0.5 border-l border-border pl-3">
+        <ul className="ml-5">
           {runs.map((run) => (
             <li key={run.runId} data-subagent-row="" data-status={run.status}>
-              <UnstyledButton type="button" onClick={() => setHighlightedSubagent(run.runId)} className="flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-md px-1 text-left text-footnote text-muted-foreground hover:bg-surface hover:text-foreground">
+              <UnstyledButton type="button" onClick={() => setHighlightedSubagent(run.runId)} className="flex w-full cursor-pointer items-center gap-2 rounded-md py-1 text-left activity-text text-muted-foreground hover:bg-surface hover:text-foreground">
                 <StatusIcon status={run.status} />
                 <span className="min-w-0 flex-1 truncate">{run.profile}</span>
                 {run.tokens ? <span className="shrink-0 tabular-nums">{t("act.subagents.tokens", { n: run.tokens.toLocaleString("en-US") })}</span> : null}
@@ -61,7 +61,7 @@ function BackgroundRows({ tasks, conversationId }: { tasks: readonly BackgroundT
     refetchInterval: (state) => (state.state.data?.some((run) => run.status === "running") ? 4000 : false),
   });
   return (
-    <ul className="space-y-0.5" data-activity-background="">
+    <ul data-activity-background="">
       {tasks.map((task) => {
         const live = query.data?.find((run) => run.id === task.id);
         const status = live?.status ?? task.status;
@@ -77,7 +77,7 @@ function BackgroundRows({ tasks, conversationId }: { tasks: readonly BackgroundT
                   ? t("act.bg.needsApproval", { title })
                   : t("act.bg.failed", { title });
         return (
-          <li key={task.id} data-background-row="" data-status={status} className="flex min-h-8 items-center gap-2 px-1 text-footnote text-muted-foreground">
+          <li key={task.id} data-background-row="" data-status={status} className="activity-enter flex items-center gap-2 py-1 activity-text text-muted-foreground">
             {status === "completed" || status === "needs_approval" ? <Clock className="icon-sm shrink-0" aria-hidden /> : <StatusIcon status={status} />}
             <span className="min-w-0 truncate">{label}</span>
             {status === "completed" || status === "needs_approval" ? (

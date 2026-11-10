@@ -8,10 +8,10 @@ export function ApprovalRow({ item }: { item: ToolActivityItem }) {
   if (!item.approval) return null;
   const brief = item.target ?? item.summary;
   return (
-    <p data-ask-summary="" data-approval-row="" className="flex min-h-8 items-center gap-2 px-1 activity-text text-muted-foreground">
+    <p data-ask-summary="" data-approval-row="" className="activity-enter flex items-center gap-2 py-1 activity-text text-muted-foreground">
       <Shield className="icon-sm shrink-0" aria-hidden="true" />
       <span>{TITLES[item.approval.decision] ?? "Answered"}</span>
-      {brief ? <span className="min-w-0 truncate font-mono font-semibold text-foreground">{brief}</span> : null}
+      {brief ? <span className="min-w-0 truncate font-mono activity-detail-text text-foreground">{brief}</span> : null}
     </p>
   );
 }

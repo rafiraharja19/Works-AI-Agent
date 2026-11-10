@@ -54,7 +54,7 @@ describe("ActivityGroup (14b.9b)", () => {
       vi.advanceTimersByTime(2000);
     });
     expect(screen.getByRole("button", { name: /1 failed/ }).getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector('[data-activity-card="shell"]')?.className).toContain("border-l-2");
+    expect(container.querySelector('[data-activity-card="shell"]')?.className).toContain("border-l-3");
         expect(screen.getByText("exit 2")).toBeTruthy();
   });
 

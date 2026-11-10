@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { ChevronRight, Loader2, Sparkles } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { useActivityCommand } from "@/components/activity/activity-group";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import { thoughtSeconds, type ReasoningState } from "@/lib/activity/reasoning";
 export function ThinkingIndicator() {
   const { t } = useI18n();
   return (
-    <div data-thinking="" role="status" className="flex min-h-8 items-center gap-2 px-1 activity-text text-muted-foreground">
+    <div data-thinking="" role="status" className="flex items-center gap-2 py-1 activity-text text-muted-foreground">
       <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
       <span>{t("act.thinking")}</span>
     </div>
@@ -40,20 +40,20 @@ export function ReasoningRow({ reasoning, streaming }: { reasoning: ReasoningSta
   const seconds = thoughtSeconds(reasoning.durationMs);
   const label = live ? t("act.thinking") : seconds === null ? t("act.thought") : t("act.thoughtFor", { n: seconds });
   return (
-    <section aria-label={label} data-reasoning-row="" data-status={live ? "running" : "ok"} className="space-y-1">
+    <section aria-label={label} data-reasoning-row="" data-status={live ? "running" : "ok"} className="activity-enter">
       <UnstyledButton
         type="button"
         onClick={() => setManual(!open)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground hover:text-foreground"
+        className="flex cursor-pointer items-center gap-2 rounded-md py-1 text-left activity-text text-muted-foreground hover:text-foreground"
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
-        {live ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Sparkles className="icon-sm shrink-0" aria-hidden />}
+        {live ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
         <span data-reasoning-label="">{label}</span>
       </UnstyledButton>
       {open ? (
-        <div id={bodyId} data-reasoning-text="" className="ml-6 whitespace-pre-wrap break-words activity-detail-text text-muted-foreground">
+        <div id={bodyId} data-reasoning-text="" className="ml-5 whitespace-pre-wrap break-words activity-text text-muted-foreground">
           {reasoning.text}
         </div>
       ) : null}
