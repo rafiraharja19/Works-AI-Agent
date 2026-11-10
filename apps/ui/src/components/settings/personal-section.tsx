@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Field, QueryState, textareaClass, useAction } from "@/components/kit";
+import { LearningCard } from "@/components/settings/learning-card";
 import { personalApi, type PersonalDocument, type PersonalKey, type PersonalVersion } from "@/lib/settings-api";
 
 const COPY: Record<PersonalKey, { title: string; description: string; label: string; hint: string; placeholder: string }> = {
   about_me: {
-    title: "About me",
+    title: "About you",
     description: "A short note about who you are and how you like to work. Works reads it in every chat. The assistant may add facts you tell it about yourself; every change shows up below and can be undone.",
-    label: "About me",
+    label: "About you",
     hint: "Plain sentences work best. Never put passwords or keys here.",
     placeholder: "I study mechanical engineering, write in Indonesian, and prefer short answers with the numbers first.",
   },
@@ -105,6 +106,7 @@ export function PersonalSection() {
           </>
         ) : null}
       </QueryState>
+      <LearningCard />
     </div>
   );
 }

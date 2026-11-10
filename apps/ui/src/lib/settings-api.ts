@@ -113,6 +113,11 @@ export const foldersApi = {
   remove: (path: string) => apiJson(`/api/permissions/folders?path=${enc(path)}`, { method: "DELETE" }),
 };
 
+export const outsideApi = {
+  get: () => apiJson<{ enabled: boolean }>("/api/outside-access"),
+  set: (enabled: boolean) => apiJson<{ enabled: boolean }>("/api/outside-access", { method: "PUT", json: { enabled } }),
+};
+
 // --- MCP ----------------------------------------------------------------------------------------------------------------
 
 /** Yang akan terjadi bila server disetujui (15.9-c). Tidak pernah memuat nilai rahasia. */

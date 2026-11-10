@@ -57,3 +57,13 @@ describe("Approvals & safety pane", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/approval-session")).toBe(true));
   });
 });
+
+describe("Learning moved out of Approvals (8.2d)", () => {
+  it("no longer shows the Learning card", async () => {
+    stubBackend({ "GET /api/approval-policy": POLICY });
+    renderWithApp(<ApprovalsSection />);
+    await screen.findByText("Always blocked");
+    expect(screen.queryByText("Learning")).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Learn from my work in the background" })).toBeNull();
+  });
+});
