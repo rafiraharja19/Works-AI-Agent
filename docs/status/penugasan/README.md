@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (135)
+## Penugasan (138)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -146,6 +146,9 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-10 | [p8-3-ingatan](p8-3-ingatan.md) | 14b 8.3 What Works remembers (5C) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [t9-side-chat-reload](t9-side-chat-reload.md) | 14b T9 Side chat tidak terbuka setelah muat ulang (R7) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [r1-ruang-bawah](r1-ruang-bawah.md) | 14b R1 Ruang kosong di bawah viewport | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-0-dokumen](p9-0-dokumen.md) | 14b 9.0 Dokumen P9 (Appearance + Notifications) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-11 | [p10-1-taint](p10-1-taint.md) | 14b 10.1 Taint per giliran (15.7c) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-6-bersih-berkas](p10-6-bersih-berkas.md) | 14b 10.6 Bersih berkas sementara (21.7) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
