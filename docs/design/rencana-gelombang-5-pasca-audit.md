@@ -28,6 +28,17 @@ Semua usulan main chat di bawah disetujui pemilik.
 | G5-3 | Lajur E (kolom chat) | Dipecah menjadi lajur paralel menurut berkas (rencana induk menjalankannya berurutan 7.1 → … → 7.11) |
 | G5-4 | Urutan P7 dan P8 | Batch 5C (Settings) berjalan bersamaan dengan 5A/5B bila ada slot Electron; P8 tidak menunggu P7 selesai |
 
+### Keputusan pemilik selama batch 5A (2026-11-10)
+| # | Topik | Keputusan |
+|---|---|---|
+| G5-5 | Berat huruf 500 | Diizinkan (mockup menang). Tes `design-tokens` hanya melarang 700; `apple-design.md` §2.5 diperbarui (PR 373) |
+| G5-6 | 7.8 data berkas | Backend kecil tanpa migrasi: `write_file`/ekspor mengeluarkan artefak berkas (`name`, `size`, `mime`, `file_id`/`storage_path`); kartu memakai `openFilePreview` |
+| G5-7 | Latar modal Settings (8.1) | Ikuti mockup: modal di atas halaman sebelumnya (chat sebagai latar bawaan), bukan latar kosong |
+| G5-8 | "Other…" di kartu multi-langkah (7.2) | Tetap kotak input di kartu; deskripsi "Type your own answer in the composer" hanya di kartu satu pertanyaan |
+| G5-9 | Role "Risk check" (8.2b) | Satu baris gabungan "Fast tasks, titles and risk check" untuk role `light`; tanpa role baru |
+| G5-10 | Chip kapabilitas (8.2b) | Hanya chip yang berpengaruh di backend (Vision; batas output) |
+| G5-11 | Budget bulanan (8.2c) | Setelan `max_usd_per_month` tanpa migrasi; tampil "Spent $X of $Y" + bar; belum ada penegakan |
+
 ## Keputusan orkestrasi (main chat)
 - **Model dan effort:** semua sesi Sonnet medium, kecuali 8.2a Haiku medium. Sub-phase bertanda "Sonnet high" di rencana induk (7.9, 8.1) dijalankan Sonnet medium; bila terlalu berat, sesi berhenti dan meminta main chat memecahnya.
 - **Electron:** maksimal 3 sesi dengan uji Electron bersamaan (aturan pemilik). Sesi tanpa Electron tidak dihitung.
@@ -45,6 +56,7 @@ Tiga lajur paralel. Di dalam satu lajur, sub-phase berjalan berurutan.
 | E2 composer | 7.6 → 7.6b | `chat-composer.tsx`, kartu Plan, `chat-goal-bar.tsx` | ya |
 
 - 7.4 menyentuh composer (pil tunggu dan placeholder). 7.4 mulai setelah 7.6 merge.
+- **7.6c Kartu Plan** (tambahan 2026-11-10): kartu Plan `.plan` dari §7.6 ada di `question-card/question-card.tsx`, jadi dipindah ke lajur C setelah 7.4 (C: 7.2 → 7.3 → 7.4 → 7.6c).
 - 7.1 diuji di lebar 1280/1488/1712 (crash #185 pernah di 1488–1712).
 
 ## Batch 5B — kolom chat bagian 2 (P7, setelah 5A merge)

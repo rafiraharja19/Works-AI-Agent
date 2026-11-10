@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (114)
+## Penugasan (126)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -125,6 +125,18 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-10 | [p7-1-activity](p7-1-activity.md) | 14b 7.1 Activity stream (5A) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [p7-2-kartu-choice](p7-2-kartu-choice.md) | 14b 7.2 Kartu Choice dan Confirm (5A) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [p7-6-composer](p7-6-composer.md) | 14b 7.6 Composer (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-8-kartu-berkas](p7-8-kartu-berkas.md) | 14b 7.8 Kartu berkas inline (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-1-settings-modal](p8-1-settings-modal.md) | 14b 8.1 Wadah modal Settings (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-6b-goal-bar](p7-6b-goal-bar.md) | 14b 7.6b Bilah goal (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2a-nav-settings](p8-2a-nav-settings.md) | 14b 8.2a Nav Settings (5C) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-10 | [t8-stream-offload](t8-stream-offload.md) | 14b T8 Tes timing test_stream_offload | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-3-kartu-izin](p7-3-kartu-izin.md) | 14b 7.3 Kartu izin (Approval) (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-4-keadaan-kartu](p7-4-keadaan-kartu.md) | 14b 7.4 Keadaan kartu dan pil tunggu (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2b-models-keys](p8-2b-models-keys.md) | 14b 8.2b Pane Models & keys (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2c-usage-budget](p8-2c-usage-budget.md) | 14b 8.2c Pane Usage & budget (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2f-diagnostics-dev](p8-2f-diagnostics-dev.md) | 14b 8.2f Pane Diagnostics + Developer mode (5C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-6c-kartu-plan](p7-6c-kartu-plan.md) | 14b 7.6c Kartu Plan (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p8-2d-access-personal](p8-2d-access-personal.md) | 14b 8.2d Pane Access dan Personal (5C) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
