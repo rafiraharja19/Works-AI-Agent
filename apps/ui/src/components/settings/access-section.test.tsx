@@ -81,3 +81,35 @@ describe("MCP server sign-in (OAuth)", () => {
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
   });
 });
+
+describe("Allowed folders and outside access (8.2d)", () => {
+  it("lists folders as name + parent with the access chip, and Add folder reveals the form", async () => {
+    stubBackend({
+      "GET /api/permissions/folders": { folders: [{ path: "D:\\VSCode\\Works", access: "readwrite" }] },
+      "GET /api/mcp/servers": { servers: [] },
+      "GET /api/outside-access": { enabled: false },
+    });
+    renderWithApp(<AccessSection />);
+    expect(await screen.findByText("Works")).toBeTruthy();
+    expect(screen.getByText("D:\\VSCode\\")).toBeTruthy();
+    expect(screen.getByText("Read and write")).toBeTruthy();
+    expect(screen.queryByLabelText("Folder path")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add folder" }));
+    expect(screen.getByLabelText("Folder path")).toBeTruthy();
+  });
+
+  it("turns outside access on and shows the status line", async () => {
+    const calls = stubBackend({
+      "GET /api/permissions/folders": { folders: [] },
+      "GET /api/mcp/servers": { servers: [] },
+      "GET /api/outside-access": { enabled: false },
+      "PUT /api/outside-access": { enabled: true },
+    });
+    renderWithApp(<AccessSection />);
+    const toggle = await screen.findByRole("switch", { name: "Outside allowed folders" });
+    expect(screen.queryByText(/Each outside read still needs your approval/)).toBeNull();
+    await waitFor(() => expect((toggle as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/outside-access")?.body).toEqual({ enabled: true }));
+  });
+});

@@ -41,7 +41,7 @@ function backend(overview = OVERVIEW) {
   return calls;
 }
 
-describe("Learning suggestions card", () => {
+describe("Learning card (moved to Personal)", () => {
   it("is on by default with no daily limit, and shows what was learned and what waits", async () => {
     backend();
     renderWithApp(<LearningCard />);
@@ -55,10 +55,18 @@ describe("Learning suggestions card", () => {
     expect(screen.getByText(/not turned on until you approve it there/)).toBeTruthy();
   });
 
+  it("summarises lessons from the last 7 days", async () => {
+    backend();
+    renderWithApp(<LearningCard />);
+    expect(await screen.findByText(/0 lessons this week/)).toBeTruthy(); // LEARNED tanpa decided_at
+  });
+
   it("turns background learning off", async () => {
     const calls = backend();
     renderWithApp(<LearningCard />);
-    fireEvent.click(await screen.findByRole("switch", { name: "Learn from my work in the background" }));
+    const toggle = await screen.findByRole("switch", { name: "Learn from my work in the background" });
+    await waitFor(() => expect((toggle as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(toggle);
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/learning/settings")?.body).toEqual({ enabled: false }));
   });
 
@@ -72,7 +80,8 @@ describe("Learning suggestions card", () => {
     cleanup();
     backend({ ...OVERVIEW, enabled: false, mode: "off" } as typeof OVERVIEW);
     renderWithApp(<LearningCard />);
-    const toggle = (await screen.findByRole("switch", { name: "Learn from my work in the background" }));
+    const toggle = await screen.findByRole("switch", { name: "Learn from my work in the background" });
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByRole("radio", { name: "Thorough" })).toBeNull();
   });

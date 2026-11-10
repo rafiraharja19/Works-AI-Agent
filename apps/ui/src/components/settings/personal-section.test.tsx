@@ -22,9 +22,23 @@ describe("Personal pane", () => {
   it("shows both documents with their current text", async () => {
     stubBackend({ "GET /api/personal": ALL, "GET /api/personal/about_me/history": VERSIONS, "GET /api/personal/persona/history": { versions: [] } });
     renderWithApp(<PersonalSection />);
-    const about = (await screen.findByLabelText(/^About me/)) as HTMLTextAreaElement;
+    const about = (await screen.findByLabelText(/^About you/)) as HTMLTextAreaElement;
     expect(about.value).toBe("I study engineering.\nI like short answers.");
     expect((screen.getByLabelText(/^Persona/) as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("hosts the Learning card with its weekly summary", async () => {
+    stubBackend({
+      "GET /api/personal": ALL,
+      "GET /api/personal/about_me/history": VERSIONS,
+      "GET /api/personal/persona/history": { versions: [] },
+      "GET /api/learning": { enabled: true, quota: { day: "2026-11-10", used: 0, limit: -1, unlimited: true }, pending: 0 },
+      "GET /api/learning/proposals": { proposals: [] },
+    });
+    renderWithApp(<PersonalSection />);
+    expect(await screen.findByText(/moved here from Approvals/)).toBeTruthy();
+    expect(await screen.findByText(/0 lessons this week/)).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Learn from my work in the background" })).toBeTruthy();
   });
 
   it("saves edits and keeps Save disabled until something changed", async () => {

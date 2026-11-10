@@ -60,6 +60,9 @@ export const SECTIONS = {
       ),
       // 8.2c: pane Usage & budget (klik item nav; pembanding Works = screenshot Electron di docs/status/uji-14b/p8-2c/)
       "usage-budget": { mock: `.it[data-p="usage"]`, works: null },
+      // 8.2d: pane Access dan Personal
+      "access": { mock: `.it[data-p="access"]`, works: null },
+      "personal": { mock: `.it[data-p="personal"]`, works: null },
     },
   },
   "sidebar-kanal": {

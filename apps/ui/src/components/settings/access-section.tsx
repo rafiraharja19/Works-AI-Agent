@@ -1,32 +1,50 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { foldersApi, mcpApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
+import { foldersApi, mcpApi, outsideApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
 import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
-import { FolderX, Plug } from "lucide-react";
+import { Folder, FolderX, Plug } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
 import { Select } from "@/components/ui/select";
-import { SwitchRow } from "@/components/ui/switch";
+import { Switch, SwitchRow } from "@/components/ui/switch";
+import { PaneCard, PaneRow } from "@/components/settings/usage-section";
+
+/** Jalur Windows -> nama + induk (mockup 14b: nama, lalu path induk redup). */
+function splitPath(path: string) {
+  const trimmed = path.replace(/[\\/]+$/, "");
+  const cut = Math.max(trimmed.lastIndexOf("\\"), trimmed.lastIndexOf("/"));
+  return cut < 0 ? { name: trimmed || path, parent: "" } : { name: trimmed.slice(cut + 1) || trimmed, parent: trimmed.slice(0, cut + 1) };
+}
 
 function FoldersCard() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["folders"], queryFn: foldersApi.list });
   const { busy, run } = useAction();
+  const [adding, setAdding] = useState(false);
   const [path, setPath] = useState("");
   const [access, setAccess] = useState<AllowedFolder["access"]>("read");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["folders"] });
 
   return (
-    <Card title="Allowed folders" description="The only places the agent may read or write files and run commands in. Everything else is refused. Read-only folders can never be written.">
+    <PaneCard
+      title="Allowed folders"
+      actions={
+        <Button size="sm" variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+          Add folder
+        </Button>
+      }
+    >
       <QueryState query={query}>
+        <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">The only places the agent may read or write files and run commands in. Everything else is refused. Read-only folders can never be written.</p>
         {query.data && query.data.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {query.data.map((folder) => (
-              <li key={folder.path} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
-                <span className="min-w-0 flex-1 basis-56 break-all font-mono text-body">{folder.path}</span>
-                <Badge tone={folder.access === "readwrite" ? "warn" : "good"}>{folder.access === "readwrite" ? "Read & write" : "Read only"}</Badge>
+          query.data.map((folder) => {
+            const { name, parent } = splitPath(folder.path);
+            return (
+              <PaneRow key={folder.path} label={name} hint={parent}>
+                <Folder aria-hidden="true" className="icon-md order-first text-muted-foreground" />
+                <Badge tone={folder.access === "readwrite" ? "warn" : "good"}>{folder.access === "readwrite" ? "Read and write" : "Read only"}</Badge>
                 <Button
                   size="sm"
                   variant="secondary"
@@ -37,43 +55,78 @@ function FoldersCard() {
                 >
                   Revoke
                 </Button>
-              </li>
-            ))}
-          </ul>
+              </PaneRow>
+            );
+          })
         ) : (
-          <EmptyState icon={FolderX}>No folders allowed yet, so file and shell tools are unavailable.</EmptyState>
+          <div className="border-t border-border px-3.5 py-3">
+            <EmptyState icon={FolderX}>No folders allowed yet, so file and shell tools are unavailable.</EmptyState>
+          </div>
         )}
-        <form
-          className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (await run(() => foldersApi.add(path.trim(), access), "Folder allowed")) {
-              setPath("");
-              await refresh();
-            }
-          }}
-        >
-          <Field label="Folder path" className="flex-1 basis-64">
-            <input className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder="D:\Projects\notes" />
-          </Field>
-          <Field label="Access">
-            <Select
-              aria-label="Access"
-              className="min-w-40"
-              value={access}
-              onValueChange={(value) => setAccess(value as AllowedFolder["access"])}
-              options={[
-                { value: "read", label: "Read only" },
-                { value: "readwrite", label: "Read & write" },
-              ]}
-            />
-          </Field>
-          <Button type="submit" disabled={busy || !path.trim()}>
-            Allow folder
-          </Button>
-        </form>
+        {adding ? (
+          <form
+            className="flex flex-wrap items-end gap-2 border-t border-border px-3.5 py-3"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (await run(() => foldersApi.add(path.trim(), access), "Folder allowed")) {
+                setPath("");
+                setAdding(false);
+                await refresh();
+              }
+            }}
+          >
+            <Field label="Folder path" className="flex-1 basis-64">
+              <input className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder={"D:\\Projects\\notes"} />
+            </Field>
+            <Field label="Access">
+              <Select
+                aria-label="Access"
+                className="min-w-40"
+                value={access}
+                onValueChange={(value) => setAccess(value as AllowedFolder["access"])}
+                options={[
+                  { value: "read", label: "Read only" },
+                  { value: "readwrite", label: "Read and write" },
+                ]}
+              />
+            </Field>
+            <Button type="submit" disabled={busy || !path.trim()}>
+              Allow folder
+            </Button>
+          </form>
+        ) : null}
       </QueryState>
-    </Card>
+    </PaneCard>
+  );
+}
+
+/** Izin membaca di luar folder izin (Fase 16b, K11): hanya mengizinkan agent MEMINTA lewat kartu; menulis di luar tetap tidak pernah boleh. */
+function OutsideCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["outside-access"], queryFn: outsideApi.get });
+  const { busy, run } = useAction();
+  const enabled = query.data?.enabled ?? false;
+
+  return (
+    <PaneCard
+      title="Outside allowed folders"
+      badge={<span className="rounded-full bg-accent/10 px-1.5 text-caption font-medium text-accent-link">New</span>}
+      actions={
+        <>
+          <Switch
+            aria-label="Outside allowed folders"
+            checked={enabled}
+            disabled={busy || !query.data}
+            onCheckedChange={async (value) => (await run(() => outsideApi.set(value), value ? "Outside access on" : "Outside access off")) && (await queryClient.invalidateQueries({ queryKey: ["outside-access"] }))}
+          />
+        </>
+      }
+    >
+      <QueryState query={query}>
+        <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">When on, Works can ask to read a file outside your folders. Every request shows a card first. Writing outside your folders is never allowed.</p>
+        {enabled ? <p className="border-t border-border px-3.5 py-2 text-footnote text-warning-text">On. Each outside read still needs your approval and is logged.</p> : null}
+      </QueryState>
+    </PaneCard>
   );
 }
 
@@ -357,6 +410,7 @@ export function AccessSection() {
   return (
     <div className="flex flex-col gap-4">
       <FoldersCard />
+      <OutsideCard />
       <ProjectInstructionsCard />
       <McpCard />
     </div>
