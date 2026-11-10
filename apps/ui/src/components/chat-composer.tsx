@@ -464,7 +464,7 @@ export function ChatComposer({
       />
       <div
         data-side-composer={variant === "side" ? "" : undefined}
-        className={`${variant === "landing" ? "max-w-2xl" : "max-w-(--chat-column-width)"} composer-shell @container/composer relative mx-auto w-full rounded-3xl border-hairline-strong bg-composer px-3 pb-2 pt-2.5 text-composer-foreground`}
+        className={`${variant === "landing" ? "max-w-2xl" : "max-w-(--chat-column-width)"} composer-shell @container/composer relative mx-auto w-full ${variant === "side" ? "rounded-2xl" : "rounded-3xl"} border-hairline-strong bg-composer px-3 pb-2 pt-2.5 text-composer-foreground`}
       >
         {showSlashMenu && (
           <div

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Copy, Loader2, Plus, X } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, CornerUpLeft, Copy, Eye, Loader2, Plus, X } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { ChatMarkdown } from "@/components/chat-markdown";
@@ -9,6 +9,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import { canAddTab, MAX_SIDE_CHAT_TABS, tabTitle, type SideChatMessage, type SideChatTab } from "@/lib/side-chat/model";
+import { EXPANDED_WIDTH, setSideChatLayout, useSideChatLayout, DEFAULT_LAYOUT } from "@/lib/side-chat/layout";
 import {
   activateSideChatTab,
   closeSideChatTab,
@@ -81,10 +82,10 @@ export function SideChatPanel({
         }
       }}
       // Teks side chat 2 px lebih kecil dari chat utama (Markdown membaca token ini).
-      style={{ "--chat-body-size": "calc(1rem - 2px)" } as React.CSSProperties}
+      style={{ "--chat-body-size": "calc(1rem - 2px)", "--chat-body-leading": "1.6" } as React.CSSProperties}
       className={cn("flex min-h-0 min-w-0 flex-col bg-background text-card-foreground", className)}
     >
-      <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
+      <div className="flex h-11.5 shrink-0 items-center gap-1 pl-2 pr-1.5">
         <SideChatTabStrip label={t("bot.sideChatTabs")} onKeyDown={(event) => moveTabFocus(event, state.tabs, state.activeTabId)}>
           {state.tabs.map((tab) => (
             <SideChatTabButton key={tab.id} tab={tab} active={tab.id === state.activeTabId} onSelect={() => activateSideChatTab(tab.id)} onClose={() => closeTab(tab)} />
@@ -99,12 +100,16 @@ export function SideChatPanel({
         >
           <Plus aria-hidden="true" />
         </IconButton>
+        <SideChatExpandButton />
         {actions}
         <IconButton label={t("bot.sideChatClosePanel")} size="sm" showTooltip onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
-      <p className="shrink-0 truncate px-4 pt-2 text-footnote text-muted-foreground">{t("bot.sideChatReads", { title: conversationTitle })}</p>
+      <p className="mx-4 mb-2.5 mt-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground" data-side-chat-reads="">
+        <Eye className="icon-sm shrink-0" aria-hidden="true" />
+        <span className="truncate">{t("bot.sideChatReads", { title: conversationTitle })}</span>
+      </p>
       {active ? (
         <SideChatTabBody
           key={active.id}
@@ -231,7 +236,7 @@ function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTa
   const { t } = useI18n();
   const title = tabTitle(tab);
   return (
-    <div className={cn("group/tab flex h-8 min-w-0 max-w-44 shrink-0 items-center rounded-md border text-footnote", active ? "border-border bg-surface-2 text-foreground" : "border-transparent text-muted-foreground hover:bg-surface-2")}>
+    <div className={cn("group/tab flex h-7.5 min-w-0 max-w-37.5 shrink-0 items-center rounded-control border-hairline text-footnote", active ? "bg-surface text-foreground" : "border-transparent text-muted-foreground hover:bg-surface")}>
       <UnstyledButton
         type="button"
         role="tab"
@@ -240,7 +245,7 @@ function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTa
         data-side-chat-tab={tab.id}
         title={title}
         onClick={onSelect}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 text-left "
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-control pl-2.5 pr-1.5 text-left"
       >
         {tab.pending ? <Loader2 className="icon-sm shrink-0 animate-spin" aria-hidden="true" /> : null}
         <span className="truncate">{title}</span>
@@ -249,7 +254,7 @@ function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTa
         type="button"
         aria-label={t("bot.sideChatCloseTab", { title })}
         onClick={onClose}
-        className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-border hover:text-foreground "
+        className="mr-1.5 flex size-4.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground"
       >
         <X className="icon-sm" aria-hidden="true" />
       </UnstyledButton>
@@ -296,7 +301,7 @@ function SideChatTabBody({
     <>
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {tab.messages.length === 0 ? (
-          <p className="px-1 py-6 text-center text-footnote leading-relaxed text-muted-foreground">{t("bot.sideChatEmpty")}</p>
+          <p className="px-1 py-2 text-footnote text-muted-foreground">{t("bot.sideChatEmpty")}</p>
         ) : (
           tab.messages.map((message) => <SideChatBubble key={message.id} message={message} onSendToMain={onSendToMain} />)
         )}
@@ -333,7 +338,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
     return (
       <div className="group/side-message space-y-0.5">
         <div className="flex justify-end">
-          <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-3 py-2 text-body text-foreground [overflow-wrap:anywhere]">{message.text}</p>
+          <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-surface px-3 py-2 text-callout text-foreground [overflow-wrap:anywhere]">{message.text}</p>
         </div>
         {time !== null && (
           <div data-message-actions="" className={cn(ACTION_ROW, "justify-end")}>
@@ -346,7 +351,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
   const finished = !message.streaming && message.text.trim().length > 0 && !message.error;
   const showButtons = finished && !message.redirectQuestion;
   return (
-    <div className="group/side-message space-y-1 text-body" data-side-chat-answer="">
+    <div className="group/side-message space-y-1 font-serif text-body" data-side-chat-answer="">
       {message.streaming && <ActivityStreamHeader startedAt={messageTime(message) ?? Date.now()} stage={message.stages?.at(-1)} />}
       {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : null}
       {message.error && (
@@ -376,7 +381,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
                 <Copy aria-hidden="true" />
               </IconButton>
               <IconButton label={t("bot.sideChatSendToMain")} size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
-                <ArrowUpRight aria-hidden="true" />
+                <CornerUpLeft aria-hidden="true" />
               </IconButton>
             </>
           )}
@@ -384,5 +389,25 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
         </div>
       )}
     </div>
+  );
+}
+
+/** Expand: lebar panel kanan/kiri 380 ↔ 640 px (mockup 5.8); hanya berlaku saat split kiri/kanan. */
+function SideChatExpandButton() {
+  const { t } = useI18n();
+  const layout = useSideChatLayout();
+  if (layout.fill || (layout.position !== "left" && layout.position !== "right")) return null;
+  const expanded = layout.width >= EXPANDED_WIDTH;
+  const Icon = expanded ? ArrowRightToLine : ArrowLeftToLine;
+  return (
+    <IconButton
+      label={t(expanded ? "bot.sideChatCollapse" : "bot.sideChatExpand")}
+      size="sm"
+      showTooltip
+      aria-pressed={expanded}
+      onClick={() => setSideChatLayout({ width: expanded ? DEFAULT_LAYOUT.width : EXPANDED_WIDTH })}
+    >
+      <Icon aria-hidden="true" />
+    </IconButton>
   );
 }
