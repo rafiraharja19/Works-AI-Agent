@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (98)
+## Penugasan (111)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -109,6 +109,19 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-09 | [t5-vitest-goyah](t5-vitest-goyah.md) | 14b T5 Vitest dan activity-interaksi goyah | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-09 | [p5-5-baris-riwayat](p5-5-baris-riwayat.md) | 14b 5.5 Baris riwayat dan titik status (4B lajur A) | claude-haiku-5-5 | medium | — | — |
 | 2026-11-09 | [p5-7c-s5-dokumen](p5-7c-s5-dokumen.md) | 14b 5.7c S5 Dokumen alur Run in background | claude-haiku-5-5 | medium | — | — |
+| 2026-11-09 | [p6-1-urutan-environment](p6-1-urutan-environment.md) | 14b 6.1 Urutan kartu rail dan Environment (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-1a-mockup-baris-folder](p6-1a-mockup-baris-folder.md) | 14b 6.1a Mockup baris folder Environment (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-3-context-connectors-bg](p6-3-context-connectors-bg.md) | 14b 6.3 Context, Connectors, Background (4C) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-09 | [p6-4-files](p6-4-files.md) | 14b 6.4 Kartu Files (Revisi 9) (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-5-sources](p6-5-sources.md) | 14b 6.5 Kartu Sources (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-4a-mockup-aksi-files](p6-4a-mockup-aksi-files.md) | 14b 6.4a Mockup aksi baris Files (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-5a-mockup-pilih-jawaban](p6-5a-mockup-pilih-jawaban.md) | 14b 6.5a Mockup pemilihan jawaban + Sources (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [t6-screenshot-cdp](t6-screenshot-cdp.md) | 14b T6 Timeout CDP Page.captureScreenshot | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-6-subagen](p6-6-subagen.md) | 14b 6.6 Kartu Subagen (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-6a-mockup-warna-cod](p6-6a-mockup-warna-cod.md) | 14b 6.6a Mockup warna avatar cod (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-2-baris-git](p6-2-baris-git.md) | 14b 6.2 Baris Git di Environment (4C) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p6-sisa-4c](p6-sisa-4c.md) | 14b 4C-sisa: sorot GitHub, popover Git <1280, uji subagen | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [t7-durasi-start-electron](t7-durasi-start-electron.md) | 14b T7 Durasi activity-interaksi dan Electron gagal mulai | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
