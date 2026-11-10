@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
@@ -34,15 +34,27 @@ describe("N14b-32: kartu rencana terstruktur", () => {
     expect(parsePlan("teks bebas")).toBeNull();
   });
 
-  it("menampilkan langkah bernomor, chip, Risks dan How to undo", () => {
+  it("menampilkan judul, langkah bernomor, dan grid meta Touches/Risk/Undo (7.6c)", () => {
     render(<QuestionCard questions={[plan(TEXT)]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByTestId("plan-structured")).toBeTruthy();
-    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("heading", { level: 4 }).textContent).toBe("Plan · Add dark mode");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("src/theme.ts")).toBeTruthy();
     expect(screen.getByText("npm test")).toBeTruthy();
-    expect(screen.getByText("Risks")).toBeTruthy();
-    expect(screen.getByText("How to undo")).toBeTruthy();
-    expect(screen.getByText("2 steps · 1 files · 1 commands")).toBeTruthy();
+    expect(screen.getByText("Touches")).toBeTruthy();
+    expect(screen.getByText("Shared file")).toBeTruthy();
+    expect(screen.getByText("git restore")).toBeTruthy();
+  });
+
+  it("tombol: label mockup, jawaban tetap Run in Manual, tanpa Skip/Next (7.6c)", async () => {
+    const onSubmit = vi.fn();
+    render(<QuestionCard questions={[plan(TEXT)]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    expect(screen.queryByText("Skip")).toBeNull();
+    expect(screen.queryByText("Next")).toBeNull();
+    expect(screen.getByRole("button", { name: /Revise/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Approve and run/ }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["Run in Manual"]);
   });
 
   it("bentuk tak dikenali jatuh kembali ke teks biasa", () => {

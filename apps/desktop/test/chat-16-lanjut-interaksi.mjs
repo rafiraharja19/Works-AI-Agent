@@ -137,8 +137,8 @@ async function suite(theme) {
   await push({ type: "ask_user_question", pending_id: "p-plan", conversation_id: null, questions: [planCard] });
   const planOk = await waitFor(() => ev(`!!document.querySelector("[data-testid=plan-structured]")`), 5000);
   check("N14b-32: kartu rencana terstruktur tampil", Boolean(planOk));
-  const plan = await ev(`(() => { const p = document.querySelector("[data-testid=plan-structured]"); const t = p?.innerText || ""; return { summary: /2 steps/.test(t), risks: /Risks/.test(t), undo: /How to undo/.test(t), chips: /src\\/theme\\.ts/.test(t) && /npm test/.test(t), duplicates: (document.body.innerText.match(/Add dark mode/g) || []).length }; })()`);
-  check("N14b-32: ringkasan, chip berkas/perintah, Risks, How to undo; teks rencana tidak ganda", plan && plan.summary && plan.risks && plan.undo && plan.chips && plan.duplicates <= 2, JSON.stringify(plan));
+  const plan = await ev(`(() => { const p = document.querySelector("[data-testid=plan-structured]"); const t = p?.innerText || ""; return { title: !!p.querySelector("h4") && /^Plan · Add dark mode/.test(p.querySelector("h4").innerText), steps: p.querySelectorAll("ol > li").length === 2, touches: /Touches/.test(t) && /src\\/theme\\.ts/.test(t) && /npm test/.test(t), risk: /Risk/.test(t) && /Shared file/.test(t), undo: /Undo/.test(t) && /git restore/.test(t), duplicates: (document.body.innerText.match(/Add dark mode/g) || []).length }; })()`);
+  check("N14b-32: judul Plan, langkah, meta Touches/Risk/Undo; teks rencana tidak ganda", plan && plan.title && plan.steps && plan.touches && plan.risk && plan.undo && plan.duplicates === 1, JSON.stringify(plan));
   await shot(`${theme}-2-rencana`);
 
   // G4b: pil "Waiting for your answer to continue" di dock dihapus (keputusan pemilik); header "Waiting for you" ada di toolbar dan kartu membawa pengumuman aria-live.
