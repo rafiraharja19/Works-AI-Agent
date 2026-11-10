@@ -226,7 +226,7 @@ async function suite(theme) {
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installActivityStream();
@@ -274,7 +274,7 @@ async function suite(theme) {
   // Stop: kartu berjalan menjadi cancelled
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installActivityStream();
@@ -289,7 +289,7 @@ async function suite(theme) {
   // Delegasi dan tugas latar (9c)
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installActivityStream();
@@ -306,7 +306,7 @@ async function suite(theme) {
   // Baris khas Works (9f)
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installActivityStream();
@@ -335,7 +335,7 @@ async function suite(theme) {
   await ev(`localStorage.removeItem("g4c.history")`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installApprovalStream();
@@ -385,7 +385,7 @@ async function suite(theme) {
   ];
   await ev(`localStorage.setItem("g4c.history", ${JSON.stringify(JSON.stringify(history))})`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await installApprovalStream();
   await ev(`location.hash = "#/chat?c=conv-izin"`);
   const restored = await waitFor(() => ev(`document.querySelectorAll("[data-chat-column] [id^=msg-]").length >= 4 || null`), 15_000);
@@ -400,7 +400,7 @@ async function suite(theme) {
   // Narasi memutus grup, accordion per aksi, dan galat foldable (R4b, N14b-80/83)
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installActivityStream();
@@ -439,7 +439,7 @@ async function suite(theme) {
   // Thinking…, baris reasoning, dan kursor (R4c, N14b-44/81)
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installActivityStream();
@@ -480,7 +480,7 @@ async function suite(theme) {
   // Sambung ulang (9a): stream putus -> "Reconnecting…" -> pulih dari id terakhir -> hilang
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
   await sleep(800);
   await newChat();
   await installReconnectStream();

@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { connectPage, listTargets } from "./cdp.mjs";
+import { connectPage, freePort, listTargets } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -22,7 +22,7 @@ if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)"
 const dataDir = mkdtempSync(join(tmpdir(), "works-p64-"));
 const work = mkdtempSync(join(tmpdir(), "works-p64-kerja-"));
 execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
-const port = 19000 + Math.floor(Math.random() * 900);
+const port = await freePort(); // bukan acak 19000+: bentrok dengan Electron lain di mesin bersama membuat uji menyambung ke aplikasi yang salah atau gagal mulai
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
 if (env.WORKS_UI_DIR === undefined) env.WORKS_UI_DIR = join(repoRoot, "apps", "ui", "dist");
 delete env.ELECTRON_RUN_AS_NODE;
