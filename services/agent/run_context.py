@@ -61,6 +61,21 @@ def current_origin_channel() -> str:
     return origin_channel_for(current().channel)
 
 
+# Taint per giliran (14b 10.1, 15.7c): hasil browser/web menandai run ini "tercemar"; selama itu aksi tulis/exec/kirim selalu kartu.
+# Disimpan di `outcome` run (satu RunContext per giliran, jadi reset sendiri di giliran berikutnya). Tanpa task_id (konteks bawaan bersama) tidak dicatat.
+TAINT_KEY = "tainted_by"
+
+
+def mark_tainted(source: str) -> None:
+    context = current()
+    if context.task_id and TAINT_KEY not in context.outcome:
+        context.outcome[TAINT_KEY] = str(source)[:80]
+
+
+def tainted_by() -> Optional[str]:
+    return current().outcome.get(TAINT_KEY)
+
+
 def set_current(context: RunContext):
     return _current.set(context)
 
