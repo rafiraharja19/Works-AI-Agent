@@ -72,8 +72,8 @@ describe("activity gate R4b", () => {
     const rowTextClasses = [...section.querySelectorAll("button")].map((button) => button.className).join(" ");
     expect(rowTextClasses).toContain("activity-text");
     expect(section.innerHTML).not.toMatch(/text-(caption|footnote)/);
-    expect(styles).toMatch(/\.activity-text\s*\{[^}]*font-size:\s*var\(--chat-body-size\)/);
-    expect(styles).toMatch(/\.activity-detail-text\s*\{[^}]*var\(--chat-body-size\)/);
+    expect(styles).toMatch(/\.activity-text\s*\{[^}]*font-size:\s*var\(--text-callout\)/);
+    expect(styles).toMatch(/\.activity-detail-text\s*\{[^}]*var\(--text-footnote\)/);
   });
 
   it("baris galat bisa dibuka dan dilipat; kartunya memuat kode galat dan exit code", async () => {
@@ -170,7 +170,7 @@ describe("activity gate R4c", () => {
     const toggle = row.querySelector("button[aria-expanded]")!;
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.className).toContain("activity-text");
-    expect(toggle.querySelector("svg.lucide-sparkles")).toBeTruthy();
+    expect(toggle.querySelector("svg.lucide-sparkles")).toBeNull();
     expect(row.querySelector("[data-reasoning-text]")).toBeNull();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");

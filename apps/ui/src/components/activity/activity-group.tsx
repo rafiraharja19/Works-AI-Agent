@@ -132,15 +132,15 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
   const Icon = shellOk ? Check : failed ? X : cancelled ? Square : ICONS[item.kind];
   const exit = typeof item.exit_code === "number" && item.exit_code !== 0 ? t("act.exit", { code: item.exit_code }) : null;
   const failure = failed ? (exit ?? t("act.failedWith", { code: item.error_code ?? "error" })) : null;
-  const cardClass = `overflow-hidden rounded-md ${failed ? "border-l-2 border-destructive bg-destructive/5" : "border border-border/60 bg-surface-2/20"}`;
+  const cardClass = `my-1.5 ml-5 overflow-hidden bg-background border-hairline ${failed ? "rounded-l-none rounded-r-lg border-l-3! border-l-destructive!" : "rounded-lg"}`;
   if (!showTitle) {
     // Satu tool MCP dalam grupnya: judul, status, dan durasi sudah di header grup; kartu hanya memuat rincian.
     return (
       <li data-activity-row={item.kind} data-status={item.status}>
         <div data-activity-card={item.kind} className={cardClass}>
-          <div className="space-y-1.5 px-3 py-2">
-            {failure ? <p className="activity-detail-text font-semibold text-destructive-text">{failure}</p> : null}
-            {cancelled ? <p className="activity-detail-text text-muted-foreground">{t("act.cancelled")}</p> : null}
+          <div>
+            {failure ? <p className="px-3 pt-2 activity-detail-text font-semibold text-destructive-text">{failure}</p> : null}
+            {cancelled ? <p className="px-3 pt-2 activity-detail-text text-muted-foreground">{t("act.cancelled")}</p> : null}
             <ActivityCardBody item={item} />
           </div>
         </div>
@@ -158,9 +158,9 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
       {duration ? <span className="shrink-0 activity-detail-text tabular-nums">{duration}</span> : null}
     </>
   );
-  const headClass = "flex min-h-8 min-w-0 flex-1 items-center gap-2 pl-3 pr-2 text-left activity-text text-muted-foreground";
+  const headClass = "flex min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left activity-text text-foreground";
   return (
-    <li data-activity-row={item.kind} data-status={item.status}>
+    <li data-activity-row={item.kind} data-status={item.status} className="activity-enter">
       <div data-activity-card={item.kind} className={cardClass}>
         <div className="flex items-center">
           {hasBody ? (
@@ -173,7 +173,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
           <CopyButton text={copyText(item)} />
         </div>
         {hasBody && open ? (
-          <div id={bodyId} className="space-y-1.5 border-t border-border/60 px-3 py-2">
+          <div id={bodyId} className="border-t border-border">
             <ActivityCardBody item={item} />
           </div>
         ) : null}
@@ -207,9 +207,9 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
       <span data-recalled-label="">{label}</span>
     </>
   );
-  const headClass = "flex min-h-8 items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground";
+  const headClass = "flex items-center gap-2 rounded-md py-1 text-left activity-text text-muted-foreground";
   return (
-    <section aria-label={label} data-recalled-row="" data-status={item.status} className="space-y-1">
+    <section aria-label={label} data-recalled-row="" data-status={item.status} className="activity-enter">
       <div className="flex flex-wrap items-center gap-x-1">
         {hasBody ? (
           <UnstyledButton type="button" onClick={() => setManual(!open)} aria-expanded={open} aria-controls={bodyId} className={`${headClass} cursor-pointer hover:text-foreground`}>
@@ -226,7 +226,7 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
         ) : null}
       </div>
       {open && hasBody ? (
-        <div id={bodyId} className="ml-6">
+        <div id={bodyId} className="ml-5 activity-text">
           <ActivityCardBody item={item} />
         </div>
       ) : null}
@@ -276,13 +276,13 @@ function ToolGroup({ items, streaming }: { items: readonly ToolActivityItem[]; s
   if (items.length === 0) return null;
   const rows = collapseRepeats(items);
   return (
-    <section aria-label={t("act.groupLabel")} data-activity-group={summary.status} className="space-y-1">
+    <section aria-label={t("act.groupLabel")} data-activity-group={summary.status} className="activity-enter">
       <UnstyledButton
         type="button"
         onClick={() => setManual(!open)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground hover:text-foreground"
+        className="flex cursor-pointer items-center gap-2 rounded-md py-1 text-left activity-text text-muted-foreground hover:text-foreground"
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
         <GroupIcon items={items} />
@@ -306,7 +306,7 @@ function ToolGroup({ items, streaming }: { items: readonly ToolActivityItem[]; s
         {duration ? <span className="font-normal tabular-nums">· {duration}</span> : null}
       </UnstyledButton>
       {open ? (
-        <ul id={bodyId} className="ml-2 space-y-0.5 border-l border-border pl-3">
+        <ul id={bodyId}>
           {rows.map(({ item, repeat, durationMs }) => (
             <ActivityRow key={item.id} item={item} repeat={repeat} durationMs={durationMs} showTitle={!(items.length === 1 && item.kind === "mcp")} />
           ))}
