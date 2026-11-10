@@ -27,6 +27,7 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     )),
     # terkunci untuk subagent (alasan tampil di GUI)
     ("move_files", LOCKED, "Bulk moves are only for the main agent (one plan card)."),
+    ("cleanup_temp_files", LOCKED, "Cleaning up temporary files is only for the main agent, with your approval."),
     ("delegate", LOCKED, "Subagents cannot create more subagents."),
     ("ask_user_question", LOCKED, "Subagents do not talk to the user directly."),
     ("render_*", LOCKED, "Artifacts and diagrams are only for the main model."),
