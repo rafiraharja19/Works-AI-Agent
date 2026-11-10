@@ -44,14 +44,27 @@ const choice = (extra: Partial<AskUserQuestionItem> = {}): AskUserQuestionItem =
 });
 
 describe("QuestionCard: kartu izin (K2)", () => {
-  it("judul dari tool, target, alasan, dan detail berindentasi dalam <pre> (bukan teks bebas)", () => {
+  it("7.3: header 13px dengan ikon terminal, deskripsi, dan blok perintah bernomor baris (bukan Shield)", () => {
     render(<QuestionCard questions={[approval()]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText("Run command")).toBeTruthy();
-    expect(screen.getByText("npm test")).toBeTruthy();
     expect(screen.getByText("Works wants to run something on your computer.")).toBeTruthy();
-    const pre = document.querySelector("[data-detail] pre") as HTMLElement;
-    expect(pre.textContent).toBe(CODE);
+    const block = document.querySelector("[data-detail]") as HTMLElement;
+    expect(block.textContent).toContain("for i in range(3):");
+    expect(block.textContent).toContain("3 lines");
     expect(document.querySelector("[data-question-card]")?.getAttribute("data-kind")).toBe("approval");
+    expect(document.querySelector("[data-question-card] svg.lucide-terminal")).toBeTruthy();
+    expect(document.querySelector("[data-question-card] svg.lucide-shield")).toBeNull();
+  });
+
+  it("7.3: edit file = ikon file-diff, path di header, diff berwarna dengan hitungan +N −M", () => {
+    const diff = ["--- a/x.ts", "+++ b/x.ts", "@@ -20,3 +20,4 @@", " if (!v) return null", "-  return a(v)", "+  return a(v, {", "+    in: tz,", "+  })", ""].join("\n");
+    render(<QuestionCard questions={[approval({ tool: "edit_file", target: "src/x.ts", diff, detail: { type: "diff", text: diff } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Edit file")).toBeTruthy();
+    expect(screen.getByText("src/x.ts")).toBeTruthy();
+    expect(document.querySelector("svg.lucide-file-diff")).toBeTruthy();
+    expect(screen.getByText("+3 −1 lines")).toBeTruthy();
+    expect(document.querySelectorAll("[data-detail] .bg-status-success-bg.flex").length).toBe(3);
+    expect(document.querySelectorAll("[data-detail] .bg-status-danger-bg.flex").length).toBe(1);
   });
 
   it("jawaban mengirim id opsi dan label yang diganti tidak mengubahnya; tanpa Skip dan tanpa tombol tutup", async () => {
@@ -76,14 +89,12 @@ describe("QuestionCard: kartu izin (K2)", () => {
     expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["deny"]);
   });
 
-  it("N14b-34: blok detail dibatasi (sisa 40% tinggi jendela, min 3 baris) dan menggulir; opsi tidak", () => {
-    const long = Array.from({ length: 500 }, (_, i) => `baris ${i}`).join(" ");
-    render(<QuestionCard questions={[approval({ detail: { type: "text", text: long } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
-    expect(document.querySelector("[data-detail]")?.className).toContain("calc(40vh-12rem)");
-    const scroller = document.querySelector("[data-detail] .overflow-auto");
-    expect(scroller?.textContent).toContain("baris 499");
+  it("7.3: blok perintah menggulir (max-h 128 px), opsi tidak; perintah panjang punya jumlah baris", () => {
+    const long = Array.from({ length: 25 }, (_, i) => `echo ${i}`).join("\n");
+    render(<QuestionCard questions={[approval({ detail: { type: "command", text: long } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(document.querySelector("[data-detail] .max-h-32")?.textContent).toContain("echo 24");
+    expect(screen.getByText("25 lines")).toBeTruthy();
     expect(document.querySelector("[data-options]")?.closest("[data-detail]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 
   it("N14b-34: Copy menyalin isi detail", () => {
