@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (111)
+## Penugasan (114)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -122,6 +122,9 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-09 | [p6-2-baris-git](p6-2-baris-git.md) | 14b 6.2 Baris Git di Environment (4C) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [p6-sisa-4c](p6-sisa-4c.md) | 14b 4C-sisa: sorot GitHub, popover Git <1280, uji subagen | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [t7-durasi-start-electron](t7-durasi-start-electron.md) | 14b T7 Durasi activity-interaksi dan Electron gagal mulai | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-1-activity](p7-1-activity.md) | 14b 7.1 Activity stream (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-2-kartu-choice](p7-2-kartu-choice.md) | 14b 7.2 Kartu Choice dan Confirm (5A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-10 | [p7-6-composer](p7-6-composer.md) | 14b 7.6 Composer (5A) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

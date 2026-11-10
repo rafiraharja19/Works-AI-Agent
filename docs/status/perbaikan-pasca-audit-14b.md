@@ -4,7 +4,7 @@
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: batch 4C merge (PR 358–371: 6.1–6.6 dengan sisipan 6.1a, 6.4a, 6.5a, 6.6a, T6, sisa 4C, T7)
 - Langkah berikutnya: gelombang 5 (P7 kolom chat, P8 Settings + Inbox) menurut [rencana-gelombang-5-pasca-audit.md](../design/rencana-gelombang-5-pasca-audit.md); T8 hanya bila `test_stream_offload` gagal lagi
-- Menunggu: persetujuan pemilik atas rencana gelombang 5 (G5-0 sampai G5-4)
+- Menunggu: — (rencana gelombang 5 disetujui 2026-11-10; batch 5A berjalan: 7.1, 7.2, 7.6)
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -16,7 +16,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | Id | Judul | Status | PR | Commit merge | Uji | Beda tersisa |
 |---|---|---|---|---|---|---|
 | 0.1 | Dokumen dasar | ◐ | | | | |
-| 0.2 | Mockup kartu pertanyaan/izin | ☑ | [#293](https://github.com/rafiraharja19/Works-AI-Agent/pull/293) | 1eb675dd | docs/status/uji-14b/p0-2/ | menunggu persetujuan pemilik atas tampilan; keputusan pemilik: header Approval tetap 13px abu-abu (bukan 15/500); kode tampil seperti editor (nomor baris, tanpa garis antar baris), warna syntax per token, keadaan Approval (file edit) dengan diff merah/hijau |
+| 0.2 | Mockup kartu pertanyaan/izin | ☑ | [#293](https://github.com/rafiraharja19/Works-AI-Agent/pull/293) | 1eb675dd | docs/status/uji-14b/p0-2/ | tampilan disetujui pemilik 2026-11-10 (G5-1); keputusan pemilik: header Approval tetap 13px abu-abu (bukan 15/500); kode tampil seperti editor (nomor baris, tanpa garis antar baris), warna syntax per token, keadaan Approval (file edit) dengan diff merah/hijau |
 | 0.3 | Mockup toolbar, menu ⋯, Environment | ☑ | [#303](https://github.com/rafiraharja19/Works-AI-Agent/pull/303) | 24a6014f | 16 keadaan × terang/gelap di `docs/status/uji-14b/p0-3/` | Baris Git digambar 2 baris (branch+pill+PR/CI; owner/repo di bawahnya) karena rail hanya 258px; keadaan "tanpa folder kerja" belum digambar (rencana diam) |
 | 0.4 | Mockup Appearance + Notifications | ☑ | [#307](https://github.com/rafiraharja19/Works-AI-Agent/pull/307) | f5d5b518 | 20 PNG terang+gelap + pane penuh di docs/status/uji-14b/p0-4/ | Keputusan pemilik: Notifications di General, jam tenang dipertahankan, saklar global Telegram; tema kode dari foto rujukan 13–17 (docs/design/rujukan/tema-kode/); keadaan izin OS ditolak belum digambar |
 | 0.5 | Lembar spesifikasi mockup | ☑ | [#312](https://github.com/rafiraharja19/Works-AI-Agent/pull/312) | ef08443c | tes determinisme 4/4; 12 berkas seksi + _root.md | docs/design/mockup-14b-spec/ |

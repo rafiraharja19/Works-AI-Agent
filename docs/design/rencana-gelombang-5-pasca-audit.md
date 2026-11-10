@@ -1,6 +1,6 @@
 # Rencana gelombang 5 — perbaikan pasca-audit 14b
 
-> **Menunggu persetujuan pemilik.** Belum ada sesi yang dimulai.
+> **Disetujui pemilik 2026-11-10** (G5-0 sampai G5-4 sesuai usulan).
 
 Turunan dari [rencana-perbaikan-pasca-audit-14b.md](rencana-perbaikan-pasca-audit-14b.md) (§P7, §P8). Spesifikasi tiap sub-phase (berkas, acuan, logika, kriteria selesai) tetap di rencana induk. Dokumen ini hanya mengatur batch, urutan, model, mockup sisipan, dan keputusan tambahan gelombang 5. Aturan gelombang 4 ([rencana-gelombang-4-pasca-audit.md](rencana-gelombang-4-pasca-audit.md): "Keputusan orkestrasi", "Aturan brief UI", "Dokumentasi penugasan dan progres") tetap berlaku.
 
@@ -11,14 +11,16 @@ Turunan dari [rencana-perbaikan-pasca-audit-14b.md](rencana-perbaikan-pasca-audi
   - 3.2 → 7.3, 8.2;
   - 3.4 → 7.7;
   - P4 → P5 → P7;
-  - mockup 0.2 (PR 293) → 7.2–7.4. Tabel status masih menulis "menunggu persetujuan pemilik atas tampilan" (lihat G5-1).
+  - mockup 0.2 (PR 293) → 7.2–7.4. Tabel status masih menulis "menunggu persetujuan pemilik atas tampilan" (G5-1: ditandai disetujui).
 - Cakupan mockup (dicek main chat 2026-11-10 dengan mencari teks kunci di `mockup-14b.html` dan `mockup-14b-spec/`):
   - P7: activity stream, Choice/Confirm, Approval (command + "Edit file"), keadaan Answered/Expired/Cancelled, pil tunggu, action row (+ More berisi Fork), usage, composer + Plan, goal bar, Chapters (`.chap`, `.toc`, "Chapters · N", rename), kartu berkas (`ci-report`), Explain (`.tb`, `.pop`, "Explain again", "Delete note"), sitasi `.cite`, dan side chat (`.scmp`, Expanded) — semuanya ada.
   - P8: modal Settings dan semua pane yang disebut 8.2a–8.2f (Providers, Roles, This month/By model/Per month, Allowed folders, Outside allowed folders, What Works remembers, Learning, Webhooks/Proactive checks/Tool hooks, Developer mode/MCP server/compression), toast Forget, dan Inbox (`.gone`, "Add to job permissions", "Review and install", Updates) — semuanya ada.
   - **Tidak ada mockup sisipan yang direncanakan di depan.** Bila sesi menemukan keadaan yang tidak digambar mockup, sesi berhenti, dan main chat membuat sub-phase mockup sisipan `<id>a` (pola 6.1a–6.6a) setelah pemilik memilih.
 
-## Keputusan yang diminta dari pemilik
-| # | Topik | Usulan main chat |
+## Keputusan pemilik (2026-11-10)
+Semua usulan main chat di bawah disetujui pemilik.
+
+| # | Topik | Keputusan |
 |---|---|---|
 | G5-0 | Persetujuan rencana | Setujui batch 5A–5D di bawah |
 | G5-1 | Status mockup 0.2 | Tandai disetujui (PR 293 sudah merge dan keputusan header/kode/diff sudah tercatat), supaya 7.2–7.4 boleh mulai |
