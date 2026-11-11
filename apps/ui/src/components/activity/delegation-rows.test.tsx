@@ -40,6 +40,20 @@ describe("DelegationRows (14b.9c)", () => {
     expect(screen.getByText("Failed")).toBeTruthy();
   });
 
+  it("C19-27: profil yang dipilih model tampil di baris tiap subagen", async () => {
+    renderWithApp(
+      <DelegationRows
+        conversationId="c1"
+        subagents={[
+          { runId: "r1", profile: "pemindai-rahasia", status: "running", tokens: null },
+          { runId: "r2", profile: "penulis-email", status: "running", tokens: null },
+        ]}
+      />,
+    );
+    expect(await screen.findByText("pemindai-rahasia")).toBeTruthy();
+    expect(screen.getByText("penulis-email")).toBeTruthy();
+  });
+
   it("semua selesai: tertutup bawaan, pengguna bisa membuka; satu subagen memakai kalimat tunggal", async () => {
     const { container } = renderWithApp(<DelegationRows conversationId="c1" subagents={[{ runId: "r1", profile: "researcher", status: "completed", tokens: null }]} />);
     const header = await screen.findByRole("button", { name: "Started a subagent" });
