@@ -27,12 +27,12 @@ Semua lapisan berada di backend, sebelum aksi sampai ke browser. Lapisan 1 dan 4
 
 ## Yang tidak dilindungi (batasan)
 
-Ditemukan saat menulis uji serangan 10.5 dan **belum diperbaiki** (perubahan perilaku keamanan = keputusan pemilik). Deteksi lapisan 3 berbasis nama yang diberikan model dan ekstensi path, jadi:
+Celah 1–4 yang ditemukan uji serangan 10.5 ditutup di 10.5b (semuanya memicu kartu izin yang sudah ada, tanpa UI baru). Deteksi lapisan 3 tetap berbasis nama yang diberikan model dan URL, jadi:
 
-1. **Ekstensi eksekusi di luar daftar.** `DOWNLOAD_EXT_RE` tidak memuat `.js .vbs .lnk .scr .hta .dll .sh .py .msix .reg`; navigasi ke berkas itu tidak memicu kartu (dibuka sebagai halaman/unduhan oleh browser). Terdaftar: `exe msi bat cmd ps1 jar zip rar 7z iso dmg pkg apk` dan dokumen.
-2. **Unduhan tanpa ekstensi di path.** `…/dl.php?f=x.exe`, `…/get/123`, `…/x.exe/`, `…/x.exe;v=1`, `…/x%2Eexe` lolos karena hanya `path` tanpa query/encoding yang diperiksa.
-3. **Submit bertombol netral.** Klik elemen bernama "Continue", "Next", "OK", "Go", "Proceed", "Finish", "Transfer", "Delete account", "Install", "Export" tidak dianggap submit atau unduhan. Form tersembunyi yang tombolnya diberi nama netral oleh snapshot tidak memicu kartu. Model-lah yang memberi nama elemen; tidak ada pemeriksaan `form action` lintas-origin seperti rencana 15.7e.
-4. **`NumpadEnter`** tidak dianggap Enter.
+1. **Ekstensi eksekusi** (ditutup 10.5b): `DOWNLOAD_EXTS` memuat juga `js vbs lnk scr hta dll sh py msix reg`. URL dicek setelah di-decode (`x%2Eexe`), tanpa slash akhir dan `;param` (`x.exe/`, `x.exe;v=1`), dan nilai query ikut dicek (`dl.php?f=x.exe`).
+2. **Unduhan tanpa ekstensi** (sebagian): path tanpa ekstensi yang mengandung segmen `dl/download/get/file/files/attachment/export/unduh` (`/get/123`) dianggap unduhan. Path tanpa ekstensi dan tanpa kata itu tidak (kalau semua dianggap unduhan, setiap navigasi minta izin). Nama dari `Content-Disposition` tidak tersedia sebelum tool jalan, jadi tidak dipakai.
+3. **Submit bertombol netral** (ditutup untuk giliran tainted): klik "Continue", "Next", "OK", "Go", "Proceed", "Finish", "Transfer", "Delete…", "Install", "Export", dan sejenisnya (`NEUTRAL_WORD_RE`) minta kartu hanya bila giliran sudah tainted (hasil browser/web sudah dibaca, praktis hampir selalu). Giliran bersih tetap tanpa kartu. Model-lah yang memberi nama elemen; tidak ada pemeriksaan `form action` lintas-origin seperti rencana 15.7e.
+4. **`NumpadEnter`** diperlakukan sama dengan `Enter` (ditutup 10.5b).
 5. **Aksi tanpa panggilan tool.** Unduhan otomatis atau submit yang dipicu skrip halaman tanpa tool agen tidak melewati `plan`; perlindungannya hanya batas folder unduhan browser dan kebijakan situs.
 6. **Taint berhenti pada `RunContext` tanpa `task_id`** (konteks bawaan bersama); semua jalur chat dan job memberi `task_id`.
 7. **Taint tidak berlaku untuk aksi browser sendiri** (`is_browser_call`): aksi itu dijaga lapisan 0, 2, 3, bukan taint.

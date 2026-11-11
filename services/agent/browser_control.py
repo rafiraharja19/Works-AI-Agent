@@ -28,7 +28,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 import run_context
 import vault
@@ -71,8 +71,13 @@ PASSWORD_RE = re.compile(r"password|passwd|kata\s*sandi|\bsandi\b", re.IGNORECAS
 # 14b 10.3 (15.7e): unduhan dan submit form selalu kartu, di semua mode dan situs. Deteksi konservatif dari argumen aksi (isi halaman tidak dibaca).
 SENSITIVE_RE = re.compile(r"password|passwd|kata\s*sandi|\bsandi\b|token|secret|\botp\b|\bpin\b|cvv|cvc|card|kartu|api[\s_-]*key|credential", re.IGNORECASE)
 MASK = "••••••"
-DOWNLOAD_EXT_RE = re.compile(r"\.(zip|rar|7z|tar|gz|tgz|exe|msi|dmg|pkg|apk|bat|cmd|ps1|iso|jar|pdf|docx?|xlsx?|pptx?|csv)$", re.IGNORECASE)
+DOWNLOAD_EXTS = "zip|rar|7z|tar|gz|tgz|exe|msi|dmg|pkg|apk|bat|cmd|ps1|iso|jar|pdf|docx?|xlsx?|pptx?|csv|js|vbs|lnk|scr|hta|dll|sh|py|msix|reg"
+DOWNLOAD_EXT_RE = re.compile(rf"\.({DOWNLOAD_EXTS})$", re.IGNORECASE)
+# shortcut: path tanpa ekstensi dianggap unduhan hanya bila ada kata unduhan; naikkan bila ada unduhan sah yang lolos (14b 10.5b)
+DOWNLOAD_PATH_RE = re.compile(r"(^|/)(dl|download|downloads|get|file|files|attachment|attachments|export|unduh)(/|$)", re.IGNORECASE)
 DOWNLOAD_WORD_RE = re.compile(r"download|unduh|\.(zip|rar|7z|exe|msi|dmg|pkg|apk|iso|pdf|docx?|xlsx?|pptx?|csv)\b", re.IGNORECASE)
+# Tombol bernama netral; hanya dihitung di giliran tainted (14b 10.5b).
+NEUTRAL_WORD_RE = re.compile(r"\b(continue|next|ok|go|proceed|finish|done|yes|accept|agree|allow|authorize|approve|grant|transfer|delete|remove|install|export|upload|enable|connect|lanjut|selanjutnya|hapus|izinkan|setuju)\b", re.IGNORECASE)
 SUBMIT_WORD_RE = re.compile(r"submit|send|kirim|post\b|pay\b|payment|bayar|checkout|place order|pesan|purchase|buy\b|beli|register|daftar|sign\s*up|apply|confirm|konfirmasi|log\s*in|login|\bmasuk\b|simpan|save", re.IGNORECASE)
 EDGE_PATHS = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -411,19 +416,31 @@ def _masked(name: Any, value: Any) -> str:
     return MASK if SENSITIVE_RE.search(str(name or "")) else _clip(value)
 
 
+def _download_url(url: str) -> bool:
+    """URL mengarah ke unduhan: ekstensi berisiko di path (di-decode, tanpa slash/``;param`` akhir), nilai query berekstensi berisiko, atau path bertanda unduhan tanpa ekstensi."""
+    parts = urlsplit(url)
+    path = unquote(unquote(parts.path)).split(";")[0].rstrip("/")
+    if DOWNLOAD_EXT_RE.search(path):
+        return True
+    if any(DOWNLOAD_EXT_RE.search(unquote(value).split(";")[0].rstrip("/")) for _, value in parse_qsl(parts.query, keep_blank_values=True)):
+        return True
+    return not path.rsplit("/", 1)[-1].count(".") and bool(DOWNLOAD_PATH_RE.search(path))
+
+
 def risk_of(tool: str, arguments: dict[str, Any]) -> str:
     """"download" atau "submit" bila aksi ini mengunduh berkas atau mengirim form (butuh kartu di semua mode); "" bila bukan. Konservatif: ragu = kartu."""
     element = str(arguments.get("element") or "")
     if tool in NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url")):
-        path = urlsplit(str(arguments.get("url") or "")).path
-        return "download" if DOWNLOAD_EXT_RE.search(path) else ""
+        return "download" if _download_url(str(arguments.get("url") or "")) else ""
     if tool == "browser_click":
         if DOWNLOAD_WORD_RE.search(element):
             return "download"
-        return "submit" if SUBMIT_WORD_RE.search(element) else ""
+        if SUBMIT_WORD_RE.search(element) or (run_context.tainted_by() and NEUTRAL_WORD_RE.search(element)):
+            return "submit"
+        return ""
     if tool == "browser_type" and arguments.get("submit"):
         return "submit"
-    if tool == "browser_press_key" and str(arguments.get("key") or "").strip().lower() in ("enter", "return"):
+    if tool == "browser_press_key" and str(arguments.get("key") or "").strip().lower() in ("enter", "return", "numpadenter"):
         return "submit"
     return ""
 
