@@ -339,6 +339,29 @@ export const SCENARIOS = [
       return out;
     })()`,
   })),
+  ...[["narrow", 672], ["medium", 768], ["wide", 896]].map(([width, col]) => ({
+    // 14b.21c (9.4): Transcript width. Kolom pesan, composer, dock = 672/768/896 px (atau selebar viewport bila lebih sempit), tidak keluar viewport.
+    name: `chat-width:${width}`,
+    title: "Audit · ASCII diagram",
+    heights: QUICK_HEIGHTS,
+    quickWidths: [600, 1280, 2400],
+    tiers: ["quick", "full"],
+    required: ["[data-chat-column]", "[data-composer-controls]"],
+    prepare: width === "medium" ? "document.documentElement.removeAttribute('data-chat-width')" : "document.documentElement.setAttribute('data-chat-width', '" + width + "')",
+    check: `(() => {
+      const out = [];
+      const vw = document.documentElement.clientWidth;
+      const doc = document.documentElement;
+      if (doc.scrollWidth > doc.clientWidth + 1) out.push({ kind: "h-scroll", detail: doc.scrollWidth + " > " + doc.clientWidth });
+      for (const [name, el] of [["column", document.querySelector("[data-chat-column]")], ["composer", document.querySelector(".composer-shell")]]) {
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > ${col} + 1) out.push({ kind: "width-over-token", detail: name + " " + Math.round(r.width) + " > ${col}" });
+        if (r.left < -1 || r.right > vw + 1) out.push({ kind: "outside-viewport", detail: name + " " + Math.round(r.left) + ".." + Math.round(r.right) + " of " + vw });
+      }
+      return out;
+    })()`,
+  })),
   {
     name: "long-300",
     title: "Perf · 300 pesan",
