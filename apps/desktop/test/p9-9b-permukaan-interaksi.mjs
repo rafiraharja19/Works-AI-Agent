@@ -57,6 +57,8 @@ async function key(keyName, { code = keyName, vk = 0, text, ctrl = false, shift 
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key: keyName, code, windowsVirtualKeyCode: vk });
 }
 async function click(selectorExpr) {
+  await ev(`(() => { const el = ${selectorExpr}; el && el.scrollIntoView && el.scrollIntoView({ block: "center" }); })()`);
+  await sleep(300);
   const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   if (!rect) return false;
   for (const [type, buttons] of [["mouseMoved", 0], ["mousePressed", 1], ["mouseReleased", 0]]) await page.send("Input.dispatchMouseEvent", { type, x: rect.x, y: rect.y, button: type === "mouseMoved" ? "none" : "left", buttons, clickCount: 1 });
@@ -133,10 +135,16 @@ async function pageSuite(theme, width, route, tabLabel, expand, scope, name, opt
     const t = await clickText("[role=tab], button", new RegExp(`^\\s*${tabLabel}\\s*$`));
     check(`${theme} ${width} ${name}: tab ${tabLabel} terbuka`, t);
     await sleep(1500);
+    if (name === "katalog") {
+      const q = await ev(`(() => { const r = [...document.querySelectorAll("[role=radio], button")].find((e) => /^\\s*Queued/.test(e.textContent)); if (!r) return false; r.click(); return true; })()`);
+      check(`${theme} ${width} katalog: sub-tab Queued terbuka`, q);
+      await sleep(1500);
+    }
   }
   if (expand) {
     const e = await clickText("button", expand);
     check(`${theme} ${width} ${name}: panel rincian dibuka`, e);
+    if (!e) console.log("PAGE", name, await ev(`document.querySelector("[data-page-scroll], main").innerText.slice(0, 700)`));
     if (!e && theme === "light" && width === 1280) await dump(name);
     await sleep(1500);
   }

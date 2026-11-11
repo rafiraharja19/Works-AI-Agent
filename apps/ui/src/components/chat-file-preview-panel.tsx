@@ -245,7 +245,7 @@ export function ChatFilePreviewPanel({
         )}
         {ready && kind === "text" && (
           <CodeView
-            code={ready.text ?? ""}
+            code={(ready.text ?? "").replace(/\n$/, "")}
             language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
             lineNumbers={showLineNumbers}
             wrap

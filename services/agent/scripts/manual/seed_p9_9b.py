@@ -87,6 +87,7 @@ def main() -> None:
         cat.mkdir(parents=True)
         (cat / "SKILL.md").write_text(SKILL_V1.replace("p99b-skill", "p99b-catalog"), encoding="utf-8")
         item = catalog.record("skill", "p99b-catalog", cat, source="git", url="https://example.com/p99b.git", tree_hash="p99bcatalogtreehash0001")
+        catalog.set_review_status(item["id"], "queued")
         import shutil
 
         dest = catalog_import.cache_dir(item["id"])
