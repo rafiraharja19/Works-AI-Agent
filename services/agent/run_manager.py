@@ -264,6 +264,21 @@ class RunManager:
         """Ada tugas hidup untuk percakapan ini yang belum diminta berhenti (21.9-2, R-06)."""
         return any(run.conversation_id == conversation_id and not run.finished and not run.stop_requested for run in self.runs.values())
 
+    def busy_in_folder(self, folder: str) -> bool:
+        """Ada tugas yang belum ``finished`` (termasuk ``stop_requested``: stop belum membunuh proses shell) di percakapan mana pun yang folder kerjanya sama.
+
+        shortcut: hanya folder yang sama (setelah normalize), bukan repo git yang sama; naikkan bila worktree lain dari repo sama perlu ikut dijaga.
+        """
+        from store import audit, chat_data
+
+        target = audit.normalize(folder)
+        live = {run.conversation_id for run in self.runs.values() if run.conversation_id and not run.finished}
+        for cid in live:
+            other = chat_data.get_work_folder(cid)
+            if other and audit.normalize(other) == target:
+                return True
+        return False
+
     def stop_all(self) -> int:
         """Minta semua tugas yang masih hidup berhenti; mengembalikan jumlahnya."""
         return sum(1 for run_id in list(self.runs) if self.stop(run_id))

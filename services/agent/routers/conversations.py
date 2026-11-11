@@ -191,6 +191,8 @@ def _git_target(conversation_id: str) -> str:
     folder = chat_data.get_work_folder(conversation_id)
     if not folder:
         raise api_error(400, "git_no_folder", "This conversation has no work folder.")
+    if layer.runs.busy_in_folder(folder):
+        raise api_error(409, "conversation_busy", "Another conversation is still working in this folder. Wait for it to finish before changing branch or worktree.")
     return folder
 
 
