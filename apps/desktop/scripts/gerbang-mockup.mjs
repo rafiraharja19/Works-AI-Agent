@@ -105,7 +105,7 @@ export const SECTIONS = {
   subagen: {
     mockShot: "body",
     // "awal" (6.6): keadaan awal berbasis timer; sisi Works difoto oleh test/p6-6-subagen-interaksi.mjs
-    states: { awal: { mock: null, works: null }, ...Object.fromEntries([["a-violet", "vA"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])) },
+    states: { awal: { mock: null, works: null }, ...Object.fromEntries([["a-violet", "vA"], ["browser-kontrol", "vB"], ["browser-jejak-kosong", "vB0"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])) },
   },
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
   "side-chat": {

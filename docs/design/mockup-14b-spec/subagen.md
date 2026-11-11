@@ -5,6 +5,8 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 ## Keadaan (.ctl)
 
 - Warna avatar cod (`id="vA"`)
+- Browser dikendalikan (`id="vB"`)
+- Jejak aksi kosong (`id="vB0"`)
 - Putar ulang (`id="replay"`)
 
 ## CSS
@@ -47,7 +49,28 @@ button:hover{background:var(--surface-1)}
 button:active{transform:scale(.98)}
 input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;min-height:36px}
 :focus-visible{outline:2px solid var(--border-accent);outline-offset:2px}
-@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}body[data-br] .cvar{display:none!important}body[data-br] .wrap{display:none}
+.bvar{display:none}
+body[data-br] .bvar{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;border:0.5px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2)}
+.bvar .chat{display:flex;flex-direction:column;min-height:420px}
+.bvar .dock{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px}
+.bnr{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px 6px 12px;border:0.5px solid var(--border-accent);border-radius:12px;background:var(--bg-accent);color:var(--text-accent);font-size:13px}
+.bnr .dot{background:var(--border-accent)}.bnr .tx{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.35}
+.bnr .tx b{font-weight:500;color:var(--text-primary)}
+.bnr .tx span{font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bnr button{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 10px;font-size:12px;background:var(--surface-2);color:var(--text-danger);border-color:var(--border-danger)}
+.bnr button:hover{background:var(--bg-danger)}
+.bcmp{border:0.5px solid var(--border-strong);border-radius:16px;padding:10px 12px;color:var(--text-muted);display:flex;align-items:center;font-size:13px}
+.bt{display:grid;grid-template-columns:58px minmax(0,1.6fr) minmax(0,1fr);font-size:11px;color:var(--text-secondary)}
+.bt>div{padding:4px 0;border-top:0.5px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt>.h{border-top:0;color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.bt .tm{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--text-muted)}
+.bt .or{padding-right:8px;font-family:var(--font-mono)}
+.btn{margin:8px 0 0;font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center}
+.be{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 8px 8px;color:var(--text-secondary);font-size:12px}
+.be i{font-size:20px;color:var(--text-muted)}.be b{font-weight:500;color:var(--text-primary);font-size:13px}
+body[data-br=e] .bnr,body[data-br=e] .bt,body[data-br=e] .btn,body[data-br=e] .bon{display:none}
+body[data-br=a] .be,body[data-br=a] .boff{display:none}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;border:0.5px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2)}
 .chat{font-size:13px;min-width:0}
 .um{background:var(--surface-1);padding:8px 12px;border-radius:14px;max-width:85%;margin:0 0 10px auto;width:fit-content}
@@ -114,8 +137,20 @@ body[data-cod] .wrap{display:none}
 ```html
 <h2 class="sr-only">Mockup kartu subagen di inspector Works: satu kartu per subagen yang berjalan dengan ikon per profil, status dan durasi, log stream langsung yang bisa dibuka, tombol stop, dan kartu ringkas untuk subagen yang selesai.</h2>
 
-<div class="ctl"><button id="vA" aria-pressed="false">Warna avatar cod</button><button id="replay"><i class="ti ti-player-play" aria-hidden="true"></i> Putar ulang</button><span style="font-size:12px;color:var(--text-secondary);align-self:center">Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris "Agent" di chat untuk menyorot kartunya.</span></div>
+<div class="ctl"><button id="vA" aria-pressed="false">Warna avatar cod</button><button id="vB" aria-pressed="false">Browser dikendalikan</button><button id="vB0" aria-pressed="false">Jejak aksi kosong</button><button id="replay"><i class="ti ti-player-play" aria-hidden="true"></i> Putar ulang</button><span style="font-size:12px;color:var(--text-secondary);align-self:center">Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris "Agent" di chat untuk menyorot kartunya.</span></div>
 <div class="cvar"><div class="ins"><div class="card"><div class="ch"><span class="av res"><i class="ti ti-world-search" aria-hidden="true"></i></span><span class="nm">researcher</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Running · 12s</span></div></div><div class="card"><div class="ch"><span class="av cod"><i class="ti ti-code" aria-hidden="true"></i></span><span class="nm">coder</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Running · 8s</span></div></div><div class="card"><div class="ch"><span class="av rev"><i class="ti ti-eye-check" aria-hidden="true"></i></span><span class="nm">reviewer</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Waiting</span></div></div><div class="card"><div class="ch"><span class="av wri"><i class="ti ti-pencil" aria-hidden="true"></i></span><span class="nm">writer</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Done</span></div></div></div><div id="capA"><div class="cap"><h3>Warna avatar <code>cod</code> · violet (token baru berbasis systemPurple HIG)</h3><p><code>--border-pro</code> #af52de (terang) / #bf5af2 (gelap) = systemPurple. Pola sama dengan <code>--bg-*</code>/<code>--text-*</code> lain. Perlu token baru <code>--status-pro*</code> di Works.</p><table><tr><th>Tema</th><th>Latar avatar <code>cod</code></th><th>Teks/ikon</th><th>Kontras</th></tr><tr><td>Terang</td><td><code>--bg-pro</code> rgba(175,82,222,.14) → #f4e7fa di atas #fff</td><td><code>--text-pro</code> #8944ab</td><td>5.08:1</td></tr><tr><td>Gelap</td><td><code>--bg-pro</code> rgba(191,90,242,.2) → #3d2848 di atas #1c1c1e</td><td><code>--text-pro</code> #da8fff</td><td>5.86:1</td></tr></table></div></div></div>
+<div class="bvar"><div class="chat">
+<div class="um">Cek status pengiriman di dashboard supplier dan ambil nomor resinya.</div>
+<div class="row"><i class="ti ti-browser" aria-hidden="true"></i><span class="bon">Browsing · 6 actions</span><span class="boff">Browser · no actions yet</span><i class="ti ti-chevron-right" style="font-size:11px" aria-hidden="true"></i></div>
+<div class="ans bon">Saya sedang membuka dashboard supplier dan mencari pesanan terbaru. Satu unduhan menunggu izin Anda.</div>
+<div class="ans boff">Belum ada tugas browser di percakapan ini.</div>
+<div class="dock"><div class="bnr" role="status"><span class="dot run" aria-hidden="true"></span><span class="tx"><b>Browser is being controlled by Works</b><span>supplier.example.com · 2 tabs open</span></span><button type="button"><i class="ti ti-player-stop-filled" aria-hidden="true"></i>Stop</button></div><div class="bcmp">Reply to Works…</div></div>
+</div><div class="ins">
+<div class="card"><div class="ch"><span>Environment</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i></div></div>
+<div class="card"><div class="ch"><span>Context</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">43%</span></div></div>
+<div class="card open"><div class="ch"><i class="ti ti-browser" aria-hidden="true"></i><span class="nm">Browser activity</span><span class="sum"><span class="bon">6 actions</span><span class="boff">0 actions</span></span></div><div class="cb"><div class="bt"><div class="h">Time</div><div class="h">Origin</div><div class="h">Action</div><div class="tm">14:02:11</div><div class="or">supplier.example.com</div><div>Opened page</div><div class="tm">14:02:14</div><div class="or">supplier.example.com</div><div>Clicked “Orders”</div><div class="tm">14:02:19</div><div class="or">supplier.example.com</div><div>Typed in “Search” field</div><div class="tm">14:02:23</div><div class="or">supplier.example.com</div><div>Pressed Enter</div><div class="tm">14:02:31</div><div class="or">cdn.supplier.example.com</div><div>Download asked</div><div class="tm">14:02:40</div><div class="or">tracking.example.net</div><div>Opened page</div></div><div class="btn"><i class="ti ti-eye-off" aria-hidden="true"></i>Form values are never recorded.</div><div class="be"><i class="ti ti-browser" aria-hidden="true"></i><b>No browser actions yet</b><span>Pages Works opens and clicks it makes in the browser will be listed here.</span></div></div></div>
+<div class="card"><div class="ch"><span>Changes</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">4 files</span></div></div>
+</div></div>
 <div class="wrap">
 <div class="chat">
 <div class="um">Bandingkan harga GPU cloud 3 penyedia, tulis ringkasan, lalu cek ulang angkanya.</div>
