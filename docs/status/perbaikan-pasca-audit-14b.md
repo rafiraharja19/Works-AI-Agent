@@ -1,9 +1,9 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-11 (main chat, Opus; P9 9.0–9.6, 9.12, 9.13 dan P10 10.1–10.6 merge; kerja dihentikan atas perintah pemilik)
+- Diperbarui: 2026-11-11 (main chat, Opus, akun baru; 9.7, 10.7, 3.6b merge)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: PR 398–415 merge (P9 sampai 9.6, P10 sampai 10.6)
-- Langkah berikutnya (menunggu aba-aba pemilik): 9.7 Shiki lalu jalur A sampai 9.11, paralel 10.7/10.8; 9.14 setelah 9.11; 9.15; 5D setelah P9; 7.9b (rencana terpisah)
+- Langkah terakhir selesai: PR 417 (9.7), 418 (10.7), 419 (3.6b) merge
+- Langkah berikutnya: 9.8 CodeView (berjalan), lalu jalur A 9.9a–9.11; 9.14 setelah 9.11; 9.15; 10.8 menunggu kunci pemilik; 5D setelah P9; 7.9b (rencana terpisah)
 - Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
@@ -37,6 +37,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 3.4 | Chapters API (tanpa migrasi, opsi C) | ☑ | [#309](https://github.com/rafiraharja19/Works-AI-Agent/pull/309) | 30b96cc7 | test_b3_data + suite offline 0 gagal | Keputusan pemilik C (2026-11-07): tanpa migrasi 0071; tabel conversation_chapters (0064, 14b.B3c) dipakai; tambah GET daftar + PATCH rename |
 | 3.5 | Info Git | ☑ | [#311](https://github.com/rafiraharja19/Works-AI-Agent/pull/311) | ca08673a | offline 4842, 0 gagal; test_git_info_3_5 9 tes | — |
 | 3.6 | Ganti branch/worktree | ☑ | [#317](https://github.com/rafiraharja19/Works-AI-Agent/pull/317) | 4a6e4922 | 13 kasus tes (bersih/kotor/berjalan/nama jahat/worktree lain); suite offline 0 gagal | rute git/switch + git/worktree; sha kontrak rute diperbarui |
+| 3.6b | Penjaga ganti branch: folder kerja bersama + run stop_requested (temuan audit main chat) | ☑ | [#419](https://github.com/rafiraharja19/Works-AI-Agent/pull/419) | d5726212 | 4 tes baru; offline 4963, 0 gagal; CI hijau setelah rerun (`test_execute_code` goyah) | `RunManager.busy_in_folder`; `active_for` tidak diubah |
 | 3.7 | GitHub connector + status PR | ☑ | [#321](https://github.com/rafiraharja19/Works-AI-Agent/pull/321) | 7c2a684f | backend CI hijau; tes MCP palsu (not_connected/tanpa PR/PR+CI/galat) | deteksi server GitHub pasang manual saja; entri katalog GitHub menunggu keputusan pemilik; belum diuji dengan server GitHub nyata |
 | 3.7b | Entri katalog MCP GitHub (G4-1) | ☑ | [#329](https://github.com/rafiraharja19/Works-AI-Agent/pull/329) | 2331523d | offline 4877 (1 gagal regex pin diperbaiki di PR); CI hijau | server resmi `github/github-mcp-server` v2.1.0 via Docker, pin digest; `--read-only` + `--toolsets=pull_requests`; `read_tools` = list_pull_requests, pull_request_read; tinjauan keamanan disetujui pemilik; digest belum dicek pemilik; tanpa uji token/Docker nyata |
 | 3.8 | API memunculkan browser | ☑ | [#318](https://github.com/rafiraharja19/Works-AI-Agent/pull/318) | c2ac4d58 | offline 4853, 0 gagal | 409 browser_disabled/browser_personal_mode (tidak menyalakan otomatis); uji manual demo belum |
@@ -120,7 +121,8 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 9.6 | Code font + Code font size | ☑ | [#414](https://github.com/rafiraharja19/Works-AI-Agent/pull/414) | 519f5f37 | docs/status/uji-14b/p9-6/ | kartu Shell belum ada (ikut nanti) |
 | 9.12 | NOTIFY_EVENTS + quietHours/notifyTelegram | ☑ | [#399](https://github.com/rafiraharja19/Works-AI-Agent/pull/399) | 75bcd579 | desktop units |  |
 | 9.13 | IPC desktop:notify + kategori chat | ☑ | [#405](https://github.com/rafiraharja19/Works-AI-Agent/pull/405) | da278e86 | desktop units; vitest |  |
-| 9.7–9.11, 9.14, 9.15 | Sisa Appearance + Notifications | ☐ |  |  |  | berikutnya: 9.7 Shiki (ukur dulu, batas = pemilik) |
+| 9.7 | Data tema kode + mesin Shiki | ☑ | [#417](https://github.com/rafiraharja19/Works-AI-Agent/pull/417) | d69959b5 | vitest 1262; tes kontras 30 tema; tes ukuran chunk awal 56,97 KB gzip (batas 70); 46 grammar lolos engine JS; docs/status/uji-14b/p9-7/ | keputusan pemilik: batas 70 KB, tanpa `pierre-*` (30 tema); `abnf/dot/ebnf/plantuml` polos; Prism dihapus setelah 9.9; CI hijau setelah rerun (`test_pdf_isolation` goyah) |
+| 9.8–9.11, 9.14, 9.15 | Sisa Appearance + Notifications | ☐ |  |  |  | 9.8 berjalan |
 | 10.1 | Taint per giliran (15.7c) | ☑ | [#401](https://github.com/rafiraharja19/Works-AI-Agent/pull/401) | 72f2249e | backend offline 0 gagal |  |
 | 10.2 | Batas browser (15.7d) | ☑ | [#406](https://github.com/rafiraharja19/Works-AI-Agent/pull/406) | 08adaa04 | backend offline 0 gagal |  |
 | 10.3 | Kartu download dan submit | ☑ | [#407](https://github.com/rafiraharja19/Works-AI-Agent/pull/407) | 22158c1b | test_browser_risk |  |
@@ -129,7 +131,8 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 10.5 | Dokumen + uji serangan browser (15.7h) | ☑ | [#413](https://github.com/rafiraharja19/Works-AI-Agent/pull/413) | 45f73973 | backend 4953 0 gagal; test_browser_attack 14/14 | docs/browser-security.md; PR 42 ditutup |
 | 10.5b | Tutup celah deteksi unduhan/submit | ☑ | [#415](https://github.com/rafiraharja19/Works-AI-Agent/pull/415) | 68e1bf7c | backend 4959 0 gagal; test_browser_attack 20/20 | keputusan pemilik 2026-11-11 |
 | 10.6 | Bersih berkas sementara (21.7) | ☑ | [#403](https://github.com/rafiraharja19/Works-AI-Agent/pull/403) | 8ff0ec49 | backend offline 0 gagal |  |
-| 10.7, 10.8 | Tes 20.3; katalog bertanda (PR 127) | ☐ |  |  |  | 10.8 berhenti di kunci pemilik |
+| 10.7 | Tes 20.3 profil subagen | ☑ | [#418](https://github.com/rafiraharja19/Works-AI-Agent/pull/418) | 4c11e206 | 13 tes backend (C19-20, C19-22..25) + 1 vitest (C19-27); offline 4972, 0 gagal | C19-26/C19-28 manual pemilik: docs/status/uji-14b/p10-7/uji-manual.md; C19-27 tanpa pemilih profil (keputusan pemilik); CI hijau setelah rerun (`test_chat_file_content` goyah) |
+| 10.8 | Katalog bertanda (PR 127) | ☐ |  |  |  | berhenti di kunci pemilik |
 | 11.1–11.3 | Gerbang akhir | ☐ | | | | |
 
 ## Catatan
