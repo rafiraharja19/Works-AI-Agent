@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (135)
+## Penugasan (153)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -146,6 +146,24 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-10 | [p8-3-ingatan](p8-3-ingatan.md) | 14b 8.3 What Works remembers (5C) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [t9-side-chat-reload](t9-side-chat-reload.md) | 14b T9 Side chat tidak terbuka setelah muat ulang (R7) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-10 | [r1-ruang-bawah](r1-ruang-bawah.md) | 14b R1 Ruang kosong di bawah viewport | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-0-dokumen](p9-0-dokumen.md) | 14b 9.0 Dokumen P9 (Appearance + Notifications) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-11 | [p10-1-taint](p10-1-taint.md) | 14b 10.1 Taint per giliran (15.7c) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-6-bersih-berkas](p10-6-bersih-berkas.md) | 14b 10.6 Bersih berkas sementara (21.7) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-1-appearance-ts](p9-1-appearance-ts.md) | 14b 9.1 Fondasi appearance.ts | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-5a-mockup-dropdown-font](p9-5a-mockup-dropdown-font.md) | 14b 9.5a Mockup dropdown font | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-12-notify-events](p9-12-notify-events.md) | 14b 9.12 NOTIFY_EVENTS dan kunci notifikasi | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-2-ukuran-transkrip](p9-2-ukuran-transkrip.md) | 14b 9.2 Transcript text size | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-13-ipc-notify](p9-13-ipc-notify.md) | 14b 9.13 IPC desktop:notify | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-2-batas-browser](p10-2-batas-browser.md) | 14b 10.2 Batas browser (15.7d) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-3-kartu-download-submit](p10-3-kartu-download-submit.md) | 14b 10.3 Kartu download dan submit (15.7e) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-3-ukuran-antarmuka](p9-3-ukuran-antarmuka.md) | 14b 9.3 Interface text size | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-4a-mockup-banner](p10-4a-mockup-banner.md) | 14b 10.4a Mockup banner controlled | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-4-banner-jejak](p10-4-banner-jejak.md) | 14b 10.4 Banner controlled dan jejak aksi | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-4-lebar-transkrip](p9-4-lebar-transkrip.md) | 14b 9.4 Transcript width | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-5-font-motion](p9-5-font-motion.md) | 14b 9.5 Interface font, Response font, Motion | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-5-uji-serangan](p10-5-uji-serangan.md) | 14b 10.5 Dokumen dan uji serangan browser | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-6-code-font](p9-6-code-font.md) | 14b 9.6 Code font dan Code font size | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p10-5b-celah-deteksi](p10-5b-celah-deteksi.md) | 14b 10.5b Tutup celah deteksi unduhan/submit | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

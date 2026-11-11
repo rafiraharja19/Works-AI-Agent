@@ -1,10 +1,10 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-10 (main chat, Opus; batch 5B dan 5C selesai kecuali 7.9b; T9 berjalan; R1 menunggu foto)
+- Diperbarui: 2026-11-11 (main chat, Opus; P9 9.0–9.6, 9.12, 9.13 dan P10 10.1–10.6 merge; kerja dihentikan atas perintah pemilik)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 5B dan 5C merge (PR 389–395: 7.5, 7.7, 7.9a, 7.10, 7.11, 8.2e, 8.3)
-- Langkah berikutnya: T9 (branch `fase-14b-t9-side-chat-reload`); R1 setelah foto; 7.9b (rencana terpisah); 5D setelah P9
-- Menunggu: pemilik mengirim foto jendela utuh untuk R1
+- Langkah terakhir selesai: PR 398–415 merge (P9 sampai 9.6, P10 sampai 10.6)
+- Langkah berikutnya (menunggu aba-aba pemilik): 9.7 Shiki lalu jalur A sampai 9.11, paralel 10.7/10.8; 9.14 setelah 9.11; 9.15; 5D setelah P9; 7.9b (rencana terpisah)
+- Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -98,7 +98,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 7.9b | Explain dari seleksi + Explain again | ☐ | | | | butuh backend baru, rencana terpisah (G5-12) |
 | 7.10 | Sitasi | ☑ | [#391](https://github.com/rafiraharja19/Works-AI-Agent/pull/391) | 1fce510e | Electron 32/32; docs/status/uji-14b/p7-10/ | nomor 11px (token terdekat 10.5px); hover tidak memindah jawaban |
 | 7.11 | Isi side chat | ☑ | [#392](https://github.com/rafiraharja19/Works-AI-Agent/pull/392) | 2cc99f7f | R6 36/36; docs/status/uji-14b/p7-11/ | R7 goyah juga di main → T9; radius 14 → `rounded-2xl` (16); perbandingan berdampingan otomatis belum ada |
-| T9 | R7 side chat setelah muat ulang | ◐ | | | | sesi berjalan |
+| T9 | R7 side chat setelah muat ulang | ☑ | [#397](https://github.com/rafiraharja19/Works-AI-Agent/pull/397) | 230b8f75 | R7 10/10; `side-chat-interaksi` 3/3 (140/140) | dua akar di tes (reload sebelum redirect boot; klik saat panel beranimasi); kode produk tidak diubah |
 | T8 | `test_stream_offload` tahan beban | ☑ | [#378](https://github.com/rafiraharja19/Works-AI-Agent/pull/378) | 3a0d3f24 | urutan dibuktikan dengan `threading.Event`; 20/20 | ambang `wait_for(task, 0.8)` dan `< 1.0` di berkas sama tidak diubah |
 | 8.1 | Settings sebagai modal | ☑ | [#376](https://github.com/rafiraharja19/Works-AI-Agent/pull/376) | e67a1aad | Electron 84/84; docs/status/uji-14b/p8-1/ | latar modal = halaman sebelumnya (G5-7); overlay memakai token terdekat |
 | 8.2a | Nav Settings | ☑ | [#380](https://github.com/rafiraharja19/Works-AI-Agent/pull/380) | af298cfa | `settings-panes` 13/13; Electron 84/84; docs/status/uji-14b/p8-2a/ | `apple-design` §3.1 diselaraskan dengan mockup |
@@ -108,10 +108,28 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 8.2f | Diagnostics + Developer mode | ☑ | [#385](https://github.com/rafiraharja19/Works-AI-Agent/pull/385) | ba6ba439 | vitest 1105; gerbang terang+gelap 1280/1712; docs/status/uji-14b/p8-2f/ | "N providers ready"; token tersamar penuh; Build menampilkan versi app (versi Electron tidak ada); data kompresi dari mode bayangan; tanpa skrip Electron interaksi |
 | 8.2e | Automations | ☑ | [#389](https://github.com/rafiraharja19/Works-AI-Agent/pull/389) | 3a054818 | Electron 27/27; docs/status/uji-14b/p8-2e/ | G5-13: "last <waktu>" dari `last_triggered_at`; fungsi lama (detail, Replace token, Test, form) tetap tampil |
 | 8.3 | What Works remembers | ☑ | [#395](https://github.com/rafiraharja19/Works-AI-Agent/pull/395) | 2625b948 | Electron 20/20; docs/status/uji-14b/p8-3/ | hapus-tertunda di klien 5 dtk (API tanpa pulih); pane ditutup <5 dtk = hapusan tetap dikirim |
-| R1 | Ruang kosong bawah viewport | ⏸ | | | audit 57d0cdc5 di `fase-14b-r1-ruang-bawah` | tidak ada pita terukur; menunggu foto utuh dari pemilik |
+| R1 | Ruang kosong bawah viewport | ◐ terbuka | | | audit 57d0cdc5 di `fase-14b-r1-ruang-bawah` | tidak tereproduksi: audit tanpa pita terukur, dan pemilik tidak melihatnya di Electron uji (2026-11-11); dibiarkan terbuka, pemilik melapor lagi bila muncul |
 | 8.4, 8.5 | Inbox (batch 5D, setelah P9) | ☐ | | | | |
-| 9.0–9.n | Appearance + Notifications (14b.21) | ☐ | | | | |
-| 10.1–10.8 | Backlog non-UI | ☐ | | | | |
+| 9.0 | Dokumen P9 (rencana-14b-21.md) | ☑ | [#398](https://github.com/rafiraharja19/Works-AI-Agent/pull/398) | e0e3dc30 | test_docs_sync | PR 211 ditutup; keputusan pemilik §12 (2026-11-11) |
+| 9.1 | Fondasi appearance.ts | ☑ | [#402](https://github.com/rafiraharja19/Works-AI-Agent/pull/402) | ba9dd98a | vitest |  |
+| 9.2 | Transcript text size | ☑ | [#404](https://github.com/rafiraharja19/Works-AI-Agent/pull/404) | c1eb7eaa | sapuan text-size 0 gagal; docs/status/uji-14b/p9-2/ |  |
+| 9.3 | Interface text size | ☑ | [#408](https://github.com/rafiraharja19/Works-AI-Agent/pull/408) | bda1857e | sapuan ui-size 0 gagal; docs/status/uji-14b/p9-3/ | gerbang-mockup: muat mockup tanpa menunggu webfont CDN |
+| 9.4 | Transcript width | ☑ | [#411](https://github.com/rafiraharja19/Works-AI-Agent/pull/411) | 817d0a2f | sapuan chat-width 0 gagal; docs/status/uji-14b/p9-4/ |  |
+| 9.5a | Mockup dropdown font | ☑ | [#400](https://github.com/rafiraharja19/Works-AI-Agent/pull/400) | d8f71283 | render terang+gelap 1280/1712 | disetujui pemilik |
+| 9.5 | Interface font, Response font, Motion | ☑ | [#412](https://github.com/rafiraharja19/Works-AI-Agent/pull/412) | 5a69f91f | vitest 1172; sapuan reduced-motion 0 gagal; docs/status/uji-14b/p9-5/ |  |
+| 9.6 | Code font + Code font size | ☑ | [#414](https://github.com/rafiraharja19/Works-AI-Agent/pull/414) | 519f5f37 | docs/status/uji-14b/p9-6/ | kartu Shell belum ada (ikut nanti) |
+| 9.12 | NOTIFY_EVENTS + quietHours/notifyTelegram | ☑ | [#399](https://github.com/rafiraharja19/Works-AI-Agent/pull/399) | 75bcd579 | desktop units |  |
+| 9.13 | IPC desktop:notify + kategori chat | ☑ | [#405](https://github.com/rafiraharja19/Works-AI-Agent/pull/405) | da278e86 | desktop units; vitest |  |
+| 9.7–9.11, 9.14, 9.15 | Sisa Appearance + Notifications | ☐ |  |  |  | berikutnya: 9.7 Shiki (ukur dulu, batas = pemilik) |
+| 10.1 | Taint per giliran (15.7c) | ☑ | [#401](https://github.com/rafiraharja19/Works-AI-Agent/pull/401) | 72f2249e | backend offline 0 gagal |  |
+| 10.2 | Batas browser (15.7d) | ☑ | [#406](https://github.com/rafiraharja19/Works-AI-Agent/pull/406) | 08adaa04 | backend offline 0 gagal |  |
+| 10.3 | Kartu download dan submit | ☑ | [#407](https://github.com/rafiraharja19/Works-AI-Agent/pull/407) | 22158c1b | test_browser_risk |  |
+| 10.4a | Mockup banner controlled + jejak | ☑ | [#409](https://github.com/rafiraharja19/Works-AI-Agent/pull/409) | eff8aa01 | render terang+gelap 1280/1712 | disetujui pemilik |
+| 10.4 | Banner controlled + Stop + jejak aksi | ☑ | [#410](https://github.com/rafiraharja19/Works-AI-Agent/pull/410) | 969d009a | Electron 28/28; docs/status/uji-14b/p10-4/ | 15 berkas (9 kode) |
+| 10.5 | Dokumen + uji serangan browser (15.7h) | ☑ | [#413](https://github.com/rafiraharja19/Works-AI-Agent/pull/413) | 45f73973 | backend 4953 0 gagal; test_browser_attack 14/14 | docs/browser-security.md; PR 42 ditutup |
+| 10.5b | Tutup celah deteksi unduhan/submit | ☑ | [#415](https://github.com/rafiraharja19/Works-AI-Agent/pull/415) | 68e1bf7c | backend 4959 0 gagal; test_browser_attack 20/20 | keputusan pemilik 2026-11-11 |
+| 10.6 | Bersih berkas sementara (21.7) | ☑ | [#403](https://github.com/rafiraharja19/Works-AI-Agent/pull/403) | 8ff0ec49 | backend offline 0 gagal |  |
+| 10.7, 10.8 | Tes 20.3; katalog bertanda (PR 127) | ☐ |  |  |  | 10.8 berhenti di kunci pemilik |
 | 11.1–11.3 | Gerbang akhir | ☐ | | | | |
 
 ## Catatan
