@@ -28,6 +28,34 @@ export function notificationText(value, max) {
     .slice(0, max);
 }
 
+/** Kategori yang boleh diminta renderer (kejadian chat); kategori job/inbox/update hanya dari stream backend. */
+export const RENDERER_NOTIFY_CATEGORIES = Object.freeze(["response_done", "needs_answer", "needs_approval", "background_done"]);
+
+/** Rute yang boleh dibuka dari klik notifikasi (daftar putih; hash lain ditolak, bukan dipotong). */
+const ROUTE_PATTERN = /^#\/(chat(\?c=[A-Za-z0-9_-]{1,64})?|inbox|tasks\?tab=notifications|settings\?section=[a-z-]{1,32})$/;
+
+/**
+ * Validasi argumen `desktop:notify` dari renderer: hanya {title, body, category, route}; kunci lain dan tipe salah ditolak.
+ * @returns {{ title: string, body: string, category: string, route: string } | null}
+ */
+export function normalizeNotifyRequest(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (Object.keys(raw).some((key) => !["title", "body", "category", "route"].includes(key))) return null;
+  const { title, body, category, route } = raw;
+  if (typeof title !== "string" || typeof body !== "string" || typeof category !== "string") return null;
+  if (!RENDERER_NOTIFY_CATEGORIES.includes(category)) return null;
+  if (route !== undefined && (typeof route !== "string" || !ROUTE_PATTERN.test(route))) return null;
+  return { title: notificationText(title, 120) || "Works", body: notificationText(body, 300), category, route: route ?? "#/chat" };
+}
+
+/** Aturan tampil: pengaturan global, kategori, dan "hanya saat jendela tidak fokus". Jam tenang ditambah di 9.14. */
+export function shouldShowNotification(settings, category, windowFocused) {
+  if (!settings.notifications) return false;
+  if (settings.notifyEvents[category] === false) return false;
+  if (settings.notifyOnlyUnfocused && windowFocused) return false;
+  return true;
+}
+
 /**
  * Ikuti stream notifikasi sampai `signal` dibatalkan; sambung ulang dengan jeda bertahap bila terputus.
  * @param {{ origin: string, token: string, after: number, onNotification: (n: any) => void, signal: AbortSignal, fetchImpl?: typeof fetch, retryMs?: number }} options
