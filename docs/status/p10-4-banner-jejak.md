@@ -15,7 +15,7 @@
 - Kartu rail tersembunyi bila browser mati dan belum ada jejak.
 
 ## Uji
-- Backend: `test_browser_jejak.py` 7 tes (Stop menutup sesi dan menolak aksi berikutnya tanpa menyentuh browser, jejak tanpa isi form/URL query, nama sasaran sensitif, filter percakapan, kartu unduhan = asked); `test_browser_limits.py` tetap hijau. Seluruh suite offline: lihat bagian PR.
+- Backend: `test_browser_jejak.py` 7 tes (Stop menutup sesi dan menolak aksi berikutnya tanpa menyentuh browser, jejak tanpa isi form/URL query, nama sasaran sensitif, filter percakapan, kartu unduhan = asked); `test_browser_limits.py` tetap hijau. Suite offline penuh putaran 1: 4939 tes, 4 gagal (semua inventaris rute: `test_route_inventory` x2, `test_docs_sync`, dan `test_db_data_dir_guard` yang menjalankan inventaris); sudah diperbaiki (2 rute baru di inventaris + `api-endpoints.md`), lalu 5 modul terkait diulang: 26 tes OK. Putaran penuh ulang belum dijalankan (±15 menit); CI yang menentukan.
 - UI: typecheck bersih, lint 0 error, vitest 1161 lulus + 1 gagal yang diizinkan (`legacy-scripts > test-prism-language-map.mjs`); `browser-activity.test.tsx` 4 tes.
 - Electron (`apps/desktop/test/p10-4-banner-interaksi.mjs`): 28/28 (terang + gelap, 1280 + 1712). Screenshot dan berdampingan dengan mockup di `docs/status/uji-14b/p10-4/` (`*-berdampingan.png`: mockup kiri, Works kanan).
 
