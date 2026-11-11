@@ -61,6 +61,7 @@ const COLOR_LITERAL_FILES = [
   "src/components/chat-artifact-diagram.tsx",
   "src/components/chat-artifact-webapp.tsx",
   "src/components/chat-code-block.tsx",
+  "src/components/code-view.tsx", // sorotan Cari kuning dan latar hunk diff, sama dengan chat-code-block
   "src/components/chat-office-preview.tsx",
   "src/components/file-type-icon.tsx",
   "src/lib/chat-compress.ts",

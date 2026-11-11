@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Card } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 import { APPEARANCE_FIELDS, CODE_FONT_PATTERN, getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
 import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
@@ -68,6 +69,7 @@ export function AppearanceSection() {
   const [responseFont, setResponseFont] = useState<Appearance["responseFont"]>(() => getAppearance().responseFont);
   const [codeFontSize, setCodeFontSize] = useState<Appearance["codeFontSize"]>(() => getAppearance().codeFontSize);
   const [codeFont, setCodeFont] = useState(() => getAppearance().codeFont);
+  const [showLineNumbers, setShowLineNumbers] = useState(() => getAppearance().showLineNumbers);
   const codeFontBad = !CODE_FONT_PATTERN.test(codeFont);
   const codeFontErrId = useId();
   const [motion, setMotion] = useState<Appearance["motion"]>(() => getAppearance().motion);
@@ -142,6 +144,16 @@ export function AppearanceSection() {
             const value = next as Appearance["responseFont"];
             setAppearance({ responseFont: value });
             setResponseFont(value);
+          }}
+        />
+      </Card>
+      <Card title="Show line numbers" description="In code blocks, diffs, files and command output.">
+        <SwitchRow
+          label="Show line numbers"
+          checked={showLineNumbers}
+          onCheckedChange={(next) => {
+            setAppearance({ showLineNumbers: next });
+            setShowLineNumbers(next);
           }}
         />
       </Card>

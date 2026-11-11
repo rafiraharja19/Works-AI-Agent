@@ -12,6 +12,7 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Appearance Response font terbuka (`data-st="appearance-font-respons"`)
 - Appearance Code font size terbuka (`data-st="appearance-font-ukuran-kode"`)
 - Appearance Font kode tidak valid (`data-st="appearance-font-salah"`)
+- Appearance Sorotan baris (`data-st="appearance-sorotan"`)
 - Appearance Pane penuh (`data-st="appearance-penuh"`)
 - Notifications Awal (`data-st="notif-awal"`)
 - Notifications Jenis (`data-st="notif-jenis"`)
@@ -140,6 +141,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .pw{position:relative;display:inline-block}.pw .pop{width:100%;min-width:200px}.pw .pop.up{top:auto;bottom:calc(100% + 4px)}.pop .op small{margin-left:6px;font:11px var(--font-sans);color:var(--text-muted)}
 .cpn .no{color:var(--no)}.cpn .k{color:var(--k)}.cpn .s2{color:var(--s)}.cpn .f{color:var(--f)}.cpn .c{color:var(--c)}
 .cpn .ad{background:var(--ad)}.cpn .rm{background:var(--rm)}
+.hlw{display:none}.hlon .hlw{display:block}.hlw .cd2{display:none}
+:root[data-theme=dark] .hlw .cl{display:none}:root[data-theme=dark] .hlw .cd2{display:block}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .hlw .cl{display:none}:root:not([data-theme=light]) .hlw .cd2{display:block}}
+.cl{--hl:rgba(0,98,204,.09);--acc:#007aff}.cd2{--hl:rgba(77,163,255,.16);--acc:#0a84ff}
+.cpn .ln.h{background:var(--hl)}.hlw .cpn .ln.h{box-shadow:inset 2px 0 0 var(--acc)}
+.hlw .cpn .ln{height:20px;line-height:20px}.hlw .cp2 .col{gap:6px}.hlw .cp2{grid-template-columns:1fr}
+.hlcap{font-size:12px;color:var(--text-secondary);padding:12px 14px 0;line-height:1.5}
 .dep{transition:opacity .15s}.off .dep{opacity:.4;pointer-events:none}
 .times{display:none}.times.on{display:flex}
 .gl{font-size:11px;color:var(--text-muted);padding:8px 14px 6px;border-top:0.5px solid var(--border)}
@@ -153,7 +161,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <h2 class="sr-only">Mockup Settings modal Works 14b: pane ditata ulang, akses di luar folder, preferensi yang diingat, model tanpa JSON, budget di Usage, pane Automations, dan toggle Developer mode.</h2>
 
 <div class="ctl" role="group" aria-label="Keadaan pane Appearance"><span class="meta">Appearance</span>
-<button type="button" data-st="appearance-awal">Awal</button><button type="button" data-st="appearance-kode">Bagian Code</button><button type="button" data-st="appearance-tema-terang">Tema terang terbuka</button><button type="button" data-st="appearance-tema-gelap">Tema gelap terbuka</button><button type="button" data-st="appearance-font-interfaz">Interface font terbuka</button><button type="button" data-st="appearance-font-respons">Response font terbuka</button><button type="button" data-st="appearance-font-ukuran-kode">Code font size terbuka</button><button type="button" data-st="appearance-font-salah">Font kode tidak valid</button><button type="button" data-st="appearance-penuh">Pane penuh</button></div>
+<button type="button" data-st="appearance-awal">Awal</button><button type="button" data-st="appearance-kode">Bagian Code</button><button type="button" data-st="appearance-tema-terang">Tema terang terbuka</button><button type="button" data-st="appearance-tema-gelap">Tema gelap terbuka</button><button type="button" data-st="appearance-font-interfaz">Interface font terbuka</button><button type="button" data-st="appearance-font-respons">Response font terbuka</button><button type="button" data-st="appearance-font-ukuran-kode">Code font size terbuka</button><button type="button" data-st="appearance-font-salah">Font kode tidak valid</button><button type="button" data-st="appearance-sorotan">Sorotan baris</button><button type="button" data-st="appearance-penuh">Pane penuh</button></div>
 <div class="ctl" role="group" aria-label="Keadaan pane Notifications"><span class="meta">Notifications</span>
 <button type="button" data-st="notif-awal">Awal</button><button type="button" data-st="notif-jenis">Jenis</button><button type="button" data-st="notif-mati">Desktop mati</button><button type="button" data-st="notif-jam-tenang">Jam tenang aktif</button><button type="button" data-st="notif-tersimpan">Tersimpan (toast)</button><button type="button" data-st="notif-penuh">Pane penuh</button><button type="button" data-st="notif-mati-penuh">Desktop mati, penuh</button><button type="button" data-st="notif-jam-tenang-penuh">Jam tenang, penuh</button></div>
 <div class="vp" id="vp"><div class="app" id="app">
@@ -287,6 +295,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="err" id="cfErr">Use letters, digits, spaces, “-”, “,” and quotes only. Works keeps the default font until this is fixed.</div>
 <div class="r"><div class="lb">Code font size<span class="s">Applies to open files, diffs, code blocks, command output, and the terminal.</span></div><span class="rt"><span class="pw"><span class="sel" role="button" tabindex="0" aria-haspopup="listbox"><span class="v">13 px</span><i class="ti ti-selector" aria-hidden="true"></i></span><div class="pop up" id="pCS" role="listbox" aria-label="Code font size"><div class="list"><div class="op" role="option" aria-selected="false">11 px<i class="ti ti-check" aria-hidden="true"></i></div><div class="op" role="option" aria-selected="false">12 px<i class="ti ti-check" aria-hidden="true"></i></div><div class="op on" role="option" aria-selected="true">13 px<small>Default</small><i class="ti ti-check" aria-hidden="true"></i></div><div class="op" role="option" aria-selected="false">14 px<i class="ti ti-check" aria-hidden="true"></i></div><div class="op" role="option" aria-selected="false">15 px<i class="ti ti-check" aria-hidden="true"></i></div><div class="op" role="option" aria-selected="false">16 px<i class="ti ti-check" aria-hidden="true"></i></div></div></div></span></span></div>
 </div>
+<div id="hlWrap" class="hlw"><div class="sec">Line highlight (9.8a)</div><div class="card" id="hlCard"><div class="hlcap">Lines 3–5 are highlighted (range). Line 7 is the focus line, drawn the same way. The highlight colour comes from the code theme: Claude Light or Claude Dark, following the app theme.</div><div class="cp2"><div class="col"><span class="cn">Theme highlight background + 2px accent bar on the left</span><div class="cpn cl"><span class="cap">Claude Light</span><div class="cd"><div class="ln"><span class="no">1</span><span><span class="k">function</span> <span class="f">greet</span>(<span class="p">name</span>: <span class="p">string</span>) {</span></div><div class="ln"><span class="no">2</span><span>  <span class="k">const</span> who = name.<span class="f">trim</span>();</span></div><div class="ln h"><span class="no">3</span><span>  <span class="k">if</span> (!who) {</span></div><div class="ln h"><span class="no">4</span><span>    <span class="k">return</span> <span class="s">"Hello!"</span>;</span></div><div class="ln h"><span class="no">5</span><span>  }</span></div><div class="ln"><span class="no">6</span><span>  <span class="k">return</span> <span class="s">`Hello, ${who}!`</span>;</span></div><div class="ln h"><span class="no">7</span><span>  <span class="f">log</span>(who);</span></div><div class="ln"><span class="no">8</span><span>}</span></div></div></div><div class="cpn cd2"><span class="cap">Claude Dark</span><div class="cd"><div class="ln"><span class="no">1</span><span><span class="k">function</span> <span class="f">greet</span>(<span class="p">name</span>: <span class="p">string</span>) {</span></div><div class="ln"><span class="no">2</span><span>  <span class="k">const</span> who = name.<span class="f">trim</span>();</span></div><div class="ln h"><span class="no">3</span><span>  <span class="k">if</span> (!who) {</span></div><div class="ln h"><span class="no">4</span><span>    <span class="k">return</span> <span class="s">"Hello!"</span>;</span></div><div class="ln h"><span class="no">5</span><span>  }</span></div><div class="ln"><span class="no">6</span><span>  <span class="k">return</span> <span class="s">`Hello, ${who}!`</span>;</span></div><div class="ln h"><span class="no">7</span><span>  <span class="f">log</span>(who);</span></div><div class="ln"><span class="no">8</span><span>}</span></div></div></div></div></div></div></div>
 </div>
 
 <div class="pane" id="p-notifications">
@@ -345,7 +354,8 @@ $('cf').addEventListener('input',()=>{const bad=/[^A-Za-z0-9 ,"'-]/.test($('cf')
 function nav(p){document.querySelector('.it[data-p="'+p+'"]').click();closePops();clearTimeout(t2);$('toast2').classList.remove('on');$('toast').classList.remove('on')}
 function at(id){document.querySelector('.pb').scrollTop=id?$(id).offsetTop-12:0}
 function full(on){document.body.classList.toggle('full',on);document.querySelector('.pb').scrollTop=0;fit()}
-function reset(){full(false);$('cf').value='';$('cf').dispatchEvent(new Event('input'));if(!$('nMaster').classList.contains('on'))$('nMaster').click();if($('qhTg').classList.contains('on'))$('qhTg').click();clearTimeout(t2);$('toast2').classList.remove('on')}
+function hl(){document.body.classList.add('hlon');at('hlWrap')}
+function reset(){document.body.classList.remove('hlon');full(false);$('cf').value='';$('cf').dispatchEvent(new Event('input'));if(!$('nMaster').classList.contains('on'))$('nMaster').click();if($('qhTg').classList.contains('on'))$('qhTg').click();clearTimeout(t2);$('toast2').classList.remove('on')}
 const ST={'appearance-awal':()=>{nav('appearance');at()},'appearance-kode':()=>{nav('appearance');at('codeCard')},
 'appearance-tema-terang':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pTL').classList.add('on')},'appearance-tema-gelap':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pTD').classList.add('on')},
 'appearance-font-interfaz':()=>{nav('appearance');at();$('pUF').classList.add('on')},'appearance-font-respons':()=>{nav('appearance');at();$('pRF').classList.add('on')},'appearance-font-ukuran-kode':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pCS').classList.add('on')},
@@ -354,6 +364,7 @@ const ST={'appearance-awal':()=>{nav('appearance');at()},'appearance-kode':()=>{
 'notif-mati':()=>{nav('notifications');at();$('nMaster').click();$('toast2').classList.remove('on')},
 'notif-jam-tenang':()=>{nav('notifications');at();$('qhTg').click();$('toast2').classList.remove('on')},
 'notif-tersimpan':()=>{nav('notifications');at();saved()},
+'appearance-sorotan':()=>{nav('appearance');hl()},
 'appearance-penuh':()=>{nav('appearance');full(true)},'notif-penuh':()=>{nav('notifications');full(true)},
 'notif-mati-penuh':()=>{nav('notifications');$('nMaster').click();$('toast2').classList.remove('on');full(true)},
 'notif-jam-tenang-penuh':()=>{nav('notifications');$('qhTg').click();$('toast2').classList.remove('on');full(true)}};

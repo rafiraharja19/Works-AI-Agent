@@ -155,4 +155,12 @@ describe("fonts and motion", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*:root:not\(\[data-motion="reduced"\]\)/);
     expect(css).toMatch(/\.chat-prose > :is\(p, ul[^{]*\{\s*font-family: var\(--font-response\)/);
   });
+
+  it("Show line numbers switch is on by default and saves the choice", () => {
+    render(<AppearanceSection />);
+    const toggle = screen.getByRole("switch", { name: "Show line numbers" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)!).showLineNumbers).toBe(false);
+  });
 });
