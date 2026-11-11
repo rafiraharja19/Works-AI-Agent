@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { APPEARANCE_EVENT, prefersReducedMotion } from "@/lib/appearance";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
@@ -27,7 +28,7 @@ export function ChatLandingState() {
 
     const syncRotation = () => {
       if (interval !== undefined) window.clearInterval(interval);
-      if (reducedMotion.matches) {
+      if (prefersReducedMotion()) {
         setPlaceholderIndex(0);
         interval = undefined;
         return;
@@ -39,8 +40,10 @@ export function ChatLandingState() {
 
     syncRotation();
     reducedMotion.addEventListener("change", syncRotation);
+    window.addEventListener(APPEARANCE_EVENT, syncRotation);
     return () => {
       reducedMotion.removeEventListener("change", syncRotation);
+      window.removeEventListener(APPEARANCE_EVENT, syncRotation);
       if (interval !== undefined) window.clearInterval(interval);
     };
   }, [animatedPlaceholders.length]);

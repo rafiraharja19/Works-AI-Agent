@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
 import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
@@ -24,6 +25,28 @@ const CHAT_WIDTH_OPTIONS = [
   { value: "wide", label: "Wide" },
 ] as const satisfies readonly { value: Appearance["chatWidth"]; label: string }[];
 
+const SANS_STACK = "var(--font-sans)";
+const SYSTEM_STACK = 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+const UI_FONT_OPTIONS = [
+  { value: "default", label: "Default (Inter)", fontFamily: SANS_STACK },
+  { value: "system", label: "System UI", fontFamily: SYSTEM_STACK },
+  { value: "serif", label: "Serif", fontFamily: "var(--font-serif)" },
+] as const satisfies readonly { value: Appearance["uiFont"]; label: string; fontFamily: string }[];
+
+const RESPONSE_FONT_OPTIONS = [
+  { value: "serif", label: "Serif", description: "Default", fontFamily: "var(--font-serif)" },
+  { value: "match", label: "Match interface", fontFamily: SANS_STACK },
+  { value: "sans", label: "Sans", fontFamily: SANS_STACK },
+  { value: "system", label: "System", fontFamily: SYSTEM_STACK },
+] as const satisfies readonly { value: Appearance["responseFont"]; label: string; description?: string; fontFamily: string }[];
+
+const MOTION_OPTIONS = [
+  { value: "system", label: "System" },
+  { value: "reduced", label: "Reduced" },
+  { value: "full", label: "Full" },
+] as const satisfies readonly { value: Appearance["motion"]; label: string }[];
+
 const UI_SIZE_OPTIONS = [
   { value: "small", label: "Small" },
   { value: "default", label: "Default" },
@@ -36,6 +59,9 @@ export function AppearanceSection() {
   const [uiSize, setUi] = useState<UiSize>(getUiSize);
   const [textSize, setSize] = useState<Appearance["textSize"]>(() => getAppearance().textSize);
   const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
+  const [uiFont, setUiFont] = useState<Appearance["uiFont"]>(() => getAppearance().uiFont);
+  const [responseFont, setResponseFont] = useState<Appearance["responseFont"]>(() => getAppearance().responseFont);
+  const [motion, setMotion] = useState<Appearance["motion"]>(() => getAppearance().motion);
 
   return (
     <div className="space-y-4">
@@ -83,6 +109,42 @@ export function AppearanceSection() {
           onChange={(next) => {
             setAppearance({ chatWidth: next });
             setWidth(next);
+          }}
+        />
+      </Card>
+      <Card title="Interface font" description="Sidebar, menus, Settings and the composer.">
+        <Select
+          aria-label="Interface font"
+          value={uiFont}
+          options={[...UI_FONT_OPTIONS]}
+          onValueChange={(next) => {
+            const value = next as Appearance["uiFont"];
+            setAppearance({ uiFont: value });
+            setUiFont(value);
+          }}
+        />
+      </Card>
+      <Card title="Response font" description="How the assistant's answers are set.">
+        <Select
+          aria-label="Response font"
+          value={responseFont}
+          options={[...RESPONSE_FONT_OPTIONS]}
+          onValueChange={(next) => {
+            const value = next as Appearance["responseFont"];
+            setAppearance({ responseFont: value });
+            setResponseFont(value);
+          }}
+        />
+      </Card>
+      <Card title="Motion" description="System follows your operating system. Reduced turns animations off; Full keeps them on.">
+        <SegmentedControl
+          label="Motion"
+          variant="inbox"
+          value={motion}
+          options={MOTION_OPTIONS}
+          onChange={(next) => {
+            setAppearance({ motion: next });
+            setMotion(next);
           }}
         />
       </Card>

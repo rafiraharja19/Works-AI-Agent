@@ -71,5 +71,21 @@ export function setAppearance(patch: Partial<Appearance>): Appearance {
     // penyimpanan diblokir: pilihan tetap berlaku untuk sesi ini
   }
   applyAppearance(next);
+  window.dispatchEvent(new Event(APPEARANCE_EVENT));
   return next;
+}
+
+/** Dikirim setelah setAppearance; dipakai `useMotionPreference` agar MotionConfig ikut berubah. */
+export const APPEARANCE_EVENT = "works:appearance";
+
+/** Kode di luar CSS/framer yang perlu tahu "kurangi gerak": pilihan Motion menang atas OS. */
+export function prefersReducedMotion(): boolean {
+  const { motion } = getAppearance();
+  if (motion !== "system") return motion === "reduced";
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
+/** Nilai `reducedMotion` untuk framer-motion `MotionConfig`: system = ikut OS, reduced = selalu, full = tidak pernah. */
+export function motionConfigValue(motion: Appearance["motion"]): "user" | "always" | "never" {
+  return motion === "reduced" ? "always" : motion === "full" ? "never" : "user";
 }

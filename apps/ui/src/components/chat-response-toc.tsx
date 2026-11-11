@@ -4,6 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { scrollElementWithinContainer } from "@/lib/scroll-within";
 import { outlineEntries, type OutlineEntry, type ResponseOutline } from "@/lib/chat/outline";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { prefersReducedMotion } from "@/lib/appearance";
 
 /** Minimal jumlah heading H2 agar daftar isi berguna; jawaban pendek tidak mendapat TOC. */
 export const TOC_MIN_H2 = 3;
@@ -67,7 +68,7 @@ export function ChatResponseToc({
   const jump = (id: string) => {
     const target = document.getElementById(id);
     if (!target) return;
-    const reduce = reduceMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduce = reduceMotion || prefersReducedMotion();
     // Hanya menggeser area scroll chat; scrollIntoView ikut menggeser pembungkus overflow-hidden (halaman terangkat).
     // Daftar isi menutup sendiri setelah navigasi sampai di heading tujuan (bukan di awal gulir, agar tinggi daftar tak berubah di tengah jalan).
     scrollElementWithinContainer(target, {
