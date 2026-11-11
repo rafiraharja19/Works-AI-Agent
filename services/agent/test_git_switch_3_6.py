@@ -88,6 +88,46 @@ class SwitchApiCase(unittest.TestCase):
         self.assertEqual(self.head(), "main")
         self.assertEqual(chat_data.get_work_folder(self.cid), str(self.repo))
 
+    def _fake_run(self, conversation_id: str, **flags):
+        import channels
+        from run_manager import Run
+
+        run = Run(id="r-shared", kind="chat", conversation_id=conversation_id, persistent=False, **flags)
+        channels.layer.runs.runs[run.id] = run
+        self.addCleanup(channels.layer.runs.runs.pop, run.id, None)
+        return run
+
+    def _try_switch(self):
+        return self.client.post(self.url + "/switch", json={"branch": "feat"}).status_code
+
+    def test_run_in_other_conversation_same_folder_refused(self):
+        other = db.insert("conversations", {})["id"]
+        chat_data.set_work_folder(other, str(self.repo))
+        self._fake_run(other)
+        self.assertEqual(self._try_switch(), 409)
+        self.assertEqual(self.client.post(self.url + "/worktree", json={"path": str(self.wt)}).status_code, 409)
+        self.assertEqual(self.head(), "main")
+
+    def test_run_in_other_conversation_other_folder_allowed(self):
+        other = db.insert("conversations", {})["id"]
+        chat_data.set_work_folder(other, str(self.other))
+        self._fake_run(other)
+        self.assertEqual(self._try_switch(), 200)
+
+    def test_stop_requested_unfinished_run_still_blocks(self):
+        other = db.insert("conversations", {})["id"]
+        chat_data.set_work_folder(other, str(self.repo))
+        self._fake_run(other, stop_requested=True)
+        self.assertEqual(self._try_switch(), 409)
+        self.assertEqual(self.head(), "main")
+
+    def test_finished_run_allows_switch(self):
+        other = db.insert("conversations", {})["id"]
+        chat_data.set_work_folder(other, str(self.repo))
+        run = self._fake_run(other)
+        run.status = "done"
+        self.assertEqual(self._try_switch(), 200)
+
     def test_malicious_and_unknown_names_refused(self):
         git(self.repo, "branch", "has-b")
         for name in ("--force", "-b", "-", "../x", "feat ", "fe at", "@{-1}", "feat;x", "feat\n", "--orphan=x", "x/../feat", "feat.lock", "feat~1", "nope", "", "origin/feat"):
