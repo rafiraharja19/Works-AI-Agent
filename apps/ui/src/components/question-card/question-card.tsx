@@ -100,7 +100,7 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
         </IconButton>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        {diff ? <ChatDiffView diff={diff} className="max-h-none rounded-none border-0" /> : <pre className="whitespace-pre-wrap break-words p-3 font-mono text-footnote text-foreground">{detail!.text}</pre>}
+        {diff ? <ChatDiffView diff={diff} maxHeight="none" className="rounded-none! border-0!" /> : <pre className="whitespace-pre-wrap break-words p-3 font-mono text-footnote text-foreground">{detail!.text}</pre>}
       </div>
     </div>
   );

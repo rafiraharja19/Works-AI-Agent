@@ -107,8 +107,8 @@ describe("ChatFileChanges", () => {
     const dialog = await openDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: "Show diff for a.txt" }));
     const diff = await within(dialog).findByRole("group", { name: "Proposed changes" });
-    expect(within(diff).getByText("-lebih baru")).toBeTruthy();
-    expect(within(diff).getByText("+lama")).toBeTruthy();
+    expect(within(diff).getByText("lebih baru")).toBeTruthy();
+    expect(within(diff).getByText("lama")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Show diff for b.txt" }));
     expect(await within(dialog).findByText(/No preview for binary files/)).toBeTruthy();
   });

@@ -63,8 +63,12 @@ describe("QuestionCard: kartu izin (K2)", () => {
     expect(screen.getByText("src/x.ts")).toBeTruthy();
     expect(document.querySelector("svg.lucide-file-diff")).toBeTruthy();
     expect(screen.getByText("+3 −1 lines")).toBeTruthy();
-    expect(document.querySelectorAll("[data-detail] .bg-status-success-bg.flex").length).toBe(3);
-    expect(document.querySelectorAll("[data-detail] .bg-status-danger-bg.flex").length).toBe(1);
+    expect(document.querySelectorAll("[data-detail] [data-diff-line=add]").length).toBe(3);
+    expect(document.querySelectorAll("[data-detail] [data-diff-line=remove]").length).toBe(1);
+    // 9.9a-m: dua kolom nomor (lama + baru), kolom tanda, nomor selalu tampil
+    const first = document.querySelector("[data-detail] [data-line]")!;
+    expect([first.querySelector("[data-old-no]")?.textContent, first.querySelector("[data-new-no]")?.textContent]).toEqual(["20", "20"]);
+    expect(document.querySelector("[data-detail] [data-diff-line=add] [data-diff-sign]")?.textContent).toBe("+");
   });
 
   it("jawaban mengirim id opsi dan label yang diganti tidak mengubahnya; tanpa Skip dan tanpa tombol tutup", async () => {
@@ -92,7 +96,10 @@ describe("QuestionCard: kartu izin (K2)", () => {
   it("7.3: blok perintah menggulir (max-h 128 px), opsi tidak; perintah panjang punya jumlah baris", () => {
     const long = Array.from({ length: 25 }, (_, i) => `echo ${i}`).join("\n");
     render(<QuestionCard questions={[approval({ detail: { type: "command", text: long } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
-    expect(document.querySelector("[data-detail] .max-h-32")?.textContent).toContain("echo 24");
+    const view = document.querySelector<HTMLElement>("[data-detail] [data-code-view]")!;
+    expect(view.style.maxHeight).toBe("128px");
+    expect(view.textContent).toContain("echo 24");
+    expect(view.querySelector("[data-line=\"25\"] [data-line-number]")?.textContent).toBe("25"); // nomor selalu tampil di kartu izin
     expect(screen.getByText("25 lines")).toBeTruthy();
     expect(document.querySelector("[data-options]")?.closest("[data-detail]")).toBeNull();
   });
