@@ -42,6 +42,16 @@ describe("CodeThemePicker", () => {
     await waitFor(() => expect(document.querySelectorAll('[data-code-theme="nord"]')).toHaveLength(1));
   });
 
+  it("search field follows the mockup: placeholder, magnifier icon, filled background, no border", () => {
+    render(<CodeThemePicker />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Light code theme" }));
+    const input = screen.getByRole("textbox", { name: "Filter options" }) as HTMLInputElement;
+    expect(input.placeholder).toBe("Search themes");
+    expect(input.className).toContain("bg-surface");
+    expect(input.style.outline).toBe("none");
+    expect(input.parentElement?.querySelector("svg")).not.toBeNull();
+  });
+
   it("an unknown or wrong-mode saved theme falls back to the default", () => {
     window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeThemeLight: "pierre-light", codeThemeDark: "github-light" }));
     render(<CodeThemePicker />);

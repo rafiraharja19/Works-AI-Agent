@@ -36,6 +36,8 @@ export function CodeThemePicker() {
               aria-label={label}
               value={chosen[field]}
               options={options}
+              searchPlaceholder="Search themes"
+              searchIcon
               onValueChange={(id) => {
                 const next = setAppearance({ [field]: id });
                 setChosen({ codeThemeLight: next.codeThemeLight, codeThemeDark: next.codeThemeDark });

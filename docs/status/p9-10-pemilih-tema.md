@@ -7,10 +7,11 @@
 - Bahan: docs/status/uji-14b/p9-10/ (16 foto, `index.html`), docs/status/penugasan/p9-10-pemilih-tema.md
 
 ## Uji
-- typecheck bersih; lint 0 error (32 peringatan lama); vitest 175 berkas / 1299 tes lulus (tambah `code-theme-picker.test.tsx` 5 tes, sapuan `CodeView previewTheme` 3 tema × terang/gelap = 6 tes, `appearance.test.ts` +3). Chunk `code-view` 59,5 KB gzip (≤ 70).
+- typecheck bersih; lint 0 error (32 peringatan lama); vitest 175 berkas / 1300 tes lulus (tambah `code-theme-picker.test.tsx` 6 tes, sapuan `CodeView previewTheme` 3 tema × terang/gelap = 6 tes, `appearance.test.ts` +3). Chunk `code-view` 59,5 KB gzip (≤ 70).
 - Screenshot berdampingan via `gerbang-mockup.mjs --section settings` (keadaan `appearance-tema-terang/gelap` ditambah ke skrip), 1280/1712 × terang/gelap. Sapuan Electron interaktif tidak dijalankan (pemilihan diuji di vitest).
 
 ## Beda tersisa dari mockup
-- Kolom pencarian "Search…" tanpa ikon (komponen `Combobox` 6c); mockup "Search themes" dengan ikon.
-- Pop selebar pemicu (mockup 250px); tanda diff tanpa garis-garis pada nomor baris.
-- Mockup menaruh kartu di seksi "Code" bersama Show line numbers; di sini kartu sendiri sampai 9.11.
+- Pratinjau diff memakai varian diff `CodeView` 9.9a (keputusan main chat/pemilik); tanda arsir di gutter dan sorotan per kata mockup lama tidak ditiru.
+- Kolom cari kini sesuai mockup (ikon, "Search themes", latar `surface`). Tanpa cincin fokus sama sekali (Chromium menganggap fokus otomatis sebagai fokus keyboard, jadi tidak bisa dibedakan).
+- Kartu berdiri sendiri; mockup menaruhnya di seksi "Code" bersama Show line numbers (susunan akhir di 9.11).
+- Foto Works kini jendela penuh 1280×900 dan 1712×900 (sebelumnya terpotong ke dialog 900×600).
