@@ -73,4 +73,33 @@ describe("CodeView", () => {
     render(<CodeView code="hello world" marks={new Map([[0, [{ start: 6, end: 11, active: true }]]])} />);
     expect(screen.getByText("world").closest("mark")?.getAttribute("data-code-match-active")).toBe("true");
   });
+
+  describe("unifiedDiff (9.9a)", () => {
+    const DIFF = ["--- a/x.ts", "+++ b/x.ts", "@@ -20,3 +20,4 @@", " keep", "-old", "+new", "+more", " end"].join("\n");
+
+    it("drops headers, shows old/new numbers and a sign column, always", () => {
+      const { container } = render(<CodeView code={DIFF} unifiedDiff variant="card" language="typescript" />);
+      const rows = lines(container).map((l) => [l.dataset.diffLine ?? "context", l.querySelector("[data-old-no]")?.textContent, l.querySelector("[data-new-no]")?.textContent, l.querySelector("[data-diff-sign]")?.textContent]);
+      expect(rows).toEqual([
+        ["context", "20", "20", ""],
+        ["remove", "21", "", "−"],
+        ["add", "", "21", "+"],
+        ["add", "", "22", "+"],
+        ["context", "22", "23", ""],
+      ]);
+    });
+
+    it("does not depend on lineNumbers and card variant shows numbers without a diff", () => {
+      const { container } = render(<CodeView code={"a\nb"} variant="card" />);
+      expect([...container.querySelectorAll("[data-line-number]")].map((n) => n.textContent)).toEqual(["1", "2"]);
+    });
+
+    it("colors add/remove rows and signs from the active code theme", async () => {
+      const { container } = render(<CodeView code={DIFF} unifiedDiff variant="card" />);
+      await waitFor(() => expect(container.querySelector("pre")?.getAttribute("data-code-theme")).toBe("claude-light"));
+      const add = container.querySelector<HTMLElement>("[data-diff-line=add]")!;
+      expect(add.style.background).toContain("rgb(231, 244, 231)"); // #e7f4e7
+      expect(add.querySelector<HTMLElement>("[data-diff-sign]")?.style.color).toBe("rgb(32, 134, 53)"); // #208635
+    });
+  });
 });
