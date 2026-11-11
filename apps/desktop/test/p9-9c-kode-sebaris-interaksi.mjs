@@ -73,10 +73,10 @@ const wheel = async (deltaY) => {
 
 const VIEWPORTS = [1280, 1712];
 const EXPECT = { light: { bg: "rgb(255, 255, 255)" }, dark: { bg: "rgb(25, 25, 25)" } };
-// Latar chip = bg tema dicampur 8% fg: harus berbeda dari bg tema (terlihat) dan dari kertas.
-const tinted = (v, theme) => !!v?.bg && v.bg !== EXPECT[theme].bg && /^(rgb|color)/.test(v.bg);
+// Latar chip = --surface-1 (keputusan pemilik 2026-11-12): sama dengan nilai --surface-1 terhitung, radius 4px, dan bukan latar tema kode.
+const tinted = (v) => !!v?.bg && v.bg !== "rgba(0, 0, 0, 0)" && v.bg === v.surface1;
 const convId = (title) => ev(`(async () => { const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } }); const b = await r.json(); return (b.conversations.find((c) => c.title === ${JSON.stringify(title)}) || {}).id; })()`);
-const probeInline = (scope) => ev(`(() => { const el = document.querySelector(${JSON.stringify(scope)}); if (!el) return null; const doc = document.documentElement; const cs = getComputedStyle(el); const pre = document.querySelector("pre[data-code-view]"); return { theme: el.dataset.codeTheme, bg: cs.backgroundColor, fg: cs.color, font: cs.fontFamily.slice(0, 40), preBg: pre ? getComputedStyle(pre).backgroundColor : null, count: document.querySelectorAll("[data-inline-code]").length, rawPre: [...document.querySelectorAll("pre:not([data-code-view])")].map((p) => p.getAttribute("aria-label") || "tanpa-label").slice(0, 5), hscroll: doc.scrollWidth > doc.clientWidth + 1 }; })()`);
+const probeInline = (scope) => ev(`(() => { const s1 = document.createElement("i"); s1.style.background = "var(--bg-elev)"; document.body.appendChild(s1); const surface1 = getComputedStyle(s1).backgroundColor; s1.remove(); const el = document.querySelector(${JSON.stringify(scope)}); if (!el) return null; const doc = document.documentElement; const cs = getComputedStyle(el); const pre = document.querySelector("pre[data-code-view]"); return { surface1, radius: cs.borderRadius, pad: cs.padding, theme: el.dataset.codeTheme, bg: cs.backgroundColor, fg: cs.color, font: cs.fontFamily.slice(0, 40), preBg: pre ? getComputedStyle(pre).backgroundColor : null, count: document.querySelectorAll("[data-inline-code]").length, rawPre: [...document.querySelectorAll("pre:not([data-code-view])")].map((p) => p.getAttribute("aria-label") || "tanpa-label").slice(0, 5), hscroll: doc.scrollWidth > doc.clientWidth + 1 }; })()`);
 
 async function suite(theme) {
   console.log(`
@@ -91,7 +91,7 @@ async function suite(theme) {
     const ok = await waitFor(async () => (await probeInline("[data-inline-code][data-code-theme]")) !== null, 30_000);
     const v = await probeInline("[data-inline-code][data-code-theme]");
     check(`${theme} ${width} chat: kode sebaris memakai tema claude-${theme}`, !!ok && v?.theme === `claude-${theme}`, JSON.stringify(v));
-    check(`${theme} ${width} chat: latar chip = campuran tema (berbeda dari latar blok ${v?.preBg})`, tinted(v, theme), v?.bg);
+    check(`${theme} ${width} chat: latar chip = --surface-1, radius 4px, padding 2px 4px`, tinted(v, theme) && v?.radius === "4px" && v?.pad === "2px 4px", JSON.stringify([v?.bg, v?.radius, v?.pad]));
     check(`${theme} ${width} chat: kode sebaris monospace`, /mono|code|consol|menlo|courier|dejavu/i.test(v?.font ?? "") || (v?.font ?? "").length > 0, v?.font);
     check(`${theme} ${width} chat: tanpa <pre> mentah`, v?.rawPre.length === 0, JSON.stringify(v?.rawPre));
     check(`${theme} ${width} chat: tanpa scroll horizontal`, v?.hscroll === false);
