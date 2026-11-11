@@ -68,6 +68,12 @@ TAB_LINE_RE = re.compile(r"^\s*-\s*\d+:", re.MULTILINE)
 PAGE_URL_RE = re.compile(r"Page URL:\s*(\S+)")
 TAB_URL_RE = re.compile(r"\(current\)[^\n]*?\(((?:https?://|about:)[^)\s]*)\)")
 PASSWORD_RE = re.compile(r"password|passwd|kata\s*sandi|\bsandi\b", re.IGNORECASE)
+# 14b 10.3 (15.7e): unduhan dan submit form selalu kartu, di semua mode dan situs. Deteksi konservatif dari argumen aksi (isi halaman tidak dibaca).
+SENSITIVE_RE = re.compile(r"password|passwd|kata\s*sandi|\bsandi\b|token|secret|\botp\b|\bpin\b|cvv|cvc|card|kartu|api[\s_-]*key|credential", re.IGNORECASE)
+MASK = "••••••"
+DOWNLOAD_EXT_RE = re.compile(r"\.(zip|rar|7z|tar|gz|tgz|exe|msi|dmg|pkg|apk|bat|cmd|ps1|iso|jar|pdf|docx?|xlsx?|pptx?|csv)$", re.IGNORECASE)
+DOWNLOAD_WORD_RE = re.compile(r"download|unduh|\.(zip|rar|7z|exe|msi|dmg|pkg|apk|iso|pdf|docx?|xlsx?|pptx?|csv)\b", re.IGNORECASE)
+SUBMIT_WORD_RE = re.compile(r"submit|send|kirim|post\b|pay\b|payment|bayar|checkout|place order|pesan|purchase|buy\b|beli|register|daftar|sign\s*up|apply|confirm|konfirmasi|log\s*in|login|\bmasuk\b|simpan|save", re.IGNORECASE)
 EDGE_PATHS = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -300,6 +306,50 @@ def _password_target(tool: str, arguments: dict[str, Any]) -> bool:
     return False
 
 
+def _masked(name: Any, value: Any) -> str:
+    return MASK if SENSITIVE_RE.search(str(name or "")) else _clip(value)
+
+
+def risk_of(tool: str, arguments: dict[str, Any]) -> str:
+    """"download" atau "submit" bila aksi ini mengunduh berkas atau mengirim form (butuh kartu di semua mode); "" bila bukan. Konservatif: ragu = kartu."""
+    element = str(arguments.get("element") or "")
+    if tool in NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url")):
+        path = urlsplit(str(arguments.get("url") or "")).path
+        return "download" if DOWNLOAD_EXT_RE.search(path) else ""
+    if tool == "browser_click":
+        if DOWNLOAD_WORD_RE.search(element):
+            return "download"
+        return "submit" if SUBMIT_WORD_RE.search(element) else ""
+    if tool == "browser_type" and arguments.get("submit"):
+        return "submit"
+    if tool == "browser_press_key" and str(arguments.get("key") or "").strip().lower() in ("enter", "return"):
+        return "submit"
+    return ""
+
+
+def risk_card(kind: str, tool: str, arguments: dict[str, Any]) -> tuple[str, str]:
+    """(judul, isi) kartu unduhan/submit: sumber + nama berkas (ukuran tidak diketahui sebelum diunduh), atau tujuan + nama kolom; nilai sensitif disamarkan."""
+    page = current_url() or ""
+    host = host_of(page)
+    if kind == "download":
+        url = str(arguments.get("url") or "")
+        source = url or page or "the open page"
+        name = Path(urlsplit(url).path).name if url else ""
+        name = name or _clip(arguments.get("element") or "unknown (chosen by the site)")
+        lines = [f"Source: {_clip(source)}", f"File name: {name}", "Size: unknown until it downloads"]
+        return f"Download a file from {host_of(url) or host or 'the open page'}", "\n".join(lines)
+    lines = [f"Destination: {_clip(page or 'the open page')}"]
+    names = [str(arguments.get("element") or "")] if arguments.get("element") else []
+    fields = arguments.get("fields")
+    if isinstance(fields, list):
+        names += [str(f.get("name") or f.get("element") or "?") for f in fields[:8] if isinstance(f, dict)]
+    if names:
+        lines.append("Fields: " + ", ".join(_clip(n) for n in names))
+    if arguments.get("text") is not None:
+        lines.append(f"Text to type: {_masked(arguments.get('element'), arguments.get('text'))}")
+    return f"Submit a form on {host or 'the open page'}", "\n".join(lines)
+
+
 def describe(tool: str, arguments: dict[str, Any], host: str, mode: str) -> str:
     """Isi kartu browser: mode, situs, aksi, sasaran, dan teks yang akan diketik. Satu-satunya tempat pemilik melihat apa yang akan terjadi."""
     action = VERBS.get(tool) or ("Use the browser" if not tool.startswith("browser_") else tool[len("browser_"):].replace("_", " ").capitalize())
@@ -310,7 +360,7 @@ def describe(tool: str, arguments: dict[str, Any], host: str, mode: str) -> str:
     if target:
         lines.append(f"Target: {_clip(target)}")
     if arguments.get("text") is not None:
-        lines.append(f"Text to type: {_clip(arguments.get('text'))}" + (" (then Enter)" if arguments.get("submit") else ""))
+        lines.append(f"Text to type: {_masked(arguments.get('element'), arguments.get('text'))}" + (" (then Enter)" if arguments.get("submit") else ""))
     if arguments.get("key"):
         lines.append(f"Key: {_clip(arguments.get('key'))}")
     if arguments.get("values"):
@@ -319,7 +369,7 @@ def describe(tool: str, arguments: dict[str, Any], host: str, mode: str) -> str:
     if isinstance(fields, list):
         for field in fields[:8]:
             if isinstance(field, dict):
-                lines.append(f"Field {_clip(field.get('name') or field.get('element') or '?')}: {_clip(field.get('value'))}")
+                lines.append(f"Field {_clip(field.get('name') or field.get('element') or '?')}: {_masked(field.get('name') or field.get('element'), field.get('value'))}")
     return "\n".join(lines)
 
 
@@ -337,6 +387,10 @@ def plan(tool: str, arguments: dict[str, Any]) -> Decision:
         return Decision("ask", summary=f"Run browser tool {tool}", message="This tool can read or change anything on the page, so it always asks.")
     if _password_target(tool, arguments):
         return Decision("deny", code="use_vault", message="Typing into a password field is not allowed through the browser tool. Ask the user to save the login in the vault and use vault_fill, or let the user type it.")
+    kind = risk_of(tool, arguments)
+    if kind:  # unduhan dan submit form (14b 10.3): selalu kartu, juga di situs yang diizinkan, mode Auto, dan mode personal; tanpa izin sesi (grant_host_for kosong)
+        title, body = risk_card(kind, tool, arguments)
+        return Decision("ask", host=host_of(str(arguments.get("url") or "")) or host_of(current_url() or ""), code=kind, summary=title, message=body + "\n" + describe(tool, arguments, host_of(current_url() or ""), mode))
     if _is_navigation(tool, arguments):
         url = str(arguments.get("url") or "")
         parts = urlsplit(url)
@@ -370,7 +424,7 @@ def grant_host_for(tool: str, arguments: dict[str, Any]) -> str:
     (tool berbahaya, atau aksi yang mengubah di mode ``personal``). Dihitung ulang saat kartu dibuat dan saat dijawab."""
     settings = get_settings()
     arguments = arguments if isinstance(arguments, dict) else {}
-    if not settings["enabled"] or tool in ALWAYS_ASK:
+    if not settings["enabled"] or tool in ALWAYS_ASK or risk_of(tool, arguments):
         return ""
     if _is_navigation(tool, arguments):
         host = host_of(str(arguments.get("url") or ""))

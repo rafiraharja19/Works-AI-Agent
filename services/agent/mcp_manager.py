@@ -643,7 +643,7 @@ def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[di
             "mcp_call",
             {"server": info["server"], "tool": info["tool"], "arguments": arguments},
             decision.summary,
-            decision.message + chr(10) + str(arguments)[: tools_local.PREVIEW_CHARS],
+            decision.message if decision.code in ("download", "submit") else decision.message + chr(10) + str(arguments)[: tools_local.PREVIEW_CHARS],  # kartu unduhan/submit: nilai sensitif sudah disamarkan, jangan tempel argumen mentah
         ), None
     if info["auto"] and not approval_policy.is_google_write("mcp_call", {"server": info["server"], "tool": info["tool"]}):  # Google tulis (19.7): anotasi server tidak dipercaya
         tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"]})
