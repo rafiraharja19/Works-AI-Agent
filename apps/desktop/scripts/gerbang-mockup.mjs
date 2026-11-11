@@ -46,6 +46,7 @@ export const SECTIONS = {
       approval: { mock: `.st[onclick="go('approval')"]`, works: ask("AskUser · persetujuan kode") },
       approvalLong: { mock: `.st[onclick="go('approvalLong')"]`, works: ask("AskUser · persetujuan shell panjang") },
       approvalFile: { mock: `.st[onclick="go('approvalFile')"]`, works: ask("AskUser · persetujuan diff") },
+      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: null }, // contoh diff chat 9.9a-m: Works menunggu 9.9a
       answered: { mock: `.st[onclick="go('answered')"]`, works: null }, // seed Answered menunggu 1.3
       expired: { mock: `.st[onclick="go('expired')"]`, works: null },
       cancelled: { mock: `.st[onclick="go('cancelled')"]`, works: null },
