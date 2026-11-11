@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (159)
+## Penugasan (160)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -170,6 +170,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-11 | [p9-8-code-view](p9-8-code-view.md) | 14b 9.8 CodeView dan Show line numbers | claude-sonnet-5-5 | medium | [#421](https://github.com/rafiraharja19/Works-AI-Agent/pull/421) | MERGED |
 | 2026-11-11 | [p9-8a-mockup-sorotan](p9-8a-mockup-sorotan.md) | 14b 9.8a Mockup sorotan baris kode | claude-sonnet-5-5 | medium | [#422](https://github.com/rafiraharja19/Works-AI-Agent/pull/422) | MERGED |
 | 2026-11-11 | [p9-9a-permukaan-chat](p9-9a-permukaan-chat.md) | 14b 9.9a Permukaan kode chat (kartu izin, diff) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-9a-m-mockup-diff](p9-9a-m-mockup-diff.md) | 14b 9.9a-m Mockup kartu izin berdiff bertema kode | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

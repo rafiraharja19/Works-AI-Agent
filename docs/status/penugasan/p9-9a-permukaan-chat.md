@@ -57,3 +57,7 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main` (sudah memu
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b P9 Appearance. 9.7 (Shiki, 30 tema) dan 9.8 (`CodeView`, Show line numbers, sorotan baris varian A) sudah merge. 9.9a memasang `CodeView` di kartu izin berdiff dan diff chat; 9.9b/9.9c menyusul untuk permukaan lain, lalu Prism dihapus. Mockup `docs/design/mockup-14b.html` sumber kebenaran. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-11 (keputusan pemilik atas titik berhenti diff)
+
+CodeView diperluas dengan dua kolom nomor (lama + baru) dan kolom tanda +/−, lalu dipakai di kartu izin (`DiffBlock`/`CommandBlock`) dan `ChatDiffView`. Kartu izin ikut tema kode. Mockup diperbarui dulu lewat 9.9a-m (`p9-9a-m-mockup-diff.md`); 9.9a menunggu persetujuan mockup itu.
