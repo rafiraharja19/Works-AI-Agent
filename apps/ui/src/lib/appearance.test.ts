@@ -8,6 +8,7 @@ import {
   DEFAULT_APPEARANCE,
   LEGACY_TEXT_SIZE_KEY,
   applyAppearance,
+  motionConfigValue,
   getAppearance,
   normalizeAppearance,
   setAppearance,
@@ -100,4 +101,12 @@ describe("theme-init.js ↔ applyAppearance", () => {
       expect(fromScript).toEqual(snapshot());
     });
   }
+});
+
+describe("motionConfigValue / prefersReducedMotion", () => {
+  it("maps Motion to framer-motion reducedMotion", () => {
+    expect(motionConfigValue("system")).toBe("user");
+    expect(motionConfigValue("reduced")).toBe("always");
+    expect(motionConfigValue("full")).toBe("never");
+  });
 });

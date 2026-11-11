@@ -580,8 +580,11 @@ svg.lucide {
     opacity: 0.75;
   }
 }
+:root[data-motion="reduced"] .conv-lamp--awaiting_input {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .conv-lamp--awaiting_input {
+  :root:not([data-motion="full"]) .conv-lamp--awaiting_input {
     animation: none;
   }
 }
@@ -802,10 +805,17 @@ button:not(:disabled):active {
 }
 
 /* Responsive adjustments */
+/* Motion (Settings > Appearance): data-motion="reduced" memaksa, "full" menimpa pengaturan OS; "system" (tanpa atribut) mengikuti OS. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
@@ -897,6 +907,20 @@ button:not(:disabled):active {
   --font-display: var(--font-serif);
 }
 
+/* Response font: --font-response dipakai teks bacaan jawaban (.chat-prose, side chat). Bawaan Serif. */
+:root {
+  --font-response: var(--font-serif);
+}
+:root[data-response-font="match"] {
+  --font-response: var(--font-sans);
+}
+:root[data-response-font="sans"] {
+  --font-response: "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+:root[data-response-font="system"] {
+  --font-response: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 /* Mobile: heading 26/22/18px; body tetap 16px. */
 @media (max-width: 767px) {
   :root {
@@ -937,7 +961,7 @@ button:not(:disabled):active {
 }
 /* Teks bacaan jawaban memakai serif; tabel, kode, dan widget data sengaja tetap sans/mono. Leading mengikuti token. */
 .chat-prose > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
-  font-family: var(--font-serif);
+  font-family: var(--font-response);
   line-height: var(--chat-body-leading);
   max-width: 72ch;
 }
@@ -965,8 +989,11 @@ button:not(:disabled):active {
 .chat-prose :is(h1, h2, h3) {
   scroll-margin-top: 5rem;
 }
+:root[data-motion="reduced"] .chat-prose * {
+  scroll-behavior: auto !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .chat-prose * {
+  :root:not([data-motion="full"]) .chat-prose * {
     scroll-behavior: auto !important;
   }
 }
@@ -988,9 +1015,13 @@ button:not(:disabled):active {
     opacity: 0;
   }
 }
+:root[data-motion="reduced"] .chat-prose[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6, blockquote):last-child::after,
+:root[data-motion="reduced"] .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> ul, > ol))::after {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .chat-prose[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6, blockquote):last-child::after,
-  .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> ul, > ol))::after {
+  :root:not([data-motion="full"]) .chat-prose[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6, blockquote):last-child::after,
+  :root:not([data-motion="full"]) .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> ul, > ol))::after {
     animation: none;
   }
 }
@@ -1013,8 +1044,12 @@ button:not(:disabled):active {
   }
 }
 
+:root[data-motion="reduced"] .msg-highlight {
+  animation: none;
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .msg-highlight {
+  :root:not([data-motion="full"]) .msg-highlight {
     animation: none;
     transition: none;
   }
@@ -1158,8 +1193,11 @@ input:focus-visible + [data-checkbox-box] {
     transform: translateY(2px);
   }
 }
+:root[data-motion="full"] .activity-enter {
+  animation: activity-in var(--duration-base) var(--ease-standard);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .activity-enter {
+  :root:not([data-motion="reduced"]) .activity-enter {
     animation: activity-in var(--duration-base) var(--ease-standard);
   }
 }
@@ -1176,11 +1214,17 @@ input:focus-visible + [data-checkbox-box] {
     transform: translateX(24px);
   }
 }
+:root[data-motion="full"] .side-chat-enter {
+  animation: side-chat-grow var(--duration-base) var(--ease-standard);
+}
+:root[data-motion="full"] .side-chat-enter > div {
+  animation: side-chat-in var(--duration-base) var(--ease-standard);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .side-chat-enter {
+  :root:not([data-motion="reduced"]) .side-chat-enter {
     animation: side-chat-grow var(--duration-base) var(--ease-standard);
   }
-  .side-chat-enter > div {
+  :root:not([data-motion="reduced"]) .side-chat-enter > div {
     animation: side-chat-in var(--duration-base) var(--ease-standard);
   }
 }

@@ -1,5 +1,6 @@
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRouter, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Toaster } from "sonner";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
@@ -11,6 +12,7 @@ import { ConfirmHost } from "@/lib/confirm";
 import { useDesktopCommands, useGlobalShortcuts } from "@/lib/desktop-commands";
 import { useI18n } from "@/lib/i18n";
 import { useInboxCount } from "@/lib/inbox-api";
+import { APPEARANCE_EVENT, getAppearance, motionConfigValue } from "@/lib/appearance";
 
 /** Halaman cadangan sederhana (14b.5b); versi lengkap `NotFoundPage` dibuat di 14b.12d. */
 function RootError({ error }: ErrorComponentProps) {
@@ -98,11 +100,24 @@ function Shell() {
   );
 }
 
+function subscribeAppearance(notify: () => void) {
+  window.addEventListener(APPEARANCE_EVENT, notify);
+  return () => window.removeEventListener(APPEARANCE_EVENT, notify);
+}
+
+/** Motion (Settings > Appearance) menimpa pengaturan OS untuk semua animasi framer-motion; CSS mengikuti lewat `data-motion`. */
+function MotionPreference({ children }: { children: React.ReactNode }) {
+  const motion = useSyncExternalStore(subscribeAppearance, () => getAppearance().motion, () => "system" as const);
+  return <MotionConfig reducedMotion={motionConfigValue(motion)}>{children}</MotionConfig>;
+}
+
 function RootLayout() {
   if (useContext(BackgroundContext)) return <Outlet />;
   return (
-    <AppShellProvider>
-      <Shell />
-    </AppShellProvider>
+    <MotionPreference>
+      <AppShellProvider>
+        <Shell />
+      </AppShellProvider>
+    </MotionPreference>
   );
 }

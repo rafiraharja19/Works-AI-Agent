@@ -351,7 +351,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
   const finished = !message.streaming && message.text.trim().length > 0 && !message.error;
   const showButtons = finished && !message.redirectQuestion;
   return (
-    <div className="group/side-message space-y-1 font-serif text-body" data-side-chat-answer="">
+    <div className="group/side-message space-y-1 text-body" style={{ fontFamily: "var(--font-response)" }} data-side-chat-answer="">
       {message.streaming && <ActivityStreamHeader startedAt={messageTime(message) ?? Date.now()} stage={message.stages?.at(-1)} />}
       {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : null}
       {message.error && (
