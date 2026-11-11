@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CodeView } from "@/components/code-view";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
@@ -12,13 +13,7 @@ import { Select } from "@/components/ui/select";
 
 function DiffView({ diff }: { diff: string }) {
   return (
-    <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-surface-2/50 p-2 text-footnote leading-relaxed">
-      {diff.split("\n").map((line, index) => (
-        <span key={index} className={line.startsWith("+") ? "block text-success" : line.startsWith("-") ? "block text-destructive-text" : "block text-muted-foreground"}>
-          {line || " "}
-        </span>
-      ))}
-    </pre>
+    <CodeView code={diff} diff variant="compact" maxHeight="18rem" label="Changes from the current version" className="mt-2 rounded-md" />
   );
 }
 
@@ -80,7 +75,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
                   </>
                 ) : null}
                 <p className="mt-2 text-body font-semibold">SKILL.md</p>
-                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-2/50 p-2 text-footnote">{detail.data.content ?? "(empty)"}</pre>
+                <CodeView code={detail.data.content ?? "(empty)"} language="markdown" wrap variant="compact" maxHeight="18rem" label="SKILL.md" className="mt-1 rounded-md" />
                 <p className="mt-2 text-footnote text-muted-foreground">
                   Files: {detail.data.files?.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}
                 </p>

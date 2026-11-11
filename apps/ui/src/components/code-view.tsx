@@ -49,6 +49,8 @@ export interface CodeViewProps {
   label?: string;
   /** Mengganti ukuran font (mis. mode ringkas). */
   fontSize?: string;
+  /** Mengganti warna teks dasar (mis. stderr di output jalankan kode); token sorotan tetap. */
+  foreground?: string;
   className?: string;
 }
 
@@ -98,6 +100,7 @@ export function CodeView({
   marks,
   label,
   fontSize,
+  foreground,
   onScroll,
   className,
 }: CodeViewProps) {
@@ -141,7 +144,7 @@ export function CodeView({
   const rowH = card ? 20 : undefined;
   const lineHighlight = mode === "dark" ? HIGHLIGHT_DARK : HIGHLIGHT_LIGHT;
   const bg = theme?.bg ?? "var(--code-bg)";
-  const fg = theme?.fg ?? "var(--code-fg)";
+  const fg = foreground ?? theme?.fg ?? "var(--code-fg)";
 
   return (
     <pre

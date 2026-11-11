@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { CodeView } from "@/components/code-view";
+import { useShowLineNumbers } from "@/lib/use-code-theme";
 import { AlertTriangle, ArrowLeft, ArrowRight, Clock, ListPlus } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
@@ -90,6 +92,7 @@ function isCarouselArtifact(artifact: Record<string, unknown>): artifact is Caro
 
 export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
+  const showLineNumbers = useShowLineNumbers();
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
   const [count, setCount] = useState(0);
@@ -178,9 +181,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
                   </div>
                 )}
                 {slide.codeBlock && (
-                  <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-body">
-                    <code>{slide.codeBlock}</code>
-                  </pre>
+                  <CodeView code={slide.codeBlock} lineNumbers={showLineNumbers} label={slide.title} className="rounded-lg" />
                 )}
               </div>
             </CarouselItem>
