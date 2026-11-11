@@ -8,6 +8,7 @@ import { apiJson } from "@/lib/api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
+import { InlineCode } from "@/components/inline-code";
 
 type McpComponent = { id: string; transport: "stdio" | "http"; command?: string; args?: string[]; url?: string; env_refs?: Record<string, string> };
 type SkillComponent = { name: string; description: string; requested_tools?: string[]; install_as?: string | null };
@@ -48,7 +49,7 @@ function Components({ components }: { components: Components }) {
             {servers.map((server) => (
               <li key={server.id} className="rounded border border-border bg-surface-2/40 p-2">
                 <span className="font-mono text-footnote font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
-                <code className="mt-1 block break-all text-footnote">{commandLine(server)}</code>
+                <InlineCode className="mt-1 block break-all text-footnote">{commandLine(server)}</InlineCode>
                 {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-footnote text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
               </li>
             ))}
@@ -76,7 +77,7 @@ function Components({ components }: { components: Components }) {
             {hooks.map((hook, index) => (
               <li key={`${hook.name}-${index}`} className="rounded border border-border bg-surface-2/40 p-2">
                 <span className="text-footnote font-semibold">{hook.event === "pre_tool" ? "Before" : "After"}</span> <span className="font-mono text-footnote">{hook.tools.join(", ")}</span>
-                <code className="mt-1 block break-all text-footnote">{hook.argv.join(" ")}</code>
+                <InlineCode className="mt-1 block break-all text-footnote">{hook.argv.join(" ")}</InlineCode>
               </li>
             ))}
           </ul>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Banding kode sebaris 9.9c</title>
+<style>
+:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--border:rgba(60,60,67,.29);
+--code-fg:#14181f;--font-sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--font-voice:"Source Serif 4",Georgia,"Times New Roman",serif;
+--font-mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;--radius:8px;}
+:root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--border:rgba(84,84,88,.6);--code-fg:#eaecf0;}
+body{margin:0;padding:24px;background:var(--surface-2);color:var(--text-primary);font-family:var(--font-sans);}
+h1{font-size:15px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.col{border:1px solid var(--border);border-radius:12px;padding:16px}
+.col h2{font-size:13px;margin:0 0 4px}.col p.cap{font-size:12px;color:var(--text-secondary);margin:0 0 14px}
+.answer{font-family:var(--font-voice);font-size:16px;line-height:1.6;margin:0 0 18px}
+.row{display:grid;grid-template-columns:10rem 1fr;gap:8px;font-size:14px;border-top:1px solid var(--border);padding-top:12px}
+.row dt{color:var(--text-secondary)}.row dd{margin:0;color:var(--text-secondary)}
+code{font-family:var(--font-mono)}
+.o1 code{font-size:12px;color:var(--code-fg)}
+.o3 code{font-size:12px;color:var(--text-primary);background:var(--surface-1);border-radius:4px;padding:2px 4px}
+</style></head><body>
+<h1>Kode sebaris: Opsi 1 dan Opsi 3 (9.9c)</h1>
+<div class="cols">
+<section class="col o1"><h2>Opsi 1 (ikut mockup)</h2><p class="cap">Mono 12px, warna teks dari tema kode, tanpa latar/chip.</p>
+<p class="answer">Jalankan <code>npm ci --no-audit</code> lalu <code>npm run build</code>, dan periksa berkas <code>apps/ui/dist</code> sebelum merge.</p>
+<dl class="row"><dt>Subscription token</dt><dd>Create one with <code>claude setup-token</code>, then save it as the Claude Code token.</dd></dl></section>
+<section class="col o3"><h2>Opsi 3</h2><p class="cap">Chip latar token Works <code>--surface-1</code>, radius 4px, padding 2px 4px.</p>
+<p class="answer">Jalankan <code>npm ci --no-audit</code> lalu <code>npm run build</code>, dan periksa berkas <code>apps/ui/dist</code> sebelum merge.</p>
+<dl class="row"><dt>Subscription token</dt><dd>Create one with <code>claude setup-token</code>, then save it as the Claude Code token.</dd></dl></section>
+</div></body></html>

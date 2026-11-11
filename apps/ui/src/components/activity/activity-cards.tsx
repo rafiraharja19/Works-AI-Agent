@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChatDiffView } from "@/components/chat-diff-view";
+import { CodeView } from "@/components/code-view";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { apiJson } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -12,7 +13,7 @@ const ERROR_PREVIEW_LINES = 4;
 const looksLikeDiff = (text: string) => /^(---|\+\+\+|@@)/m.test(text) && /^[+-]/m.test(text);
 
 function Mono({ children }: { children: string }) {
-  return <pre className="max-h-64 overflow-auto bg-surface px-3 py-2 font-mono activity-detail-text whitespace-pre text-foreground">{children}</pre>;
+  return <CodeView code={children} variant="compact" maxHeight="16rem" fontSize="var(--text-footnote)" />;
 }
 
 function ShellCard({ item }: { item: ToolActivityItem }) {

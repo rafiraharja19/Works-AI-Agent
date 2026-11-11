@@ -11,6 +11,7 @@ import { EmailCard } from "@/components/settings/email-card";
 import { WhatsAppCard } from "@/components/settings/whatsapp-card";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
+import { InlineCode } from "@/components/inline-code";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
 type RemoteStatus = {
@@ -82,7 +83,7 @@ function RemoteAccess() {
                 </p>
                 <p className="text-muted-foreground">Publish it to your tailnet once (never use Funnel):</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="break-all rounded bg-surface-2 px-2 py-1 text-footnote">{data.serve_command}</code>
+                  <InlineCode className="break-all px-2 py-1 text-footnote">{data.serve_command}</InlineCode>
                   <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
                     Copy
                   </Button>
@@ -211,7 +212,7 @@ function Telegram() {
               </Button>
               {code ? (
                 <p className="text-body">
-                  Send <code className="rounded bg-surface-2 px-1.5 py-0.5 font-semibold">/pair {code.code}</code> to your bot. It works once until {new Date(code.expires_at).toLocaleTimeString()}.
+                  Send <InlineCode className="font-semibold">/pair {code.code}</InlineCode> to your bot. It works once until {new Date(code.expires_at).toLocaleTimeString()}.
                 </p>
               ) : null}
             </div>
