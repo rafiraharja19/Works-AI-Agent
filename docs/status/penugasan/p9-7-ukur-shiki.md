@@ -56,3 +56,7 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main` (sudah memu
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b P9 Appearance + Notifications. Rencana: `docs/design/rencana-14b-21.md`. 9.1–9.6, 9.12, 9.13 sudah merge. 9.7 mengganti penyorot Prism dengan Shiki (32 tema), tetapi pemilik memutuskan ukuran paket diukur dulu dan batas ditetapkan pemilik. Sesi ini hanya mengukur, lalu berhenti. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+### 2026-11-11 (keputusan pemilik setelah PR 417)
+
+Batas chunk awal ≤ 70 KB gzip, engine JS, tema dan grammar malas; Prism dihapus setelah 9.9. `pierre-*` dihapus dari daftar (30 tema, tanpa `@pierre/theme`). Sesi melanjutkan 9.7 penuh di PR 417.

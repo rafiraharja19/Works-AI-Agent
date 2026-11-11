@@ -301,7 +301,7 @@ Keputusan pemilik atas butir yang sebelumnya terbuka. Dicatat di sini, lalu dite
 
 1. **Jam tenang (quiet hours): dipertahankan** (sudah di 0.4, PR 307). Perilaku: selama rentang (zona waktu lokal, mis. 22:00–07:00) notifikasi OS tidak tampil, item tetap masuk Inbox. Masuk **9.14** (logika dan uji); kunci `quietHours` di **9.12**.
 2. **Saklar Telegram global: ikut mockup** (tambah kunci `notifyTelegram`). Masuk **9.12** (kunci) dan **9.14** (saklar di pane).
-3. **Batas ukuran Shiki: belum diputuskan.** **9.7** mengukur ukuran gzip mesin dan tiap tema (tema dimuat malas per mode), lalu melapor. Batas ditetapkan pemilik setelah melihat angka. Bila belum disetujui, 9.7 berhenti setelah mengukur.
+3. **Batas ukuran Shiki: diputuskan 2026-11-11 setelah 9.7a (PR 417).** Chunk awal ≤ 70 KB gzip (engine JS tanpa wasm, satu tema terang + satu gelap); grammar dan tema lain dimuat malas per bahasa/tema; Prism dihapus setelah 9.9. Tema `pierre-*` tidak ada di Shiki 4.6.0: dihapus dari daftar (30 tema). Riwayat: **Batas ukuran Shiki: belum diputuskan.** **9.7** mengukur ukuran gzip mesin dan tiap tema (tema dimuat malas per mode), lalu melapor. Batas ditetapkan pemilik setelah melihat angka. Bila belum disetujui, 9.7 berhenti setelah mengukur.
 4. **Dropdown Interface font, Response font, dan Code font size: buat mockup sisipan 9.5a.** Pola 6.1a–6.6a: tambah keadaan di `mockup-14b.html` dan lembar spesifikasi, pemilik menyetujui tampilan, sebelum 9.5 dan 9.6.
 5. **Kategori chat (menunggu jawaban, izin, latar selesai): disambungkan di 9.13.** Berhenti dan lapor bila butuh pemicu backend baru.
 
