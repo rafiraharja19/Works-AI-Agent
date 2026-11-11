@@ -23,6 +23,8 @@ type Fields = typeof APPEARANCE_FIELDS;
 export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] } & {
   /** Nama font kode pilihan pengguna ("" = bawaan JetBrains Mono). Hanya nilai lolos CODE_FONT_PATTERN yang disimpan. */
   codeFont: string;
+  /** Nomor baris di CodeView (Settings > Appearance > Show line numbers); bawaan menyala. Tanpa atribut <html>. */
+  showLineNumbers: boolean;
 };
 
 /** Huruf, angka, spasi, "-", "," dan tanda kutip saja (sama dengan pesan galat di Settings). Mencegah injeksi CSS. */
@@ -44,8 +46,9 @@ const LEGACY_TEXT_SIZE: Record<string, Appearance["textSize"]> = { small: "sm", 
 
 export const DEFAULT_APPEARANCE = Object.fromEntries(
   Object.entries(APPEARANCE_FIELDS).map(([key, f]) => [key, f.values[0]]),
-) as Omit<Appearance, "codeFont"> as Appearance;
+) as Omit<Appearance, "codeFont" | "showLineNumbers"> as Appearance;
 DEFAULT_APPEARANCE.codeFont = "";
+DEFAULT_APPEARANCE.showLineNumbers = true;
 
 const keys = Object.keys(APPEARANCE_FIELDS) as (keyof typeof APPEARANCE_FIELDS)[];
 
@@ -58,6 +61,7 @@ export function normalizeAppearance(raw: unknown): Appearance {
     if (values.includes(src[key])) out[key] = src[key];
   }
   if (typeof src.codeFont === "string" && CODE_FONT_PATTERN.test(src.codeFont) && src.codeFont.length <= 120) out.codeFont = src.codeFont.trim();
+  if (typeof src.showLineNumbers === "boolean") out.showLineNumbers = src.showLineNumbers;
   return out as Appearance;
 }
 
