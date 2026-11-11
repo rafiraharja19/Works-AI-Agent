@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (153)
+## Penugasan (157)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -164,6 +164,10 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-11 | [p10-5-uji-serangan](p10-5-uji-serangan.md) | 14b 10.5 Dokumen dan uji serangan browser | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-11 | [p9-6-code-font](p9-6-code-font.md) | 14b 9.6 Code font dan Code font size | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-11 | [p10-5b-celah-deteksi](p10-5b-celah-deteksi.md) | 14b 10.5b Tutup celah deteksi unduhan/submit | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-11 | [p9-7-ukur-shiki](p9-7-ukur-shiki.md) | 14b 9.7a Ukur Shiki (berhenti: batas pemilik) | claude-sonnet-5-5 | medium | [#417](https://github.com/rafiraharja19/Works-AI-Agent/pull/417) | MERGED |
+| 2026-11-11 | [p10-7-tes-20-3](p10-7-tes-20-3.md) | 14b 10.7 Tes 20.3 profil subagen | claude-sonnet-5-5 | medium | [#418](https://github.com/rafiraharja19/Works-AI-Agent/pull/418) | MERGED |
+| 2026-11-11 | [p3-6b-penjaga-branch](p3-6b-penjaga-branch.md) | 14b 3.6b Penjaga ganti branch folder bersama | claude-sonnet-5-5 | medium | [#419](https://github.com/rafiraharja19/Works-AI-Agent/pull/419) | MERGED |
+| 2026-11-11 | [p9-8-code-view](p9-8-code-view.md) | 14b 9.8 CodeView dan Show line numbers | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
