@@ -57,6 +57,20 @@ async def show_browser() -> dict[str, Any]:
         raise api_error(exc.status, exc.code, str(exc)) from None
 
 
+@router.get("/api/browser/activity")
+async def browser_activity(conversation_id: Optional[str] = None) -> dict[str, Any]:
+    """Banner dan kartu rail "Browser activity" (14b 10.4): keadaan sesi agen dan jejak aksi (waktu, origin, aksi; tanpa isi form)."""
+    items = await asyncio.to_thread(browser_control.trail, conversation_id)
+    return {"enabled": browser_control.get_settings()["enabled"], "session": browser_control.session_view(), "actions": items}
+
+
+@router.post("/api/browser/stop")
+async def stop_browser_control() -> dict[str, Any]:
+    """Tombol Stop di banner: hentikan aksi, tutup sesi browser, lepaskan kendali."""
+    await asyncio.to_thread(browser_control.stop_control)
+    return {"session": browser_control.session_view()}
+
+
 @router.put("/api/browser/extension-token")
 async def put_extension_token(body: ExtensionToken) -> dict[str, Any]:
     """Token opsional dari halaman status Playwright Extension: tanpa token, browser meminta izin setiap sambungan baru. Disimpan terenkripsi sebagai rahasia server; nilainya tidak pernah dikembalikan."""
