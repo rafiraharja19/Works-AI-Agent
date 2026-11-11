@@ -18,6 +18,12 @@ const TEXT_SIZE_OPTIONS = [
   { value: "lg", label: "Large" },
 ] as const satisfies readonly { value: Appearance["textSize"]; label: string }[];
 
+const CHAT_WIDTH_OPTIONS = [
+  { value: "narrow", label: "Narrow" },
+  { value: "medium", label: "Medium" },
+  { value: "wide", label: "Wide" },
+] as const satisfies readonly { value: Appearance["chatWidth"]; label: string }[];
+
 const UI_SIZE_OPTIONS = [
   { value: "small", label: "Small" },
   { value: "default", label: "Default" },
@@ -29,6 +35,7 @@ export function AppearanceSection() {
   const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice);
   const [uiSize, setUi] = useState<UiSize>(getUiSize);
   const [textSize, setSize] = useState<Appearance["textSize"]>(() => getAppearance().textSize);
+  const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
 
   return (
     <div className="space-y-4">
@@ -64,6 +71,18 @@ export function AppearanceSection() {
           onChange={(next) => {
             setAppearance({ textSize: next });
             setSize(next);
+          }}
+        />
+      </Card>
+      <Card title="Transcript width" description="Message column, dock and composer: 672, 768 or 896 px.">
+        <SegmentedControl
+          label="Transcript width"
+          variant="inbox"
+          value={chatWidth}
+          options={CHAT_WIDTH_OPTIONS}
+          onChange={(next) => {
+            setAppearance({ chatWidth: next });
+            setWidth(next);
           }}
         />
       </Card>

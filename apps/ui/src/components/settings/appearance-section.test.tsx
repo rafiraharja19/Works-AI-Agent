@@ -30,7 +30,8 @@ describe("Appearance pane", () => {
     expect(screen.getByRole("radio", { name: "Light" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Dark" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Transcript text size" })).toBeTruthy();
-    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect((within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Medium" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect((within(screen.getByRole("radiogroup", { name: "Transcript width" })).getByRole("radio", { name: "Medium" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
   });
 
   it("choosing Dark applies data-theme immediately and stores the choice", () => {
@@ -53,6 +54,13 @@ describe("Appearance pane", () => {
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Large" }));
     expect(document.documentElement.dataset.textSize).toBe("lg");
     expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe("lg");
+  });
+
+  it("choosing Wide sets the transcript width and stores it", () => {
+    render(<AppearanceSection />);
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Transcript width" })).getByRole("radio", { name: "Wide" }));
+    expect(document.documentElement.dataset.chatWidth).toBe("wide");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").chatWidth).toBe("wide");
   });
 
   it("choices survive a restart: a fresh mount reads them back", () => {
