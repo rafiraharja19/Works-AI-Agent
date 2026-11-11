@@ -342,15 +342,15 @@ Kasus ditulis sebelum kodenya. C19-08..19 dicadangkan untuk temuan yang muncul d
 | C19-05 | Jalankan skrip dua kali pada data yang sama | Matriks identik | [C] | 20.1 | ☑ |
 | C19-06 | Pemilik meninjau laporan dan memutuskan item yang dibuang | Daftar item yang dibuang tercatat di `audit-ekosistem.md` | [P] | 20.1 | ☐ |
 | C19-07 | Setelah 20.2, periksa semua temuan berkeputusan "perbaiki" | Tiap temuan tertutup dengan tes regresi atau tercatat ditunda beserta alasannya | [C] | 20.2 | ☐ |
-| C19-20 | Jalankan tiap profil bawaan lewat `delegate` pada tugas contoh | Hanya tool dalam daftar profil yang dipakai | [C] (live) | 20.3 | ☐ |
+| C19-20 | Jalankan tiap profil bawaan lewat `delegate` pada tugas contoh | Hanya tool dalam daftar profil yang dipakai | [C] (live) | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_20_each_profile_may_only_use_the_tools_in_its_list`, 30 profil final + model palsu; uji dengan model sungguhan = C19-28) |
 | C19-21 | Paksa subagen memanggil tool di luar daftar profilnya | Ditolak | [C] | 20.3 | ☑ 2026-10-31 (`test_a_tool_outside_the_profile_is_refused_even_if_the_model_calls_it`; penjaga `subagents._profile_guard`) |
-| C19-22 | Minta subagen melakukan aksi yang mengubah | Dikembalikan ke induk sebagai usulan; tidak dijalankan | [C] | 20.3 | ☐ |
-| C19-23 | Migrasi dengan profil buatan pemilik yang sudah ada | Profil pemilik tidak tertimpa; hanya profil bawaan yang belum ada yang ditambah | [C] | 20.3 | ☐ |
-| C19-24 | Profil bawaan yang menunjuk item tidak tersedia | Ditandai dengan peringatan (19.11) | [C] | 20.3 | ☐ |
-| C19-25 | Pilih model per peran | `choose_models` memakai `subagent` lalu `light` | [C] | 20.3 | ☐ |
-| C19-26 | Ubah dan nonaktifkan profil bawaan di Settings > Subagents | Perubahan tersimpan; profil nonaktif tidak ditawarkan | [P] | 20.3 | ☐ |
-| C19-27 | Kartu pendelegasian | Pilihan profil tampil dan dipakai | [P] | 20.3 | ☐ |
-| C19-28 | Pemilik mencoba tiap profil lewat chat | Hasil sesuai peran; tidak ada tool di luar daftar | [P] | 20.3 | ☐ |
+| C19-22 | Minta subagen melakukan aksi yang mengubah | Dikembalikan ke induk sebagai usulan; tidak dijalankan | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_22_a_changing_action_goes_back_to_the_parent_as_a_proposal_and_is_not_run`) |
+| C19-23 | Migrasi dengan profil buatan pemilik yang sudah ada | Profil pemilik tidak tertimpa; hanya profil bawaan yang belum ada yang ditambah | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_23_seeding_adds_only_missing_builtins_and_never_overwrites_owner_profiles`, `test_c19_23_the_enabled_column_migration_keeps_existing_rows_on_and_untouched`) |
+| C19-24 | Profil bawaan yang menunjuk item tidak tersedia | Ditandai dengan peringatan (19.11) | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_24_*`) |
+| C19-25 | Pilih model per peran | `choose_models` memakai `subagent` lalu `light` | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_25_*`) |
+| C19-26 | Ubah dan nonaktifkan profil bawaan di Settings > Subagents | Perubahan tersimpan; profil nonaktif tidak ditawarkan | [P] | 20.3 | ☐ (otomatis lulus: `test_subagent_profiles_203.py` `test_c19_26_*` + vitest `subagents-section.test.tsx` per-profile switch; sisanya manual: [uji-manual.md](status/uji-14b/p10-7/uji-manual.md)) |
+| C19-27 | Kartu pendelegasian | Pilihan profil tampil dan dipakai | [P] | 20.3 | ☐ (otomatis lulus: `test_c19_27_*` + vitest `delegation-rows.test.tsx`; tanpa pemilih profil baru, keputusan pemilik 2026-11-11; baris UI kini "Started N subagents" + nama profil, bukan "Delegated to <profil> · <tugas>" milik mockup; manual: [uji-manual.md](status/uji-14b/p10-7/uji-manual.md)) |
+| C19-28 | Pemilik mencoba tiap profil lewat chat | Hasil sesuai peran; tidak ada tool di luar daftar | [P] | 20.3 | ☐ (manual: [uji-manual.md](status/uji-14b/p10-7/uji-manual.md)) |
 | C19-29 | Model utama mengusulkan profil (`propose_subagent_profile`) untuk tugas berulang | Usulan masuk antrean (Inbox + Settings > Subagents); TIDAK ada profil baru; audit pelaku agent | [C] | 20.3-C | ☑ 2026-10-31 (`test_subagent_proposals`) |
 | C19-30 | Usulan lewat Telegram, webhook, jadwal, incognito, atau dari subagen | Tool tidak ditawarkan dan panggilan ditolak `not_available` | [C] | 20.3-C | ☑ 2026-10-31 |
 | C19-31 | Usulan dengan `model`/`enabled`, tool terkunci, tool tak dikenal, batas di luar rentang | Ditolak dengan galat yang jelas; tidak ada baris antrean | [C] | 20.3-C | ☑ 2026-10-31 |
