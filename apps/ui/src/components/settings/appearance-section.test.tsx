@@ -114,6 +114,28 @@ describe("fonts and motion", () => {
     expect(saved).toMatchObject({ uiFont: "system", responseFont: "match" });
   });
 
+  it("Code font size picks 11-16 px (13 default) and sets data-code-size", () => {
+    render(<AppearanceSection />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Code font size" }));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["11 px", "12 px", "13 pxDefault", "14 px", "15 px", "16 px"]);
+    fireEvent.click(screen.getByRole("option", { name: /16 px/ }));
+    expect(html.getAttribute("data-code-size")).toBe("16");
+    html.removeAttribute("data-code-size");
+  });
+
+  it("Code font: valid name sets --font-code-user; invalid shows the error and keeps the default", () => {
+    render(<AppearanceSection />);
+    const input = screen.getByRole("textbox", { name: "Code font" });
+    fireEvent.change(input, { target: { value: "Fira Code" } });
+    expect(html.style.getPropertyValue("--font-code-user")).toBe('"Fira Code"');
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(input, { target: { value: "Fira Code!!" } });
+    expect(screen.getByRole("alert").textContent).toMatch(/Works keeps the default font/);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(html.style.getPropertyValue("--font-code-user")).toBe("");
+    html.removeAttribute("data-code-font");
+  });
+
   it("Motion defaults to System; Reduced and Full set data-motion, System removes it", () => {
     render(<AppearanceSection />);
     const group = screen.getByRole("radiogroup", { name: "Motion" });

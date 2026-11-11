@@ -240,7 +240,7 @@ export function ChatFilePreviewPanel({
           </article>
         )}
         {ready && kind === "text" && (
-          <pre className="mx-auto w-full max-w-3xl whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-5 font-mono text-footnote leading-relaxed text-foreground">
+          <pre className="mx-auto w-full max-w-3xl whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-5 font-code leading-relaxed text-foreground">
             {ready.text}
           </pre>
         )}

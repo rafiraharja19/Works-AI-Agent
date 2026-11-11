@@ -404,7 +404,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           return <CodeBlock language={language ?? ""} code={raw} info={info} files={files} />;
         }
         return (
-          <code className="rounded bg-surface-2 px-1 py-0.5 font-mono text-inline" {...props}>
+          <code className="rounded bg-surface-2 px-1 py-0.5 text-inline" style={{ fontFamily: "var(--font-code)" }} {...props}>
             {children}
           </code>
         );

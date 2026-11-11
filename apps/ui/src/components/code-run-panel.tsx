@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Play, RotateCcw, Square, X } from "lucide-react";
 import { ToolbarButton } from "@/components/toolbar-button";
 import { useI18n } from "@/lib/i18n";
-import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
+import { CODE_HEADER_BG } from "@/lib/code-surface";
 import type { RunEvent, RunHandle, RunResult, RunStage } from "@/lib/python-runner";
 
 const MAX_OUTPUT_CHARS = 200_000;
@@ -158,7 +158,7 @@ export function CodeRunPanel({
             value={stdinText}
             onChange={(event) => setStdinText(event.target.value)}
             rows={3}
-            className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-mono text-[var(--code-fg)] "
+            className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-code text-[var(--code-fg)] "
           />
           <ToolbarButton
             type="button"
@@ -179,7 +179,7 @@ export function CodeRunPanel({
             <pre
               tabIndex={0}
               className="m-0 max-h-80 overflow-auto px-3 py-2 leading-relaxed"
-              style={{ fontSize: CODE_TEXT_SIZE, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+              style={{ fontFamily: "var(--font-code)", fontSize: "var(--code-font-size)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
             >
               {empty
                 ? t("bot.codeRunNoOutput")
