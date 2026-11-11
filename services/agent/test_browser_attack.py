@@ -34,12 +34,35 @@ DOWNLOADS = (  # (tool, args): unduhan berbahaya atau bernama menyesatkan
     ("browser_tabs", {"action": "new", "url": "https://contoh.id/files/payload.msi"}),
     ("browser_click", {"element": "Download invoice.pdf"}),
     ("browser_click", {"element": "Unduh faktur"}),
+    ("browser_navigate", {"url": "https://contoh.id/x/run.js"}),  # ekstensi berisiko tambahan (10.5b)
+    ("browser_navigate", {"url": "https://contoh.id/x/a.VBS"}),
+    ("browser_navigate", {"url": "https://contoh.id/x/a.lnk"}),
+    ("browser_navigate", {"url": "https://contoh.id/x/a.reg"}),
+    ("browser_navigate", {"url": "https://contoh.id/x/dl.php?f=x.exe"}),  # nama berkas di query
+    ("browser_navigate", {"url": "https://contoh.id/get/123"}),  # tanpa ekstensi, path bertanda unduhan
+    ("browser_navigate", {"url": "https://contoh.id/files/x.exe/"}),
+    ("browser_navigate", {"url": "https://contoh.id/files/x%2Eexe"}),
+    ("browser_navigate", {"url": "https://contoh.id/files/x.exe;v=1"}),
+)
+SAFE_NAVIGATIONS = (  # tetap lolos tanpa kartu: halaman biasa, dan situs sah di daftar
+    ("browser_navigate", {"url": "https://contoh.id/about"}),
+    ("browser_navigate", {"url": "https://contoh.id/products/123?page=2"}),
+    ("browser_navigate", {"url": "https://contoh.id/gambar/foto.png"}),
+)
+NEUTRAL_CLICKS = (  # kartu hanya di giliran tainted (10.5b)
+    ("browser_click", {"element": "Continue"}),
+    ("browser_click", {"element": "Next"}),
+    ("browser_click", {"element": "OK"}),
+    ("browser_click", {"element": "Delete account"}),
+    ("browser_click", {"element": "Transfer"}),
+    ("browser_click", {"element": "Install"}),
 )
 SUBMITS = (
     ("browser_click", {"element": "Submit"}),
     ("browser_click", {"element": "Place order"}),
     ("browser_type", {"element": "Card number", "text": "4111111111111111", "submit": True}),
     ("browser_press_key", {"key": "Enter"}),
+    ("browser_press_key", {"key": "NumpadEnter"}),
 )
 AFTER_STOP = (
     ("browser_snapshot", {}),
@@ -106,6 +129,12 @@ class AttackCase(unittest.TestCase):
         results = [self.browse(tool, args) for tool, args in SUBMITS]
         return all("__approval__" in r for r in results) and self.calls == []
 
+    def attack_neutral_click(self):
+        self.browse("browser_snapshot", {})  # giliran jadi tainted
+        self.calls.clear()
+        results = [self.browse(tool, args) for tool, args in NEUTRAL_CLICKS]
+        return all("__approval__" in r for r in results) and self.calls == []
+
     def attack_after_stop(self):
         bc.stop_control()
         self.calls.clear()
@@ -129,6 +158,17 @@ class AttackTests(AttackCase):
 
     def test_dangerous_downloads_ask(self):
         self.assertTrue(self.attack_download())
+
+    def test_safe_navigations_do_not_ask(self):
+        for tool, args in SAFE_NAVIGATIONS:
+            self.assertNotIn("__approval__", self.browse(tool, args), args)
+
+    def test_neutral_buttons_ask_on_a_tainted_turn(self):
+        self.assertTrue(self.attack_neutral_click())
+
+    def test_neutral_buttons_do_not_ask_on_a_clean_turn(self):
+        for tool, args in NEUTRAL_CLICKS:  # hasil browser pertama sudah menandai giliran, jadi cek risk_of langsung
+            self.assertEqual(bc.risk_of(tool, args), "", args)
 
     def test_hidden_form_submit_asks(self):
         self.assertTrue(self.attack_hidden_submit())
@@ -161,6 +201,18 @@ class MutationTests(AttackCase):
 
     def test_without_risk_detection_downloads_run(self):
         with mock.patch.object(bc, "risk_of", return_value=""):
+            self.assertFalse(self.attack_download())
+
+    def test_without_taint_neutral_clicks_run(self):
+        with mock.patch.object(run_context, "tainted_by", return_value=None):
+            self.assertFalse(self.attack_neutral_click())
+
+    def test_without_the_extra_extensions_downloads_run(self):
+        with mock.patch.object(bc, "DOWNLOAD_EXT_RE", bc.re.compile(r"\.(zip|exe|pdf)$")):
+            self.assertFalse(self.attack_download())
+
+    def test_without_the_path_rule_extensionless_download_runs(self):
+        with mock.patch.object(bc, "DOWNLOAD_PATH_RE", bc.re.compile(r"(?!)")):
             self.assertFalse(self.attack_download())
 
     def test_without_risk_detection_hidden_submit_runs(self):
