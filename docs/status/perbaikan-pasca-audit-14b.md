@@ -2,8 +2,8 @@
 - Status: berjalan
 - Diperbarui: 2026-11-11 (main chat, Opus, akun baru; 9.7, 10.7, 3.6b merge)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: PR 417 (9.7), 418 (10.7), 419 (3.6b) merge
-- Langkah berikutnya: 9.8 CodeView (berjalan), lalu jalur A 9.9a–9.11; 9.14 setelah 9.11; 9.15; 10.8 menunggu kunci pemilik; 5D setelah P9; 7.9b (rencana terpisah)
+- Langkah terakhir selesai: PR 417 (9.7), 418 (10.7), 419 (3.6b), 421 (9.8), 422 (9.8a) merge
+- Langkah berikutnya: 9.9a (berjalan), lalu jalur A 9.9b–9.11; 9.14 setelah 9.11; 9.15; 10.8 menunggu kunci pemilik; 5D setelah P9; 7.9b (rencana terpisah)
 - Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
@@ -122,7 +122,9 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 9.12 | NOTIFY_EVENTS + quietHours/notifyTelegram | ☑ | [#399](https://github.com/rafiraharja19/Works-AI-Agent/pull/399) | 75bcd579 | desktop units |  |
 | 9.13 | IPC desktop:notify + kategori chat | ☑ | [#405](https://github.com/rafiraharja19/Works-AI-Agent/pull/405) | da278e86 | desktop units; vitest |  |
 | 9.7 | Data tema kode + mesin Shiki | ☑ | [#417](https://github.com/rafiraharja19/Works-AI-Agent/pull/417) | d69959b5 | vitest 1262; tes kontras 30 tema; tes ukuran chunk awal 56,97 KB gzip (batas 70); 46 grammar lolos engine JS; docs/status/uji-14b/p9-7/ | keputusan pemilik: batas 70 KB, tanpa `pierre-*` (30 tema); `abnf/dot/ebnf/plantuml` polos; Prism dihapus setelah 9.9; CI hijau setelah rerun (`test_pdf_isolation` goyah) |
-| 9.8–9.11, 9.14, 9.15 | Sisa Appearance + Notifications | ☐ |  |  |  | 9.8 berjalan |
+| 9.8a | Mockup sorotan baris kode | ☑ | [#422](https://github.com/rafiraharja19/Works-AI-Agent/pull/422) | fa4849dd | render terang+gelap 1280/1712; docs/status/uji-14b/p9-8a/ | disetujui pemilik: varian A (latar sorotan + garis aksen 2px kiri) |
+| 9.8 | CodeView + Show line numbers | ☑ | [#421](https://github.com/rafiraharja19/Works-AI-Agent/pull/421) | 98c0b11d | vitest 1275; Electron 16/16; screenshot berdampingan docs/status/uji-14b/p9-8/mockup/ | blok kode chat ikut tema kode (keputusan pemilik); sapuan 3 tema menunggu pemilih tema 9.10; gutter chat tetap hanya blok ≥ 10 baris |
+| 9.9a–9.11, 9.14, 9.15 | Sisa Appearance + Notifications | ☐ |  |  |  | 9.9a berjalan |
 | 10.1 | Taint per giliran (15.7c) | ☑ | [#401](https://github.com/rafiraharja19/Works-AI-Agent/pull/401) | 72f2249e | backend offline 0 gagal |  |
 | 10.2 | Batas browser (15.7d) | ☑ | [#406](https://github.com/rafiraharja19/Works-AI-Agent/pull/406) | 08adaa04 | backend offline 0 gagal |  |
 | 10.3 | Kartu download dan submit | ☑ | [#407](https://github.com/rafiraharja19/Works-AI-Agent/pull/407) | 22158c1b | test_browser_risk |  |
