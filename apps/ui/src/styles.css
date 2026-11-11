@@ -41,25 +41,6 @@
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
   --font-serif: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
 
-  /* Skala teks macOS (apple-design.md §2.3). Utilitas: text-large-title, text-title, text-headline, text-body, text-callout, text-footnote, text-caption. */
-  --text-large-title: 1.625rem;
-  --text-large-title--line-height: 1.2;
-  --text-title: 1.25rem;
-  --text-title--line-height: 1.3;
-  --text-headline: 0.9375rem;
-  --text-headline--line-height: 1.4;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.5;
-  --text-callout: 0.8125rem;
-  --text-callout--line-height: 1.45;
-  --text-footnote: 0.75rem;
-  --text-footnote--line-height: 1.4;
-  --text-caption: 0.6875rem;
-  --text-caption--line-height: 1.3;
-  /* Judul toolbar halaman (mockup .ttl: 14 / 500). Satu-satunya tebal 500; hanya untuk judul AppToolbar. */
-  --text-toolbar-title: 0.875rem;
-  --text-toolbar-title--line-height: 1.5;
-  --text-toolbar-title--font-weight: 500;
   /* relatif terhadap teks sekitar: kode sebaris dan inisial favicon */
   --text-inline: 0.85em;
   --text-initial: 0.7em;
@@ -171,6 +152,29 @@
   /* Shadow: hanya token (popover, window). Baris aktif memakai latar surface-2 rata (14b 5.5). */
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06);
   --shadow-window: 0 20px 48px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+/* Bukan `inline`: utilitas text-* memakai var(--text-*), sehingga data-ui-size (Interface text size) dapat menimpanya. */
+@theme {
+  /* Skala teks macOS (apple-design.md §2.3). Utilitas: text-large-title, text-title, text-headline, text-body, text-callout, text-footnote, text-caption. */
+  --text-large-title: 1.625rem;
+  --text-large-title--line-height: 1.2;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.3;
+  --text-headline: 0.9375rem;
+  --text-headline--line-height: 1.4;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.5;
+  --text-callout: 0.8125rem;
+  --text-callout--line-height: 1.45;
+  --text-footnote: 0.75rem;
+  --text-footnote--line-height: 1.4;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 1.3;
+  /* Judul toolbar halaman (mockup .ttl: 14 / 500). Satu-satunya tebal 500; hanya untuk judul AppToolbar. */
+  --text-toolbar-title: 0.875rem;
+  --text-toolbar-title--line-height: 1.5;
+  --text-toolbar-title--font-weight: 500;
 }
 
 /* === THEME VARIABLES === */
@@ -852,6 +856,27 @@ button:not(:disabled):active {
 }
 :root[data-text-size="lg"] {
   --chat-body-size: 1.125rem; /* 18px */
+}
+
+/* Interface text size (Settings > Appearance, ui-size.ts): Small ≈ 0,93× / Default / Large ≈ 1,12×. Caption tidak turun di bawah 11 px. */
+:root[data-ui-size="small"] {
+  --text-large-title: 1.5rem;
+  --text-title: 1.1875rem;
+  --text-headline: 0.875rem;
+  --text-body: 0.8125rem;
+  --text-callout: 0.75rem;
+  --text-footnote: 0.6875rem;
+  --text-toolbar-title: 0.8125rem;
+}
+:root[data-ui-size="large"] {
+  --text-large-title: 1.8125rem;
+  --text-title: 1.4rem;
+  --text-headline: 1.0625rem;
+  --text-body: 0.9825rem;
+  --text-callout: 0.9125rem;
+  --text-footnote: 0.8375rem;
+  --text-caption: 0.75rem;
+  --text-toolbar-title: 0.9825rem;
 }
 
 /* Lebar transkrip: Narrow 672 / Medium 768 (bawaan) / Wide 896. */

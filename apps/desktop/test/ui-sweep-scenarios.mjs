@@ -313,6 +313,32 @@ export const SCENARIOS = [
       return out;
     })()`,
   })),
+  ...[["small", 0.8125], ["large", 0.9825]].map(([size, bodyRem]) => ({
+    // 14b.21b2 (9.3): Interface text size. --text-body berubah, tanpa gulir mendatar, sidebar/toolbar tidak meluap, target klik >= 24 px.
+    name: `ui-size:${size}`,
+    route: "#/chat",
+    heights: QUICK_HEIGHTS,
+    quickWidths: [600, 1280, 2400],
+    tiers: ["quick", "full"],
+    required: [],
+    prepare: "document.documentElement.setAttribute('data-ui-size', '" + size + "')",
+    check: `(() => {
+      const out = [];
+      const probe = document.createElement("span");
+      probe.className = "text-body";
+      document.body.appendChild(probe);
+      const px = parseFloat(getComputedStyle(probe).fontSize);
+      probe.remove();
+      if (Math.abs(px - ${bodyRem} * 16) > 0.5) out.push({ kind: "ui-size-token", detail: px + " != ${bodyRem}rem" });
+      const doc = document.documentElement;
+      if (doc.scrollWidth > doc.clientWidth + 1) out.push({ kind: "h-scroll", detail: doc.scrollWidth + " > " + doc.clientWidth });
+      const over = [...document.querySelectorAll("aside, header, nav")].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "auto" && getComputedStyle(el).overflowX !== "scroll").map((el) => el.tagName + ":" + (el.getAttribute("aria-label") || "") + " " + el.scrollWidth + ">" + el.clientWidth);
+      if (over.length) out.push({ kind: "chrome-overflow", detail: over.slice(0, 5) });
+      const small = [...document.querySelectorAll("aside button, header button, nav button, aside a, header a")].filter((b) => { const r = b.getBoundingClientRect(); const s = getComputedStyle(b); return r.width > 4 && r.height > 4 && s.visibility !== "hidden" && (r.width < 24 || r.height < 24); }).map((b) => (b.getAttribute("aria-label") || b.textContent.trim().slice(0, 20)) + " " + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height));
+      if (small.length) out.push({ kind: "target-small", detail: small.slice(0, 5) });
+      return out;
+    })()`,
+  })),
   {
     name: "long-300",
     title: "Perf · 300 pesan",

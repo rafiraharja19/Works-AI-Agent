@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { APPEARANCE_STORAGE_KEY, applyAppearance } from "@/lib/appearance";
@@ -50,7 +50,7 @@ describe("Appearance pane", () => {
 
   it("choosing Large sets the reading text size and stores it", () => {
     render(<AppearanceSection />);
-    fireEvent.click(screen.getByRole("radio", { name: "Large" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Large" }));
     expect(document.documentElement.dataset.textSize).toBe("lg");
     expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe("lg");
   });
@@ -60,7 +60,7 @@ describe("Appearance pane", () => {
     window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "sm" }));
     render(<AppearanceSection />);
     expect((screen.getByRole("radio", { name: "Light" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
-    expect((screen.getByRole("radio", { name: "Small" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect((within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Small" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
   });
 });
 
@@ -69,5 +69,21 @@ describe("text size", () => {
     window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "huge" }));
     applyAppearance();
     expect(document.documentElement.hasAttribute("data-text-size")).toBe(false);
+  });
+});
+
+describe("interface text size", () => {
+  it("defaults to Default, and picking Large sets data-ui-size and stores it", () => {
+    document.documentElement.removeAttribute("data-ui-size");
+    render(<AppearanceSection />);
+    expect(screen.getByRole("radiogroup", { name: "Interface text size" })).toBeTruthy();
+    const group = screen.getByRole("radiogroup", { name: "Interface text size" });
+    const radio = (name: string) => Array.from(group.querySelectorAll('[role="radio"]')).find((el) => el.textContent === name) as HTMLElement;
+    expect(radio("Default").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(radio("Large"));
+    expect(document.documentElement.getAttribute("data-ui-size")).toBe("large");
+    expect(window.localStorage.getItem("works.uiSize")).toBe("large");
+    expect(radio("Large").getAttribute("aria-checked")).toBe("true");
+    document.documentElement.removeAttribute("data-ui-size");
   });
 });

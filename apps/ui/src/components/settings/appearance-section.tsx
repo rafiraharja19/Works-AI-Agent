@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
+import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
 
 const THEME_OPTIONS = [
@@ -17,9 +18,16 @@ const TEXT_SIZE_OPTIONS = [
   { value: "lg", label: "Large" },
 ] as const satisfies readonly { value: Appearance["textSize"]; label: string }[];
 
+const UI_SIZE_OPTIONS = [
+  { value: "small", label: "Small" },
+  { value: "default", label: "Default" },
+  { value: "large", label: "Large" },
+] as const satisfies readonly { value: UiSize; label: string }[];
+
 /** Pane Appearance: berdiri sendiri agar mudah dipindah ke daftar pane Settings (14.3-g). */
 export function AppearanceSection() {
   const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice);
+  const [uiSize, setUi] = useState<UiSize>(getUiSize);
   const [textSize, setSize] = useState<Appearance["textSize"]>(() => getAppearance().textSize);
 
   return (
@@ -32,6 +40,18 @@ export function AppearanceSection() {
           onChange={(next) => {
             setThemeChoice(next);
             setTheme(next);
+          }}
+        />
+      </Card>
+      <Card title="Interface text size" description="Sidebar, toolbar, menus and cards. Chat text has its own setting.">
+        <SegmentedControl
+          label="Interface text size"
+          variant="inbox"
+          value={uiSize}
+          options={UI_SIZE_OPTIONS}
+          onChange={(next) => {
+            setUiSize(next);
+            setUi(next);
           }}
         />
       </Card>
