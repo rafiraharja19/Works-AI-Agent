@@ -22,14 +22,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Appearance pane", () => {
-  it("shows Theme and Reading text size as radio groups with System and Medium selected", () => {
+  it("shows Theme and Transcript text size as radio groups with System and Medium selected", () => {
     render(<AppearanceSection />);
     const theme = screen.getByRole("radiogroup", { name: "Theme" });
     expect(theme).toBeTruthy();
     expect((screen.getByRole("radio", { name: "System" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Light" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Dark" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Reading text size" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Transcript text size" })).toBeTruthy();
     expect((screen.getByRole("radio", { name: "Medium" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
   });
 
