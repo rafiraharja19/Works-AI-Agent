@@ -10,6 +10,9 @@ import { previewKind, type PreviewTarget } from "@/lib/file-preview";
 import { SaveMenu } from "@/components/files/save-menu";
 import { downloadBlob } from "@/lib/files/save-file";
 import { useI18n } from "@/lib/i18n";
+import { CodeView } from "@/components/code-view";
+import { normalizeCodeLanguage } from "@/lib/code-block-meta";
+import { useShowLineNumbers } from "@/lib/use-code-theme";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
@@ -62,6 +65,7 @@ export function ChatFilePreviewPanel({
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  const showLineNumbers = useShowLineNumbers();
   const kind = previewKind(file.name, file.mimeType);
 
   useModalPanelFocus({
@@ -240,9 +244,14 @@ export function ChatFilePreviewPanel({
           </article>
         )}
         {ready && kind === "text" && (
-          <pre className="mx-auto w-full max-w-3xl whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-5 font-code leading-relaxed text-foreground">
-            {ready.text}
-          </pre>
+          <CodeView
+            code={ready.text ?? ""}
+            language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
+            lineNumbers={showLineNumbers}
+            wrap
+            label={file.name}
+            className="mx-auto w-full max-w-3xl rounded-lg border border-border"
+          />
         )}
         {ready && (kind === "docx" || kind === "xlsx" || kind === "csv" || kind === "pptx") && (
           <Suspense

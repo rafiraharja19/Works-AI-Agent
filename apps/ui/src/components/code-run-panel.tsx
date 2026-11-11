@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Play, RotateCcw, Square, X } from "lucide-react";
 import { ToolbarButton } from "@/components/toolbar-button";
 import { useI18n } from "@/lib/i18n";
+import { CodeView } from "@/components/code-view";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
 import type { RunEvent, RunHandle, RunResult, RunStage } from "@/lib/python-runner";
 
@@ -14,6 +15,17 @@ type Chunk = { kind: "stdout" | "stderr"; text: string };
  * (src/lib/python-runner.ts, sandbox tanpa origin). Output diberi label "Output aktual" supaya tidak tertukar dengan
  * contoh output dari AI. Kode yang memakai input() meminta baris masukan dulu sebelum dijalankan.
  */
+/** Gabungkan potongan berurutan dengan jenis sama supaya satu CodeView per aliran. */
+function groupChunks(chunks: { kind: string; text: string }[]) {
+  const out: { kind: string; text: string }[] = [];
+  for (const c of chunks) {
+    const last = out[out.length - 1];
+    if (last && last.kind === c.kind) last.text += c.text;
+    else out.push({ kind: c.kind, text: c.text });
+  }
+  return out;
+}
+
 export function CodeRunPanel({
   code,
   runKey,
@@ -176,23 +188,23 @@ export function CodeRunPanel({
             {statusText}
           </p>
           {(chunks.length > 0 || empty) && (
-            <pre
-              tabIndex={0}
-              className="m-0 max-h-80 overflow-auto px-3 py-2 leading-relaxed"
-              style={{ fontFamily: "var(--font-code)", fontSize: "var(--code-font-size)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-            >
-              {empty
-                ? t("bot.codeRunNoOutput")
-                : chunks.map((chunk, index) =>
-                    chunk.kind === "stderr" ? (
-                      <span key={index} className="text-status-danger" data-code-run-stderr="true">
-                        {chunk.text}
-                      </span>
-                    ) : (
-                      <span key={index}>{chunk.text}</span>
-                    ),
-                  )}
-            </pre>
+            <div className="max-h-80 overflow-auto">
+              {empty ? (
+                <CodeView code={t("bot.codeRunNoOutput")} wrap variant="compact" label={t("bot.codeRunTitle")} />
+              ) : (
+                groupChunks(chunks).map((group, index) => (
+                  <div key={index} data-code-run-stderr={group.kind === "stderr" ? "true" : undefined}>
+                    <CodeView
+                      code={group.text.replace(/\n$/, "")}
+                      wrap
+                      variant="compact"
+                      foreground={group.kind === "stderr" ? "var(--status-danger)" : undefined}
+                      label={t("bot.codeRunTitle")}
+                    />
+                  </div>
+                ))
+              )}
+            </div>
           )}
           {images.length > 0 && (
             <div className="flex flex-wrap gap-2 px-3 pb-3">
