@@ -47,6 +47,9 @@ export interface CodeViewProps {
 
 const MATCH_STYLE: CSSProperties = { background: "rgba(250, 204, 21, 0.3)", color: "inherit", borderRadius: 2 };
 const ACTIVE_MATCH_STYLE: CSSProperties = { background: "#facc15", color: "#1a1610", borderRadius: 2, boxShadow: "0 0 0 1px #fde68a" };
+// Sorotan baris = varian A (disetujui pemilik 2026-11-11, mockup 9.8a): tint accent-link + garis kiri 2px `--accent`.
+const HIGHLIGHT_LIGHT = "color-mix(in srgb, var(--accent-link) 9%, transparent)";
+const HIGHLIGHT_DARK = "color-mix(in srgb, var(--accent-link) 16%, transparent)";
 const HUNK_BG = "rgba(56, 139, 253, 0.16)";
 
 function plainLines(code: string): Token[][] {
@@ -116,6 +119,7 @@ export function CodeView({
   const last = firstLine + lines.length - 1;
   const gutterCh = String(Math.max(last, 1)).length;
   const pad = variant === "compact" ? "px-2 py-2" : "p-4";
+  const lineHighlight = mode === "dark" ? HIGHLIGHT_DARK : HIGHLIGHT_LIGHT;
   const bg = theme?.bg ?? "var(--code-bg)";
   const fg = theme?.fg ?? "var(--code-fg)";
 
@@ -147,7 +151,7 @@ export function CodeView({
           if (kind === "add") background = theme?.diffAddBg ?? "rgba(46, 160, 67, 0.18)";
           else if (kind === "remove") background = theme?.diffRemoveBg ?? "rgba(248, 81, 73, 0.18)";
           else if (kind === "hunk") background = HUNK_BG;
-          if (isMarked || isFocus) background = theme?.lineHighlightBg ?? "rgba(250, 204, 21, 0.12)";
+          if (isMarked || isFocus) background = lineHighlight;
           return (
             <span
               key={index}
@@ -156,7 +160,7 @@ export function CodeView({
               data-line-highlight={isMarked ? "true" : undefined}
               data-line-focus={isFocus ? "true" : undefined}
               data-diff-line={kind === "add" || kind === "remove" || kind === "hunk" ? kind : undefined}
-              style={{ display: "flex", minHeight: "1.6em", background, boxShadow: isMarked || isFocus ? `inset 3px 0 0 ${fg}` : undefined }}
+              style={{ display: "flex", minHeight: "1.6em", background, boxShadow: isMarked || isFocus ? "inset 2px 0 0 var(--accent)" : undefined }}
             >
               {lineNumbers && (
                 <span
