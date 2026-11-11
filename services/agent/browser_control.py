@@ -172,11 +172,11 @@ def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]
 
 def reset_session() -> None:
     """Halaman terakhir dan izin situs per percakapan dilupakan (browser dimatikan atau dimulai ulang)."""
-    global _current_url, _extension_state, _session_started, _actions, _session_ended
+    global _current_url, _extension_state, _session_started, _actions, _session_ended, _stopped_by_user, _tabs
     with _lock:
         _current_url = None
         _extension_state = "unknown"
-        _session_started, _actions, _session_ended = None, 0, False
+        _session_started, _actions, _session_ended, _stopped_by_user, _tabs = None, 0, False, False, None
     import approval_policy
 
     approval_policy.clear_browser_grants()
@@ -188,6 +188,8 @@ _clock = time.monotonic  # diganti jam palsu di tes
 _session_started: Optional[float] = None
 _actions = 0
 _session_ended = False
+_stopped_by_user = False  # tombol Stop di banner (14b 10.4); ditolak dengan kode sendiri, bukan "batas"
+_tabs: Optional[int] = None  # jumlah tab dari daftar tab terakhir; None = belum diketahui
 
 
 def _limit_audit(code: str, tool: str, detail: Optional[dict] = None) -> None:
@@ -209,7 +211,9 @@ def admit(tool: str, arguments: dict[str, Any], tab_count: Any = None) -> Option
     now = _clock()
     code = ""
     with _lock:
-        if _session_ended:
+        if _stopped_by_user:
+            code = "browser_session_stopped"
+        elif _session_ended:
             code = "browser_session_ended"
         else:
             if _session_started is None:
@@ -219,11 +223,12 @@ def admit(tool: str, arguments: dict[str, Any], tab_count: Any = None) -> Option
             elif _actions >= MAX_ACTIONS:
                 code = "browser_action_limit"
     if code:
-        if code != "browser_session_ended":
+        if code not in ("browser_session_ended", "browser_session_stopped"):
             stop()  # juga mengosongkan keadaan sesi; tandai berakhir sesudahnya
             with _lock:
                 _session_ended = True
         messages = {
+            "browser_session_stopped": "The user pressed Stop and took back control of the browser. Do not use the browser again in this task; tell the user where you stopped.",
             "browser_session_ended": "The browser session already ended after reaching its limit. Tell the user; they can turn the browser off and on again to start a new session.",
             "browser_session_time_limit": f"The browser session reached its {int(SESSION_SECONDS // 60)}-minute limit and was stopped. Tell the user what you got done.",
             "browser_action_limit": f"The browser session reached its limit of {MAX_ACTIONS} actions and was stopped. Tell the user what you got done.",
@@ -239,6 +244,102 @@ def admit(tool: str, arguments: dict[str, Any], tab_count: Any = None) -> Option
     with _lock:
         _actions += 1
     return None
+
+
+# --- banner dan jejak aksi (14b 10.4 / 15.7g) ----------------------------------------------------------------------------
+
+TRAIL_LABELS = {
+    "browser_navigate": "Opened page",
+    "browser_navigate_back": "Went back",
+    "browser_click": "Clicked",
+    "browser_type": "Typed in",
+    "browser_fill_form": "Filled in a form",
+    "browser_select_option": "Chose an option in",
+    "browser_press_key": "Pressed",
+    "browser_drag": "Dragged",
+    "browser_hover": "Hovered over",
+    "browser_snapshot": "Read the page",
+    "browser_take_screenshot": "Took a screenshot",
+    "browser_wait_for": "Waited for the page",
+    "browser_close": "Closed the page",
+    "browser_file_upload": "Uploaded a file",
+    "browser_handle_dialog": "Answered a dialog",
+    "browser_evaluate": "Ran a script in the page",
+    "browser_run_code_unsafe": "Ran code in the page",
+}
+TRAIL_TABS = {"new": "Opened a tab", "close": "Closed a tab", "select": "Switched tab", "list": "Listed tabs"}
+TRAIL_LABEL_CLIP = 60
+
+
+def trail_label(tool: str, arguments: dict[str, Any]) -> str:
+    """Satu baris jejak aksi. Hanya nama sasaran dari model (``element``) dan nama tombol; TIDAK PERNAH ``text``, ``values``, ``fields``, atau isi ``url``."""
+    arguments = arguments if isinstance(arguments, dict) else {}
+    if tool == "browser_tabs":
+        return TRAIL_TABS.get(str(arguments.get("action")), "Managed tabs")
+    base = TRAIL_LABELS.get(tool) or ("Used the browser" if not tool.startswith("browser_") else tool[len("browser_"):].replace("_", " ").capitalize())
+    if tool == "browser_press_key":
+        key = str(arguments.get("key") or "")
+        return f"{base} {key}" if len(key) > 1 and len(key) <= 20 else f"{base} a key"  # satu karakter bisa bagian dari kata sandi
+    element = str(arguments.get("element") or "").strip()
+    if tool in ("browser_click", "browser_hover", "browser_type", "browser_select_option", "browser_drag") and element and not SENSITIVE_RE.search(element):
+        element = element[:TRAIL_LABEL_CLIP]
+        return f"{base} “{element}” field" if tool in ("browser_type", "browser_select_option") else f"{base} “{element}”"
+    return base
+
+
+def action_detail(tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Origin dan label untuk baris audit aksi browser (detail JSON, tanpa migrasi). Origin = situs tujuan (navigasi) atau halaman terbuka."""
+    arguments = arguments if isinstance(arguments, dict) else {}
+    origin = host_of(str(arguments.get("url") or "")) if _is_navigation(tool, arguments) else ""
+    return {"origin": origin or host_of(current_url() or ""), "label": trail_label(tool, arguments)}
+
+
+def note_tabs(tool: str, arguments: dict[str, Any], result: dict[str, Any]) -> None:
+    global _tabs
+    if tool == "browser_tabs" and arguments.get("action") == "list" and "error" not in result:
+        with _lock:
+            _tabs = count_tabs(result)
+
+
+def session_view() -> dict[str, Any]:
+    """Keadaan untuk banner: sesi agen aktif = sudah ada aksi dan belum berakhir (batas atau Stop)."""
+    with _lock:
+        active = _session_started is not None and not _session_ended
+        return {"active": active, "origin": host_of(_current_url or "") if active else "", "tabs": _tabs if active else None, "actions": _actions}
+
+
+def trail(conversation_id: Optional[str], limit: int = MAX_ACTIONS) -> list[dict[str, Any]]:
+    """Jejak aksi dari ``audit_log`` (urut lama ke baru): hanya aksi browser yang jalan atau diminta izin; yang ditolak tidak ikut."""
+    where, params = "tool = 'mcp_call' AND summary LIKE ? AND decision IN ('allowed', 'executed', 'failed', 'asked')", [f"{SERVER_ID}:%"]
+    if conversation_id:
+        where += " AND conversation_id = ?"
+        params.append(conversation_id)
+    found = db.rows(f"SELECT created_at, decision, summary, detail FROM audit_log WHERE {where} ORDER BY id DESC LIMIT ?", (*params, limit))
+    items = []
+    for row in reversed(found):
+        try:
+            detail = json.loads(row["detail"]) if row["detail"] else {}
+        except ValueError:
+            detail = {}
+        if not isinstance(detail, dict):
+            detail = {}
+        label = detail.get("label") or TRAIL_LABELS.get(str(row["summary"]).split(":", 1)[-1]) or "Used the browser"
+        items.append({"time": row["created_at"], "origin": detail.get("origin") or detail.get("site") or "", "action": label})
+    return items
+
+
+def stop_control() -> None:
+    """Tombol Stop di banner: tutup browser, putus server MCP (aksi yang berjalan gagal), tolak aksi berikutnya. Mulai lagi = matikan lalu nyalakan browser."""
+    global _session_ended, _stopped_by_user
+    stop()  # juga mengosongkan keadaan sesi; tandai berakhir sesudahnya
+    with _lock:
+        _session_ended, _stopped_by_user = True, True
+    from mcp_manager import manager
+
+    manager.disconnect(SERVER_ID)
+    import tools_local
+
+    tools_local.audit_event("mcp_call", "executed", f"{SERVER_ID}:stop", {"label": "Stopped by you", "origin": ""}, actor="user")
 
 
 def count_tabs(result: dict[str, Any]) -> int:

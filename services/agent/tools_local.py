@@ -1665,5 +1665,5 @@ def _do_mcp(args: dict) -> dict:
         result = call_browser(tool, arguments, approved=True)
     else:
         result = manager.call(server, tool, arguments)
-    audit_event("mcp_call", "failed" if "error" in result or result.get("is_error") else "executed", f"{server}:{tool}")
+    audit_event("mcp_call", "failed" if "error" in result or result.get("is_error") else "executed", f"{server}:{tool}", browser_control.action_detail(tool, arguments) if server == browser_control.SERVER_ID else None)
     return untrusted.mark(result, f"mcp:{server}")

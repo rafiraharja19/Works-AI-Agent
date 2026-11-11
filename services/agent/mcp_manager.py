@@ -568,6 +568,7 @@ def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False
             allow_host = browser_control.host_of(browser_control.current_url() or "")
     result = manager.call(browser_control.SERVER_ID, tool, arguments, browser_control.ACTION_TIMEOUT_SECONDS)
     result = browser_control.timeout_error(tool, result) or result
+    browser_control.note_tabs(tool, arguments, result)
     if browser_control.get_settings()["mode"] == "personal":  # browser harian (19.10b): catat status ekstensi dan tandai percakapan sebagai pribadi (di luar memori/pembelajaran otomatis)
         browser_control.note_result(result)
         browser_control.mark_private(run_context.current().conversation_id)
@@ -637,8 +638,10 @@ def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[di
             tools_local.audit_event("mcp_call", "blocked", f"{info['server']}:{info['tool']}", {"reason": decision.code})
             return {"error": decision.code, "message": decision.message}, None
         if decision.kind == "auto":
-            tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"], "site": decision.host})
+            tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"], "site": decision.host, **browser_control.action_detail(info["tool"], arguments)})
             return untrusted.mark(call_browser(info["tool"], arguments), f"mcp:{info['server']}"), None
+        if decision.code in ("download", "submit"):  # jejak "Download asked": kartu izin unduhan/submit muncul (isi form tidak ikut)
+            tools_local.audit_event("mcp_call", "asked", f"{info['server']}:{info['tool']}", {"label": "Download asked" if decision.code == "download" else "Form submit asked", "origin": decision.host})
         return tools_local.request_approval(
             "mcp_call",
             {"server": info["server"], "tool": info["tool"], "arguments": arguments},

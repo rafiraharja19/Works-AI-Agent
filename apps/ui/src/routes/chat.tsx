@@ -10,6 +10,8 @@ import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
+import { BrowserActivityCard } from "@/components/inspector/browser-activity-card";
+import { ChatBrowserBanner } from "@/components/chat-browser-banner";
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { useSourceFocus } from "@/lib/source-highlight";
 import { SubagentsCard } from "@/components/inspector/subagents-card";
@@ -789,6 +791,7 @@ function BotPage() {
           </FeatureBoundary>
           <div className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--insw)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : undefined} onHintClick={() => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" })}>
+            {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
@@ -879,6 +882,7 @@ function BotPage() {
               <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
                 <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
+                <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ConnectorsCard />
                 <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
                 <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
