@@ -142,3 +142,10 @@ Semua 46 grammar Works bersama: 2625.28 KB raw, 289.86 KB gzip
 Prism (prism-light.ts): 144.74 KB raw, 48.23 KB gzip
 Chunk awal (core + engine JS + glue; tema & grammar malas): 163.72 KB raw, 53.78 KB gzip; chunk malas: 34
 ```
+
+## Keputusan pemilik dan hasil 9.7 (2026-11-11)
+
+- Batas: chunk awal ≤ 70 KB gzip (mesin JS tanpa wasm + tema Claude; tema dan grammar lain malas). Pierre dikeluarkan: 30 tema.
+- Terukur dengan `src/lib/code-highlight.size.test.ts` (esbuild + splitting, entri + import statis transitif): **56,97 KB gzip**, 95 berkas (tema/grammar) malas. Tes gagal bila > 70 KB.
+- Engine JS memuat dan menyorot **semua 46 grammar** yang dipakai Works (sampel kecil, `code-highlight.test.ts`); tidak ada yang butuh Oniguruma. `abnf`, `dot`, `ebnf`, `plantuml` = polos (`SHIKI_LANG_FOR` null).
+- Belum dipasang ke komponen (9.8 `CodeView`); setelan `codeThemeLight/Dark` di `appearance.ts` ikut 9.8/9.9 bersama dropdown. Prism tidak dihapus.

@@ -64,6 +64,7 @@ const COLOR_LITERAL_FILES = [
   "src/components/chat-office-preview.tsx",
   "src/components/file-type-icon.tsx",
   "src/lib/chat-compress.ts",
+  "src/lib/code-themes.ts", // palet tema kode (Claude Light/Dark + warna turunan), bukan kelas Tailwind
   "src/lib/compress.ts",
 ];
 // Tidak ada aturan yang masih berstatus peringatan; aturan baru yang dinyalakan bertahap masuk ke sini dulu.
