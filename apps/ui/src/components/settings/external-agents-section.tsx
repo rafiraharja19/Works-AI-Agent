@@ -9,6 +9,7 @@ import { Badge, Card, QueryState, useAction } from "@/components/kit";
 import { SwitchRow } from "@/components/ui/switch";
 import { confirmAction } from "@/lib/confirm";
 import { agentRunsApi, externalAgentsApi, type AgentRun, type AgentRunStatus } from "@/lib/settings-api";
+import { InlineCode } from "@/components/inline-code";
 
 const TONE: Record<AgentRunStatus, "good" | "warn" | "bad" | "neutral"> = { running: "warn", completed: "good", failed: "bad", cancelled: "neutral", interrupted: "bad" };
 const STATUS_LABEL: Record<AgentRunStatus, string> = { running: "Running", completed: "Finished", failed: "Failed", cancelled: "Stopped", interrupted: "Interrupted" };
@@ -53,7 +54,7 @@ function AgentsCard() {
           <dd className="flex flex-wrap items-center gap-2">
             {claude?.token ? <Badge tone="good">Saved</Badge> : <Badge tone="warn">Not saved</Badge>}
             <span className="text-muted-foreground">
-              Create one with <code className="font-mono">claude setup-token</code>, then save it as the Claude Code token in{" "}
+              Create one with <InlineCode className="font-mono">claude setup-token</InlineCode>, then save it as the Claude Code token in{" "}
               <Link to="/settings" search={{ section: "models" }} className="underline underline-offset-4">
                 Models &amp; keys
               </Link>

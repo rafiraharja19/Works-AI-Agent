@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
 import { SCard, SRow, useHealth } from "@/components/settings/diagnostics-section";
 import { usageApi } from "@/lib/settings-api";
+import { InlineCode } from "@/components/inline-code";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -84,9 +85,9 @@ function McpServeCard() {
         {token ? (
           <div role="status" className="m-3.5 mt-0 rounded-xl border border-border bg-surface p-3 text-body">
             <p className="mb-1 font-semibold">Copy this token now. It is shown only once.</p>
-            <code className="block break-all font-mono text-footnote">{token}</code>
+            <InlineCode className="block break-all font-mono text-footnote">{token}</InlineCode>
             <p className="mt-2 text-footnote text-muted-foreground">
-              In the other app, add an MCP server of type &quot;HTTP&quot; with the address above and the header <code className="font-mono">Authorization: Bearer &lt;token&gt;</code>.
+              In the other app, add an MCP server of type &quot;HTTP&quot; with the address above and the header <InlineCode className="font-mono">Authorization: Bearer &lt;token&gt;</InlineCode>.
             </p>
             <Button size="sm" variant="secondary" className="mt-2" onClick={() => setToken(null)}>
               I have copied it

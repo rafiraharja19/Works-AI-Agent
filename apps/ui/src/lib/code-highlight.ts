@@ -1,7 +1,7 @@
 /**
  * Penyorot sintaks berbasis Shiki (mesin regex JS, tanpa wasm). Hanya core + mesin yang statis; tema dan grammar dimuat
  * malas lewat `import()` (satu chunk per tema/bahasa). Batas chunk awal ≤ 70 KB gzip dijaga `code-highlight.size.test.ts`.
- * Belum dipasang ke komponen (CodeView di 9.8); Prism tetap dipakai sampai 9.9.
+ * Dipakai CodeView; Prism sudah dihapus (9.9c).
  */
 import { createHighlighterCore, type HighlighterCore, type ThemedToken } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
