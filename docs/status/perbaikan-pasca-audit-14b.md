@@ -4,7 +4,7 @@
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: PR 398–415 merge (P9 sampai 9.6, P10 sampai 10.6)
 - Langkah berikutnya (menunggu aba-aba pemilik): 9.7 Shiki lalu jalur A sampai 9.11, paralel 10.7/10.8; 9.14 setelah 9.11; 9.15; 5D setelah P9; 7.9b (rencana terpisah)
-- Menunggu: — (R1 terbuka sampai pemilik melapor lagi)
+- Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
