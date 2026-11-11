@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("works", {
     getTheme: () => ipcRenderer.invoke("desktop:get-theme"),
     setTheme: (choice) => ipcRenderer.invoke("desktop:set-theme", choice),
     quit: () => ipcRenderer.invoke("desktop:quit"),
+    notify: (request) => ipcRenderer.invoke("desktop:notify", request),
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),

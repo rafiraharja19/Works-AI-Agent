@@ -16,7 +16,7 @@ import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { buildCsp } from "../src/csp.mjs";
-import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
+import { normalizeNotifyRequest, notificationText, parseSse, shouldShowNotification, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
 
 const ORIGIN = "http://127.0.0.1:51234";
@@ -212,6 +212,37 @@ test("notifikasi: teks aman untuk OS (tanpa karakter kontrol, dipotong)", () => 
   assert.equal(notificationText("a\u0000b\u001bc\nd", 50), "a b c\nd");
   assert.equal(notificationText(null, 10), "");
   assert.equal(notificationText("x".repeat(500), 20).length, 20);
+});
+
+test("desktop:notify: argumen dibatasi daftar putih (kunci, kategori, rute)", () => {
+  const ok = normalizeNotifyRequest({ title: "T ", body: "b".repeat(999), category: "needs_answer", route: "#/chat?c=abc-123" });
+  assert.equal(ok.title, "T");
+  assert.equal(ok.body.length, 300);
+  assert.equal(ok.route, "#/chat?c=abc-123");
+  assert.equal(normalizeNotifyRequest({ title: "a", body: "b", category: "response_done" }).route, "#/chat");
+  for (const bad of [
+    null, "x", [], {},
+    { title: "a", body: "b", category: "completed" }, // kategori job hanya dari stream backend
+    { title: "a", body: "b", category: "nope" },
+    { title: "a", body: "b", category: "response_done", extra: 1 },
+    { title: 1, body: "b", category: "response_done" },
+    { title: "a", body: "b", category: "response_done", route: "https://evil.example" },
+    { title: "a", body: "b", category: "response_done", route: "#/chat?c=a&x=javascript:1" },
+    { title: "a", body: "b", category: "response_done", route: "#/settings" },
+    { title: "a", body: "b", category: "response_done", route: 5 },
+  ]) assert.equal(normalizeNotifyRequest(bad), null, JSON.stringify(bad));
+  for (const route of ["#/inbox", "#/tasks?tab=notifications", "#/settings?section=notifications"]) {
+    assert.equal(normalizeNotifyRequest({ title: "a", body: "b", category: "needs_approval", route }).route, route);
+  }
+});
+
+test("desktop:notify: aturan tampil (global, kategori, jendela fokus)", () => {
+  const base = normalizeSettings({});
+  assert.equal(shouldShowNotification(base, "response_done", false), true);
+  assert.equal(shouldShowNotification(base, "response_done", true), false); // fokus + notifyOnlyUnfocused
+  assert.equal(shouldShowNotification({ ...base, notifyOnlyUnfocused: false }, "response_done", true), true);
+  assert.equal(shouldShowNotification({ ...base, notifications: false }, "response_done", false), false);
+  assert.equal(shouldShowNotification({ ...base, notifyEvents: { ...base.notifyEvents, needs_answer: false } }, "needs_answer", false), false);
 });
 
 test("notifikasi: watcher mengirim notifikasi baru, mengikuti id terakhir, dan menyambung ulang setelah terputus", async () => {

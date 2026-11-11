@@ -41,6 +41,8 @@ export type DesktopBridge = {
   getTheme(): Promise<"system" | "light" | "dark">;
   setTheme(choice: "system" | "light" | "dark"): Promise<"system" | "light" | "dark">;
   quit(): Promise<void>;
+  /** Notifikasi OS kejadian chat; `true` bila ditampilkan. Argumen divalidasi proses utama (daftar putih kategori dan rute). */
+  notify(request: { title: string; body: string; category: "response_done" | "needs_answer" | "needs_approval" | "background_done"; route?: string }): Promise<boolean>;
   testNotification(): Promise<void>;
   /** "data"/"logs" membuka folder aplikasi; jalur absolut membuka folder itu di File Explorer ("" bila berhasil, selain itu teks galat). */
   openFolder(which: string): Promise<string>;

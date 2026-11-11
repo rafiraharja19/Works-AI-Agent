@@ -54,11 +54,7 @@ import {
 import { issueForFile, maxProcessBytes } from "@/lib/upload-limits";
 import { detectKind } from "@/lib/compress";
 import type { compressForChat } from "@/lib/chat-compress";
-import {
-  notifyResponseReady,
-  requestNotificationPermissionOnce,
-  truncateAnswerSnippet,
-} from "@/lib/chat-notifications";
+import { notifyAwaitingInput, notifyDesktop } from "@/lib/desktop-notify";
 import {
   deleteAllConversations,
   createConversation,
@@ -1572,6 +1568,7 @@ async function runStream(params: {
               pinned: false,
             },
           });
+          notifyAwaitingInput(askQuestions, frame.conversation_id ?? sliceOf(run).conversationId ?? null);
         }
       } else if (frame.type === "preference_saved") {
         // Phase 9: backend menyimpan preferensi eksplisit-stabil; tampil sebagai baris "Saved preference · Undo" di bawah jawaban (9f).
@@ -1625,12 +1622,8 @@ async function runStream(params: {
           ...(finalSegments && frame.artifacts ? { artifacts: frame.artifacts } : {}),
         });
         const elapsedMs = Date.now() - startedAt;
-        if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
-          notifyResponseReady({
-            title: "Works",
-            body: truncateAnswerSnippet(finalCleanText || finalText),
-            messageId: frame.message_id ?? params.botMessageId,
-          });
+        if (elapsedMs > 5000) {
+          void notifyDesktop({ category: "response_done", body: finalCleanText || finalText, conversationId: frame.conversation_id ?? sliceOf(run).conversationId });
         }
         const doneRequest = sliceOf(run).lastRequest;
         if (frame.message_id && doneRequest?.botMessageId === params.botMessageId) {
@@ -1860,7 +1853,6 @@ export async function sendChatMessage(options: {
   abortFinalizedRuns();
   ++sessionEpoch; // Kirim membatalkan load yang masih menunggu, termasuk resume init.
   const ticket = sessionTicket();
-  requestNotificationPermissionOnce();
   if (state.activeQuestion?.pinned) {
     await closeActiveQuestion();
     if (!isCurrent(ticket)) return false;
@@ -2574,6 +2566,7 @@ async function runResumeStream(params: {
               pinned: false,
             },
           });
+          notifyAwaitingInput(askQuestions, frame.conversation_id ?? sliceOf(run).conversationId ?? null);
         }
       } else if (frame.type === "preference_saved") {
         // Phase 9: backend menyimpan preferensi eksplisit-stabil; tampil sebagai baris "Saved preference · Undo" di bawah jawaban (9f).
@@ -2616,12 +2609,8 @@ async function runResumeStream(params: {
           ...(finalSegments && frame.artifacts ? { artifacts: frame.artifacts } : {}),
         });
         const elapsedMs = Date.now() - startedAt;
-        if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
-          notifyResponseReady({
-            title: "Works",
-            body: truncateAnswerSnippet(finalCleanText || finalText),
-            messageId: frame.message_id ?? params.botMessageId,
-          });
+        if (elapsedMs > 5000) {
+          void notifyDesktop({ category: "response_done", body: finalCleanText || finalText, conversationId: frame.conversation_id ?? sliceOf(run).conversationId });
         }
         if (sawFinal) {
           startTail(run, frame.message_id ?? params.botMessageId);
