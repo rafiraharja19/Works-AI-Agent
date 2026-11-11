@@ -38,6 +38,7 @@ export function AppearanceSection() {
       <Card title="Transcript text size" description="Answers, your messages and the composer: 12, 14, 16 or 18 px.">
         <SegmentedControl
           label="Transcript text size"
+          variant="inbox"
           value={textSize}
           options={TEXT_SIZE_OPTIONS}
           onChange={(next) => {
