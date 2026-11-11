@@ -2,9 +2,10 @@
  * Tampilan kode bersama (14b 9.8): gutter nomor baris, sorotan baris, diff, wrap, tinggi maksimum, fokus ke baris. Warna dari
  * tema kode (`lib/code-themes.ts`) lewat mesin Shiki (`lib/code-highlight.ts`, dimuat malas). Selama tema/grammar dimuat, atau
  * untuk bahasa tanpa grammar, baris yang sama tampil polos dengan tata letak yang sama, jadi tidak ada lompatan.
- * Tema bawaan per mode (terang/gelap); pemilih tema menyusul di 9.10.
+ * Tema = pilihan pengguna per mode (terang/gelap), lihat `code-theme-picker.tsx` (9.10).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type UIEvent } from "react";
+import type { CodeThemeMode } from "@/lib/code-themes";
 import { diffLineKind } from "@/lib/code-block-meta";
 import { parseDiff } from "@/components/question-card/command-highlight";
 import { highlightCode } from "@/lib/code-highlight";
@@ -52,6 +53,12 @@ export interface CodeViewProps {
   /** Mengganti warna teks dasar (mis. stderr di output jalankan kode); token sorotan tetap. */
   foreground?: string;
   className?: string;
+  /** Pratinjau tema tertentu (pemilih tema) menggantikan tema aktif dan mode aplikasi. */
+  previewTheme?: { id: string; mode: CodeThemeMode };
+  /** Jenis baris eksplisit (pratinjau diff tanpa tanda): menggantikan `diff`/`unifiedDiff`. */
+  rowKinds?: readonly ("add" | "remove" | "context")[];
+  /** Nomor yang ditampilkan per baris (gutter), menggantikan `firstLine + indeks`. */
+  lineLabels?: readonly (number | string)[];
 }
 
 const MATCH_STYLE: CSSProperties = { background: "rgba(250, 204, 21, 0.3)", color: "inherit", borderRadius: 2 };
@@ -103,9 +110,13 @@ export function CodeView({
   foreground,
   onScroll,
   className,
+  previewTheme,
+  rowKinds: kindsProp,
+  lineLabels,
 }: CodeViewProps) {
-  const theme = useCodeTheme();
-  const mode = useCodeThemeMode();
+  const theme = useCodeTheme(previewTheme);
+  const appMode = useCodeThemeMode();
+  const mode = previewTheme?.mode ?? appMode;
   const [highlighted, setHighlighted] = useState<{ code: string; lines: Token[][] } | null>(null);
 
   const uni = useMemo(() => (unifiedDiff ? parseDiff(code) : null), [unifiedDiff, code]);
@@ -126,8 +137,8 @@ export function CodeView({
   const lines = highlighted && highlighted.code === src && highlighted.lines.length === plain.length ? highlighted.lines : plain;
   const marked = useMemo(() => new Set(Array.isArray(highlightLines) ? highlightLines : highlightLines ? [...highlightLines] : []), [highlightLines]);
   const rowKinds = useMemo(
-    () => (uni ? uni.map((row) => (row.sign === "+" ? "add" : row.sign === "−" ? "remove" : "context")) : diff ? plain.map((l) => diffLineKind(l[0].content)) : null),
-    [uni, diff, plain],
+    () => kindsProp ?? (uni ? uni.map((row) => (row.sign === "+" ? "add" : row.sign === "−" ? "remove" : "context")) : diff ? plain.map((l) => diffLineKind(l[0].content)) : null),
+    [kindsProp, uni, diff, plain],
   );
 
   const focusRef = useRef<HTMLSpanElement>(null);
@@ -219,7 +230,7 @@ export function CodeView({
                       color: theme?.gutterFg ?? "var(--muted)",
                     }}
                   >
-                    {n}
+                    {lineLabels?.[index] ?? n}
                   </span>
                 )
               )}

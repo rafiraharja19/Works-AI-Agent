@@ -5,6 +5,8 @@
  * `applyAppearance` di sini (dijaga appearance.test.ts).
  */
 
+import { DEFAULT_CODE_THEME, resolveCodeThemeMeta } from "./code-themes";
+
 export const APPEARANCE_STORAGE_KEY = "works.appearance";
 /** Kunci lama (Small/Default/Large) milik text-size.ts; dimigrasi sekali lalu dihapus. */
 export const LEGACY_TEXT_SIZE_KEY = "works.textSize";
@@ -25,6 +27,9 @@ export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] } & 
   codeFont: string;
   /** Nomor baris di CodeView (Settings > Appearance > Show line numbers); bawaan menyala. Tanpa atribut <html>. */
   showLineNumbers: boolean;
+  /** Tema kode terang dan gelap dipilih terpisah (id dari `CODE_THEMES`); id tak dikenal atau bermode salah jatuh ke bawaan. Tanpa atribut <html>. */
+  codeThemeLight: string;
+  codeThemeDark: string;
 };
 
 /** Huruf, angka, spasi, "-", "," dan tanda kutip saja (sama dengan pesan galat di Settings). Mencegah injeksi CSS. */
@@ -46,9 +51,11 @@ const LEGACY_TEXT_SIZE: Record<string, Appearance["textSize"]> = { small: "sm", 
 
 export const DEFAULT_APPEARANCE = Object.fromEntries(
   Object.entries(APPEARANCE_FIELDS).map(([key, f]) => [key, f.values[0]]),
-) as Omit<Appearance, "codeFont" | "showLineNumbers"> as Appearance;
+) as Omit<Appearance, "codeFont" | "showLineNumbers" | "codeThemeLight" | "codeThemeDark"> as Appearance;
 DEFAULT_APPEARANCE.codeFont = "";
 DEFAULT_APPEARANCE.showLineNumbers = true;
+DEFAULT_APPEARANCE.codeThemeLight = DEFAULT_CODE_THEME.light;
+DEFAULT_APPEARANCE.codeThemeDark = DEFAULT_CODE_THEME.dark;
 
 const keys = Object.keys(APPEARANCE_FIELDS) as (keyof typeof APPEARANCE_FIELDS)[];
 
@@ -62,6 +69,8 @@ export function normalizeAppearance(raw: unknown): Appearance {
   }
   if (typeof src.codeFont === "string" && CODE_FONT_PATTERN.test(src.codeFont) && src.codeFont.length <= 120) out.codeFont = src.codeFont.trim();
   if (typeof src.showLineNumbers === "boolean") out.showLineNumbers = src.showLineNumbers;
+  out.codeThemeLight = resolveCodeThemeMeta(src.codeThemeLight, "light").id;
+  out.codeThemeDark = resolveCodeThemeMeta(src.codeThemeDark, "dark").id;
   return out as Appearance;
 }
 

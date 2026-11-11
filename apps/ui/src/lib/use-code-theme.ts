@@ -1,7 +1,7 @@
 /** Hook tema kode dan preferensi nomor baris untuk CodeView dan permukaannya. */
 import { useEffect, useState } from "react";
 import { APPEARANCE_EVENT, getAppearance } from "./appearance";
-import { loadCodeTheme, type CodeTheme, type CodeThemeMode } from "./code-themes";
+import { loadCodeTheme, resolveCodeThemeMeta, type CodeTheme, type CodeThemeMode } from "./code-themes";
 
 function currentMode(): CodeThemeMode {
   return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -18,18 +18,35 @@ export function useCodeThemeMode(): CodeThemeMode {
   return mode;
 }
 
-/** Tema kode aktif; null selama dimuat (pakai warna permukaan bawaan). */
-export function useCodeTheme(): CodeTheme | null {
-  const mode = useCodeThemeMode();
+/** Id tema kode pilihan untuk `mode` (Settings > Appearance > Code theme), mengikuti perubahan. */
+export function useCodeThemeChoice(mode: CodeThemeMode): string {
+  const read = () => (mode === "dark" ? getAppearance().codeThemeDark : getAppearance().codeThemeLight);
+  const [id, setId] = useState(read);
+  useEffect(() => {
+    const sync = () => setId(read());
+    sync();
+    window.addEventListener(APPEARANCE_EVENT, sync);
+    return () => window.removeEventListener(APPEARANCE_EVENT, sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read hanya bergantung pada mode
+  }, [mode]);
+  return id;
+}
+
+/** Tema kode aktif (pilihan pengguna untuk mode aplikasi); `override` = pratinjau tema tertentu. Null selama dimuat (pakai warna permukaan bawaan). */
+export function useCodeTheme(override?: { id: string; mode: CodeThemeMode }): CodeTheme | null {
+  const appMode = useCodeThemeMode();
+  const mode = override?.mode ?? appMode;
+  const chosen = useCodeThemeChoice(mode);
+  const id = override?.id ?? chosen;
   const [theme, setTheme] = useState<CodeTheme | null>(null);
   useEffect(() => {
     let live = true;
-    loadCodeTheme(undefined, mode).then((t) => live && setTheme(t), () => undefined);
+    loadCodeTheme(id, mode).then((t) => live && setTheme(t), () => undefined);
     return () => {
       live = false;
     };
-  }, [mode]);
-  return theme && theme.mode === mode ? theme : null;
+  }, [id, mode]);
+  return theme && theme.mode === mode && theme.id === resolveCodeThemeMeta(id, mode).id ? theme : null;
 }
 
 /** Preferensi global "Show line numbers" (Settings > Appearance), mengikuti perubahan. */

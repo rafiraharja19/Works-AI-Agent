@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Card } from "@/components/kit";
+import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
@@ -146,6 +147,9 @@ export function AppearanceSection() {
             setResponseFont(value);
           }}
         />
+      </Card>
+      <Card title="Code theme" description="Light and Dark are set separately; the app theme decides which one applies.">
+        <CodeThemePicker />
       </Card>
       <Card title="Show line numbers" description="In code blocks, diffs, files and command output.">
         <SwitchRow
