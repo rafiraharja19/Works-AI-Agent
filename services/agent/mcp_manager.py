@@ -557,13 +557,17 @@ manager = McpManager()
 def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False) -> dict[str, Any]:
     """Panggil tool browser Works; tolak hasil yang berasal dari situs di luar daftar putih. ``approved`` = kartu persetujuan sudah dijawab Setujui.
     Kartu hanya membebaskan SATU panggilan ini (``allow_host``); izin berikutnya harus dari kartu lagi atau izin situs per percakapan (19.10a)."""
+    refused = browser_control.admit(tool, arguments, lambda: browser_control.count_tabs(manager.call(browser_control.SERVER_ID, "browser_tabs", {"action": "list"}, browser_control.ACTION_TIMEOUT_SECONDS)))
+    if refused is not None:  # batas sesi (14b 10.2): tab, jumlah aksi, lama sesi; berlaku di semua mode
+        return refused
     allow_host = ""
     if approved:
         if tool in browser_control.NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url")):
             allow_host = browser_control.host_of(str(arguments.get("url") or ""))
         else:
             allow_host = browser_control.host_of(browser_control.current_url() or "")
-    result = manager.call(browser_control.SERVER_ID, tool, arguments)
+    result = manager.call(browser_control.SERVER_ID, tool, arguments, browser_control.ACTION_TIMEOUT_SECONDS)
+    result = browser_control.timeout_error(tool, result) or result
     if browser_control.get_settings()["mode"] == "personal":  # browser harian (19.10b): catat status ekstensi dan tandai percakapan sebagai pribadi (di luar memori/pembelajaran otomatis)
         browser_control.note_result(result)
         browser_control.mark_private(run_context.current().conversation_id)
