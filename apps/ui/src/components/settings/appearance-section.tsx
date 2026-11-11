@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Card } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
-import { getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
+import { APPEARANCE_FIELDS, CODE_FONT_PATTERN, getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
 import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
 
@@ -47,6 +47,11 @@ const MOTION_OPTIONS = [
   { value: "full", label: "Full" },
 ] as const satisfies readonly { value: Appearance["motion"]; label: string }[];
 
+const CODE_SIZE_OPTIONS = APPEARANCE_FIELDS.codeFontSize.values
+  .map(Number)
+  .sort((a, b) => a - b)
+  .map((px) => ({ value: String(px), label: `${px} px`, description: px === 13 ? "Default" : undefined }));
+
 const UI_SIZE_OPTIONS = [
   { value: "small", label: "Small" },
   { value: "default", label: "Default" },
@@ -61,6 +66,10 @@ export function AppearanceSection() {
   const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
   const [uiFont, setUiFont] = useState<Appearance["uiFont"]>(() => getAppearance().uiFont);
   const [responseFont, setResponseFont] = useState<Appearance["responseFont"]>(() => getAppearance().responseFont);
+  const [codeFontSize, setCodeFontSize] = useState<Appearance["codeFontSize"]>(() => getAppearance().codeFontSize);
+  const [codeFont, setCodeFont] = useState(() => getAppearance().codeFont);
+  const codeFontBad = !CODE_FONT_PATTERN.test(codeFont);
+  const codeFontErrId = useId();
   const [motion, setMotion] = useState<Appearance["motion"]>(() => getAppearance().motion);
 
   return (
@@ -133,6 +142,42 @@ export function AppearanceSection() {
             const value = next as Appearance["responseFont"];
             setAppearance({ responseFont: value });
             setResponseFont(value);
+          }}
+        />
+      </Card>
+      <Card title="Code font" description="Installed fonts only. Empty uses JetBrains Mono.">
+        <input
+          type="text"
+          value={codeFont}
+          placeholder="JetBrains Mono"
+          aria-label="Code font"
+          aria-invalid={codeFontBad}
+          aria-describedby={codeFontBad ? codeFontErrId : undefined}
+          spellCheck={false}
+          maxLength={120}
+          onChange={(event) => {
+            const value = event.target.value;
+            setCodeFont(value);
+            // Nilai tidak valid tidak disimpan: Works memakai font bawaan sampai diperbaiki.
+            setAppearance({ codeFont: CODE_FONT_PATTERN.test(value) ? value : "" });
+          }}
+          className={`input-field w-full max-w-xs ${codeFontBad ? "border-destructive bg-status-danger-bg" : ""}`}
+        />
+        {codeFontBad ? (
+          <p id={codeFontErrId} role="alert" className="mt-2 text-footnote text-destructive-text">
+            Use letters, digits, spaces, “-”, “,” and quotes only. Works keeps the default font until this is fixed.
+          </p>
+        ) : null}
+      </Card>
+      <Card title="Code font size" description="Applies to open files, diffs, code blocks and command output.">
+        <Select
+          aria-label="Code font size"
+          value={codeFontSize}
+          options={CODE_SIZE_OPTIONS}
+          onValueChange={(next) => {
+            const value = next as Appearance["codeFontSize"];
+            setAppearance({ codeFontSize: value });
+            setCodeFontSize(value);
           }}
         />
       </Card>

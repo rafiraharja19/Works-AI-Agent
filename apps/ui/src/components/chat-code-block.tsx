@@ -49,7 +49,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { availableSinks, preloadSinks } from "@/lib/files/save-file";
 import { useSaveFile } from "@/lib/files/use-save-file";
-import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
+import { CODE_HEADER_BG } from "@/lib/code-surface";
 import { useI18n } from "@/lib/i18n";
 import {
   type CodeBlockDescription,
@@ -89,8 +89,9 @@ const CodeRunPanel = lazy(() =>
   import("@/components/code-run-panel").then((module) => ({ default: module.CodeRunPanel })),
 );
 
-const CODE_FONT = '"Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace';
-const BODY_TEXT_SIZE = CODE_TEXT_SIZE;
+/** Font dan ukuran kode mengikuti Settings > Appearance (styles.css: --font-code, --code-font-size). */
+const CODE_FONT = "var(--font-code)";
+const BODY_TEXT_SIZE = "var(--code-font-size)";
 /**
  * Diagram teks dan pohon folder: SATU font untuk semua glyph. Font web JetBrains Mono dari Google Fonts tidak memuat blok
  * U+2500, dan font sistem berbeda per OS (Windows jatuh ke Consolas, Mac ke Menlo), sehingga garis bisa melenceng.

@@ -5,9 +5,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   APPEARANCE_FIELDS,
   APPEARANCE_STORAGE_KEY,
+  CODE_FONT_ATTR,
+  CODE_FONT_VAR,
   DEFAULT_APPEARANCE,
   LEGACY_TEXT_SIZE_KEY,
   applyAppearance,
+  codeFontCss,
   motionConfigValue,
   getAppearance,
   normalizeAppearance,
@@ -16,8 +19,16 @@ import {
 
 const root = () => document.documentElement;
 const attrs = () => Object.values(APPEARANCE_FIELDS).map((f) => f.attr);
-const snapshot = () => Object.fromEntries(attrs().map((a) => [a, root().getAttribute(a)]));
-const clearAttrs = () => attrs().forEach((a) => root().removeAttribute(a));
+const snapshot = () => ({
+  ...Object.fromEntries(attrs().map((a) => [a, root().getAttribute(a)])),
+  [CODE_FONT_ATTR]: root().getAttribute(CODE_FONT_ATTR),
+  [CODE_FONT_VAR]: root().style.getPropertyValue(CODE_FONT_VAR) || null,
+});
+const clearAttrs = () => {
+  attrs().forEach((a) => root().removeAttribute(a));
+  root().removeAttribute(CODE_FONT_ATTR);
+  root().style.removeProperty(CODE_FONT_VAR);
+};
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -32,6 +43,29 @@ describe("normalizeAppearance", () => {
   });
   it("nilai valid dipertahankan, sisanya bawaan", () => {
     expect(normalizeAppearance({ textSize: "xs", motion: "reduced", uiFont: "nope" })).toEqual({ ...DEFAULT_APPEARANCE, textSize: "xs", motion: "reduced" });
+  });
+});
+
+describe("code font", () => {
+  it("nilai valid disimpan, tak valid jatuh ke bawaan", () => {
+    expect(normalizeAppearance({ codeFont: "Fira Code, 'Menlo'" }).codeFont).toBe("Fira Code, 'Menlo'");
+    expect(normalizeAppearance({ codeFont: "Fira Code!!" }).codeFont).toBe("");
+    expect(normalizeAppearance({ codeFont: "a;}body{x:y" }).codeFont).toBe("");
+    expect(normalizeAppearance({ codeFont: 5 }).codeFont).toBe("");
+  });
+  it("codeFontCss mengutip tiap nama", () => {
+    expect(codeFontCss("Fira Code, 'Menlo'")).toBe('"Fira Code", "Menlo"');
+    expect(codeFontCss("  ")).toBe("");
+  });
+  it("applyAppearance memasang --font-code-user; kosong menghapusnya", () => {
+    setAppearance({ codeFont: "Fira Code", codeFontSize: "16" });
+    expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe('"Fira Code"');
+    expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(true);
+    expect(root().getAttribute("data-code-size")).toBe("16");
+    setAppearance({ codeFont: "", codeFontSize: "13" });
+    expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe("");
+    expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(false);
+    expect(root().hasAttribute("data-code-size")).toBe(false);
   });
 });
 
@@ -83,6 +117,8 @@ describe("theme-init.js ↔ applyAppearance", () => {
   const cases: Record<string, () => void> = {
     kosong: () => undefined,
     "semua non-bawaan": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs", chatWidth: "narrow", uiFont: "serif", responseFont: "sans", motion: "reduced" })),
+    "code font + ukuran": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code, Menlo", codeFontSize: "16" })),
+    "code font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "x;}", codeFontSize: "99" })),
     "nilai tak dikenal": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "huge", motion: 1, uiFont: "system" })),
     "JSON rusak": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, "{oops"),
     "bukan objek": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, "null"),

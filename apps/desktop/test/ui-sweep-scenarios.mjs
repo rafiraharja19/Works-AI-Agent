@@ -362,6 +362,31 @@ export const SCENARIOS = [
       return out;
     })()`,
   })),
+  ...[["11", 11], ["16", 16]].map(([size, px]) => ({
+    // 14b.21e (9.6): Code font size. Blok kode memakai --code-font-size (11/16 px), blok lebar tidak melebarkan kolom atau halaman.
+    name: `code-size:${size}`,
+    title: "Widget · W4 Kode dan diagram",
+    heights: QUICK_HEIGHTS,
+    quickWidths: [600, 1280],
+    tiers: ["quick", "full"],
+    required: ["[data-chat-column]", "[data-chat-column] pre"],
+    prepare: "document.documentElement.setAttribute('data-code-size', '" + size + "')",
+    check: `(() => {
+      const out = [];
+      const column = document.querySelector("[data-chat-column]");
+      const pres = [...column.querySelectorAll("pre")].filter((el) => !el.closest("[data-code-compact]") && !el.hasAttribute("aria-roledescription")).filter((el) => el.getBoundingClientRect().width > 0);
+      // diagram ASCII memakai ukuran sendiri (menyusut agar muat); hanya blok kode biasa diukur
+      for (const pre of pres.slice(0, 4)) {
+        const fs = parseFloat(getComputedStyle(pre).fontSize);
+        if (Math.abs(fs - ${px}) > 0.5) out.push({ kind: "code-size", detail: fs + " != ${px}" });
+        const cr = column.getBoundingClientRect(), r = pre.getBoundingClientRect();
+        if (r.right > cr.right + 1) out.push({ kind: "code-overflow-column", detail: Math.round(r.right) + " > " + Math.round(cr.right) });
+      }
+      const doc = document.documentElement;
+      if (doc.scrollWidth > doc.clientWidth + 1) out.push({ kind: "h-scroll", detail: doc.scrollWidth + " > " + doc.clientWidth });
+      return out;
+    })()`,
+  })),
   ...["reduced", "full"].map((motion) => ({
     // 14b.21d (9.5): Motion. Reduced mematikan animasi walau OS Full (animasi masuk aktivitas, durasi transisi); Full menyalakannya.
     name: `reduced-motion:${motion}`,

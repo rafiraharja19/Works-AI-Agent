@@ -16,18 +16,38 @@ export const APPEARANCE_FIELDS = {
   uiFont: { attr: "data-ui-font", values: ["default", "system", "serif"] },
   responseFont: { attr: "data-response-font", values: ["serif", "match", "sans", "system"] },
   motion: { attr: "data-motion", values: ["system", "reduced", "full"] },
+  codeFontSize: { attr: "data-code-size", values: ["13", "11", "12", "14", "15", "16"] },
 } as const;
 
 type Fields = typeof APPEARANCE_FIELDS;
-export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] };
+export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] } & {
+  /** Nama font kode pilihan pengguna ("" = bawaan JetBrains Mono). Hanya nilai lolos CODE_FONT_PATTERN yang disimpan. */
+  codeFont: string;
+};
+
+/** Huruf, angka, spasi, "-", "," dan tanda kutip saja (sama dengan pesan galat di Settings). Mencegah injeksi CSS. */
+export const CODE_FONT_PATTERN = /^[A-Za-z0-9 ,"'-]*$/;
+export const CODE_FONT_ATTR = "data-code-font";
+export const CODE_FONT_VAR = "--font-code-user";
+
+/** "Fira Code, Menlo" -> `"Fira Code", "Menlo"`: tiap nama dikutip agar nama berawalan angka tetap sah di font-family. */
+export function codeFontCss(value: string): string {
+  return value
+    .split(",")
+    .map((part) => part.trim().replace(/^["']|["']$/g, ""))
+    .filter(Boolean)
+    .map((name) => `"${name}"`)
+    .join(", ");
+}
 
 const LEGACY_TEXT_SIZE: Record<string, Appearance["textSize"]> = { small: "sm", default: "md", large: "lg" };
 
 export const DEFAULT_APPEARANCE = Object.fromEntries(
   Object.entries(APPEARANCE_FIELDS).map(([key, f]) => [key, f.values[0]]),
-) as Appearance;
+) as Omit<Appearance, "codeFont"> as Appearance;
+DEFAULT_APPEARANCE.codeFont = "";
 
-const keys = Object.keys(APPEARANCE_FIELDS) as (keyof Appearance)[];
+const keys = Object.keys(APPEARANCE_FIELDS) as (keyof typeof APPEARANCE_FIELDS)[];
 
 /** Ubah masukan apa pun menjadi Appearance valid: kunci atau nilai tak dikenal jatuh ke bawaan. */
 export function normalizeAppearance(raw: unknown): Appearance {
@@ -37,6 +57,7 @@ export function normalizeAppearance(raw: unknown): Appearance {
     const values: readonly unknown[] = APPEARANCE_FIELDS[key].values;
     if (values.includes(src[key])) out[key] = src[key];
   }
+  if (typeof src.codeFont === "string" && CODE_FONT_PATTERN.test(src.codeFont) && src.codeFont.length <= 120) out.codeFont = src.codeFont.trim();
   return out as Appearance;
 }
 
@@ -59,6 +80,14 @@ export function applyAppearance(appearance: Appearance = getAppearance()): void 
     const { attr, values } = APPEARANCE_FIELDS[key];
     if (appearance[key] === values[0]) root.removeAttribute(attr);
     else root.setAttribute(attr, appearance[key]);
+  }
+  const css = codeFontCss(appearance.codeFont);
+  if (css) {
+    root.setAttribute(CODE_FONT_ATTR, "");
+    root.style.setProperty(CODE_FONT_VAR, css);
+  } else {
+    root.removeAttribute(CODE_FONT_ATTR);
+    root.style.removeProperty(CODE_FONT_VAR);
   }
 }
 

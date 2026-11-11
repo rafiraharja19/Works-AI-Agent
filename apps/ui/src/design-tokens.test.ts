@@ -190,7 +190,7 @@ const sources: Record<string, string> = {
   "./styles.css": css, // vitest mengosongkan ?raw untuk .css, jadi dibaca langsung di atas
 };
 const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!));
-const SET_AT_RUNTIME = /^--(radix-|composer-favicon$|reading-font-size$|works-bg$|works-fg$|tw-|spacing$|animate-)/; // diisi komponen/iframe saat jalan atau milik pustaka
+const SET_AT_RUNTIME = /^--(radix-|composer-favicon$|reading-font-size$|font-code-user$|works-bg$|works-fg$|tw-|spacing$|animate-)/; // diisi komponen/iframe saat jalan atau milik pustaka
 
 describe("referensi variabel CSS", () => {
   it("setiap var(--x) di src terdefinisi (kecuali yang diisi saat jalan)", () => {

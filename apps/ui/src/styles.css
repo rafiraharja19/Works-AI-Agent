@@ -921,6 +921,25 @@ button:not(:disabled):active {
   --font-response: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* Code font dan Code font size (Settings > Appearance). --font-code-user dipasang appearance.ts bila pengguna mengisi nama font;
+   bawaan JetBrains Mono (--font-mono) tetap jadi cadangan. Ukuran 13 px bawaan; data-code-size menimpa. */
+:root {
+  --code-font-size: 13px;
+  --font-code: var(--font-mono);
+}
+:root[data-code-font] {
+  --font-code: var(--font-code-user), var(--font-mono);
+}
+:root[data-code-size="11"] { --code-font-size: 11px; }
+:root[data-code-size="12"] { --code-font-size: 12px; }
+:root[data-code-size="14"] { --code-font-size: 14px; }
+:root[data-code-size="15"] { --code-font-size: 15px; }
+:root[data-code-size="16"] { --code-font-size: 16px; }
+.font-code {
+  font-family: var(--font-code);
+  font-size: var(--code-font-size);
+}
+
 /* Mobile: heading 26/22/18px; body tetap 16px. */
 @media (max-width: 767px) {
   :root {
