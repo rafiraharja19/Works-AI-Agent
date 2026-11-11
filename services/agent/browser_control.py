@@ -24,6 +24,7 @@ import re
 import shutil
 import subprocess
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
@@ -58,6 +59,12 @@ NAVIGATE_TOOLS = frozenset({"browser_navigate"})
 READ_ONLY_TOOLS = frozenset({"browser_snapshot", "browser_take_screenshot", "browser_console_messages", "browser_network_requests", "browser_wait_for", "browser_resize"})
 PROBE_EXEMPT = frozenset({"browser_tabs", "browser_close", "browser_resize", "browser_console_messages", "browser_network_requests", "browser_network_request"})
 BLANK = "about:blank"
+# Batas sesi browser (14b 10.2 / 15.7d). Satu tempat, berlaku di semua mode termasuk ``personal``. Tanpa setelan UI.
+MAX_TABS = 5
+ACTION_TIMEOUT_SECONDS = 30.0
+MAX_ACTIONS = 100
+SESSION_SECONDS = 600.0
+TAB_LINE_RE = re.compile(r"^\s*-\s*\d+:", re.MULTILINE)
 PAGE_URL_RE = re.compile(r"Page URL:\s*(\S+)")
 TAB_URL_RE = re.compile(r"\(current\)[^\n]*?\(((?:https?://|about:)[^)\s]*)\)")
 PASSWORD_RE = re.compile(r"password|passwd|kata\s*sandi|\bsandi\b", re.IGNORECASE)
@@ -159,13 +166,84 @@ def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]
 
 def reset_session() -> None:
     """Halaman terakhir dan izin situs per percakapan dilupakan (browser dimatikan atau dimulai ulang)."""
-    global _current_url, _extension_state
+    global _current_url, _extension_state, _session_started, _actions, _session_ended
     with _lock:
         _current_url = None
         _extension_state = "unknown"
+        _session_started, _actions, _session_ended = None, 0, False
     import approval_policy
 
     approval_policy.clear_browser_grants()
+
+
+# --- batas sesi ------------------------------------------------------------------------------------------------------
+
+_clock = time.monotonic  # diganti jam palsu di tes
+_session_started: Optional[float] = None
+_actions = 0
+_session_ended = False
+
+
+def _limit_audit(code: str, tool: str, detail: Optional[dict] = None) -> None:
+    import tools_local
+
+    tools_local.audit_event("mcp_call", "blocked", f"{SERVER_ID}:{tool}", {"reason": code, **(detail or {})})
+
+
+def _limit_error(code: str, message: str, tool: str, detail: Optional[dict] = None) -> dict[str, Any]:
+    _limit_audit(code, tool, detail)
+    return {"error": code, "message": message}
+
+
+def admit(tool: str, arguments: dict[str, Any], tab_count: Any = None) -> Optional[dict[str, Any]]:
+    """Periksa batas sebelum aksi browser jalan: ``None`` = boleh (dan dihitung), selain itu hasil galat untuk agen.
+    Batas waktu atau jumlah aksi mengakhiri sesi: browser dihentikan dan aksi berikutnya ditolak sampai browser dinyalakan lagi.
+    ``tab_count`` = fungsi tanpa argumen yang mengembalikan jumlah tab terbuka (dipanggil hanya sebelum membuka tab baru)."""
+    global _session_started, _actions, _session_ended
+    now = _clock()
+    code = ""
+    with _lock:
+        if _session_ended:
+            code = "browser_session_ended"
+        else:
+            if _session_started is None:
+                _session_started = now
+            if now - _session_started > SESSION_SECONDS:
+                code = "browser_session_time_limit"
+            elif _actions >= MAX_ACTIONS:
+                code = "browser_action_limit"
+    if code:
+        if code != "browser_session_ended":
+            stop()  # juga mengosongkan keadaan sesi; tandai berakhir sesudahnya
+            with _lock:
+                _session_ended = True
+        messages = {
+            "browser_session_ended": "The browser session already ended after reaching its limit. Tell the user; they can turn the browser off and on again to start a new session.",
+            "browser_session_time_limit": f"The browser session reached its {int(SESSION_SECONDS // 60)}-minute limit and was stopped. Tell the user what you got done.",
+            "browser_action_limit": f"The browser session reached its limit of {MAX_ACTIONS} actions and was stopped. Tell the user what you got done.",
+        }
+        return _limit_error(code, messages[code], tool)
+    if tool == "browser_tabs" and arguments.get("action") == "new" and tab_count is not None:
+        try:
+            open_tabs = int(tab_count())
+        except Exception:  # noqa: BLE001 - jumlah tab tidak terbaca: jangan menolak aksi yang sah
+            open_tabs = 0
+        if open_tabs >= MAX_TABS:
+            return _limit_error("browser_tab_limit", f"At most {MAX_TABS} tabs can be open. Close one before opening another.", tool, {"tabs": open_tabs})
+    with _lock:
+        _actions += 1
+    return None
+
+
+def count_tabs(result: dict[str, Any]) -> int:
+    return len(TAB_LINE_RE.findall(_text_of(result)))
+
+
+def timeout_error(tool: str, result: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Galat jelas bila aksi melewati ``ACTION_TIMEOUT_SECONDS`` (hasil galat generik manajer MCP menyebut TimeoutError)."""
+    if result.get("error") == "mcp_call_failed" and "TimeoutError" in str(result.get("message")):
+        return _limit_error("browser_action_timeout", f"The browser action took longer than {int(ACTION_TIMEOUT_SECONDS)} seconds and was stopped. Try a simpler step or a different page.", tool)
+    return None
 
 
 # --- situs ---------------------------------------------------------------------------------------------------------
