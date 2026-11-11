@@ -1,0 +1,10 @@
+ui-sweep tier=full scope=text-size
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-Ik8Vr8
+  text-size:xs: 0 kegagalan
+  text-size:sm: 0 kegagalan
+  text-size:md: 0 kegagalan
+  text-size:lg: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\busy-mirzakhani-690385\apps\desktop\test\out\ui-sweep-full-2026-11-11T01-55-42-222Z.json
+done

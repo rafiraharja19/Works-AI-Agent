@@ -35,9 +35,10 @@ export function AppearanceSection() {
           }}
         />
       </Card>
-      <Card title="Reading text size" description="Changes the size of text in chat answers. Interface text stays the same.">
+      <Card title="Transcript text size" description="Answers, your messages and the composer: 12, 14, 16 or 18 px.">
         <SegmentedControl
-          label="Reading text size"
+          label="Transcript text size"
+          variant="inbox"
           value={textSize}
           options={TEXT_SIZE_OPTIONS}
           onChange={(next) => {

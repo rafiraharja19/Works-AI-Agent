@@ -150,7 +150,7 @@ export function ChatUserMessage({
             }
           }}
           aria-label={t("bot.editMessageInput")}
-          className="input-field w-full resize-none text-headline motion-reduce:transition-none"
+          className="input-field w-full resize-none text-[length:var(--chat-body-size)] motion-reduce:transition-none"
         />
         <p className="text-footnote text-muted-foreground">
           {t(worksChat.tree ? "bot.treeEditNote" : "bot.editReplaceNote")}

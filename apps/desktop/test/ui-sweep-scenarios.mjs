@@ -289,6 +289,30 @@ export const SCENARIOS = [
       return out;
     })()`,
   })),
+  ...[["xs", 12], ["sm", 14], ["md", 16], ["lg", 18]].map(([size, px]) => ({
+    // 14b.21b (9.2): Transcript text size. Bubel pesan pengguna dan composer mengikuti ukuran; tombol tidak terpotong.
+    name: `text-size:${size}`,
+    title: "Audit · ASCII diagram",
+    heights: QUICK_HEIGHTS,
+    quickWidths: [600, 1280, 2400],
+    tiers: ["quick", "full"],
+    required: ["[data-user-bubble]", "[data-composer-controls]", "[data-composer-input]"],
+    prepare: size === "md" ? "document.documentElement.removeAttribute('data-text-size')" : "document.documentElement.setAttribute('data-text-size', '" + size + "')",
+    check: `(() => {
+      const out = [];
+      const px = (el) => parseFloat(getComputedStyle(el).fontSize);
+      const bubble = document.querySelector("[data-user-bubble]");
+      if (px(bubble) !== ${px}) out.push({ kind: "bubble-size", detail: px(bubble) + " != ${px}" });
+      const input = document.querySelector("[data-composer-input]");
+      const ta = input.matches("textarea") ? input : input.querySelector("textarea");
+      if (ta && px(ta) !== ${px}) out.push({ kind: "composer-size", detail: px(ta) + " != ${px}" });
+      const controls = document.querySelector("[data-composer-controls]");
+      if (controls.scrollWidth > controls.clientWidth + 1) out.push({ kind: "controls-overflow", detail: controls.scrollWidth + " > " + controls.clientWidth });
+      const clipped = [...document.querySelectorAll("[data-composer-controls] button")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && b.scrollWidth > b.clientWidth + 1; }).map((b) => b.getAttribute("aria-label") || b.textContent.trim().slice(0, 24));
+      if (clipped.length) out.push({ kind: "button-clipped", detail: clipped.slice(0, 5) });
+      return out;
+    })()`,
+  })),
   {
     name: "long-300",
     title: "Perf · 300 pesan",

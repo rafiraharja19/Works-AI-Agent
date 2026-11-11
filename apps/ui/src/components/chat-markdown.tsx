@@ -482,7 +482,7 @@ export function ChatBubble({
         <div
           role={error ? "alert" : undefined}
           data-user-bubble=""
-          className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-4 py-3 text-body ${
+          className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-4 py-3 text-[length:var(--chat-body-size)] leading-normal ${
             error ? "bg-status-danger-bg text-destructive-text" : "bg-surface-2 text-foreground"
           }`}
         >
