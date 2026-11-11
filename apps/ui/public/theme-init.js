@@ -37,4 +37,11 @@
   } catch (_) {
     // JSON rusak atau penyimpanan diblokir: bawaan (tanpa atribut)
   }
+  try {
+    // Interface text size: nilai harus sama dengan UI_SIZE_VALUES di src/lib/ui-size.ts.
+    var uiSize = window.localStorage.getItem("works.uiSize");
+    if (uiSize === "small" || uiSize === "large") root.setAttribute("data-ui-size", uiSize);
+  } catch (_) {
+    // penyimpanan diblokir: bawaan
+  }
 })();

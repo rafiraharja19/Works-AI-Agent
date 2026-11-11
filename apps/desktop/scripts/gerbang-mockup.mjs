@@ -58,6 +58,8 @@ export const SECTIONS = {
       ...Object.fromEntries(
       ["models-awal", "appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-interfaz", "appearance-font-respons", "appearance-font-ukuran-kode", "appearance-font-salah", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: k === "models-awal" ? `.it[data-p="models"]` : `button[data-st="${k}"]`, works: k === "appearance-awal" ? { route: "#/settings?section=appearance", shot: "[role=dialog]" } : null }]), // 8.2b: pane Models & keys dipilih lewat nav mockup
       ),
+      "appearance-ui-small": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Interface text size"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Small").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } }, // 9.3: mockup tidak menskalakan teks; sisi mockup = keadaan awal
+      "appearance-ui-large": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Interface text size"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Large").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
       // 8.2f: pane Diagnostics (kartu Status + saklar Developer mode) dan pane Developer sesudah saklar dinyalakan
       "diag-awal": { mock: '.it[data-p="diag"]', works: { route: "#/settings?section=diagnostics", shot: "[role=dialog]", click: `(async () => { const sw = document.querySelector('[role=dialog] [role=switch][aria-label="Developer mode"]'); if (sw?.getAttribute("aria-checked") === "true") sw.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } },
       "dev-nyala": {
@@ -194,7 +196,7 @@ async function runMockup() {
     await page.send("Page.enable");
     // 1) muat mockup penuh, ambil srcdoc seksi (peramban yang mengurai entitas HTML), simpan sebagai halaman mandiri
     await page.send("Page.navigate", { url: pathToFileURL(mockupFile).href });
-    await waitFor(() => page.evaluate("document.readyState === 'complete'"), { label: "mockup termuat" });
+    await waitFor(() => page.evaluate("document.readyState !== 'loading'"), { label: "mockup termuat" });
     const srcdoc = await page.evaluate(`document.querySelector(${JSON.stringify(`#${sectionId} iframe`)})?.srcdoc ?? null`);
     if (!srcdoc) throw new Error(`seksi #${sectionId} tidak punya iframe srcdoc di mockup-14b.html`);
     const standalone = join(outDir, `${sectionId}-mockup.html`);
@@ -203,7 +205,7 @@ async function runMockup() {
       for (const theme of themes) {
         await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
         await page.send("Page.navigate", { url: pathToFileURL(standalone).href });
-        await waitFor(() => page.evaluate("document.readyState === 'complete'"), { label: "seksi mockup termuat" });
+        await waitFor(() => page.evaluate("document.readyState !== 'loading'"), { label: "seksi mockup termuat" });
         await page.evaluate(`document.documentElement.setAttribute("data-theme", ${JSON.stringify(theme)}); document.body.style.background = "var(--surface-1)"; true`);
         await sleep(400); // webfont ikon (CDN) dan penyusunan ulang
         for (const name of stateNames) {
