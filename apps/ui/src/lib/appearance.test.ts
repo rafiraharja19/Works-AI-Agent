@@ -145,4 +145,10 @@ describe("motionConfigValue / prefersReducedMotion", () => {
     expect(motionConfigValue("reduced")).toBe("always");
     expect(motionConfigValue("full")).toBe("never");
   });
+
+  it("showLineNumbers defaults on and accepts only booleans", () => {
+    expect(DEFAULT_APPEARANCE.showLineNumbers).toBe(true);
+    expect(normalizeAppearance({ showLineNumbers: false }).showLineNumbers).toBe(false);
+    expect(normalizeAppearance({ showLineNumbers: "no" }).showLineNumbers).toBe(true);
+  });
 });
