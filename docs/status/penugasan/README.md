@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (160)
+## Penugasan (166)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -171,6 +171,12 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-11 | [p9-8a-mockup-sorotan](p9-8a-mockup-sorotan.md) | 14b 9.8a Mockup sorotan baris kode | claude-sonnet-5-5 | medium | [#422](https://github.com/rafiraharja19/Works-AI-Agent/pull/422) | MERGED |
 | 2026-11-11 | [p9-9a-permukaan-chat](p9-9a-permukaan-chat.md) | 14b 9.9a Permukaan kode chat (kartu izin, diff) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-11 | [p9-9a-m-mockup-diff](p9-9a-m-mockup-diff.md) | 14b 9.9a-m Mockup kartu izin berdiff bertema kode | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p9-9b-pratinjau](p9-9b-pratinjau.md) | 14b 9.9b Permukaan kode: pratinjau, output, artifact | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p9-9c-lint-prism](p9-9c-lint-prism.md) | 14b 9.9c Kode sebaris, lint pre, hapus Prism | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p9-10-pemilih-tema](p9-10-pemilih-tema.md) | 14b 9.10 Pemilih tema kode dan pratinjau | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p9-11-pane-appearance](p9-11-pane-appearance.md) | 14b 9.11 Pane Appearance sesuai mockup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p9-14-pane-notifikasi](p9-14-pane-notifikasi.md) | 14b 9.14 Pane Notifications + jam tenang | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p9-15-uji-manual](p9-15-uji-manual.md) | 14b 9.15 Uji manual Electron notifikasi | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
