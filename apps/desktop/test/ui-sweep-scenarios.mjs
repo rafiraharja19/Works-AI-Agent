@@ -362,6 +362,33 @@ export const SCENARIOS = [
       return out;
     })()`,
   })),
+  ...["reduced", "full"].map((motion) => ({
+    // 14b.21d (9.5): Motion. Reduced mematikan animasi walau OS Full (animasi masuk aktivitas, durasi transisi); Full menyalakannya.
+    name: `reduced-motion:${motion}`,
+    title: "Audit · ASCII diagram",
+    heights: QUICK_HEIGHTS,
+    quickWidths: [600, 1280],
+    tiers: ["quick", "full"],
+    required: ["[data-chat-column]"],
+    prepare: "document.documentElement.setAttribute('data-motion', '" + motion + "')",
+    check: `(() => {
+      const out = [];
+      const probe = document.createElement("div");
+      probe.className = "activity-enter";
+      probe.style.transition = "opacity 1s";
+      document.body.appendChild(probe);
+      const style = getComputedStyle(probe);
+      const animated = style.animationName !== "none" && parseFloat(style.animationDuration) > 0.001;
+      const transitioned = parseFloat(style.transitionDuration) > 0.001;
+      probe.remove();
+      const reduced = "${motion}" === "reduced";
+      if (reduced && (animated || transitioned)) out.push({ kind: "motion-not-off", detail: style.animationName + " " + style.animationDuration + " / " + style.transitionDuration });
+      if (!reduced && (!animated || !transitioned)) out.push({ kind: "motion-not-on", detail: style.animationName + " " + style.animationDuration + " / " + style.transitionDuration });
+      const doc = document.documentElement;
+      if (doc.scrollWidth > doc.clientWidth + 1) out.push({ kind: "h-scroll", detail: doc.scrollWidth + " > " + doc.clientWidth });
+      return out;
+    })()`,
+  })),
   {
     name: "long-300",
     title: "Perf · 300 pesan",

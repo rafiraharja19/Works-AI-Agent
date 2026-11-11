@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { APPEARANCE_STORAGE_KEY, applyAppearance } from "@/lib/appearance";
@@ -26,7 +28,7 @@ describe("Appearance pane", () => {
     render(<AppearanceSection />);
     const theme = screen.getByRole("radiogroup", { name: "Theme" });
     expect(theme).toBeTruthy();
-    expect((screen.getByRole("radio", { name: "System" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect((within(theme).getByRole("radio", { name: "System" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Light" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Dark" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Transcript text size" })).toBeTruthy();
@@ -93,5 +95,42 @@ describe("interface text size", () => {
     expect(window.localStorage.getItem("works.uiSize")).toBe("large");
     expect(radio("Large").getAttribute("aria-checked")).toBe("true");
     document.documentElement.removeAttribute("data-ui-size");
+  });
+});
+
+describe("fonts and motion", () => {
+  const html = document.documentElement;
+  afterEach(() => ["data-ui-font", "data-response-font", "data-motion"].forEach((a) => html.removeAttribute(a)));
+
+  it("Interface font and Response font pick from a list and set their data attributes", () => {
+    render(<AppearanceSection />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Interface font" }));
+    fireEvent.click(screen.getByRole("option", { name: /System UI/ }));
+    expect(html.getAttribute("data-ui-font")).toBe("system");
+    fireEvent.click(screen.getByRole("combobox", { name: "Response font" }));
+    fireEvent.click(screen.getByRole("option", { name: /Match interface/ }));
+    expect(html.getAttribute("data-response-font")).toBe("match");
+    const saved = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}");
+    expect(saved).toMatchObject({ uiFont: "system", responseFont: "match" });
+  });
+
+  it("Motion defaults to System; Reduced and Full set data-motion, System removes it", () => {
+    render(<AppearanceSection />);
+    const group = screen.getByRole("radiogroup", { name: "Motion" });
+    expect(within(group).getByRole("radio", { name: "System" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(group).getByRole("radio", { name: "Reduced" }));
+    expect(html.getAttribute("data-motion")).toBe("reduced");
+    fireEvent.click(within(group).getByRole("radio", { name: "Full" }));
+    expect(html.getAttribute("data-motion")).toBe("full");
+    fireEvent.click(within(group).getByRole("radio", { name: "System" }));
+    expect(html.hasAttribute("data-motion")).toBe(false);
+  });
+
+  it("styles.css: Reduced forces animations off and Full overrides the OS preference", () => {
+    const css = readFileSync(resolve(__dirname, "../../styles.css"), "utf8");
+    expect(css).toMatch(/:root\[data-motion="reduced"\] \*,/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*:root:not\(\[data-motion="full"\]\)/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*:root:not\(\[data-motion="reduced"\]\)/);
+    expect(css).toMatch(/\.chat-prose > :is\(p, ul[^{]*\{\s*font-family: var\(--font-response\)/);
   });
 });

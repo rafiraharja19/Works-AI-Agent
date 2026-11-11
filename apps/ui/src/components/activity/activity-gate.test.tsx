@@ -188,7 +188,7 @@ describe("activity gate R4c", () => {
     await screen.findByText(/Pertama saya cek tes/);
     expect(done.container.querySelector("[data-streaming]")).toBeNull();
     expect(styles).toMatch(/\.chat-prose\[data-streaming\][^{]*::after\s*\{[^}]*width:\s*2px[^}]*animation:\s*stream-cursor-blink/);
-    expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.chat-prose\[data-streaming\][^{]*::after[^{]*\{\s*animation:\s*none/);
+    expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*:root:not\(\[data-motion="full"\]\) \.chat-prose\[data-streaming\][^{]*::after[^{]*\{\s*animation:\s*none/);
   });
 });
 
