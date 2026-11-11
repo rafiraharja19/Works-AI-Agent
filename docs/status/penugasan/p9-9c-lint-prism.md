@@ -57,3 +57,5 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b P9 Appearance +
 - Jangan mengakhiri giliran saat tugas latar (sapuan Electron, build, tes panjang) masih berjalan. Jalankan di latar depan dengan `timeout` (maks 10 menit per perintah), atau pakai Monitor sampai selesai, di giliran yang sama.
 - Commit dan push tiap kemajuan yang berarti (seed, skrip uji, screenshot), jangan menumpuk sampai akhir.
 - Setiap giliran berakhir dengan laporan akhir (PR siap) atau laporan hambatan yang jelas. Tidak ada giliran yang berakhir diam.
+
+**2026-11-12, keputusan pemilik (kode sebaris).** Dari perbandingan `docs/status/uji-14b/p9-9c/banding-kode-sebaris-*.png`, pemilik memilih Opsi 3: chip latar `--surface-1`, radius 4px, padding 2px 4px; warna teks dari tema kode. Mockup `code` sebaris diperbarui di PR 427 sebelum merge.
