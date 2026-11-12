@@ -1,0 +1,50 @@
+{
+  "dataDir": "C:\\Users\\user\\AppData\\Local\\Temp\\works-p916-kRhdge",
+  "results": [
+    {
+      "name": "conversation seed ada",
+      "ok": true,
+      "detail": "42e60d06-3775-4378-bca2-96a980b107d6"
+    },
+    {
+      "name": "1280-light-nyala: blok 1,6,14 baris semua bernomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":1},{\"lines\":6,\"numbers\":6},{\"lines\":14,\"numbers\":14}]"
+    },
+    {
+      "name": "1280-light-mati: blok 1,6,14 baris tanpa nomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":0},{\"lines\":6,\"numbers\":0},{\"lines\":14,\"numbers\":0}]"
+    },
+    {
+      "name": "1280-dark-nyala: blok 1,6,14 baris semua bernomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":1},{\"lines\":6,\"numbers\":6},{\"lines\":14,\"numbers\":14}]"
+    },
+    {
+      "name": "1280-dark-mati: blok 1,6,14 baris tanpa nomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":0},{\"lines\":6,\"numbers\":0},{\"lines\":14,\"numbers\":0}]"
+    },
+    {
+      "name": "1712-light-nyala: blok 1,6,14 baris semua bernomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":1},{\"lines\":6,\"numbers\":6},{\"lines\":14,\"numbers\":14}]"
+    },
+    {
+      "name": "1712-light-mati: blok 1,6,14 baris tanpa nomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":0},{\"lines\":6,\"numbers\":0},{\"lines\":14,\"numbers\":0}]"
+    },
+    {
+      "name": "1712-dark-nyala: blok 1,6,14 baris semua bernomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":1},{\"lines\":6,\"numbers\":6},{\"lines\":14,\"numbers\":14}]"
+    },
+    {
+      "name": "1712-dark-mati: blok 1,6,14 baris tanpa nomor",
+      "ok": true,
+      "detail": "[{\"lines\":1,\"numbers\":0},{\"lines\":6,\"numbers\":0},{\"lines\":14,\"numbers\":0}]"
+    }
+  ]
+}
