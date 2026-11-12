@@ -1216,30 +1216,72 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .tb button{font-size:12px;border:0;background:transparent;padding:3px 8px;min-height:26px;display:flex;align-items:center;gap:4px}
 .tb button:hover{background:var(--surface-1)}
 .hide{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.ctl button{font-size:12px;padding:4px 10px}
+.ctl button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.tb button[aria-disabled=true]{opacity:.4;cursor:not-allowed}
+.tb button[aria-disabled=true]:hover{background:transparent}
+.tip{position:absolute;z-index:4;max-width:260px;font-size:12px;line-height:1.45;color:var(--text-secondary);background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:8px;padding:6px 10px}
+.pop .ver{display:flex;align-items:center;gap:2px;color:var(--text-secondary);font-size:12px}
+.pop .ver button{border:0;min-height:24px;padding:0 6px;font-size:14px;line-height:1;color:var(--text-secondary)}
+.pop .ver button[disabled]{opacity:.35;cursor:default}
+.pop .mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;color:var(--text-secondary);font-size:12px}
+.pop .mrow .meta{margin:0}
+.sk{height:9px;border-radius:5px;background:var(--surface-0);margin:7px 0;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.err{display:flex;align-items:center;gap:6px;color:var(--text-danger);font-size:13px}
 &lt;/style&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan Explain&quot;&gt;
+&lt;span class=&quot;meta&quot; style=&quot;font-size:12px;color:var(--text-secondary);margin-right:4px&quot;&gt;Keadaan:&lt;/span&gt;
+&lt;button class=&quot;on&quot; data-s=&quot;sel&quot;&gt;Seleksi (toolbar)&lt;/button&gt;
+&lt;button data-s=&quot;load&quot;&gt;Memuat&lt;/button&gt;
+&lt;button data-s=&quot;ver&quot;&gt;Hasil, versi 2 dari 3&lt;/button&gt;
+&lt;button data-s=&quot;err&quot;&gt;Galat (Retry)&lt;/button&gt;
+&lt;button data-s=&quot;full&quot;&gt;Batas penuh (20 catatan)&lt;/button&gt;
+&lt;button data-s=&quot;auto&quot;&gt;Catatan otomatis (7.9a)&lt;/button&gt;
+&lt;/div&gt;
 &lt;div style=&quot;background:var(--surface-1);border-radius:12px;padding:20px 16px&quot;&gt;
- &lt;div id=&quot;col&quot; style=&quot;position:relative;max-width:620px;margin:0 auto&quot;&gt;
+ &lt;div id=&quot;col&quot; style=&quot;position:relative;max-width:620px;margin:0 auto;padding-bottom:190px&quot;&gt;
   &lt;div style=&quot;display:flex;justify-content:flex-end;margin-bottom:14px&quot;&gt;&lt;div style=&quot;background:var(--surface-2);border-radius:16px;padding:8px 14px;font-size:14px;max-width:80%&quot;&gt;Why did the nightly build start failing?&lt;/div&gt;&lt;/div&gt;
-  &lt;p class=&quot;ans&quot; id=&quot;ans&quot;&gt;The build began failing after the dependency bump on Friday. The lockfile now resolves &lt;span class=&quot;note&quot; id=&quot;n1&quot; tabindex=&quot;0&quot; role=&quot;button&quot; aria-label=&quot;Explanation available: semver range&quot;&gt;a newer minor release&lt;/span&gt; of the test runner, and its default timeout is shorter, so slow integration tests are killed before they finish. Pinning the version restores the old behaviour, and the real fix is to raise the timeout for &lt;span class=&quot;note&quot; id=&quot;n2&quot; tabindex=&quot;0&quot; role=&quot;button&quot; aria-label=&quot;Explanation available: integration tests&quot;&gt;the integration suite&lt;/span&gt; only.&lt;/p&gt;
-  &lt;div class=&quot;tb&quot; id=&quot;tb&quot; style=&quot;top:92px;left:150px&quot;&gt;
-   &lt;button&gt;&lt;i class=&quot;ti ti-sparkles&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Explain&lt;/button&gt;&lt;button&gt;&lt;i class=&quot;ti ti-copy&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Copy&lt;/button&gt;
+  &lt;p class=&quot;ans&quot; id=&quot;ans&quot;&gt;The build began failing after the dependency bump on Friday. The lockfile now resolves &lt;span class=&quot;note&quot; id=&quot;n1&quot; tabindex=&quot;0&quot; role=&quot;button&quot; aria-label=&quot;Explanation available: semver range&quot;&gt;a newer minor release&lt;/span&gt; of the test runner, and its default timeout is shorter, so slow integration tests are killed before they finish. Pinning the version restores the old behaviour, and the real fix is to raise the timeout for &lt;span class=&quot;note&quot; id=&quot;n2&quot; tabindex=&quot;0&quot; role=&quot;button&quot; aria-label=&quot;Explanation available: integration tests&quot;&gt;the integration suite&lt;/span&gt; only. Until then, a &lt;span class=&quot;sel&quot; id=&quot;sl&quot;&gt;slow integration test&lt;/span&gt; will keep failing for the same reason.&lt;/p&gt;
+  &lt;div class=&quot;tb hide&quot; id=&quot;tb&quot; role=&quot;toolbar&quot; aria-label=&quot;Selection actions&quot; style=&quot;top:92px;left:150px&quot;&gt;
+   &lt;button id=&quot;bx&quot;&gt;&lt;i class=&quot;ti ti-sparkles&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Explain&lt;/button&gt;&lt;button&gt;&lt;i class=&quot;ti ti-copy&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Copy&lt;/button&gt;
   &lt;/div&gt;
-  &lt;div class=&quot;pop hide&quot; id=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Explanation&quot; style=&quot;top:128px;left:40px&quot;&gt;
+  &lt;div class=&quot;tip hide&quot; id=&quot;tip&quot; role=&quot;status&quot;&gt;&lt;i class=&quot;ti ti-info-circle&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Limit reached: 20 notes per answer. Delete a note to explain another passage.&lt;/div&gt;
+  &lt;div class=&quot;pop hide&quot; id=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Explanation&quot; aria-live=&quot;polite&quot; style=&quot;top:128px;left:40px&quot;&gt;
    &lt;h3&gt;&lt;i class=&quot;ti ti-sparkles&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Explain&lt;/h3&gt;
-   &lt;div id=&quot;pt&quot;&gt;A minor release adds features without breaking the public API, but defaults can still change. Your lockfile pins the exact version, so the new default only appears after an update.&lt;/div&gt;
-   &lt;div class=&quot;meta&quot;&gt;Explained by Works · 2 min ago&lt;/div&gt;
-   &lt;div class=&quot;acts&quot;&gt;&lt;button&gt;Explain again&lt;/button&gt;&lt;button&gt;Delete note&lt;/button&gt;&lt;/div&gt;
+   &lt;div id=&quot;pb&quot;&gt;&lt;/div&gt;
   &lt;/div&gt;
- &lt;/div&gt;
- &lt;div style=&quot;max-width:620px;margin:14px auto 0;font-size:12px;color:var(--text-secondary)&quot;&gt;Klik teks bergaris titik untuk membuka catatan. Tidak ada gutter di sisi kolom: kolom chat tidak bergeser, jadi tidak ada umpan balik layout (akar crash #185).&lt;/div&gt;
+  &lt;/div&gt;
+ &lt;div style=&quot;max-width:620px;margin:14px auto 0;font-size:12px;color:var(--text-secondary)&quot;&gt;Pilih keadaan di atas; klik teks bergaris titik untuk membuka catatan. Tidak ada gutter di sisi kolom: kolom chat tidak bergeser, jadi tidak ada umpan balik layout (akar crash #185).&lt;/div&gt;
 &lt;/div&gt;
 &lt;script&gt;
-var pop=document.getElementById(&#x27;pop&#x27;),tb=document.getElementById(&#x27;tb&#x27;);
-function show(el,t){document.getElementById(&#x27;pt&#x27;).textContent=t;pop.classList.remove(&#x27;hide&#x27;);var r=el.getBoundingClientRect(),c=document.getElementById(&#x27;col&#x27;).getBoundingClientRect();pop.style.top=(r.bottom-c.top+8)+&#x27;px&#x27;;pop.style.left=Math.max(0,Math.min(r.left-c.left,c.width-300))+&#x27;px&#x27;}
-document.getElementById(&#x27;n1&#x27;).onclick=function(){show(this,&#x27;A minor release adds features without breaking the public API, but defaults can still change. Your lockfile pins the exact version, so the new default only appears after an update.&#x27;)};
-document.getElementById(&#x27;n2&#x27;).onclick=function(){show(this,&#x27;The integration suite talks to a real database and takes about 40 seconds per file, so it needs a longer timeout than unit tests.&#x27;)};
+var pop=document.getElementById(&#x27;pop&#x27;),tb=document.getElementById(&#x27;tb&#x27;),tip=document.getElementById(&#x27;tip&#x27;),pb=document.getElementById(&#x27;pb&#x27;),col=document.getElementById(&#x27;col&#x27;),sl=document.getElementById(&#x27;sl&#x27;),bx=document.getElementById(&#x27;bx&#x27;);
+var T1=&#x27;A minor release adds features without breaking the public API, but defaults can still change. Your lockfile pins the exact version, so the new default only appears after an update.&#x27;;
+var T2=&#x27;The integration suite talks to a real database and takes about 40 seconds per file, so it needs a longer timeout than unit tests.&#x27;;
+var V=[&#x27;A test that runs longer than the runner allows is stopped and counted as failed, even when its assertions would have passed.&#x27;,&#x27;A test that needs more time than the runner default is cut off and reported as a failure, although nothing in it is wrong.&#x27;,&#x27;Integration tests use real services, so they are slower than unit tests. If one runs past the timeout, the runner kills it and marks it failed.&#x27;];
+var acts=&#x27;&lt;div class=&quot;acts&quot;&gt;&lt;button&gt;Explain again&lt;/button&gt;&lt;button&gt;Delete note&lt;/button&gt;&lt;/div&gt;&#x27;;
+function at(x,el){var r=el.getBoundingClientRect(),c=col.getBoundingClientRect();x.style.top=(r.bottom-c.top+8)+&#x27;px&#x27;;x.style.left=Math.max(0,Math.min(r.left-c.left,c.width-300))+&#x27;px&#x27;}
+function body(i,n){return &#x27;&lt;div&gt;&#x27;+V[i-1]+&#x27;&lt;/div&gt;&lt;div class=&quot;mrow&quot;&gt;&lt;span class=&quot;ver&quot;&gt;&lt;button aria-label=&quot;Previous version&quot;&#x27;+(i===1?&#x27; disabled&#x27;:&#x27;&#x27;)+&#x27;&gt;\u2039&lt;/button&gt;&lt;span&gt;&#x27;+i+&#x27; of &#x27;+n+&#x27;&lt;/span&gt;&lt;button aria-label=&quot;Next version&quot;&#x27;+(i===n?&#x27; disabled&#x27;:&#x27;&#x27;)+&#x27;&gt;\u203a&lt;/button&gt;&lt;/span&gt;&lt;span class=&quot;meta&quot;&gt;Explained by Works \u00b7 just now&lt;/span&gt;&lt;/div&gt;&#x27;+acts}
+function auto(t,el){pb.innerHTML=&#x27;&lt;div&gt;&#x27;+t+&#x27;&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Explained by Works \u00b7 2 min ago&lt;/div&gt;&#x27;+acts;at(pop,el);pop.classList.remove(&#x27;hide&#x27;)}
+function set(s){
+ tb.classList.add(&#x27;hide&#x27;);tip.classList.add(&#x27;hide&#x27;);pop.classList.add(&#x27;hide&#x27;);bx.removeAttribute(&#x27;aria-disabled&#x27;);bx.removeAttribute(&#x27;aria-describedby&#x27;);
+ document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(function(b){b.classList.toggle(&#x27;on&#x27;,b.dataset.s===s)});
+ var isSel=(s===&#x27;sel&#x27;||s===&#x27;full&#x27;||s===&#x27;err&#x27;);sl.className=(s===&#x27;load&#x27;||s===&#x27;ver&#x27;)?&#x27;note&#x27;:(isSel?&#x27;sel&#x27;:&#x27;&#x27;);
+ var r=sl.getBoundingClientRect(),c=col.getBoundingClientRect(),ty=(r.top-c.top-38)+&#x27;px&#x27;,tx=Math.max(0,r.left-c.left)+&#x27;px&#x27;;
+ if(s===&#x27;sel&#x27;||s===&#x27;full&#x27;){tb.style.top=ty;tb.style.left=tx;tb.classList.remove(&#x27;hide&#x27;)}
+ if(s===&#x27;full&#x27;){bx.setAttribute(&#x27;aria-disabled&#x27;,&#x27;true&#x27;);bx.setAttribute(&#x27;aria-describedby&#x27;,&#x27;tip&#x27;);tip.style.top=ty;tip.style.left=Math.min(c.width-260,r.left-c.left+170)+&#x27;px&#x27;;tip.classList.remove(&#x27;hide&#x27;)}
+ if(s===&#x27;load&#x27;){pb.innerHTML=&#x27;&lt;div class=&quot;sk&quot; style=&quot;width:100%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:92%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:60%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;mrow&quot;&gt;&lt;span class=&quot;meta&quot;&gt;Explaining\u2026&lt;/span&gt;&lt;button&gt;Cancel&lt;/button&gt;&lt;/div&gt;&#x27;;at(pop,sl);pop.classList.remove(&#x27;hide&#x27;)}
+ if(s===&#x27;ver&#x27;){pb.innerHTML=body(2,3);at(pop,sl);pop.classList.remove(&#x27;hide&#x27;)}
+ if(s===&#x27;err&#x27;){pb.innerHTML=&#x27;&lt;div class=&quot;err&quot; role=&quot;alert&quot;&gt;&lt;i class=&quot;ti ti-alert-circle&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Couldn\u2019t explain this. Try again.&lt;/div&gt;&lt;div class=&quot;acts&quot;&gt;&lt;button&gt;Retry&lt;/button&gt;&lt;/div&gt;&#x27;;at(pop,sl);pop.classList.remove(&#x27;hide&#x27;)}
+ if(s===&#x27;auto&#x27;){tb.style.top=&#x27;92px&#x27;;tb.style.left=&#x27;150px&#x27;;tb.classList.remove(&#x27;hide&#x27;);auto(T1,document.getElementById(&#x27;n1&#x27;))}
+}
+document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(function(b){b.onclick=function(){set(b.dataset.s)}});
+document.getElementById(&#x27;n1&#x27;).onclick=function(){auto(T1,this)};
+document.getElementById(&#x27;n2&#x27;).onclick=function(){auto(T2,this)};
 document.addEventListener(&#x27;keydown&#x27;,function(e){if(e.key===&#x27;Escape&#x27;)pop.classList.add(&#x27;hide&#x27;)});
 document.querySelectorAll(&#x27;.note&#x27;).forEach(function(n){n.addEventListener(&#x27;keydown&#x27;,function(e){if(e.key===&#x27;Enter&#x27;||e.key===&#x27; &#x27;){e.preventDefault();n.click()}})});
+window.addEventListener(&#x27;load&#x27;,function(){set(&#x27;sel&#x27;)});
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
