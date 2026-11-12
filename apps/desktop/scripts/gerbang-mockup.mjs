@@ -34,7 +34,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const GERBANG = "Gerbang · "; // = PREFIX_GERBANG di seed_ui_audit.py
 const GERBANG_CHOICE = GERBANG + "pilihan dua langkah";
 const GERBANG_CANCEL = GERBANG + "pilihan dua langkah (Stop)";
-const GERBANG_DIFF = GERBANG + "diff di chat";
+const GERBANG_PLAN = GERBANG + "kartu Plan";
+const GERBANG_DIFF =GERBANG + "diff di chat";
 const GERBANG_EXPLAIN = GERBANG + "Explain 3 giliran";
 const DEMO_EXPIRED = "[Demo] Izin kedaluwarsa";
 const GERBANG_SOURCES =GERBANG + "sumber 2 jawaban";
@@ -50,7 +51,9 @@ const DEMO_GIT ="[Demo] Folder git (2 branch, 1 worktree)";
 const ask = (title) => ({ title, shot: "[data-question-card]" });
 const channel = (label) => ({
   route: "#/chat",
-  click: `[...document.querySelectorAll('[aria-label="Filter by channel"] button')].find((b) => b.textContent.trim().toLowerCase() === ${JSON.stringify(label)})?.click() ?? "Works: tombol filter kanal tidak ada (seed tanpa percakapan multi-kanal)"`,
+  ready: '[aria-label="Filter by channel"] button', // 11.1c: tunggu Recents termuat sebelum klik
+  // 11.1c: `.click()` mengembalikan undefined, jadi versi lama `?.click() ?? "..."` selalu menulis catatan "tombol tidak ada" walau klik berhasil.
+  click: `(() => { const b = [...document.querySelectorAll('[aria-label="Filter by channel"] button')].find((x) => x.textContent.trim().toLowerCase() === ${JSON.stringify(label)}); if (!b) return "Works: tombol filter kanal tidak ada (seed tanpa percakapan untuk kanal ini)"; b.click(); return true; })()`,
   shot: "aside[data-sidebar-mode]",
 });
 const rail = (title, click = "") => ({ title, rail: true, ready: "[data-session-rail]", click: click ? `(async () => { await new Promise((r) => setTimeout(r, 900)); ${click} return true; })()` : undefined });
@@ -64,7 +67,7 @@ export const SECTIONS = {
       approval: { mock: `.st[onclick="go('approval')"]`, works: ask("AskUser · persetujuan kode") },
       approvalLong: { mock: `.st[onclick="go('approvalLong')"]`, works: ask("AskUser · persetujuan shell panjang") },
       approvalFile: { mock: `.st[onclick="go('approvalFile')"]`, works: ask("AskUser · persetujuan diff") },
-      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: { title: GERBANG_DIFF, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector("[data-activity-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500)); document.querySelector('[data-activity-row="edit"] button')?.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } }, // diff di chat (9.9a): buka grup aktivitas dan baris edit
+      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: { title: GERBANG_DIFF, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector("[data-activity-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } }, // diff di chat (9.9a): buka grup aktivitas (baris edit terbuka sendiri; mengkliknya lagi menutupnya)
       // Answered: jawaban dicegat dan dijawab SSE yang tetap terbuka (model tidak dipanggil, kartu di DB tidak dihabiskan).
       answered: { mock: `.st[onclick="go('answered')"]`, works: { title: GERBANG_CHOICE, reseed: true, ready: "[data-question-card]", click: `(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const f = window.fetch; window.fetch = (input, init) => { const body = typeof init?.body === "string" ? init.body : ""; if (body.includes('"selected"')) { const u = new URL(String(input.url ?? input)); f(u.origin + "/api/pending-tool-calls/" + JSON.parse(body).pending_id, { method: "DELETE", headers: init.headers }); const nl = String.fromCharCode(10, 10); const cid = new URLSearchParams(location.hash.split("?")[1]).get("c"); return Promise.resolve(new Response("data: " + JSON.stringify({ type: "token", text: "Oke." }) + nl + "data: " + JSON.stringify({ type: "done", conversation_id: cid, message_id: null, model: "uji", route: null, sources: null, web_sources: null, images: null, message: "Oke." }) + nl, { status: 200, headers: { "Content-Type": "text/event-stream" } })); } return f(input, init); }; const card = () => document.querySelector("[data-question-card]"); const btn = (t) => [...card().querySelectorAll("button")].find((b) => b.innerText.trim().startsWith(t)); card().querySelectorAll("[data-option]")[0].click(); await w(300); btn("Next").click(); await w(300); card().querySelectorAll("[data-option]")[1].click(); await w(300); btn("Submit").click(); await w(2000); return true; })()`, shot: "[data-chat-column]" } },
       expired: { mock: `.st[onclick="go('expired')"]`, works: ask(DEMO_EXPIRED) },
@@ -161,7 +164,7 @@ export const SECTIONS = {
     states: {
       latest: { mock: "#stLatest", works: src(GERBANG_SOURCES, "") },
       old: { mock: "#stOld", works: src(GERBANG_SOURCES, `document.querySelectorAll("[data-answer-select]")[0]?.click();`) },
-      none: { mock: "#stNone", works: src(GERBANG_SOURCES_NONE, "") },
+      none: { mock: "#stNone", works: { ...src(GERBANG_SOURCES_NONE, ""), ready: "[data-session-rail] section[aria-label=\"Sources\"]" } },
       hover: { mock: "#stHover", works: { ...src(GERBANG_SOURCES, ""), hover: '[data-answer-select]:not([aria-pressed="true"])' } },
       focus: { mock: "#stFocus", works: src(GERBANG_SOURCES, `document.querySelectorAll("[data-answer-select]")[0]?.focus();`) },
       hl: { mock: "#stHl", works: src(GERBANG_SOURCES, `document.querySelector("[data-cite]")?.click();`) },
@@ -172,7 +175,7 @@ export const SECTIONS = {
     mockShot: "body",
     states: {
       awal: { mock: null, works: rail(DEMO_SUBAGENT, "") },
-      "a-violet": { mock: "#vA", works: rail(GERBANG_SUBAGENT, "") },
+      "a-violet": { mock: "#vA", works: rail(GERBANG_SUBAGENT, `document.querySelector("[data-subagent-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500));`) }, // buka grup agar baris berikon profil (violet) terlihat
       "browser-kontrol": { mock: "#vB", works: null }, // 10.4: butuh browser dikendalikan agent (kartu Browser activity); tidak ada di seed
       "browser-jejak-kosong": { mock: "#vB0", works: null },
     },
@@ -194,7 +197,7 @@ export const SECTIONS = {
     mockShot: "body",
     states: {
       done: { mock: null, works: { title: DEMO_GALERI, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); (document.querySelector("[data-turn-changes]") ?? document.querySelector('[data-activity-row="edit"]'))?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
-      plan: { mock: '.ctl button[data-s="plan"]', works: { title: "AskUser · Plan panjang", ready: "[data-question-card]" } },
+      plan: { mock: '.ctl button[data-s="plan"]', works: { title: GERBANG_PLAN, ready: "[data-question-card]" } },
     },
   },
   // 7.1/4.2: halaman chat penuh dengan giliran berjalan (Working…, daftar tool, memuat skill).

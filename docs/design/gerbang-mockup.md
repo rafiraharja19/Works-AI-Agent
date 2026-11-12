@@ -29,38 +29,57 @@ npm run gerbang:mockup -- --section kartu-inline --state approval --widths 1280,
 
 Tambahkan entri di `SECTIONS` pada skrip: `mock` = selector tombol keadaan di seksi mockup, `works` = `{ title | route, click, shot }` (judul percakapan seed, ekspresi JS sesudah halaman termuat, selector elemen yang difoto) atau `null` bila Works belum punya. Sub-phase yang memakai seksi baru menambahkannya di PR yang sama (data seed baru lewat 1.3).
 
+## Cakupan Works per seksi (11.1c)
+
+Seed gerbang = `seed_ui_audit.py` (dasar) + `--demo` + `--gerbang` (`seed_gerbang`: kartu Answered/Cancelled, chat diff, 2 percakapan sumber, profil subagen violet, chat Explain 3 giliran) + `--demo-running` sesudah backend menyala (run subagen berjalan). Percakapan dikenali lewat judul (`Gerbang · …`, `[Demo] …`).
+
+| Seksi | Keadaan | Works difoto | Works `null` (alasan) |
+|---|---|---|---|
+| `sidebar` | 8 | `expanded`, `rail`, `rail-12` (badge angka = jumlah Inbox seed, bukan 12), `folder-b`, `folder-b-hover`, `files-c`, `files-c-hover`, `files-c-menu` | – |
+| `sources` | 6 | semua | – |
+| `subagen` | 4 | `awal`, `a-violet` | `browser-kontrol`, `browser-jejak-kosong` (kartu Browser activity tersembunyi bila browser mati; seed tidak menyalakannya) |
+| `side-chat` | 6 | `1280-expand`, `1024-side-overlay`, `1024-polos-overlay`, `bg-b1-menu`, `bg-b3-tanpa-giliran` | `bg-b2-sesudah` (kartu "Moved turn" butuh giliran lambat sungguhan; lihat `test/p5-7c-bg-giliran-interaksi.mjs`) |
+| `chat-changes` | 2 | `done`, `plan` | – |
+| `chat-stream` | 1 + 2 | `awal` (giliran hidup), `crash-185`, `crash-185-rail-tutup` | – |
+| `activity-stream` | 5 | semua (`run`, `wait`, `rec` = giliran hidup lewat stream tiruan; `done`, `stop` = riwayat demo) | – |
+| `kartu-inline` | 9 | semua (`answered`/`cancelled` = jawaban/Stop di UI pada percakapan yang dibuat ulang tiap foto) | – |
+
+Opsi `works` tambahan: `rail` (rail sesi terbuka), `sidebar` (`"rail"`/`"hidden"`), `sideLayout`, `width` (paksa lebar viewport, mis. 1024), `ready` (selector yang ditunggu), `press` (tombol dari Node, mis. Ctrl+;), `live` (`run`/`wait`/`stream`/`rec`: giliran dengan stream SSE tiruan), `hover` (selector yang di-hover), `reseed` (buat ulang kartu tertunda sebelum foto).
+
+Konsol dan crash: galat konsol (`console.error`, `exception`, `Log` error) dan `Inspector.targetCrashed` per seksi/keadaan/tema/lebar disimpan di `console.json` pada folder keluaran dan ditampilkan di bagian atas `index.html`. Koneksi CDP yang putus saat memotret dicatat sebagai `crash-atau-koneksi-putus`; gerbang menyambung ulang dan melanjutkan. Pemeriksa crash #185: `--section chat-stream --state crash-185,crash-185-rail-tutup --widths 1488,1600,1712`.
+
 ## Sub-phase → seksi dan keadaan
 
 Status skrip Works: ✅ ada (dipakai langsung), ➕ ditambah oleh sub-phase terkait. Seksi bertanda *(0.3/0.4)* dibuat oleh mockup baru; id dipastikan di sana.
 
 | Sub-phase | Seksi | Keadaan | Skrip Works |
 |---|---|---|---|
-| 5.1 Wadah sidebar dan rail | `sidebar` | expanded, rail, hidden | ➕ |
-| 5.2 Baris nav sidebar | `sidebar` | expanded | ➕ |
+| 5.1 Wadah sidebar dan rail | `sidebar` | expanded, rail, hidden | ✅ (11.1c) |
+| 5.2 Baris nav sidebar | `sidebar` | expanded | ✅ (11.1c) |
 | 5.3 Recents dan grup | `sidebar-kanal` | `all` | ✅ |
 | 5.4 Filter kanal | `sidebar-kanal` | `all`, `desktop`, `whatsapp`, `telegram`, `email` | ✅ |
 | 5.5 Baris terpilih dan titik status | `sidebar-kanal` | `all` | ✅ |
 | 5.6 Toolbar halaman chat | *(0.3)* toolbar | bawaan | ➕ |
 | 5.7 Isi menu ⋯ | *(0.3)* menu ⋯ | menu terbuka | ➕ |
-| 5.8 Area chat, rail melayang, side chat | `side-chat` | bawaan | ➕ |
-| 6.1 Urutan, motion, Environment | `sidebar`, `side-chat` | rail terbuka | ➕ |
+| 5.8 Area chat, rail melayang, side chat | `side-chat` | bawaan | ✅ (11.1c) |
+| 6.1 Urutan, motion, Environment | `sidebar`, `side-chat` | rail terbuka | ✅ (11.1c) |
 | 6.2 Baris Git | *(0.3)* Environment | Git, popover, Connect GitHub | ➕ |
-| 6.3 Context, Connectors, Background | `sidebar` | rail terbuka | ➕ |
-| 6.4 Files | `sidebar` | kartu Files | ➕ |
-| 6.5 Sources | `sources` | bawaan | ➕ |
-| 6.6 Subagen | `subagen` | bawaan | ➕ |
-| 7.1 Activity stream | `activity-stream`, `chat-changes` | `done`, `run`, `wait`, `stop`, `rec`; `done`, `fail`, `plan` | ➕ |
+| 6.3 Context, Connectors, Background | `sidebar` | rail terbuka | ✅ (11.1c) |
+| 6.4 Files | `sidebar` | kartu Files | ✅ (11.1c) |
+| 6.5 Sources | `sources` | bawaan | ✅ (11.1c) |
+| 6.6 Subagen | `subagen` | bawaan | ✅ (11.1c) |
+| 7.1 Activity stream | `activity-stream`, `chat-changes` | `done`, `run`, `wait`, `stop`, `rec`; `done`, `fail`, `plan` | ✅ (11.1c) |
 | 7.2 Choice dan Confirm | `kartu-inline` | `choice`, `confirm` | ✅ |
 | 7.3 Kartu izin (Approval) | `kartu-inline` | `approval`, `approvalLong`, `approvalFile` | ✅ |
-| 7.4 Keadaan kartu dan pil tunggu | `kartu-inline` | `answered`, `expired`, `cancelled` | ✅ sisi mockup; Works menunggu seed 1.3 |
-| 7.5 Action row | `side-chat` | bawaan | ➕ |
-| 7.6 Composer | `chat-changes` | bawaan | ➕ |
-| 7.6b Bilah goal | `chat-changes` | `done`, `plan` | ➕ |
-| 7.7 Chapters UI | `side-chat` | Chapters | ➕ |
-| 7.8 Kartu berkas inline | `side-chat`, `chat-changes` | kartu berkas | ➕ |
+| 7.4 Keadaan kartu dan pil tunggu | `kartu-inline` | `answered`, `expired`, `cancelled`, `chatDiff` | ✅ (11.1c) |
+| 7.5 Action row | `side-chat` | bawaan | ✅ (11.1c) |
+| 7.6 Composer | `chat-changes` | bawaan | ✅ (11.1c) |
+| 7.6b Bilah goal | `chat-changes` | `done`, `plan` | ✅ (11.1c) |
+| 7.7 Chapters UI | `side-chat` | Chapters | ✅ (11.1c) |
+| 7.8 Kartu berkas inline | `side-chat`, `chat-changes` | kartu berkas | ✅ (11.1c) |
 | 7.9 Explain | `explain` | bawaan | ➕ |
-| 7.10 Sitasi | `sources`, `explain` | sitasi | ➕ |
-| 7.11 Isi side chat | `side-chat` | bawaan | ➕ |
+| 7.10 Sitasi | `sources`, `explain` | sitasi | ✅ (11.1c) |
+| 7.11 Isi side chat | `side-chat` | bawaan | ✅ (11.1c) |
 | 8.1 Wadah modal Settings | `settings` | bawaan | ➕ |
 | 8.2 Pane Settings (a–…) | `settings` | satu pane per butir | ➕ |
 | 8.3 What Works remembers | `settings` | pane Memory | ➕ |

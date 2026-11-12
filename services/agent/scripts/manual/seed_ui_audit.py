@@ -564,6 +564,8 @@ def seed_demo_running(data_dir: Path) -> dict[str, int]:
 
 GERBANG_CHOICE = PREFIX_GERBANG + "pilihan dua langkah"  # dasar keadaan Answered dan Cancelled (jawaban/Stop dilakukan di UI oleh gerbang)
 GERBANG_CANCEL = PREFIX_GERBANG + "pilihan dua langkah (Stop)"
+GERBANG_EMAIL = PREFIX_GERBANG + "dari email"  # satu-satunya percakapan kanal email: tombol filter Email di sidebar-kanal
+GERBANG_PLAN = PREFIX_GERBANG + "kartu Plan"  # kartu Rencana mode Plan (kind=plan, 7.6c)
 GERBANG_DIFF = PREFIX_GERBANG + "diff di chat"
 GERBANG_SUBAGENT = PREFIX_GERBANG + "subagen warna violet"
 GERBANG_SOURCES = PREFIX_GERBANG + "sumber 2 jawaban"  # jawaban 1 (3 sumber), 2 (5 sumber): keadaan terbaru/lama/hover/fokus/sorotan
@@ -590,7 +592,7 @@ def seed_gerbang(data_dir: Path, reset_cards: bool = False) -> dict[str, int]:
     db.reset()
     if Path(db.db_path()).resolve().parent != data_dir.resolve():
         raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
-    made = {"choice": 0, "diff": 0, "explain": 0, "sources": 0, "subagent": 0}  # sources: 2 percakapan
+    made = {"choice": 0, "diff": 0, "explain": 0, "sources": 0, "subagent": 0, "email": 0, "plan": 0}  # sources: 2 percakapan
     exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
 
     if not exists(GERBANG_SOURCES):
@@ -612,6 +614,23 @@ def seed_gerbang(data_dir: Path, reset_cards: bool = False) -> dict[str, int]:
                 parent = db.insert("messages", row)["id"]
             db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (parent, conv["id"]))
             made["sources"] += 1
+
+    if not exists(GERBANG_PLAN):
+        text = "\n".join(["Goal: Arsipkan backup lama", "", "Steps:", "1. Buat checkpoint untuk D:\\Backup dan D:\\Arsip.", "   path: D:\\Backup", "2. Pindahkan 126 berkas berumur > 90 hari ke D:\\Arsip\\2026.", "   run: move_files", "3. Hapus 9 duplikat yang hash-nya sama.", "4. Tampilkan ringkasan dan ukuran yang dibebaskan.", "", "Risks:", "- Medium: deletes 9 files", "", "Rollback: Restore checkpoint from Changes"])
+        options = [{"id": "run_manual", "label": "Run in Manual", "tone": "primary"}, {"id": "run_auto", "label": "Run in Auto", "tone": "neutral"}, {"id": "revise", "label": "Revise", "tone": "neutral"}, {"id": "cancel", "label": "Cancel", "tone": "neutral"}]
+        plan_questions = [{"question": "Review this plan. Nothing has been changed yet.\n\n" + text, "multiSelect": False, "options": options, "kind": "plan", "header": "Plan", "detail": {"type": "text", "text": text}}]
+        conv = db.insert("conversations", {"title": GERBANG_PLAN})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Rapikan folder backup"})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (user["id"], conv["id"]))
+        save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], "Rapikan folder backup", plan_questions), questions=plan_questions)
+        made["plan"] += 1
+
+    if not exists(GERBANG_EMAIL):
+        conv = db.insert("conversations", {"title": GERBANG_EMAIL, "origin_channel": "email"})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "email: ringkas laporan"})
+        asst = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": "Berikut ringkasannya.", "parent_id": user["id"]})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (asst["id"], conv["id"]))
+        made["email"] += 1
 
     if not exists(GERBANG_SUBAGENT):
         from store import subagents as subagent_store
