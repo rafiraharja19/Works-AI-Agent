@@ -69,6 +69,70 @@ class InboxTests(InboxCase):
         item = self.inbox()["items"][0]
         self.assertEqual(item["title"], "Scheduled job needs approval: Morning report")
 
+    def test_approval_card_carries_decision_data_and_job_id(self):
+        conversation = create_conversation()
+        job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
+        run = job_store.create_run(job["id"], "manual", None, status="needs_approval")
+        job_store.finish_run(run["id"], "needs_approval", conversation_id=conversation["id"])
+        questions = [{"question": "Run it?", "kind": "approval", "tool": "run_shell", "target": "robocopy D:\Backup E:\\",
+                      "options": [{"id": "approve", "label": "Allow once", "tone": "primary"}, {"id": "deny", "label": "Deny", "tone": "danger"}]}]
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p3', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps(questions)))
+        decision = self.inbox()["items"][0]["decision"]
+        self.assertEqual((decision["pending_id"], decision["tool"], decision["job_id"]), ("p3", "run_shell", job["id"]))
+        self.assertEqual([o["id"] for o in decision["options"]], ["approve", "deny"])
+
+    def test_approval_card_without_option_ids_is_answered_by_label(self):
+        conversation = create_conversation()
+        questions = [{"question": "Run it?", "kind": "approval", "options": [{"label": "Setujui"}, {"label": "Tolak"}]}]
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p6', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps(questions)))
+        self.assertEqual([o["id"] for o in self.inbox()["items"][0]["decision"]["options"]], ["Setujui", "Tolak"])
+
+    def test_job_approval_carries_a_grant_only_when_it_is_safe(self):
+        import os
+        import tempfile
+
+        conversation = create_conversation()
+        job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
+        run = job_store.create_run(job["id"], "manual", None, status="needs_approval")
+        job_store.finish_run(run["id"], "needs_approval", conversation_id=conversation["id"])
+        with tempfile.TemporaryDirectory() as folder:
+            target = os.path.join(folder, "a.txt")
+            card = {"question": "Write?", "kind": "approval", "tool": "write_file", "target": target, "options": [{"id": "approve", "label": "Allow once"}]}
+            db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p7', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps([card])))
+            grant = self.inbox()["items"][0]["decision"]["grant"]
+        self.assertEqual(grant["adds"]["write_folders"], [os.path.normcase(os.path.realpath(folder))])
+        self.assertIsNone(grant["base_hash"])
+
+    def test_approval_without_a_job_has_no_grant(self):
+        conversation = create_conversation()
+        card = {"question": "Write?", "kind": "approval", "tool": "write_file", "target": "D:\\x\\a.txt", "options": [{"id": "approve", "label": "Allow once"}]}
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p8', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps([card])))
+        self.assertIsNone(self.inbox()["items"][0]["decision"]["grant"])
+
+    def test_plain_question_has_no_decision_buttons(self):
+        conversation = create_conversation()
+        questions = [{"question": "Which color?", "kind": "question", "options": [{"id": "opt-1", "label": "Red"}]}]
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p4', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps(questions)))
+        self.assertNotIn("decision", self.inbox()["items"][0])
+
+    def test_done_card_of_another_conversation_does_not_borrow_a_job_name(self):
+        job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
+        job_store.create_run(job["id"], "manual", None, status="needs_approval")
+        conversation = create_conversation()
+        message = db.insert("messages", {"conversation_id": conversation["id"], "role": "assistant", "content": "ok"})
+        db.execute("INSERT INTO pending_tool_call_receipts (pending_id, attempt_id, conversation_id, message_id, response) VALUES ('p7', 'a1', ?, ?, '{}')", (conversation["id"], message["id"]))
+        self.assertTrue(self.inbox()["items"][0]["title"].startswith("Question in:"))
+
+    def test_recently_answered_card_is_listed_as_done_and_not_counted(self):
+        conversation = create_conversation()
+        message = db.insert("messages", {"conversation_id": conversation["id"], "role": "assistant", "content": "ok"})
+        db.execute("INSERT INTO pending_tool_call_receipts (pending_id, attempt_id, conversation_id, message_id, response) VALUES ('p5', 'a1', ?, ?, '{}')", (conversation["id"], message["id"]))
+        body = self.inbox()
+        self.assertEqual(body["count"], 0)
+        self.assertEqual([(i["id"], i["done"], i["actionable"]) for i in body["items"]], [("question:p5", True, False)])
+        db.execute("UPDATE pending_tool_call_receipts SET created_at = '2020-01-01T00:00:00.000000+00:00'")
+        self.assertEqual(self.inbox()["items"], [])
+
     def test_recent_rejected_agent_requests_are_shown_but_not_counted(self):
         request = skill_requests.create("bad-skill", "create", reason="try")
         skill_requests.update(request["id"], status="ditolak", report={"findings": ["secrets: API key in SKILL.md"]})
