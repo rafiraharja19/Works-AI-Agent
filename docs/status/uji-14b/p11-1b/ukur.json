@@ -1,0 +1,539 @@
+{
+ "conversations": [
+  "Weekly report [desktop]",
+  "Tidy the docs folder [desktop]",
+  "Nightly backup run [desktop]",
+  "[Demo] Berbintang [desktop]",
+  "[P11] Ringkas email masuk [email]",
+  "[P11] Balasan email pelanggan [email]",
+  "P11 · izin job [desktop]",
+  "P11 · izin shell [desktop]",
+  "P11 · izin edit file diff [desktop]",
+  "[Demo] Folder git (2 branch, 1 worktree) [desktop]",
+  "[Demo] Izin tertunda [desktop]",
+  "[Demo] Izin kedaluwarsa [desktop]",
+  "[Demo] Pertanyaan tertunda [desktop]",
+  "[Demo] Subagen selesai dan berjalan [desktop]",
+  "[Demo] Jawaban dengan 5 sumber [desktop]",
+  "[Demo] Galeri activity [desktop]",
+  "[Demo] Side chat dan chapters [desktop]",
+  "[Demo] Dari Telegram [telegram]",
+  "[Demo] Dari WhatsApp [whatsapp]",
+  "[Demo] Percakapan biasa [desktop]",
+  "[Demo] Diarsipkan [desktop]",
+  "I9 · repro crash [desktop]",
+  "Activity · 12 tool campuran [desktop]",
+  "Side chat · 3 tab [desktop]",
+  "I9 · Explain tanpa kartu [desktop]",
+  "Perf · 300 pesan [desktop]",
+  "Widget · W7 Aksi dan kalkulasi [desktop]",
+  "Widget · W6 Markdown [desktop]",
+  "AskUser · Plan panjang [desktop]",
+  "Widget · W4 Kode dan diagram [desktop]",
+  "Widget · W2 Belajar [desktop]",
+  "Widget · W5 Web-app [desktop]",
+  "Widget · W1 Data [desktop]",
+  "Widget · W3 Media [desktop]",
+  "Widget · W8 Berkas [desktop]",
+  "AskUser · pilihan tunggal [desktop]",
+  "null [desktop]",
+  "AskUser · ranking [desktop]",
+  "AskUser · persetujuan shell panjang [desktop]",
+  "Audit · ASCII diagram [desktop]",
+  "null [desktop]",
+  "AskUser · persetujuan kode [desktop]",
+  "AskUser · teks bebas [desktop]",
+  "AskUser · persetujuan path panjang [desktop]",
+  "null [desktop]",
+  "AskUser · pilihan ganda [desktop]",
+  "AskUser · persetujuan diff [desktop]",
+  "Audit · Mermaid diagram [desktop]",
+  "AskUser · multi-langkah [desktop]"
+ ],
+ "extra-diff-light": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Question 1 of 1\n\nEdit file\nsrc/reports/date.ts\nExpires in 9:35\n\nUse UTC when formatting report dates.\n\n10\n10\nexport function fmt(d: Date) {\n11\n−\n  return d.toIS"
+ },
+ "extra-shell-light": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Question 1 of 1\n\nRun command\nExpires in 9:31\n\nRun the unit tests.\n\n1\nnpm test -- --run src/reports\n1 line\nCopy\n1\nAllow once\n2\nAllow for this chat\n3\nDeny"
+ },
+ "legacy-approval-kode-light": {
+  "kind": "question",
+  "codeView": false,
+  "expiresPill": false,
+  "text": "Question 1 of 1\n\nPersetujuan\n\nIzinkan agent melakukan ini?\nRun Python code in an isolated container\n\nImage: python:3.12-slim · no network · 512m memory · 120 s "
+ },
+ "legacy-approval-diff-light": {
+  "kind": "question",
+  "codeView": true,
+  "expiresPill": false,
+  "text": "Question 1 of 1\n\nPersetujuan\n\nIzinkan agent melakukan ini?\nUbah 1 file: a.txt\n\nProposed changes\n1\n1\nbaris satu\n2\n−\nbaris dua lama\n2\n+\nbaris dua baru yang jauh l"
+ },
+ "demo-izin-light": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Question 1 of 1\n\nRun command\nExpires in 59:40\n1\ngit push origin feature/demo-ui\n1 line\nCopy\n1\nSetujui\nJalankan sekali ini.\n2\nSetujui sesi ini\nIzinkan tindakan s"
+ },
+ "demo-kedaluwarsa-light": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Run command\nExpired\n1\nrm -rf .cache\n1 line\nCopy\n\nThe command was not run"
+ },
+ "demo-pertanyaan-light": {
+  "kind": "question",
+  "codeView": false,
+  "expiresPill": false,
+  "text": "Question 1 of 1\n\nDatabase mana yang ingin dipakai?\n\nSQLite\nCtrl ⏎\nPostgreSQL"
+ },
+ "sidebar-light": {
+  "groups": [
+   "desktop",
+   "whatsapp",
+   "telegram",
+   "email"
+  ],
+  "filter": true,
+  "filterBtns": [
+   "All",
+   "Desktop",
+   "WhatsApp",
+   "Telegram",
+   "Email"
+  ],
+  "starred": true
+ },
+ "sidebar-wa-light": 4,
+ "inbox-light": [
+  {
+   "t": "Skill: invoice-extract\n\nExtract line items from invoice PDFs",
+   "done": false,
+   "btns": [
+    "Review and install"
+   ]
+  },
+  {
+   "t": "MCP server: csv-tools\n\npython\n\nFrom Settings · 1 min ago\n\nAp",
+   "done": false,
+   "btns": [
+    "Approve",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: Tidy the docs folder\n\nAllow the agent to edit a",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Scheduled job needs approval: Nightly backup\n\nScheduled job ",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Scheduled job needs approval: Nightly backup\n\nRun command\n\nr",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: P11 · izin shell\n\nRun command\n\nnpm test\n\nFrom C",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: P11 · izin edit file diff\n\nEdit file src/report",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: [Demo] Pertanyaan tertunda\n\nDatabase mana yang ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: [Demo] Izin tertunda\n\nIzinkan agent melakukan i",
+   "done": false,
+   "btns": [
+    "Setujui",
+    "Setujui sesi ini",
+    "Tolak",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: [Demo] Izin kedaluwarsa\n\nIzinkan agent melakuka",
+   "done": false,
+   "btns": [
+    "Setujui",
+    "Setujui sesi ini",
+    "Tolak",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: I9 · repro crash\n\nIzinkan agent melakukan ini? ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · multi-langkah\n\nLangkah 1: bahasa?\n\nFr",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · Plan panjang\n\nRencana: 1. Langkah nom",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan kode\n\nIzinkan agent melak",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan shell panjang\n\nIzinkan ag",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan path panjang\n\nIzinkan age",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan diff\n\nIzinkan agent melak",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · pilihan tunggal\n\nMau pakai pendekatan",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · pilihan ganda\n\nFitur mana yang ingin ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · ranking\n\nUrutkan prioritas fitur ini ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · teks bebas\n\nSiapa nama proyeknya?\n\nFr",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: Weekly report\nDone\n\nYou decided; the agent cont",
+   "done": true,
+   "btns": []
+  },
+  {
+   "t": "Agent skill request rejected: bad-skill\nsecrets: API key in ",
+   "done": false,
+   "btns": [
+    "Details"
+   ]
+  }
+ ],
+ "extra-diff-dark": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Question 1 of 1\n\nEdit file\nsrc/reports/date.ts\nExpires in 9:07\n\nUse UTC when formatting report dates.\n\n10\n10\nexport function fmt(d: Date) {\n11\n−\n  return d.toIS"
+ },
+ "extra-shell-dark": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Question 1 of 1\n\nRun command\nExpires in 9:04\n\nRun the unit tests.\n\n1\nnpm test -- --run src/reports\n1 line\nCopy\n1\nAllow once\n2\nAllow for this chat\n3\nDeny"
+ },
+ "legacy-approval-kode-dark": {
+  "kind": "question",
+  "codeView": false,
+  "expiresPill": false,
+  "text": "Question 1 of 1\n\nPersetujuan\n\nIzinkan agent melakukan ini?\nRun Python code in an isolated container\n\nImage: python:3.12-slim · no network · 512m memory · 120 s "
+ },
+ "legacy-approval-diff-dark": {
+  "kind": "question",
+  "codeView": true,
+  "expiresPill": false,
+  "text": "Question 1 of 1\n\nPersetujuan\n\nIzinkan agent melakukan ini?\nUbah 1 file: a.txt\n\nProposed changes\n1\n1\nbaris satu\n2\n−\nbaris dua lama\n2\n+\nbaris dua baru yang jauh l"
+ },
+ "demo-izin-dark": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Question 1 of 1\n\nRun command\nExpires in 59:13\n1\ngit push origin feature/demo-ui\n1 line\nCopy\n1\nSetujui\nJalankan sekali ini.\n2\nSetujui sesi ini\nIzinkan tindakan s"
+ },
+ "demo-kedaluwarsa-dark": {
+  "kind": "approval",
+  "codeView": true,
+  "expiresPill": true,
+  "text": "Run command\nExpired\n1\nrm -rf .cache\n1 line\nCopy\n\nThe command was not run"
+ },
+ "demo-pertanyaan-dark": {
+  "kind": "question",
+  "codeView": false,
+  "expiresPill": false,
+  "text": "Question 1 of 1\n\nDatabase mana yang ingin dipakai?\n\nSQLite\nCtrl ⏎\nPostgreSQL"
+ },
+ "sidebar-dark": {
+  "groups": [
+   "desktop",
+   "whatsapp",
+   "telegram",
+   "email"
+  ],
+  "filter": true,
+  "filterBtns": [
+   "All",
+   "Desktop",
+   "WhatsApp",
+   "Telegram",
+   "Email"
+  ],
+  "starred": true
+ },
+ "sidebar-wa-dark": 4,
+ "inbox-dark": [
+  {
+   "t": "Skill: invoice-extract\n\nExtract line items from invoice PDFs",
+   "done": false,
+   "btns": [
+    "Review and install"
+   ]
+  },
+  {
+   "t": "MCP server: csv-tools\n\npython\n\nFrom Settings · 1 min ago\n\nAp",
+   "done": false,
+   "btns": [
+    "Approve",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: Tidy the docs folder\n\nAllow the agent to edit a",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Scheduled job needs approval: Nightly backup\n\nScheduled job ",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Scheduled job needs approval: Nightly backup\n\nRun command\n\nr",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: P11 · izin shell\n\nRun command\n\nnpm test\n\nFrom C",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: P11 · izin edit file diff\n\nEdit file src/report",
+   "done": false,
+   "btns": [
+    "Allow once",
+    "Allow for this chat",
+    "Deny",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: [Demo] Pertanyaan tertunda\n\nDatabase mana yang ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: [Demo] Izin tertunda\n\nIzinkan agent melakukan i",
+   "done": false,
+   "btns": [
+    "Setujui",
+    "Setujui sesi ini",
+    "Tolak",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: [Demo] Izin kedaluwarsa\n\nIzinkan agent melakuka",
+   "done": false,
+   "btns": [
+    "Setujui",
+    "Setujui sesi ini",
+    "Tolak",
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: I9 · repro crash\n\nIzinkan agent melakukan ini? ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · multi-langkah\n\nLangkah 1: bahasa?\n\nFr",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · Plan panjang\n\nRencana: 1. Langkah nom",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan kode\n\nIzinkan agent melak",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan shell panjang\n\nIzinkan ag",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan path panjang\n\nIzinkan age",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · persetujuan diff\n\nIzinkan agent melak",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · pilihan tunggal\n\nMau pakai pendekatan",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · pilihan ganda\n\nFitur mana yang ingin ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · ranking\n\nUrutkan prioritas fitur ini ",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: AskUser · teks bebas\n\nSiapa nama proyeknya?\n\nFr",
+   "done": false,
+   "btns": [
+    "Review"
+   ]
+  },
+  {
+   "t": "Question in: Weekly report\nDone\n\nYou decided; the agent cont",
+   "done": true,
+   "btns": []
+  },
+  {
+   "t": "Agent skill request rejected: bad-skill\nsecrets: API key in ",
+   "done": false,
+   "btns": [
+    "Details"
+   ]
+  }
+ ]
+}

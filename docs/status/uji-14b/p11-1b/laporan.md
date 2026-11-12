@@ -1,0 +1,28 @@
+# 11.1b Pastikan beda Besar sweep 11.1 (audit saja)
+
+- Tanggal: 2026-11-13. Dasar: `origin/main` 6239876f. Tidak ada perubahan kode UI, skrip gerbang, atau seed repo.
+- Cara: Electron nyata (`WORKS_DATA_DIR` sementara, DB nyata tidak disentuh), 1280×900, terang + gelap. Skrip sekali pakai di folder ini: [potret.mjs](potret.mjs) (seed `seed_ui_audit.py` + `--demo` + `seed_p8_5.py` + [seed_extra.py](seed_extra.py)) dan hasil ukur DOM di [ukur.json](ukur.json).
+- **Kesimpulan: B1, B2, S1, S2, I1 semuanya artefak seed, bukan bug UI.** Kode sub-phase 7.3, 5.3/5.4, 8.4/8.5 sudah menampilkan UI mockup; seed yang dipakai gerbang 11.1 tidak memicu jalurnya. Gerbang memotret komponen terkini dan selector benar; yang salah adalah bentuk data.
+
+## Tabel
+
+| Beda | Putusan | Bukti | Usulan sub-phase perbaikan |
+|---|---|---|---|
+| B1 Approval shell/kode tanpa header, kotak kode bernomor, pil kedaluwarsa | **artefak seed** | `cardKind()` memakai `question.kind` (`card-utils.ts:5-7`); tanpa `kind` kartu jatuh ke "question" dan teks polos. Seed gerbang `ASK_VARIANTS["persetujuan kode"/"shell panjang"]` (`seed_ui_audit.py:103-111`) tidak punya `kind`, `tool`, `expires_at`, `detail`. Dengan item ber-`kind=approval` (seed demo `seed_ui_audit.py:527`, dan `seed_extra.py`): `data-kind="approval"`, header "Run command" + ikon, kotak kode bernomor (`CommandBlock`, `approval-blocks.tsx:34-43`), "Expires in 9:31", "1 line · Copy", 3 opsi ringkas. PNG: `kartu-extra-shell-{light,dark}-1280.png`, `kartu-demo-izin-*`, `kartu-demo-kedaluwarsa-*` ("Expired", "The command was not run"); pembanding seed lama: `kartu-legacy-approval-kode-*` | 11.1c: ubah 3 varian approval di seed gerbang jadi bentuk nyata (`kind`, `tool`, `target`, `expires_at`, `detail`, id opsi `approve`/`approve_session`/`deny`, label Inggris tanpa deskripsi). Tanpa perubahan UI |
+| B2 Approval file edit: "Proposed changes", 4 opsi+Submit | **artefak seed** | Sama: `persetujuan diff` tanpa `kind`/`tool`; hanya `diff` sehingga jatuh ke `DetailBlock` lama ("Proposed changes", opsi + Other + Submit). Dengan `kind=approval`, `tool=edit_file`, `detail.type=diff`: header "Edit file `src/reports/date.ts`", deskripsi, diff bernomor `+2 −1 lines · Copy` (`DiffBlock`, `approval-blocks.tsx:45-53`), 3 opsi. Diff terang di tema terang juga di mockup (foto berdampingan 11.1). PNG: `kartu-extra-diff-{light,dark}-1280.png`; lama: `kartu-legacy-approval-diff-*` | 11.1c: bentuk seed sama seperti B1 + `detail:{type:"diff"}` |
+| S1 Recents datar, tanpa grup kanal dan Starred | **artefak seed** | `sidebar-recents.tsx:163-165,431-457` merender grup per kanal bila `groupByChannel` > 1 (`multiChannel`); seed gerbang tidak mengisi `origin_channel` (komentar `seed_ui_audit.py:202`) jadi hanya satu kanal. Starred muncul bila ada percakapan `pinned` (diterapkan lewat API di demo, bukan seed). Dengan kanal desktop, whatsapp, telegram, email + satu bintang: `[data-channel-group]` = desktop, whatsapp, telegram, email; bagian Starred ada; hitungan per grup (Desktop 25). PNG: `sidebar-all-{light,dark}-1280.png` | 11.1c: seed gerbang `sidebar-kanal` memakai percakapan 4 kanal + 1 bintang (mis. `--demo` plus Email + `pinned=1`) |
+| S2 Bilah filter kanal tidak tampak; keadaan sama dengan `all` | **artefak seed** | Filter hanya tampil bila `multiChannel` (sama dengan S1). Dengan seed multi-kanal: `aria-label="Filter by channel"` berisi All · Desktop · WhatsApp · Telegram · Email. Klik WhatsApp mengubah daftar (`sidebar-whatsapp-*`). Catatan: `channel()` di `gerbang-mockup.mjs:34-38` sudah benar; di seed lama ia mengembalikan pesan "tombol filter kanal tidak ada" | 11.1c, sama dengan S1 |
+| I1 Kartu Inbox hanya tombol Review | **artefak seed** (sebagian: perilaku by design) | `inbox-page.tsx:48-66` memberi tombol keputusan bila `decision` ada, dan `decision` hanya dibuat backend untuk `kind=approval` dengan `options` ber-id (`routers/inbox.py:51-57`). Kartu "Review"-saja pada foto = (a) pertanyaan biasa (pilihan, ranking, teks bebas: memang harus dijawab di chat), (b) kartu legacy tanpa `kind` (artefak B1). Dengan data nyata: Allow once · Allow for this chat · Deny · Review pada tiap izin; item job: Allow once · Deny · Review. Satu hal tidak terbukti: "Add to job permissions" tidak tampil karena `propose_grant` mengembalikan None bila amplop job belum punya write_folders (`job_envelope.py:258-261`); itu keadaan data, bukan UI. Seed `seed_p8_5.py` memakai id opsi `approve_chat` (nyata: `approve_session`) sehingga tombol "Allow for this chat" ikut muncul di kartu job. PNG: `inbox-{light,dark}-1280.png` | 11.1c: id opsi seed_p8_5 = `approve_session`; tambah satu job beramplop (write_folders + shell) agar "Add to job permissions" terukur |
+| B3 / I2 (sebab sama) | **sebagian artefak seed** | B3 Confirm: struktur "kartu pilihan 3+ opsi" berasal dari seed `pilihan tunggal` (3 opsi) bukan pasangan 2 opsi; UI `confirmPair` ada (`question-card.tsx:278`). I2: 15+ kartu = data seed | Ikut 11.1c; sisa beda Sedang dinilai ulang setelah seed diperbaiki |
+
+## Residu yang tampak setelah data benar (kecil, bukan Besar)
+- Seed demo memakai label Indonesia ("Setujui", "Tolak") dan deskripsi opsi, sehingga kartu `demo-izin` beda dari mockup (opsi ringkas Inggris). Itu data seed demo, bukan UI.
+- Foto Works tetap kartu saja 768 px (B4, metode gerbang), bukan kolom chat.
+- Belum dicek: lebar 1488/1712/1920, 4 keadaan `answered`/`expired`/`cancelled`/`chatDiff` di gerbang (11.1c), jebakan "Add to job permissions" dengan amplop job nyata.
+
+## Cara mengulang
+```bash
+node node_modules/electron/install.js   # prasyarat worktree baru
+npm run build -w @works/ui
+node docs/status/uji-14b/p11-1b/potret.mjs
+```
