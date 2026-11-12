@@ -46,3 +46,5 @@ Aturan:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 5D (Inbox, P8). Rencana: `docs/design/rencana-perbaikan-pasca-audit-14b.md` dan `docs/design/rencana-gelombang-5-pasca-audit.md`. Main chat (Opus) memeriksa PR, memantau CI, dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+**2026-11-12, keputusan pemilik (PR 436).** Deskripsi item Inbox dipotong 2 baris (elipsis, teks lengkap di tooltip); perintah/path dalam font mono seperti mockup. Gerbang diulang dengan seed yang memuat tombol keputusan 8.4a, item skill, tool/MCP, Done, dan Updates.
