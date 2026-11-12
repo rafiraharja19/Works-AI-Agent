@@ -29,3 +29,5 @@ Dijeda atas permintaan pemilik 2026-11-12. Branch `fase-14b-p8-4b-izin-job`, PR 
 - Buka PR dengan isi tinjauan keamanan yang sudah ditulis (draf: scratchpad sesi, ringkasannya ada di `docs/status/p8-4b-izin-job.md` Catatan); laporkan hasil suite penuh.
 
 **Langkah lanjut (setelah pesan "LANJUT 8.4b"):** jalankan suite backend penuh di latar, lalu `gh pr create --base main --head fase-14b-p8-4b-izin-job`, lapor ke main chat, jangan merge.
+
+**Dilanjutkan 2026-11-12:** suite backend penuh 5000 test, 0 gagal; vitest 1319 lulus; Electron 12 pemeriksaan OK. PR 8.4b dibuka dari `fase-14b-p8-4b-izin-job`.
