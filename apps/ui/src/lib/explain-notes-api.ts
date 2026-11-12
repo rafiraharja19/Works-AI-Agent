@@ -1,6 +1,6 @@
 /** Catatan Explain per pesan lewat backend lokal (`GET /api/messages/explain-notes`); parser murni ada di `explain-notes.ts`. */
 
-import { apiJson } from "@/lib/api";
+import { ApiError, apiJson } from "@/lib/api";
 import { parseExplainNotes, type ExplainNote } from "./explain-notes";
 
 const BATCH = 100;
@@ -43,3 +43,22 @@ export async function deleteExplainNote(messageId: string, noteId: string): Prom
     return false;
   }
 }
+
+export type ExplainResult = { ok: true; note: ExplainNote } | { ok: false; code: string };
+
+async function postNote(path: string, json?: unknown): Promise<ExplainResult> {
+  try {
+    const { note } = await apiJson<{ note: unknown }>(path, { method: "POST", json });
+    const [parsed] = parseExplainNotes([note]);
+    return parsed ? { ok: true, note: parsed } : { ok: false, code: "invalid_response" };
+  } catch (error) {
+    return { ok: false, code: error instanceof ApiError ? (error.code ?? error.kind) : "offline" };
+  }
+}
+
+/** Explain dari teks terpilih (7.9b): catatan baru `origin: selection`. Galat dikembalikan sebagai kode, tidak dilempar. */
+export const createExplainNote = (messageId: string, quote: string) => postNote(`/api/messages/${encodeURIComponent(messageId)}/explain-notes`, { quote });
+
+/** Explain again: versi baru (maks 5) untuk catatan yang ada. */
+export const againExplainNote = (messageId: string, noteId: string) =>
+  postNote(`/api/messages/${encodeURIComponent(messageId)}/explain-notes/${encodeURIComponent(noteId)}/again`);
