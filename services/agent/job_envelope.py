@@ -276,8 +276,10 @@ def propose_grant(job_id: str, tool: str, target: str, command: str = "") -> Opt
         envelope = validate(merged)
     except (EnvelopeError, OSError, ValueError):
         return None
+    if not any(adds.values()):
+        return None  # sudah tercakup amplop: tidak ada yang perlu ditambahkan
     parts = [f"{label} {', '.join(adds[key])}" for key, label in (("tools", "tool"), ("read_folders", "read folder"), ("write_folders", "write folder"), ("shell_patterns", "command")) if adds[key]]
-    return {"base_hash": current["hash"] if saved is not None else None, "envelope": envelope, "adds": adds, "summary": "; ".join(parts) or "nothing new (already covered)"}
+    return {"base_hash": current["hash"] if saved is not None else None, "envelope": envelope, "adds": adds, "summary": "; ".join(parts)}
 
 
 # --- amplop saat run ----------------------------------------------------------------------------------------------

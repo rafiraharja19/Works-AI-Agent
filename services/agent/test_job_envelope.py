@@ -319,10 +319,9 @@ class GrantTests(EnvelopeCase):
         grant = self.propose("write_file", str(odd / "a.txt"))
         self.assertEqual(grant["adds"]["write_folders"], [audit.normalize(str(odd))])
 
-    def test_already_covered_folder_adds_nothing_new(self):
+    def test_already_covered_request_gives_no_proposal(self):
         self.approve()
-        grant = self.propose("write_file", str(self.dl / "x.txt"))
-        self.assertEqual(grant["adds"], {"tools": [], "read_folders": [], "write_folders": [], "shell_patterns": []})
+        self.assertIsNone(self.propose("write_file", str(self.dl / "x.txt")))
 
     def test_unsafe_file_targets_give_no_proposal(self):
         self.approve()
