@@ -109,4 +109,4 @@ Daftar bawaan (`catalog/curated.json`) ikut installer, sehingga menambah item bi
 * **Sumber:** `WORKS_UPDATE_FEED` (https), `<sumber>/catalog/manifest.json`, tanpa pengalihan, maks 1 MB. Cache diperiksa ulang tanda tangannya **setiap dimuat**, jadi berkas cache yang diubah tidak berlaku.
 * Memasang tetap hanya mengantre, hash isi dicocokkan saat clone, dan pemilik menyetujui. Item yang dicabut dari daftar baru tidak menghapus yang sudah terpasang.
 
-Langkah pemilik (sekali): `keygen`, berikan kunci publik untuk ditempel dan dirilis. Setiap perubahan daftar: `sign` (urutan naik), `verify`, unggah ke R2 (`wrangler r2 object put works-updates/catalog/manifest.json ... --remote`), lalu Refresh list di Catalog > Recommended.
+Langkah pemilik (sekali, SELESAI untuk 10.8: kunci dibuat dan kunci publik terpasang; lihat [status/p10-8-katalog-bertanda.md](../status/p10-8-katalog-bertanda.md)): Setiap perubahan daftar: `sign` (urutan naik), `verify`, unggah ke R2 (`wrangler r2 object put works-updates/catalog/manifest.json ... --remote`), lalu Refresh list di Catalog > Recommended.
