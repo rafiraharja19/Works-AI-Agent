@@ -74,7 +74,7 @@ const AUTO = {
 };
 
 /** `fetch` palsu yang memperhatikan `?status=` (stubBackend bersama mengabaikan query). */
-function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL) {
+function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL, manifest: { source: string; sequence: number; bundled_sequence: number; refresh_available: boolean } | undefined = undefined) {
   const calls: { key: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -85,7 +85,8 @@ function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL) {
       const status = url.searchParams.get("status");
       const answers: Record<string, unknown> = {
         "GET /api/catalog": { items: status === "approved" ? approved : status === "queued" ? [ITEM] : [] },
-        "GET /api/catalog/recommended": { items: [REC, { ...REC, id: "alpha", tier: 2, windows: "ok", source: "folder", auto_approved: true, state: "approved", unmet: [] }, { ...REC, id: "skill-x", tier: 3, windows: "ok", state: "rejected", catalog_id: "cat-rej", unmet: [] }] },
+        "GET /api/catalog/recommended": { items: [REC, { ...REC, id: "alpha", tier: 2, windows: "ok", source: "folder", auto_approved: true, state: "approved", unmet: [] }, { ...REC, id: "skill-x", tier: 3, windows: "ok", state: "rejected", catalog_id: "cat-rej", unmet: [] }], manifest },
+        "POST /api/catalog/recommended/refresh": { updated: true, sequence: 3, added: ["x", "y"], removed: ["z"], items: 12 },
         "GET /api/catalog/auto-approve": AUTO,
         "DELETE /api/catalog/cat-rej": { removed: true },
         "PUT /api/catalog/auto-approve": { ...AUTO, enabled: true },
@@ -264,6 +265,22 @@ describe("Catalog tab", () => {
     expect(active("hermes-docx")).toBe(false);
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
     await waitFor(() => expect(active("alpha")).toBe(false), { timeout: 2500 });
+  });
+
+  it("shows Refresh list only when a signing key is installed, and says where the list comes from", async () => {
+    backend([], undefined, { source: "bundled", sequence: 0, bundled_sequence: 0, refresh_available: false });
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText("List shipped with this version of Works.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Refresh list" })).toBeNull();
+  });
+
+  it("refreshing the list calls the refresh route and never installs anything", async () => {
+    const calls = backend([], undefined, { source: "remote", sequence: 2, bundled_sequence: 0, refresh_available: true });
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText(/List #2, updated from the web/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh list" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/recommended/refresh")).toBe(true));
+    expect(calls.some((call) => call.key.includes("/install") || call.key.endsWith("/approve"))).toBe(false);
   });
 
   it("installing a recommended item only queues it", async () => {

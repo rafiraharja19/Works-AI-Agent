@@ -15,6 +15,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 |---|---|---|
 | `WORKS_DATA_DIR` | `%APPDATA%\Works` | Folder data aplikasi: `works.db` dan `files/` |
 | `WORKS_DB_PATH` | `<WORKS_DATA_DIR>/works.db` | Path file SQLite (mode WAL), atau `:memory:` (dipakai test) |
+| `WORKS_UPDATE_FEED` | (diteruskan aplikasi desktop; kosong atau `off` = mati) | Alamat https sumber pembaruan pemilik. Backend memakainya HANYA untuk mengambil daftar rekomendasi bertanda tangan (`<sumber>/catalog/manifest.json`, lihat catalog_manifest.py); installer tetap diperbarui oleh aplikasi desktop |
 | `WORKS_CATALOG_FEED_DIR` | `%USERPROFILE%\Works\catalog` | Folder manifes katalog milik pemilik (1.9.0); pelari tes mengarahkannya ke folder sementara. Folder yang dipilih di Catalog tersimpan di DB dan menang atas bawaan ini |
 | `WORKS_REASONING` | `1` | Minta ringkasan pikiran model (frame `reasoning`) dari model Gemini 2.5/3; `0` mematikan (14b.B4c) |
 | `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |

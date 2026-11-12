@@ -79,11 +79,27 @@ def _curated_error(exc: curated_catalog.CuratedError) -> HTTPException:
 # Dideklarasikan SEBELUM ``/api/catalog/{item_id}`` supaya "recommended" tidak dibaca sebagai id item.
 @router.get("/api/catalog/recommended")
 async def list_recommended() -> dict:
-    """Item katalog terkurasi (19.1) beserta statusnya: ``available``, ``queued``, ``approved``, atau ``rejected``."""
+    """Item katalog terkurasi (19.1) beserta statusnya: ``available``, ``queued``, ``approved``, atau ``rejected``; ``manifest`` = asal daftar (bundel atau jaringan), nomor urut, dan apakah Refresh tersedia."""
+    import catalog_manifest
+
     try:
-        return {"items": await asyncio.to_thread(curated_catalog.listing)}
+        return {"items": await asyncio.to_thread(curated_catalog.listing), "manifest": await asyncio.to_thread(catalog_manifest.status)}
     except curated_catalog.CuratedError as exc:
         raise _curated_error(exc) from None
+
+
+_MANIFEST_STATUS = {"no_public_key": 409, "no_feed": 409, "rollback_refused": 409, "bad_signature": 422, "malformed": 422, "invalid_entries": 422, "too_large": 422, "download_failed": 502}
+
+
+@router.post("/api/catalog/recommended/refresh")
+async def refresh_recommended() -> dict:
+    """Ambil daftar rekomendasi terbaru dari sumber pembaruan pemilik (20.3a). Hanya dipakai bila bertanda tangan kunci pemilik, lebih baru, dan seluruh itemnya valid; tidak memasang atau mengantre apa pun."""
+    import catalog_manifest
+
+    try:
+        return await asyncio.to_thread(catalog_manifest.refresh)
+    except catalog_manifest.ManifestError as exc:
+        raise api_error(_MANIFEST_STATUS.get(exc.code, 409), exc.code, str(exc)) from None
 
 
 @router.post("/api/catalog/recommended/check-updates")

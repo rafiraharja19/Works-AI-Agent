@@ -363,6 +363,9 @@ function RecommendedView() {
   const { busy, run } = useAction({ quiet: true });
   const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
   const focus = useRouterState({ select: (state) => (state.location.search as { item?: string }).item });
+  const queryClient = useQueryClient();
+  const items = recommended.data?.items ?? [];
+  const manifest = recommended.data?.manifest;
 
   return (
     <>
@@ -371,6 +374,19 @@ function RecommendedView() {
       title="Recommended"
       description="A short list of skills, servers and plugins checked by the Works team and pinned to an exact version. Install only queues an item; you still review and approve it before anything runs."
       actions={
+        <div className="flex gap-2">
+          {manifest?.refresh_available ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={async () => {
+                if (await run(() => recommendedApi.refresh())) await queryClient.invalidateQueries({ queryKey: ["catalog", "recommended"] });
+              }}
+            >
+              Refresh list
+            </Button>
+          ) : null}
         <Button
           size="sm"
           variant="secondary"
@@ -385,11 +401,13 @@ function RecommendedView() {
         >
           Check for updates
         </Button>
+        </div>
       }
     >
       <QueryState query={recommended}>
-        {recommended.data && recommended.data.length > 0 ? (
-          <ul className="divide-y divide-border">{recommended.data.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />)}</ul>
+        {manifest ? <p className="mb-2 text-footnote text-muted-foreground">{manifest.source === "remote" ? `List #${manifest.sequence}, updated from the web and checked against your signing key.` : "List shipped with this version of Works."}</p> : null}
+        {items.length > 0 ? (
+          <ul className="divide-y divide-border">{items.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />)}</ul>
         ) : (
           <EmptyState icon={Sparkles}>No recommended items yet.</EmptyState>
         )}
