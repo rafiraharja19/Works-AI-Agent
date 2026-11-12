@@ -31,7 +31,7 @@ from store import audit, db
 logger = logging.getLogger(__name__)
 
 # Kunci publik Ed25519 (32 byte, base64). Diisi pemilik setelah ``sign_manifest.py keygen``. Kosong = manifes jaringan tidak pernah dipakai.
-PUBLIC_KEYS_B64: tuple[str, ...] = ()
+PUBLIC_KEYS_B64: tuple[str, ...] = ("UZ169hwqIO8iGeD0BtBZDL5CGrRNYf9ld/Ja6iW4cqo=",)
 REMOTE_PATH = "catalog/manifest.json"
 MAX_BYTES = 1_000_000
 TIMEOUT_SECONDS = 15
