@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (169)
+## Penugasan (173)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -180,6 +180,10 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-12 | [p9-16-nomor-baris-semua](p9-16-nomor-baris-semua.md) | 14b 9.16 Nomor baris untuk semua blok kode | claude-sonnet-5-5 | medium | #433 | merge |
 | 2026-11-12 | [p8-4-keputusan-inbox](p8-4-keputusan-inbox.md) | 14b 8.4 Keputusan langsung di Inbox | claude-sonnet-5-5 | medium | #435, #437 | merge |
 | 2026-11-12 | [p8-5-visual-inbox](p8-5-visual-inbox.md) | 14b 8.5 Visual Inbox sesuai mockup | claude-sonnet-5-5 | medium | #436 | merge |
+| 2026-11-12 | [p7-9b-m-mockup-explain](p7-9b-m-mockup-explain.md) | 14b 7.9b-m Mockup Explain versi | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p7-9b-1-backend-explain](p7-9b-1-backend-explain.md) | 14b 7.9b-1 Backend Explain dari seleksi + versi | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p7-9b-2-ui-explain](p7-9b-2-ui-explain.md) | 14b 7.9b-2 UI Explain dari seleksi + versi | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p10-8-katalog-bertanda](p10-8-katalog-bertanda.md) | 14b 10.8 Katalog bertanda (PR 127) sampai kunci | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
