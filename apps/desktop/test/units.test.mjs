@@ -16,7 +16,7 @@ import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { buildCsp } from "../src/csp.mjs";
-import { normalizeNotifyRequest, notificationText, parseSse, shouldShowNotification, watchNotifications } from "../src/notifications.mjs";
+import { normalizeNotifyRequest, notificationText, isQuietNow, parseSse, shouldShowNotification, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
 
 const ORIGIN = "http://127.0.0.1:51234";
@@ -78,7 +78,8 @@ test("berkas statis: MIME dan header (CSP hanya untuk HTML, ACAO hanya untuk /py
 test("pengaturan 9.12: 10 jenis notifikasi, bawaan mockup, kunci baru, quietHours, settings.json lama", () => {
   assert.equal(NOTIFY_EVENTS.length, 10);
   assert.deepEqual(DEFAULT_SETTINGS.notifyEvents, { completed: true, failed: true, needs_approval: true, missed: true, response_done: true, needs_answer: true, background_done: true, reminder: true, inbox: false, update: true });
-  assert.deepEqual([DEFAULT_SETTINGS.notifyOnlyUnfocused, DEFAULT_SETTINGS.notifySound, DEFAULT_SETTINGS.notifyTelegram], [true, false, true]);
+  assert.deepEqual([DEFAULT_SETTINGS.notifyOnlyUnfocused, DEFAULT_SETTINGS.notifySound], [true, false]);
+  assert.equal("notifyTelegram" in DEFAULT_SETTINGS, false, "saklar Telegram pindah ke backend (14b.21k)");
   assert.deepEqual(DEFAULT_SETTINGS.quietHours, { enabled: false, from: "22:00", to: "07:00" });
   // berkas lama (4 jenis, tanpa kunci baru) tetap terbaca; jenis baru memakai bawaan
   const old = normalizeSettings({ autostart: true, notifications: false, notifyEvents: { completed: false, failed: true, needs_approval: true, missed: false } });
@@ -93,11 +94,11 @@ test("pengaturan 9.12: 10 jenis notifikasi, bawaan mockup, kunci baru, quietHour
     assert.deepEqual({ from: q.from, to: q.to }, { from: "22:00", to: "07:00" }, JSON.stringify(bad));
     assert.equal(q.enabled, Boolean(bad && typeof bad === "object" && bad.enabled === true));
   }
-  const patched = applySettingsPatch(DEFAULT_SETTINGS, { notifySound: true, notifyTelegram: false, notifyOnlyUnfocused: false, notifyEvents: { reminder: false, update: false }, quietHours: { enabled: true, from: "21:00" } });
-  assert.deepEqual([patched.notifySound, patched.notifyTelegram, patched.notifyOnlyUnfocused, patched.notifyEvents.reminder], [true, false, false, false]);
+  const patched = applySettingsPatch(DEFAULT_SETTINGS, { notifySound: true, notifyOnlyUnfocused: false, notifyEvents: { reminder: false, update: false }, quietHours: { enabled: true, from: "21:00" } });
+  assert.deepEqual([patched.notifySound, patched.notifyOnlyUnfocused, patched.notifyEvents.reminder], [true, false, false]);
   assert.deepEqual(patched.quietHours, { enabled: true, from: "21:00", to: "07:00" });
   assert.equal(DEFAULT_SETTINGS.quietHours.enabled, false);
-  for (const bad of [{ notifyEvents: { nope: true } }, { notifyEvents: { inbox: "ya" } }, { quietHours: { from: "25:00" } }, { quietHours: { enabled: 1 } }, { quietHours: { extra: true } }, { quietHours: [] }, { quietHours: null }, { notifySound: "ya" }, { notifyTelegramX: true }]) {
+  for (const bad of [{ notifyEvents: { nope: true } }, { notifyEvents: { inbox: "ya" } }, { quietHours: { from: "25:00" } }, { quietHours: { enabled: 1 } }, { quietHours: { extra: true } }, { quietHours: [] }, { quietHours: null }, { notifySound: "ya" }, { notifyTelegram: false }]) {
     assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, bad), /tidak valid/, JSON.stringify(bad));
   }
 });
@@ -787,4 +788,27 @@ test("path-ipc: pickFolder/pickFile memakai opsi tetap, filter hanya kunci diken
   await assert.rejects(() => pickFile({ dialog }, { name: "x", extensions: ["*"] }), /filter/);
   await assert.rejects(() => pickFile({ dialog }, "__proto__"), /filter/);
   assert.equal(seen.length, 3);
+});
+
+test("jam tenang: dalam rentang, melewati tengah malam, di luar rentang, mati, from == to", () => {
+  const at = (h, m = 0) => new Date(2026, 10, 12, h, m);
+  const day = { enabled: true, from: "09:00", to: "17:00" };
+  assert.equal(isQuietNow(day, at(9, 0)), true, "batas awal termasuk");
+  assert.equal(isQuietNow(day, at(12)), true);
+  assert.equal(isQuietNow(day, at(17, 0)), false, "batas akhir tidak termasuk");
+  assert.equal(isQuietNow(day, at(8, 59)), false);
+  const night = { enabled: true, from: "22:00", to: "07:00" };
+  for (const [h, m] of [[22, 0], [23, 59], [0, 0], [3, 30], [6, 59]]) assert.equal(isQuietNow(night, at(h, m)), true, `${h}:${m}`);
+  for (const [h, m] of [[7, 0], [12, 0], [21, 59]]) assert.equal(isQuietNow(night, at(h, m)), false, `${h}:${m}`);
+  assert.equal(isQuietNow({ ...night, enabled: false }, at(23)), false);
+  assert.equal(isQuietNow({ enabled: true, from: "08:00", to: "08:00" }, at(8)), false);
+  assert.equal(isQuietNow(undefined, at(23)), false);
+});
+
+test("shouldShowNotification: jam tenang membisukan notifikasi OS, kategori dan fokus tetap berlaku", () => {
+  const settings = { ...DEFAULT_SETTINGS, notifyOnlyUnfocused: false, quietHours: { enabled: true, from: "22:00", to: "07:00" } };
+  assert.equal(shouldShowNotification(settings, "response_done", false, new Date(2026, 10, 12, 23)), false);
+  assert.equal(shouldShowNotification(settings, "response_done", false, new Date(2026, 10, 12, 12)), true);
+  assert.equal(shouldShowNotification({ ...settings, quietHours: { ...settings.quietHours, enabled: false } }, "response_done", false, new Date(2026, 10, 12, 23)), true);
+  assert.equal(shouldShowNotification(settings, "inbox", false, new Date(2026, 10, 12, 12)), false, "inbox mati bawaan");
 });

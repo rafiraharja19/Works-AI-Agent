@@ -63,7 +63,15 @@ describe("Settings pane list", () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "NotificationsNew", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+  });
+
+  it("keeps the old section=desktop deep link working next to the new Notifications pane", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: {} };
+    await renderAt("/settings?section=desktop");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).getByRole("link", { name: "Desktop" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: /Notifications/ }).getAttribute("aria-current")).toBeNull();
   });
 
   it("groups the panes as the mockup does, and the old section=plugins link opens Connectors", async () => {

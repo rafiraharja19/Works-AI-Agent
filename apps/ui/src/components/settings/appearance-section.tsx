@@ -63,7 +63,7 @@ const UI_SIZE_OPTIONS = [
 const SELECT_CLASS = "min-w-40 text-footnote";
 
 /** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis pemisah di atas kecuali baris pertama. */
-function Row({ label, description, htmlFor, children }: { label: string; description?: string; htmlFor?: string; children: ReactNode }) {
+export function Row({ label, description, htmlFor, children }: { label: string; description?: string; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-2.5 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -77,7 +77,7 @@ function Row({ label, description, htmlFor, children }: { label: string; descrip
   );
 }
 
-const PaneCard = ({ children, id }: { children: ReactNode; id?: string }) => (
+export const PaneCard = ({ children, id }: { children: ReactNode; id?: string }) => (
   <div id={id} className="mb-3 overflow-hidden rounded-xl border-[0.5px] border-border bg-card">
     {children}
   </div>

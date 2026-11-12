@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
  */
 const CHECKBOX_ALLOWED: Record<string, string> = {
   "settings/subagents-section.tsx": "pilihan alat/model di dalam formulir profil",
-  "settings/desktop-section.tsx": "notifyEvents: daftar peristiwa yang dicentang bersama",
   "settings/learning-card.tsx": "'No daily limit': pilihan di dalam isian batas",
   "settings/whatsapp-card.tsx": "pernyataan risiko yang harus dicentang sebelum aktif",
   "tasks/job-permissions.tsx": "daftar izin yang dicentang bersama",

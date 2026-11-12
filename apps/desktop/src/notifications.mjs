@@ -48,10 +48,24 @@ export function normalizeNotifyRequest(raw) {
   return { title: notificationText(title, 120) || "Works", body: notificationText(body, 300), category, route: route ?? "#/chat" };
 }
 
-/** Aturan tampil: pengaturan global, kategori, dan "hanya saat jendela tidak fokus". Jam tenang ditambah di 9.14. */
-export function shouldShowNotification(settings, category, windowFocused) {
+/** Menit sejak tengah malam (jam lokal) dari "HH:MM". */
+const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** Apakah `now` (jam lokal) jatuh dalam jam tenang; rentang boleh melewati tengah malam, dan from == to berarti tidak pernah (bukan sepanjang hari). */
+export function isQuietNow(quietHours, now = new Date()) {
+  if (!quietHours?.enabled) return false;
+  const from = minutesOf(quietHours.from);
+  const to = minutesOf(quietHours.to);
+  const current = now.getHours() * 60 + now.getMinutes();
+  if (from === to) return false;
+  return from < to ? current >= from && current < to : current >= from || current < to;
+}
+
+/** Aturan tampil: pengaturan global, kategori, jam tenang (item tetap masuk Inbox), dan "hanya saat jendela tidak fokus". */
+export function shouldShowNotification(settings, category, windowFocused, now = new Date()) {
   if (!settings.notifications) return false;
   if (settings.notifyEvents[category] === false) return false;
+  if (isQuietNow(settings.quietHours, now)) return false;
   if (settings.notifyOnlyUnfocused && windowFocused) return false;
   return true;
 }

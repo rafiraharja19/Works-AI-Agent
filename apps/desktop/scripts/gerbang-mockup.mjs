@@ -59,6 +59,29 @@ export const SECTIONS = {
       ...Object.fromEntries(
       ["models-awal", "appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-interfaz", "appearance-font-respons", "appearance-font-ukuran-kode", "appearance-font-salah", "appearance-sorotan", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: k === "models-awal" ? `.it[data-p="models"]` : `button[data-st="${k}"]`, works: k === "appearance-awal" ? { route: "#/settings?section=appearance", shot: "[role=dialog]" } : null }]), // 8.2b: pane Models & keys dipilih lewat nav mockup
       ),
+      // 9.14: pane Notifications (14b.21k). Pengaturan bertahan antar keadaan, jadi tiap keadaan dinormalkan dulu (master nyala, jam tenang mati, Telegram nyala) lalu diubah ke keadaan target.
+      ...Object.fromEntries(
+        [
+          ["notif-awal", ""],
+          ["notif-jenis", `[...document.querySelectorAll('[role=dialog] h2')].find((h) => h.textContent === 'Chat').scrollIntoView({ block: 'start' });`],
+          ["notif-mati", `await set('Desktop notifications', false);`],
+          ["notif-jam-tenang", `await set('Quiet hours', true);`],
+          ["notif-tersimpan", `await set('Play sound', true); await set('Play sound', false);`, true],
+          ["notif-penuh", ""],
+          ["notif-mati-penuh", `await set('Desktop notifications', false);`],
+          ["notif-jam-tenang-penuh", `await set('Quiet hours', true);`],
+        ].map(([key, action, withToast]) => [
+          key,
+          {
+            mock: `button[data-st="${key}"]`,
+            works: {
+              route: "#/settings?section=notifications",
+              ...(withToast ? {} : { shot: "[role=dialog]" }),
+              click: `(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const sw = (n) => document.querySelector('[role=dialog] [role=switch][aria-label="' + n + '"]'); const set = async (n, on) => { await w(700); if ((sw(n).getAttribute('aria-checked') === 'true') !== on) { sw(n).click(); await w(700); } }; await w(600); await set('Desktop notifications', true); await set('Quiet hours', false); ${action} await w(300); ${withToast ? "" : "document.querySelectorAll('[data-sonner-toast]').forEach((t) => { t.style.display = 'none'; });"} ${key.endsWith("-penuh") ? "const d = document.querySelector('[role=dialog]'); d.style.height = 'auto'; d.style.maxHeight = 'none'; d.style.top = '16px'; d.style.translate = '-50% 0'; d.querySelector('.overflow-y-auto').style.overflow = 'visible'; await w(300);" : ""} return true; })()`,
+            },
+          },
+        ]),
+      ),
       "appearance-ui-small": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Interface text size"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Small").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } }, // 9.3: mockup tidak menskalakan teks; sisi mockup = keadaan awal
       "appearance-lebar-narrow": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Transcript width"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Narrow").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } }, // 9.4
       "appearance-lebar-wide": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Transcript width"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Wide").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },

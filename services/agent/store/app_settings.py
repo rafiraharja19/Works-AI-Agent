@@ -78,7 +78,7 @@ def set_outside_access(enabled: bool) -> None:
 
 # --- pengaturan tampilan (14b.B3d) ------------------------------------------------------------------------------------------------------
 
-UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed"}
+UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True}
 UI_TOOL_ACTIVITY_VIEWS = ("collapsed", "expanded")
 _UI_PREFIX = "ui."
 
@@ -117,3 +117,8 @@ def update_ui_settings(changes: dict[str, Any]) -> dict[str, Any]:
                 (_UI_PREFIX + key, json.dumps(value), db.now_iso()),
             )
     return get_ui_settings()
+
+
+def telegram_notifications_enabled() -> bool:
+    """Saklar global notifikasi Telegram (14b.21k); bawaan nyala. Pilihan kanal per tugas tetap, saklar ini hanya membisukan kanal ``telegram``."""
+    return bool(get_ui_settings()["notify_telegram"])

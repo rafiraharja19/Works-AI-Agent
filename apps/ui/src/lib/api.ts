@@ -7,7 +7,9 @@
 
 export type ConnectionConfig = { apiBase: string; token: string | null };
 
-export type NotifyEvent = "completed" | "failed" | "needs_approval" | "missed";
+export type NotifyEvent = "completed" | "failed" | "needs_approval" | "missed" | "response_done" | "needs_answer" | "background_done" | "reminder" | "inbox" | "update";
+
+export type QuietHours = { enabled: boolean; from: string; to: string };
 
 /** Pengaturan aplikasi desktop (lihat apps/desktop/src/settings.mjs). */
 export type DesktopSettings = {
@@ -17,11 +19,15 @@ export type DesktopSettings = {
   notifications: boolean;
   notifyEvents: Record<NotifyEvent, boolean>;
   allowRemoteImages: boolean;
+  notifyOnlyUnfocused: boolean;
+  notifySound: boolean;
+  /** Jam tenang (jam lokal "HH:MM"): notifikasi OS dibisukan, item tetap masuk Inbox. */
+  quietHours: QuietHours;
   /** Cegah komputer tidur selama Works terbuka (menu ⋯ percakapan). */
   keepAwake: boolean;
 };
 
-export type DesktopSettingsPatch = Partial<Omit<DesktopSettings, "notifyEvents">> & { notifyEvents?: Partial<Record<NotifyEvent, boolean>> };
+export type DesktopSettingsPatch = Partial<Omit<DesktopSettings, "notifyEvents" | "quietHours">> & { notifyEvents?: Partial<Record<NotifyEvent, boolean>>; quietHours?: Partial<QuietHours> };
 
 /** `startup` dibaca dari Windows, bukan dari saklar: "blocked" = dimatikan pengguna di Task Manager. */
 export type DesktopSettingsView = {
