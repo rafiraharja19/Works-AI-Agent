@@ -1,6 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { CodeView } from "@/components/code-view";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -62,18 +61,6 @@ const UI_SIZE_OPTIONS = [
 ] as const satisfies readonly { value: UiSize; label: string }[];
 
 const SELECT_CLASS = "min-w-40 text-footnote";
-
-/** Contoh kartu "Line highlight" (mockup appearance-sorotan): baris 3-5 rentang, baris 7 baris fokus. */
-const HIGHLIGHT_CODE = [
-  "function greet(name: string) {",
-  "  const who = name.trim();",
-  "  if (!who) {",
-  '    return "Hello!";',
-  "  }",
-  "  return `Hello, ${who}!`;",
-  "  log(who);",
-  "}",
-].join("\n");
 
 /** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis pemisah di atas kecuali baris pertama. */
 function Row({ label, description, htmlFor, children }: { label: string; description?: string; htmlFor?: string; children: ReactNode }) {
@@ -260,15 +247,6 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-      </PaneCard>
-      <PaneHeading>Line highlight</PaneHeading>
-      <PaneCard>
-        <p className="px-3.5 pt-3 text-footnote leading-normal text-muted-foreground">
-          Lines 3–5 are highlighted (range). Line 7 is the focus line, drawn the same way. The highlight colour comes from the code theme: Claude Light or Claude Dark, following the app theme.
-        </p>
-        <div className="px-3.5 py-3">
-          <CodeView code={HIGHLIGHT_CODE} language="typescript" variant="card" fontSize="12px" highlightLines={[3, 4, 5, 7]} label="Line highlight preview" />
-        </div>
       </PaneCard>
     </div>
   );

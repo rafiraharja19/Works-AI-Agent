@@ -164,9 +164,9 @@ describe("fonts and motion", () => {
     expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)!).showLineNumbers).toBe(false);
   });
 
-  it("follows the mockup order: General, Code, Line highlight sections with rows in mockup order", () => {
+  it("follows the mockup order: General and Code sections with rows in mockup order", () => {
     const { container } = render(<AppearanceSection />);
-    expect(Array.from(container.querySelectorAll("h2")).map((h) => h.textContent)).toEqual(["General", "Code", "Line highlight"]);
+    expect(Array.from(container.querySelectorAll("h2")).map((h) => h.textContent)).toEqual(["General", "Code"]);
     const labels = Array.from(container.querySelectorAll("label")).map((l) => l.textContent);
     const order = ["Theme", "Interface font", "Interface text size", "Response font", "Transcript text size", "Transcript width", "Motion", "Show line numbers", "Code font", "Code font size"];
     const idx = order.map((l) => labels.indexOf(l));
@@ -188,11 +188,5 @@ describe("fonts and motion", () => {
     render(<AppearanceSection />);
     expect(screen.getByText("Applies to open files, diffs, code blocks, command output, and the terminal.")).toBeTruthy();
     expect(screen.getByText("System follows your operating system.")).toBeTruthy();
-  });
-
-  it("shows the Line highlight card with its preview", () => {
-    render(<AppearanceSection />);
-    expect(screen.getByText(/Lines 3–5 are highlighted/)).toBeTruthy();
-    expect(screen.getByLabelText("Line highlight preview")).toBeTruthy();
   });
 });
