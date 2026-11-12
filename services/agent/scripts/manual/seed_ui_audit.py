@@ -563,17 +563,20 @@ def seed_demo_running(data_dir: Path) -> dict[str, int]:
 
 
 GERBANG_CHOICE = PREFIX_GERBANG + "pilihan dua langkah"  # dasar keadaan Answered dan Cancelled (jawaban/Stop dilakukan di UI oleh gerbang)
+GERBANG_CANCEL = PREFIX_GERBANG + "pilihan dua langkah (Stop)"
 GERBANG_DIFF = PREFIX_GERBANG + "diff di chat"
+GERBANG_SUBAGENT = PREFIX_GERBANG + "subagen warna violet"
 GERBANG_SOURCES = PREFIX_GERBANG + "sumber 2 jawaban"  # jawaban 1 (3 sumber), 2 (5 sumber): keadaan terbaru/lama/hover/fokus/sorotan
 GERBANG_SOURCES_NONE = PREFIX_GERBANG + "sumber 3 jawaban"  # sama + jawaban 3 tanpa sumber: keadaan "tanpa sumber"
 GERBANG_EXPLAIN = PREFIX_GERBANG + "Explain 3 giliran"  # pemeriksa crash #185 (ChatExplainGutter): area gulir cukup tinggi agar gutter tampil
 GERBANG_DIFF_TEXT = "\n".join(["--- a/src/reports/date.ts", "+++ b/src/reports/date.ts", "@@ -20,4 +20,6 @@", "   if (!value) return null", " ", "-  return parseISO(value)", "+  return parseISO(value, {", '+    in: tz("UTC"),', "+  })", " }"])
 
 
-def seed_gerbang(data_dir: Path) -> dict[str, int]:
+def seed_gerbang(data_dir: Path, reset_cards: bool = False) -> dict[str, int]:
     """Tambahan untuk gerbang mockup (11.1c), di atas ``seed`` dan ``seed_demo``: dasar kartu Answered/Cancelled, chat dengan diff, dan chat Explain 3 giliran.
 
-    Wajib ``WORKS_DATA_DIR`` = ``--data-dir``. Kartu Expired sudah ada di ``seed_demo`` (``DEMO_EXPIRED``)."""
+    Wajib ``WORKS_DATA_DIR`` = ``--data-dir``. Kartu Expired sudah ada di ``seed_demo`` (``DEMO_EXPIRED``). ``reset_cards``: buat ulang percakapan keadaan Answered dan Cancelled
+    (jawaban/Stop menghabiskan kartu tertunda, jadi gerbang membuat yang baru sebelum tiap foto)."""
     data_dir = Path(data_dir)
     refuse_real_data_dir(data_dir)
     env = os.environ.get("WORKS_DATA_DIR")
@@ -587,7 +590,7 @@ def seed_gerbang(data_dir: Path) -> dict[str, int]:
     db.reset()
     if Path(db.db_path()).resolve().parent != data_dir.resolve():
         raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
-    made = {"choice": 0, "diff": 0, "explain": 0, "sources": 0}  # sources: 2 percakapan
+    made = {"choice": 0, "diff": 0, "explain": 0, "sources": 0, "subagent": 0}  # sources: 2 percakapan
     exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
 
     if not exists(GERBANG_SOURCES):
@@ -610,12 +613,36 @@ def seed_gerbang(data_dir: Path) -> dict[str, int]:
             db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (parent, conv["id"]))
             made["sources"] += 1
 
-    if not exists(GERBANG_CHOICE):
-        questions = [
-            {"question": "How should I restructure the reports module?", "header": "Approach", "multiSelect": False, "options": [{"label": "Split by report type", "description": "One file per report; smallest diff per file"}, {"label": "Shared base class", "description": "Less duplication, bigger diff"}]},
-            {"question": "Include the CSV exporter?", "header": "Scope", "multiSelect": False, "options": [{"label": "Yes", "description": "Same PR"}, {"label": "No, later", "description": "Separate PR"}]},
-        ]
-        conv = db.insert("conversations", {"title": GERBANG_CHOICE})
+    if not exists(GERBANG_SUBAGENT):
+        from store import subagents as subagent_store
+
+        # Profil kustom ikon code + warna violet (mockup `.av.cod`, keadaan "a-violet") dan satu run selesai.
+        if subagent_store.get_profile("coder") is None:
+            subagent_store.create_profile("coder", {"name": "Coder", "instruction": "Tulis dan perbaiki kode sesuai instruksi.", "icon": "code", "tint": "violet", "tools": []})
+        conv = db.insert("conversations", {"title": GERBANG_SUBAGENT})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Perbaiki parser tanggal dan ringkas hasilnya"})
+        asst = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": "Dua subagen sudah selesai.", "parent_id": user["id"]})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (asst["id"], conv["id"]))
+        for profile_id, name, instruction, result in (("coder", "Coder", "Perbaiki parseISO agar memakai UTC", "Parser kini memakai UTC; 1 berkas diubah."), ("peringkas", "Summarizer", "Ringkas hasil perbaikan", "Perbaikan zona waktu parser; tes lulus.")):
+            run = subagent_store.create_run(None, conv["id"], {"id": profile_id, "name": name}, instruction, "demo", [])
+            subagent_store.add_event(run["id"], {"id": "s1", "name": "read_file", "kind": "read", "summary": "Read src/parser.ts", "target": "src/parser.ts", "status": "ok"})
+            subagent_store.finish_run(run["id"], "completed", result, tokens=900)
+        made["subagent"] += 1
+
+    questions = [
+        {"question": "How should I restructure the reports module?", "header": "Approach", "multiSelect": False, "options": [{"label": "Split by report type", "description": "One file per report; smallest diff per file"}, {"label": "Shared base class", "description": "Less duplication, bigger diff"}]},
+        {"question": "Include the CSV exporter?", "header": "Scope", "multiSelect": False, "options": [{"label": "Yes", "description": "Same PR"}, {"label": "No, later", "description": "Separate PR"}]},
+    ]
+    if reset_cards:
+        for old in db.rows("SELECT id FROM conversations WHERE title IN (?, ?)", (GERBANG_CHOICE, GERBANG_CANCEL)):
+            db.execute("UPDATE conversations SET active_leaf_id = NULL WHERE id = ?", (old["id"],))
+            db.execute("DELETE FROM pending_tool_calls WHERE conversation_id = ?", (old["id"],))
+            db.execute("DELETE FROM messages WHERE conversation_id = ?", (old["id"],))
+            db.execute("DELETE FROM conversations WHERE id = ?", (old["id"],))
+    for title in (GERBANG_CHOICE, GERBANG_CANCEL):  # dua percakapan: Stop menghabiskan kartu, jadi tidak dipakai bersama keadaan Answered
+        if exists(title):
+            continue
+        conv = db.insert("conversations", {"title": title})
         user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Rapikan modul laporan"})
         db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (user["id"], conv["id"]))
         save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], "Rapikan modul laporan", questions), questions=questions)
@@ -653,8 +680,9 @@ def main() -> None:
     parser.add_argument("--demo", action="store_true", help="isi data demo '[Demo] ...' (butuh WORKS_DATA_DIR = --data-dir; dipakai npm run demo:semua)")
     parser.add_argument("--demo-running", action="store_true", help="tambah run subagen 'running' (setelah backend menyala; butuh WORKS_DATA_DIR = --data-dir)")
     parser.add_argument("--gerbang", action="store_true", help="tambahan gerbang mockup 11.1c (setelah seed dan --demo; butuh WORKS_DATA_DIR = --data-dir)")
+    parser.add_argument("--reset-kartu", action="store_true", help="dengan --gerbang: buat ulang percakapan keadaan Answered dan Cancelled")
     arguments = parser.parse_args()
-    run = seed_gerbang if arguments.gerbang else seed_demo_running if arguments.demo_running else seed_demo if arguments.demo else seed
+    run = (lambda d: seed_gerbang(d, reset_cards=arguments.reset_kartu)) if arguments.gerbang else seed_demo_running if arguments.demo_running else seed_demo if arguments.demo else seed
     print(json.dumps(run(Path(arguments.data_dir)), ensure_ascii=False))
 
 

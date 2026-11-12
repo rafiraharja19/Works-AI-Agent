@@ -32,10 +32,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  *   shot: selector elemen yang difoto (bawaan: seluruh viewport).
  */
 const GERBANG = "Gerbang · "; // = PREFIX_GERBANG di seed_ui_audit.py
-const GERBANG_SOURCES = GERBANG + "sumber 2 jawaban";
+const GERBANG_CHOICE = GERBANG + "pilihan dua langkah";
+const GERBANG_CANCEL = GERBANG + "pilihan dua langkah (Stop)";
+const GERBANG_DIFF = GERBANG + "diff di chat";
+const GERBANG_EXPLAIN = GERBANG + "Explain 3 giliran";
+const DEMO_EXPIRED = "[Demo] Izin kedaluwarsa";
+const GERBANG_SOURCES =GERBANG + "sumber 2 jawaban";
 const GERBANG_SOURCES_NONE = GERBANG + "sumber 3 jawaban";
 const FILE_CHAT = "Widget · W4 Kode dan diagram"; // jawaban dengan artefak dokumen (kartu Files; artefak ai-generated/ tidak ditampilkan di Files)
-const DEMO_GIT = "[Demo] Folder git (2 branch, 1 worktree)";
+const GERBANG_SUBAGENT = GERBANG + "subagen warna violet";
+const DEMO_SUBAGENT = "[Demo] Subagen selesai dan berjalan";
+const DEMO_SIDE = "[Demo] Side chat dan chapters";
+const DEMO_GALERI = "[Demo] Galeri activity";
+// Radix DropdownMenu membuka lewat pointerdown, bukan click.
+const MORE_MENU = `(async () => { await new Promise((r) => setTimeout(r, 800)); document.querySelector('header.app-toolbar [aria-label="More actions"]')?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })); await new Promise((r) => setTimeout(r, 500)); return true; })()`;
+const DEMO_GIT ="[Demo] Folder git (2 branch, 1 worktree)";
 const ask = (title) => ({ title, shot: "[data-question-card]" });
 const channel = (label) => ({
   route: "#/chat",
@@ -53,10 +64,11 @@ export const SECTIONS = {
       approval: { mock: `.st[onclick="go('approval')"]`, works: ask("AskUser · persetujuan kode") },
       approvalLong: { mock: `.st[onclick="go('approvalLong')"]`, works: ask("AskUser · persetujuan shell panjang") },
       approvalFile: { mock: `.st[onclick="go('approvalFile')"]`, works: ask("AskUser · persetujuan diff") },
-      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: null }, // contoh diff chat 9.9a-m: Works menunggu 9.9a
-      answered: { mock: `.st[onclick="go('answered')"]`, works: null }, // seed Answered menunggu 1.3
-      expired: { mock: `.st[onclick="go('expired')"]`, works: null },
-      cancelled: { mock: `.st[onclick="go('cancelled')"]`, works: null },
+      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: { title: GERBANG_DIFF, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector("[data-activity-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500)); document.querySelector('[data-activity-row="edit"] button')?.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } }, // diff di chat (9.9a): buka grup aktivitas dan baris edit
+      // Answered: jawaban dicegat dan dijawab SSE yang tetap terbuka (model tidak dipanggil, kartu di DB tidak dihabiskan).
+      answered: { mock: `.st[onclick="go('answered')"]`, works: { title: GERBANG_CHOICE, reseed: true, ready: "[data-question-card]", click: `(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const f = window.fetch; window.fetch = (input, init) => { const body = typeof init?.body === "string" ? init.body : ""; if (body.includes('"selected"')) { const u = new URL(String(input.url ?? input)); f(u.origin + "/api/pending-tool-calls/" + JSON.parse(body).pending_id, { method: "DELETE", headers: init.headers }); const nl = String.fromCharCode(10, 10); const cid = new URLSearchParams(location.hash.split("?")[1]).get("c"); return Promise.resolve(new Response("data: " + JSON.stringify({ type: "token", text: "Oke." }) + nl + "data: " + JSON.stringify({ type: "done", conversation_id: cid, message_id: null, model: "uji", route: null, sources: null, web_sources: null, images: null, message: "Oke." }) + nl, { status: 200, headers: { "Content-Type": "text/event-stream" } })); } return f(input, init); }; const card = () => document.querySelector("[data-question-card]"); const btn = (t) => [...card().querySelectorAll("button")].find((b) => b.innerText.trim().startsWith(t)); card().querySelectorAll("[data-option]")[0].click(); await w(300); btn("Next").click(); await w(300); card().querySelectorAll("[data-option]")[1].click(); await w(300); btn("Submit").click(); await w(2000); return true; })()`, shot: "[data-chat-column]" } },
+      expired: { mock: `.st[onclick="go('expired')"]`, works: ask(DEMO_EXPIRED) },
+      cancelled: { mock: `.st[onclick="go('cancelled')"]`, works: { title: GERBANG_CANCEL, reseed: true, ready: "[data-question-card]", click: `(async () => { document.querySelector('[aria-label="Stop answer"]')?.click(); await new Promise((r) => setTimeout(r, 1500)); return true; })()`, shot: "[data-chat-column]" } },
     },
   },
   // P0.4: pane Appearance dan Notifications (mockup saja; sisi Works menunggu 5.x/6.x/7.x)
@@ -155,21 +167,46 @@ export const SECTIONS = {
       hl: { mock: "#stHl", works: src(GERBANG_SOURCES, `document.querySelector("[data-cite]")?.click();`) },
     },
   },
-  // 6.6a: warna avatar peran cod, varian violet (dipilih pemilik) (mockup saja; Works menunggu 6.6). Foto body agar tombol dan caption ikut.
+  // 6.6/6.6a: kartu subagen di Session rail. "awal" = run berjalan + selesai (data demo); a-violet = profil kustom ikon code violet. Browser dikendalikan/jejak kosong: kartu Browser activity tersembunyi bila browser mati (seed tidak menyalakannya).
   subagen: {
     mockShot: "body",
-    // "awal" (6.6): keadaan awal berbasis timer; sisi Works difoto oleh test/p6-6-subagen-interaksi.mjs
-    states: { awal: { mock: null, works: null }, ...Object.fromEntries([["a-violet", "vA"], ["browser-kontrol", "vB"], ["browser-jejak-kosong", "vB0"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])) },
+    states: {
+      awal: { mock: null, works: rail(DEMO_SUBAGENT, "") },
+      "a-violet": { mock: "#vA", works: rail(GERBANG_SUBAGENT, "") },
+      "browser-kontrol": { mock: "#vB", works: null }, // 10.4: butuh browser dikendalikan agent (kartu Browser activity); tidak ada di seed
+      "browser-jejak-kosong": { mock: "#vB0", works: null },
+    },
   },
-  // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
+  // 5.8a: rail + side chat. Works memakai percakapan demo dengan 2 tab side chat + chapters; lebar 1024 dipaksa lewat `width`.
   "side-chat": {
     mockShot: "#shot",
-    states: Object.fromEntries([["1280-expand", "p1b"], ["1024-side-overlay", "p2b"], ["1024-polos-overlay", "p2b0"], ["bg-b1-menu", "bgB1"], ["bg-b2-sesudah", "bgB2"], ["bg-b3-tanpa-giliran", "bgB3"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+    states: {
+      "1280-expand": { mock: "#p1b", works: { title: DEMO_SIDE, rail: true, sideLayout: { position: "right", width: 640 }, ready: "[data-composer-input]", press: [{ key: ";", ctrl: true, code: "Semicolon", vk: 186 }] } },
+      "1024-side-overlay": { mock: "#p2b", works: { title: DEMO_SIDE, rail: true, width: 1024, ready: "[data-composer-input]", press: [{ key: ";", ctrl: true, code: "Semicolon", vk: 186 }] } },
+      "1024-polos-overlay": { mock: "#p2b0", works: { title: DEMO_SIDE, rail: true, width: 1024, ready: "[data-composer-input]" } },
+      "bg-b1-menu": { mock: "#bgB1", works: { route: "#/chat", live: "run", click: MORE_MENU } }, // menu ⋯ saat giliran berjalan
+      "bg-b2-sesudah": { mock: "#bgB2", works: null }, // kartu "Moved turn" butuh giliran lambat sungguhan (provider palsu, test/p5-7c-bg-giliran-interaksi.mjs)
+      "bg-b3-tanpa-giliran": { mock: "#bgB3", works: { title: DEMO_SIDE, click: MORE_MENU } },
+    },
   },
-  // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
-  // 7.6: composer dan kartu Plan (mockup saja; sisi Works difoto oleh test/composer-interaksi.mjs)
-  "chat-changes": { mockShot: "body", states: { done: { mock: null, works: null }, plan: { mock: '.ctl button[data-s="plan"]', works: null } } },
-  "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
+  // 7.1/7.6: ringkasan perubahan + footer perubahan (giliran selesai) dan kartu Plan.
+  "chat-changes": {
+    mockShot: "body",
+    states: {
+      done: { mock: null, works: { title: DEMO_GALERI, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); (document.querySelector("[data-turn-changes]") ?? document.querySelector('[data-activity-row="edit"]'))?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
+      plan: { mock: '.ctl button[data-s="plan"]', works: { title: "AskUser · Plan panjang", ready: "[data-question-card]" } },
+    },
+  },
+  // 7.1/4.2: halaman chat penuh dengan giliran berjalan (Working…, daftar tool, memuat skill).
+  "chat-stream": {
+    mockShot: "body",
+    states: {
+      awal: { mock: null, works: { route: "#/chat", live: "stream" } },
+      // Pemeriksa crash #185 (ChatExplainGutter di 1488–1712 px): chat 3 giliran dengan catatan Explain pada jawaban terakhir. Sisi mockup = keadaan awal (tidak ada padanan). Jalankan dengan --widths 1488,1600,1712; galat/crash masuk console.json.
+      "crash-185": { mock: null, works: { title: GERBANG_EXPLAIN, rail: true, ready: "[data-explain-marker]", click: `new Promise((r) => setTimeout(() => r(true), 1200))` } },
+      "crash-185-rail-tutup": { mock: null, works: { title: GERBANG_EXPLAIN, ready: "[data-explain-marker]", click: `new Promise((r) => setTimeout(() => r(true), 1200))` } },
+    },
+  },
   inbox: {
     mockShot: "#vp",
     states: {
@@ -179,8 +216,17 @@ export const SECTIONS = {
       updates: { mock: null, works: { route: "#/inbox", click: `(async () => { document.querySelector("#recent-title")?.scrollIntoView({ block: "start" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
     },
   }, // 8.5: seksi Inbox (halaman Inbox; Knowledge/Tasks ada di sub-phase lain)
-  // 7.1: lima keadaan stream aktivitas (mockup saja; sisi Works difoto oleh test/activity-interaksi.mjs)
-  "activity-stream": { mockShot: "#as", states: Object.fromEntries(["done", "run", "wait", "stop", "rec"].map((k) => [k, { mock: `#seg [data-k="${k}"]`, works: null }])) },
+  // 7.1: lima keadaan stream aktivitas. done/stop = riwayat demo (giliran selesai dan giliran dihentikan); run/wait/rec = giliran hidup lewat stream tiruan.
+  "activity-stream": {
+    mockShot: "#as",
+    states: {
+      done: { mock: '#seg [data-k="done"]', works: { title: DEMO_GALERI, ready: "[data-activity-group]" } },
+      run: { mock: '#seg [data-k="run"]', works: { route: "#/chat", live: "run" } },
+      wait: { mock: '#seg [data-k="wait"]', works: { route: "#/chat", live: "wait" } },
+      stop: { mock: '#seg [data-k="stop"]', works: { title: DEMO_GALERI, ready: "[data-activity-group]" } }, // giliran terakhir percakapan ini = dihentikan
+      rec: { mock: '#seg [data-k="rec"]', works: { route: "#/chat", live: "rec" } },
+    },
+  },
 };
 
 const args = process.argv.slice(2);
@@ -299,6 +345,67 @@ async function runMockup() {
   }
 }
 
+// --- giliran hidup (stream SSE tiruan) -------------------------------------------------------------------------------
+const NL = String.fromCharCode(10);
+/** Tombol dari Node (bukan JS halaman): pintasan aplikasi seperti Ctrl+; dan Ctrl+Shift+O hanya bereaksi pada peristiwa papan ketik nyata. */
+async function press(page, k, { ctrl = false, shift = false, code = k.toUpperCase(), vk = k.toUpperCase().charCodeAt(0), text } = {}) {
+  const modifiers = (ctrl ? 2 : 0) | (shift ? 8 : 0);
+  await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", modifiers, key: k, code, windowsVirtualKeyCode: vk, text });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key: k, code, windowsVirtualKeyCode: vk });
+}
+const APPROVAL_FRAME = { type: "ask_user_question", pending_id: "p-gerbang", conversation_id: "conv-gerbang", questions: [{ question: "Allow run_shell?", header: "Permission", multiSelect: false, kind: "approval", tool: "run_shell", target: "git push origin fix-parser-utc", summary: "Publishes the branch so the PR can be opened.", detail: { type: "command", text: "git push origin fix-parser-utc" }, options: [{ id: "approve", label: "Allow once", tone: "primary" }, { id: "approve_session", label: "Allow for this chat" }, { id: "deny", label: "Deny", tone: "danger" }] }] };
+const LIVE_FRAMES = {
+  run: [{ type: "status", stage: "generating" }, { type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command npm test", target: "npm test -- parser", status: "running" }],
+  stream: [{ type: "status", stage: "generating" }, { type: "tool_activity", id: "l1", name: "list_dir", kind: "read", summary: "Listed D:\\Docs", target: "D:\\Docs", status: "ok", duration_ms: 40, result_preview: "14 items" }, { type: "tool_activity", id: "l2", name: "load_skill", kind: "read", summary: "Loading skill pdf…", target: "pdf", status: "running" }],
+  wait: [{ type: "status", stage: "generating" }, { type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command npm test", target: "npm test -- parser", status: "error", exit_code: 1, duration_ms: 6100, result_preview: "FAIL src/parser.test.ts" }, { type: "tool_activity", id: "c2", name: "read_file", kind: "read", summary: "Read src/parser.ts", target: "src/parser.ts", status: "ok", duration_ms: 20 }, "APPROVAL"],
+};
+/** Mulai percakapan baru, pasang stream tiruan yang tetap terbuka, kirim satu pesan, lalu dorong frame `kind`. `rec` = stream putus tanpa frame penutup dan endpoint events tugas ditahan ("Reconnecting…"). */
+async function liveTurn(page, kind) {
+  for (let i = 0; i < 3; i++) {
+    await press(page, "O", { ctrl: true, shift: true, code: "KeyO", vk: 79 });
+    await sleep(700);
+    if (await page.evaluate(`!document.querySelector("[data-chat-column] [id^=msg-]")`)) break;
+  }
+  await page.evaluate(`(() => {
+    window.__sent = [];
+    const realFetch = window.fetch.bind(window);
+    const enc = new TextEncoder();
+    const nl = String.fromCharCode(10, 10);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url.endsWith("/api/chat/stream")) {
+        window.__sent.push(1);
+        if (${JSON.stringify(kind === "rec")}) {
+          const body = new ReadableStream({ start(c) { c.enqueue(enc.encode("id: 1" + String.fromCharCode(10) + "data: " + JSON.stringify({ type: "status", stage: "generating" }) + nl)); c.close(); } });
+          return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-rc" } }));
+        }
+        let controller;
+        const body = new ReadableStream({ start(c) { controller = c; } });
+        init?.signal?.addEventListener("abort", () => { try { controller.error(new DOMException("Aborted", "AbortError")); } catch {} });
+        window.__push = (frame) => controller.enqueue(enc.encode("data: " + JSON.stringify(frame) + nl));
+        return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-gerbang" } }));
+      }
+      if (url.includes("/api/tasks/t-rc/events")) return Promise.resolve(new Response(new ReadableStream({ start() {} }), { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-rc" } }));
+      return realFetch(input, init);
+    };
+  })()`);
+  await waitFor(() => page.evaluate(`!!document.querySelector("[data-composer-input]")`), { timeout: 20_000, label: "composer" });
+  for (let attempt = 0; attempt < 5 && !(await page.evaluate(`window.__sent.length >= 1`)); attempt++) {
+    const at = await page.evaluate(`(() => { const r = document.querySelector("[data-composer-input]").getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2 }; })()`);
+    for (const [type, buttons] of [["mouseMoved", 0], ["mousePressed", 1], ["mouseReleased", 0]]) await page.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: type === "mouseMoved" ? "none" : "left", buttons, clickCount: 1 });
+    await page.send("Input.insertText", { text: "Perbaiki tes yang gagal di CI lalu buka PR" });
+    await press(page, "Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+    await sleep(1200);
+  }
+  if (kind === "rec") return sleep(2500);
+  await waitFor(() => page.evaluate(`typeof window.__push === "function"`), { timeout: 20_000, label: "stream tiruan" });
+  for (const frame of LIVE_FRAMES[kind]) {
+    await page.evaluate(`window.__push(${JSON.stringify(frame === "APPROVAL" ? { ...APPROVAL_FRAME, questions: [{ ...APPROVAL_FRAME.questions[0], expires_at: new Date(Date.now() + 582_000).toISOString() }] } : frame)})`);
+    await sleep(250);
+  }
+  await sleep(600);
+}
+
 // --- sisi Works ----------------------------------------------------------------------------------------------------
 async function runWorks() {
   if (!existsSync(join(repoRoot, "apps", "ui", "dist", "index.html"))) throw new Error("UI belum dibangun: jalankan `npm run build` di apps/ui");
@@ -328,11 +435,14 @@ async function runWorks() {
     await waitFor(() => page.evaluate("typeof window.works === 'object' && !!window.works.apiBase"), { label: "window.works" });
     // Run subagen "berjalan" harus disisipkan sesudah backend menyala (start backend menandai run berjalan sebagai batal).
     execFileSync(python, ["-I", join(manual, "seed_ui_audit.py"), "--data-dir", dataDir, "--demo-running"], { stdio: "pipe", env: seedEnv });
-    const convs = await page.evaluate(`(async () => {
-      const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } });
-      return (await r.json()).conversations.map((c) => ({ id: c.id, title: c.title }));
-    })()`);
-    const byTitle = new Map(convs.map((c) => [c.title, c.id]));
+    const loadTitles = async () => {
+      const convs = await page.evaluate(`(async () => {
+        const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } });
+        return (await r.json()).conversations.map((c) => ({ id: c.id, title: c.title }));
+      })()`);
+      return new Map(convs.map((c) => [c.title, c.id]));
+    };
+    let byTitle = await loadTitles();
     for (const theme of themes) {
       await page.evaluate(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
       for (const width of widths) {
@@ -344,19 +454,30 @@ async function runWorks() {
             row.note = (row.note ? `${row.note}; ` : "") + "Works: belum ada data/UI untuk keadaan ini";
             continue;
           }
+          if (w.reseed) {
+            // Keadaan yang menghabiskan kartu tertunda (Answered, Cancelled): percakapannya dibuat ulang sebelum tiap foto.
+            execFileSync(python, ["-I", join(manual, "seed_ui_audit.py"), "--data-dir", dataDir, "--gerbang", "--reset-kartu"], { stdio: "pipe", env: seedEnv });
+            byTitle = await loadTitles();
+          }
           const id = w.title ? byTitle.get(w.title) : undefined;
           if (w.title && !id) {
             row.note = `percakapan seed "${w.title}" tidak ada`;
             continue;
           }
-          await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+          try {
+          await page.send("Emulation.setDeviceMetricsOverride", { width: w.width ?? width, height: 900, deviceScaleFactor: 1, mobile: false });
           // Keadaan rail dan sidebar bertahan di localStorage antar keadaan: ditetapkan eksplisit tiap keadaan (rail: 1 = terbuka; bawaan tertutup).
-          await page.evaluate(`(localStorage.setItem("works.sessionRail", ${JSON.stringify(w.rail ? "1" : "0")}), localStorage.setItem("works.sidebarRail", ${JSON.stringify(w.sidebar === "rail" ? "1" : "0")}), localStorage.setItem("works.sidebarCollapsed", ${JSON.stringify(w.sidebar === "hidden" ? "1" : "0")}))`);
+          await page.evaluate(`(localStorage.setItem("works.sessionRail", ${JSON.stringify(w.rail ? "1" : "0")}), localStorage.setItem("works.sidebarRail", ${JSON.stringify(w.sidebar === "rail" ? "1" : "0")}), localStorage.setItem("works.sidebarCollapsed", ${JSON.stringify(w.sidebar === "hidden" ? "1" : "0")}), localStorage.setItem("works.sideChat.layout", ${JSON.stringify(JSON.stringify(w.sideLayout ?? { position: "right", width: 380 }))}))`);
           await page.evaluate(`location.hash = ${JSON.stringify(w.route ?? `#/chat?c=${id}`)}`);
           await page.send("Page.reload");
           await sleep(900);
           await waitFor(() => page.evaluate(`document.readyState === "complete" && document.body.innerText.length > 20`), { timeout: 30_000, label: "halaman Works termuat" }).catch(() => {});
           if (w.ready) await waitFor(() => page.evaluate(`!!document.querySelector(${JSON.stringify(w.ready)})`), { timeout: 15_000, label: w.ready }).catch(() => (row.note = `selector siap tidak muncul: ${w.ready}`));
+          if (w.live) await liveTurn(page, w.live).catch((e) => (row.note = `giliran hidup galat: ${e.message}`));
+          for (const k of w.press ?? []) {
+            await press(page, k.key, k);
+            await sleep(900);
+          }
           const clickNote = w.click ? await page.evaluate(w.click).catch((e) => `langkah klik galat: ${String(e.message).split("\n")[0]}`) : undefined;
           if (typeof clickNote === "string") row.note = clickNote;
           await sleep(700);
@@ -369,6 +490,18 @@ async function runWorks() {
           const found = await shoot(page, w.shot, file(name, theme, width, "works"));
           row.works = file(name, theme, width, "works");
           if (!found) row.note = `${row.note ? `${row.note}; ` : ""}selector Works tidak ditemukan (${w.shot}); foto = viewport penuh`;
+          } catch (error) {
+            // Renderer mati (crash) memutus koneksi CDP: catat, sambung ulang ke jendela yang sama, lanjut ke keadaan berikutnya.
+            consoleLog.push({ ...consoleContext, kind: "crash-atau-koneksi-putus", text: String(error.message).slice(0, 600) });
+            row.note = `${row.note ? `${row.note}; ` : ""}galat saat memotret: ${String(error.message).split("\n")[0]}`;
+            page.close();
+            await sleep(2000);
+            page = await connectPage(port);
+            await page.send("Runtime.enable");
+            await page.send("Page.enable");
+            await page.send("Log.enable").catch(() => {});
+            page.on(recordConsole);
+          }
         }
       }
     }
