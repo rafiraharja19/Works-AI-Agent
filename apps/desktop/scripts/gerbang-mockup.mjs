@@ -31,12 +31,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  *   title: judul percakapan seed (seed_ui_audit.py); route: hash bila tanpa percakapan; click: ekspresi JS sesudah halaman termuat;
  *   shot: selector elemen yang difoto (bawaan: seluruh viewport).
  */
+const GERBANG = "Gerbang · "; // = PREFIX_GERBANG di seed_ui_audit.py
+const GERBANG_SOURCES = GERBANG + "sumber 2 jawaban";
+const GERBANG_SOURCES_NONE = GERBANG + "sumber 3 jawaban";
+const FILE_CHAT = "Widget · W4 Kode dan diagram"; // jawaban dengan artefak dokumen (kartu Files; artefak ai-generated/ tidak ditampilkan di Files)
+const DEMO_GIT = "[Demo] Folder git (2 branch, 1 worktree)";
 const ask = (title) => ({ title, shot: "[data-question-card]" });
 const channel = (label) => ({
   route: "#/chat",
   click: `[...document.querySelectorAll('[aria-label="Filter by channel"] button')].find((b) => b.textContent.trim().toLowerCase() === ${JSON.stringify(label)})?.click() ?? "Works: tombol filter kanal tidak ada (seed tanpa percakapan multi-kanal)"`,
   shot: "aside[data-sidebar-mode]",
 });
+const rail = (title, click = "") => ({ title, rail: true, ready: "[data-session-rail]", click: click ? `(async () => { await new Promise((r) => setTimeout(r, 900)); ${click} return true; })()` : undefined });
+const src = (title, click) => ({ ...rail(title, click), ready: '[data-session-rail] [data-source]' });
 export const SECTIONS = {
   "kartu-inline": {
     mockShot: "body",
@@ -122,21 +129,31 @@ export const SECTIONS = {
       "satu-a": { mock: "#one-a", works: null },
     },
   },
-  // 5.1a: tombol lipat sidebar (varian B final) dan badge rail angka solid (mockup saja; Works menunggu 5.1)
+  // 5.1a/6.1a/6.4a: sidebar, kartu Environment (baris folder), kartu Files. Foto Works = jendela penuh (mockup #vp) atau rail (mockup body).
   sidebar: {
     mockShot: "#vp",
     states: {
-      ...Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
-      // 6.1a: baris folder kartu Environment, varian B (foto body agar tombol keadaan dan caption ikut)
-      ...Object.fromEntries([["folder-b", "fvB"], ["folder-b-hover", "fvBh"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
-      // 6.4a: aksi baris berkas kartu Files, varian C terpilih (tombol ⋯ saat hover + klik kanan)
-      ...Object.fromEntries([["files-c", "flC"], ["files-c-hover", "flCh"], ["files-c-menu", "flCm"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
+      expanded: { mock: "#bExp", works: { route: "#/chat", ready: "aside[data-sidebar-mode]" } },
+      rail: { mock: "#bRB", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]" } },
+      "rail-12": { mock: "#bRB12", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]" } }, // badge angka 12 bergantung jumlah item Inbox seed
+      "folder-b": { mock: "#fvB", shot: "body", works: { title: DEMO_GIT, rail: true, ready: "[data-session-rail]", shot: "[data-session-rail]" } },
+      "folder-b-hover": { mock: "#fvBh", shot: "body", works: { ...rail(DEMO_GIT), shot: "[data-session-rail]", hover: '[data-session-rail] section .group' } },
+      "files-c": { mock: "#flC", shot: "body", works: { ...rail(FILE_CHAT), ready: '[data-session-rail] section[aria-label="Files"] .group', shot: "[data-session-rail]" } },
+      "files-c-hover": { mock: "#flCh", shot: "body", works: { ...rail(FILE_CHAT), ready: '[data-session-rail] section[aria-label="Files"] .group', shot: "[data-session-rail]", hover: '[data-session-rail] section[aria-label="Files"] .group' } },
+      "files-c-menu": { mock: "#flCm", shot: "body", works: { ...rail(FILE_CHAT, `const r = document.querySelector('[data-session-rail] section[aria-label="Files"] .group'); r.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 1100, clientY: r.getBoundingClientRect().top + 8 }));`), ready: '[data-session-rail] section[aria-label="Files"] .group', shot: "body" } },
     },
   },
-  // 6.5a: pemilihan jawaban dan kartu Sources (mockup saja; Works menunggu 6.5). Foto body agar tombol keadaan dan caption ikut.
+  // 6.5a/6.5: pemilihan jawaban dan kartu Sources. Foto body mockup (tombol keadaan dan caption ikut); Works = jendela penuh dengan rail terbuka.
   sources: {
     mockShot: "body",
-    states: Object.fromEntries(["latest", "old", "none", "hover", "focus", "hl"].map((k) => [k, { mock: `#st${k[0].toUpperCase()}${k.slice(1)}`, works: null }])),
+    states: {
+      latest: { mock: "#stLatest", works: src(GERBANG_SOURCES, "") },
+      old: { mock: "#stOld", works: src(GERBANG_SOURCES, `document.querySelectorAll("[data-answer-select]")[0]?.click();`) },
+      none: { mock: "#stNone", works: src(GERBANG_SOURCES_NONE, "") },
+      hover: { mock: "#stHover", works: { ...src(GERBANG_SOURCES, ""), hover: '[data-answer-select]:not([aria-pressed="true"])' } },
+      focus: { mock: "#stFocus", works: src(GERBANG_SOURCES, `document.querySelectorAll("[data-answer-select]")[0]?.focus();`) },
+      hl: { mock: "#stHl", works: src(GERBANG_SOURCES, `document.querySelector("[data-cite]")?.click();`) },
+    },
   },
   // 6.6a: warna avatar peran cod, varian violet (dipilih pemilik) (mockup saja; Works menunggu 6.6). Foto body agar tombol dan caption ikut.
   subagen: {
@@ -290,6 +307,9 @@ async function runWorks() {
   const dataDir = mkdtempSync(join(tmpdir(), "works-gerbang-"));
   const manual = join(repoRoot, "services", "agent", "scripts", "manual");
   execFileSync(python, ["-I", join(manual, "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+  // 11.1c: data demo (sumber, subagen, side chat, chapters, galeri activity, kartu Expired) + tambahan gerbang (kartu Answered/Cancelled, diff chat, Explain 3 giliran).
+  const seedEnv = { ...process.env, WORKS_DATA_DIR: dataDir };
+  for (const mode of ["--demo", "--gerbang"]) execFileSync(python, ["-I", join(manual, "seed_ui_audit.py"), "--data-dir", dataDir, mode], { stdio: "pipe", env: seedEnv });
   // 8.5: Inbox perlu satu item tiap jenis (izin ber-decision, skill, MCP, Done, Updates); seed_ui_audit saja hanya memberi kartu tanpa decision.
   if (process.argv.join(" ").includes("--section inbox")) execFileSync(python, ["-I", join(manual, "seed_p8_5.py"), "--data-dir", dataDir], { stdio: "pipe" });
   const port = 19000 + Math.floor(Math.random() * 900);
@@ -302,8 +322,12 @@ async function runWorks() {
     page = await connectPage(port);
     await page.send("Runtime.enable");
     await page.send("Page.enable");
+    await page.send("Log.enable").catch(() => {});
+    page.on(recordConsole);
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
     await waitFor(() => page.evaluate("typeof window.works === 'object' && !!window.works.apiBase"), { label: "window.works" });
+    // Run subagen "berjalan" harus disisipkan sesudah backend menyala (start backend menandai run berjalan sebagai batal).
+    execFileSync(python, ["-I", join(manual, "seed_ui_audit.py"), "--data-dir", dataDir, "--demo-running"], { stdio: "pipe", env: seedEnv });
     const convs = await page.evaluate(`(async () => {
       const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } });
       return (await r.json()).conversations.map((c) => ({ id: c.id, title: c.title }));
@@ -315,6 +339,7 @@ async function runWorks() {
         for (const name of stateNames) {
           const w = section.states[name].works;
           const row = rowFor(name, theme, width);
+          consoleContext = { section: sectionId, state: name, theme, width };
           if (!w) {
             row.note = (row.note ? `${row.note}; ` : "") + "Works: belum ada data/UI untuk keadaan ini";
             continue;
@@ -325,13 +350,22 @@ async function runWorks() {
             continue;
           }
           await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+          // Keadaan rail dan sidebar bertahan di localStorage antar keadaan: ditetapkan eksplisit tiap keadaan (rail: 1 = terbuka; bawaan tertutup).
+          await page.evaluate(`(localStorage.setItem("works.sessionRail", ${JSON.stringify(w.rail ? "1" : "0")}), localStorage.setItem("works.sidebarRail", ${JSON.stringify(w.sidebar === "rail" ? "1" : "0")}), localStorage.setItem("works.sidebarCollapsed", ${JSON.stringify(w.sidebar === "hidden" ? "1" : "0")}))`);
           await page.evaluate(`location.hash = ${JSON.stringify(w.route ?? `#/chat?c=${id}`)}`);
           await page.send("Page.reload");
           await sleep(900);
           await waitFor(() => page.evaluate(`document.readyState === "complete" && document.body.innerText.length > 20`), { timeout: 30_000, label: "halaman Works termuat" }).catch(() => {});
-          const clickNote = w.click ? await page.evaluate(w.click) : undefined;
+          if (w.ready) await waitFor(() => page.evaluate(`!!document.querySelector(${JSON.stringify(w.ready)})`), { timeout: 15_000, label: w.ready }).catch(() => (row.note = `selector siap tidak muncul: ${w.ready}`));
+          const clickNote = w.click ? await page.evaluate(w.click).catch((e) => `langkah klik galat: ${String(e.message).split("\n")[0]}`) : undefined;
           if (typeof clickNote === "string") row.note = clickNote;
           await sleep(700);
+          if (w.hover) {
+            const at = await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(w.hover)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+            if (at) await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y });
+            else row.note = `${row.note ? `${row.note}; ` : ""}selector hover tidak ditemukan: ${w.hover}`;
+            await sleep(400);
+          }
           const found = await shoot(page, w.shot, file(name, theme, width, "works"));
           row.works = file(name, theme, width, "works");
           if (!found) row.note = `${row.note ? `${row.note}; ` : ""}selector Works tidak ditemukan (${w.shot}); foto = viewport penuh`;
@@ -350,6 +384,18 @@ async function runWorks() {
   }
 }
 
+/** Galat konsol dan crash per seksi/keadaan/tema/lebar (sisi Works). Crash renderer = Inspector.targetCrashed atau koneksi CDP putus. */
+const consoleLog = [];
+let consoleContext = { section: sectionId, state: "(muat)", theme: "-", width: 0 };
+function recordConsole({ method, params }) {
+  let entry = null;
+  if (method === "Runtime.consoleAPICalled" && ["error", "assert"].includes(params.type)) entry = { kind: "console.error", text: params.args.map((a) => a.value ?? a.description ?? a.type).join(" ") };
+  else if (method === "Runtime.exceptionThrown") entry = { kind: "exception", text: params.exceptionDetails.exception?.description ?? params.exceptionDetails.text };
+  else if (method === "Log.entryAdded" && params.entry.level === "error") entry = { kind: "log.error", text: `${params.entry.text} ${params.entry.url ?? ""}`.trim() };
+  else if (method === "Inspector.targetCrashed") entry = { kind: "render-process-gone", text: "Inspector.targetCrashed" };
+  if (entry) consoleLog.push({ ...consoleContext, ...entry, text: String(entry.text).slice(0, 600) });
+}
+
 function rowFor(state, theme, width) {
   let row = results.find((r) => r.state === state && r.theme === theme && r.width === width);
   if (!row) results.push((row = { state, theme, width }));
@@ -362,7 +408,9 @@ function writeIndex() {
   const body = results
     .map((r) => `<section><h2>${esc(sectionId)} · ${esc(r.state)} · ${r.theme} · ${r.width}px</h2>${r.note ? `<p class="note">${esc(r.note)}</p>` : ""}<div class="pair">${cell(r.mockup, "Mockup")}${cell(r.works, "Works")}</div></section>`)
     .join("\n");
-  writeFileSync(join(outDir, "index.html"), `<!doctype html><meta charset="utf-8"><title>Gerbang mockup · ${esc(sectionId)}</title><style>body{font:14px system-ui;margin:16px;background:#888}section{background:#fff;color:#000;margin:0 0 16px;padding:12px;border-radius:8px}.pair{display:flex;gap:12px;align-items:flex-start}figure{margin:0;flex:1;min-width:0}figcaption{font-weight:600;margin-bottom:4px}img{max-width:100%;border:1px solid #ccc}.note{color:#a60}</style><h1>${esc(sectionId)}</h1>\n${body}`);
+  writeFileSync(join(outDir, "console.json"), JSON.stringify(consoleLog, null, 2));
+  const consoleHtml = consoleLog.length ? `<section><h2>Galat konsol / crash (${consoleLog.length})</h2><ul>${consoleLog.map((c) => `<li><b>${esc(c.state)} ${c.theme} ${c.width}</b> [${esc(c.kind)}] ${esc(c.text)}</li>`).join("")}</ul></section>` : "<section><h2>Galat konsol / crash</h2><p>Tidak ada.</p></section>";
+  writeFileSync(join(outDir, "index.html"), `<!doctype html><meta charset="utf-8"><title>Gerbang mockup · ${esc(sectionId)}</title><style>body{font:14px system-ui;margin:16px;background:#888}section{background:#fff;color:#000;margin:0 0 16px;padding:12px;border-radius:8px}.pair{display:flex;gap:12px;align-items:flex-start}figure{margin:0;flex:1;min-width:0}figcaption{font-weight:600;margin-bottom:4px}img{max-width:100%;border:1px solid #ccc}.note{color:#a60}</style><h1>${esc(sectionId)}</h1>\n${consoleHtml}\n${body}`);
 }
 
 let failed = null;
