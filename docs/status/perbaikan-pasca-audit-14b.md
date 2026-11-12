@@ -3,7 +3,7 @@
 - Diperbarui: 2026-11-11 (main chat, Opus, akun baru; 9.7, 10.7, 3.6b merge)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: PR 417 (9.7), 418 (10.7), 419 (3.6b), 421 (9.8), 422 (9.8a) merge
-- Langkah berikutnya: 9.9a (berjalan), lalu jalur A 9.9b–9.11; 9.14 setelah 9.11; 9.15; 10.8 menunggu kunci pemilik; 5D setelah P9; 7.9b (rencana terpisah)
+- Langkah berikutnya: P9 selesai (PR 417–431); menunggu penilaian pemilik atas laporan 9.15 dan masukan desain; 10.8 menunggu kunci pemilik; 5D setelah P9; 7.9b (rencana terpisah)
 - Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
@@ -124,7 +124,14 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 9.7 | Data tema kode + mesin Shiki | ☑ | [#417](https://github.com/rafiraharja19/Works-AI-Agent/pull/417) | d69959b5 | vitest 1262; tes kontras 30 tema; tes ukuran chunk awal 56,97 KB gzip (batas 70); 46 grammar lolos engine JS; docs/status/uji-14b/p9-7/ | keputusan pemilik: batas 70 KB, tanpa `pierre-*` (30 tema); `abnf/dot/ebnf/plantuml` polos; Prism dihapus setelah 9.9; CI hijau setelah rerun (`test_pdf_isolation` goyah) |
 | 9.8a | Mockup sorotan baris kode | ☑ | [#422](https://github.com/rafiraharja19/Works-AI-Agent/pull/422) | fa4849dd | render terang+gelap 1280/1712; docs/status/uji-14b/p9-8a/ | disetujui pemilik: varian A (latar sorotan + garis aksen 2px kiri) |
 | 9.8 | CodeView + Show line numbers | ☑ | [#421](https://github.com/rafiraharja19/Works-AI-Agent/pull/421) | 98c0b11d | vitest 1275; Electron 16/16; screenshot berdampingan docs/status/uji-14b/p9-8/mockup/ | blok kode chat ikut tema kode (keputusan pemilik); sapuan 3 tema menunggu pemilih tema 9.10; gutter chat tetap hanya blok ≥ 10 baris |
-| 9.9a–9.11, 9.14, 9.15 | Sisa Appearance + Notifications | ☐ |  |  |  | 9.9a berjalan |
+| 9.9a-m | Mockup kartu izin + diff bertema kode | ☑ | [#424](https://github.com/rafiraharja19/Works-AI-Agent/pull/424) | 44a9d1ba | render mockup terang/gelap | disetujui pemilik |
+| 9.9a | Permukaan kode chat (kartu izin, ChatDiffView) | ☑ | [#425](https://github.com/rafiraharja19/Works-AI-Agent/pull/425) | 802c41c0 | vitest; screenshot berdampingan | varian diff CodeView: dua kolom nomor + kolom tanda |
+| 9.9b | Pratinjau, output, artifact, skill, katalog, log | ☑ | [#426](https://github.com/rafiraharja19/Works-AI-Agent/pull/426) | fa25358e | vitest 1283; Electron 156/156; docs/status/uji-14b/p9-9b/ | mockup tidak menggambar permukaan ini; acuan blok kode chat |
+| 9.9c | Kode sebaris, lint pre, hapus Prism | ☑ | [#427](https://github.com/rafiraharja19/Works-AI-Agent/pull/427) | 3d3be61b | vitest 1284; Electron 24/24; docs/status/uji-14b/p9-9c/ | chip kode sebaris --surface-1 (keputusan pemilik, mockup diperbarui); Prism dihapus |
+| 9.10 | Pemilih tema kode + pratinjau | ☑ | [#428](https://github.com/rafiraharja19/Works-AI-Agent/pull/428) | 9ae52eb7 | vitest 1300; docs/status/uji-14b/p9-10/ | Combobox searchPlaceholder/searchIcon; cincin fokus kolom cari dibuang |
+| 9.11 | Pane Appearance sesuai mockup | ☑ | [#429](https://github.com/rafiraharja19/Works-AI-Agent/pull/429) | e85de459 | vitest 1304; gerbang 6 keadaan docs/status/uji-14b/p9-11/ | kartu Line highlight dihapus (keputusan pemilik); pencarian settings 13f tidak ada |
+| 9.14 | Pane Notifications + jam tenang + saklar Telegram | ☑ | [#430](https://github.com/rafiraharja19/Works-AI-Agent/pull/430) | aad791c3 | offline 4980; desktop 64/64; vitest 1309; docs/status/uji-14b/p9-14/ | saklar Telegram di backend ui.notify_telegram; needs_approval satu kunci (keputusan pemilik) |
+| 9.15 | Uji manual Electron notifikasi + Appearance | ☑ | [#431](https://github.com/rafiraharja19/Works-AI-Agent/pull/431) | — | notifikasi 23/23; Appearance 11/11; docs/status/uji-14b/p9-15/laporan.md | toast OS di layar, klik toast, DND menunggu penilaian pemilik |
 | 10.1 | Taint per giliran (15.7c) | ☑ | [#401](https://github.com/rafiraharja19/Works-AI-Agent/pull/401) | 72f2249e | backend offline 0 gagal |  |
 | 10.2 | Batas browser (15.7d) | ☑ | [#406](https://github.com/rafiraharja19/Works-AI-Agent/pull/406) | 08adaa04 | backend offline 0 gagal |  |
 | 10.3 | Kartu download dan submit | ☑ | [#407](https://github.com/rafiraharja19/Works-AI-Agent/pull/407) | 22158c1b | test_browser_risk |  |
