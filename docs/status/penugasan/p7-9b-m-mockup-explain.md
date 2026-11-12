@@ -23,3 +23,5 @@ Aturan:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b pasca-audit. P9 dan batch 5D selesai. Pemilik meminta 7.9b lalu 10.8. Main chat (Opus) memeriksa PR, memantau CI, dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+**2026-11-12, persetujuan pemilik.** Mockup 7.9b-m (6 keadaan: seleksi, memuat, versi 2 dari 3, galat, batas penuh, catatan otomatis) disetujui sebagai acuan 7.9b-2. PR 439 merge (ca24a0a0).
