@@ -73,15 +73,15 @@ function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem
           <span className="break-words text-callout font-medium">{item.title}</span>
           {done ? <Badge tone="good">Done</Badge> : null}
         </div>
-        {item.detail ? <p className="mt-0.5 break-words text-footnote leading-normal text-muted-foreground">{item.detail}</p> : null}
-        {item.decision?.target ? <p className="mt-0.5 break-all font-mono text-footnote text-muted-foreground">{item.decision.target}</p> : null}
+        {item.detail ? <p className="mt-0.5 line-clamp-2 break-words text-footnote leading-normal text-muted-foreground" title={item.detail}>{item.detail}</p> : null}
+        {item.decision?.target ? <p className="mt-0.5 line-clamp-2 break-all font-mono text-footnote text-muted-foreground" title={item.decision.target}>{item.decision.target}</p> : null}
         <p className="mt-1 text-caption text-muted-foreground">{`From ${ORIGIN[item.link.route]}${when ? ` · ${when}` : ""}`}</p>
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Decide: ${item.title}`}>
           {choices.map((choice) => (
             <Button
               key={choice.label}
               variant={choice.primary ? "primary" : "secondary"}
-              className="h-8 px-[11px] py-1 text-footnote font-normal"
+              className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface data-[variant=primary]:bg-primary data-[variant=primary]:hover:bg-primary/90"
               disabled={busy}
               onClick={async () => {
                 if (await run(choice.run)) {
@@ -94,7 +94,7 @@ function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem
             </Button>
           ))}
           {item.kind === "background" && item.actionable && item.background_id ? (
-            <Button variant="secondary" className="h-8 px-[11px] py-1 text-footnote font-normal" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface data-[variant=primary]:bg-primary data-[variant=primary]:hover:bg-primary/90" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Mark as read
             </Button>
           ) : null}

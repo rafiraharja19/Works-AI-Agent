@@ -10,5 +10,8 @@
 - Perilaku 8.4a tidak berubah. Badge jenis ("Skill", "Tool") dihapus: jenis dilambangkan ikon dan baris "From …" (asal dari rute tautan).
 - Segmented varian `inbox` tidak dipasang: halaman Inbox di mockup tidak punya segmented (toolbar kosong).
 - Updates = item non-aksi (agent request ditolak) sebagai daftar `.ln`; sumber notifikasi terpisah belum ada (K14: Notifications hanya preferensi), jadi tidak ada data baru.
-- Sisi Works gerbang memakai seed audit (kartu izin tanpa `decision` -> tombol "Review"); tombol keputusan diuji di p8-4-inbox-interaksi.mjs.
+- Tinjauan main chat (keputusan pemilik 2026-11-12): deskripsi item `line-clamp-2` dengan elipsis, teks lengkap di `title`; `decision.target` tampil mono (juga `title`). Tombol keputusan sekunder transparan seperti mockup.
+- Seed gerbang: `services/agent/scripts/manual/seed_p8_5.py` (dipanggil `gerbang-mockup.mjs --section inbox`) menambah izin ber-`decision` (Allow once / Allow for this chat / Deny; satu dari job terjadwal), skill (Review and install), MCP (Approve/Deny), item Done, dan Updates. Item tool dan plugin memakai tombol Approve/Reject yang sama dengan MCP tetapi butuh berkas kandidat, jadi tidak diseed (diuji di vitest). Item izin dari seed_ui_audit tetap tanpa `decision` karena kartunya bukan satu pertanyaan `approval` ber-id opsi (opsi berlabel Indonesia, kartu lama).
+- Gerbang: keadaan `awal`, `done`, `updates` × 1280/1712 × terang/gelap di docs/status/uji-14b/p8-5/inbox-*. Sisi mockup untuk `done`/`updates` = keadaan awal (mockup tanpa tombol gulir).
+- Temuan 8.4a diperbaiki: `_done_questions` memakai alias `r` yang bentrok dengan `r` di `JOB_NAME_SQL`, sehingga item Done tampil bernama job terbaru ("Scheduled job needs approval: …"). Alias luar diganti `t`; tes regresi ditambah di test_inbox.py.
 - `npm install` dijalankan di worktree (shiki belum terpasang); lockfile tidak berubah.
