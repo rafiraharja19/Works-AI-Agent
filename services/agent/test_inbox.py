@@ -81,6 +81,12 @@ class InboxTests(InboxCase):
         self.assertEqual((decision["pending_id"], decision["tool"], decision["job_id"]), ("p3", "run_shell", job["id"]))
         self.assertEqual([o["id"] for o in decision["options"]], ["approve", "deny"])
 
+    def test_approval_card_without_option_ids_is_answered_by_label(self):
+        conversation = create_conversation()
+        questions = [{"question": "Run it?", "kind": "approval", "options": [{"label": "Setujui"}, {"label": "Tolak"}]}]
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p6', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps(questions)))
+        self.assertEqual([o["id"] for o in self.inbox()["items"][0]["decision"]["options"]], ["Setujui", "Tolak"])
+
     def test_plain_question_has_no_decision_buttons(self):
         conversation = create_conversation()
         questions = [{"question": "Which color?", "kind": "question", "options": [{"id": "opt-1", "label": "Red"}]}]

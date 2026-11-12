@@ -50,7 +50,7 @@ def _question_title(job_name: Any, title: Any) -> str:
 
 def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, Any] | None:
     """8.4: data tombol keputusan untuk kartu izin (kind `approval`) yang opsinya punya id; selain itu Inbox hanya menautkan ke chat."""
-    options = [o for o in first.get("options") or [] if isinstance(o, dict) and o.get("id") and o.get("label")]
+    options = [o for o in first.get("options") or [] if isinstance(o, dict) and o.get("label")]
     if first.get("kind") != "approval" or not options or first.get("input_type"):
         return None
     return {
@@ -59,7 +59,7 @@ def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, 
         "tool": str(first.get("tool") or ""),
         "target": str(first.get("target") or ""),
         "job_id": job_id or None,
-        "options": [{"id": str(o["id"]), "label": str(o["label"]), "tone": o.get("tone")} for o in options],
+        "options": [{"id": str(o.get("id") or o["label"]), "label": str(o["label"]), "tone": o.get("tone")} for o in options],
     }
 
 
