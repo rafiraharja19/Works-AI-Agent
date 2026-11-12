@@ -4,6 +4,7 @@
 
 Menambah: kartu izin ber-`decision` (tombol Allow once / Allow for this chat / Deny, satu dari job terjadwal), skill menunggu
 (Review and install), MCP menunggu (Approve / Deny), item Done (struk finalisasi), permintaan agent yang ditolak (Updates).
+`--compact` (gerbang 11.1e): sisakan 4 kartu keputusan seperti mockup (izin job, skill, MCP, chat menunggu); buang kartu lain, item Done, dan percakapan lain (Recents bersih).
 Item tool dan plugin memakai tombol Approve / Reject yang sama dengan MCP, tetapi butuh berkas kandidat; tidak diseed.
 """
 from __future__ import annotations
@@ -25,7 +26,9 @@ OPTS = [{"id": "approve", "label": "Allow once", "tone": "primary"}, {"id": "app
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", required=True)
-    data_dir = Path(parser.parse_args().data_dir)
+    parser.add_argument("--compact", action="store_true", help="sisakan 4 kartu keputusan seperti mockup (I2/I3); seed lama tetap bawaan")
+    arguments = parser.parse_args()
+    data_dir = Path(arguments.data_dir)
     refuse_real_data_dir(data_dir)
     os.environ["WORKS_DATA_DIR"] = str(data_dir.resolve())
     os.environ.pop("WORKS_DB_PATH", None)
@@ -74,6 +77,16 @@ def main() -> None:
         src.mkdir()
         (src / "SKILL.md").write_text("---\nname: invoice-extract\ndescription: Extract line items from invoice PDFs. Asked for 6 times this month.\n---\n\nRead the invoice and list the line items.\n", encoding="utf-8")
         skills_store.stage(src, source="proposed", proposed_by="agent")
+
+    if arguments.compact:
+        card("Rapikan folder backup", "Rapikan folder backup", {"question": "A plan is ready to approve.", "header": "Plan", "multiSelect": False, "options": [{"label": "Approve plan"}, {"label": "Revise"}]})
+        keep = [c["id"] for c in db.rows("SELECT id FROM conversations WHERE title IN ('Nightly backup run', 'Rapikan folder backup')")]
+        marks = ",".join("?" * len(keep))
+        db.execute(f"DELETE FROM pending_tool_calls WHERE conversation_id NOT IN ({marks})", tuple(keep))
+        db.execute("DELETE FROM pending_tool_call_receipts")
+        db.execute("UPDATE conversations SET active_leaf_id = NULL WHERE id NOT IN (%s)" % marks, tuple(keep))
+        db.execute("DELETE FROM messages WHERE conversation_id NOT IN (%s)" % marks, tuple(keep))
+        db.execute("DELETE FROM conversations WHERE id NOT IN (%s)" % marks, tuple(keep))  # I3: Recents sidebar bersih seperti mockup
 
     request = skill_requests.create("bad-skill", "create", reason="try")
     skill_requests.update(request["id"], status="ditolak", report={"findings": ["secrets: API key in SKILL.md"]})

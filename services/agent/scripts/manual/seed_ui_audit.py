@@ -573,6 +573,9 @@ GERBANG_DIFF = PREFIX_GERBANG + "diff di chat"
 GERBANG_SUBAGENT = PREFIX_GERBANG + "subagen warna violet"
 GERBANG_SOURCES = PREFIX_GERBANG + "sumber 2 jawaban"  # jawaban 1 (3 sumber), 2 (5 sumber): keadaan terbaru/lama/hover/fokus/sorotan
 GERBANG_SOURCES_NONE = PREFIX_GERBANG + "sumber 3 jawaban"  # sama + jawaban 3 tanpa sumber: keadaan "tanpa sumber"
+GERBANG_CONFIRM = PREFIX_GERBANG + "confirm 2 opsi"  # kartu Confirm 2 opsi (bentuk confirmPair di question-card.tsx; mockup "Open the PR now?")
+GERBANG_GENERATING = PREFIX_GERBANG + "status generating"  # titik status sidebar (S4): ai_status generating
+GERBANG_UNREAD = PREFIX_GERBANG + "status unread"  # titik status sidebar (S4): unread=1
 GERBANG_EXPLAIN = PREFIX_GERBANG + "Explain 3 giliran"  # pemeriksa crash #185 (ChatExplainGutter): area gulir cukup tinggi agar gutter tampil
 GERBANG_DIFF_TEXT = "\n".join(["--- a/src/reports/date.ts", "+++ b/src/reports/date.ts", "@@ -20,4 +20,6 @@", "   if (!value) return null", " ", "-  return parseISO(value)", "+  return parseISO(value, {", '+    in: tz("UTC"),', "+  })", " }"])
 
@@ -595,7 +598,7 @@ def seed_gerbang(data_dir: Path, reset_cards: bool = False) -> dict[str, int]:
     db.reset()
     if Path(db.db_path()).resolve().parent != data_dir.resolve():
         raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
-    made = {"choice": 0, "diff": 0, "explain": 0, "sources": 0, "subagent": 0, "email": 0, "plan": 0}  # sources: 2 percakapan
+    made = {"choice": 0, "diff": 0, "explain": 0, "sources": 0, "subagent": 0, "email": 0, "plan": 0, "confirm": 0, "status": 0}  # sources: 2 percakapan
     exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
 
     if not exists(GERBANG_SOURCES):
@@ -627,6 +630,25 @@ def seed_gerbang(data_dir: Path, reset_cards: bool = False) -> dict[str, int]:
         db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (user["id"], conv["id"]))
         save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], "Rapikan folder backup", plan_questions), questions=plan_questions)
         made["plan"] += 1
+
+    if not exists(GERBANG_CONFIRM):
+        # Tepat 1 pertanyaan, 2 opsi, bukan multiSelect/rank/input_type: bentuk yang memicu confirmPair (dua tombol mendatar + Ctrl ⏎).
+        confirm_questions = [{"question": "Open the PR now?", "header": "Open PR", "multiSelect": False, "options": [{"label": "Open PR", "description": "Pushes branch refactor-reports and opens a draft PR."}, {"label": "Not now", "description": ""}]}]
+        conv = db.insert("conversations", {"title": GERBANG_CONFIRM})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Rapikan modul laporan dan siapkan PR-nya"})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (user["id"], conv["id"]))
+        save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], "Rapikan modul laporan dan siapkan PR-nya", confirm_questions), questions=confirm_questions)
+        made["confirm"] += 1
+
+    # S4: lampu generating dan unread. ai_status_at = sekarang: sapuan basi (15 menit) tidak menyentuhnya; lampu hilang bila gerbang berjalan lebih lama dari itu.
+    for title, columns in ((GERBANG_GENERATING, {"ai_status": "generating", "ai_status_at": db.now_iso()}), (GERBANG_UNREAD, {"unread": 1})):
+        if exists(title):
+            continue
+        conv = db.insert("conversations", {"title": title})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Ringkas kegagalan CI"})
+        asst = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": "Ada dua tes yang gagal di parser.", "parent_id": user["id"]})
+        db.execute(f"UPDATE conversations SET active_leaf_id = ?, {', '.join(f'{k} = ?' for k in columns)} WHERE id = ?", (asst["id"], *columns.values(), conv["id"]))
+        made["status"] += 1
 
     if not exists(GERBANG_EMAIL):
         conv = db.insert("conversations", {"title": GERBANG_EMAIL, "origin_channel": "email"})

@@ -76,10 +76,14 @@ class SeedUiAuditCase(unittest.TestCase):
         os.environ["WORKS_DATA_DIR"] = str(self.data)
         self.seed.seed(self.data)
         made = self.seed.seed_gerbang(self.data)
-        self.assertEqual(made, {"choice": 2, "diff": 1, "explain": 1, "sources": 2, "subagent": 1, "email": 1, "plan": 1})
-        self.assertEqual(self.count("title LIKE 'Gerbang · %'"), 9)
+        self.assertEqual(made, {"choice": 2, "diff": 1, "explain": 1, "sources": 2, "subagent": 1, "email": 1, "plan": 1, "confirm": 1, "status": 2})
+        self.assertEqual(self.count("title LIKE 'Gerbang · %'"), 12)
         self.assertEqual(self.count("origin_channel = 'email'"), 1)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_calls WHERE status = 'pending' AND conversation_id IN (SELECT id FROM conversations WHERE title LIKE 'Gerbang · pilihan%')"), 2)
+        confirm = db.row("SELECT questions FROM pending_tool_calls WHERE conversation_id = (SELECT id FROM conversations WHERE title = ?)", (self.seed.GERBANG_CONFIRM,))["questions"]
+        self.assertEqual((len(confirm), len(confirm[0]["options"]), confirm[0]["multiSelect"], "kind" in confirm[0]), (1, 2, False, False))  # bentuk confirmPair
+        self.assertEqual(db.row("SELECT ai_status FROM conversations WHERE title = ?", (self.seed.GERBANG_GENERATING,))["ai_status"], "generating")
+        self.assertEqual(db.row("SELECT unread FROM conversations WHERE title = ?", (self.seed.GERBANG_UNREAD,))["unread"], 1)
         explain = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.GERBANG_EXPLAIN,))
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND role = 'assistant'", (explain,)), 3)
         self.assertEqual(db.row("SELECT tint FROM subagent_profiles WHERE id = 'coder'")["tint"], "violet")
@@ -88,6 +92,17 @@ class SeedUiAuditCase(unittest.TestCase):
         before = db.scalar("SELECT COUNT(*) FROM conversations")
         self.assertEqual(self.seed.seed_gerbang(self.data, reset_cards=True)["choice"], 2)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversations"), before)
+
+    def test_inbox_compact_seed_leaves_four_decision_cards(self):
+        self.seed.seed(self.data)
+        db.close()
+        done = subprocess.run([sys.executable, "-I", str(_MANUAL / "seed_p8_5.py"), "--data-dir", str(self.data), "--compact"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        db.reset()
+        titles = {row["title"] for row in db.rows("SELECT c.title FROM pending_tool_calls p JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending'")}
+        self.assertEqual(titles, {"Nightly backup run", "Rapikan folder backup"})  # + skill dan MCP = 4 kartu keputusan
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_call_receipts"), 0)
+        self.assertEqual(self.count("1 = 1"), 2)  # Recents bersih
 
     def test_gerbang_seed_refuses_mismatched_data_dir(self):
         with self.assertRaises(SystemExit):  # WORKS_DATA_DIR (tmp) berbeda dari --data-dir
