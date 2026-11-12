@@ -43,3 +43,5 @@ Aturan:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 5D (Inbox, P8). Rencana: `docs/design/rencana-perbaikan-pasca-audit-14b.md` dan `docs/design/rencana-gelombang-5-pasca-audit.md`. Main chat (Opus) memeriksa PR, memantau CI, dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+**2026-11-12, keputusan pemilik (hambatan sesi).** (a) Payload `GET /api/inbox` diperluas untuk item izin: `pending_id`, id opsi, tool, target, `job_id` (tanpa endpoint baru). (b) "Add to job permissions" hanya untuk item ber-`job_id`: tool berkas = folder target ke read/write folders amplop job; shell = pola `^<perintah ter-escape>$`; lewat PUT envelope + approve; tinjauan keamanan di PR. (c) Inbox mengembalikan item selesai 24 jam terakhir; tampil redup "Done". Migrasi skema = berhenti dan lapor. Bila > 10 berkas: pecah 8.4a (payload, keputusan, Done) dan 8.4b (izin job).
