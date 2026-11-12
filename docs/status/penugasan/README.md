@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (167)
+## Penugasan (169)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -178,6 +178,8 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-12 | [p9-14-pane-notifikasi](p9-14-pane-notifikasi.md) | 14b 9.14 Pane Notifications + jam tenang | claude-sonnet-5-5 | medium | #430 | merge |
 | 2026-11-12 | [p9-15-uji-manual](p9-15-uji-manual.md) | 14b 9.15 Uji manual Electron notifikasi | claude-sonnet-5-5 | medium | #431 | merge |
 | 2026-11-12 | [p9-16-nomor-baris-semua](p9-16-nomor-baris-semua.md) | 14b 9.16 Nomor baris untuk semua blok kode | claude-sonnet-5-5 | medium | #433 | merge |
+| 2026-11-12 | [p8-4-keputusan-inbox](p8-4-keputusan-inbox.md) | 14b 8.4 Keputusan langsung di Inbox | claude-sonnet-5-5 | medium | #435, #437 | merge |
+| 2026-11-12 | [p8-5-visual-inbox](p8-5-visual-inbox.md) | 14b 8.5 Visual Inbox sesuai mockup | claude-sonnet-5-5 | medium | #436 | merge |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

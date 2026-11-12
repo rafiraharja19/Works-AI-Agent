@@ -3,7 +3,7 @@
 - Diperbarui: 2026-11-11 (main chat, Opus, akun baru; 9.7, 10.7, 3.6b merge)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: PR 417 (9.7), 418 (10.7), 419 (3.6b), 421 (9.8), 422 (9.8a) merge
-- Langkah berikutnya: P9 selesai (PR 417–433); menunggu penilaian pemilik atas laporan 9.15 dan masukan desain; 10.8 menunggu kunci pemilik; 5D setelah P9; 7.9b (rencana terpisah)
+- Langkah berikutnya: P9 (PR 417–434) dan batch 5D Inbox (PR 435–437) selesai; menunggu penilaian pemilik atas laporan 9.15 (toast OS); 10.8 menunggu kunci pemilik; 7.9b (rencana terpisah)
 - Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
@@ -110,7 +110,9 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 8.2e | Automations | ☑ | [#389](https://github.com/rafiraharja19/Works-AI-Agent/pull/389) | 3a054818 | Electron 27/27; docs/status/uji-14b/p8-2e/ | G5-13: "last <waktu>" dari `last_triggered_at`; fungsi lama (detail, Replace token, Test, form) tetap tampil |
 | 8.3 | What Works remembers | ☑ | [#395](https://github.com/rafiraharja19/Works-AI-Agent/pull/395) | 2625b948 | Electron 20/20; docs/status/uji-14b/p8-3/ | hapus-tertunda di klien 5 dtk (API tanpa pulih); pane ditutup <5 dtk = hapusan tetap dikirim |
 | R1 | Ruang kosong bawah viewport | ◐ terbuka | | | audit 57d0cdc5 di `fase-14b-r1-ruang-bawah` | tidak tereproduksi: audit tanpa pita terukur, dan pemilik tidak melihatnya di Electron uji (2026-11-11); dibiarkan terbuka, pemilik melapor lagi bila muncul |
-| 8.4, 8.5 | Inbox (batch 5D, setelah P9) | ☐ | | | | |
+| 8.4a | Keputusan langsung di Inbox (payload, tombol, Done) | ☑ | [#435](https://github.com/rafiraharja19/Works-AI-Agent/pull/435) | 522b8a93 | offline 4983; vitest 1314; Electron 13/13; docs/status/uji-14b/p8-4/ | keputusan pemilik: payload diperluas, item selesai 24 jam |
+| 8.5 | Visual Inbox | ☑ | [#436](https://github.com/rafiraharja19/Works-AI-Agent/pull/436) | 6dada99b | vitest 1315; gerbang awal/done/updates docs/status/uji-14b/p8-5/ | deskripsi 2 baris (keputusan pemilik); tombol Review tambahan (tidak di mockup) |
+| 8.4b | Add to job permissions | ☑ | [#437](https://github.com/rafiraharja19/Works-AI-Agent/pull/437) | 88d094e8 | offline 5000; vitest 1319; Electron 12/12; docs/status/uji-14b/p8-4b/ | folder tepat + pola shell persis; tinjauan keamanan di PR |
 | 9.0 | Dokumen P9 (rencana-14b-21.md) | ☑ | [#398](https://github.com/rafiraharja19/Works-AI-Agent/pull/398) | e0e3dc30 | test_docs_sync | PR 211 ditutup; keputusan pemilik §12 (2026-11-11) |
 | 9.1 | Fondasi appearance.ts | ☑ | [#402](https://github.com/rafiraharja19/Works-AI-Agent/pull/402) | ba9dd98a | vitest |  |
 | 9.2 | Transcript text size | ☑ | [#404](https://github.com/rafiraharja19/Works-AI-Agent/pull/404) | c1eb7eaa | sapuan text-size 0 gagal; docs/status/uji-14b/p9-2/ |  |
