@@ -230,3 +230,23 @@ class ExplainSelectionApiTests(ApiCase):
         db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1", "anchor_quote": "Rumus kecepatan", "kind": "reason", "title": "Lama", "body": "Isi lama"}]})
         note = self.client.post(f"{self.url}/n1/again").json()["note"]
         self.assertEqual(([v["title"] for v in note["versions"]], note["current"]), (["Lama", "Judul 1"], 1))
+
+
+class ExplainBudgetTests(ExplainSelectionApiTests):
+    """Anggaran token per tugas (Pengaturan) berlaku untuk Explain; diwarisi setUp (model palsu menghitung panggilan)."""
+
+    def test_exhausted_budget_blocks_both_endpoints_without_calling_the_model(self):
+        note_id = self.create().json()["note"]["id"]
+        calls = len(self.calls)
+        with mock.patch("store.app_settings.max_tokens_per_task", return_value=1):
+            first = self.create()
+            again = self.client.post(f"{self.url}/{note_id}/again")
+        for response in (first, again):
+            self.assertEqual((response.status_code, response.json()["detail"]["code"]), (429, "budget_exceeded"))
+        self.assertEqual(len(self.calls), calls)
+        stored = self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid]
+        self.assertEqual((len(stored), len(stored[0]["versions"])), (1, 1))
+
+    def test_enough_budget_runs(self):
+        with mock.patch("store.app_settings.max_tokens_per_task", return_value=1_000_000):
+            self.assertEqual(self.create().status_code, 200)

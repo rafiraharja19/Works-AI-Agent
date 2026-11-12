@@ -354,10 +354,24 @@ def parse_single(raw: Optional[str]) -> Optional[dict]:
     return {"title": title, "body": body, "kind": kind}
 
 
+def _check_budget(prompt: str) -> None:
+    """Anggaran token per tugas yang sama dengan loop chat (`gemini_client.token_budget_exceeded`): satu panggilan Explain dianggap satu tugas
+    dengan pemakaian = perkiraan token prompt. Model tidak dipanggil bila terlampaui. Batas USD/bulan belum ditegakkan di mana pun."""
+    from types import SimpleNamespace
+
+    from conversation_summary import estimate_tokens
+    from gemini_client import token_budget_exceeded
+
+    telemetry = SimpleNamespace(attempts=[SimpleNamespace(total_tokens=estimate_tokens(prompt))])
+    if token_budget_exceeded(telemetry):
+        raise ExplainError(429, "budget_exceeded", "The token limit for a task is too low for this note. You can change it in Settings.")
+
+
 def _call_model(generate_fn: Callable[..., object], model: str, prompt: str) -> dict:
     from providers.messages import message, text_part
     from request_context import provider_call_purpose, record_provider_call
 
+    _check_budget(prompt)
     try:
         with provider_call_purpose("explain_note"):
             record_provider_call("explain_note")
