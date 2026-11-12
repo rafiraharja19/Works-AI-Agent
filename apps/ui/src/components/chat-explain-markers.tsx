@@ -1,24 +1,25 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Lightbulb, Puzzle, Sparkles, SquareCode } from "lucide-react";
-import { ChatSelectionToolbar } from "@/components/chat-selection-toolbar";
+import { ChevronLeft, ChevronRight, CircleAlert, Lightbulb, Puzzle, Sparkles, SquareCode } from "lucide-react";
+import { ChatSelectionToolbar, type ExplainRequest, type ExplainStatus } from "@/components/chat-selection-toolbar";
 import { ExplainRichText } from "@/components/explain-rich-text";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { findPhraseRange, matchNoteToBlock } from "@/lib/explain-anchor";
-import { deleteExplainNote } from "@/lib/explain-notes-api";
-import { removeExplainNote } from "@/lib/chat-store";
+import { againExplainNote, createExplainNote, deleteExplainNote, type ExplainResult } from "@/lib/explain-notes-api";
+import { removeExplainNote, upsertExplainNote } from "@/lib/chat-store";
 import { stripInlineMarkdown } from "@/lib/math-text";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ChatMessage } from "@/lib/chat/types";
-import type { ExplainKind, ExplainNote } from "@/lib/explain-notes";
+import { explainAge, MAX_EXPLAIN_NOTES, type ExplainKind, type ExplainNote } from "@/lib/explain-notes";
 
 /**
- * Mode Explain (14b.5a + 7.9a, menutup I9.1/crash #185): frasa `anchorQuote` ber-catatan digaris-bawahi dengan CSS Highlight
- * API (DOM teks tidak diubah); klik pada frasa membuka popover. Bila frasa tidak ketemu, dipakai ikon penanda di ujung blok. Tidak ada overlay, tidak ada pergeseran kolom chat, dan tidak ada state yang bergantung pada
- * geometri layout: penanda dipasang ke blok DOM lewat portal, dan pemasangan ulang hanya mengubah state bila himpunan
- * (kunci, elemen) benar-benar berbeda.
+ * Mode Explain (14b.5a + 7.9a + 7.9b, menutup I9.1/crash #185): frasa `anchorQuote` (atau `quote` untuk catatan dari seleksi)
+ * ber-catatan digaris-bawahi dengan CSS Highlight API (DOM teks tidak diubah); klik pada frasa membuka popover. Bila frasa tidak
+ * ketemu, dipakai ikon penanda di ujung blok. Tidak ada overlay, tidak ada pergeseran kolom chat, dan tidak ada state yang
+ * bergantung pada geometri layout: penanda dipasang ke blok DOM lewat portal, dan pemasangan ulang hanya mengubah state bila
+ * himpunan (kunci, elemen) benar-benar berbeda. Titik popover memuat/galat Explain dari seleksi dibaca sekali oleh toolbar.
  */
 const KIND_ICON: Record<ExplainKind, typeof Lightbulb> = { reason: Lightbulb, fun_fact: Sparkles, code_breakdown: SquareCode, context: Puzzle };
 const HIGHLIGHT = "explain-note";
@@ -68,12 +69,9 @@ function Marker({ note, visible, onOpen }: { note: ExplainNote; visible: boolean
   );
 }
 
-function NoteCard({ target, at, onClose, onDelete }: { target: Target; at: OpenAt["at"]; onClose: () => void; onDelete: (target: Target) => Promise<void> }) {
-  const { t } = useI18n();
+/** Bingkai popover bersama (catatan, memuat, galat): satu `.pop` di mockup 7.9b-m. */
+function CardShell({ at, label, id, onClose, children }: { at: OpenAt["at"]; label: string; id: string; onClose: () => void; children: ReactNode }) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
-  const { note } = target;
-  const kind = t(`bot.explainKind.${note.kind}` as TranslationKey);
   return (
     <Popover open onOpenChange={(open) => !open && onClose()}>
       {at instanceof HTMLElement ? (
@@ -87,19 +85,139 @@ function NoteCard({ target, at, onClose, onDelete }: { target: Target; at: OpenA
         ref={cardRef}
         align="start"
         role="dialog"
-        aria-label={stripInlineMarkdown(note.title)}
+        aria-label={label}
+        aria-live="polite"
         className="w-[300px] max-w-[90vw] rounded-xl border-hairline-strong bg-surface-2 px-3.5 pb-[13px] pt-3 text-callout leading-[1.55] text-foreground shadow-none"
-        data-explain-card={note.id}
+        data-explain-card={id}
         // Fokus awal ke kartu, bukan tombol: Esc pertama langsung menutup popover.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           cardRef.current?.focus();
         }}
       >
-        <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">{stripInlineMarkdown(note.title)}</h3>
-        <ExplainRichText text={note.body} />
-        <div className="mt-2 text-footnote text-muted-foreground">{kind}</div>
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Galat yang masuk akal dicoba lagi; kode lain (anggaran, kutipan, batas, pesan hilang) tidak berubah dengan Retry. */
+const RETRYABLE = new Set(["explain_model_failed", "explain_invalid_output", "explain_timeout", "offline", "unavailable", "invalid_response"]);
+const ERROR_KEY: Record<string, TranslationKey> = {
+  budget_exceeded: "bot.explainErrBudget",
+  quote_not_in_message: "bot.explainErrQuote",
+  invalid_quote: "bot.explainErrQuote",
+  explain_limit_reached: "bot.explainErrLimit",
+  message_not_found: "bot.explainErrGone",
+  explain_note_not_found: "bot.explainErrGone",
+};
+
+function Skeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className="my-[7px] h-[9px] w-full animate-pulse rounded-full bg-surface" />
+      <div className="my-[7px] h-[9px] w-[92%] animate-pulse rounded-full bg-surface" />
+      <div className="my-[7px] h-[9px] w-[60%] animate-pulse rounded-full bg-surface" />
+    </div>
+  );
+}
+
+function Working({ onCancel }: { onCancel: () => void }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Skeleton />
+      <div className="mt-2 flex items-center justify-between gap-2 text-footnote text-muted-foreground">
+        <span role="status">{t("bot.explainWorking")}</span>
+        <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onCancel}>
+          {t("bot.explainCancel")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function Failure({ code, onRetry }: { code: string; onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <div role="alert" className="flex items-center gap-1.5 text-callout text-destructive-text">
+        <CircleAlert className="icon-sm shrink-0" aria-hidden="true" />
+        {t(ERROR_KEY[code] ?? "bot.explainErrGeneric")}
+      </div>
+      {RETRYABLE.has(code) || !(code in ERROR_KEY) ? (
         <div className="mt-2.5 flex gap-1.5">
+          <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onRetry}>
+            {t("bot.explainRetry")}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function CardTitle() {
+  const { t } = useI18n();
+  return (
+    <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">
+      <Sparkles className="icon-sm" aria-hidden="true" />
+      {t("bot.explainRun")}
+    </h3>
+  );
+}
+
+type Phase = { kind: "idle" } | { kind: "loading" } | { kind: "error"; code: string };
+
+function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; at: OpenAt["at"]; onClose: () => void; onDelete: (target: Target) => Promise<void>; onAgain: (target: Target) => Promise<ExplainResult> }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const { note } = target;
+  const [shown, setShown] = useState(note.current);
+  // Versi baru (Explain again) atau catatan berganti: tampilkan versi aktif.
+  const { current, versions: versionList } = note;
+  const versionCount = versionList.length;
+  useEffect(() => setShown(current), [current, versionCount]);
+  const version = note.versions[Math.min(shown, note.versions.length - 1)]!;
+  const age = explainAge(version.createdAt);
+  const again = async () => {
+    setPhase({ kind: "loading" });
+    const result = await onAgain(target);
+    // Cancel selama menunggu: hasil tetap disimpan oleh pemanggil, tampilan tidak berubah lagi.
+    setPhase((current) => (current.kind !== "loading" ? current : result.ok ? { kind: "idle" } : { kind: "error", code: result.code }));
+  };
+  const idle = phase.kind === "idle";
+  return (
+    <CardShell at={at} label={idle ? stripInlineMarkdown(version.title) : t("bot.explainRun")} id={note.id} onClose={onClose}>
+      {idle ? <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">{stripInlineMarkdown(version.title)}</h3> : <CardTitle />}
+      {phase.kind === "loading" ? <Working onCancel={() => setPhase({ kind: "idle" })} /> : null}
+      {phase.kind === "error" ? <Failure code={phase.code} onRetry={again} /> : null}
+      {idle ? (
+        <>
+          <ExplainRichText text={version.body} />
+          <div className="mt-2 flex items-center justify-between gap-2 text-footnote text-muted-foreground">
+            {note.versions.length > 1 ? (
+              <span className="flex items-center gap-0.5" data-explain-versions>
+                <IconButton label={t("bot.explainPrev")} size="sm" variant="plain" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
+                  <ChevronLeft aria-hidden="true" />
+                </IconButton>
+                <span>{t("bot.explainVersionOf", { i: shown + 1, n: note.versions.length })}</span>
+                <IconButton label={t("bot.explainNext")} size="sm" variant="plain" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
+                  <ChevronRight aria-hidden="true" />
+                </IconButton>
+              </span>
+            ) : null}
+            <span>{age ? `${t("bot.explainBy")} · ${age}` : t("bot.explainBy")}</span>
+          </div>
+        </>
+      ) : null}
+      {phase.kind !== "loading" ? (
+        <div className="mt-2.5 flex gap-1.5">
+          {idle ? (
+            <Button type="button" variant="plain" size="sm" disabled={busy} className="border-hairline-strong font-normal" onClick={again}>
+              {t("bot.explainAgain")}
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="plain"
@@ -115,8 +233,20 @@ function NoteCard({ target, at, onClose, onDelete }: { target: Target; at: OpenA
             {t("bot.explainDelete")}
           </Button>
         </div>
-      </PopoverContent>
-    </Popover>
+      ) : null}
+    </CardShell>
+  );
+}
+
+type Pending = { id: number; messageId: string; quote: string; at: { x: number; y: number }; phase: Exclude<Phase, { kind: "idle" }> };
+
+function PendingCard({ pending, onClose, onRetry }: { pending: Pending; onClose: () => void; onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <CardShell at={pending.at} label={t("bot.explainRun")} id="pending" onClose={onClose}>
+      <CardTitle />
+      {pending.phase.kind === "loading" ? <Working onCancel={onClose} /> : <Failure code={pending.phase.code} onRetry={onRetry} />}
+    </CardShell>
   );
 }
 
@@ -153,7 +283,7 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
           block.appendChild(host);
           hosts.current.set(key, host);
         }
-        next.push({ key, messageId, note, host, range: findPhraseRange(block, note.anchorQuote) });
+        next.push({ key, messageId, note, host, range: findPhraseRange(block, note.quote ?? note.anchorQuote) });
       }
       setTargets((current) => (sameTargets(current, next) ? current : next));
     };
@@ -218,6 +348,44 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     return () => column.removeEventListener("click", onClick);
   }, [contentRef, targets]);
 
+  // Explain dari seleksi (7.9b): kartu memuat/galat di titik seleksi, lalu popover catatan baru.
+  const pendingSeq = useRef(0);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const pendingRef = useRef<Pending | null>(null);
+  pendingRef.current = pending;
+
+  const run = useCallback(async (request: { messageId: string; quote: string; at: { x: number; y: number } }) => {
+    const id = ++pendingSeq.current;
+    setOpen(null);
+    setPending({ id, ...request, phase: { kind: "loading" } });
+    const result = await createExplainNote(request.messageId, request.quote);
+    // Cancel/ditutup selama menunggu: catatan tetap disimpan (backend sudah menulisnya), popover tidak dibuka.
+    const abandoned = pendingRef.current?.id !== id;
+    if (!result.ok) {
+      if (!abandoned) setPending((current) => (current?.id === id ? { ...current, phase: { kind: "error", code: result.code } } : current));
+      return;
+    }
+    upsertExplainNote(request.messageId, result.note);
+    if (abandoned) return;
+    setPending(null);
+    setOpen({ key: `${request.messageId}:${result.note.id}`, at: request.at });
+  }, []);
+
+  const onAgain = async (target: Target): Promise<ExplainResult> => {
+    const result = await againExplainNote(target.messageId, target.note.id);
+    if (result.ok) upsertExplainNote(target.messageId, result.note);
+    return result;
+  };
+
+  const statusOf = useCallback(
+    (messageId: string): ExplainStatus => {
+      const message = messages.find((item) => item.id === messageId);
+      if (!message || message.role !== "bot" || message.streaming) return "none";
+      return (message.explainNotes?.length ?? 0) >= MAX_EXPLAIN_NOTES ? "full" : "ok";
+    },
+    [messages],
+  );
+
   const onDelete = async (target: Target) => {
     if (!(await deleteExplainNote(target.messageId, target.note.id))) return;
     removeExplainNote(target.messageId, target.note.id);
@@ -227,8 +395,13 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
   return (
     <>
       {targets.map(({ key, note, host, range }) => createPortal(<Marker note={note} visible={!range} onOpen={(el) => setOpen({ key, at: el })} />, host, key))}
-      {open && openTarget ? <NoteCard key={open.key} target={openTarget} at={open.at} onClose={() => setOpen(null)} onDelete={onDelete} /> : null}
-      <ChatSelectionToolbar contentRef={contentRef} />
+      {open && openTarget ? <NoteCard key={open.key} target={openTarget} at={open.at} onClose={() => setOpen(null)} onDelete={onDelete} onAgain={onAgain} /> : null}
+      {pending ? <PendingCard key={pending.id} pending={pending} onClose={() => setPending(null)} onRetry={() => void run(pending)} /> : null}
+      <ChatSelectionToolbar
+        contentRef={contentRef}
+        statusOf={statusOf}
+        onExplain={(request: ExplainRequest) => void run({ messageId: request.messageId, quote: request.quote, at: { x: request.x, y: request.y + 8 } })}
+      />
     </>
   );
 }
