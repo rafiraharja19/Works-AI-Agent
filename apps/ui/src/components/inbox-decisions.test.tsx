@@ -53,7 +53,7 @@ describe("Inbox decisions (8.4)", () => {
     });
     expect(screen.getByText("Done")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Deny" })).toBeNull();
-    expect(screen.getByText("Waiting for you")).toBeTruthy();
+    expect(screen.getByText(/Needs your decision/)).toBeTruthy();
   });
 
   it("sends Deny with its option id", async () => {
@@ -88,5 +88,14 @@ describe("Inbox decisions (8.4)", () => {
     renderWithApp(<InboxPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
     await waitFor(() => expect(calls.some((c) => c.key === "POST /api/supervisor/tools/csv_diff/approve")).toBe(true));
+  });
+  it("clamps the description to two lines with the full text in a tooltip, and shows the target in mono", async () => {
+    const long = "Run a very long command. ".repeat(30).trim();
+    stubBackend({ "GET /api/inbox": { count: 1, items: [{ ...permission, detail: long }] } });
+    renderWithApp(<InboxPage />);
+    const detail = (await screen.findByTitle(long)) as HTMLElement;
+    expect(detail.className).toContain("line-clamp-2");
+    const target = screen.getByTitle(decision.target);
+    expect(target.className).toContain("font-mono");
   });
 });

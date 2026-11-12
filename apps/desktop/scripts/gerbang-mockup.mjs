@@ -153,6 +153,15 @@ export const SECTIONS = {
   // 7.6: composer dan kartu Plan (mockup saja; sisi Works difoto oleh test/composer-interaksi.mjs)
   "chat-changes": { mockShot: "body", states: { done: { mock: null, works: null }, plan: { mock: '.ctl button[data-s="plan"]', works: null } } },
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
+  inbox: {
+    mockShot: "#vp",
+    states: {
+      awal: { mock: null, works: { route: "#/inbox" } },
+      // Sisi mockup = keadaan awal (mockup tidak punya tombol untuk menggulir); Works digulir ke item Done / seksi Updates.
+      done: { mock: null, works: { route: "#/inbox", click: `(async () => { document.querySelector("[data-inbox-item][data-done]")?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
+      updates: { mock: null, works: { route: "#/inbox", click: `(async () => { document.querySelector("#recent-title")?.scrollIntoView({ block: "start" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
+    },
+  }, // 8.5: seksi Inbox (halaman Inbox; Knowledge/Tasks ada di sub-phase lain)
   // 7.1: lima keadaan stream aktivitas (mockup saja; sisi Works difoto oleh test/activity-interaksi.mjs)
   "activity-stream": { mockShot: "#as", states: Object.fromEntries(["done", "run", "wait", "stop", "rec"].map((k) => [k, { mock: `#seg [data-k="${k}"]`, works: null }])) },
 };
@@ -279,7 +288,10 @@ async function runWorks() {
   const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"].find((p) => p && existsSync(p));
   if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)");
   const dataDir = mkdtempSync(join(tmpdir(), "works-gerbang-"));
-  execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+  const manual = join(repoRoot, "services", "agent", "scripts", "manual");
+  execFileSync(python, ["-I", join(manual, "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+  // 8.5: Inbox perlu satu item tiap jenis (izin ber-decision, skill, MCP, Done, Updates); seed_ui_audit saja hanya memberi kartu tanpa decision.
+  if (process.argv.join(" ").includes("--section inbox")) execFileSync(python, ["-I", join(manual, "seed_p8_5.py"), "--data-dir", dataDir], { stdio: "pipe" });
   const port = 19000 + Math.floor(Math.random() * 900);
   const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
   delete env.ELECTRON_RUN_AS_NODE;

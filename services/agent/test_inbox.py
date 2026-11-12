@@ -93,6 +93,14 @@ class InboxTests(InboxCase):
         db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p4', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps(questions)))
         self.assertNotIn("decision", self.inbox()["items"][0])
 
+    def test_done_card_of_another_conversation_does_not_borrow_a_job_name(self):
+        job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
+        job_store.create_run(job["id"], "manual", None, status="needs_approval")
+        conversation = create_conversation()
+        message = db.insert("messages", {"conversation_id": conversation["id"], "role": "assistant", "content": "ok"})
+        db.execute("INSERT INTO pending_tool_call_receipts (pending_id, attempt_id, conversation_id, message_id, response) VALUES ('p7', 'a1', ?, ?, '{}')", (conversation["id"], message["id"]))
+        self.assertTrue(self.inbox()["items"][0]["title"].startswith("Question in:"))
+
     def test_recently_answered_card_is_listed_as_done_and_not_counted(self):
         conversation = create_conversation()
         message = db.insert("messages", {"conversation_id": conversation["id"], "role": "assistant", "content": "ok"})

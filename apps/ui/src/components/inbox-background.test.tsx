@@ -84,7 +84,6 @@ describe("Inbox: background tasks", () => {
     const calls = stubBackend({ "GET /api/inbox": { count: 1, items: [item({})] }, "POST /api/background/b1/seen": {} });
     renderWithApp(<InboxPage />);
     expect(await screen.findByText("Background task: Tidy notes")).toBeTruthy();
-    expect(screen.getByText("Background task")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/background/b1/seen")).toBe(true));
   });

@@ -90,9 +90,9 @@ def _done_questions() -> list[dict[str, Any]]:
     """Kartu yang sudah dijawab (dari chat atau Inbox): struk finalisasi 24 jam terakhir. Teks pertanyaannya sudah dihapus bersama kartu."""
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=DONE_WINDOW_HOURS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
     rows = db.rows(
-        "SELECT r.pending_id, r.conversation_id, r.created_at, c.title, "
-        f"{JOB_NAME_SQL.format(c='r.conversation_id')} AS job_name "
-        "FROM pending_tool_call_receipts r JOIN conversations c ON c.id = r.conversation_id WHERE r.created_at >= ? ORDER BY r.created_at DESC LIMIT ?",
+        "SELECT t.pending_id, t.conversation_id, t.created_at, c.title, "
+        f"{JOB_NAME_SQL.format(c='t.conversation_id')} AS job_name "  # alias luar bukan `r`: bentrok dengan `r` di dalam JOB_NAME_SQL
+        "FROM pending_tool_call_receipts t JOIN conversations c ON c.id = t.conversation_id WHERE t.created_at >= ? ORDER BY t.created_at DESC LIMIT ?",
         (cutoff, MAX_PER_KIND),
     )
     items = []
