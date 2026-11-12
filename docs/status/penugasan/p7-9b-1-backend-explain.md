@@ -23,3 +23,5 @@ Aturan:
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b pasca-audit. P9 dan batch 5D selesai. Pemilik meminta 7.9b lalu 10.8. Main chat (Opus) memeriksa PR, memantau CI, dan merge. Balas bahasa Indonesia, ringkas.
 
 ## Catatan main chat
+
+**2026-11-12, keputusan pemilik (PR 440).** Tambah cek anggaran (helper yang sama dengan chat) sebelum memanggil model di kedua endpoint; habis = galat `budget_exceeded`, catatan tak berubah, model tak dipanggil.
