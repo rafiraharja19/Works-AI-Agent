@@ -282,3 +282,103 @@ class ApiTests(EnvelopeCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GrantTests(EnvelopeCase):
+    """8.4b: usulan "Add to job permissions" dari Inbox. Yang ditambahkan hanya yang sempit; bila ragu, tidak ada usulan."""
+
+    def propose(self, tool, target="", command=""):
+        return job_envelope.propose_grant(self.job["id"], tool, target, command)
+
+    def apply(self, grant):
+        status = job_envelope.set_envelope(self.job["id"], grant["envelope"])
+        job_envelope.approve(self.job["id"], status["hash"])
+        return job_envelope.load_for_run(job_store.get_job(self.job["id"]))
+
+    def shell(self, envelope, command):
+        return job_envelope.allows("run_shell", {"command": command, "cwd": str(self.dl)}, envelope)[0]
+
+    def test_a_file_tool_adds_exactly_the_folder_of_the_file(self):
+        self.approve()
+        grant = self.propose("write_file", str(self.elsewhere / "new.txt"))
+        self.assertEqual(grant["adds"]["write_folders"], [audit.normalize(str(self.elsewhere))])
+        self.assertEqual(grant["adds"]["shell_patterns"], [])
+        envelope = self.apply(grant)
+        self.assertTrue(job_envelope.allows("write_file", {"path": str(self.elsewhere / "x.txt")}, envelope)[0])
+        self.assertFalse(job_envelope.allows("write_file", {"path": str(self.root / "x.txt")}, envelope)[0], "tidak melebar ke folder induk")
+
+    def test_a_read_tool_adds_a_read_folder_only(self):
+        self.approve()
+        grant = self.propose("read_file", str(self.elsewhere / "rahasia.txt"))
+        self.assertEqual((grant["adds"]["read_folders"], grant["adds"]["write_folders"]), ([audit.normalize(str(self.elsewhere))], []))
+
+    def test_folder_names_with_spaces_and_quotes_are_kept_exact(self):
+        odd = self.root / "Mi Docs 'q' (2)"
+        odd.mkdir()
+        self.approve()
+        grant = self.propose("write_file", str(odd / "a.txt"))
+        self.assertEqual(grant["adds"]["write_folders"], [audit.normalize(str(odd))])
+
+    def test_already_covered_folder_adds_nothing_new(self):
+        self.approve()
+        grant = self.propose("write_file", str(self.dl / "x.txt"))
+        self.assertEqual(grant["adds"], {"tools": [], "read_folders": [], "write_folders": [], "shell_patterns": []})
+
+    def test_unsafe_file_targets_give_no_proposal(self):
+        self.approve()
+        for target in ("relative\\x.txt", str(self.dl / ".." / "Lain" / "x.txt"), str(self.elsewhere / "nope" / "x.txt"), self.root.anchor + "x.txt", "", "a\x00b"):
+            self.assertIsNone(self.propose("write_file", target), target)
+        self.assertIsNone(self.propose("outside_access", str(self.elsewhere / "x.txt")))
+        self.assertIsNone(self.propose("run_shell", "", ""), "perintah kosong")
+
+    def test_shell_adds_one_exact_escaped_pattern_per_segment(self):
+        self.approve()
+        grant = self.propose("run_shell", command="attrib kecil && attrib besar")
+        self.assertEqual(grant["adds"]["shell_patterns"], ["^attrib\\ kecil$", "^attrib\\ besar$"])
+        envelope = self.apply(grant)
+        self.assertTrue(self.shell(envelope, "attrib kecil"))
+        self.assertTrue(self.shell(envelope, "attrib besar && attrib kecil"))
+        self.assertFalse(self.shell(envelope, "attrib kecilx"))
+        self.assertFalse(self.shell(envelope, "attrib kecil extra"))
+        self.assertFalse(self.shell(envelope, "attrib besar && attrib lain"))
+
+    def test_regex_special_characters_in_a_command_match_only_literally(self):
+        self.approve()
+        grant = self.propose("run_shell", command="echo a.b+c*d(e)[f]{g}")
+        self.assertEqual(grant["adds"]["shell_patterns"], ["^echo\\ a\\.b\\+c\\*d\\(e\\)\\[f\\]\\{g\\}$"])
+        envelope = self.apply(grant)
+        self.assertTrue(self.shell(envelope, "echo a.b+c*d(e)[f]{g}"))
+        self.assertFalse(self.shell(envelope, "echo aXb+c*d(e)[f]{g}"), "titik harus literal")
+        self.assertFalse(self.shell(envelope, "echo a.bbbc*d(e)[f]{g}"), "+ harus literal")
+        self.assertFalse(self.shell(envelope, "echo a.b+c*d(e)[f]{g}x"))
+
+    def test_quotes_and_spaces_follow_the_text_the_runtime_checks(self):
+        self.approve()
+        grant = self.propose("run_shell", command='attrib "dua kata"')
+        self.assertEqual(grant["adds"]["shell_patterns"], ["^attrib\\ dua\\ kata$"])
+        envelope = self.apply(grant)
+        self.assertTrue(self.shell(envelope, 'attrib "dua kata"'))
+        self.assertFalse(self.shell(envelope, 'attrib "dua katax"'))
+
+    def test_shell_commands_that_could_never_pass_give_no_proposal(self):
+        self.approve()
+        for command in ("curl http://x", "mkdir a > out.txt", "mkdir $HOME", "mkdir `x`", f"mkdir {self.elsewhere}\\x", "mkdir ..\\x", "mkdir " + "a" * 300, ""):
+            self.assertIsNone(self.propose("run_shell", command=command), command)
+
+    def test_shell_needs_an_existing_write_folder(self):
+        self.assertIsNone(self.propose("run_shell", command="mkdir kecil"), "job tanpa amplop")
+
+    def test_an_unapproved_draft_envelope_is_not_approved_along_the_way(self):
+        job_envelope.set_envelope(self.job["id"], self.envelope)
+        self.assertIsNone(self.propose("write_file", str(self.elsewhere / "x.txt")))
+
+    def test_a_job_without_envelope_gets_a_minimal_one(self):
+        grant = self.propose("write_file", str(self.elsewhere / "x.txt"))
+        self.assertIsNone(grant["base_hash"])
+        self.assertEqual((grant["envelope"]["tools"], grant["envelope"]["read_folders"]), (["write_file"], []))
+        self.assertEqual(grant["envelope"]["write_folders"], [audit.normalize(str(self.elsewhere))])
+
+    def test_base_hash_is_the_hash_of_the_current_envelope(self):
+        self.approve()
+        self.assertEqual(self.propose("write_file", str(self.elsewhere / "x.txt"))["base_hash"], job_envelope.status(self.job["id"])["hash"])
+        self.assertIsNone(job_envelope.propose_grant("no-such-job", "write_file", str(self.elsewhere / "x.txt")))

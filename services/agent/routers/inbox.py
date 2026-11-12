@@ -53,12 +53,20 @@ def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, 
     options = [o for o in first.get("options") or [] if isinstance(o, dict) and o.get("label")]
     if first.get("kind") != "approval" or not options or first.get("input_type"):
         return None
+    tool = str(first.get("tool") or "")
+    detail = first.get("detail") if isinstance(first.get("detail"), dict) else {}
+    grant = None
+    if job_id:  # 8.4b: "Add to job permissions" hanya untuk izin dari job terjadwal
+        import job_envelope
+
+        grant = job_envelope.propose_grant(str(job_id), tool, str(first.get("target") or ""), str(detail.get("text") or "") if detail.get("type") == "command" else "")
     return {
         "pending_id": pending_id,
         "question": str(first.get("question") or ""),
         "tool": str(first.get("tool") or ""),
         "target": str(first.get("target") or ""),
         "job_id": job_id or None,
+        "grant": grant,
         "options": [{"id": str(o.get("id") or o["label"]), "label": str(o["label"]), "tone": o.get("tone")} for o in options],
     }
 
