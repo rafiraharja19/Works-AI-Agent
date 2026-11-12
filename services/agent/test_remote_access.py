@@ -206,9 +206,11 @@ class AuthChecks(GatewayCase):
             ("POST", "/api/tasks/abc/stop"),
             ("GET", "/api/notifications/stream"),
             ("GET", "/api/chat-files/abc/content"),
+            ("POST", "/api/messages/abc/explain-notes"),
+            ("POST", "/api/messages/abc/explain-notes/n1/again"),
         ]:
             self.assertTrue(is_allowed(method, path), f"{method} {path}")
-        for method, path in [("DELETE", "/api/conversations/abc"), ("GET", "/api/secrets"), ("POST", "/api/tasks/abc/events"), ("GET", "/api/conversations/abc/../../secrets")]:
+        for method, path in [("DELETE", "/api/conversations/abc"), ("GET", "/api/secrets"), ("POST", "/api/tasks/abc/events"), ("GET", "/api/conversations/abc/../../secrets"), ("DELETE", "/api/messages/abc/explain-notes"), ("POST", "/api/messages/abc/explain-notes/n1/x")]:
             self.assertFalse(is_allowed(method, path), f"{method} {path}")
 
 
