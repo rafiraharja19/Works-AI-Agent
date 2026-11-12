@@ -14,7 +14,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 ## Lapisan `store/`
 | Berkas | Isi |
 |---|---|
-| `store/schema.sql` | Skema dasar (versi 1): `conversations`, `messages`, `pending_tool_calls`, `pending_tool_call_receipts`, `chat_files`, `account_preferences`, `message_explain_notes`, `side_chats`, `action_decisions`, `research_jobs`, `personal_reminders`, beserta trigger |
+| `store/schema.sql` | Skema dasar (versi 1): `conversations`, `messages`, `pending_tool_calls`, `pending_tool_call_receipts`, `chat_files`, `account_preferences`, `message_explain_notes` (kolom `notes` maks 256 KB sejak migrasi 0071; tiap catatan punya `versions`/`current`/`origin`, 7.9b-1), `side_chats`, `action_decisions`, `research_jobs`, `personal_reminders`, beserta trigger |
 | `store/migrations/0002_providers.sql` | Fase 2: `providers`, `provider_models`, `role_routes`, `provider_usage` (lihat [providers.md](providers.md)) |
 | `store/migrations/0003_agent_tasks.sql` | Fase 3: `agent_tasks`, `agent_events` (lihat [run-manager.md](run-manager.md)) |
 | `store/migrations/0004_permissions_audit_mcp.sql` | Fase 4: `allowed_folders`, `audit_log` (append-only lewat trigger), `mcp_servers` |

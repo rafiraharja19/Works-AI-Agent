@@ -387,6 +387,41 @@ async def read_explain_notes(ids: str = Query(min_length=1, max_length=chat_data
     return {"notes": await asyncio.to_thread(chat_data.explain_notes, [part.strip() for part in ids.split(",")])}
 
 
+class ExplainSelectionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quote: str = Field(max_length=4000)
+
+
+async def _run_explain(fn, *args) -> dict:
+    import explain_notes
+    from gemini_client import generate_once
+
+    try:
+        note = await asyncio.wait_for(
+            asyncio.to_thread(lambda: fn(*args, generate_fn=generate_once)), timeout=explain_notes.SELECTION_TIMEOUT_SECONDS
+        )
+    except asyncio.TimeoutError:
+        raise api_error(504, "explain_timeout", "The model took too long to write the note.")
+    except explain_notes.ExplainError as exc:
+        raise api_error(exc.status, exc.code, exc.message)
+    return {"note": note}
+
+
+@router.post("/api/messages/{message_id}/explain-notes")
+async def create_explain_note(message_id: str, body: ExplainSelectionRequest) -> dict:
+    import explain_notes
+
+    return await _run_explain(explain_notes.explain_selection, message_id, body.quote)
+
+
+@router.post("/api/messages/{message_id}/explain-notes/{note_id}/again")
+async def explain_note_again(message_id: str, note_id: str) -> dict:
+    import explain_notes
+
+    return await _run_explain(explain_notes.explain_again, message_id, note_id)
+
+
 @router.delete("/api/messages/{message_id}/explain-notes/{note_id}")
 async def delete_explain_note(message_id: str, note_id: str) -> dict:
     if not await asyncio.to_thread(chat_data.delete_explain_note, message_id, note_id):
