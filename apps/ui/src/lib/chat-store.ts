@@ -31,7 +31,7 @@ import {
   flattenMarkdown,
   isValidSegment,
 } from "@/lib/chat-segments";
-import { parseExplainNotes } from "@/lib/explain-notes";
+import { parseExplainNotes, type ExplainNote } from "@/lib/explain-notes";
 import { ApiError } from "@/lib/api";
 import { backgroundApi } from "@/lib/bg-command";
 import {
@@ -542,6 +542,14 @@ function patchMessage(id: string, patch: Partial<ChatMessage>) {
 export function removeExplainNote(messageId: string, noteId: string) {
   const message = state.messages.find((item) => item.id === messageId);
   if (message?.explainNotes) patchMessage(messageId, { explainNotes: message.explainNotes.filter((note) => note.id !== noteId) });
+}
+
+/** Tambah atau ganti satu catatan Explain di memori (setelah POST create/again berhasil); urut menurut blok. */
+export function upsertExplainNote(messageId: string, note: ExplainNote) {
+  const message = state.messages.find((item) => item.id === messageId);
+  if (!message) return;
+  const rest = (message.explainNotes ?? []).filter((item) => item.id !== note.id);
+  patchMessage(messageId, { explainNotes: [...rest, note].sort((a, b) => a.blockIndex - b.blockIndex) });
 }
 
 /**
