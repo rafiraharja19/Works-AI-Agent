@@ -39,10 +39,34 @@ def _tool_waiting() -> list[dict[str, Any]]:
     return items
 
 
+JOB_NAME_SQL = "(SELECT j.name FROM job_runs r JOIN scheduled_jobs j ON j.id = r.job_id WHERE r.conversation_id = {c} ORDER BY r.created_at DESC LIMIT 1)"
+JOB_ID_SQL = "(SELECT r.job_id FROM job_runs r WHERE r.conversation_id = {c} ORDER BY r.created_at DESC LIMIT 1)"
+DONE_WINDOW_HOURS = 24  # 8.4: keputusan yang sudah diambil tetap tampil redup "Done" selama ini
+
+
+def _question_title(job_name: Any, title: Any) -> str:
+    return f"Scheduled job needs approval: {job_name}" if job_name else f"Question in: {title or 'Untitled conversation'}"
+
+
+def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, Any] | None:
+    """8.4: data tombol keputusan untuk kartu izin (kind `approval`) yang opsinya punya id; selain itu Inbox hanya menautkan ke chat."""
+    options = [o for o in first.get("options") or [] if isinstance(o, dict) and o.get("id") and o.get("label")]
+    if first.get("kind") != "approval" or not options or first.get("input_type"):
+        return None
+    return {
+        "pending_id": pending_id,
+        "question": str(first.get("question") or ""),
+        "tool": str(first.get("tool") or ""),
+        "target": str(first.get("target") or ""),
+        "job_id": job_id or None,
+        "options": [{"id": str(o["id"]), "label": str(o["label"]), "tone": o.get("tone")} for o in options],
+    }
+
+
 def _questions() -> list[dict[str, Any]]:
     rows = db.rows(
         "SELECT p.id, p.conversation_id, p.tool_name, p.questions, p.created_at, c.title, "
-        "(SELECT j.name FROM job_runs r JOIN scheduled_jobs j ON j.id = r.job_id WHERE r.conversation_id = p.conversation_id ORDER BY r.created_at DESC LIMIT 1) AS job_name "
+        f"{JOB_NAME_SQL.format(c='p.conversation_id')} AS job_name, {JOB_ID_SQL.format(c='p.conversation_id')} AS job_id "
         "FROM pending_tool_calls p JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending' ORDER BY p.created_at DESC LIMIT ?",
         (MAX_PER_KIND,),
     )
@@ -54,8 +78,28 @@ def _questions() -> list[dict[str, Any]]:
             questions = []
         first = (questions[0] if questions else {}) or {}
         prompt = str(first.get("question") or "The agent is waiting for your decision.")
-        title = f"Scheduled job needs approval: {row['job_name']}" if row.get("job_name") else f"Question in: {row['title'] or 'Untitled conversation'}"
-        items.append(_item("question", row["id"], title, prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"]))
+        item = _item("question", row["id"], _question_title(row.get("job_name"), row["title"]), prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"])
+        decision = _decision(row["id"], first, row.get("job_id")) if len(questions) == 1 else None
+        if decision:
+            item["decision"] = decision
+        items.append(item)
+    return items
+
+
+def _done_questions() -> list[dict[str, Any]]:
+    """Kartu yang sudah dijawab (dari chat atau Inbox): struk finalisasi 24 jam terakhir. Teks pertanyaannya sudah dihapus bersama kartu."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=DONE_WINDOW_HOURS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+    rows = db.rows(
+        "SELECT r.pending_id, r.conversation_id, r.created_at, c.title, "
+        f"{JOB_NAME_SQL.format(c='r.conversation_id')} AS job_name "
+        "FROM pending_tool_call_receipts r JOIN conversations c ON c.id = r.conversation_id WHERE r.created_at >= ? ORDER BY r.created_at DESC LIMIT ?",
+        (cutoff, MAX_PER_KIND),
+    )
+    items = []
+    for row in rows:
+        item = _item("question", row["pending_id"], _question_title(row.get("job_name"), row["title"]), "You decided; the agent continued.", created_at=row["created_at"], actionable=False, route="chat", conversation=row["conversation_id"])
+        item["done"] = True
+        items.append(item)
     return items
 
 
@@ -103,6 +147,7 @@ def collect() -> dict[str, Any]:
     for plugin in plugin_store.list_proposals()[:MAX_PER_KIND]:
         items.append(_item("plugin", plugin["name"], f"Plugin: {plugin['name']}", str(plugin.get("description") or ""), created_at=plugin.get("created_at") or "", route="settings", section="plugins"))
     items += _questions()
+    items += _done_questions()
     items += _rejected_requests()
     items += _background()
     items.sort(key=lambda item: item["created_at"], reverse=True)
