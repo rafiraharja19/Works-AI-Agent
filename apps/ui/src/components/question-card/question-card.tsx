@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FolderOpen, ListOrdered, Terminal } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { CodeView } from "@/components/code-view";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
@@ -8,6 +9,7 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { CommandBlock, DiffBlock } from "@/components/question-card/approval-blocks";
 import { cn } from "@/lib/utils";
 import { approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, type CardKind } from "@/components/question-card/card-utils";
+import { InlineCode } from "@/components/inline-code";
 
 /**
  * Kartu pertanyaan/izin/rencana (K2, 14b.16b). Dirender INLINE di giliran asisten pemiliknya, bukan di atas composer: tanpa batas tinggi
@@ -100,7 +102,7 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
         </IconButton>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        {diff ? <ChatDiffView diff={diff} className="max-h-none rounded-none border-0" /> : <pre className="whitespace-pre-wrap break-words p-3 font-mono text-footnote text-foreground">{detail!.text}</pre>}
+        {diff ? <ChatDiffView diff={diff} maxHeight="none" className="rounded-none! border-0!" /> : <CodeView code={detail!.text} variant="compact" wrap fontSize="var(--text-footnote)" />}
       </div>
     </div>
   );
@@ -146,7 +148,7 @@ function PlanBody({ id, text }: { id: string; text: string }) {
           {touches.length > 0 ? (
             <>
               <dt>Touches</dt>
-              <dd className="min-w-0 break-words">{touches.map((item, index) => <span key={`${index}-${item}`}>{index > 0 ? " · " : null}<code className="font-mono text-caption">{item}</code></span>)}</dd>
+              <dd className="min-w-0 break-words">{touches.map((item, index) => <span key={`${index}-${item}`}>{index > 0 ? " · " : null}<InlineCode className="font-mono text-caption">{item}</InlineCode></span>)}</dd>
             </>
           ) : null}
           {plan.risks.length > 0 ? (

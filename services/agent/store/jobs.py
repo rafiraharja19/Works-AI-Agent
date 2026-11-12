@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 import schedule
-from store import db
+from store import app_settings, db
 
 JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify", "mode")
 JOB_MODES = ("manual", "plan", "auto")
@@ -237,7 +237,10 @@ def mark_interrupted_runs() -> int:
 
 
 def add_notification(channel: str, event: str, title: str, body: str, job_id: Optional[str] = None, run_id: Optional[str] = None, dedupe_key: Optional[str] = None) -> int:
-    """Tulis satu notifikasi. Dengan ``dedupe_key`` (lihat ``run_status.dedupe_key``) kunci yang sama pada kanal yang sama tidak ditulis dua kali dan hasilnya 0."""
+    """Tulis satu notifikasi. Dengan ``dedupe_key`` (lihat ``run_status.dedupe_key``) kunci yang sama pada kanal yang sama tidak ditulis dua kali dan hasilnya 0.
+    Kanal ``telegram`` dilewati (hasil 0) bila saklar global Telegram mati (14b.21k); pilihan per tugas tidak berubah."""
+    if channel == "telegram" and not app_settings.telegram_notifications_enabled():
+        return 0
     cursor = db.execute(
         "INSERT INTO notifications (job_id, run_id, event, channel, title, body, dedupe_key) VALUES (?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (dedupe_key, channel) WHERE dedupe_key IS NOT NULL DO NOTHING",  # hanya bentrok kunci yang diabaikan; pelanggaran lain tetap galat

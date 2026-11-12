@@ -23,6 +23,7 @@ import { BoundValue, InteractiveSolution } from "@/components/chat-calc";
 import { useCalc } from "@/lib/calc/context";
 import { CALC_EQUATION_LANGUAGE, transformCalcText, unitsByVariable, valueIdFromHref } from "@/lib/calc/tokens";
 import "katex/dist/katex.min.css";
+import { InlineCode } from "@/components/inline-code";
 
 /**
  * Gemini menulis rumus sebagai \( \), \[ \], atau fenced ```math -- ubah
@@ -404,9 +405,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           return <CodeBlock language={language ?? ""} code={raw} info={info} files={files} />;
         }
         return (
-          <code className="rounded bg-surface-2 px-1 py-0.5 text-inline" style={{ fontFamily: "var(--font-code)" }} {...props}>
-            {children}
-          </code>
+          <InlineCode>{children}</InlineCode>
         );
       },
       pre({ children }) {

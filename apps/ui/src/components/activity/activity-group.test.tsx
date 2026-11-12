@@ -159,7 +159,8 @@ describe("ActivityGroup (14b.9b)", () => {
     });
     const [ok, bad] = [...container.querySelectorAll("[data-activity-row]")];
     expect(ok!.querySelector("button[aria-expanded]")!.getAttribute("aria-expanded")).toBe("false");
-    expect(bad!.querySelector("pre")!.textContent).toBe(lines.split(String.fromCharCode(10)).slice(0, 4).join(String.fromCharCode(10)));
+    // CodeView: satu span [data-line] per baris (tanpa karakter baris baru di textContent).
+    expect([...bad!.querySelectorAll("pre [data-line]")].map((row) => row.textContent)).toEqual(lines.split(String.fromCharCode(10)).slice(0, 4));
     expect(container.querySelectorAll("svg").length).toBeGreaterThan(0);
     await act(async () => {
       fireEvent.click(ok!.querySelector('[data-activity-copy]')!);

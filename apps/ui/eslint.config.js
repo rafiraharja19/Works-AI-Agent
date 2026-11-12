@@ -68,8 +68,38 @@ const COLOR_LITERAL_FILES = [
   "src/lib/code-themes.ts", // palet tema kode (Claude Light/Dark + warna turunan), bukan kelas Tailwind
   "src/lib/compress.ts",
 ];
+// 14b 9.9c: kode berblok hanya lewat CodeView. `<pre>` mentah dilarang kecuali di PRE_EXCEPTION_FILES (teks non-kode atau penyaji khusus).
+const PRE_SELECTOR = {
+  selector: "JSXOpeningElement[name.name='pre']",
+  message: "<pre> mentah dilarang: tampilkan kode dengan CodeView (components/code-view). Pengecualian terdaftar ada di PRE_EXCEPTION_FILES. Lihat rencana-14b-21.md §4a.",
+};
+const PRE_EXCEPTION_FILES = [
+  "src/components/code-view.tsx", // satu-satunya penyaji blok kode
+  "src/components/chat-code-block.tsx", // PlainTextRenderer: sumber diagram ASCII + sorotan Cari per baris
+  "src/components/chat-attachment-tile.tsx", // miniatur 80px isi berkas teks, bukan blok kode
+];
 // Tidak ada aturan yang masih berstatus peringatan; aturan baru yang dinyalakan bertahap masuk ke sini dulu.
 const WARN_CLASSES = [];
+
+const RESTRICTED_SYNTAX = [
+  "error",
+  {
+    selector: "JSXOpeningElement[name.name='button']",
+    message: "<button> mentah: pakai Button (components/ui/button), IconButton, ToolbarButton, atau UnstyledButton. Lihat apple-design.md §4.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: "<select> mentah: pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='NativeSelect']",
+    message: "NativeSelect sudah dihapus (14b.17g): pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'][value.value=/^(checkbox|datetime-local|time|file)$/]",
+    message: "<input> bawaan untuk checkbox/tanggal/jam/berkas dilarang (14b.17g): pakai Checkbox/SwitchRow, DateTimeField, TimeField, FilePickButton dari components/ui. Lihat apple-design.md §4.",
+  },
+];
 
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi", "supabase/functions"] },
@@ -124,25 +154,7 @@ export default tseslint.config(
         { object: "window", property: "alert", message: "Pakai toast (sonner) atau dialog." },
         { object: "window", property: "confirm", message: "Pakai confirmAction (lib/confirm)." },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "JSXOpeningElement[name.name='button']",
-          message: "<button> mentah: pakai Button (components/ui/button), IconButton, ToolbarButton, atau UnstyledButton. Lihat apple-design.md §4.",
-        },
-        {
-          selector: "JSXOpeningElement[name.name='select']",
-          message: "<select> mentah: pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
-        },
-        {
-          selector: "JSXOpeningElement[name.name='NativeSelect']",
-          message: "NativeSelect sudah dihapus (14b.17g): pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
-        },
-        {
-          selector: "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'][value.value=/^(checkbox|datetime-local|time|file)$/]",
-          message: "<input> bawaan untuk checkbox/tanggal/jam/berkas dilarang (14b.17g): pakai Checkbox/SwitchRow, DateTimeField, TimeField, FilePickButton dari components/ui. Lihat apple-design.md §4.",
-        },
-      ],
+      "no-restricted-syntax": [...RESTRICTED_SYNTAX, PRE_SELECTOR],
     },
   },
   {
@@ -160,6 +172,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // 14b 9.9c: pengecualian terdaftar untuk <pre> mentah (alasan di PRE_EXCEPTION_FILES); aturan lain tetap berlaku.
+    files: PRE_EXCEPTION_FILES,
+    rules: { "no-restricted-syntax": RESTRICTED_SYNTAX },
   },
   {
     // Pengecualian terdaftar untuk literal warna: ikon jenis berkas, tema diagram, sorotan kode, dokumen/iframe berlatar putih, kanvas kompres.

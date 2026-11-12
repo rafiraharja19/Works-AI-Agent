@@ -7,6 +7,7 @@ import { SwitchRow } from "@/components/ui/switch";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
+import { InlineCode } from "@/components/inline-code";
 
 export type EmailStatus = {
   enabled: boolean;
@@ -138,7 +139,7 @@ export function EmailCard() {
               </Button>
               {code ? (
                 <p className="text-body">
-                  From the address you want to pair, email <span className="font-semibold">{code.address || "your Gmail address"}</span> with the text <code className="rounded bg-surface-2 px-1.5 py-0.5 font-semibold">/pair {code.code}</code>. It works once until{" "}
+                  From the address you want to pair, email <span className="font-semibold">{code.address || "your Gmail address"}</span> with the text <InlineCode className="font-semibold">/pair {code.code}</InlineCode>. It works once until{" "}
                   {new Date(code.expires_at).toLocaleTimeString()}.
                 </p>
               ) : null}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CodeView } from "@/components/code-view";
 import { useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
@@ -105,7 +106,7 @@ function ItemCard({ item }: { item: CatalogItem }) {
                   </>
                 ) : null}
                 <p className="mt-2 text-body font-semibold">SKILL.md</p>
-                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-2/50 p-2 text-footnote">{detail.data.content ?? "(empty)"}</pre>
+                <CodeView code={detail.data.content ?? "(empty)"} language="markdown" wrap variant="compact" maxHeight="18rem" label="SKILL.md" className="mt-1 rounded-md" />
                 <p className="mt-2 text-footnote text-muted-foreground">Files: {detail.data.files.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}</p>
               </>
             ) : null}

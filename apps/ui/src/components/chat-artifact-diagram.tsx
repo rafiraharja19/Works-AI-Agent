@@ -1,4 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { CodeView } from "@/components/code-view";
+import { useShowLineNumbers } from "@/lib/use-code-theme";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { createPortal } from "react-dom";
 import {
@@ -243,6 +245,7 @@ export function ChatArtifactDiagram({
   ) => void;
 }) {
   const { t } = useI18n();
+  const showLineNumbers = useShowLineNumbers();
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
   const inline = variant === "inline";
@@ -393,9 +396,7 @@ export function ChatArtifactDiagram({
           <summary className="cursor-pointer text-footnote font-semibold text-foreground">
             {t("bot.artifactDiagramSource")}
           </summary>
-          <pre className="mt-2 overflow-x-auto rounded-md border border-border bg-background p-2 text-footnote text-foreground">
-            <code>{content}</code>
-          </pre>
+          <CodeView code={content} language="mermaid" variant="compact" lineNumbers={showLineNumbers} label={t("bot.artifactDiagramSource")} className="mt-2 rounded-md border border-border" />
         </details>
         {onRepair && (
           <Button variant="secondary" size="sm" onClick={() => onRepair(content, renderErrorMessage || undefined)}>

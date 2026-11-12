@@ -46,6 +46,7 @@ export const SECTIONS = {
       approval: { mock: `.st[onclick="go('approval')"]`, works: ask("AskUser · persetujuan kode") },
       approvalLong: { mock: `.st[onclick="go('approvalLong')"]`, works: ask("AskUser · persetujuan shell panjang") },
       approvalFile: { mock: `.st[onclick="go('approvalFile')"]`, works: ask("AskUser · persetujuan diff") },
+      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: null }, // contoh diff chat 9.9a-m: Works menunggu 9.9a
       answered: { mock: `.st[onclick="go('answered')"]`, works: null }, // seed Answered menunggu 1.3
       expired: { mock: `.st[onclick="go('expired')"]`, works: null },
       cancelled: { mock: `.st[onclick="go('cancelled')"]`, works: null },
@@ -58,6 +59,29 @@ export const SECTIONS = {
       ...Object.fromEntries(
       ["models-awal", "appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-interfaz", "appearance-font-respons", "appearance-font-ukuran-kode", "appearance-font-salah", "appearance-sorotan", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: k === "models-awal" ? `.it[data-p="models"]` : `button[data-st="${k}"]`, works: k === "appearance-awal" ? { route: "#/settings?section=appearance", shot: "[role=dialog]" } : null }]), // 8.2b: pane Models & keys dipilih lewat nav mockup
       ),
+      // 9.14: pane Notifications (14b.21k). Pengaturan bertahan antar keadaan, jadi tiap keadaan dinormalkan dulu (master nyala, jam tenang mati, Telegram nyala) lalu diubah ke keadaan target.
+      ...Object.fromEntries(
+        [
+          ["notif-awal", ""],
+          ["notif-jenis", `[...document.querySelectorAll('[role=dialog] h2')].find((h) => h.textContent === 'Chat').scrollIntoView({ block: 'start' });`],
+          ["notif-mati", `await set('Desktop notifications', false);`],
+          ["notif-jam-tenang", `await set('Quiet hours', true);`],
+          ["notif-tersimpan", `await set('Play sound', true); await set('Play sound', false);`, true],
+          ["notif-penuh", ""],
+          ["notif-mati-penuh", `await set('Desktop notifications', false);`],
+          ["notif-jam-tenang-penuh", `await set('Quiet hours', true);`],
+        ].map(([key, action, withToast]) => [
+          key,
+          {
+            mock: `button[data-st="${key}"]`,
+            works: {
+              route: "#/settings?section=notifications",
+              ...(withToast ? {} : { shot: "[role=dialog]" }),
+              click: `(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const sw = (n) => document.querySelector('[role=dialog] [role=switch][aria-label="' + n + '"]'); const set = async (n, on) => { await w(700); if ((sw(n).getAttribute('aria-checked') === 'true') !== on) { sw(n).click(); await w(700); } }; await w(600); await set('Desktop notifications', true); await set('Quiet hours', false); ${action} await w(300); ${withToast ? "" : "document.querySelectorAll('[data-sonner-toast]').forEach((t) => { t.style.display = 'none'; });"} ${key.endsWith("-penuh") ? "const d = document.querySelector('[role=dialog]'); d.style.height = 'auto'; d.style.maxHeight = 'none'; d.style.top = '16px'; d.style.translate = '-50% 0'; d.querySelector('.overflow-y-auto').style.overflow = 'visible'; await w(300);" : ""} return true; })()`,
+            },
+          },
+        ]),
+      ),
       "appearance-ui-small": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Interface text size"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Small").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } }, // 9.3: mockup tidak menskalakan teks; sisi mockup = keadaan awal
       "appearance-lebar-narrow": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Transcript width"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Narrow").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } }, // 9.4
       "appearance-lebar-wide": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Transcript width"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Wide").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
@@ -65,8 +89,11 @@ export const SECTIONS = {
       "appearance-font-respons": { mock: 'button[data-st="appearance-font-respons"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Response font"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } },
       "appearance-motion-reduced": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Motion"]'); g.scrollIntoView({ block: 'center' }); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Reduced").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
       "appearance-kode": { mock: 'button[data-st="appearance-kode"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { document.querySelector('[role=dialog] input[aria-label="Code font"]').scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } }, // 9.6: kartu Code font + Code font size (kartu tema kode menyusul 9.7)
+      "appearance-tema-terang": { mock: 'button[data-st="appearance-tema-terang"]', works: { route: "#/settings?section=appearance", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Light code theme"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } }, // 9.10: pemilih tema kode terbuka
+      "appearance-tema-gelap": { mock: 'button[data-st="appearance-tema-gelap"]', works: { route: "#/settings?section=appearance", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Dark code theme"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } }, // 9.10: pemilih tema kode terbuka
       "appearance-font-ukuran-kode": { mock: 'button[data-st="appearance-font-ukuran-kode"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Code font size"]'); c.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } },
       "appearance-font-salah": { mock: 'button[data-st="appearance-font-salah"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const i = document.querySelector('[role=dialog] input[aria-label="Code font"]'); i.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Fira Code!!'); i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
+      "appearance-penuh": { mock: 'button[data-st="appearance-penuh"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const d = document.querySelector('[role=dialog]'); d.style.height = 'auto'; d.style.maxHeight = 'none'; d.style.top = '16px'; d.style.translate = '-50% 0'; const pane = d.querySelector('.overflow-y-auto'); pane.style.overflow = 'visible'; await new Promise((r) => setTimeout(r, 400)); return true; })()` } }, // 9.11: pane penuh tanpa gulir (hanya untuk foto)
       "appearance-ui-large": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Interface text size"]'); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Large").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
       // 8.2f: pane Diagnostics (kartu Status + saklar Developer mode) dan pane Developer sesudah saklar dinyalakan
       "diag-awal": { mock: '.it[data-p="diag"]', works: { route: "#/settings?section=diagnostics", shot: "[role=dialog]", click: `(async () => { const sw = document.querySelector('[role=dialog] [role=switch][aria-label="Developer mode"]'); if (sw?.getAttribute("aria-checked") === "true") sw.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } },

@@ -1,4 +1,4 @@
-"""Pengaturan tampilan (14b.B3d): mode developer, pengakuan peringatan mode Auto, dan tampilan aktivitas tool. Hanya nilai; tidak ada efek keamanan."""
+"""Pengaturan tampilan (14b.B3d): mode developer, pengakuan peringatan mode Auto, tampilan aktivitas tool, dan saklar global notifikasi Telegram. Hanya nilai; tidak ada efek keamanan."""
 
 import asyncio
 from typing import Literal, Optional
@@ -18,6 +18,7 @@ class UiSettingsUpdate(BaseModel):
     developer_mode: Optional[bool] = None
     auto_mode_warning_ack: Optional[bool] = None
     tool_activity_view: Optional[Literal["collapsed", "expanded"]] = None
+    notify_telegram: Optional[bool] = None
 
 
 @router.get("/api/ui-settings")

@@ -1,7 +1,6 @@
 /**
- * Peta bahasa yang didukung CodeBlock -> nama modul bahasa Prism (react-syntax-highlighter/dist/esm/languages/prism/<modul>).
- * Murni data supaya bisa diuji tanpa DOM: `scripts/test-prism-language-map.mjs` memastikan kuncinya SAMA dengan daftar di
- * `code-block-meta.ts` dan setiap modul benar-benar ada. Registrasi sebenarnya ada di `src/components/prism-light.ts`.
+ * Daftar bahasa yang didukung CodeBlock (kunci) -> nama modul bahasa lama (Prism dihapus 14b 9.9c; nilai tinggal historis).
+ * Murni data; kuncinya dijaga sama dengan `code-block-meta.ts` dan peta Shiki oleh `code-highlight.test.ts`.
  */
 export const PRISM_MODULE_FOR: Record<string, string> = {
   javascript: "javascript",

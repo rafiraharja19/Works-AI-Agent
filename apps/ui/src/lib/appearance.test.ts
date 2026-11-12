@@ -152,3 +152,22 @@ describe("motionConfigValue / prefersReducedMotion", () => {
     expect(normalizeAppearance({ showLineNumbers: "no" }).showLineNumbers).toBe(true);
   });
 });
+
+describe("code theme (light/dark)", () => {
+  it("bawaan Claude Light/Dark; id valid dipertahankan", () => {
+    expect(DEFAULT_APPEARANCE.codeThemeLight).toBe("claude-light");
+    expect(DEFAULT_APPEARANCE.codeThemeDark).toBe("claude-dark");
+    const a = normalizeAppearance({ codeThemeLight: "github-light", codeThemeDark: "nord" });
+    expect([a.codeThemeLight, a.codeThemeDark]).toEqual(["github-light", "nord"]);
+  });
+  it("id tak dikenal, bermode salah, atau bukan string jatuh ke bawaan", () => {
+    const a = normalizeAppearance({ codeThemeLight: "pierre-light", codeThemeDark: "github-light" });
+    expect([a.codeThemeLight, a.codeThemeDark]).toEqual(["claude-light", "claude-dark"]);
+    expect(normalizeAppearance({ codeThemeLight: 5 }).codeThemeLight).toBe("claude-light");
+  });
+  it("setAppearance menyimpan dan getAppearance membaca kembali", () => {
+    setAppearance({ codeThemeDark: "dracula" });
+    expect(getAppearance().codeThemeDark).toBe("dracula");
+    expect(getAppearance().codeThemeLight).toBe("claude-light");
+  });
+});

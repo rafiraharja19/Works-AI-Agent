@@ -72,6 +72,9 @@ export interface CodeTheme extends CodeThemeMeta {
   selectionBg: string;
   diffAddBg: string;
   diffRemoveBg: string;
+  /** Warna tanda +/− di kolom tanda diff (≥ 3:1 terhadap latar). */
+  diffAddMark: string;
+  diffRemoveMark: string;
   searchMatchBg: string;
   /** Warna komentar setelah dipastikan ≥ 3:1 terhadap latar. */
   tokens: { comment: string };
@@ -84,8 +87,8 @@ export const MIN_MUTED_CONTRAST = 3;
 
 /** Claude Light/Dark: palet dari mockup 14b (`docs/design/mockup-14b-spec/settings.md`, kelas `.cl` dan `.cd2`). */
 const CLAUDE = {
-  light: { bg: "#ffffff", fg: "#14181f", no: "#666666", k: "#8100c2", f: "#0051c2", s: "#007900", p: "#b34a00", c: "#666666", ad: "#e7f4e7", rm: "#feeeef" },
-  dark: { bg: "#191919", fg: "#eaecf0", no: "#999999", k: "#d28cf6", f: "#70b8ff", s: "#9be963", p: "#fbad60", c: "#999999", ad: "#253a24", rm: "#2e1f1e" },
+  light: { bg: "#ffffff", fg: "#14181f", no: "#666666", k: "#8100c2", f: "#0051c2", s: "#007900", p: "#b34a00", c: "#666666", ad: "#e7f4e7", rm: "#feeeef", mka: "#208635", mkr: "#b7214c" },
+  dark: { bg: "#191919", fg: "#eaecf0", no: "#999999", k: "#d28cf6", f: "#70b8ff", s: "#9be963", p: "#fbad60", c: "#999999", ad: "#253a24", rm: "#2e1f1e", mka: "#36ad42", mkr: "#ff707b" },
 } as const;
 
 function claudeRaw(mode: CodeThemeMode): ThemeRegistrationRaw {
@@ -155,6 +158,8 @@ export function buildCodeTheme(meta: CodeThemeMeta, raw: ThemeRegistrationRaw): 
     selectionBg: toHex(mix(bg, fg, 0.18)),
     diffAddBg: claude ? claude.ad : tint(green, 0.16),
     diffRemoveBg: claude ? claude.rm : tint(red, 0.16),
+    diffAddMark: claude ? claude.mka : toHex(ensureContrast(parseHex(green)!, bg, MIN_MUTED_CONTRAST)),
+    diffRemoveMark: claude ? claude.mkr : toHex(ensureContrast(parseHex(red)!, bg, MIN_MUTED_CONTRAST)),
     searchMatchBg: tint(dark ? "#d29922" : "#bf8700", 0.35),
     tokens: { comment: toHex(comment) },
     registration,

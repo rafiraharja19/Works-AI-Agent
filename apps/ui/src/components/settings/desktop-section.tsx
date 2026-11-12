@@ -1,17 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
+import { Link } from "@tanstack/react-router";
+import { Badge, Card, QueryState, useAction } from "@/components/kit";
 import { SwitchRow } from "@/components/ui/switch";
-import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView, NotifyEvent } from "@/lib/api";
+import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
-
-const EVENTS: { id: NotifyEvent; label: string }[] = [
-  { id: "completed", label: "A task finishes" },
-  { id: "failed", label: "A task fails" },
-  { id: "needs_approval", label: "A task needs your approval" },
-  { id: "missed", label: "A scheduled run was missed" },
-];
 
 const STARTUP_TEXT: Record<DesktopSettingsView["startup"], { tone: "good" | "warn" | "neutral"; text: string }> = {
   on: { tone: "good", text: "Windows will start Works when you sign in." },
@@ -65,24 +59,9 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
               />
             </li>
             <li>
-              <SwitchRow
-                checked={query.data.settings.notifications}
-                disabled={busy}
-                label="Show desktop notifications for scheduled tasks"
-                onCheckedChange={(value) => save({ notifications: value })}
-              />
-              <fieldset className="ml-4 mt-2 space-y-2" disabled={busy || !query.data.settings.notifications}>
-                <legend className="text-footnote text-muted-foreground">Notify me when… (each task also chooses which events it sends)</legend>
-                {EVENTS.map((event) => (
-                  <Checkbox
-                    key={event.id}
-                    checked={query.data.settings.notifyEvents[event.id]}
-                    disabled={busy || !query.data.settings.notifications}
-                    label={event.label}
-                    onChange={(value) => save({ notifyEvents: { [event.id]: value } })}
-                  />
-                ))}
-              </fieldset>
+              <p className="text-footnote text-muted-foreground">
+                Notification preferences moved to <Link to="/settings" search={{ section: "notifications" }} replace className="text-accent-link underline">Settings › Notifications</Link>.
+              </p>
             </li>
             <li>
               <SwitchRow

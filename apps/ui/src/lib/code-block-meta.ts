@@ -217,7 +217,7 @@ export function normalizeCodeLanguage(raw: string | undefined | null): string {
   return LANGUAGE_ALIASES[value] ?? value;
 }
 
-/** Daftar bahasa berwarna; HARUS sama dengan kunci `PRISM_MODULE_FOR` (dijaga `scripts/test-prism-language-map.mjs`). */
+/** Daftar bahasa berwarna; HARUS sama dengan kunci `PRISM_MODULE_FOR` (dijaga `code-highlight.test.ts` terhadap peta Shiki). */
 export function listSupportedLanguages(): string[] {
   return [...SUPPORTED_LANGUAGES].sort();
 }
@@ -259,9 +259,9 @@ export interface CodeBlockDescription {
   /** Bahasa ternormalisasi ("text" bila kosong/tak dikenal sebagai bahasa). */
   language: string;
   kind: CodeBlockKind;
-  /** true bila Prism boleh dipakai; false = PlainTextRenderer. */
+  /** true bila bahasa berwarna; false = PlainTextRenderer. */
   highlight: boolean;
-  /** Nama yang benar-benar didaftarkan ke PrismLight; null bila teks polos. */
+  /** Nama modul lama (nama historis; Prism dihapus 9.9c); null bila teks polos. */
   prismLanguage: string | null;
   /** Label bahasa untuk kind "code" (mis. "SQL"); null untuk diagram/teks (label diambil dari i18n). */
   languageLabel: string | null;
