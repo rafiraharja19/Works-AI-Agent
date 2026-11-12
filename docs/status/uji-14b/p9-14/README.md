@@ -10,3 +10,4 @@ Keadaan yang dilampirkan: `notif-jam-tenang`, `notif-jam-tenang-penuh`, `notif-m
 - Badge "New" memakai `text-caption` (11 px); mockup 10 px, tidak ada token.
 - Kotak pilih jam 88 px (mockup 76 px): di 76 px nilai "22:00" terpotong oleh padding `Select`.
 - Toast "Saved" (`notif-tersimpan`) tampil di sudut jendela Works (sonner), bukan di dalam modal seperti mockup.
+- Keputusan pemilik 2026-11-12: satu kunci `needs_approval`. Baris Chat berlabel "Needs your answer" (`needs_answer`) dan baris Scheduled work "Needs approval (chat and tasks)"; teks mockup "Needs your answer or approval" dan "Task needs approval" tidak dipakai.

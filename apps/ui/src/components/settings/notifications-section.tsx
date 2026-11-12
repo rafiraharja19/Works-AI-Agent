@@ -3,7 +3,7 @@ import { Card, QueryState, useAction } from "@/components/kit";
 import { Row } from "@/components/settings/appearance-section";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { DesktopBridge, DesktopSettings, DesktopSettingsPatch, NotifyEvent } from "@/lib/api";
+import { apiJson, type DesktopBridge, DesktopSettings, DesktopSettingsPatch, NotifyEvent } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Item = { event: NotifyEvent; label: string; description?: string };
@@ -14,7 +14,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Chat",
     items: [
       { event: "response_done", label: "Finished responses", description: "Long answers that finish while you are away." },
-      { event: "needs_answer", label: "Needs your answer or approval", description: "A question or permission card is waiting." },
+      { event: "needs_answer", label: "Needs your answer", description: "A question is waiting." },
       { event: "background_done", label: "Background tasks", description: "Delegated work that finished or failed." },
     ],
   },
@@ -23,7 +23,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { event: "completed", label: "Task finished" },
       { event: "failed", label: "Task failed" },
-      { event: "needs_approval", label: "Task needs approval" },
+      { event: "needs_approval", label: "Needs approval (chat and tasks)" },
       { event: "missed", label: "Missed run" },
       { event: "reminder", label: "Reminders due" },
     ],
@@ -62,7 +62,12 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
   const save = async (patch: DesktopSettingsPatch) => {
     if (await run(() => bridge.setSettings(patch), "Saved")) await queryClient.invalidateQueries({ queryKey: ["desktop-settings"] });
   };
-  const toggle = (label: string, key: keyof Pick<DesktopSettings, "notifications" | "notifyTelegram" | "notifyOnlyUnfocused" | "notifySound">, settings: DesktopSettings, hint?: string) => (
+  // Saklar Telegram global ada di backend (`/api/ui-settings`), karena pengirim Telegram ada di sana.
+  const ui = useQuery({ queryKey: ["ui-settings"], queryFn: () => apiJson<{ notify_telegram: boolean }>("/api/ui-settings") });
+  const saveTelegram = async (value: boolean) => {
+    if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { notify_telegram: value } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
+  };
+  const toggle = (label: string, key: keyof Pick<DesktopSettings, "notifications" | "notifyOnlyUnfocused" | "notifySound">, settings: DesktopSettings, hint?: string) => (
     <Row label={label} description={hint}>
       <Switch aria-label={label} checked={settings[key]} disabled={busy} onCheckedChange={(value) => save({ [key]: value })} />
     </Row>
@@ -75,7 +80,9 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
           <p className="px-1 pb-3 text-callout text-muted-foreground">Preferences for alerts from the desktop app. Items that need your decision always wait in Inbox.</p>
           <PaneGroup title="Channels">
             {toggle("Desktop notifications", "notifications", query.data.settings, "Windows notifications from Works.")}
-            {toggle("Telegram notifications", "notifyTelegram", query.data.settings, "Turns off every Telegram notification. Each scheduled task still picks its own channels in Tasks.")}
+            <Row label="Telegram notifications" description="Turns off every Telegram notification. Each scheduled task still picks its own channels in Tasks.">
+              <Switch aria-label="Telegram notifications" checked={ui.data?.notify_telegram ?? true} disabled={busy || !ui.data} onCheckedChange={saveTelegram} />
+            </Row>
           </PaneGroup>
           <PaneGroup title="Delivery" dependent>
             {toggle("Only when Works is in the background", "notifyOnlyUnfocused", query.data.settings, "Skip alerts while the window is focused.")}

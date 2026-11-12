@@ -78,7 +78,8 @@ test("berkas statis: MIME dan header (CSP hanya untuk HTML, ACAO hanya untuk /py
 test("pengaturan 9.12: 10 jenis notifikasi, bawaan mockup, kunci baru, quietHours, settings.json lama", () => {
   assert.equal(NOTIFY_EVENTS.length, 10);
   assert.deepEqual(DEFAULT_SETTINGS.notifyEvents, { completed: true, failed: true, needs_approval: true, missed: true, response_done: true, needs_answer: true, background_done: true, reminder: true, inbox: false, update: true });
-  assert.deepEqual([DEFAULT_SETTINGS.notifyOnlyUnfocused, DEFAULT_SETTINGS.notifySound, DEFAULT_SETTINGS.notifyTelegram], [true, false, true]);
+  assert.deepEqual([DEFAULT_SETTINGS.notifyOnlyUnfocused, DEFAULT_SETTINGS.notifySound], [true, false]);
+  assert.equal("notifyTelegram" in DEFAULT_SETTINGS, false, "saklar Telegram pindah ke backend (14b.21k)");
   assert.deepEqual(DEFAULT_SETTINGS.quietHours, { enabled: false, from: "22:00", to: "07:00" });
   // berkas lama (4 jenis, tanpa kunci baru) tetap terbaca; jenis baru memakai bawaan
   const old = normalizeSettings({ autostart: true, notifications: false, notifyEvents: { completed: false, failed: true, needs_approval: true, missed: false } });
@@ -93,11 +94,11 @@ test("pengaturan 9.12: 10 jenis notifikasi, bawaan mockup, kunci baru, quietHour
     assert.deepEqual({ from: q.from, to: q.to }, { from: "22:00", to: "07:00" }, JSON.stringify(bad));
     assert.equal(q.enabled, Boolean(bad && typeof bad === "object" && bad.enabled === true));
   }
-  const patched = applySettingsPatch(DEFAULT_SETTINGS, { notifySound: true, notifyTelegram: false, notifyOnlyUnfocused: false, notifyEvents: { reminder: false, update: false }, quietHours: { enabled: true, from: "21:00" } });
-  assert.deepEqual([patched.notifySound, patched.notifyTelegram, patched.notifyOnlyUnfocused, patched.notifyEvents.reminder], [true, false, false, false]);
+  const patched = applySettingsPatch(DEFAULT_SETTINGS, { notifySound: true, notifyOnlyUnfocused: false, notifyEvents: { reminder: false, update: false }, quietHours: { enabled: true, from: "21:00" } });
+  assert.deepEqual([patched.notifySound, patched.notifyOnlyUnfocused, patched.notifyEvents.reminder], [true, false, false]);
   assert.deepEqual(patched.quietHours, { enabled: true, from: "21:00", to: "07:00" });
   assert.equal(DEFAULT_SETTINGS.quietHours.enabled, false);
-  for (const bad of [{ notifyEvents: { nope: true } }, { notifyEvents: { inbox: "ya" } }, { quietHours: { from: "25:00" } }, { quietHours: { enabled: 1 } }, { quietHours: { extra: true } }, { quietHours: [] }, { quietHours: null }, { notifySound: "ya" }, { notifyTelegramX: true }]) {
+  for (const bad of [{ notifyEvents: { nope: true } }, { notifyEvents: { inbox: "ya" } }, { quietHours: { from: "25:00" } }, { quietHours: { enabled: 1 } }, { quietHours: { extra: true } }, { quietHours: [] }, { quietHours: null }, { notifySound: "ya" }, { notifyTelegram: false }]) {
     assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, bad), /tidak valid/, JSON.stringify(bad));
   }
 });

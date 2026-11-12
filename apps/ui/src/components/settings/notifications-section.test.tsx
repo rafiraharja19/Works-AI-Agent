@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationsSection } from "@/components/settings/notifications-section";
 import type { DesktopSettings } from "@/lib/api";
+import { stubBackend } from "@/test/render";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import { toast } from "sonner";
@@ -11,9 +12,14 @@ import { toast } from "sonner";
 const EVENTS = { completed: true, failed: true, needs_approval: true, missed: true, response_done: true, needs_answer: true, background_done: true, reminder: true, inbox: false, update: true };
 
 function setup(overrides: Partial<DesktopSettings> = {}) {
+  let telegram = true;
+  const calls = stubBackend({
+    "GET /api/ui-settings": () => ({ notify_telegram: telegram }),
+    "PUT /api/ui-settings": (init?: RequestInit) => ((telegram = JSON.parse(String(init?.body)).notify_telegram), { notify_telegram: telegram }),
+  });
   let settings: DesktopSettings = {
     autostart: false, startInTray: true, keepRunningOnClose: true, notifications: true, notifyEvents: { ...EVENTS }, allowRemoteImages: false,
-    notifyOnlyUnfocused: true, notifySound: false, notifyTelegram: true, quietHours: { enabled: false, from: "22:00", to: "07:00" }, keepAwake: false, ...overrides,
+    notifyOnlyUnfocused: true, notifySound: false, quietHours: { enabled: false, from: "22:00", to: "07:00" }, keepAwake: false, ...overrides,
   };
   const setSettings = vi.fn(async (patch: Record<string, unknown>) => {
     const { notifyEvents, quietHours, ...rest } = patch as { notifyEvents?: object; quietHours?: object };
@@ -27,7 +33,7 @@ function setup(overrides: Partial<DesktopSettings> = {}) {
       <NotificationsSection />
     </QueryClientProvider>,
   );
-  return { setSettings };
+  return { setSettings, calls };
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -37,10 +43,11 @@ afterEach(() => {
 });
 
 describe("NotificationsSection", () => {
-  it("saves the Telegram switch automatically with a toast", async () => {
-    const { setSettings } = setup();
+  it("saves the Telegram switch to the backend automatically with a toast", async () => {
+    const { setSettings, calls } = setup();
     fireEvent.click(await screen.findByRole("switch", { name: "Telegram notifications" }));
-    expect(setSettings).toHaveBeenCalledWith({ notifyTelegram: false });
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ notify_telegram: false }));
+    expect(setSettings).not.toHaveBeenCalled(); // saklar Telegram ada di backend, bukan di pengaturan desktop
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saved"));
     await waitFor(() => expect(screen.getByRole("switch", { name: "Telegram notifications" }).getAttribute("aria-checked")).toBe("false"));
   });
@@ -68,6 +75,7 @@ describe("NotificationsSection", () => {
   it("dims dependent groups when desktop notifications are off but keeps the master and Telegram usable", async () => {
     setup({ notifications: false });
     const master = await screen.findByRole("switch", { name: "Desktop notifications" });
+    await waitFor(() => expect((screen.getByRole("switch", { name: "Telegram notifications" }) as HTMLButtonElement).disabled).toBe(false));
     expect(master.getAttribute("aria-checked")).toBe("false");
     expect(master.closest("[data-off]")!.getAttribute("data-off")).toBe("true");
     expect((screen.getByRole("switch", { name: "Telegram notifications" }) as HTMLButtonElement).disabled).toBe(false);

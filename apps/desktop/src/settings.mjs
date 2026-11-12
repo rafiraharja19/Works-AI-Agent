@@ -30,8 +30,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   notifyOnlyUnfocused: true,
   /** Bunyi notifikasi OS. */
   notifySound: false,
-  /** Saklar global notifikasi Telegram; pilihan kanal per tugas tetap ada di Tasks. */
-  notifyTelegram: true,
   /** Jam tenang (jam lokal "HH:MM"; boleh melewati tengah malam): notifikasi OS tidak tampil, item tetap masuk Inbox. */
   quietHours: Object.freeze({ enabled: false, from: "22:00", to: "07:00" }),
   /** Cegah komputer tidur selama Works terbuka (menu ⋯ percakapan, 14b.5g); terpisah dari penjaga otomatis untuk akses jarak jauh. */
@@ -44,7 +42,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
 export const DEFAULT_STATE = Object.freeze({ lastNotifiedId: 0, trayHintShown: false, theme: "system", window: null });
 
-const BOOLEAN_KEYS = ["autostart", "startInTray", "keepRunningOnClose", "notifications", "allowRemoteImages", "keepAwake", "notifyOnlyUnfocused", "notifySound", "notifyTelegram"];
+const BOOLEAN_KEYS = ["autostart", "startInTray", "keepRunningOnClose", "notifications", "allowRemoteImages", "keepAwake", "notifyOnlyUnfocused", "notifySound"];
 
 /** Buang kunci tidak dikenal dan tipe yang salah; nilai tidak valid jatuh ke bawaan. */
 export function normalizeSettings(raw) {

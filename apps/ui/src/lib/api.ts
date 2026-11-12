@@ -21,8 +21,6 @@ export type DesktopSettings = {
   allowRemoteImages: boolean;
   notifyOnlyUnfocused: boolean;
   notifySound: boolean;
-  /** Saklar global notifikasi Telegram (apps/desktop/src/settings.mjs). */
-  notifyTelegram: boolean;
   /** Jam tenang (jam lokal "HH:MM"): notifikasi OS dibisukan, item tetap masuk Inbox. */
   quietHours: QuietHours;
   /** Cegah komputer tidur selama Works terbuka (menu ⋯ percakapan). */
