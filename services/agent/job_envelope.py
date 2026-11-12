@@ -193,6 +193,95 @@ def clear(job_id: str) -> bool:
     return True
 
 
+# --- usulan penambahan dari Inbox (8.4b) --------------------------------------------------------------------------
+
+_READ_TOOLS = frozenset({"list_dir", "read_file", "search_files"})
+_FOLDER_TARGET_TOOLS = frozenset({"list_dir", "search_files"})  # sasarannya folder itu sendiri; tool lain: folder yang memuat berkas
+
+
+def _grant_folder(tool: str, target: str) -> Optional[str]:
+    """Folder TEPAT yang dicakup satu izin berkas: folder sasaran (list_dir/search_files) atau folder yang memuat berkas. Tidak pernah folder induknya."""
+    if not isinstance(target, str) or not target.strip() or "\x00" in target or not os.path.isabs(target):
+        return None
+    if ".." in re.split(r"[\\/]", target):
+        return None  # tidak menebak ke mana ".." mengarah
+    canonical = audit.normalize(target)
+    if permissions.is_protected(canonical) or permissions.forbidden_reason(canonical):
+        return None
+    if tool in _FOLDER_TARGET_TOOLS or os.path.isdir(canonical):
+        return canonical
+    return str(Path(canonical).parent)
+
+
+def _grant_patterns(command: str, folders: tuple[str, ...]) -> Optional[list[str]]:
+    """Satu pola ``^<perintah ter-escape>$`` per segmen (teks segmen = token digabung spasi, persis yang dinilai ``_shell_ok``), atau None bila perintah tidak mungkin lolos amplop."""
+    if not isinstance(command, str) or not command.strip() or _FORBIDDEN_SYNTAX.search(command) or _NETWORK.search(command):
+        return None
+    segments = approval_policy._segments(command)
+    if not segments:
+        return None
+    patterns = []
+    for tokens in segments:
+        for token in tokens[1:]:
+            if token.startswith("-"):
+                continue
+            if ".." in re.split(r"[\\/]", token):
+                return None
+            if _PATHLIKE.match(token) and not _within(audit.normalize(token), folders):
+                return None  # jalur di luar folder amplop: pola saja tidak membuatnya lolos, dan folder tidak dilebarkan otomatis
+        pattern = "^" + re.escape(" ".join(tokens)) + "$"
+        if len(pattern) > MAX_PATTERN_CHARS:
+            return None
+        patterns.append(pattern)
+    return patterns
+
+
+def propose_grant(job_id: str, tool: str, target: str, command: str = "") -> Optional[dict[str, Any]]:
+    """Usulan "Add to job permissions" untuk satu permintaan izin job (8.4b), atau None bila tidak bisa dijamin aman.
+
+    Hanya menambah yang sempit: untuk tool berkas folder sasaran (atau yang memuat berkasnya), untuk shell pola persis per segmen
+    (shell butuh folder tulis yang SUDAH ada di amplop). Amplop yang ada harus sudah disetujui (draf tak dikirim ikut disetujui). Hasil:
+    ``{base_hash, envelope, adds, summary}``; ``base_hash`` = hash amplop saat ini (None bila job belum punya) supaya klien menolak bila berubah."""
+    try:
+        if tool not in ENVELOPE_TOOLS:
+            return None
+        current = status(job_id)
+        if current is None:
+            return None
+        saved = current["envelope"]
+        if saved is not None and not current["approved"]:
+            return None
+        merged = {"read_folders": [], "write_folders": [], "tools": [], "shell_patterns": [], "max_actions": DEFAULT_MAX_ACTIONS}
+        if saved is not None:
+            merged = {**merged, **{key: list(value) if isinstance(value, list) else value for key, value in saved.items()}}
+        adds: dict[str, list[str]] = {"tools": [], "read_folders": [], "write_folders": [], "shell_patterns": []}
+        if tool == "run_shell":
+            patterns = _grant_patterns(command, tuple(merged["write_folders"]) + tuple(merged["read_folders"])) if merged["write_folders"] else None
+            if not patterns:
+                return None
+            adds["shell_patterns"] = [item for item in patterns if item not in merged["shell_patterns"]]
+        else:
+            folder = _grant_folder(tool, target)
+            if folder is None:
+                return None
+            if tool in _READ_TOOLS:
+                if not _within(folder, tuple(merged["read_folders"]) + tuple(merged["write_folders"])):
+                    adds["read_folders"] = [folder]
+            elif not _within(folder, tuple(merged["write_folders"])):
+                adds["write_folders"] = [folder]
+        if tool not in merged["tools"]:
+            adds["tools"] = [tool]
+        for key, values in adds.items():
+            merged[key] = list(merged[key]) + values
+        envelope = validate(merged)
+    except (EnvelopeError, OSError, ValueError):
+        return None
+    if not any(adds.values()):
+        return None  # sudah tercakup amplop: tidak ada yang perlu ditambahkan
+    parts = [f"{label} {', '.join(adds[key])}" for key, label in (("tools", "tool"), ("read_folders", "read folder"), ("write_folders", "write folder"), ("shell_patterns", "command")) if adds[key]]
+    return {"base_hash": current["hash"] if saved is not None else None, "envelope": envelope, "adds": adds, "summary": "; ".join(parts)}
+
+
 # --- amplop saat run ----------------------------------------------------------------------------------------------
 
 

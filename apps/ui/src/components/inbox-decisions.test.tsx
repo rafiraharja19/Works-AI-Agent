@@ -99,3 +99,68 @@ describe("Inbox decisions (8.4)", () => {
     expect(target.className).toContain("font-mono");
   });
 });
+
+const sleepTick = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+describe("Add to job permissions (8.4b)", () => {
+  const envelope = { read_folders: [], write_folders: ["d:\\backup"], tools: ["write_file"], shell_patterns: [], max_actions: 200 };
+  const jobItem = (grant: unknown) => ({
+    ...permission,
+    decision: {
+      ...decision,
+      job_id: "j1",
+      grant,
+      options: [
+        { id: "approve", label: "Allow once", tone: "primary" },
+        { id: "approve_session", label: "Allow for this chat", tone: "neutral" },
+        { id: "deny", label: "Deny", tone: "neutral" },
+      ],
+    },
+  });
+  const grant = { base_hash: "h0", envelope, summary: "write folder d:\\backup" };
+
+  it("puts the button between Allow once and Deny, drops the chat-only option, and shows what is added", async () => {
+    stubBackend({ "GET /api/inbox": { count: 1, items: [jobItem(grant)] } });
+    renderWithApp(<InboxPage />);
+    await screen.findByRole("button", { name: "Add to job permissions" });
+    const names = [...document.querySelectorAll('[data-inbox-item="question:p1"] [role=group] button')].map((b) => b.textContent);
+    expect(names).toEqual(["Allow once", "Add to job permissions", "Deny"]);
+    expect(screen.getByText(/adds: write folder d:\\backup/)).toBeTruthy();
+  });
+
+  it("saves, approves the envelope with the new hash, then answers Allow once", async () => {
+    const calls = stubBackend({
+      "GET /api/inbox": { count: 1, items: [jobItem(grant)] },
+      "GET /api/schedule/jobs/j1/envelope": { envelope: null, hash: "h0", approved: true, approved_at: "x", summary: "" },
+      "PUT /api/schedule/jobs/j1/envelope": { envelope, hash: "h1", approved: false, approved_at: null, summary: "" },
+      "POST /api/schedule/jobs/j1/envelope/approve": { envelope, hash: "h1", approved: true, approved_at: "x", summary: "" },
+      "POST /api/chat/ask-user-response": new Response("", { status: 200 }),
+    });
+    renderWithApp(<InboxPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add to job permissions" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/chat/ask-user-response")).toBe(true));
+    const order = calls.map((c) => c.key).filter((k) => k.includes("envelope") || k.includes("ask-user"));
+    expect(order).toEqual(["GET /api/schedule/jobs/j1/envelope", "PUT /api/schedule/jobs/j1/envelope", "POST /api/schedule/jobs/j1/envelope/approve", "POST /api/chat/ask-user-response"]);
+    expect(calls.find((c) => c.key === "PUT /api/schedule/jobs/j1/envelope")?.body).toEqual(envelope);
+    expect(calls.find((c) => c.key === "POST /api/schedule/jobs/j1/envelope/approve")?.body).toEqual({ hash: "h1" });
+  });
+
+  it("changes nothing when the job permissions changed since the request was made", async () => {
+    const calls = stubBackend({
+      "GET /api/inbox": { count: 1, items: [jobItem(grant)] },
+      "GET /api/schedule/jobs/j1/envelope": { envelope: null, hash: "OTHER", approved: true, approved_at: "x", summary: "" },
+    });
+    renderWithApp(<InboxPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add to job permissions" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "GET /api/schedule/jobs/j1/envelope")).toBe(true));
+    await sleepTick();
+    expect(calls.some((c) => c.key.startsWith("PUT") || c.key.includes("ask-user"))).toBe(false);
+  });
+
+  it("has no button without a safe proposal, and none for a chat permission", async () => {
+    stubBackend({ "GET /api/inbox": { count: 2, items: [jobItem(null), { ...permission, id: "question:p2", decision: { ...decision, pending_id: "p2", grant: null } }] } });
+    renderWithApp(<InboxPage />);
+    await screen.findAllByRole("button", { name: "Deny" });
+    expect(screen.queryByRole("button", { name: "Add to job permissions" })).toBeNull();
+  });
+});

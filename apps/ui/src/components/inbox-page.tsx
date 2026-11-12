@@ -49,7 +49,18 @@ type Verdict = { label: string; run: () => Promise<unknown>; primary?: boolean }
 function verdicts(item: InboxItem): Verdict[] {
   const key = item.id.slice(item.id.indexOf(":") + 1);
   const { decision } = item;
-  if (decision) return decision.options.map((option) => ({ label: option.label, primary: option.tone === "primary", run: () => inboxApi.decide(decision, option.id) }));
+  if (decision) {
+    // Izin job terjadwal: tanpa "Allow for this chat" (job tidak punya chat yang menunggu); "Add to job permissions" di antara Allow once dan Deny (mockup).
+    const options = decision.job_id ? decision.options.filter((option) => option.id !== "approve_session") : decision.options;
+    const list: Verdict[] = options.map((option) => ({ label: option.label, primary: option.tone === "primary", run: () => inboxApi.decide(decision, option.id) }));
+    const { grant } = decision;
+    const first = options[0];
+    if (decision.job_id && grant && first) {
+      const jobId = decision.job_id;
+      list.splice(1, 0, { label: "Add to job permissions", run: async () => { await inboxApi.grantToJob(jobId, grant); await inboxApi.decide(decision, first.id); } });
+    }
+    return list;
+  }
   if (item.kind === "tool") return [{ label: "Approve", primary: true, run: () => toolsApi.approve(key) }, { label: "Reject", run: () => toolsApi.reject(key) }];
   if (item.kind === "plugin") return [{ label: "Approve", primary: true, run: () => pluginsApi.approve(key) }, { label: "Reject", run: () => pluginsApi.reject(key) }];
   if (item.kind === "mcp" && !key.endsWith(":changed")) return [{ label: "Approve", primary: true, run: () => mcpApi.approve(key) }, { label: "Deny", run: () => mcpApi.deny(key) }];
@@ -75,6 +86,7 @@ function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem
         </div>
         {item.detail ? <p className="mt-0.5 line-clamp-2 break-words text-footnote leading-normal text-muted-foreground" title={item.detail}>{item.detail}</p> : null}
         {item.decision?.target ? <p className="mt-0.5 line-clamp-2 break-all font-mono text-footnote text-muted-foreground" title={item.decision.target}>{item.decision.target}</p> : null}
+        {item.decision?.grant && !done ? <p className="mt-0.5 line-clamp-2 break-all text-footnote text-muted-foreground" title={item.decision.grant.summary}>{`Add to job permissions adds: ${item.decision.grant.summary}`}</p> : null}
         <p className="mt-1 text-caption text-muted-foreground">{`From ${ORIGIN[item.link.route]}${when ? ` · ${when}` : ""}`}</p>
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Decide: ${item.title}`}>
           {choices.map((choice) => (

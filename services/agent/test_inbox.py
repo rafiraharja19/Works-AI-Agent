@@ -87,6 +87,28 @@ class InboxTests(InboxCase):
         db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p6', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps(questions)))
         self.assertEqual([o["id"] for o in self.inbox()["items"][0]["decision"]["options"]], ["Setujui", "Tolak"])
 
+    def test_job_approval_carries_a_grant_only_when_it_is_safe(self):
+        import os
+        import tempfile
+
+        conversation = create_conversation()
+        job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
+        run = job_store.create_run(job["id"], "manual", None, status="needs_approval")
+        job_store.finish_run(run["id"], "needs_approval", conversation_id=conversation["id"])
+        with tempfile.TemporaryDirectory() as folder:
+            target = os.path.join(folder, "a.txt")
+            card = {"question": "Write?", "kind": "approval", "tool": "write_file", "target": target, "options": [{"id": "approve", "label": "Allow once"}]}
+            db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p7', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps([card])))
+            grant = self.inbox()["items"][0]["decision"]["grant"]
+        self.assertEqual(grant["adds"]["write_folders"], [os.path.normcase(os.path.realpath(folder))])
+        self.assertIsNone(grant["base_hash"])
+
+    def test_approval_without_a_job_has_no_grant(self):
+        conversation = create_conversation()
+        card = {"question": "Write?", "kind": "approval", "tool": "write_file", "target": "D:\\x\\a.txt", "options": [{"id": "approve", "label": "Allow once"}]}
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p8', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps([card])))
+        self.assertIsNone(self.inbox()["items"][0]["decision"]["grant"])
+
     def test_plain_question_has_no_decision_buttons(self):
         conversation = create_conversation()
         questions = [{"question": "Which color?", "kind": "question", "options": [{"id": "opt-1", "label": "Red"}]}]

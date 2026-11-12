@@ -1,15 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiJson, authHeaders } from "@/lib/api";
 import { ASK_USER_RESPONSE_ENDPOINT } from "@/lib/chat-sse";
+import { envelopeApi, type EnvelopeInput } from "@/lib/tasks-api";
 
 export type InboxLink = { route: "knowledge" | "settings" | "chat" | "tasks"; tab?: string; section?: string; conversation?: string };
 /** 8.4: data tombol keputusan kartu izin (jawab lewat jalur yang sama dengan kartu chat). */
+/** 8.4b: usulan "Add to job permissions" yang dihitung backend (folder tepat / pola shell persis); `base_hash` = hash amplop saat dihitung. */
+export type InboxGrant = { base_hash: string | null; envelope: EnvelopeInput; summary: string };
 export type InboxDecision = {
   pending_id: string;
   question: string;
   tool: string;
   target: string;
   job_id: string | null;
+  grant: InboxGrant | null;
   options: { id: string; label: string; tone?: "primary" | "danger" | "neutral" | null }[];
 };
 export type InboxItem = {
@@ -44,6 +48,14 @@ export const inboxApi = {
     });
     void response.body?.cancel();
     if (!response.ok) throw new Error(`Could not send your decision (${response.status}). It may have expired or been answered in the chat.`);
+  },
+  /** Tambahkan usulan ke amplop izin job (simpan lalu setujui dengan hash yang baru); ditolak bila amplop berubah sejak usulan dihitung. */
+  grantToJob: async (jobId: string, grant: InboxGrant) => {
+    const current = await envelopeApi.get(jobId);
+    if ((current.hash ?? null) !== grant.base_hash) throw new Error("This job's permissions changed since this request was made. Reload the Inbox and try again.");
+    const saved = await envelopeApi.put(jobId, grant.envelope);
+    if (!saved.hash) throw new Error("The job permissions could not be saved.");
+    await envelopeApi.approve(jobId, saved.hash);
   },
   markBackgroundSeen: (id: string) => apiJson(`/api/background/${encodeURIComponent(id)}/seen`, { method: "POST" }),
 };
