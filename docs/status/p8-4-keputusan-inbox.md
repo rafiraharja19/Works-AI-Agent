@@ -15,3 +15,17 @@
 - Jawaban dari Inbox = `POST /api/chat/ask-user-response` yang sama dengan chat; aliran SSE dibatalkan klien (run jalan di backend).
 - Approve/Reject langsung untuk tool, plugin, MCP; skill tetap "Review and install" (tautan ke Knowledge).
 - Uji offline tidak bisa memfinalisasi resume (kunci model tiruan): kartu kembali menunggu. Arah chat → Inbox diuji dengan struk yang ditulis ke DB sementara.
+
+## 8.4b (dijeda)
+Dijeda atas permintaan pemilik 2026-11-12. Branch `fase-14b-p8-4b-izin-job`, PR belum dibuka. Berkas status rinci: `docs/status/p8-4b-izin-job.md`.
+
+**Selesai (sudah di-push):**
+- Backend: `job_envelope.propose_grant` (folder tepat untuk tool berkas, pola `^<re.escape(segmen)>$` per segmen untuk shell; tolak `..`, sintaks terlarang, jaringan, jalur di luar folder amplop, draf belum disetujui, sudah tercakup); `decision.grant` di payload inbox hanya untuk item ber-`job_id`. Tes: `GrantTests` di `test_job_envelope.py` dan 2 tes di `test_inbox.py` (33 + 15 lulus).
+- UI: tombol "Add to job permissions" di antara Allow once dan Deny, "Allow for this chat" disembunyikan untuk item job, teks "adds: ...", alur GET envelope (cek `base_hash`) → PUT → approve(hash) → Allow once. Tes vitest 4 kasus; vitest penuh 1319 lulus, typecheck bersih, lint 0 error.
+- Electron terang+gelap 1280/1712: 12 pemeriksaan OK (`apps/desktop/test/p8-4b-izin-job-interaksi.mjs`, screenshot `docs/status/uji-14b/p8-4b/`).
+
+**Tersisa:**
+- Suite backend penuh (`run_offline_tests.py`) belum dijalankan sampai selesai pada kode akhir (dihentikan saat jeda; `-k envelope` dan `-k inbox` hijau). Sebelumnya, pada kode 8.4a: 4983 test, 0 gagal.
+- Buka PR dengan isi tinjauan keamanan yang sudah ditulis (draf: scratchpad sesi, ringkasannya ada di `docs/status/p8-4b-izin-job.md` Catatan); laporkan hasil suite penuh.
+
+**Langkah lanjut (setelah pesan "LANJUT 8.4b"):** jalankan suite backend penuh di latar, lalu `gh pr create --base main --head fase-14b-p8-4b-izin-job`, lapor ke main chat, jangan merge.
