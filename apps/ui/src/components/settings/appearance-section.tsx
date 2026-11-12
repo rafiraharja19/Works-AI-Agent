@@ -133,6 +133,7 @@ export function AppearanceSection() {
           <Select
             aria-label="Interface font"
             className={SELECT_CLASS}
+            selectorIcon
             value={uiFont}
             options={[...UI_FONT_OPTIONS]}
             onValueChange={(next) => {
@@ -158,6 +159,7 @@ export function AppearanceSection() {
           <Select
             aria-label="Response font"
             className={SELECT_CLASS}
+            selectorIcon
             value={responseFont}
             options={[...RESPONSE_FONT_OPTIONS]}
             onValueChange={(next) => {
@@ -236,7 +238,7 @@ export function AppearanceSection() {
               // Nilai tidak valid tidak disimpan: Works memakai font bawaan sampai diperbaiki.
               setAppearance({ codeFont: CODE_FONT_PATTERN.test(value) ? value : "" });
             }}
-            className={`input-field h-[30px] w-[200px] px-2.5 text-footnote ${codeFontBad ? "border-destructive bg-status-danger-bg" : ""}`}
+            className={`input-field h-[30px] w-[200px] px-2.5 text-footnote ${codeFontBad ? "border-destructive! bg-status-danger-bg!" : ""}`}
           />
         </Row>
         {codeFontBad ? (
@@ -248,6 +250,7 @@ export function AppearanceSection() {
           <Select
             aria-label="Code font size"
             className={SELECT_CLASS}
+            selectorIcon
             value={codeFontSize}
             options={CODE_SIZE_OPTIONS}
             onValueChange={(next) => {
