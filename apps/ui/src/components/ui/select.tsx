@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -25,9 +25,13 @@ type SelectProps = {
   /** Nama bidang: nilai ikut `FormData` lewat input tersembunyi (pemicu sendiri hanya tombol). Peramban tidak memvalidasi `required` pada input tersembunyi; form harus memeriksanya dari state. */
   name?: string;
   required?: boolean;
+  /** Combobox: teks placeholder kolom cari (bawaan "Search…"). */
+  searchPlaceholder?: string;
+  /** Combobox: kolom cari berikon kaca pembesar, latar `surface`, tanpa cincin (mockup pemilih tema kode). */
+  searchIcon?: boolean;
 };
 
-function Listbox({ options, value, onPick, searchable, listId }: { options: SelectOption[]; value: string; onPick: (value: string) => void; searchable: boolean; listId: string }) {
+function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder = "Search…", searchIcon }: { options: SelectOption[]; value: string; onPick: (value: string) => void; searchable: boolean; listId: string; searchPlaceholder?: string; searchIcon?: boolean }) {
   const [query, setQuery] = React.useState("");
   const shown = React.useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -68,18 +72,26 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
   return (
     <div ref={boxRef} onKeyDown={onKeyDown}>
       {searchable ? (
-        <input
-          autoFocus
-          aria-label="Filter options"
-          aria-controls={listId}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
-          }}
-          placeholder="Search…"
-          className="mb-1 h-8 w-full rounded-md border border-border bg-background px-2 text-callout text-foreground placeholder:text-muted-foreground "
-        />
+        <div className={cn("relative", searchIcon && "mb-1")}>
+          {searchIcon ? <Search aria-hidden="true" className="icon-sm pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" /> : null}
+          <input
+            autoFocus
+            aria-label="Filter options"
+            aria-controls={listId}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+            placeholder={searchPlaceholder}
+            // Inline: stilus `:focus-visible` global di luar layer Tailwind mengalahkan kelas utilitas.
+            style={searchIcon ? { outline: "none" } : undefined}
+            className={cn(
+              "w-full text-callout text-foreground placeholder:text-muted-foreground",
+              searchIcon ? "h-[30px] rounded-lg border-0 bg-surface pl-8 pr-2" : "mb-1 h-8 rounded-md border border-border bg-background px-2",
+            )}
+          />
+        </div>
       ) : null}
       <div
         id={listId}
@@ -113,7 +125,7 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
   );
 }
 
-function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, size = "md", name, required, ...rest }: SelectProps & { searchable: boolean }) {
+function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, size = "md", name, required, searchPlaceholder, searchIcon, ...rest }: SelectProps & { searchable: boolean }) {
   const [open, setOpen] = React.useState(false);
   const listId = React.useId();
   const current = options.find((option) => option.value === value);
@@ -153,6 +165,8 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
           options={options}
           value={value}
           searchable={searchable}
+          searchPlaceholder={searchPlaceholder}
+          searchIcon={searchIcon}
           listId={listId}
           onPick={(next) => {
             onValueChange(next);

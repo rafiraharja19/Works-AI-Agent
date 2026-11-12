@@ -103,3 +103,22 @@ describe("CodeView", () => {
     });
   });
 });
+
+describe("CodeView previewTheme sweep (3 themes × light/dark)", () => {
+  afterEach(cleanup);
+  it.each([
+    ["claude-light", "light"],
+    ["github-light", "light"],
+    ["solarized-light", "light"],
+    ["claude-dark", "dark"],
+    ["dracula", "dark"],
+    ["nord", "dark"],
+  ] as const)("%s (%s) renders in its own theme regardless of app mode", async (id, mode) => {
+    document.documentElement.setAttribute("data-theme", mode === "light" ? "dark" : "light");
+    const { container } = render(<CodeView code={"const a = 1;"} language="typescript" lineNumbers previewTheme={{ id, mode }} />);
+    const pre = container.querySelector("pre") as HTMLElement;
+    await waitFor(() => expect(pre.dataset.codeTheme).toBe(id));
+    await waitFor(() => expect(pre.dataset.codeHighlighted).toBe("true"));
+    expect(pre.style.background).not.toBe("");
+  });
+});
