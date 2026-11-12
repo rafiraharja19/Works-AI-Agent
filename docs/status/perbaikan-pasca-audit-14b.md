@@ -3,7 +3,7 @@
 - Diperbarui: 2026-11-11 (main chat, Opus, akun baru; 9.7, 10.7, 3.6b merge)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: PR 417 (9.7), 418 (10.7), 419 (3.6b), 421 (9.8), 422 (9.8a) merge
-- Langkah berikutnya: P9 (PR 417–434) dan batch 5D Inbox (PR 435–437) selesai; menunggu penilaian pemilik atas laporan 9.15 (toast OS); 10.8 menunggu kunci pemilik; 7.9b (rencana terpisah)
+- Langkah berikutnya: P9 (PR 417–434), batch 5D Inbox (PR 435–437), dan 7.9b (PR 439–441) selesai; menunggu penilaian pemilik atas laporan 9.15 (toast OS); 10.8 (PR 127) menunggu kunci publik pemilik; lalu P11
 - Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
@@ -96,7 +96,9 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 7.5 | Action row | ☑ | [#390](https://github.com/rafiraharja19/Works-AI-Agent/pull/390) | bed27f00 | Electron 40/40; docs/status/uji-14b/p7-5/ | `.usage` ditunda (pesan belum membawa data usage; perlu backend); "Just now" 11px mengikuti brief |
 | 7.7 | Chapters UI | ☑ | [#393](https://github.com/rafiraharja19/Works-AI-Agent/pull/393) | 4173b5ce | Electron 60/60; docs/status/uji-14b/p7-7/ | judul bawaan = teks pertanyaan ≤80 karakter (G5-14); radius 6/10 → token 8/12 |
 | 7.9a | Explain (penanda, popover, Delete) | ☑ | [#394](https://github.com/rafiraharja19/Works-AI-Agent/pull/394) | 4f72259f | Electron 75/75 di 1280/1488/1600/1712; docs/status/uji-14b/p7-9/ | G5-12: Explain dari seleksi dan Explain again ditunda ke 7.9b; meta waktu tidak ada; penanda frasa lewat tombol sr-only untuk keyboard |
-| 7.9b | Explain dari seleksi + Explain again | ☐ | | | | butuh backend baru, rencana terpisah (G5-12) |
+| 7.9b-m | Mockup popover versi Explain | ☑ | [#439](https://github.com/rafiraharja19/Works-AI-Agent/pull/439) | ca24a0a0 | screenshot disetujui pemilik | rencana docs/design/rencana-7-9b-explain.md (E1–E5) |
+| 7.9b-1 | Backend Explain dari seleksi + again | ☑ | [#440](https://github.com/rafiraharja19/Works-AI-Agent/pull/440) | 9f4c81b4 | offline 0 gagal; CI hijau | migrasi 0071 (256 KB); maks 20 catatan/5 versi; cek anggaran; Remote diizinkan |
+| 7.9b-2 | UI Explain dari seleksi + versi | ☑ | [#441](https://github.com/rafiraharja19/Works-AI-Agent/pull/441) | af9910e3 | CI hijau; Electron 1280/1488/1712 terang+gelap; docs/status/uji-14b/p7-9b-2/ | otomatis tetap maks 6 di parser UI |
 | 7.10 | Sitasi | ☑ | [#391](https://github.com/rafiraharja19/Works-AI-Agent/pull/391) | 1fce510e | Electron 32/32; docs/status/uji-14b/p7-10/ | nomor 11px (token terdekat 10.5px); hover tidak memindah jawaban |
 | 7.11 | Isi side chat | ☑ | [#392](https://github.com/rafiraharja19/Works-AI-Agent/pull/392) | 2cc99f7f | R6 36/36; docs/status/uji-14b/p7-11/ | R7 goyah juga di main → T9; radius 14 → `rounded-2xl` (16); perbandingan berdampingan otomatis belum ada |
 | T9 | R7 side chat setelah muat ulang | ☑ | [#397](https://github.com/rafiraharja19/Works-AI-Agent/pull/397) | 230b8f75 | R7 10/10; `side-chat-interaksi` 3/3 (140/140) | dua akar di tes (reload sebelum redirect boot; klik saat panel beranimasi); kode produk tidak diubah |
@@ -144,7 +146,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 10.5b | Tutup celah deteksi unduhan/submit | ☑ | [#415](https://github.com/rafiraharja19/Works-AI-Agent/pull/415) | 68e1bf7c | backend 4959 0 gagal; test_browser_attack 20/20 | keputusan pemilik 2026-11-11 |
 | 10.6 | Bersih berkas sementara (21.7) | ☑ | [#403](https://github.com/rafiraharja19/Works-AI-Agent/pull/403) | 8ff0ec49 | backend offline 0 gagal |  |
 | 10.7 | Tes 20.3 profil subagen | ☑ | [#418](https://github.com/rafiraharja19/Works-AI-Agent/pull/418) | 4c11e206 | 13 tes backend (C19-20, C19-22..25) + 1 vitest (C19-27); offline 4972, 0 gagal | C19-26/C19-28 manual pemilik: docs/status/uji-14b/p10-7/uji-manual.md; C19-27 tanpa pemilih profil (keputusan pemilik); CI hijau setelah rerun (`test_chat_file_content` goyah) |
-| 10.8 | Katalog bertanda (PR 127) | ☐ |  |  |  | berhenti di kunci pemilik |
+| 10.8 | Katalog bertanda (PR 127) | ☐ | [#127](https://github.com/rafiraharja19/Works-AI-Agent/pull/127) |  | diperbarui ke main; CI hijau | berhenti di kunci publik pemilik; belum merge |
 | 11.1–11.3 | Gerbang akhir | ☐ | | | | |
 
 ## Catatan
