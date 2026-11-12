@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronsUpDown, Search } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,8 @@ type SelectProps = {
   searchPlaceholder?: string;
   /** Combobox: kolom cari berikon kaca pembesar, latar `surface`, tanpa cincin (mockup pemilih tema kode). */
   searchIcon?: boolean;
+  /** Ikon naik-turun (mockup `ti-selector`) menggantikan chevron di pemicu; dipakai kontrol baris pane Settings. */
+  selectorIcon?: boolean;
 };
 
 function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder = "Search…", searchIcon }: { options: SelectOption[]; value: string; onPick: (value: string) => void; searchable: boolean; listId: string; searchPlaceholder?: string; searchIcon?: boolean }) {
@@ -125,7 +127,7 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
   );
 }
 
-function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, size = "md", name, required, searchPlaceholder, searchIcon, ...rest }: SelectProps & { searchable: boolean }) {
+function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, size = "md", name, required, searchPlaceholder, searchIcon, selectorIcon, ...rest }: SelectProps & { searchable: boolean }) {
   const [open, setOpen] = React.useState(false);
   const listId = React.useId();
   const current = options.find((option) => option.value === value);
@@ -157,7 +159,7 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
           )}
         >
           <span title={current?.label} className={cn("truncate", !current && "text-muted-foreground")}>{current?.label ?? placeholder}</span>
-          <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
+          {selectorIcon ? <ChevronsUpDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" /> : <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-48 p-1">
