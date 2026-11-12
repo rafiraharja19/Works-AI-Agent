@@ -53,11 +53,21 @@ class SeedUiAuditCase(unittest.TestCase):
         self.assertEqual(sum(self.seed.seed(self.data).values()), 0)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversations"), before)
 
+    def test_approval_variants_use_the_real_card_shape(self):
+        for name in ("persetujuan kode", "persetujuan shell panjang", "persetujuan diff"):
+            card = self.seed.ASK_VARIANTS[name][0]
+            self.assertEqual(card["kind"], "approval")
+            self.assertTrue(card["tool"] and card["target"] and card["expires_at"] and card["detail"]["text"])
+            self.assertEqual([option["id"] for option in card["options"]], ["approve", "approve_session", "deny"])
+            self.assertFalse(any("description" in option for option in card["options"]))
+        self.assertEqual(self.seed.ASK_VARIANTS["persetujuan diff"][0]["detail"]["type"], "diff")
+
     def test_demo_seed_is_idempotent(self):
         os.environ["WORKS_DATA_DIR"] = str(self.data)  # setUp memulihkan nilai awal lewat patch.dict
         made = self.seed.seed_demo(self.data)
         self.assertEqual(made, {"plain": 3, "channel": 2, "sidechat": 1, "chapter": 2, "galeri": 1, "checkpoint": 2, "memory": 3, "sources": 1, "git": 1, "subagent": 1, "pending": 3})
         self.assertEqual(self.count("origin_channel = 'whatsapp'"), 1)
+        self.assertEqual(self.count("pinned = 1"), 1)  # Starred di sidebar tanpa HTTP
         galeri = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.DEMO_GALERI,))
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND tool_activity IS NOT NULL", (galeri,)), 10)
         self.assertEqual(sum(self.seed.seed_demo(self.data).values()), 0)

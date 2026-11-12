@@ -92,28 +92,30 @@ for dirpath, dirnames, filenames in os.walk(root_dir):
 print(results)
 '''
 
-APPROVAL_OPTS = [
-    {"label": "Setujui", "description": "Jalankan sekali ini."},
-    {"label": "Setujui sesi ini", "description": "Izinkan tindakan serupa di percakapan ini sampai aplikasi ditutup."},
-    {"label": "Tolak", "description": "Jangan lakukan."},
+APPROVAL_OPTS = [  # bentuk nyata (approval_card.py): id approve / approve_session / deny, label Inggris ringkas tanpa deskripsi
+    {"id": "approve", "label": "Allow once", "tone": "primary"},
+    {"id": "approve_session", "label": "Allow for this chat"},
+    {"id": "deny", "label": "Deny", "tone": "danger"},
 ]
 LONG_OPT = "Opsi dengan label yang sangat panjang sekali untuk menguji pemotongan baris dan tinggi tombol pilihan di kartu " * 2
 
+def _approval(question, tool, target, detail, summary):
+    """Kartu izin berbentuk nyata (K2): ``kind``, ``tool``, ``target``, ``expires_at`` (1 jam), ``detail``, id opsi baku."""
+    return [{"question": question, "header": "Permission", "multiSelect": False, "options": APPROVAL_OPTS, "kind": "approval", "summary": summary, "tool": tool, "target": target,
+             "expires_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(), "detail": detail}]
+
+
+SHELL_LONG = "git log --since=2026-01-01 --pretty=format:%H|%an|%ad|%s --date=iso && " * 12
+DIFF_A = "--- a/a.txt\n+++ b/a.txt\n@@ -1,4 +1,5 @@\n baris satu\n-baris dua lama\n+baris dua baru yang jauh lebih panjang dari sebelumnya untuk menguji pembungkusan baris diff\n baris tiga\n+baris empat tambahan\n baris lima\n"
+
 # 10 varian kartu; satu pending per percakapan.
 ASK_VARIANTS = {
-    "persetujuan kode": [{
-        "question": "Izinkan agent melakukan ini?\nRun Python code in an isolated container\n\nImage: python:3.12-slim · no network · 512m memory · 120 s limit\n\n" + CODE,
-        "header": "Persetujuan", "multiSelect": False, "options": APPROVAL_OPTS}],
-    "persetujuan shell panjang": [{
-        "question": "Izinkan agent melakukan ini?\nJalankan perintah shell\n\n" + "git log --since=2026-01-01 --pretty=format:%H|%an|%ad|%s --date=iso && " * 12,
-        "header": "Persetujuan", "multiSelect": False, "options": APPROVAL_OPTS}],
+    "persetujuan kode": _approval("Run Python code in an isolated container", "run_python", "python:3.12-slim", {"type": "code", "text": CODE}, "Image: python:3.12-slim · no network · 512m memory · 120 s limit"),
+    "persetujuan shell panjang": _approval("Run command", "run_shell", SHELL_LONG, {"type": "command", "text": SHELL_LONG}, "Run a shell command"),
     "persetujuan path panjang": [{
         "question": "Izinkan agent melakukan ini?\nUbah 1 file\n\nC:\\Users\\user\\OneDrive\\TUGAS KULIAH\\Semester 7\\Catatan Kuliah Lengkap\\" + "SubFolderSangatPanjang\\" * 6 + "berkas.txt",
         "header": "Persetujuan", "multiSelect": False, "options": APPROVAL_OPTS}],
-    "persetujuan diff": [{
-        "question": "Izinkan agent melakukan ini?\nUbah 1 file: a.txt",
-        "header": "Persetujuan", "multiSelect": False, "options": APPROVAL_OPTS,
-        "diff": "--- a/a.txt\n+++ b/a.txt\n@@ -1,4 +1,5 @@\n baris satu\n-baris dua lama\n+baris dua baru yang jauh lebih panjang dari sebelumnya untuk menguji pembungkusan baris diff\n baris tiga\n+baris empat tambahan\n baris lima\n"}],
+    "persetujuan diff": _approval("Edit file a.txt", "edit_file", "a.txt", {"type": "diff", "text": DIFF_A}, "Update a.txt"),
     "pilihan tunggal": [{
         "question": "Mau pakai pendekatan yang mana untuk migrasi database?", "header": "Pendekatan", "multiSelect": False,
         "options": [{"label": "Migrasi bertahap", "description": "Aman, tetapi butuh beberapa rilis."},
@@ -463,6 +465,7 @@ def seed_demo(data_dir: Path) -> dict[str, int]:
         if not exists(title):
             chain(db.insert("conversations", {"title": title}), [(f"Halo ({title})", "Halo! Ini percakapan contoh.", {})])
             made["plain"] += 1
+    db.execute("UPDATE conversations SET pinned = 1 WHERE title = ?", (DEMO + "Berbintang",))  # Starred di sidebar (tanpa HTTP)
     for title, channel, question, answer in DEMO_CHANNELS:
         if not exists(title):
             chain(db.insert("conversations", {"title": title, "origin_channel": channel}), [(question, answer, {})])
