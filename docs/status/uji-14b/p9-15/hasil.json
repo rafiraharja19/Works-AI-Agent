@@ -1,0 +1,120 @@
+{
+  "dataDir": "C:\\Users\\user\\AppData\\Local\\Temp\\works-p915-HDO6gR",
+  "results": [
+    {
+      "name": "jendela terlihat/fokus: notify(response_done) ditahan (notifyOnlyUnfocused)",
+      "ok": true,
+      "detail": "visibility=visible hasil=false"
+    },
+    {
+      "name": "tombol X menyembunyikan jendela (keepRunningOnClose) dan petunjuk tray tercatat",
+      "ok": true,
+      "detail": "visibility=hidden"
+    },
+    {
+      "name": "notify(response_done) saat di tray -> tampil",
+      "ok": true,
+      "detail": "hasil=true"
+    },
+    {
+      "name": "notify(needs_answer) saat di tray -> tampil",
+      "ok": true,
+      "detail": "hasil=true"
+    },
+    {
+      "name": "notify(needs_approval) saat di tray -> tampil",
+      "ok": true,
+      "detail": "hasil=true"
+    },
+    {
+      "name": "notify(background_done) saat di tray -> tampil",
+      "ok": true,
+      "detail": "hasil=true"
+    },
+    {
+      "name": "kategori non-renderer dan rute di luar daftar putih ditolak",
+      "ok": true,
+      "detail": "rejected,rejected,rejected"
+    },
+    {
+      "name": "rute #/chat?c=abc123 diterima",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "rute #/inbox diterima",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "rute #/tasks?tab=notifications diterima",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "rute #/settings?section=notifications diterima",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "job run-now memunculkan notifikasi OS (kanal desktop)",
+      "ok": true,
+      "detail": "{\"title\":\"Uji job 9.15: failed (failed)\",\"body\":\"Sorry, something went wrong while processing your message.\"}"
+    },
+    {
+      "name": "saklar Telegram menyala (bawaan): ada baris kanal telegram",
+      "ok": true,
+      "detail": "baris=1"
+    },
+    {
+      "name": "PUT ui-settings notify_telegram=false",
+      "ok": true,
+      "detail": "{\"developer_mode\":false,\"auto_mode_warning_ack\":false,\"tool_activity_view\":\"collapsed\",\"notify_telegram\":false}"
+    },
+    {
+      "name": "telegram mati: tidak ada baris kanal telegram, kanal desktop+history tetap",
+      "ok": true,
+      "detail": "desktop,history"
+    },
+    {
+      "name": "jam tenang 08:09-10:09 aktif: desktop:notify menahan notifikasi chat",
+      "ok": true,
+      "detail": "hasil=false"
+    },
+    {
+      "name": "jam tenang: notifikasi job tidak tampil di OS tetapi tetap masuk Inbox",
+      "ok": true,
+      "detail": "os=0 inbox=2"
+    },
+    {
+      "name": "jam tenang di luar rentang (sekarang di luar jendela terbalik): notifikasi tampil",
+      "ok": true,
+      "detail": "hasil=true"
+    },
+    {
+      "name": "jam tenang dimatikan: notifikasi tampil lagi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "background_done dimatikan: ditahan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "notifikasi global dimatikan: ditahan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hash #/inbox membuka Inbox",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hash #/settings?section=notifications membuka pane Notifications",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
