@@ -101,7 +101,7 @@ LONG_OPT = "Opsi dengan label yang sangat panjang sekali untuk menguji pemotonga
 
 def _approval(question, tool, target, detail, summary):
     """Kartu izin berbentuk nyata (K2): ``kind``, ``tool``, ``target``, ``expires_at`` (1 jam), ``detail``, id opsi baku."""
-    return [{"question": question, "header": "Permission", "multiSelect": False, "options": APPROVAL_OPTS, "kind": "approval", "summary": summary, "tool": tool, "target": target,
+    return [{"question": question, "header": "Permission", "multiSelect": False, "options": APPROVAL_OPTS, "kind": "approval", "reason": summary, "tool": tool, "target": target,
              "expires_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(), "detail": detail}]
 
 
@@ -110,7 +110,7 @@ DIFF_A = "--- a/a.txt\n+++ b/a.txt\n@@ -1,4 +1,5 @@\n baris satu\n-baris dua lam
 
 # 10 varian kartu; satu pending per percakapan.
 ASK_VARIANTS = {
-    "persetujuan kode": _approval("Run Python code in an isolated container", "run_python", "python:3.12-slim", {"type": "code", "text": CODE}, "Image: python:3.12-slim · no network · 512m memory · 120 s limit"),
+    "persetujuan kode": _approval("Run Python code in an isolated container", "execute_code", "python:3.12-slim", {"type": "code", "text": CODE}, "Image: python:3.12-slim · no network · 512m memory · 120 s limit"),
     "persetujuan shell panjang": _approval("Run command", "run_shell", SHELL_LONG, {"type": "command", "text": SHELL_LONG}, "Run a shell command"),
     "persetujuan path panjang": [{
         "question": "Izinkan agent melakukan ini?\nUbah 1 file\n\nC:\\Users\\user\\OneDrive\\TUGAS KULIAH\\Semester 7\\Catatan Kuliah Lengkap\\" + "SubFolderSangatPanjang\\" * 6 + "berkas.txt",
@@ -528,7 +528,7 @@ def seed_demo(data_dir: Path) -> dict[str, int]:
         save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], text, questions), questions=questions)
         made["pending"] += 1
 
-    approval = lambda target, expires: [{"question": "Izinkan agent melakukan ini?\nJalankan perintah shell\n\n" + target, "header": "Persetujuan", "multiSelect": False, "options": APPROVAL_OPTS, "kind": "approval", "summary": "Jalankan perintah shell", "tool": "run_shell", "target": target, "expires_at": expires, "detail": {"type": "command", "text": target}}]  # noqa: E731
+    approval = lambda target, expires: [{"question": "Izinkan agent melakukan ini?\nJalankan perintah shell\n\n" + target, "header": "Persetujuan", "multiSelect": False, "options": APPROVAL_OPTS, "kind": "approval", "reason": "Jalankan perintah shell", "tool": "run_shell", "target": target, "expires_at": expires, "detail": {"type": "command", "text": target}}]  # noqa: E731
     if not exists(DEMO_ASK):
         pending(DEMO_ASK, "Bantu pilih database", [{"question": "Database mana yang ingin dipakai?", "header": "Database", "multiSelect": False, "options": [{"label": "SQLite", "description": "Satu berkas, tanpa server."}, {"label": "PostgreSQL", "description": "Server terpisah, banyak koneksi."}]}])
     if not exists(DEMO_PERMISSION):
