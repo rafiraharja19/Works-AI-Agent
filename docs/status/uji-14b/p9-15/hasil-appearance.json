@@ -1,0 +1,60 @@
+{
+  "dataDir": "C:\\Users\\user\\AppData\\Local\\Temp\\works-p915a-dCkJ0y",
+  "results": [
+    {
+      "name": "conversation seed berisi blok kode",
+      "ok": true,
+      "detail": "fdad2329-35fa-4473-88b4-34c321a1db71"
+    },
+    {
+      "name": "light: tema kode bawaan terpasang dan tersorot",
+      "ok": true,
+      "detail": "{\"theme\":\"claude-light\",\"highlighted\":\"true\",\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(20, 24, 31)\",\"size\":\"13px\",\"tok\":\"rgb(20, 24, 31)\",\"numbers\":14,\"lines\":14,\"dataTheme\":\"light\",\"codeSizeAttr\":null}"
+    },
+    {
+      "name": "light: nomor baris tampil (bawaan)",
+      "ok": true,
+      "detail": "nomor=14 baris=14"
+    },
+    {
+      "name": "light: tema kode berganti (id dan warna token)",
+      "ok": true,
+      "detail": "claude-light/rgb(20, 24, 31) -> github-light/rgb(36, 41, 46)"
+    },
+    {
+      "name": "light: ukuran 16 diterapkan",
+      "ok": true,
+      "detail": "size=16px attr=16"
+    },
+    {
+      "name": "light: nomor baris mati -> tidak ada nomor",
+      "ok": true,
+      "detail": "nomor=0"
+    },
+    {
+      "name": "dark: tema kode bawaan terpasang dan tersorot",
+      "ok": true,
+      "detail": "{\"theme\":\"claude-dark\",\"highlighted\":\"true\",\"bg\":\"rgb(25, 25, 25)\",\"fg\":\"rgb(234, 236, 240)\",\"size\":\"13px\",\"tok\":\"rgb(234, 236, 240)\",\"numbers\":14,\"lines\":14,\"dataTheme\":\"dark\",\"codeSizeAttr\":null}"
+    },
+    {
+      "name": "dark: nomor baris tampil (bawaan)",
+      "ok": true,
+      "detail": "nomor=14 baris=14"
+    },
+    {
+      "name": "dark: tema kode berganti (id dan warna token)",
+      "ok": true,
+      "detail": "claude-dark/rgb(234, 236, 240) -> dracula/rgb(248, 248, 242)"
+    },
+    {
+      "name": "dark: ukuran 16 diterapkan",
+      "ok": true,
+      "detail": "size=16px attr=16"
+    },
+    {
+      "name": "dark: nomor baris mati -> tidak ada nomor",
+      "ok": true,
+      "detail": "nomor=0"
+    }
+  ]
+}
