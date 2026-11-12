@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Copy, Sparkles } from "lucide-react";
+import { Copy, Info, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 
@@ -120,7 +120,8 @@ export function ChatSelectionToolbar({
       </Button>
     </div>
     {full ? (
-      <div id="explain-limit-tip" role="status" className="border-hairline-strong fixed z-(--z-menu) max-w-[260px] rounded-lg bg-surface-2 px-2.5 py-1.5 text-footnote text-muted-foreground" style={{ left: left + 170, top }}>
+      <div id="explain-limit-tip" role="status" className="border-hairline-strong fixed z-(--z-menu) max-w-[260px] rounded-lg bg-surface-2 px-2.5 py-1.5 text-footnote text-muted-foreground" style={{ left: Math.max(8, Math.min(left + 170, window.innerWidth - 268)), top }}>
+        <Info className="icon-sm mr-1 inline align-text-bottom" aria-hidden="true" />
         {t("bot.explainFull")}
       </div>
     ) : null}

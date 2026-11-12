@@ -176,6 +176,16 @@ describe("Explain again + versions (7.9b)", () => {
     expect(mocks.again).toHaveBeenCalledWith("m1", "n1");
   });
 
+  it("an updated note (new version from the store) replaces the one shown in the open popover", async () => {
+    const { rerender } = render(<Harness messages={[message]} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Why: / }));
+    expect(screen.queryByText("1 of 2")).toBeNull();
+    const updated = { ...note, versions: [note.versions[0]!, version("Fresh", "New body.")], current: 1, title: "Fresh", body: "New body." };
+    rerender(<Harness messages={[{ ...message, explainNotes: [updated] } as ChatMessage]} />);
+    expect(await screen.findByText("2 of 2")).toBeTruthy();
+    expect(screen.getByText("Fresh", { selector: "h3" })).toBeTruthy();
+  });
+
   it("shows the error state with Retry, and Retry calls the API again", async () => {
     mocks.again.mockReset();
     mocks.again.mockResolvedValueOnce({ ok: false, code: "explain_timeout" });

@@ -36,7 +36,7 @@ function sameRange(a: Range | null, b: Range | null): boolean {
 }
 
 function sameTargets(a: Target[], b: Target[]): boolean {
-  return a.length === b.length && a.every((item, index) => item.key === b[index]!.key && item.host === b[index]!.host && sameRange(item.range, b[index]!.range));
+  return a.length === b.length && a.every((item, index) => item.key === b[index]!.key && item.note === b[index]!.note && item.host === b[index]!.host && sameRange(item.range, b[index]!.range));
 }
 
 type OpenAt = { key: string; at: { x: number; y: number } | HTMLElement };
@@ -195,19 +195,19 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
       {idle ? (
         <>
           <ExplainRichText text={version.body} />
-          <div className="mt-2 flex items-center justify-between gap-2 text-footnote text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-footnote text-muted-foreground">
             {note.versions.length > 1 ? (
-              <span className="flex items-center gap-0.5" data-explain-versions>
-                <IconButton label={t("bot.explainPrev")} size="sm" variant="plain" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
+              <span className="flex items-center whitespace-nowrap" data-explain-versions>
+                <IconButton label={t("bot.explainPrev")} size="sm" variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
                   <ChevronLeft aria-hidden="true" />
                 </IconButton>
                 <span>{t("bot.explainVersionOf", { i: shown + 1, n: note.versions.length })}</span>
-                <IconButton label={t("bot.explainNext")} size="sm" variant="plain" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
+                <IconButton label={t("bot.explainNext")} size="sm" variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
                   <ChevronRight aria-hidden="true" />
                 </IconButton>
               </span>
             ) : null}
-            <span>{age ? `${t("bot.explainBy")} · ${age}` : t("bot.explainBy")}</span>
+            <span className="whitespace-nowrap">{age ? `${t("bot.explainBy")} · ${age}` : t("bot.explainBy")}</span>
           </div>
         </>
       ) : null}
@@ -396,7 +396,7 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     <>
       {targets.map(({ key, note, host, range }) => createPortal(<Marker note={note} visible={!range} onOpen={(el) => setOpen({ key, at: el })} />, host, key))}
       {open && openTarget ? <NoteCard key={open.key} target={openTarget} at={open.at} onClose={() => setOpen(null)} onDelete={onDelete} onAgain={onAgain} /> : null}
-      {pending ? <PendingCard key={pending.id} pending={pending} onClose={() => setPending(null)} onRetry={() => void run(pending)} /> : null}
+      {pending ? <PendingCard key={pending.id} pending={pending} onClose={() => setPending(null)} onRetry={() => void run({ messageId: pending.messageId, quote: pending.quote, at: pending.at })} /> : null}
       <ChatSelectionToolbar
         contentRef={contentRef}
         statusOf={statusOf}

@@ -28,6 +28,7 @@ export type ExplainNote = {
 
 export const MAX_EXPLAIN_NOTES = 20; // sama dengan explain_notes.MAX_TOTAL_NOTES
 export const MAX_EXPLAIN_VERSIONS = 5;
+const MAX_AUTO_NOTES = 6; // otomatis tetap maks 6 (explain_notes.MAX_NOTES); sisanya dari seleksi
 const MAX_TITLE = 60;
 const MAX_BODY = 800; // sama dengan explain_notes.MAX_BODY_CHARS (penanda **bold**/$rumus$ ikut dihitung)
 
@@ -60,6 +61,7 @@ export function explainAge(createdAt: string | null, now = Date.now()): string {
 export function parseExplainNotes(raw: unknown): ExplainNote[] {
   if (!Array.isArray(raw)) return [];
   const seenBlocks = new Set<number>();
+  let autoCount = 0;
   const notes: ExplainNote[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") continue;
@@ -68,12 +70,15 @@ export function parseExplainNotes(raw: unknown): ExplainNote[] {
     if (typeof id !== "string" || !id) continue;
     if (typeof blockIndex !== "number" || !Number.isInteger(blockIndex) || blockIndex < 0) continue;
     const fromSelection = origin === "selection";
-    if (!fromSelection && seenBlocks.has(blockIndex)) continue;
+    if (!fromSelection && (seenBlocks.has(blockIndex) || autoCount >= MAX_AUTO_NOTES)) continue;
     if (typeof anchorQuote !== "string" || !anchorQuote.trim()) continue;
     if (typeof kind !== "string" || !(EXPLAIN_KINDS as readonly string[]).includes(kind)) continue;
     if (typeof title !== "string" || !title.trim() || title.length > MAX_TITLE) continue;
     if (typeof body !== "string" || !body.trim() || body.length > MAX_BODY) continue;
-    if (!fromSelection) seenBlocks.add(blockIndex);
+    if (!fromSelection) {
+      seenBlocks.add(blockIndex);
+      autoCount += 1;
+    }
     const trimmedBody = body.trim();
     const versions = parseVersions(item, { kind: kind as ExplainKind, title: title.trim(), body: trimmedBody, createdAt: null });
     const index = typeof current === "number" && Number.isInteger(current) && current >= 0 && current < versions.length ? current : versions.length - 1;
