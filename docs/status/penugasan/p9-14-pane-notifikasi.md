@@ -64,3 +64,5 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b P9 Appearance +
 - Jangan mengakhiri giliran saat tugas latar (sapuan Electron, build, tes panjang) masih berjalan. Jalankan di latar depan dengan `timeout` (maks 10 menit per perintah), atau pakai Monitor sampai selesai, di giliran yang sama.
 - Commit dan push tiap kemajuan yang berarti (seed, skrip uji, screenshot), jangan menumpuk sampai akhir.
 - Setiap giliran berakhir dengan laporan akhir (PR siap) atau laporan hambatan yang jelas. Tidak ada giliran yang berakhir diam.
+
+**2026-11-12, keputusan pemilik (PR 430).** (1) Saklar Telegram global disimpan di backend `app_settings`; `notifier.notify` melewati kanal `telegram` bila mati (tanpa migrasi). (2) Izin chat dan izin task tetap satu kunci `needs_approval`; label/posisi baris di pane diperjelas sesuai mockup, atau "Needs approval (chat and tasks)".
