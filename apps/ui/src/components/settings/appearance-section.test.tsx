@@ -163,4 +163,36 @@ describe("fonts and motion", () => {
     fireEvent.click(toggle);
     expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)!).showLineNumbers).toBe(false);
   });
+
+  it("follows the mockup order: General, Code, Line highlight sections with rows in mockup order", () => {
+    const { container } = render(<AppearanceSection />);
+    expect(Array.from(container.querySelectorAll("h2")).map((h) => h.textContent)).toEqual(["General", "Code", "Line highlight"]);
+    const labels = Array.from(container.querySelectorAll("label")).map((l) => l.textContent);
+    const order = ["Theme", "Interface font", "Interface text size", "Response font", "Transcript text size", "Transcript width", "Motion", "Show line numbers", "Code font", "Code font size"];
+    const idx = order.map((l) => labels.indexOf(l));
+    expect(idx.every((n) => n >= 0)).toBe(true);
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+  });
+
+  it("Theme is three icon-only options named System, Light and Dark", () => {
+    render(<AppearanceSection />);
+    const group = screen.getByRole("radiogroup", { name: "Theme" });
+    for (const name of ["System", "Light", "Dark"]) {
+      const radio = within(group).getByRole("radio", { name });
+      expect(radio.getAttribute("title")).toBe(name);
+      expect(radio.textContent).toBe("");
+    }
+  });
+
+  it("describes Code font size and Motion with the mockup wording", () => {
+    render(<AppearanceSection />);
+    expect(screen.getByText("Applies to open files, diffs, code blocks, command output, and the terminal.")).toBeTruthy();
+    expect(screen.getByText("System follows your operating system.")).toBeTruthy();
+  });
+
+  it("shows the Line highlight card with its preview", () => {
+    render(<AppearanceSection />);
+    expect(screen.getByText(/Lines 3–5 are highlighted/)).toBeTruthy();
+    expect(screen.getByLabelText("Line highlight preview")).toBeTruthy();
+  });
 });

@@ -1,8 +1,9 @@
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
+import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-export type SegmentedOption<T extends string> = { value: T; label: string };
+export type SegmentedOption<T extends string> = { value: T; label: string; /** Varian `pane`: ikon menggantikan teks; `label` jadi nama aksesibel dan tooltip. */ icon?: ReactNode };
 
 /**
  * Segmented control gaya macOS (docs/design/apple-design.md §4): 2–5 pilihan setara pada satu tampilan.
@@ -23,9 +24,10 @@ export function SegmentedControl<T extends string>({
   options: readonly SegmentedOption<T>[];
   onChange: (value: T) => void;
   className?: string;
-  variant?: "default" | "inbox";
+  variant?: "default" | "inbox" | "pane";
 }) {
   const inbox = variant === "inbox";
+  const pane = variant === "pane";
   return (
     <RadioGroupPrimitive.Root
       aria-label={label}
@@ -35,7 +37,7 @@ export function SegmentedControl<T extends string>({
       data-variant={variant}
       className={cn(
         "inline-flex gap-0.5 p-0.5",
-        inbox ? "rounded-control bg-surface" : "rounded-control bg-surface-2",
+        pane ? "gap-0 overflow-hidden rounded-lg border-[0.5px] border-border-strong bg-surface-2 p-0" : inbox ? "rounded-control bg-surface" : "rounded-control bg-surface-2",
         className,
       )}
     >
@@ -44,14 +46,18 @@ export function SegmentedControl<T extends string>({
           key={option.value}
           value={option.value}
           data-hit
+          aria-label={option.icon ? option.label : undefined}
+          title={option.icon ? option.label : undefined}
           className={cn(
             "min-w-0 cursor-pointer truncate whitespace-nowrap text-muted-foreground hover:text-foreground",
-            inbox
+            pane
+              ? "flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent/12 data-[state=checked]:text-accent"
+              : inbox
               ? "rounded-control border-[0.5px] border-transparent px-3 py-1 text-footnote data-[state=checked]:border-border data-[state=checked]:bg-background data-[state=checked]:text-foreground"
               : "flex-1 rounded-sm px-0.5 py-1 text-caption data-[state=checked]:bg-background data-[state=checked]:text-foreground",
           )}
         >
-          {option.label}
+          {option.icon ?? option.label}
         </RadioGroupPrimitive.Item>
       ))}
     </RadioGroupPrimitive.Root>
