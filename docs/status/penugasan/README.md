@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (177)
+## Penugasan (180)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -188,6 +188,9 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-13 | [p11-1b-pastikan-beda-besar](p11-1b-pastikan-beda-besar.md) | 14b 11.1b Pastikan beda Besar sweep 11.1 | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-1c-lengkapi-gerbang](p11-1c-lengkapi-gerbang.md) | 14b 11.1c Lengkapi gerbang 7 seksi + konsol | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-1d-perbaiki-seed-gerbang](p11-1d-perbaiki-seed-gerbang.md) | 14b 11.1d Perbaiki seed gerbang + sweep ulang 5 seksi | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1e-gerbang-elemen-seed](p11-1e-gerbang-elemen-seed.md) | 14b 11.1e Gerbang elemen foto sama + seed sisa | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1f-sidebar-mockup](p11-1f-sidebar-mockup.md) | 14b 11.1f Sidebar ikut mockup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1g-kartu-izin-rencana](p11-1g-kartu-izin-rencana.md) | 14b 11.1g Kartu izin dan Rencana ikut mockup | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

@@ -147,7 +147,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 10.6 | Bersih berkas sementara (21.7) | ☑ | [#403](https://github.com/rafiraharja19/Works-AI-Agent/pull/403) | 8ff0ec49 | backend offline 0 gagal |  |
 | 10.7 | Tes 20.3 profil subagen | ☑ | [#418](https://github.com/rafiraharja19/Works-AI-Agent/pull/418) | 4c11e206 | 13 tes backend (C19-20, C19-22..25) + 1 vitest (C19-27); offline 4972, 0 gagal | C19-26/C19-28 manual pemilik: docs/status/uji-14b/p10-7/uji-manual.md; C19-27 tanpa pemilih profil (keputusan pemilik); CI hijau setelah rerun (`test_chat_file_content` goyah) |
 | 10.8 | Katalog bertanda (PR 127) | ☑ | [#127](https://github.com/rafiraharja19/Works-AI-Agent/pull/127) | 22eea2d1 | CI hijau; test_catalog_manifest lulus | kunci Ed25519 dibuat agent atas izin pemilik; kunci pribadi di luar repo; manifes bertanda belum diunggah; belum diuji di Electron nyata |
-| 11.1–11.3 | Gerbang akhir | ◐ | | | [laporan 11.1](uji-14b/p11-1/laporan.md) | 11.1 sweep selesai (audit saja, PR laporan); 11.2 dan 11.3 belum |
+| 11.1–11.3 | Gerbang akhir | ◐ | | | [laporan 11.1](uji-14b/p11-1/laporan.md) | 11.1 sweep (#445), 11.1b (#447), 11.1c (#448), 11.1d (#451) merge: beda Besar gugur semua. Perbaikan 11.1e–11.1k menurut [rencana-p11-perbaikan-gerbang.md](../design/rencana-p11-perbaikan-gerbang.md) (keputusan pemilik 2026-11-13); 11.2 dan 11.3 belum |
 
 ## Catatan
 - Keputusan pemilik K1–K17 ada di rencana. Kata per kata yang penting:
