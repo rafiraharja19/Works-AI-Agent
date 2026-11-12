@@ -153,6 +153,7 @@ export const SECTIONS = {
   // 7.6: composer dan kartu Plan (mockup saja; sisi Works difoto oleh test/composer-interaksi.mjs)
   "chat-changes": { mockShot: "body", states: { done: { mock: null, works: null }, plan: { mock: '.ctl button[data-s="plan"]', works: null } } },
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
+  inbox: { mockShot: "#vp", states: { awal: { mock: null, works: { route: "#/inbox" } } } }, // 8.5: seksi Inbox (halaman Inbox; Knowledge/Tasks ada di sub-phase lain)
   // 7.1: lima keadaan stream aktivitas (mockup saja; sisi Works difoto oleh test/activity-interaksi.mjs)
   "activity-stream": { mockShot: "#as", states: Object.fromEntries(["done", "run", "wait", "stop", "rec"].map((k) => [k, { mock: `#seg [data-k="${k}"]`, works: null }])) },
 };

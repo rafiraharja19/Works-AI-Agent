@@ -53,7 +53,7 @@ describe("Inbox decisions (8.4)", () => {
     });
     expect(screen.getByText("Done")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Deny" })).toBeNull();
-    expect(screen.getByText("Waiting for you")).toBeTruthy();
+    expect(screen.getByText(/Needs your decision/)).toBeTruthy();
   });
 
   it("sends Deny with its option id", async () => {

@@ -3,25 +3,44 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, QueryState, useAction } from "@/components/kit";
-import { CircleCheck } from "lucide-react";
+import { Bell, CalendarClock, CircleCheck, Hand, Loader2, MessageCircleQuestion, Plug, Puzzle, Sparkles, Users, Wrench, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppToolbar } from "@/components/app-toolbar";
-import { KIND_LABEL, inboxApi, type InboxItem } from "@/lib/inbox-api";
+import { inboxApi, type InboxItem, type InboxLink } from "@/lib/inbox-api";
 import { mcpApi } from "@/lib/settings-api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { toolsApi } from "@/lib/tools-api";
 import { cn } from "@/lib/utils";
 
-const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-body hover:bg-surface-2 ";
+const btnClass = "inline-flex h-8 items-center rounded-control border-hairline-strong bg-transparent px-[11px] py-1 text-footnote hover:bg-surface";
+const priClass = "border-transparent bg-primary text-primary-foreground hover:bg-primary/90";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
   const { link } = item;
   const label = item.actionable ? (item.kind === "skill" ? "Review and install" : "Review") : "Details";
+  // Mockup: "Review and install" adalah satu-satunya tombol skill, jadi berwarna utama; tautan lain sekunder.
+  const linkClass = cn(btnClass, item.kind === "skill" && item.actionable && priClass);
   if (link.route === "chat") return <Link to="/chat" search={{ c: link.conversation }} className={linkClass}>{label}</Link>;
   if (link.route === "knowledge") return <Link to="/knowledge" search={{ tab: (link.tab ?? "skills") as "skills" }} className={linkClass}>{label}</Link>;
   if (link.route === "tasks") return <Link to="/tasks" search={{ tab: (link.tab ?? "scheduled") as "scheduled" }} className={linkClass}>{label}</Link>;
   return <Link to="/settings" search={{ section: (link.section ?? "models") as "models" }} className={linkClass}>{label}</Link>;
+}
+
+const ORIGIN: Record<InboxLink["route"], string> = { chat: "Chat", knowledge: "Skills & tools", tasks: "Tasks", settings: "Settings" };
+
+function ago(iso: string): string {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? `${hours} h ago` : hours < 48 ? "yesterday" : new Date(iso).toLocaleDateString();
+}
+
+function iconFor(item: InboxItem): LucideIcon {
+  if (item.decision?.job_id) return CalendarClock;
+  return { skill: Sparkles, tool: Wrench, plugin: Puzzle, mcp: Plug, profile: Users, question: MessageCircleQuestion, request: Hand, background: item.actionable ? CircleCheck : Loader2 }[item.kind];
 }
 
 type Verdict = { label: string; run: () => Promise<unknown>; primary?: boolean };
@@ -42,46 +61,64 @@ function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem
   const { busy, run } = useAction({ quiet: true });
   const done = Boolean(item.done);
   const choices = item.actionable && !done ? verdicts(item) : [];
+  const Icon = iconFor(item);
+  const when = item.created_at ? ago(item.created_at) : "";
   return (
-    <li className={cn("flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0", done && "opacity-45")} data-inbox-item={item.id} data-done={done || undefined}>
+    <li className={cn("mb-2 flex items-start gap-3 rounded-xl border-hairline px-3.5 py-3", done && "opacity-45")} data-inbox-item={item.id} data-done={done || undefined}>
+      <div className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-surface text-muted-foreground" aria-hidden="true">
+        <Icon className="size-4" />
+      </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={item.actionable ? "warn" : "neutral"}>{KIND_LABEL[item.kind]}</Badge>
-          <span className="break-words text-body font-semibold">{item.title}</span>
+          <span className="break-words text-callout font-medium">{item.title}</span>
           {done ? <Badge tone="good">Done</Badge> : null}
         </div>
-        {item.detail ? <p className="mt-1 break-words text-body text-muted-foreground">{item.detail}</p> : null}
-        {item.decision?.target ? <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">{item.decision.target}</p> : null}
-        {item.created_at ? <p className="mt-1 text-footnote text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p> : null}
-        {choices.length ? (
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Decide: ${item.title}`}>
-            {choices.map((choice) => (
-              <Button
-                key={choice.label}
-                size="sm"
-                variant={choice.primary ? "primary" : "secondary"}
-                disabled={busy}
-                onClick={async () => {
-                  if (await run(choice.run)) {
-                    onDecided(item);
-                    await queryClient.invalidateQueries({ queryKey: ["inbox"] });
-                  }
-                }}
-              >
-                {choice.label}
-              </Button>
-            ))}
-          </div>
-        ) : null}
+        {item.detail ? <p className="mt-0.5 break-words text-footnote leading-normal text-muted-foreground">{item.detail}</p> : null}
+        {item.decision?.target ? <p className="mt-0.5 break-all font-mono text-footnote text-muted-foreground">{item.decision.target}</p> : null}
+        <p className="mt-1 text-caption text-muted-foreground">{`From ${ORIGIN[item.link.route]}${when ? ` · ${when}` : ""}`}</p>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Decide: ${item.title}`}>
+          {choices.map((choice) => (
+            <Button
+              key={choice.label}
+              variant={choice.primary ? "primary" : "secondary"}
+              className="h-8 px-[11px] py-1 text-footnote font-normal"
+              disabled={busy}
+              onClick={async () => {
+                if (await run(choice.run)) {
+                  onDecided(item);
+                  await queryClient.invalidateQueries({ queryKey: ["inbox"] });
+                }
+              }}
+            >
+              {choice.label}
+            </Button>
+          ))}
+          {item.kind === "background" && item.actionable && item.background_id ? (
+            <Button variant="secondary" className="h-8 px-[11px] py-1 text-footnote font-normal" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+              Mark as read
+            </Button>
+          ) : null}
+          {done ? null : <ReviewLink item={item} />}
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        {item.kind === "background" && item.actionable && item.background_id ? (
-          <Button size="sm" variant="secondary" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
-            Mark as read
-          </Button>
-        ) : null}
+    </li>
+  );
+}
+
+const SEC = "mb-1.5 mt-3.5 flex items-center gap-1.5 text-footnote text-muted-foreground";
+
+/** Updates (K14): item informasi tanpa keputusan, gaya `.lst`/`.ln` mockup. Pengaturan kanalnya ada di Settings › Notifications. */
+function UpdateRow({ item }: { item: InboxItem }) {
+  const Icon = iconFor(item);
+  return (
+    <li className="flex items-center gap-2.5 border-t-[0.5px] border-border px-3.5 py-2.5 text-callout first:border-t-0" data-inbox-item={item.id}>
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="min-w-0 break-words">{item.title}</span>
+      {item.detail ? <span className="min-w-0 break-words text-footnote text-muted-foreground">{item.detail}</span> : null}
+      <span className="ml-auto flex shrink-0 items-center gap-1.5 text-footnote tabular-nums text-muted-foreground">
+        {item.created_at ? ago(item.created_at) : null}
         <ReviewLink item={item} />
-      </div>
+      </span>
     </li>
   );
 }
@@ -101,15 +138,15 @@ export function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
     <AppToolbar title="Inbox" />
-    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
-      <p className="text-body text-muted-foreground">Everything waiting for your decision, in one place. Nothing here runs until you approve it.</p>
+    <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col overflow-y-auto px-6 pb-5 pt-1">
       <QueryState query={query}>
         <section aria-labelledby="waiting-title">
-          <h2 id="waiting-title" className="mb-2 text-headline font-semibold">
-            Waiting for you {waiting.length ? `(${waiting.length})` : ""}
+          <h2 id="waiting-title" className={SEC} style={{ marginTop: 0 }}>
+            <Hand className="icon-sm" aria-hidden="true" />
+            Needs your decision{waiting.length ? ` (${waiting.length})` : ""} · one place for every approval
           </h2>
           {waiting.length || finished.length ? (
-            <ul className="divide-y divide-border rounded-xl border border-border bg-surface p-4">
+            <ul>
               {[...waiting, ...finished].map((item) => (
                 <Row key={item.id} item={item} onDecided={onDecided} />
               ))}
@@ -120,10 +157,11 @@ export function InboxPage() {
         </section>
         {running.length ? (
           <section aria-labelledby="running-title">
-            <h2 id="running-title" className="mb-2 text-headline font-semibold">
+            <h2 id="running-title" className={SEC}>
+              <Loader2 className="icon-sm" aria-hidden="true" />
               Running in the background
             </h2>
-            <ul className="divide-y divide-border rounded-xl border border-border bg-surface p-4">
+            <ul>
               {running.map((item) => (
                 <Row key={item.id} item={item} onDecided={onDecided} />
               ))}
@@ -132,12 +170,13 @@ export function InboxPage() {
         ) : null}
         {recent.length ? (
           <section aria-labelledby="recent-title">
-            <h2 id="recent-title" className="mb-2 text-headline font-semibold">
-              Recent agent requests that were not accepted
+            <h2 id="recent-title" className={SEC}>
+              <Bell className="icon-sm" aria-hidden="true" />
+              Updates · agent requests that were not accepted
             </h2>
-            <ul className="divide-y divide-border rounded-xl border border-border bg-surface p-4">
+            <ul className="overflow-hidden rounded-xl border-hairline">
               {recent.map((item) => (
-                <Row key={item.id} item={item} onDecided={onDecided} />
+                <UpdateRow key={item.id} item={item} />
               ))}
             </ul>
           </section>
