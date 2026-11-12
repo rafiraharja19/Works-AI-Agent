@@ -418,7 +418,6 @@ export const EXPAND_PREVIEW_LINES = 20;
 export const WIDE_COLUMN_THRESHOLD = 90;
 
 export const MENU_MIN_LINES = 4;
-export const LINE_NUMBER_MIN_LINES = 10;
 
 /** Izin tampilan murni; ketersediaan Wrap masih memerlukan pengukuran luapan di DOM. */
 export function codeBlockMenuFor(meta: CodeBlockDescription, code: string) {
@@ -426,7 +425,7 @@ export function codeBlockMenuFor(meta: CodeBlockDescription, code: string) {
   return {
     showMenu: lineCount >= MENU_MIN_LINES || meta.kind === "diagram",
     canWrap: meta.kind !== "diagram" && meta.role !== "tree",
-    canLineNumbers: meta.kind === "code" && meta.highlight && lineCount >= LINE_NUMBER_MIN_LINES,
+    canLineNumbers: meta.kind === "code" && meta.highlight,
     canSearch: lineCount >= SEARCH_MIN_LINES,
   };
 }
