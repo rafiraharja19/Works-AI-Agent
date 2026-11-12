@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 
@@ -22,10 +22,58 @@ class RunContext:
     subagent: bool = False  # True di dalam eksekusi subagent (tidak boleh mendelegasikan lagi)
     envelope: object = None  # job_envelope.RunEnvelope: izin di depan untuk run jadwal ini (Fase 18.5b)
     work_mode: Optional[str] = None  # mode untuk SELURUH run ini (jadwal: mode job); menimpa mode percakapan (Fase 18.5)
+    outcome: dict = field(default_factory=dict)  # diisi pipeline chat saat giliran berhenti di tengah (mis. partial_message_id), dibaca Run Manager (14b.B4e)
     route: Optional[str] = None  # id rute yang mengawali percakapan di kanalnya (mis. chat Telegram); dasar tool send_message (15.6-c)
+    artifact_sources: list = field(default_factory=list)  # (type, nama) skill/plugin yang dimuat di run ini; artifact web-app berikutnya membawanya sebagai `source` (14b.B3f)
 
 
 _current: ContextVar[RunContext] = ContextVar("works_run_context", default=RunContext())
+
+
+# Provenance pesan (AB-07-01, migrasi 0061 `messages.origin`): isi kanal ini ditulis pihak ketiga atau mesin, bukan pemilik di aplikasi.
+# Pesan seperti itu tidak boleh menjadi preferensi/fakta/skill tentang pemilik lewat jalur belajar otomatis.
+ORIGIN_OWNER = "owner"
+ORIGIN_UNTRUSTED = "channel_untrusted"
+UNTRUSTED_CHANNELS = frozenset({"webhook", "email", "scheduler"})
+
+
+def origin_for(channel: Optional[str]) -> str:
+    return ORIGIN_UNTRUSTED if channel in UNTRUSTED_CHANNELS else ORIGIN_OWNER
+
+
+def current_origin() -> str:
+    return origin_for(current().channel)
+
+
+# Kanal asal percakapan (14b.B1, migrasi 0063 `conversations.origin_channel`): kanal yang membuka percakapan, bukan provenance pesan.
+# Harus sama dengan `channels.KNOWN_CHANNELS` (dijaga tes); ditulis di sini agar `conversations`/`store` tidak mengimpor `channels`.
+ORIGIN_CHANNELS = ("desktop", "web-remote", "telegram", "whatsapp", "email", "scheduler", "webhook")
+
+
+LOCAL_SENDER = "local"  # id principal desktop (`channels.LOCAL_PRINCIPAL_ID`)
+
+
+def origin_channel_for(channel: Optional[str]) -> str:
+    return channel if channel in ORIGIN_CHANNELS else "desktop"
+
+
+def current_origin_channel() -> str:
+    return origin_channel_for(current().channel)
+
+
+# Taint per giliran (14b 10.1, 15.7c): hasil browser/web menandai run ini "tercemar"; selama itu aksi tulis/exec/kirim selalu kartu.
+# Disimpan di `outcome` run (satu RunContext per giliran, jadi reset sendiri di giliran berikutnya). Tanpa task_id (konteks bawaan bersama) tidak dicatat.
+TAINT_KEY = "tainted_by"
+
+
+def mark_tainted(source: str) -> None:
+    context = current()
+    if context.task_id and TAINT_KEY not in context.outcome:
+        context.outcome[TAINT_KEY] = str(source)[:80]
+
+
+def tainted_by() -> Optional[str]:
+    return current().outcome.get(TAINT_KEY)
 
 
 def set_current(context: RunContext):

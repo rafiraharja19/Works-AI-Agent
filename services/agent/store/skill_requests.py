@@ -50,7 +50,7 @@ def create(name: str, kind: str, *, task_id: Optional[str] = None, reason: str =
             target = requests_dir() / str(request_id)
             shutil.rmtree(target, ignore_errors=True)  # sisa dari basis data lain (id dipakai ulang)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(source_folder, target / name)
+            shutil.copytree(source_folder, target / name, symlinks=True)  # tautan disalin sebagai tautan agar gerbang menolaknya (21.6-5, D1-36)
             db.execute("UPDATE skill_requests SET folder = ? WHERE id = ?", (str(target / name), request_id))
     return get(request_id)  # type: ignore[return-value]
 
@@ -67,6 +67,15 @@ def recent(limit: int = 10, task_id: Optional[str] = None) -> list[dict[str, Any
     return [_decode(r) for r in rows]  # type: ignore[misc]
 
 
+def waiting(item_kind: Optional[str] = None) -> list[dict[str, Any]]:
+    """Semua permintaan ``menunggu_persetujuan`` (terbaru dulu), tanpa batas jumlah: kartu persetujuan tidak boleh tenggelam oleh permintaan baru (H-39)."""
+    if item_kind:
+        rows = db.rows("SELECT * FROM skill_requests WHERE status = 'menunggu_persetujuan' AND item_kind = ? ORDER BY id DESC", (item_kind,))
+    else:
+        rows = db.rows("SELECT * FROM skill_requests WHERE status = 'menunggu_persetujuan' ORDER BY id DESC")
+    return [_decode(r) for r in rows]  # type: ignore[misc]
+
+
 def next_pending() -> Optional[dict[str, Any]]:
     """Permintaan tertua yang siap diproses: 'baru', atau 'menunggu_penilai' yang sudah lewat jeda ulang (10 menit)."""
     return _decode(
@@ -75,6 +84,11 @@ def next_pending() -> Optional[dict[str, Any]]:
             (db.now_iso(-600),),
         )
     )
+
+
+def requeue_interrupted() -> int:
+    """Kembalikan permintaan yang tertinggal di ``diproses`` (supervisor mati di tengah pemeriksaan) ke ``baru``. Dipanggil saat worker mulai (21.6-4, D1-01)."""
+    return db.execute("UPDATE skill_requests SET status = 'baru', updated_at = ? WHERE status = 'diproses'", (db.now_iso(),)).rowcount
 
 
 def update(request_id: int, **fields: Any) -> dict[str, Any]:

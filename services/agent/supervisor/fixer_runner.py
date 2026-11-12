@@ -157,14 +157,14 @@ def parse_fix_output(stdout: bytes, returncode: int, duration_s: float = 0.0) ->
     except (TypeError, ValueError):
         result.cost_usd = 0.0
     if returncode != 0 or data.get("is_error") or data.get("terminal_reason") != "completed":
-        result.error = f"CLI gagal (kode {returncode}, {data.get('terminal_reason')}): {str(data.get('result') or data.get('subtype') or 'galat')[:200]}"
+        result.error = f"CLI gagal (kode {returncode}, {data.get('terminal_reason')}): {jr._scrub(str(data.get('result') or data.get('subtype') or 'galat')[:200])}"
         return result
     payload = data.get("structured_output")
     if not isinstance(payload, dict) or not isinstance(payload.get("unfixable"), bool):
         result.error = "hasil terstruktur fixer tidak ada atau tidak sah"
         return result
     result.unfixable = payload["unfixable"]
-    result.summary = str(payload.get("reason") or payload.get("summary") or "")[:500]
+    result.summary = jr._scrub(str(payload.get("reason") or payload.get("summary") or "")[:500])
     result.ok = True
     return result
 

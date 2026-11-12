@@ -1,6 +1,8 @@
 import type { ResponseOutline } from "./chat/outline";
 import { ApiError, authHeaders, getConnection } from "@/lib/api";
 import type { ResponseSegment, SegmentEvent } from "@/lib/chat-segments";
+import type { ToolActivityItem } from "@/lib/activity/model";
+import type { ReasoningFrame } from "@/lib/activity/reasoning";
 
 // Works hanya bicara ke backend lokal; alamat dan token sesi datang dari klien API tunggal (`api.ts`). Nilai dibaca saat modul
 // dimuat, jadi mengubah sambungan di halaman Status memuat ulang halaman.
@@ -19,7 +21,8 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-export async function fetchTtsAudio(text: string): Promise<Blob> {
+/** Audio jawaban; `truncated` bila backend hanya membacakan bagian awal (jawaban sangat panjang). */
+export async function fetchTtsAudioInfo(text: string): Promise<{ blob: Blob; truncated: boolean }> {
   const headers = await getAuthHeaders();
   const response = await fetch(TTS_ENDPOINT, {
     method: "POST",
@@ -29,7 +32,11 @@ export async function fetchTtsAudio(text: string): Promise<Blob> {
   if (!response.ok) {
     throw new Error(`TTS request failed with status ${response.status}`);
   }
-  return response.blob();
+  return { blob: await response.blob(), truncated: response.headers.get("X-TTS-Truncated") === "1" };
+}
+
+export async function fetchTtsAudio(text: string): Promise<Blob> {
+  return (await fetchTtsAudioInfo(text)).blob;
 }
 
 /**
@@ -141,7 +148,13 @@ export type AskUserQuestionOption = {
   label: string;
   description?: string;
   preview?: string;
+  /** 14b.B2a: id stabil opsi (kartu izin: approve, approve_session, deny); kartu lama tanpa id dijawab dengan label. */
+  id?: string;
+  tone?: "primary" | "danger" | "neutral";
 };
+
+/** Blok detail kartu (14b.B2a): kode, perintah, diff, jalur, atau teks. */
+export type AskUserQuestionDetail = { type: "code" | "diff" | "command" | "path" | "text"; text: string; language?: string };
 
 export type AskUserQuestionItem = {
   question: string;
@@ -153,17 +166,27 @@ export type AskUserQuestionItem = {
   input_type?: "text" | "number" | "date";
   /** Unified diff untuk kartu persetujuan edit (hanya tampilan; backend menghitung ulang saat eksekusi). */
   diff?: string;
+  /** 14b.B2a: jenis kartu dan metadata kartu izin. Kartu lama tidak membawanya (jenis dikenali dari `header`). */
+  kind?: "question" | "approval" | "plan";
+  summary?: string;
+  tool?: string;
+  target?: string;
+  reason?: string;
+  /** ISO UTC kapan kartu izin kedaluwarsa. */
+  expires_at?: string | null;
+  detail?: AskUserQuestionDetail;
   options: AskUserQuestionOption[];
 };
 
 export type SseFrame =
   | ({ type: "response_outline" } & ResponseOutline)
-  | { type: "status"; stage: string; conversation_id?: string | null }
+  | { type: "status"; stage: string; conversation_id?: string | null; attempt?: number }
   | { type: "token"; text: string }
   | { type: "artifacts"; artifacts: Record<string, unknown>[] }
-  | { type: "follow_ups"; message_id: string | null; items: string[] }
   /** Phase 302: catatan Explain; dikirim SETELAH done (isi mentah, divalidasi di `parseExplainNotes`). */
   | { type: "explain_notes"; message_id: string | null; notes: unknown }
+  /** 14b.B4f: hasil belajar giliran ini (bentuk `learned` active-path); `items` kosong = selesai tanpa hasil. Datang di ekor, setelah jawaban final. */
+  | { type: "learning_update"; message_id: string | null; items: unknown }
   /** Phase 303: pertanyaan side chat soal file/artifact main chat; klien menawarkan memindahkannya. */
   | { type: "side_chat_redirect"; question: string }
   | {
@@ -193,6 +216,8 @@ export type SseFrame =
       segments?: ResponseSegment[] | null;
       artifacts?: Record<string, unknown>[] | null;
       protocol_version?: number;
+      /** R4a: durasi giliran dari backend (sama dengan `messages.duration_ms`); tidak ada bila provider tidak melaporkan. */
+      duration_ms?: number;
     }
   | SegmentEvent
   | {
@@ -203,6 +228,17 @@ export type SseFrame =
       previous_value: string | null;
       version: number;
     }
+  /** 14b.B4a: satu frame per panggilan tool; dikirim lagi (id sama) saat hasil tiba. */
+  | ({ type: "tool_activity" } & ToolActivityItem)
+  /** R4c: potongan reasoning; `final` menutup blok berpikir dengan durasi akhir. */
+  | ReasoningFrame
+  /** 14b.B4d: keadaan giliran. `todo_update` membawa daftar utuh; `goal_update` dan `background_update` memperbarui satu butir. */
+  | { type: "todo_update"; items: unknown }
+  | { type: "goal_update"; phase: string; step?: number; max_steps?: number; reason?: string }
+  | { type: "background_update"; id: string; title?: string; status?: string }
+  | { type: "subagent_activity"; run_id: string; profile?: string | null; status?: string | null; tokens?: number | null }
+  /** Penutup giliran yang tidak selesai normal: cancelled | budget_exceeded | interrupted | failed. */
+  | { type: "task_status"; status: string; message?: string }
   | { type: "error"; message: string };
 
 export type SseEvent = { id: number | null; frame: SseFrame };
@@ -253,9 +289,13 @@ export type StreamChatOptions = {
   repairHint?: RepairHint | null;
   /** Phase 303 (/btw): giliran sampingan tanpa penulisan; konteks = percakapan sampai anchor + riwayat side chat. */
   sideChat?: { conversationId: string; anchorMessageId: string | null; history: Array<{ role: "user" | "model"; text: string }> };
+  /** Model pilihan halaman awal (14b.10a-R): hanya berlaku untuk percakapan baru; backend mengabaikan nilai yang tidak dikenal. */
+  model?: string | null;
   signal?: AbortSignal;
   /** Dipanggil begitu backend memberi id tugas (untuk stop sungguhan). */
   onTaskId?: (taskId: string) => void;
+  /** `true` saat stream putus dan sedang disambung ulang; `false` begitu frame berikutnya tiba atau penyambungan berhenti. */
+  onReconnecting?: (reconnecting: boolean) => void;
 };
 
 export type RepairHint = { kind: "diagram"; failedCode: string; error?: string };
@@ -316,15 +356,38 @@ async function* readSse(response: Response, onEvent: (event: SseEvent) => void):
  * backend memberi `X-Task-Id`, sambungkan ulang ke `/api/tasks/{id}/events?after=<id terakhir>` (tugas tetap berjalan di
  * backend walau klien terputus) sehingga tidak ada frame yang hilang.
  */
-async function* consumeSse(response: Response, signal?: AbortSignal): AsyncGenerator<SseFrame> {
+async function* consumeSse(response: Response, signal?: AbortSignal, onReconnecting?: (reconnecting: boolean) => void): AsyncGenerator<SseFrame> {
   const taskId = response.headers.get("X-Task-Id");
   let lastId = 0;
   let sawTerminal = false;
+  let reconnecting = false;
+  const setReconnecting = (value: boolean) => {
+    if (reconnecting === value) return;
+    reconnecting = value;
+    onReconnecting?.(value);
+  };
   const track = (event: SseEvent) => {
+    setReconnecting(false);
     if (event.id !== null) lastId = event.id;
     if (TERMINAL_FRAME_TYPES.has((event.frame as { type?: string }).type ?? "")) sawTerminal = true;
   };
 
+  try {
+    yield* consumeAttempts(response, taskId, signal, track, () => lastId, () => sawTerminal, () => setReconnecting(true));
+  } finally {
+    setReconnecting(false);
+  }
+}
+
+async function* consumeAttempts(
+  response: Response,
+  taskId: string | null,
+  signal: AbortSignal | undefined,
+  track: (event: SseEvent) => void,
+  lastId: () => number,
+  sawTerminal: () => boolean,
+  markReconnecting: () => void,
+): AsyncGenerator<SseFrame> {
   let current = response;
   for (let attempt = 0; ; attempt += 1) {
     let failure: unknown = null;
@@ -334,7 +397,7 @@ async function* consumeSse(response: Response, signal?: AbortSignal): AsyncGener
       if (isAbort(error) || signal?.aborted) throw error;
       failure = error;
     }
-    if (sawTerminal || !taskId || signal?.aborted) {
+    if (sawTerminal() || !taskId || signal?.aborted) {
       if (failure) throw failure;
       return;
     }
@@ -342,9 +405,10 @@ async function* consumeSse(response: Response, signal?: AbortSignal): AsyncGener
       if (failure) throw failure;
       return;
     }
+    markReconnecting();
     await new Promise((resolve) => setTimeout(resolve, RESUME_BACKOFF_MS * (attempt + 1)));
     try {
-      current = await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(taskId)}/events?after=${lastId}`, {
+      current = await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(taskId)}/events?after=${lastId()}`, {
         headers: await getAuthHeaders(),
         signal,
       });
@@ -391,7 +455,15 @@ export class ChatUploadError extends Error {
   }
 }
 
-/** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan; selain itu galat umum. */
+/** 409 `conversation_busy`: giliran sebelumnya di percakapan ini masih hidup (mis. di latar atau baru di-Stop). */
+export class ChatBusyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChatBusyError";
+  }
+}
+
+/** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan atau percakapan sibuk; selain itu galat umum. */
 async function throwForFailedResponse(res: Response): Promise<never> {
   let detail: unknown;
   try {
@@ -401,6 +473,7 @@ async function throwForFailedResponse(res: Response): Promise<never> {
   }
   if (detail && typeof detail === "object") {
     const d = detail as { code?: unknown; message?: unknown; filename?: unknown };
+    if (d.code === "conversation_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "The previous answer is still running.");
     if (typeof d.code === "string" && UPLOAD_ERROR_CODES.includes(d.code)) {
       throw new ChatUploadError(
         d.code as UploadErrorCode,
@@ -423,6 +496,7 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
   body.append("message", options.message);
   body.append("user_name", options.userName);
   if (options.conversationId) body.append("conversation_id", options.conversationId);
+  if (options.model && !options.conversationId && !options.incognito) body.append("model", options.model);
   if (options.incognito) {
     body.append("incognito", "true");
     body.append("history", JSON.stringify(options.history ?? []));
@@ -462,8 +536,44 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
   if (!res.ok) await throwForFailedResponse(res);
   const chatTaskId = res.headers.get("X-Task-Id");
   if (chatTaskId) options.onTaskId?.(chatTaskId);
-  for await (const frame of consumeSse(res, options.signal)) {
+  for await (const frame of consumeSse(res, options.signal, options.onReconnecting)) {
     yield normalizeV2Frame(frame);
+  }
+}
+
+/**
+ * Sambung ke tugas yang masih berjalan di backend (muat ulang halaman): putar ulang event dari `after` (bawaan 0 = seluruh log)
+ * lalu ikuti sampai selesai, dengan penyambungan ulang yang sama seperti `streamChat`.
+ */
+export async function* streamTaskEvents(params: {
+  taskId: string;
+  after?: number;
+  signal?: AbortSignal;
+  onReconnecting?: (reconnecting: boolean) => void;
+}): AsyncGenerator<SseFrame> {
+  const res = await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(params.taskId)}/events?after=${params.after ?? 0}`, {
+    headers: await getAuthHeaders(),
+    signal: params.signal,
+  });
+  if (!res.ok) throw new Error(`Task events request failed: ${res.status}`);
+  for await (const frame of consumeSse(res, params.signal, params.onReconnecting)) yield normalizeV2Frame(frame);
+}
+
+export type LiveChatTask = { id: string; conversation_id: string | null };
+
+/** Run chat yang masih hidup untuk satu percakapan (terbaru dulu), atau `null`. Galat jaringan dianggap tidak ada. */
+export async function findLiveChatTask(conversationId: string, signal?: AbortSignal): Promise<LiveChatTask | null> {
+  try {
+    const res = await fetch(`${CHAT_API_BASE}/api/tasks?conversation_id=${encodeURIComponent(conversationId)}&limit=10`, {
+      headers: await getAuthHeaders(),
+      signal,
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { tasks?: Array<{ id?: unknown; kind?: unknown; status?: unknown; conversation_id?: unknown }> };
+    const live = (body.tasks ?? []).find((task) => task.kind === "chat" && task.status === "running" && typeof task.id === "string");
+    return live ? { id: live.id as string, conversation_id: typeof live.conversation_id === "string" ? live.conversation_id : null } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -529,6 +639,7 @@ export async function* streamAskUserResponse(params: {
   answers: AskUserQuestionAnswerInput[];
   signal?: AbortSignal;
   onTaskId?: (taskId: string) => void;
+  onReconnecting?: (reconnecting: boolean) => void;
 }): AsyncGenerator<SseFrame> {
   const headers = await getAuthHeaders();
   const res = await fetch(ASK_USER_RESPONSE_ENDPOINT, {
@@ -540,7 +651,7 @@ export async function* streamAskUserResponse(params: {
   if (!res.ok) throw new Error(`Ask-user-response request failed: ${res.status}`);
   const resumeTaskId = res.headers.get("X-Task-Id");
   if (resumeTaskId) params.onTaskId?.(resumeTaskId);
-  for await (const frame of consumeSse(res, params.signal)) yield normalizeV2Frame(frame);
+  for await (const frame of consumeSse(res, params.signal, params.onReconnecting)) yield normalizeV2Frame(frame);
 }
 
 /**
@@ -567,7 +678,17 @@ export function sanitizeAskUserQuestions(raw: unknown): AskUserQuestionItem[] {
         )
       : [];
     if (!inputType && options.length < 2) continue;
+    const text = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.slice(0, max) : undefined);
+    const detail = q.detail as Record<string, unknown> | undefined;
+    const detailType = detail && ["code", "diff", "command", "path", "text"].includes(String(detail.type)) && typeof detail.text === "string" ? (detail.type as AskUserQuestionDetail["type"]) : null;
     result.push({
+      ...(q.kind === "question" || q.kind === "approval" || q.kind === "plan" ? { kind: q.kind } : {}),
+      ...(text(q.summary, 400) ? { summary: text(q.summary, 400) } : {}),
+      ...(text(q.tool, 80) ? { tool: text(q.tool, 80) } : {}),
+      ...(text(q.target, 500) ? { target: text(q.target, 500) } : {}),
+      ...(text(q.reason, 300) ? { reason: text(q.reason, 300) } : {}),
+      ...(typeof q.expires_at === "string" ? { expires_at: q.expires_at } : {}),
+      ...(detailType && detail ? { detail: { type: detailType, text: String(detail.text), ...(typeof detail.language === "string" ? { language: detail.language.slice(0, 20) } : {}) } } : {}),
       question: q.question.trim(),
       header: typeof q.header === "string" ? q.header.slice(0, 12) : "",
       multiSelect: q.multiSelect === true,

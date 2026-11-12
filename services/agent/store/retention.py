@@ -97,9 +97,14 @@ def prune_tables(settings: dict[str, int], now: Optional[datetime] = None) -> di
 def _prune_skill_requests(cutoff: str) -> int:
     """Hanya permintaan yang sudah selesai/ditolak/gagal; folder calon miliknya ikut dibuang."""
     rows = db.rows("SELECT id, folder FROM skill_requests WHERE status IN ('ditolak', 'selesai', 'gagal') AND updated_at < ?", (cutoff,))
+    from store import skill_requests
+
+    base = skill_requests.requests_dir().resolve()
     for row in rows:
         if row["folder"]:
-            shutil.rmtree(Path(row["folder"]).parent, ignore_errors=True)  # <data>/skill-requests/<id>/<nama>
+            container = Path(row["folder"]).resolve().parent  # <data>/skill-requests/<id>/<nama>
+            if container.parent == base:  # hanya wadah di bawah folder permintaan; jalur lain (baris rusak/diubah) tidak disentuh (21.7-2, G-10)
+                shutil.rmtree(container, ignore_errors=True)
     if not rows:
         return 0
     marks = ",".join("?" * len(rows))
@@ -127,12 +132,14 @@ def prune_backups(settings: dict[str, int], backups_dir: Optional[Path] = None) 
         return 0
     files = sorted((p for p in folder.iterdir() if p.is_file() and BACKUP_NAME.match(p.name)), key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
     removed = 0
-    for path in files[settings["backups_keep"]:]:
-        try:
-            path.unlink()
-            removed += 1
-        except OSError as exc:
-            logger.warning("backup lama tidak terhapus: %s", type(exc).__name__)
+    # AB-11-03: antrean terpisah per jenis (.db / .zip). Satu antrean membuat bundel baru menyingkirkan semua backup .db yang sehat.
+    for suffix in (".db", ".zip"):
+        for path in [p for p in files if p.suffix.lower() == suffix][settings["backups_keep"]:]:
+            try:
+                path.unlink()
+                removed += 1
+            except OSError as exc:
+                logger.warning("backup lama tidak terhapus: %s", type(exc).__name__)
     return removed
 
 
@@ -158,6 +165,12 @@ def prune_temp(now: Optional[float] = None, temp_dir: Optional[Path] = None) -> 
     return removed
 
 
+def _expire_chat_files() -> int:
+    import chat_files
+
+    return chat_files.expire_due()
+
+
 def run_all(tool_gc: Optional[Callable[[int], dict]] = None, now: Optional[datetime] = None) -> dict[str, Any]:
     """Jalankan semua pemangkasan; tiap bagian terisolasi (satu gagal tidak menghentikan yang lain). ``tool_gc(keep)`` dari supervisor."""
     settings = get_settings()
@@ -167,6 +180,7 @@ def run_all(tool_gc: Optional[Callable[[int], dict]] = None, now: Optional[datet
         ("backups", lambda: prune_backups(settings)),
         ("temp", prune_temp),
         ("checkpoints", checkpoints.prune),
+        ("chat_files", _expire_chat_files),
     ]
     if tool_gc is not None:
         steps.append(("tool_versions", lambda: tool_gc(settings["tool_versions_keep"])))

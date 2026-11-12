@@ -45,12 +45,12 @@ class ListAndRunTests(RuntimeCase):
     def test_nothing_runs_before_approval(self):
         self.request()
         self.process()
-        self.assertEqual(self.call("list_tools"), {"tools": []})
+        self.assertEqual(self.call("list_tools")["tools"], [])
         self.assertEqual(self.call("run_tool", name="penjumlah", function="add_numbers", args={"a": 1, "b": 2})["error"], "not_found")
 
     def test_list_tools_shows_only_active_tools_with_their_functions(self):
         self.approve()
-        self.assertEqual(self.call("list_tools"), {"tools": [{"name": "penjumlah", "version": 1, "description": ARGS["description"], "functions": ["add_numbers"]}]})
+        self.assertEqual(self.call("list_tools")["tools"], [{"name": "penjumlah", "version": 1, "description": ARGS["description"], "functions": ["add_numbers"]}])  # H-10: daftar juga bertanda tidak tepercaya
 
     def test_run_executes_the_stored_copy_in_a_network_free_container(self):
         self.approve()
@@ -115,7 +115,7 @@ class FailClosedTests(RuntimeCase):
         registry.withdraw("penjumlah")
         runner = FakeRunner()
         self.assertEqual(tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2}, executor=runner)["error"], "not_found")
-        self.assertEqual((self.call("list_tools"), runner.calls), ({"tools": []}, []))
+        self.assertEqual((self.call("list_tools")["tools"], runner.calls), ([], []))
 
     def test_docker_down_timeout_and_tool_errors_are_reported_not_raised(self):
         self.approve()

@@ -113,6 +113,10 @@ export type CatalogItem = {
   image: string | null;
   updated_at: string;
   warnings?: string[];
+  /** Disetujui oleh kebijakan otomatis (folder manifes pemilik), bukan oleh pemilik. */
+  auto_approved?: boolean;
+  /** Nama terpasang bila berbeda dari nama asli (nama asli sudah dipakai sumber lain). */
+  install_as?: string | null;
 };
 
 export type CatalogDetail = CatalogItem & {
@@ -120,6 +124,8 @@ export type CatalogDetail = CatalogItem & {
   files: { path: string; size: number }[];
   findings: { category: string; file: string; line: number }[];
   installed_revision: number | null;
+  will_install_as?: string | null;
+  install_problem?: string | null;
 };
 
 export type CatalogImport = { repo: string; commit: string; queued: CatalogItem[]; skipped: { path: string; code: string; message: string }[]; truncated: boolean };
@@ -136,8 +142,24 @@ export type RecommendedItem = {
   summary: string | null;
   suggested_profiles: string[];
   state: "available" | "queued" | "approved" | "rejected" | "new";
+  /** Id baris katalog (ada bila item pernah diantre); dipakai untuk mengatur ulang item yang ditolak. */
+  catalog_id?: string | null;
   installable: boolean;
   unmet: { kind: string; name: string; hint?: string | null }[];
+  source?: "bundled" | "folder";
+  auto_approved?: boolean;
+};
+
+export type SyncResult = { id: string; kind: string; status: "approved" | "verified" | "queued" | "failed" | "invalid" | "skipped" | "deferred" | "already_installed"; detail: string };
+export type SyncJob = { status: "idle" | "running" | "done" | "failed"; started_at: string | null; finished_at: string | null; total: number; done: number; results: SyncResult[]; error: string | null };
+export type AutoApproveStatus = { enabled: boolean; folder: string; folder_exists: boolean; items: number; errors: { file: string; id: string; message: string }[]; sync: SyncJob };
+
+export const autoApproveApi = {
+  get: () => apiJson<AutoApproveStatus>("/api/catalog/auto-approve"),
+  save: (body: { enabled?: boolean; folder?: string | null }) => apiJson<AutoApproveStatus>("/api/catalog/auto-approve", { method: "PUT", json: body }),
+  sync: () => apiJson<SyncJob>("/api/catalog/sync", { method: "POST" }),
+  job: () => apiJson<SyncJob>("/api/catalog/sync"),
+  revoke: () => apiJson<{ revoked: string[]; kept: { name: string; reason: string }[] }>("/api/catalog/revoke-auto", { method: "POST" }),
 };
 
 export type UpdateCheck = { id: string; kind: string; pinned_commit: string; upstream_commit: string | null; update_available: boolean; error: string | null };

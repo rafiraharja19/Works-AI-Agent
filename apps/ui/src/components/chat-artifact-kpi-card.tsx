@@ -32,7 +32,7 @@ const TREND_STYLE = {
 export function ChatArtifactKpiCard({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
   if (!isKpiCardArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   return (
@@ -43,11 +43,11 @@ export function ChatArtifactKpiCard({ artifact }: { artifact: Record<string, unk
         const trend = item.trend ? TREND_STYLE[item.trend] : null;
         return (
           <div key={index} className="rounded-lg border border-border bg-background p-3">
-            <p className="text-xs text-muted-foreground">{item.label}</p>
-            <p className="mt-1 text-xl font-bold text-foreground">{item.value}</p>
+            <p className="text-footnote text-muted-foreground">{item.label}</p>
+            <p className="mt-1 text-title font-semibold text-foreground">{item.value}</p>
             {item.change && trend && (
-              <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${trend.className}`}>
-                <trend.Icon className="size-3.5" aria-hidden="true" />
+              <p className={`mt-1 flex items-center gap-1 text-footnote font-semibold ${trend.className}`}>
+                <trend.Icon className="icon-sm" aria-hidden="true" />
                 {item.change}
               </p>
             )}

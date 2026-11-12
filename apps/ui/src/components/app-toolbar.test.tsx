@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppToolbar } from "@/components/app-toolbar";
-import { AppShellProvider, SIDEBAR_COLLAPSED_KEY, useAppShell } from "@/lib/app-shell";
+import { AppShellProvider, SIDEBAR_COLLAPSED_KEY, SIDEBAR_RAIL_KEY, useAppShell } from "@/lib/app-shell";
 import { renderWithApp } from "@/test/render";
 
 function stubViewport(wide: boolean) {
@@ -15,7 +15,7 @@ function stubViewport(wide: boolean) {
     configurable: true,
     value: (query: string) => ({
       get matches() {
-        return query.includes("768") ? isWide : false;
+        return query.includes("900") ? isWide : false;
       },
       media: query,
       addEventListener: (_: string, fn: () => void) => void listeners.add(fn),
@@ -55,7 +55,7 @@ describe("AppToolbar", () => {
     expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
   });
 
-  it("toggle is wired to the shell: collapses and expands the docked sidebar on wide screens and persists it", () => {
+  it("toggle is wired to the shell: switches the docked sidebar expanded ↔ rail and persists it", () => {
     stubViewport(true);
     render(
       <AppShellProvider>
@@ -68,10 +68,25 @@ describe("AppToolbar", () => {
     expect(screen.getByTestId("probe").textContent).toBe("true|false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByTestId("probe").textContent).toBe("false|false");
-    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+    expect(screen.getByTestId("probe").textContent).toBe("true|false"); // rail tetap terlihat
+    expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("1");
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("0");
+  });
+
+  it("from hidden the toggle brings the sidebar back to expanded", () => {
+    stubViewport(true);
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    render(
+      <AppShellProvider>
+        <AppToolbar title="Chat" />
+        <ShellProbe />
+      </AppShellProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    expect(screen.getByTestId("probe").textContent).toBe("true|false");
     expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
   });
 
@@ -127,7 +142,7 @@ describe("AppSidebar collapsed", () => {
 describe("every page uses the toolbar", () => {
   const read = (path: string) => readFileSync(new NodeURL(`../${path}`, import.meta.url), "utf8");
 
-  for (const file of ["routes/chat.tsx", "routes/knowledge.tsx", "routes/tasks.tsx", "routes/settings.tsx", "routes/pair.tsx", "components/inbox-page.tsx", "components/setup-page.tsx"]) {
+  for (const file of ["routes/chat.tsx", "routes/knowledge.tsx", "routes/tasks.tsx", "routes/pair.tsx", "components/inbox-page.tsx", "components/setup-page.tsx"]) {
     it(`${file} renders AppToolbar and no second h1`, () => {
       const source = read(file);
       expect(source).toContain("<AppToolbar");

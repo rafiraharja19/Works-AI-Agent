@@ -41,6 +41,29 @@ PING_TIMEOUT_SECONDS = 3.0
 LAZY_THRESHOLD = 40  # tool MCP tersedia > ambang ini: model hanya melihat tiga tool katalog (15.8-b), bukan puluhan deklarasi
 META_TOOL_NAMES = frozenset({"tool_search", "tool_describe", "dispatch_action"})
 MAX_SEARCH_RESULTS = 10
+
+# AB-03-18: padanan Indonesia -> kata yang lazim di nama/deskripsi tool (Inggris), agar "cari berkas" menemukan search_files.
+_SEARCH_SYNONYMS = {
+    "cari": ("search", "find", "lookup"), "carikan": ("search", "find"), "temukan": ("find", "search"),
+    "baca": ("read", "get", "fetch"), "bacakan": ("read",), "buka": ("open", "read"),
+    "tulis": ("write", "create", "save"), "buat": ("create", "make"), "simpan": ("save", "write", "store"),
+    "hapus": ("delete", "remove"), "ubah": ("update", "edit", "modify"), "ganti": ("update", "replace"),
+    "kirim": ("send", "post"), "daftar": ("list",), "berkas": ("file", "files"), "folder": ("directory", "dir"),
+    "direktori": ("directory", "dir"), "pesan": ("message", "send"), "surel": ("email", "mail"), "email": ("mail",),
+    "jadwal": ("calendar", "schedule", "event"), "kalender": ("calendar", "event"), "tugas": ("task", "issue", "todo"),
+    "basis": ("database", "db"), "data": ("database", "record"), "unduh": ("download", "fetch"), "gambar": ("image", "picture"),
+}
+
+
+def expand_search_tokens(raw: list[str]) -> list[str]:
+    """Kata pencarian + padanan; token sangat pendek dibuang, hasil unik dan dibatasi."""
+    tokens: list[str] = []
+    for token in raw:
+        if len(token) <= 1:
+            continue
+        tokens.append(token)
+        tokens.extend(_SEARCH_SYNONYMS.get(token, ()))
+    return list(dict.fromkeys(tokens))[:24]
 _NAME_SAFE = re.compile(r"[^A-Za-z0-9_]")
 _SECRETISH_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|CRED|AUTH|COOKIE|PRIVATE", re.IGNORECASE)
 
@@ -416,7 +439,7 @@ class McpManager:
         return META_TOOL if self.lazy() else self.full_tool()
 
     def search_tools(self, query: str, limit: int = 8) -> list[dict[str, str]]:
-        tokens = [token for token in re.findall(r"\w+", str(query or "").lower()) if len(token) > 1][:8]
+        tokens = expand_search_tokens(re.findall(r"\w+", str(query or "").lower()))
         with self._lock:
             entries = []
             for declared, (server_id, tool_name) in self._registry.items():
@@ -534,13 +557,18 @@ manager = McpManager()
 def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False) -> dict[str, Any]:
     """Panggil tool browser Works; tolak hasil yang berasal dari situs di luar daftar putih. ``approved`` = kartu persetujuan sudah dijawab Setujui.
     Kartu hanya membebaskan SATU panggilan ini (``allow_host``); izin berikutnya harus dari kartu lagi atau izin situs per percakapan (19.10a)."""
+    refused = browser_control.admit(tool, arguments, lambda: browser_control.count_tabs(manager.call(browser_control.SERVER_ID, "browser_tabs", {"action": "list"}, browser_control.ACTION_TIMEOUT_SECONDS)))
+    if refused is not None:  # batas sesi (14b 10.2): tab, jumlah aksi, lama sesi; berlaku di semua mode
+        return refused
     allow_host = ""
     if approved:
         if tool in browser_control.NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url")):
             allow_host = browser_control.host_of(str(arguments.get("url") or ""))
         else:
             allow_host = browser_control.host_of(browser_control.current_url() or "")
-    result = manager.call(browser_control.SERVER_ID, tool, arguments)
+    result = manager.call(browser_control.SERVER_ID, tool, arguments, browser_control.ACTION_TIMEOUT_SECONDS)
+    result = browser_control.timeout_error(tool, result) or result
+    browser_control.note_tabs(tool, arguments, result)
     if browser_control.get_settings()["mode"] == "personal":  # browser harian (19.10b): catat status ekstensi dan tandai percakapan sebagai pribadi (di luar memori/pembelajaran otomatis)
         browser_control.note_result(result)
         browser_control.mark_private(run_context.current().conversation_id)
@@ -610,13 +638,15 @@ def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[di
             tools_local.audit_event("mcp_call", "blocked", f"{info['server']}:{info['tool']}", {"reason": decision.code})
             return {"error": decision.code, "message": decision.message}, None
         if decision.kind == "auto":
-            tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"], "site": decision.host})
+            tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"], "site": decision.host, **browser_control.action_detail(info["tool"], arguments)})
             return untrusted.mark(call_browser(info["tool"], arguments), f"mcp:{info['server']}"), None
+        if decision.code in ("download", "submit"):  # jejak "Download asked": kartu izin unduhan/submit muncul (isi form tidak ikut)
+            tools_local.audit_event("mcp_call", "asked", f"{info['server']}:{info['tool']}", {"label": "Download asked" if decision.code == "download" else "Form submit asked", "origin": decision.host})
         return tools_local.request_approval(
             "mcp_call",
             {"server": info["server"], "tool": info["tool"], "arguments": arguments},
             decision.summary,
-            decision.message + chr(10) + str(arguments)[: tools_local.PREVIEW_CHARS],
+            decision.message if decision.code in ("download", "submit") else decision.message + chr(10) + str(arguments)[: tools_local.PREVIEW_CHARS],  # kartu unduhan/submit: nilai sensitif sudah disamarkan, jangan tempel argumen mentah
         ), None
     if info["auto"] and not approval_policy.is_google_write("mcp_call", {"server": info["server"], "tool": info["tool"]}):  # Google tulis (19.7): anotasi server tidak dipercaya
         tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"]})

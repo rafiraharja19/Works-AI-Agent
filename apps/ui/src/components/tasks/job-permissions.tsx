@@ -32,7 +32,7 @@ const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).f
  */
 export function JobPermissions({ job }: { job: ScheduleJob }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const status = useQuery({ queryKey: ["job-envelope", job.id], queryFn: () => envelopeApi.get(job.id) });
   const [draft, setDraft] = useState<EnvelopeInput | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["job-envelope", job.id] });
@@ -44,10 +44,10 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
   return (
     <section aria-label="Permissions" className="mt-3 space-y-3 border-t border-border pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-sm font-semibold">Permissions</h4>
+        <h4 className="text-body font-semibold">Permissions</h4>
         {status.data?.approved ? <Badge tone="good">Approved</Badge> : saved ? <Badge tone="warn">Waiting for your approval</Badge> : <Badge tone="neutral">Not set</Badge>}
       </div>
-      <p className="text-xs text-muted-foreground">Approve once, in advance, what this task may do. Inside these limits it runs without asking; anything else stops the run and asks you.</p>
+      <p className="text-footnote text-muted-foreground">Approve once, in advance, what this task may do. Inside these limits it runs without asking; anything else stops the run and asks you.</p>
       <QueryState query={status}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Folders it may read" hint="One folder per line.">
@@ -57,7 +57,7 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
             <textarea className={textareaClass} value={form.write_folders.join("\n")} onChange={(e) => set("write_folders", lines(e.target.value))} spellCheck={false} placeholder="D:\Downloads&#10;D:\Sorted" />
           </Field>
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-medium">What it may do</legend>
+            <legend className="text-body font-semibold">What it may do</legend>
             <div className="flex flex-wrap gap-x-4">
               {ENVELOPE_TOOLS.map((tool) => (
                 <Checkbox key={tool} label={TOOL_LABEL[tool]} checked={form.tools.includes(tool)} onChange={(on) => toggleTool(tool, on)} />
@@ -87,7 +87,7 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
           </Button>
         </div>
         {saved && status.data?.summary ? (
-          <div className="rounded-lg bg-secondary/40 p-3 text-sm" data-testid="envelope-summary">
+          <div className="rounded-lg bg-surface-2/40 p-3 text-body" data-testid="envelope-summary">
             <p>{status.data.summary}</p>
             {!status.data.approved ? (
               <div className="mt-2 flex justify-end">

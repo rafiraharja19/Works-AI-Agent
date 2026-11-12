@@ -7,7 +7,7 @@ export function EmptyState({ icon: Icon, children, action, className }: { icon: 
   return (
     <div className={cn("flex flex-col items-center gap-2 px-3 py-8 text-center", className)}>
       <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
-      <p className="max-w-prose text-sm text-muted-foreground">{children}</p>
+      <p className="max-w-prose text-body text-muted-foreground">{children}</p>
       {action ? <div className="mt-1">{action}</div> : null}
     </div>
   );

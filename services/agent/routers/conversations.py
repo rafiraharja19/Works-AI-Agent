@@ -9,10 +9,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import compaction
 import conversation_summary
+import learning
 import memory_extract
 import provider_router
 import tools_todo
 from store import audit, chat_data
+from store import chapters as chapters_store
 
 router = APIRouter()
 
@@ -25,6 +27,12 @@ class ConversationPatch(BaseModel):
     title: Optional[str] = Field(default=None, max_length=1000)
     pinned: Optional[bool] = None
     unread: Optional[bool] = None
+
+
+class WorkFolderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(max_length=2000)
 
 
 class ArchiveRequest(BaseModel):
@@ -68,8 +76,9 @@ async def list_conversations(
     q: str = Query(default="", max_length=200),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    channel: Optional[Literal["desktop", "web-remote", "telegram", "whatsapp", "email", "scheduler", "webhook"]] = None,
 ) -> dict:
-    return await asyncio.to_thread(lambda: chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset))
+    return await asyncio.to_thread(lambda: chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel))
 
 
 @router.get("/api/conversations/latest")
@@ -91,6 +100,9 @@ async def archive_all(body: ArchiveAllRequest) -> dict:
 async def delete_all(confirm: str = Query(default="")) -> dict:
     if confirm != "all":
         raise HTTPException(status_code=400, detail={"code": "confirm_required", "message": "Add ?confirm=all to delete all conversations."})
+    from channels import layer
+
+    layer.runs.stop_all()  # tugas yang masih jalan menulis ke percakapan yang akan hilang (21.7-9, G-08)
     return {"deleted": await asyncio.to_thread(chat_data.delete_all_conversations)}
 
 
@@ -118,6 +130,124 @@ async def read_conversation(conversation_id: str) -> dict:
 async def patch_conversation(conversation_id: str, body: ConversationPatch) -> dict:
     changes = body.model_dump(exclude_unset=True)
     return {"conversation": _found(await asyncio.to_thread(chat_data.update_conversation, conversation_id, changes))}
+
+
+@router.get("/api/conversations/{conversation_id}/work-folder")
+async def get_work_folder(conversation_id: str) -> dict:
+    def work() -> dict:
+        row = _found(chat_data.get_conversation(conversation_id))
+        return {"work_folder": chat_data.get_work_folder(conversation_id), "is_default": not row.get("work_folder")}
+
+    return await asyncio.to_thread(work)
+
+
+@router.get("/api/conversations/{conversation_id}/git")
+async def get_git_info(conversation_id: str) -> dict:
+    def work() -> dict:
+        _found(chat_data.get_conversation(conversation_id))
+        import worktrees
+
+        folder = chat_data.get_work_folder(conversation_id)
+        return {"git": worktrees.git_info(folder) if folder else None}
+
+    return await asyncio.to_thread(work)
+
+
+@router.get("/api/conversations/{conversation_id}/git/pr")
+async def get_git_pr(conversation_id: str) -> dict:
+    """PR terbuka untuk cabang folder kerja (server MCP GitHub terpasang); cache 60 dtk. Galat -> ``{"github": "error"}``."""
+
+    def work() -> dict:
+        _found(chat_data.get_conversation(conversation_id))
+        import github_status
+        import worktrees
+
+        folder = chat_data.get_work_folder(conversation_id)
+        info = worktrees.git_info(folder) if folder else None
+        return github_status.pr_status((info or {}).get("repo"), (info or {}).get("branch"))
+
+    return await asyncio.to_thread(work)
+
+
+class SwitchBranchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    branch: str = Field(max_length=200)
+
+
+class SwitchWorktreeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(max_length=2000)
+
+
+def _git_target(conversation_id: str) -> str:
+    """Folder kerja untuk operasi git yang mengubah: 404 bila percakapan tidak ada, 409 bila giliran agen berjalan, 400 bila tanpa folder."""
+    from channels import layer
+
+    _found(chat_data.get_conversation(conversation_id))
+    if layer.runs.active_for(conversation_id):
+        raise api_error(409, "conversation_busy", "Wait for the answer to finish, or stop it, before changing branch or worktree.")
+    folder = chat_data.get_work_folder(conversation_id)
+    if not folder:
+        raise api_error(400, "git_no_folder", "This conversation has no work folder.")
+    if layer.runs.busy_in_folder(folder):
+        raise api_error(409, "conversation_busy", "Another conversation is still working in this folder. Wait for it to finish before changing branch or worktree.")
+    return folder
+
+
+@router.post("/api/conversations/{conversation_id}/git/switch")
+async def switch_git_branch(conversation_id: str, body: SwitchBranchRequest) -> dict:
+    """Ganti ke cabang lokal yang ada; ditolak bila pohon kerja kotor atau agen sedang bekerja."""
+
+    def work() -> dict:
+        import worktrees
+
+        folder = _git_target(conversation_id)
+        try:
+            moved = worktrees.switch_branch(folder, body.branch)
+        except worktrees.WorktreeError as exc:
+            dirty = str(exc) == worktrees.DIRTY_MESSAGE
+            raise api_error(409 if dirty else 400, "git_dirty" if dirty else "git_switch_invalid", str(exc)) from None
+        audit.record("git:switch", "admin", "executed", summary="ganti cabang git", detail={"folder": folder, **moved}, conversation_id=conversation_id, actor="user")
+        return {"git": worktrees.git_info(folder), **moved}
+
+    return await asyncio.to_thread(work)
+
+
+@router.post("/api/conversations/{conversation_id}/git/worktree")
+async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest) -> dict:
+    """Pilih worktree dari repo yang sama sebagai folder kerja percakapan (memakai ``set_work_folder``, yang mencatat audit)."""
+
+    def work() -> dict:
+        import worktrees
+
+        folder = _git_target(conversation_id)
+        try:
+            target = worktrees.resolve_worktree(folder, body.path)
+            saved = chat_data.set_work_folder(conversation_id, target)
+        except worktrees.WorktreeError as exc:
+            raise api_error(400, "git_worktree_invalid", str(exc)) from None
+        except chat_data.WorkFolderError as exc:
+            raise api_error(400, "work_folder_invalid", str(exc)) from None
+        worktrees.invalidate_info(folder, target)
+        return {"work_folder": saved, "is_default": False, "git": worktrees.git_info(saved) if saved else None}
+
+    return await asyncio.to_thread(work)
+
+
+@router.put("/api/conversations/{conversation_id}/work-folder")
+async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
+    def work() -> dict:
+        try:
+            saved = chat_data.set_work_folder(conversation_id, body.path)
+        except chat_data.WorkFolderError as exc:
+            raise api_error(400, "work_folder_invalid", str(exc)) from None
+        if saved is None:
+            raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        return {"work_folder": saved, "is_default": False}
+
+    return await asyncio.to_thread(work)
 
 
 @router.post("/api/conversations/{conversation_id}/archive")
@@ -209,28 +339,26 @@ async def list_messages(conversation_id: str) -> dict:
 @router.get("/api/conversations/{conversation_id}/active-path")
 async def active_path(conversation_id: str) -> dict:
     conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
-    return {"active_leaf_id": conversation.get("active_leaf_id"), "messages": await asyncio.to_thread(chat_data.active_path, conversation_id)}
+    messages = await asyncio.to_thread(chat_data.active_path, conversation_id)
+    chapters = await asyncio.to_thread(chapters_store.for_path, conversation_id, [str(message["id"]) for message in messages])  # cabang tidak aktif tidak ikut (14b.B3c)
+    learned = await asyncio.to_thread(learning.learned_for_messages, [str(message["id"]) for message in messages if message.get("role") == "assistant"])
+    for message in messages:
+        if message.get("role") == "assistant":
+            message["learned"] = learned.get(str(message["id"]), [])  # 14b.B4f
+    return {"active_leaf_id": conversation.get("active_leaf_id"), "messages": messages, "chapters": chapters}
 
 
 @router.delete("/api/conversations/{conversation_id}/messages")
 async def delete_messages_from(conversation_id: str, from_created_at: str = Query(min_length=1, max_length=64)) -> dict:
-    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    from channels import layer
+
+    if layer.runs.active_for(conversation_id):  # jawaban sedang disusun: menghapus pesan di bawahnya merusak simpan hasilnya (21.7-9, G-08); status "generating" sisa tidak dihitung (21.9-2, R-06)
+        raise api_error(409, "conversation_busy", "Wait for the answer to finish, or stop it, before deleting messages.")
     return {"deleted": await asyncio.to_thread(chat_data.delete_messages_from, conversation_id, from_created_at)}
 
 
 # --- pertanyaan tertunda, catatan penjelasan, keputusan aksi, umpan balik --------------------------------------------
-
-
-class FeedbackRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    value: Literal["like", "dislike"]
-
-
-class FeedbackCommentRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    comment: Optional[str] = Field(default=None, max_length=chat_data.MAX_COMMENT_CHARS)
 
 
 def _message_found(message_id: str) -> None:
@@ -259,33 +387,52 @@ async def read_explain_notes(ids: str = Query(min_length=1, max_length=chat_data
     return {"notes": await asyncio.to_thread(chat_data.explain_notes, [part.strip() for part in ids.split(",")])}
 
 
+class ExplainSelectionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quote: str = Field(max_length=4000)
+
+
+async def _run_explain(fn, *args) -> dict:
+    import explain_notes
+    from gemini_client import generate_once
+
+    try:
+        note = await asyncio.wait_for(
+            asyncio.to_thread(lambda: fn(*args, generate_fn=generate_once)), timeout=explain_notes.SELECTION_TIMEOUT_SECONDS
+        )
+    except asyncio.TimeoutError:
+        raise api_error(504, "explain_timeout", "The model took too long to write the note.")
+    except explain_notes.ExplainError as exc:
+        raise api_error(exc.status, exc.code, exc.message)
+    return {"note": note}
+
+
+@router.post("/api/messages/{message_id}/explain-notes")
+async def create_explain_note(message_id: str, body: ExplainSelectionRequest) -> dict:
+    import explain_notes
+
+    return await _run_explain(explain_notes.explain_selection, message_id, body.quote)
+
+
+@router.post("/api/messages/{message_id}/explain-notes/{note_id}/again")
+async def explain_note_again(message_id: str, note_id: str) -> dict:
+    import explain_notes
+
+    return await _run_explain(explain_notes.explain_again, message_id, note_id)
+
+
+@router.delete("/api/messages/{message_id}/explain-notes/{note_id}")
+async def delete_explain_note(message_id: str, note_id: str) -> dict:
+    if not await asyncio.to_thread(chat_data.delete_explain_note, message_id, note_id):
+        raise api_error(404, "explain_note_not_found", "Explain note not found.")
+    return {"deleted": True}
+
+
 @router.get("/api/messages/{message_id}/action-decisions")
 async def read_action_decisions(message_id: str) -> dict:
     return {"decisions": await asyncio.to_thread(chat_data.action_decisions, message_id)}
 
-
-@router.get("/api/messages/{message_id}/feedback")
-async def read_feedback(message_id: str) -> dict:
-    return {"feedback": await asyncio.to_thread(chat_data.get_feedback, message_id)}
-
-
-@router.put("/api/messages/{message_id}/feedback")
-async def put_feedback(message_id: str, body: FeedbackRequest) -> dict:
-    await asyncio.to_thread(_message_found, message_id)
-    return {"feedback": await asyncio.to_thread(chat_data.set_feedback, message_id, body.value)}
-
-
-@router.patch("/api/messages/{message_id}/feedback")
-async def patch_feedback_comment(message_id: str, body: FeedbackCommentRequest) -> dict:
-    row = await asyncio.to_thread(chat_data.set_feedback_comment, message_id, body.comment)
-    if row is None:
-        raise api_error(404, "feedback_not_found", "There is no feedback for this message yet.")
-    return {"feedback": row}
-
-
-@router.delete("/api/messages/{message_id}/feedback")
-async def remove_feedback(message_id: str) -> dict:
-    return {"deleted": await asyncio.to_thread(chat_data.delete_feedback, message_id)}
 
 
 @router.get("/api/conversations/{conversation_id}/todo")
@@ -294,3 +441,64 @@ async def get_conversation_todo(conversation_id: str) -> dict:
     if await asyncio.to_thread(chat_data.get_conversation, conversation_id) is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     return await asyncio.to_thread(tools_todo.get, conversation_id)
+
+
+@router.get("/api/conversations/{conversation_id}/context")
+async def get_conversation_context(conversation_id: str) -> dict:
+    """Pemakaian konteks percakapan (14b.B3a): perkiraan token jalur aktif, batas konteks model (``null`` bila tidak dikenal), dan modelnya."""
+
+    def work() -> dict:
+        import context_usage
+
+        conversation = _found(chat_data.get_conversation(conversation_id))
+        return context_usage.usage(conversation, chat_data.active_path(conversation_id))
+
+    return await asyncio.to_thread(work)
+
+
+class ChapterBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=chapters_store.MAX_TITLE_CHARS)
+
+
+@router.put("/api/messages/{message_id}/chapter")
+async def put_chapter(message_id: str, body: ChapterBody) -> dict:
+    try:
+        chapter = await asyncio.to_thread(chapters_store.put, message_id, body.title)
+    except ValueError as exc:
+        raise api_error(422, "invalid_chapter", str(exc)) from None
+    if chapter is None:
+        raise api_error(404, "message_not_found", "Message not found.")
+    return {"chapter": chapter}
+
+
+class ChapterRenameBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str
+
+
+@router.get("/api/conversations/{conversation_id}/chapters")
+async def list_chapters(conversation_id: str) -> dict:
+    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    return {"chapters": await asyncio.to_thread(chapters_store.listing, conversation_id)}
+
+
+@router.patch("/api/conversations/{conversation_id}/chapters/{message_id}")
+async def rename_chapter(conversation_id: str, message_id: str, body: ChapterRenameBody) -> dict:
+    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    try:
+        chapter = await asyncio.to_thread(chapters_store.rename, conversation_id, message_id, body.title)
+    except ValueError as exc:
+        raise api_error(422, "invalid_chapter", str(exc)) from None
+    if chapter is None:
+        raise api_error(404, "chapter_not_found", "Chapter not found.")
+    return {"chapter": chapter}
+
+
+@router.delete("/api/messages/{message_id}/chapter")
+async def delete_chapter(message_id: str) -> dict:
+    if not await asyncio.to_thread(chapters_store.remove, message_id):
+        raise api_error(404, "chapter_not_found", "Chapter not found.")
+    return {"deleted": True}

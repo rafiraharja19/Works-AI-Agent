@@ -152,6 +152,7 @@ class LifespanTests(unittest.TestCase):
         namespace = {
             "__name__": "__main__",
             "os": os,
+            "app": main.app,
             "configured_token": main.configured_token,
             "local_access_disabled": main.local_access_disabled,
         }
@@ -169,7 +170,8 @@ class LifespanTests(unittest.TestCase):
                 os.environ, {**_OFFLINE_ENV, **token, **environment}, clear=True
             ), mock.patch("uvicorn.run") as run:
                 exec(code, dict(namespace))
-                run.assert_called_once_with("main:app", host="127.0.0.1", port=port, reload=reload)
+                # Objek app langsung (main.py tidak dimuat dua kali); string impor hanya bila reload (21.7-6, G-24).
+                run.assert_called_once_with("main:app" if reload else main.app, host="127.0.0.1", port=port, reload=reload)
 
     def test_main_menolak_berjalan_tanpa_token(self) -> None:
         source: ast.Module = ast.parse(Path(main.__file__).read_text(encoding="utf-8"))

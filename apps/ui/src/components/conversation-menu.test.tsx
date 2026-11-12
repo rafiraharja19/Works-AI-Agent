@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ConversationMenu, type ConversationMenuProps } from "@/components/conversation-menu";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
+afterEach(() => {
+  cleanup();
+  delete (window as { works?: unknown }).works;
+});
+
+const conversation = { id: "c1", title: "Judul lama", updated_at: "2026-11-02T00:00:00Z", archived: false };
+
+function setup(extra: Partial<ConversationMenuProps> = {}) {
+  const props: ConversationMenuProps = {
+    conversation,
+    onBackgroundTasks: vi.fn(),
+    onPlan: vi.fn(),
+    onSetGoal: vi.fn(),
+    onRename: vi.fn(),
+    onArchive: vi.fn(),
+    onFork: vi.fn(),
+    onSideChat: vi.fn(),
+    onCompact: vi.fn(),
+    onRunInBackground: vi.fn(),
+    onExport: vi.fn(),
+    ...extra,
+  };
+  render(<ConversationMenu {...props} />);
+  fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+  return props;
+}
+
+const names = async () => (await screen.findAllByRole("menuitem")).map((item) => item.textContent?.trim());
+
+describe("ConversationMenu (14b.5g)", () => {
+  it("memuat item sesuai rencana dan tanpa Keep awake di browser biasa", async () => {
+    setup();
+    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Compact", "Export", "Rename", "Fork", "Archive"]);
+  });
+
+  it("urutan lengkap dengan Keep awake (Electron) dan incognito; tanpa Chapters, Collapse, Expand", async () => {
+    (window as unknown as { works: unknown }).works = {
+      desktop: { getSettings: async () => ({ settings: { keepAwake: false } }), setSettings: vi.fn() },
+    };
+    setup({ onIncognito: vi.fn() });
+    const list = (await screen.findAllByRole("menuitemcheckbox")).concat(await screen.findAllByRole("menuitem")).map((i) => i.textContent?.trim() ?? "");
+    expect(list.join("|")).not.toMatch(/Chapters|Collapse|Expand/);
+    const all = Array.from(document.querySelectorAll('[role^="menuitem"]')).map((i) => i.textContent?.trim());
+    expect(all).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Compact", "Keep computer awakeOnly while this chat runs", "Export", "Rename", "Fork", "Archive", "New incognito chat"]);
+  });
+
+  it("New incognito chat / Leave incognito chat memanggil onIncognito (G1)", async () => {
+    const onIncognito = vi.fn();
+    setup({ onIncognito, incognito: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "New incognito chat" }));
+    expect(onIncognito).toHaveBeenCalledTimes(1);
+  });
+
+  it("dalam incognito item berlabel Leave incognito chat (G1)", async () => {
+    setup({ onIncognito: vi.fn(), incognito: true });
+    expect(await screen.findByRole("menuitem", { name: "Leave incognito chat" })).toBeTruthy();
+  });
+
+  it("item memanggil callback-nya", async () => {
+    const props = setup();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Plan" }));
+    expect(props.onPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("Compact, Fork, Archive, Background tasks memanggil handler-nya", async () => {
+    const props = setup();
+    for (const name of ["Compact", "Fork", "Archive", "Background tasks"]) {
+      fireEvent.click(await screen.findByRole("menuitem", { name }));
+      fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+    }
+    expect(props.onCompact).toHaveBeenCalledTimes(1);
+    expect(props.onFork).toHaveBeenCalledTimes(1);
+    expect(props.onArchive).toHaveBeenCalledTimes(1);
+    expect(props.onBackgroundTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("Run in background: aktif memanggil handler tanpa dialog", async () => {
+    const props = setup();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Run in background" }));
+    expect(props.onRunInBackground).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText("Task")).toBeNull();
+  });
+
+  it("Run in background nonaktif tanpa giliran berjalan", async () => {
+    setup({ onRunInBackground: undefined });
+    expect((await screen.findByRole("menuitem", { name: "Run in background" })).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("Export membuka dialog dan memanggil onExport dengan format", async () => {
+    const props = setup();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
+    fireEvent.click(await screen.findByRole("button", { name: /download/i }));
+    await waitFor(() => expect(props.onExport).toHaveBeenCalledWith("markdown"));
+  });
+
+  it("Rename membuka PromptDialog berisi judul dan mengirim judul baru", async () => {
+    const props = setup();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const input = (await screen.findByLabelText("Title")) as HTMLInputElement;
+    expect(input.value).toBe("Judul lama");
+    fireEvent.change(input, { target: { value: "Judul baru" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    expect(props.onRename).toHaveBeenCalledWith("Judul baru");
+  });
+
+  it("Set goal mengirim teks tujuan", async () => {
+    const props = setup();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Set goal" }));
+    fireEvent.change(await screen.findByLabelText("Goal"), { target: { value: "Selesaikan laporan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set goal" }));
+    expect(props.onSetGoal).toHaveBeenCalledWith("Selesaikan laporan");
+  });
+
+  it("tanpa percakapan: item per-percakapan dinonaktifkan", async () => {
+    setup({ conversation: null, onFork: undefined });
+    for (const name of ["Set goal", "Rename", "Fork", "Archive"]) {
+      expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
+    }
+    expect((await screen.findByRole("menuitem", { name: "Plan" })).getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("Keep computer awake hanya di Electron dan menyimpan lewat setSettings", async () => {
+    const setSettings = vi.fn(async (patch: { keepAwake?: boolean }) => ({ settings: { keepAwake: Boolean(patch.keepAwake) } }));
+    (window as unknown as { works: unknown }).works = {
+      desktop: { getSettings: async () => ({ settings: { keepAwake: false } }), setSettings },
+    };
+    setup();
+    const item = await screen.findByRole("menuitemcheckbox", { name: /Keep computer awake/ });
+    await waitFor(() => expect(item.getAttribute("aria-checked")).toBe("false"));
+    fireEvent.click(item);
+    expect(setSettings).toHaveBeenCalledWith({ keepAwake: true });
+    await waitFor(() => expect(item.getAttribute("aria-checked")).toBe("true"));
+    expect(item.querySelector('[role="switch"]')?.getAttribute("aria-checked")).toBe("true");
+  });
+});

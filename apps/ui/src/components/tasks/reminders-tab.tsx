@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { AlarmClock } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/lib/confirm";
 import { isoToLocalInput, localToIso, remindersApi, type Reminder } from "@/lib/reminders-api";
+import { Select } from "@/components/ui/select";
+import { DateTimeField } from "@/components/ui/date-time-field";
 
 const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
 const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
 
 function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDone: () => void; onCancel?: () => void }) {
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [title, setTitle] = useState(initial?.title ?? "");
   const [detail, setDetail] = useState(initial?.detail ?? "");
   const [due, setDue] = useState(isoToLocalInput(initial?.due_at ?? null));
@@ -41,23 +43,22 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
         <input className={inputClass} value={detail} maxLength={5000} onChange={(event) => setDetail(event.target.value)} />
       </Field>
       <Field label="Due (optional)">
-        <input className={inputClass} type="datetime-local" value={due} onChange={(event) => setDue(event.target.value)} />
+        <DateTimeField aria-label="Due (optional)" value={due} onChange={setDue} />
       </Field>
       <Field label="Priority">
-        <select className={inputClass} value={priority} onChange={(event) => setPriority(event.target.value as Reminder["priority"])}>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
+        <Select
+          aria-label="Priority"
+          value={priority}
+          onValueChange={(next) => setPriority(next as Reminder["priority"])}
+          options={[
+            { value: "low", label: "Low" },
+            { value: "medium", label: "Medium" },
+            { value: "high", label: "High" },
+          ]}
+        />
       </Field>
       <Field label="Repeat">
-        <select className={inputClass} value={recurrence} onChange={(event) => setRecurrence(event.target.value as Reminder["recurrence"])}>
-          {Object.entries(RECURRENCE_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <Select aria-label="Repeat" value={recurrence} onValueChange={(next) => setRecurrence(next as Reminder["recurrence"])} options={Object.entries(RECURRENCE_LABEL).map(([value, label]) => ({ value, label }))} />
       </Field>
       <div className="flex flex-wrap items-end gap-2">
         <Button type="submit" disabled={busy || !title.trim()}>
@@ -76,7 +77,7 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
 export function RemindersTab() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["reminders"], queryFn: () => remindersApi.list("all") });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminders"] });
   const pending = query.data?.filter((item) => !item.is_completed) ?? [];
@@ -99,25 +100,23 @@ export function RemindersTab() {
     }
     return (
       <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            className="mt-1 size-4 accent-[var(--color-accent)]"
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <Checkbox
             aria-label={`Mark "${item.title}" as ${item.is_completed ? "not done" : "done"}`}
             checked={item.is_completed}
             disabled={busy}
             onChange={async () => (await run(() => remindersApi.complete(item.id, !item.is_completed))) && (await refresh())}
           />
           <span className="min-w-0">
-            <span className={item.is_completed ? "break-words text-sm text-muted-foreground line-through" : "break-words text-sm font-medium"}>{item.title}</span>
-            {item.detail ? <span className="mt-0.5 block break-words text-sm text-muted-foreground">{item.detail}</span> : null}
-            <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className={item.is_completed ? "break-words text-body text-muted-foreground line-through" : "break-words text-body font-semibold"}>{item.title}</span>
+            {item.detail ? <span className="mt-0.5 block break-words text-body text-muted-foreground">{item.detail}</span> : null}
+            <span className="mt-1 flex flex-wrap items-center gap-2 text-footnote text-muted-foreground">
               {item.due_at ? <span>Due {new Date(item.due_at).toLocaleString()}</span> : <span>No due date</span>}
               {item.priority === "high" ? <Badge tone={PRIORITY_TONE.high}>High priority</Badge> : null}
               {item.recurrence !== "none" ? <Badge>{RECURRENCE_LABEL[item.recurrence]}</Badge> : null}
             </span>
           </span>
-        </label>
+        </div>
         <div className="flex gap-2">
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => setEditing(item.id)}>
             Edit

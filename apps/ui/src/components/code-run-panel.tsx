@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Play, RotateCcw, Square, X } from "lucide-react";
 import { ToolbarButton } from "@/components/toolbar-button";
 import { useI18n } from "@/lib/i18n";
-import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
+import { CodeView } from "@/components/code-view";
+import { CODE_HEADER_BG } from "@/lib/code-surface";
 import type { RunEvent, RunHandle, RunResult, RunStage } from "@/lib/python-runner";
 
 const MAX_OUTPUT_CHARS = 200_000;
@@ -14,6 +15,17 @@ type Chunk = { kind: "stdout" | "stderr"; text: string };
  * (src/lib/python-runner.ts, sandbox tanpa origin). Output diberi label "Output aktual" supaya tidak tertukar dengan
  * contoh output dari AI. Kode yang memakai input() meminta baris masukan dulu sebelum dijalankan.
  */
+/** Gabungkan potongan berurutan dengan jenis sama supaya satu CodeView per aliran. */
+function groupChunks(chunks: { kind: string; text: string }[]) {
+  const out: { kind: string; text: string }[] = [];
+  for (const c of chunks) {
+    const last = out[out.length - 1];
+    if (last && last.kind === c.kind) last.text += c.text;
+    else out.push({ kind: c.kind, text: c.text });
+  }
+  return out;
+}
+
 export function CodeRunPanel({
   code,
   runKey,
@@ -113,14 +125,14 @@ export function CodeRunPanel({
       data-code-run={result ? (result.ok ? "ok" : "failed") : running ? "running" : "idle"}
     >
       <div
-        className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1 text-xs"
+        className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1 text-footnote"
         style={{ background: CODE_HEADER_BG }}
       >
-        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold">
           {running ? (
-            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+            <Loader2 className="icon-sm shrink-0 animate-spin" aria-hidden />
           ) : (
-            <Play className="size-3.5 shrink-0" aria-hidden />
+            <Play className="icon-sm shrink-0" aria-hidden />
           )}
           <span className="truncate">{t("bot.codeRunTitle")}</span>
         </span>
@@ -149,8 +161,8 @@ export function CodeRunPanel({
         </span>
       </div>
       {!started && (
-        <div className="space-y-2 bg-[var(--code-bg)] p-3 text-xs">
-          <label className="block font-medium" htmlFor={`stdin-${runKey}`}>
+        <div className="space-y-2 bg-[var(--code-bg)] p-3 text-footnote">
+          <label className="block font-semibold" htmlFor={`stdin-${runKey}`}>
             {t("bot.codeRunStdin")}
           </label>
           <textarea
@@ -158,7 +170,7 @@ export function CodeRunPanel({
             value={stdinText}
             onChange={(event) => setStdinText(event.target.value)}
             rows={3}
-            className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-mono text-[var(--code-fg)] focus:outline-none focus:ring-2 focus:ring-accent"
+            className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-code text-[var(--code-fg)] "
           />
           <ToolbarButton
             type="button"
@@ -172,27 +184,27 @@ export function CodeRunPanel({
       )}
       {started && (
         <div className="bg-[var(--code-bg)]">
-          <p role="status" aria-live="polite" className="px-3 pt-2 text-xs opacity-80">
+          <p role="status" aria-live="polite" className="px-3 pt-2 text-footnote opacity-80">
             {statusText}
           </p>
           {(chunks.length > 0 || empty) && (
-            <pre
-              tabIndex={0}
-              className="m-0 max-h-80 overflow-auto px-3 py-2 leading-relaxed"
-              style={{ fontSize: CODE_TEXT_SIZE, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-            >
-              {empty
-                ? t("bot.codeRunNoOutput")
-                : chunks.map((chunk, index) =>
-                    chunk.kind === "stderr" ? (
-                      <span key={index} className="text-status-danger" data-code-run-stderr="true">
-                        {chunk.text}
-                      </span>
-                    ) : (
-                      <span key={index}>{chunk.text}</span>
-                    ),
-                  )}
-            </pre>
+            <div className="max-h-80 overflow-auto">
+              {empty ? (
+                <CodeView code={t("bot.codeRunNoOutput")} wrap variant="compact" label={t("bot.codeRunTitle")} />
+              ) : (
+                groupChunks(chunks).map((group, index) => (
+                  <div key={index} data-code-run-stderr={group.kind === "stderr" ? "true" : undefined}>
+                    <CodeView
+                      code={group.text.replace(/\n$/, "")}
+                      wrap
+                      variant="compact"
+                      foreground={group.kind === "stderr" ? "var(--status-danger)" : undefined}
+                      label={t("bot.codeRunTitle")}
+                    />
+                  </div>
+                ))
+              )}
+            </div>
           )}
           {images.length > 0 && (
             <div className="flex flex-wrap gap-2 px-3 pb-3">
@@ -201,7 +213,7 @@ export function CodeRunPanel({
                   key={index}
                   src={src}
                   alt={t("bot.codeRunFigure", { n: String(index + 1) })}
-                  className="max-h-96 max-w-full rounded-md bg-white"
+                  className="max-h-96 max-w-full rounded-md bg-paper"
                 />
               ))}
             </div>

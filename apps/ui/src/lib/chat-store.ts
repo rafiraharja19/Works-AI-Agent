@@ -1,5 +1,6 @@
 import { ResponseOutlineGate } from "@/lib/chat/outline";
 import { getPendingTreeQuestion } from "./chat/pending-question";
+import { ANSWER_RETRY_DELAY_MS, ANSWER_RETRY_LIMIT, deliverAnswerWithRetry } from "./chat/answer-retry";
 import { useSyncExternalStore } from "react";
 import { prepareScopedEdit } from "./chat-foundation/edit";
 import { publishArtifactDraft } from "./chat-foundation/artifact-draft";
@@ -12,8 +13,12 @@ import {
   type ReferenceMap,
 } from "./chat-foundation/references";
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
-import { toast } from "sonner";
-import { notifyPreferenceSaved } from "@/lib/account-memory";
+import { notify } from "@/lib/notify";
+import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activity/learned";
+import { applyReasoningFrame, type ReasoningState } from "@/lib/activity/reasoning";
+import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
+import type { GoalState } from "@/lib/activity/run-state";
+import { parseBackgroundUpdate, parseGoalUpdate, parseSubagentActivity, parseTodoItems, taskStatusPatch, upsertBackground, upsertSubagent } from "@/lib/activity/run-state";
 import {
   isValidFinalFrame,
   snapshotVersion,
@@ -27,10 +32,15 @@ import {
   isValidSegment,
 } from "@/lib/chat-segments";
 import { parseExplainNotes } from "@/lib/explain-notes";
+import { ApiError } from "@/lib/api";
+import { backgroundApi } from "@/lib/bg-command";
 import {
+  ChatBusyError,
   ChatUploadError,
   streamChat,
   streamAskUserResponse,
+  streamTaskEvents,
+  findLiveChatTask,
   stopTask,
   sanitizeAskUserQuestions,
   submitActionResponse,
@@ -38,16 +48,13 @@ import {
   type AskUserQuestionAnswerInput,
   type AskUserQuestionItem,
   type RepairHint,
+  type SseFrame,
   type UploadErrorCode,
 } from "@/lib/chat-sse";
 import { issueForFile, maxProcessBytes } from "@/lib/upload-limits";
 import { detectKind } from "@/lib/compress";
 import type { compressForChat } from "@/lib/chat-compress";
-import {
-  notifyResponseReady,
-  requestNotificationPermissionOnce,
-  truncateAnswerSnippet,
-} from "@/lib/chat-notifications";
+import { notifyAwaitingInput, notifyDesktop } from "@/lib/desktop-notify";
 import {
   deleteAllConversations,
   createConversation,
@@ -97,6 +104,7 @@ import {
 } from "./chat/tree-api";
 import { treePath } from "./chat/tree";
 import { nextRecoveryDelay } from "./chat/tree-recovery";
+import { takePendingModel } from "./pending-model";
 import type { FileSuggestion } from "./chat/types";
 
 let state: ChatState = {
@@ -125,6 +133,33 @@ let state: ChatState = {
 const listeners = new Set<() => void>();
 const deletedConversationIds = new Set<string>();
 let conversationListRequestId = 0;
+// N14b-49: perubahan per baris (Realtime/polling) tidak membuang hasil daftar penuh yang sedang dimuat; baris yang berubah
+// sesudah permintaan dimulai digabungkan ke hasilnya. Hanya mutasi arsip/pulihkan/hapus yang mem-bump id permintaan.
+let rowChangeSeq = 0;
+let listRequestsInFlight = 0;
+const rowChanges = new Map<string, { seq: number; row: ConversationRow | null }>();
+
+function recordRowChange(id: string, row: ConversationRow | null) {
+  if (listRequestsInFlight > 0) rowChanges.set(id, { seq: ++rowChangeSeq, row });
+}
+
+/** Terapkan perubahan baris yang terjadi sesudah `sinceSeq` ke daftar hasil permintaan. */
+export function mergeRowChanges(rows: ConversationRow[], changes: ReadonlyMap<string, { seq: number; row: ConversationRow | null }>, sinceSeq: number): ConversationRow[] {
+  let next = rows;
+  let touched = false;
+  for (const [id, change] of changes) {
+    if (change.seq <= sinceSeq) continue;
+    touched = true;
+    const without = next.filter((conversation) => conversation.id !== id);
+    if (!change.row || change.row.archived) {
+      next = without;
+      continue;
+    }
+    const old = next.find((conversation) => conversation.id === id);
+    next = [{ ...old, ...change.row }, ...without];
+  }
+  return touched ? sortConversations(next) : next;
+}
 let treeReadId = 0;
 let sessionEpoch = 0;
 let editOperation: SessionTicket | null = null;
@@ -203,7 +238,7 @@ function scheduleTreeRecovery(conversationId: string, attempt: number) {
     treeRecovery = null;
     if (state.conversationId === conversationId && state.treeStale) {
       setState({ ...state, treeRecoveryExhausted: true });
-      toast.error(foundationError("bot.treeLoadFailed"));
+      notify.error(foundationError("bot.treeLoadFailed"));
     }
     return;
   }
@@ -378,6 +413,42 @@ function patchRunMessage(run: ChatRun, id: string, patch: Partial<ChatMessage>) 
   });
 }
 
+/**
+ * Frame keadaan giliran (14b.9a): todo/goal/background menempel di pesan bot; `task_status` menutup giliran yang tidak selesai
+ * normal. Mengembalikan "ended" bila giliran berakhir (pemanggil keluar dari loop), "handled" bila frame ini dikonsumsi, atau
+ * `null` bila bukan frame keadaan.
+ */
+function applyRunStateFrame(run: ChatRun, messageId: string, frame: SseFrame, startedAt: number): "ended" | "handled" | null {
+  const current = sliceOf(run).messages.find((message) => message.id === messageId);
+  if (frame.type === "todo_update") {
+    const todos = parseTodoItems(frame.items);
+    if (todos) patchRunMessage(run, messageId, { todos });
+    return "handled";
+  }
+  if (frame.type === "goal_update") {
+    const goal = parseGoalUpdate(frame);
+    if (goal) patchRunMessage(run, messageId, { goal });
+    return "handled";
+  }
+  if (frame.type === "background_update") {
+    const task = parseBackgroundUpdate(frame);
+    if (task) patchRunMessage(run, messageId, { background: upsertBackground(current?.background ?? [], task) });
+    return "handled";
+  }
+  if (frame.type === "subagent_activity") {
+    const sub = parseSubagentActivity(frame);
+    if (sub) patchRunMessage(run, messageId, { subagents: upsertSubagent(current?.subagents ?? [], sub) });
+    return "handled";
+  }
+  if (frame.type === "task_status") {
+    const patch = taskStatusPatch(frame, current);
+    patchRunMessage(run, messageId, patch);
+    applySlice(run, { pending: false });
+    return "ended";
+  }
+  return null;
+}
+
 function attachedRun(): ChatRun | undefined {
   for (const run of runs.values()) if (run.attached && !run.finalized) return run;
   return undefined;
@@ -389,42 +460,19 @@ function detachedRunFor(conversationId: string): ChatRun | undefined {
   return undefined;
 }
 
-export const FOLLOW_UP_TAIL_TIMEOUT_MS = 8000;
-/** Batas total ekor stream setelah jawaban final (chip lalu catatan Explain). */
+/** Batas total ekor stream setelah jawaban final (catatan Explain dan pembaruan belajar). */
 export const EXPLAIN_TAIL_TIMEOUT_MS = 20000;
-/** Cermin `follow_up_chips.MIN_ANSWER_CHARS` backend: jawaban lebih pendek tidak pernah diberi chip topik. */
-export const FOLLOW_UP_MIN_ANSWER_CHARS = 160;
 
-/**
- * "waiting" hanya bila backend mungkin mengirim chip topik; selain itu langsung "none" supaya semua chip aksi
- * tampil seketika tanpa ruang tunggu kosong. Backend melewati incognito dan jawaban pendek.
- */
-function initialFollowUpsState(
-  sawFinal: boolean,
-  incognito: boolean,
-  text: string,
-): ChatMessage["followUpsState"] {
-  if (!sawFinal || incognito) return "none";
-  return text.trim().length >= FOLLOW_UP_MIN_ANSWER_CHARS ? "waiting" : "none";
-}
-
-function finishFollowUpTail(run: ChatRun) {
+function finishTail(run: ChatRun) {
   if (run.tailTimer) clearTimeout(run.tailTimer);
   run.tailTimer = undefined;
-  const id = run.finalMessageId;
-  if (
-    id &&
-    sliceOf(run).messages.find((message) => message.id === id)?.followUpsState === "waiting"
-  ) {
-    patchRunMessage(run, id, { followUpsState: "none" });
-  }
 }
 
 /** Isolasi snapshot SEBELUM abort: catch/finally ekor lama tidak boleh menulis ke run/tampilan baru. */
 function abortFinalizedRuns() {
   for (const run of runs.values()) {
     if (!run.finalized) continue;
-    finishFollowUpTail(run);
+    finishTail(run);
     if (run.attached) {
       run.slice = pickSlice(state);
       run.attached = false;
@@ -435,14 +483,10 @@ function abortFinalizedRuns() {
   syncLiveConversationIds();
 }
 
-function startFollowUpTail(run: ChatRun, messageId: string) {
+function startTail(run: ChatRun, messageId: string) {
   run.finalized = true;
   run.finalMessageId = messageId;
-  run.tailTimer = setTimeout(() => {
-    finishFollowUpTail(run);
-    // Phase 305: catatan Explain datang paling akhir (backend menunggu sampai ~15 dtk); stream baru ditutup sesudahnya.
-    run.tailTimer = setTimeout(() => run.controller.abort(), EXPLAIN_TAIL_TIMEOUT_MS - FOLLOW_UP_TAIL_TIMEOUT_MS);
-  }, FOLLOW_UP_TAIL_TIMEOUT_MS);
+  run.tailTimer = setTimeout(() => run.controller.abort(), EXPLAIN_TAIL_TIMEOUT_MS);
 }
 
 /**
@@ -492,6 +536,31 @@ function patchMessage(id: string, patch: Partial<ChatMessage>) {
       message.id === id ? { ...message, ...patch } : message,
     ),
   });
+}
+
+/** Buang satu catatan Explain dari pesan di memori (setelah backend menghapusnya). */
+export function removeExplainNote(messageId: string, noteId: string) {
+  const message = state.messages.find((item) => item.id === messageId);
+  if (message?.explainNotes) patchMessage(messageId, { explainNotes: message.explainNotes.filter((note) => note.id !== noteId) });
+}
+
+/**
+ * N14b-18: stream menutup dengan fase `judging`; hasil hakim (continue/done/stopped) terjadi sesudahnya dan hanya sampai lewat
+ * polling `GET …/goal`. Pesan terakhir yang memuat tujuan disamakan dengannya supaya pembatas di Agentic Activity tidak macet.
+ */
+export function syncGoalPhase(conversationId: string, goal: GoalState) {
+  if (state.conversationId !== conversationId) return;
+  let at = -1;
+  for (let i = state.messages.length - 1; i >= 0; i -= 1) {
+    if (state.messages[i].goal) {
+      at = i;
+      break;
+    }
+  }
+  if (at < 0) return;
+  const current = state.messages[at].goal;
+  if (current && current.phase === goal.phase && current.step === goal.step && current.maxSteps === goal.maxSteps && current.reason === goal.reason) return;
+  setState({ ...state, messages: state.messages.map((message, index) => (index === at ? { ...message, goal } : message)) });
 }
 
 function subscribe(listener: () => void) {
@@ -643,16 +712,22 @@ export async function initChat() {
     if (loaded.tree) await restoreQuestionInBackground(latest.id, loaded);
   } catch (error) {
     console.error("[chat] failed to load the last conversation", error);
-    if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
+    if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
   }
 }
 
 export async function refreshConversationList() {
   const requestId = ++conversationListRequestId;
+  const startSeq = rowChangeSeq;
   const ticket = sessionTicket();
+  listRequestsInFlight += 1;
   try {
-    const rows = await listConversations();
-    if (requestId !== conversationListRequestId || !isCurrent(ticket)) return;
+    const fetched = await listConversations();
+    const rows = mergeRowChanges(fetched, rowChanges, startSeq);
+    // Daftar riwayat bersifat global: hanya permintaan yang lebih baru yang membuatnya basi. Tiket sesi (tujuan percakapan
+    // aktif) tidak dipakai di sini; kalau dipakai, initChat yang memilih percakapan terakhir saat daftar masih dimuat
+    // membuang hasilnya dan sidebar tetap kosong sampai polling berikutnya (S2-7).
+    if (requestId !== conversationListRequestId) return;
     setState({
       ...state,
       conversations: rows.filter((conversation) => !deletedConversationIds.has(conversation.id)),
@@ -670,6 +745,8 @@ export async function refreshConversationList() {
     }
   } catch {
     // Sidebar riwayat boleh kosong jika metadata tidak dapat dimuat.
+  } finally {
+    if (--listRequestsInFlight === 0) rowChanges.clear();
   }
 }
 
@@ -680,7 +757,7 @@ function sortConversations(list: ConversationRow[]): ConversationRow[] {
 }
 
 /** Terapkan satu perubahan baris `conversations` dari Realtime (status AI, judul baru, percakapan baru/dihapus). */
-function applyConversationChange(payload: {
+export function applyConversationChange(payload: {
   eventType: string;
   new: Partial<ConversationRow> | Record<string, never>;
   old: Partial<ConversationRow> | Record<string, never>;
@@ -688,7 +765,7 @@ function applyConversationChange(payload: {
   if (payload.eventType === "DELETE") {
     const id = (payload.old as Partial<ConversationRow>).id;
     if (!id) return;
-    ++conversationListRequestId;
+    recordRowChange(id, null);
     setState({
       ...state,
       conversations: state.conversations.filter((conversation) => conversation.id !== id),
@@ -699,7 +776,7 @@ function applyConversationChange(payload: {
   }
   const row = payload.new as ConversationRow;
   if (!row?.id || deletedConversationIds.has(row.id)) return;
-  ++conversationListRequestId;
+  recordRowChange(row.id, row);
   const exists = state.conversations.some((conversation) => conversation.id === row.id);
   const next = exists
     ? state.conversations.map((conversation) =>
@@ -887,10 +964,39 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
       lastRequest: null,
     });
     if (loaded.tree) await restoreQuestionInBackground(conversationId, loaded);
+    void reattachLiveTask(conversationId);
   } catch (error) {
     console.error("[chat] failed to load the conversation", { conversationId, error });
-    if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
+    if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
   }
+}
+
+/**
+ * Muat ulang halaman saat jawaban masih dibuat di backend: cari run chat hidup percakapan ini dan sambungkan dengan
+ * `after=0` (seluruh log diputar ulang ke bubble bot baru). Hanya bila pesan terakhir adalah pesan pengguna: bila jawaban
+ * sudah tersimpan, riwayat sudah memuatnya dan memutar ulang akan menggandakannya.
+ */
+async function reattachLiveTask(conversationId: string) {
+  const last = state.messages[state.messages.length - 1];
+  if (!last || last.role !== "user" || state.pending) return;
+  const ticket = sessionTicket(); // sesudah setState percakapan: tiket sebelum memuat sudah tidak berlaku
+  const live = await findLiveChatTask(conversationId);
+  if (!live || !isCurrent(ticket) || state.conversationId !== conversationId || state.pending) return;
+  for (const run of runs.values()) if (run.taskId === live.id) return;
+  const botMessageId = uid();
+  setState({
+    ...state,
+    pending: true,
+    messages: [...state.messages, { id: botMessageId, role: "bot", text: "", createdAt: Date.now(), streaming: true, streamStatus: "generating" }],
+  });
+  await runResumeStream({
+    botMessageId,
+    errorText: "Sorry, the connection to the running answer was lost.",
+    source: (hooks) => {
+      hooks.onTaskId(live.id);
+      return streamTaskEvents({ taskId: live.id, after: 0, signal: hooks.signal, onReconnecting: hooks.onReconnecting });
+    },
+  });
 }
 
 export async function renameConversationTitle(conversationId: string, title: string) {
@@ -945,25 +1051,19 @@ export async function archiveConversation(
       activeConversation: state.conversationId === row.id ? row : state.activeConversation,
       archiveRevision: state.archiveRevision + 1,
     });
-    toast.success(
-      foundationError(archived ? "bot.archivedSuccess" : "bot.restoredSuccess"),
-      undo
-        ? {
-            id: `conversation-archive:${owner}:${row.id}`,
-            duration: 8000,
-            action: {
-              label: foundationError("bot.archiveUndo"),
-              onClick: () => {
-                if (owner === accountId) void archiveConversation(row, !archived, false);
-              },
-            },
-          }
-        : undefined,
-    );
+    if (undo)
+      notify.undo(foundationError(archived ? "bot.archivedSuccess" : "bot.restoredSuccess"), {
+        id: `conversation-archive:${owner}:${row.id}`,
+        duration: 8000,
+        label: foundationError("bot.archiveUndo"),
+        onClick: () => {
+          if (owner === accountId) void archiveConversation(row, !archived, false);
+        },
+      });
     return row;
   } catch (error) {
     if (owner === accountId) {
-      toast.error(
+      notify.error(
         foundationError(
           error instanceof ArchiveConflictError ? "bot.archiveConflict" : "bot.archiveFailed",
         ),
@@ -985,7 +1085,7 @@ export async function archiveAllConversations(archived: boolean): Promise<number
     await refreshConversationList();
     return owner === accountId ? count : null;
   } catch {
-    if (owner === accountId) toast.error(foundationError("bot.archiveFailed"));
+    if (owner === accountId) notify.error(foundationError("bot.archiveFailed"));
     return null;
   }
 }
@@ -1171,12 +1271,13 @@ export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>
 function rollbackRejectedUpload(
   run: ChatRun,
   params: { botMessageId: string; text: string; attachments: ChatAttachment[] },
-  error: ChatUploadError,
+  error: ChatUploadError | ChatBusyError,
 ) {
   const current = sliceOf(run);
   const request = current.lastRequest;
   const restored = params.attachments.map((attachment) => {
     const flagged =
+      error instanceof ChatUploadError &&
       error.code === "file_too_large" &&
       ((error.filename !== undefined && attachment.name === error.filename) ||
         Boolean(attachment.file && attachment.file.size > maxProcessBytes(attachment.file)));
@@ -1193,7 +1294,7 @@ function rollbackRejectedUpload(
   // Composer (lampiran + teks) hanya dipulihkan bila percakapan ini masih tampil.
   if (run.revoked) return;
   if (run.attached) setState({ ...state, attachments: restored, prefill: params.text || null });
-  toast.error(uploadErrorMessages[error.code]);
+  notify.error(error instanceof ChatBusyError ? error.message : uploadErrorMessages[error.code]);
 }
 
 export function removeChatAttachment(index: number) {
@@ -1249,13 +1350,6 @@ export function askAiAboutAttachment(options: {
  * berikutnya, supaya teks jawaban AI tidak muncul secepat kedatangan
  * jaringan -- reveal terasa lebih pelan & mudah diikuti mata.
  */
-const PREFERENCE_TOAST_LABELS = {
-  saved: "Preference saved",
-  undo: "Undo",
-  undone: "Preferensi dikembalikan",
-  undoFailed: "Can't undo: the preference has changed",
-};
-
 const TOKEN_REVEAL_DELAY_MS = 30;
 
 /** Versi lama yang dibawa ke pesan bot berikutnya (diisi retry, dikonsumsi saat pesan bot dibuat). */
@@ -1301,6 +1395,8 @@ async function runStream(params: {
     let sawFinal = false;
     let pausedForInput = false;
     const stages: string[] = [];
+    let toolActivity: ToolActivityItem[] = [];
+    let reasoning: ReasoningState | undefined;
     const outlineGate = new ResponseOutlineGate();
     patchRunMessage(run, params.botMessageId, {
       responseOutline: undefined,
@@ -1348,17 +1444,31 @@ async function runStream(params: {
       repairHint: params.repairHint,
       regenerateOf: params.regenerateOf,
       editOf: params.editOf,
+      model: !wasIncognito && !state.conversationId ? takePendingModel() : undefined,
       signal: controller.signal,
       onTaskId: (taskId) => {
         run.taskId = taskId;
       },
+      onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
       if (run.revoked) break;
-      // Sesudah final hanya frame chip dan catatan Explain yang boleh memperbarui pesan.
-      if (run.finalized && frame.type !== "follow_ups" && frame.type !== "explain_notes") continue;
+      // Sesudah final hanya catatan Explain dan pembaruan belajar yang boleh memperbarui pesan.
+      if (run.finalized && frame.type !== "explain_notes" && frame.type !== "learning_update") continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
-      if (frame.type === "status") {
+      const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
+      if (stateFrame === "ended") return false;
+      if (stateFrame) continue;
+      if (frame.type === "reasoning") {
+        reasoning = applyReasoningFrame(reasoning, frame, finalText.length);
+        patchRunMessage(run, params.botMessageId, { reasoning });
+      } else if (frame.type === "tool_activity") {
+        const item = parseToolActivity(frame);
+        if (item) {
+          toolActivity = upsertToolActivity(toolActivity, item, finalText.length);
+          patchRunMessage(run, params.botMessageId, { toolActivity });
+        }
+      } else if (frame.type === "status") {
         if (
           frame.conversation_id &&
           !wasIncognito &&
@@ -1369,7 +1479,7 @@ async function runStream(params: {
           applySlice(run, { conversationId: frame.conversation_id });
         }
         stages.push(frame.stage);
-        patchRunMessage(run, params.botMessageId, { stages: [...stages] });
+        patchRunMessage(run, params.botMessageId, { stages: [...stages], retryAttempt: frame.stage === "retrying" ? frame.attempt : undefined });
       } else if (
         frame.type === "segment_start" ||
         frame.type === "segment_delta" ||
@@ -1458,10 +1568,12 @@ async function runStream(params: {
               pinned: false,
             },
           });
+          notifyAwaitingInput(askQuestions, frame.conversation_id ?? sliceOf(run).conversationId ?? null);
         }
       } else if (frame.type === "preference_saved") {
-        // Phase 9: backend menyimpan preferensi eksplisit-stabil; beri tahu non-blocking + Undo.
-        notifyPreferenceSaved(frame, PREFERENCE_TOAST_LABELS);
+        // Phase 9: backend menyimpan preferensi eksplisit-stabil; tampil sebagai baris "Saved preference · Undo" di bawah jawaban (9f).
+        const current = sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.savedPreferences ?? [];
+        patchRunMessage(run, params.botMessageId, { savedPreferences: [...current.filter((entry) => entry.key !== frame.key), frame] });
       } else if (frame.type === "error") {
         // Isi parsial yang sudah diterima dipertahankan; error tampil sebagai status "gagal", bukan mengganti jawaban.
         const hasPartial = finalText.trim().length > 0;
@@ -1469,7 +1581,6 @@ async function runStream(params: {
           ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
           streamStatus: "failed",
           streaming: false,
-          durationMs: Date.now() - startedAt,
         });
         applySlice(run, { pending: false });
         return false;
@@ -1495,7 +1606,7 @@ async function runStream(params: {
           text: finalCleanText,
           streaming: false,
           prompt: params.text,
-          durationMs: Date.now() - startedAt,
+          durationMs: frame.duration_ms,
           ...completionTimePatch,
           sources: frame.sources ?? undefined,
           webSources: frame.web_sources ?? undefined,
@@ -1504,7 +1615,6 @@ async function runStream(params: {
           route: frame.route ?? undefined,
           memoryUsed: frame.memory_used ?? undefined,
           streamStatus: sawFinal ? "final" : "failed",
-          followUpsState: initialFollowUpsState(sawFinal, wasIncognito, finalCleanText),
           errorMessage: sawFinal ? undefined : "The answer is incomplete or invalid.",
           // Frame v1 (server lama atau setelah resume) menghapus segmen sementara: render kembali lewat adapter legacy.
           segments: finalSegments,
@@ -1512,12 +1622,8 @@ async function runStream(params: {
           ...(finalSegments && frame.artifacts ? { artifacts: frame.artifacts } : {}),
         });
         const elapsedMs = Date.now() - startedAt;
-        if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
-          notifyResponseReady({
-            title: "Works",
-            body: truncateAnswerSnippet(finalCleanText || finalText),
-            messageId: frame.message_id ?? params.botMessageId,
-          });
+        if (elapsedMs > 5000) {
+          void notifyDesktop({ category: "response_done", body: finalCleanText || finalText, conversationId: frame.conversation_id ?? sliceOf(run).conversationId });
         }
         const doneRequest = sliceOf(run).lastRequest;
         if (frame.message_id && doneRequest?.botMessageId === params.botMessageId) {
@@ -1545,27 +1651,20 @@ async function runStream(params: {
         if (!wasIncognito && run.attached && state.activeConversation?.archived)
           void refreshConversationList();
         if (sawFinal) {
-          startFollowUpTail(run, frame.message_id ?? params.botMessageId);
+          startTail(run, frame.message_id ?? params.botMessageId);
           completeEffects();
+          if (!wasIncognito && frame.conversation_id && frame.message_id) void pollLearned(frame.conversation_id, frame.message_id);
         }
-      } else if (frame.type === "follow_ups") {
-        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
-          continue;
-        if (
-          sliceOf(run).messages.find((message) => message.id === run.finalMessageId)
-            ?.followUpsState !== "waiting"
-        )
-          continue;
-        patchRunMessage(run, run.finalMessageId!, {
-          followUps: frame.items,
-          followUpsState: "received",
-        });
-        finishFollowUpTail(run);
       } else if (frame.type === "explain_notes") {
         if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
           continue;
         const notes = parseExplainNotes(frame.notes);
         if (notes.length > 0) patchRunMessage(run, run.finalMessageId!, { explainNotes: notes });
+      } else if (frame.type === "learning_update") {
+        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId)) continue;
+        learningSettled.add(run.finalMessageId!);
+        const learned = parseLearned(frame.items);
+        if (learned) patchRunMessage(run, run.finalMessageId!, { learned });
       }
     }
     if (!sawFinal && !pausedForInput) {
@@ -1576,7 +1675,6 @@ async function runStream(params: {
           sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.streamStatus === "failed"
             ? "failed"
             : "interrupted",
-        durationMs: Date.now() - startedAt,
       });
       applySlice(run, { pending: false });
       return false;
@@ -1585,20 +1683,22 @@ async function runStream(params: {
     return true;
   } catch (err) {
     if (run.finalized) {
-      finishFollowUpTail(run);
+      finishTail(run);
       return true;
     }
-    if (err instanceof ChatUploadError) {
+    // Sama dengan unggahan ditolak: pesan ditarik dan teks kembali ke composer (juga untuk "Stop lalu langsung kirim").
+    if (err instanceof ChatUploadError || err instanceof ChatBusyError) {
       rollbackRejectedUpload(run, params, err);
       return false;
     }
     const wasAborted = err instanceof DOMException && err.name === "AbortError";
     if (wasAborted) {
+      const running = sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.toolActivity;
       patchRunMessage(run, params.botMessageId, {
         streaming: false,
         cancelled: true,
         streamStatus: "cancelled",
-        durationMs: Date.now() - startedAt,
+        ...(running ? { toolActivity: cancelRunning(running) } : {}),
       });
     } else {
       const partial = sliceOf(run)
@@ -1615,7 +1715,7 @@ async function runStream(params: {
     applySlice(run, { pending: false });
     return false;
   } finally {
-    finishFollowUpTail(run);
+    finishTail(run);
     runs.delete(run.id);
     syncLiveConversationIds();
     // Baca jalur kanonik setelah tail: hormati CAS backend dan pergantian cabang tab lain.
@@ -1632,6 +1732,27 @@ async function runStream(params: {
   }
 }
 
+/** Id pesan yang hasil belajarnya sudah datang lewat frame `learning_update`: polling cadangan tidak perlu menarik ulang. */
+const learningSettled = new Set<string>();
+
+/**
+ * Tinjauan belajar jalan di thread latar setelah stream ditutup (9f-2); cadangan bila frame `learning_update` tidak datang (lambat/stream putus): tarik `learned` dari jalur aktif sampai ada hasil,
+ * paling banyak 3 kali (jeda 2/4/8 dtk). Berhenti bila percakapan berganti.
+ */
+async function pollLearned(conversationId: string, messageId: string) {
+  for (const delay of LEARNED_RETRY_DELAYS_MS) {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (learningSettled.delete(messageId)) return; // frame `learning_update` sudah membawa hasilnya
+    if (state.conversationId !== conversationId) return;
+    const learned = (await fetchLearned(conversationId)).get(messageId);
+    if (state.conversationId !== conversationId) return;
+    if (learned) {
+      patchMessage(messageId, { learned });
+      return;
+    }
+  }
+}
+
 /** Batalkan stream yang sedang berjalan (no-op kalau tidak ada). */
 export function cancelStream() {
   const run = attachedRun();
@@ -1639,6 +1760,61 @@ export function cancelStream() {
   // Run Manager melepas tugas dari koneksi HTTP: memutus fetch saja tidak menghentikan pekerjaan di backend.
   if (run.taskId) void stopTask(run.taskId);
   run.controller.abort();
+}
+
+const MOVED_TO_BACKGROUND_TEXT = "Moved to background";
+const BACKGROUND_POLL_MS = 4000;
+const BACKGROUND_WATCH_MAX_MS = 20 * 60 * 1000;
+const backgroundDoneListeners = new Set<() => void>();
+
+/** Dipanggil saat giliran yang dipindah ke latar selesai (main.tsx memakainya untuk menyegarkan kueri `["background"]`). */
+export function onBackgroundTurnDone(listener: () => void): () => void {
+  backgroundDoneListeners.add(listener);
+  return () => backgroundDoneListeners.delete(listener);
+}
+
+/** Tunggu baris tugas latar tidak lagi `running`, lalu muat ulang pesan (bila percakapannya tampil) dan beri tahu pendengar. */
+async function watchAdoptedTurn(runId: string, conversationId: string) {
+  const deadline = Date.now() + BACKGROUND_WATCH_MAX_MS;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, BACKGROUND_POLL_MS));
+    try {
+      const row = (await backgroundApi.list()).find((item) => item.id === runId);
+      if (row && row.status === "running") continue;
+    } catch {
+      continue; // gangguan sesaat: coba lagi sampai batas waktu
+    }
+    break;
+  }
+  backgroundDoneListeners.forEach((listener) => listener());
+  if (state.conversationId === conversationId) void refreshTreeMessages(conversationId);
+}
+
+/**
+ * Pindahkan giliran yang sedang berjalan ke latar (5.7c S3): daftarkan lewat `adopt`, lalu lepas stream TANPA `stopTask`
+ * (giliran terus berjalan di backend) dan ganti bubble parsial dengan catatan. `already_background` dianggap sukses.
+ */
+export async function moveTurnToBackground(): Promise<boolean> {
+  const run = attachedRun();
+  const conversationId = state.conversationId;
+  if (!run?.taskId || !conversationId || run.incognito) return false;
+  let adoptedId: string | null = null;
+  try {
+    adoptedId = (await backgroundApi.adopt(run.taskId, conversationId)).id;
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === "already_background")) {
+      notify.error(error instanceof ApiError ? error.message : "Could not move this answer to the background.", { cause: error });
+      return false;
+    }
+  }
+  if (!runs.has(run.id) || run.finalized || run.revoked) return true; // selesai/terlepas selama menunggu: tidak ada yang dilepas
+  const bot = [...sliceOf(run).messages].reverse().find((message) => message.role === "bot");
+  if (bot) patchRunMessage(run, bot.id, { text: MOVED_TO_BACKGROUND_TEXT, streaming: false, streamStatus: "final", reconnecting: false });
+  applySlice(run, { pending: false });
+  run.revoked = true; // setelah patch: catch AbortError di runStream tidak boleh menimpa catatan
+  run.controller.abort();
+  if (adoptedId) void watchAdoptedTurn(adoptedId, conversationId);
+  return true;
 }
 
 function describeAttachments(list: ChatAttachment[]): MessageAttachment[] {
@@ -1677,7 +1853,6 @@ export async function sendChatMessage(options: {
   abortFinalizedRuns();
   ++sessionEpoch; // Kirim membatalkan load yang masih menunggu, termasuk resume init.
   const ticket = sessionTicket();
-  requestNotificationPermissionOnce();
   if (state.activeQuestion?.pinned) {
     await closeActiveQuestion();
     if (!isCurrent(ticket)) return false;
@@ -1835,7 +2010,7 @@ async function truncateAndResend(options: {
         ready === "scope_changed" ? ready : failedAttachment ? "attachment_expired" : ready,
         failedAttachment?.name,
       );
-      toast.error(
+      notify.error(
         foundationError(
           ready === "scope_changed" ? "bot.editScopeChanged" : "bot.editDeleteFailed",
         ),
@@ -1919,10 +2094,17 @@ async function refreshTreeMessages(conversationId: string, completedMessageId?: 
       return {
         ...node,
         renderKey: previous?.renderKey,
-        followUps: previous?.followUps,
-        followUpsState: previous?.followUpsState,
-        durationMs: previous?.durationMs,
+        durationMs: node.durationMs ?? previous?.durationMs,
         memoryUsed: previous?.memoryUsed,
+        // Keadaan giliran yang hanya hidup di sesi (todo, goal, subagen, tugas latar, preferensi) tidak ada di baris tersimpan: jangan hilang saat muat ulang dari server.
+        todos: previous?.todos,
+        goal: previous?.goal,
+        background: previous?.background,
+        subagents: previous?.subagents,
+        savedPreferences: previous?.savedPreferences,
+        learned: node.learned ?? previous?.learned,
+        toolActivity: node.toolActivity ?? previous?.toolActivity,
+        reasoning: node.reasoning ?? previous?.reasoning,
       };
     });
     setState({
@@ -1983,7 +2165,7 @@ export async function selectConversationBranch(messageId: string): Promise<boole
   } catch (error) {
     if (isCurrent(ticket)) {
       setState({ ...state, treeStale: true });
-      toast.error(
+      notify.error(
         foundationError(
           error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
         ),
@@ -2013,7 +2195,6 @@ export async function forkConversationAt(messageId: string): Promise<boolean> {
   try {
     const fork = await forkTreeConversation(id, messageId);
     if (!isCurrent(ticket)) return false;
-    if (!fork.attachmentsCopied) toast.info(foundationError("bot.treeForkFiles"));
     // Lepas lock sebelum loadConversation mengambil ticket sendiri.
     setState({ ...state, treeBusy: false });
     await loadConversation(fork.conversationId);
@@ -2021,7 +2202,7 @@ export async function forkConversationAt(messageId: string): Promise<boolean> {
     return state.conversationId === fork.conversationId;
   } catch (error) {
     if (isCurrent(ticket))
-      toast.error(
+      notify.error(
         foundationError(
           error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
         ),
@@ -2252,10 +2433,17 @@ export async function respondToAction(options: {
   }
 }
 
+type StreamSource = (hooks: {
+  signal: AbortSignal;
+  onTaskId: (taskId: string) => void;
+  onReconnecting: (reconnecting: boolean) => void;
+}) => AsyncGenerator<SseFrame>;
+
+/** Lanjutkan satu giliran ke bubble bot yang sudah ada dari `source` (jawaban pertanyaan, atau run hidup yang disambung lagi). */
 async function runResumeStream(params: {
-  pendingId: string;
-  answers: AskUserQuestionAnswerInput[];
+  source: StreamSource;
   botMessageId: string;
+  errorText?: string;
 }): Promise<boolean> {
   const startedAt = Date.now();
   const controller = new AbortController();
@@ -2277,6 +2465,8 @@ async function runResumeStream(params: {
     let pausedAgain = false;
     let segmentAcc = emptyAccumulator();
     const stages: string[] = [];
+    let toolActivity: ToolActivityItem[] = [];
+    let reasoning: ReasoningState | undefined;
     const outlineGate = new ResponseOutlineGate();
     patchRunMessage(run, params.botMessageId, {
       responseOutline: undefined,
@@ -2284,20 +2474,31 @@ async function runResumeStream(params: {
         sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.renderKey ??
         params.botMessageId,
     });
-    for await (const frame of streamAskUserResponse({
-      pendingId: params.pendingId,
-      answers: params.answers,
+    for await (const frame of params.source({
       signal: controller.signal,
       onTaskId: (taskId) => {
         run.taskId = taskId;
       },
+      onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
-      if (run.finalized && frame.type !== "follow_ups") continue;
+      if (run.finalized) continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
-      if (frame.type === "status") {
+      const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
+      if (stateFrame === "ended") return false;
+      if (stateFrame) continue;
+      if (frame.type === "reasoning") {
+        reasoning = applyReasoningFrame(reasoning, frame, finalText.length);
+        patchRunMessage(run, params.botMessageId, { reasoning });
+      } else if (frame.type === "tool_activity") {
+        const item = parseToolActivity(frame);
+        if (item) {
+          toolActivity = upsertToolActivity(toolActivity, item, finalText.length);
+          patchRunMessage(run, params.botMessageId, { toolActivity });
+        }
+      } else if (frame.type === "status") {
         stages.push(frame.stage);
-        patchRunMessage(run, params.botMessageId, { stages: [...stages] });
+        patchRunMessage(run, params.botMessageId, { stages: [...stages], retryAttempt: frame.stage === "retrying" ? frame.attempt : undefined });
       } else if (
         frame.type === "segment_start" ||
         frame.type === "segment_delta" ||
@@ -2365,17 +2566,18 @@ async function runResumeStream(params: {
               pinned: false,
             },
           });
+          notifyAwaitingInput(askQuestions, frame.conversation_id ?? sliceOf(run).conversationId ?? null);
         }
       } else if (frame.type === "preference_saved") {
-        // Phase 9: backend menyimpan preferensi eksplisit-stabil; beri tahu non-blocking + Undo.
-        notifyPreferenceSaved(frame, PREFERENCE_TOAST_LABELS);
+        // Phase 9: backend menyimpan preferensi eksplisit-stabil; tampil sebagai baris "Saved preference · Undo" di bawah jawaban (9f).
+        const current = sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.savedPreferences ?? [];
+        patchRunMessage(run, params.botMessageId, { savedPreferences: [...current.filter((entry) => entry.key !== frame.key), frame] });
       } else if (frame.type === "error") {
         const hasPartial = finalText.trim().length > 0;
         patchRunMessage(run, params.botMessageId, {
           ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
           streamStatus: "failed",
           streaming: false,
-          durationMs: Date.now() - startedAt,
         });
         applySlice(run, { pending: false });
         return false;
@@ -2394,14 +2596,12 @@ async function runResumeStream(params: {
           id: frame.message_id ?? params.botMessageId,
           text: finalCleanText,
           streaming: false,
-          durationMs: Date.now() - startedAt,
+          durationMs: frame.duration_ms,
           webSources: frame.web_sources ?? undefined,
           images: frame.images ?? undefined,
           model: frame.model ?? undefined,
           route: frame.route ?? undefined,
           streamStatus: sawFinal ? "final" : "failed",
-          // Endpoint resume backend tidak pernah mengirim frame follow_ups: langsung chip aksi penuh.
-          followUpsState: "none",
           errorMessage: sawFinal ? undefined : "The answer is incomplete or invalid.",
           // Resume v1 memakai adapter teks; v2 mempertahankan segmen final tervalidasi.
           segments: finalSegments,
@@ -2409,30 +2609,13 @@ async function runResumeStream(params: {
           ...(finalSegments && frame.artifacts ? { artifacts: frame.artifacts } : {}),
         });
         const elapsedMs = Date.now() - startedAt;
-        if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
-          notifyResponseReady({
-            title: "Works",
-            body: truncateAnswerSnippet(finalCleanText || finalText),
-            messageId: frame.message_id ?? params.botMessageId,
-          });
+        if (elapsedMs > 5000) {
+          void notifyDesktop({ category: "response_done", body: finalCleanText || finalText, conversationId: frame.conversation_id ?? sliceOf(run).conversationId });
         }
         if (sawFinal) {
-          startFollowUpTail(run, frame.message_id ?? params.botMessageId);
+          startTail(run, frame.message_id ?? params.botMessageId);
           applySlice(run, { pending: false });
         }
-      } else if (frame.type === "follow_ups") {
-        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
-          continue;
-        if (
-          sliceOf(run).messages.find((message) => message.id === run.finalMessageId)
-            ?.followUpsState !== "waiting"
-        )
-          continue;
-        patchRunMessage(run, run.finalMessageId!, {
-          followUps: frame.items,
-          followUpsState: "received",
-        });
-        finishFollowUpTail(run);
       }
     }
     if (!sawFinal && !pausedAgain) {
@@ -2442,7 +2625,6 @@ async function runResumeStream(params: {
           sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.streamStatus === "failed"
             ? "failed"
             : "interrupted",
-        durationMs: Date.now() - startedAt,
       });
       applySlice(run, { pending: false });
       return false;
@@ -2451,20 +2633,21 @@ async function runResumeStream(params: {
     return true;
   } catch (err) {
     if (run.finalized) {
-      finishFollowUpTail(run);
+      finishTail(run);
       return true;
     }
     const wasAborted = err instanceof DOMException && err.name === "AbortError";
     if (wasAborted) {
+      const running = sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.toolActivity;
       patchRunMessage(run, params.botMessageId, {
         streaming: false,
         cancelled: true,
         streamStatus: "cancelled",
-        durationMs: Date.now() - startedAt,
+        ...(running ? { toolActivity: cancelRunning(running) } : {}),
       });
     } else {
       patchRunMessage(run, params.botMessageId, {
-        text: "Sorry, something went wrong while processing your answer.",
+        text: params.errorText ?? "Sorry, something went wrong while processing your answer.",
         error: true,
         streaming: false,
         streamStatus: "failed",
@@ -2473,7 +2656,7 @@ async function runResumeStream(params: {
     applySlice(run, { pending: false });
     return false;
   } finally {
-    finishFollowUpTail(run);
+    finishTail(run);
     runs.delete(run.id);
     syncLiveConversationIds();
     if (
@@ -2501,27 +2684,51 @@ export async function respondToAskUserQuestion(
     state.treeStale
   )
     return false;
-  ++sessionEpoch;
+  const bot = state.messages.find((message) => message.id === question.botMessageId);
+  const before: Partial<ChatMessage> = {
+    text: bot?.text ?? "",
+    error: bot?.error,
+    errorMessage: bot?.errorMessage,
+    segments: bot?.segments,
+    protocolVersion: bot?.protocolVersion,
+    streamStatus: bot?.streamStatus,
+  };
+  const epoch = ++sessionEpoch;
   setState({
     ...state,
     activeQuestion: null,
     pending: true,
   });
   patchMessage(question.botMessageId, { streaming: true });
-  return runResumeStream({
-    pendingId: question.pendingId,
-    answers,
-    botMessageId: question.botMessageId,
+  const result = await deliverAnswerWithRetry({
+    run: () =>
+      runResumeStream({
+        botMessageId: question.botMessageId,
+        source: (hooks) => streamAskUserResponse({ pendingId: question.pendingId, answers, ...hooks }),
+      }),
+    shouldStop: () =>
+      sessionEpoch !== epoch ||
+      state.messages.find((message) => message.id === question.botMessageId)?.streamStatus === "cancelled",
+    onWait: (attempt) => {
+      // Tampilkan keadaan sebenarnya: pesan kembali ke sebelum jawaban, dengan catatan percobaan ulang.
+      patchMessage(question.botMessageId, {
+        ...before,
+        streaming: false,
+        streamStatus: "interrupted",
+        errorMessage: `Couldn't process your answer. Retrying in ${ANSWER_RETRY_DELAY_MS / 1000} s (attempt ${attempt} of ${ANSWER_RETRY_LIMIT})…`,
+      });
+    },
+    onResume: () => {
+      setState({ ...state, pending: true });
+      patchMessage(question.botMessageId, { ...before, streaming: true, errorMessage: undefined });
+    },
   });
-}
-
-/** Sematkan/lepas sematan pertanyaan aktif -- saat disematkan, kartu
- * jadi ringkasan compact dan composer boleh dipakai lagi (lihat
- * sendChatMessage: kirim pesan lain saat disematkan akan membatalkan
- * pertanyaan ini). */
-export function pinActiveQuestion(pinned: boolean) {
-  if (!state.activeQuestion) return;
-  setState({ ...state, activeQuestion: { ...state.activeQuestion, pinned } });
+  if (result === "exhausted") {
+    // Tetap gagal: kartu kembali dengan "Couldn't send your answer" + Retry; pesan kembali menunggu jawaban.
+    patchMessage(question.botMessageId, { ...before, streaming: false, errorMessage: undefined, streamStatus: "awaiting_input" });
+    setState({ ...state, pending: false, activeQuestion: { ...question, sendFailed: true, failedAnswers: answers } });
+  }
+  return result === "sent";
 }
 
 /** Batalkan pertanyaan aktif -- hapus baris pending_tool_calls di

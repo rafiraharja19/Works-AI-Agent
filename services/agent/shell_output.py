@@ -42,23 +42,42 @@ def path_for(output_id: str) -> Path:
     return db.files_dir() / FOLDER / f"{output_id}.txt"
 
 
+def owner_path(output_id: str) -> Path:
+    return db.files_dir() / FOLDER / f"{output_id}.owner"
+
+
 def _prune(folder: Path) -> None:
     cutoff = time.time() - RETENTION_DAYS * 86400
     for item in folder.glob("*.txt"):
         try:
             if item.stat().st_mtime < cutoff:
                 item.unlink()
+                item.with_suffix(".owner").unlink(missing_ok=True)
         except OSError:
             pass
 
 
-def save(text: str) -> str:
+def save(text: str, conversation_id: Optional[str] = None) -> str:
     folder = db.files_dir() / FOLDER
     folder.mkdir(parents=True, exist_ok=True)
     _prune(folder)
     output_id = uuid.uuid4().hex
     path_for(output_id).write_text(text, encoding="utf-8", newline="")
+    owner_path(output_id).write_text(conversation_id or "", encoding="utf-8", newline="")  # pemilik: hanya percakapan ini yang membukanya lewat tool (21.9-1, R-07)
     return output_id
+
+
+def readable_by(output_id: str, conversation_id: Optional[str], channel: str) -> bool:
+    """Tool ``read_shell_output`` hanya membuka output dari percakapan yang sama. Output lama tanpa catatan pemilik hanya terbaca dari desktop."""
+    if not valid_id(output_id):
+        return False
+    try:
+        owner = owner_path(output_id).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return channel == "desktop"
+    except OSError:
+        return False
+    return bool(owner) and owner == (conversation_id or "")
 
 
 def read(output_id: str, offset: int = 0, limit: int = READ_LIMIT) -> Optional[dict[str, Any]]:
@@ -108,13 +127,13 @@ def summarize(text: str) -> str:
     return excerpt(text)
 
 
-def condense(stdout: str, stderr: str) -> Optional[dict[str, Any]]:
+def condense(stdout: str, stderr: str, conversation_id: Optional[str] = None) -> Optional[dict[str, Any]]:
     """None bila output cukup pendek; selain itu ``{summary, output_id, full_output_chars}`` dan output utuh tersimpan."""
     combined = stdout if not stderr else (f"{stdout}\n[stderr]\n{stderr}" if stdout else f"[stderr]\n{stderr}")
     if len(stdout) + len(stderr) <= THRESHOLD:
         return None
     try:
-        output_id = save(combined)
+        output_id = save(combined, conversation_id)
     except OSError as exc:
         logger.warning("output shell tidak bisa disimpan: %s", type(exc).__name__)
         return None  # gagal tertutup: kembalikan apa adanya daripada kehilangan output

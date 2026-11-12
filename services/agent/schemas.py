@@ -195,6 +195,16 @@ class AskUserQuestionOption(BaseModel):
     label: str
     description: Optional[str] = None
     preview: Optional[str] = None
+    id: Optional[str] = Field(default=None, max_length=64)  # 14b.B2a: id stabil; jawaban boleh memakai id atau label
+    tone: Optional[Literal["primary", "danger", "neutral"]] = None
+
+
+class AskUserQuestionDetail(BaseModel):
+    """Blok detail kartu (kode/diff/perintah/jalur/teks), terpisah dari teks pertanyaan agar tidak ikut terpotong."""
+
+    type: Literal["code", "diff", "command", "path", "text"]
+    language: Optional[str] = Field(default=None, max_length=20)
+    text: str = Field(max_length=100_000)
 
 
 class AskUserQuestionItem(BaseModel):
@@ -208,6 +218,14 @@ class AskUserQuestionItem(BaseModel):
     # itu sudah bertipe teks bebas, tidak perlu field baru di sisi jawaban).
     input_type: Optional[Literal["text", "number", "date"]] = None
     options: List[AskUserQuestionOption] = Field(default_factory=list, max_length=4)
+    # 14b.B2a: metadata kartu. Hanya sistem yang mengisinya (kartu izin/rencana); isian dari model dibuang oleh `sanitize_model_ask_args`.
+    kind: Optional[Literal["question", "approval", "plan"]] = None
+    summary: Optional[str] = Field(default=None, max_length=400)
+    tool: Optional[str] = Field(default=None, max_length=100)
+    target: Optional[str] = Field(default=None, max_length=500)
+    reason: Optional[str] = Field(default=None, max_length=300)
+    expires_at: Optional[str] = Field(default=None, max_length=40)
+    detail: Optional[AskUserQuestionDetail] = None
 
     @model_validator(mode="after")
     def _check_shape(self):
@@ -237,9 +255,9 @@ class AskUserQuestionArgs(BaseModel):
 
 
 class AskUserQuestionAnswer(BaseModel):
-    question: str
-    selected: List[str] = Field(default_factory=list)
-    other_text: Optional[str] = None
+    question: str = Field(max_length=4000)
+    selected: List[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=8)  # id atau label opsi (14b.B2g)
+    other_text: Optional[str] = Field(default=None, max_length=2000)
 
 
 class AskUserQuestionResponseRequest(BaseModel):
@@ -358,7 +376,7 @@ class QuickCreateReminderRequest(BaseModel):
 
 
 class TtsRequest(BaseModel):
-    text: str
+    text: str = Field(max_length=200_000)  # batas badan permintaan; teks lebih panjang dari TTS_MAX_CHARS dipotong di router (21.9-2, R-03)
 
 
 class DocumentExportRequest(BaseModel):
@@ -383,6 +401,13 @@ class TableExportRequest(BaseModel):
         return self
 
 
+class ArtifactSource(BaseModel):
+    """Asal artifact (14b.B3f): ``plugin``/``skill``/``model`` dan namanya; UI menampilkan "From <name>"."""
+
+    type: Literal["plugin", "skill", "model"]
+    name: str = Field(max_length=100)
+
+
 class RawArtifact(BaseModel):
     """Untuk web-app/document/diagram -- body mentah (bukan JSON)."""
 
@@ -396,6 +421,7 @@ class RawArtifact(BaseModel):
     # butuh ruang lebih). document/diagram mengabaikan field ini -- keduanya
     # selalu inline di frontend terlepas dari nilainya.
     display_hint: Literal["inline", "panel"] = "inline"
+    source: Optional[ArtifactSource] = None
 
 
 class ImageArtifact(BaseModel):
@@ -622,6 +648,25 @@ class AudioArtifact(BaseModel):
     def _inside_ai_generated(cls, value: str) -> str:
         if re.fullmatch(r"ai-generated/[A-Za-z0-9_-]{1,64}/[A-Za-z0-9-]{1,64}\.wav", value) is None:
             raise ValueError("storage_path harus berkas .wav di dalam ai-generated/.")
+        return value
+
+
+class FileArtifact(BaseModel):
+    """Berkas hasil tool ``write_file`` (7.8): salinan di ``<files>/ai-generated/<percakapan>/<uuid>.<ext>``; UI menampilkan kartu berkas dan membuka preview yang ada."""
+
+    type: Literal["file"] = "file"
+    schema_version: str = "1.0"
+    title: Optional[str] = None
+    name: str = Field(min_length=1, max_length=255)
+    size: int = Field(ge=0)
+    mime_type: Optional[str] = Field(default=None, max_length=100)
+    storage_path: str = Field(max_length=200)
+
+    @field_validator("storage_path")
+    @classmethod
+    def _inside_ai_generated(cls, value: str) -> str:
+        if re.fullmatch(r"ai-generated/[A-Za-z0-9_-]{1,64}/[A-Za-z0-9-]{1,64}\.[A-Za-z0-9]{1,16}", value) is None:
+            raise ValueError("storage_path harus berkas di dalam ai-generated/.")
         return value
 
 

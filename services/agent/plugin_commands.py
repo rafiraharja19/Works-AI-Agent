@@ -8,7 +8,7 @@ from typing import Any, Optional
 import plugin_extras
 import plugin_store
 
-CALL_RE = re.compile(r"^/([a-z0-9][a-z0-9-]{0,14}):([a-z0-9][a-z0-9-]{0,31})(?:\s+(.*))?$", re.DOTALL)
+CALL_RE = re.compile(r"^/([a-z0-9][a-z0-9-]{0,31}):([a-z0-9][a-z0-9-]{0,31})(?:\s+(.*))?$", re.DOTALL)
 MAX_ARGUMENT_CHARS = 4000
 
 

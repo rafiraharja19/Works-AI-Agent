@@ -64,8 +64,17 @@ async function openSection(name: RegExp) {
   fireEvent.click(await screen.findByRole("radio", { name }));
 }
 
+const AUTO = {
+  enabled: false,
+  folder: "C:\\Users\\me\\Works\\catalog",
+  folder_exists: true,
+  items: 2,
+  errors: [{ file: "broken.json", id: "bad", message: "Curated catalog item 'bad': commit_sha must be a full 40-character lowercase SHA." }],
+  sync: { status: "done", started_at: "x", finished_at: "y", total: 2, done: 2, results: [{ id: "alpha", kind: "skill", status: "approved", detail: "" }, { id: "docs", kind: "mcp", status: "failed", detail: "G8: docs: package was published less than 14 days ago" }], error: null },
+};
+
 /** `fetch` palsu yang memperhatikan `?status=` (stubBackend bersama mengabaikan query). */
-function backend(approved: CatalogItem[] = [], manifest: { source: string; sequence: number; bundled_sequence: number; refresh_available: boolean } | undefined = undefined) {
+function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL, manifest: { source: string; sequence: number; bundled_sequence: number; refresh_available: boolean } | undefined = undefined) {
   const calls: { key: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -76,11 +85,16 @@ function backend(approved: CatalogItem[] = [], manifest: { source: string; seque
       const status = url.searchParams.get("status");
       const answers: Record<string, unknown> = {
         "GET /api/catalog": { items: status === "approved" ? approved : status === "queued" ? [ITEM] : [] },
-        "GET /api/catalog/recommended": { items: [REC], manifest },
+        "GET /api/catalog/recommended": { items: [REC, { ...REC, id: "alpha", tier: 2, windows: "ok", source: "folder", auto_approved: true, state: "approved", unmet: [] }, { ...REC, id: "skill-x", tier: 3, windows: "ok", state: "rejected", catalog_id: "cat-rej", unmet: [] }], manifest },
         "POST /api/catalog/recommended/refresh": { updated: true, sequence: 3, added: ["x", "y"], removed: ["z"], items: 12 },
+        "GET /api/catalog/auto-approve": AUTO,
+        "DELETE /api/catalog/cat-rej": { removed: true },
+        "PUT /api/catalog/auto-approve": { ...AUTO, enabled: true },
+        "POST /api/catalog/sync": { ...AUTO.sync, status: "running" },
+        "POST /api/catalog/revoke-auto": { revoked: ["alpha"], kept: [] },
         "POST /api/catalog/recommended/hermes-docx/install": { queued: [ITEM] },
         "POST /api/catalog/recommended/check-updates": { items: [{ id: "hermes-docx", kind: "skill", pinned_commit: REC.commit_sha, upstream_commit: "f".repeat(40), update_available: true, error: null }] },
-        "GET /api/catalog/item-1": DETAIL,
+        "GET /api/catalog/item-1": detail,
         "POST /api/catalog/item-1/approve": { ...ITEM, review_status: "approved" },
         "POST /api/catalog/item-1/reject": { ...ITEM, review_status: "rejected" },
         "POST /api/catalog/import": { repo: "https://github.com/acme/skills", commit: "abc", queued: [ITEM], skipped: [{ path: "bad", code: "credential_found", message: "x" }], truncated: false },
@@ -91,6 +105,80 @@ function backend(approved: CatalogItem[] = [], manifest: { source: string; seque
   );
   return calls;
 }
+
+describe("Catalog tab: your manifest folder", () => {
+  it("shows the folder, per-file errors and the last sync, with auto-approve off by default", async () => {
+    backend();
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText(/Off by default/)).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Approve verified items automatically" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText(/2 valid items/)).toBeTruthy();
+    expect(screen.getByText(/broken\.json/)).toBeTruthy();
+    expect(screen.getByText(/Approved automatically/)).toBeTruthy();
+    expect(screen.getByText(/published less than 14 days ago/)).toBeTruthy();
+    expect(screen.getByText("From your folder")).toBeTruthy();
+    expect(screen.getByText("Auto-approved")).toBeTruthy();
+  });
+
+  it("asks before turning auto-approve on, and does nothing when declined", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    confirmAction.mockResolvedValueOnce(false);
+    fireEvent.click(await screen.findByRole("switch", { name: "Approve verified items automatically" }));
+    await waitFor(() => expect(confirmAction).toHaveBeenCalled());
+    expect(calls.some((call) => call.key === "PUT /api/catalog/auto-approve")).toBe(false);
+    fireEvent.click(screen.getByRole("switch", { name: "Approve verified items automatically" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/catalog/auto-approve")?.body).toEqual({ enabled: true }));
+  });
+
+  it("starts a sync and revokes auto-approved items after confirming", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Sync now" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/sync")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Revoke auto-approved" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/revoke-auto")).toBe(true));
+    expect(confirmAction.mock.calls.at(-1)?.[0]).toContain("not touched");
+  });
+});
+
+describe("Catalog tab: rejected items", () => {
+  it("lets you reset an item you rejected so it can be installed again", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText("skill-x")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/catalog/cat-rej")).toBe(true));
+  });
+});
+
+describe("Catalog tab: same name from another source", () => {
+  it("shows the install name, does not claim to replace the owner's skill, and confirms with the alias", async () => {
+    const calls = backend([], { ...DETAIL, installed_revision: 2, will_install_as: "acme-weather" });
+    renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
+    await screen.findByText("weather");
+    fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
+    expect(await screen.findByText(/installs as/)).toBeTruthy();
+    expect(screen.queryByText(/approving replaces it/)).toBeNull();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/approve")).toBe(true));
+    const text = confirmAction.mock.calls.at(-1)?.[0] as string;
+    expect(text).toContain('installed as "acme-weather"');
+    expect(text).not.toContain("replaces the installed version");
+  });
+
+  it("cannot approve when no free install name exists", async () => {
+    backend([], { ...DETAIL, install_problem: "Skills named 'weather' and 'acme-weather' are both already installed from other sources." });
+    renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
+    await screen.findByText("weather");
+    fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
+    expect(await screen.findByText(/are both already installed/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
 
 describe("Catalog tab", () => {
   it("shows the risk, what the code does, and where the skill comes from", async () => {
@@ -166,15 +254,28 @@ describe("Catalog tab", () => {
     expect(screen.getByText(/Missing: pandoc \(winget install/)).toBeTruthy();
   });
 
+  it("?item=<id> menggulir dan menyorot baris itu sekejap, hanya itu", async () => {
+    backend();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderWithApp(<CatalogTab />, "/knowledge?tab=catalog&item=alpha");
+    await screen.findByText("alpha");
+    const active = (id: string) => document.querySelector(`[data-catalog-item="${id}"]`)?.hasAttribute("data-active");
+    await waitFor(() => expect(active("alpha")).toBe(true));
+    expect(active("hermes-docx")).toBe(false);
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    await waitFor(() => expect(active("alpha")).toBe(false), { timeout: 2500 });
+  });
+
   it("shows Refresh list only when a signing key is installed, and says where the list comes from", async () => {
-    backend([], { source: "bundled", sequence: 0, bundled_sequence: 0, refresh_available: false });
+    backend([], undefined, { source: "bundled", sequence: 0, bundled_sequence: 0, refresh_available: false });
     renderWithApp(<CatalogTab />);
     expect(await screen.findByText("List shipped with this version of Works.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Refresh list" })).toBeNull();
   });
 
   it("refreshing the list calls the refresh route and never installs anything", async () => {
-    const calls = backend([], { source: "remote", sequence: 2, bundled_sequence: 0, refresh_available: true });
+    const calls = backend([], undefined, { source: "remote", sequence: 2, bundled_sequence: 0, refresh_available: true });
     renderWithApp(<CatalogTab />);
     expect(await screen.findByText(/List #2, updated from the web/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Refresh list" }));

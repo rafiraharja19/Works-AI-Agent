@@ -14,6 +14,16 @@ Model utama dapat memanggil tool `delegate` untuk membagi riset/pekerjaan ke beb
 - Profil: nama, deskripsi, instruksi, model (kosong = peran `subagent`, lalu `light`, lalu `gemini-3.1-flash-lite`), checklist tool, `max_seconds` (10-900), `max_steps` (1-20), `max_result_chars` (200-8000), `skills` (nama skill terpasang; isinya dimuat ke instruksi subagent tanpa batas bawaan; pengaturan `skill_char_budget` (0 = tanpa batas, diisi di Settings > Subagents) memotong total isi skill dengan penanda `[truncated: skill budget]`; hanya skill aktif dan utuh hash-nya, tanpa tambahan izin; tool `use_skill` dapat dipilih, `propose_skill` tidak).
 - Profil bawaan **Peneliti** dan **Peringkas** adalah baris biasa: dapat diubah, dihapus, diduplikasi, dan di-reset (`profiles-reset-defaults`; profil buatan pengguna tidak disentuh).
 
+## Sakelar per profil dan penjaga (20.3)
+* Tiap profil punya `enabled` (migrasi 0059, bawaan aktif). Profil mati tidak muncul di deskripsi tool `delegate` dan di `capabilities_overview`, dan tidak bisa dipanggil walau disebut namanya (`resolve_profile` -> `None` -> hasil `failed`). Profil `default_profile` tidak bisa dimatikan (409 `default_profile_in_use`) dan profil mati tidak bisa dijadikan default. Bila data lama membuat default mati, `resolve_profile` memakai profil menyala pertama; bila semua mati, `delegate` tidak ditawarkan.
+* `subagents._profile_guard` menolak panggilan tool di luar `effective_tools` profil (`tool_not_in_profile`) sebelum sampai ke dispatcher.
+* Impor profil dari UI (Settings > Subagents > Import profiles) memakai rute `POST`/`PATCH` profil yang sama; berkas boleh memuat `enabled`, dan profil baru tanpa `enabled` di berkas masuk dalam keadaan **mati**.
+
+## Usulan profil dari model utama (20.3 tahap C)
+* Tool `propose_subagent_profile` (hanya model utama di desktop; `LOCKED` untuk subagen; tidak ditawarkan di Telegram, WhatsApp, email, webhook, run jadwal, atau incognito/side chat; diblokir di mode Plan) memasukkan usulan ke antrean `subagent_profile_proposals`. **Usulan tidak membuat profil.** Argumen = field profil + `reason` wajib; `model` dan `enabled` tidak bisa diusulkan; tool dan batas divalidasi dengan aturan profil yang sama (tool harus dapat dipilih subagen).
+* Batas: maks 3 usulan terbuka; id yang sudah dipakai profil, sudah menunggu, atau pernah ditolak ditolak (`Reset` di Settings > Subagents menghapus ingatan penolakan). `similar_to` menunjuk profil yang deskripsinya mirip.
+* Pemilik memutuskan di Inbox atau Settings > Subagents: **Create** (profil mulai mati), **Edit then create**, atau **Dismiss**. Audit mencatat usulan dengan pelaku `agent` (keputusan `asked`) dan keputusan pemilik dengan pelaku `user` (`approved`/`denied`). Isi usulan adalah teks buatan model dan ditampilkan sebagai teks polos.
+
 ## Status hasil per subagent
 `completed`, `failed`, `cancelled`, `budget_exceeded`, `needs_approval`. Kegagalan satu subagent tidak mengganggu yang lain. Riwayat di `subagent_runs`; run yang tertinggal `running` saat start ditandai interrupted.
 

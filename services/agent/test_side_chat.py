@@ -57,10 +57,11 @@ class HistoryTests(unittest.TestCase):
         for raw in (None, "", "bukan json", '{"a":1}'):
             self.assertEqual(side_chat.parse_side_history(raw), [])
 
-    def test_cut_at_anchor_is_inclusive_and_noop_when_missing(self):
-        rows = [{"id": "1"}, {"id": "2"}, {"id": "3"}]
+    def test_cut_at_anchor_is_inclusive_and_keeps_only_the_tail_when_the_anchor_is_gone(self):
+        rows = [{"id": str(n)} for n in range(1, 11)]
         self.assertEqual(side_chat.cut_at_anchor(rows, "2"), rows[:2])
-        self.assertEqual(side_chat.cut_at_anchor(rows, "zzz"), rows)
+        self.assertEqual(side_chat.cut_at_anchor(rows, "zzz"), rows[-side_chat.MISSING_ANCHOR_ROWS:])  # 21.7-10, AB-02-05
+        self.assertEqual(side_chat.cut_at_anchor(rows[:3], "zzz"), rows[:3])  # riwayat pendek utuh
         self.assertEqual(side_chat.cut_at_anchor(rows, None), rows)
 
 
@@ -144,8 +145,8 @@ class StreamModeTests(unittest.TestCase):
         self.assertIn("main chat", frames[-1]["message"])
 
 
-class PinRouterTests(unittest.TestCase):
-    """Router pin memakai SQLite :memory: sungguhan (percakapan + pesan asisten/pengguna sungguhan)."""
+class TabRouterTests(unittest.TestCase):
+    """Router tab side chat memakai SQLite :memory: sungguhan (percakapan + pesan asisten/pengguna sungguhan)."""
 
     def setUp(self):
         from store import db
@@ -158,47 +159,56 @@ class PinRouterTests(unittest.TestCase):
         self.user = db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "tanya"})["id"]
         self.client = TestClient(main.app)
 
-    def put(self, conversation_id=None, anchor=None, messages=None):
-        return self.client.put(
-            f"/api/conversations/{conversation_id or self.cid}/side-chat",
+    def create(self, conversation_id=None, anchor=None, messages=None):
+        return self.client.post(
+            f"/api/conversations/{conversation_id or self.cid}/side-chats",
             json={"anchor_message_id": anchor or self.assistant, "messages": messages if messages is not None else [{"role": "user", "content": "hai"}]},
         )
 
-    def test_put_rejects_invalid_messages(self):
-        self.assertEqual(self.put(messages=[{"role": "system", "content": "x"}]).status_code, 422)
+    def test_create_rejects_invalid_messages(self):
+        self.assertEqual(self.create(messages=[{"role": "system", "content": "x"}]).status_code, 422)
         self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 0)
 
-    def test_put_requires_assistant_anchor(self):
-        self.assertEqual(self.put(anchor=self.user).status_code, 422)
+    def test_create_requires_assistant_anchor(self):
+        self.assertEqual(self.create(anchor=self.user).status_code, 422)
         self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 0)
 
-    def test_put_unknown_conversation_or_anchor_is_404(self):
-        self.assertEqual(self.put(conversation_id="tidak-ada").status_code, 404)
-        self.assertEqual(self.put(anchor="tidak-ada").status_code, 404)
+    def test_create_unknown_conversation_or_anchor_is_404(self):
+        self.assertEqual(self.create(conversation_id="tidak-ada").status_code, 404)
+        self.assertEqual(self.create(anchor="tidak-ada").status_code, 404)
 
-    def test_put_saves_and_replaces_one_pin_per_conversation(self):
-        response = self.put()
-        self.assertEqual(response.status_code, 200)
-        pin = response.json()["side_chat"]
+    def test_tabs_are_independent_and_patch_replaces_messages(self):
+        first = self.create()
+        second = self.create(messages=[{"role": "user", "content": "lain"}])
+        self.assertEqual((first.status_code, second.status_code), (201, 201))
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 2)  # banyak tab per percakapan
+        pin = first.json()["side_chat"]
         self.assertEqual((pin["conversation_id"], pin["anchor_message_id"]), (self.cid, self.assistant))
         self.assertEqual(pin["messages"], [{"role": "user", "content": "hai"}])
-        again = self.put(messages=[{"role": "user", "content": "ganti"}, {"role": "assistant", "content": "ok"}])
-        self.assertEqual(again.json()["side_chat"]["id"], pin["id"])
-        self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 1)
-        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chat").json()["side_chat"]["messages"][0]["content"], "ganti")
+        patched = self.client.patch(
+            f"/api/conversations/{self.cid}/side-chats/{pin['id']}",
+            json={"messages": [{"role": "user", "content": "ganti"}, {"role": "assistant", "content": "ok"}]},
+        )
+        self.assertEqual(patched.json()["side_chat"]["messages"][0]["content"], "ganti")
+        tabs = self.client.get(f"/api/conversations/{self.cid}/side-chats").json()["side_chats"]
+        self.assertEqual([tab["messages"][0]["content"] for tab in tabs], ["ganti", "lain"])
 
-    def test_get_and_delete(self):
-        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chat").json(), {"side_chat": None})
-        self.put()
-        self.assertEqual(self.client.delete(f"/api/conversations/{self.cid}/side-chat").json(), {"deleted": True})
-        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chat").json(), {"side_chat": None})
+    def test_list_and_delete(self):
+        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chats").json(), {"side_chats": []})
+        tab_id = self.create().json()["side_chat"]["id"]
+        self.assertEqual(self.client.delete(f"/api/conversations/{self.cid}/side-chats/{tab_id}").json(), {"deleted": True})
+        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chats").json(), {"side_chats": []})
 
-    def test_get_and_delete_unknown_conversation_are_404(self):
-        self.assertEqual(self.client.get("/api/conversations/other/side-chat").status_code, 404)
-        self.assertEqual(self.client.delete("/api/conversations/other/side-chat").status_code, 404)
+    def test_list_and_delete_unknown_conversation_are_404(self):
+        self.assertEqual(self.client.get("/api/conversations/other/side-chats").status_code, 404)
+        self.assertEqual(self.client.delete("/api/conversations/other/side-chats/x").status_code, 404)
 
-    def test_pin_is_removed_with_its_anchor_message(self):
-        self.put()
+    def test_old_single_pin_endpoints_are_gone(self):
+        for method in ("get", "put", "delete"):
+            self.assertIn(getattr(self.client, method)(f"/api/conversations/{self.cid}/side-chat").status_code, (404, 405))
+
+    def test_tab_is_removed_with_its_anchor_message(self):
+        self.create()
         self.db.execute("DELETE FROM messages WHERE id = ?", (self.assistant,))
         self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 0)
 

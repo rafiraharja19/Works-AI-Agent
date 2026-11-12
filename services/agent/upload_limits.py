@@ -27,7 +27,7 @@ Kode: file_too_large, too_many_files, file_empty, request_too_large.
 
 Nilai bisa diubah lewat environment (tanpa deploy ulang kode):
     MAX_UPLOAD_FILE_MB (default 10), MAX_FILES_PER_MESSAGE (default 5),
-    MAX_UPLOAD_REQUEST_MB (default 30), MAX_JSON_BODY_MB (default 10).
+    MAX_UPLOAD_REQUEST_MB (default 60), MAX_JSON_BODY_MB (default 10).
 """
 
 import os

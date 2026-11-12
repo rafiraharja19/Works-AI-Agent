@@ -1,5 +1,5 @@
 /**
- * Model murni Side Chat /btw (Phase 305): bentuk sesi, transisi, dan konversi ke/dari riwayat stream + pin DB.
+ * Model murni Side Chat bertab (14b.10c): bentuk tab, transisi, dan konversi ke/dari riwayat stream + baris server.
  * Tanpa React/jaringan agar bisa diuji langsung; `store.ts` yang menjalankan stream dan API.
  */
 
@@ -15,88 +15,108 @@ export type SideChatMessage = {
   error?: boolean;
   /** Jawaban pengalihan: pertanyaan asli yang sebaiknya diajukan di main chat. */
   redirectQuestion?: string;
+  /** Tahap aktivitas dari frame `status` (hanya di memori; tidak disimpan ke server). */
+  stages?: string[];
+  durationMs?: number;
 };
 
-export type SideChatPosition = { x: number; y: number };
-
-export type SideChatSession = {
-  conversationId: string;
-  /** Jawaban asisten main chat saat /btw dibuka; konteks tetap di sana walau main chat berlanjut. */
+/** Satu tab side chat. `id` lokal dan stabil; `serverId` baru ada setelah giliran pertama tersimpan. */
+export type SideChatTab = {
+  id: string;
+  serverId: string | null;
+  /** Jawaban asisten main chat saat tab dibuka; dibekukan, jadi konteks tab tidak ikut berubah saat main chat berlanjut. */
   anchorMessageId: string | null;
+  title: string | null;
   messages: SideChatMessage[];
   pending: boolean;
-  pinned: boolean;
-  folded: boolean;
-  position: SideChatPosition | null;
-  /** Tinggi jendela (px) yang diatur pengguna; null = otomatis mengikuti isi (dibatasi maksimum jendela). */
-  height: number | null;
+  /** false bila simpan terakhir gagal; dicoba lagi pada giliran berikutnya. */
+  saved: boolean;
 };
 
-/** Pesan terbaru yang boleh punya tombol /btw: jawaban bot final terakhir di percakapan. */
+export type SideChatState = {
+  conversationId: string;
+  tabs: SideChatTab[];
+  activeTabId: string | null;
+  panelOpen: boolean;
+};
+
+export const MAX_SIDE_CHAT_TABS = 8;
+export const DEFAULT_TAB_TITLE = "New side chat";
+const TITLE_WORDS = 6;
+
+/** Pesan terbaru yang boleh membuka side chat: jawaban bot final terakhir di percakapan. */
 export function isSideChatEligible(
   messages: ReadonlyArray<{ id: string; role: string; streaming?: boolean; error?: boolean; cancelled?: boolean }>,
   messageId: string,
 ): boolean {
   const last = messages.at(-1);
-  return (
-    !!last &&
-    last.id === messageId &&
-    last.role === "bot" &&
-    !last.streaming &&
-    !last.error &&
-    !last.cancelled
-  );
+  return !!last && last.id === messageId && last.role === "bot" && !last.streaming && !last.error && !last.cancelled;
 }
 
-export function newSession(conversationId: string, anchorMessageId: string | null): SideChatSession {
-  return {
-    conversationId,
-    anchorMessageId,
-    messages: [],
-    pending: false,
-    pinned: false,
-    folded: false,
-    position: null,
-    height: null,
-  };
+export function newTab(id: string, anchorMessageId: string | null): SideChatTab {
+  return { id, serverId: null, anchorMessageId, title: null, messages: [], pending: false, saved: true };
 }
 
-/** Membuka /btw untuk jawaban lain menggantikan sesi lama; UI wajib konfirmasi bila sesi lama punya isi. */
-export function needsReplaceConfirm(
-  current: SideChatSession | null,
-  conversationId: string,
-  anchorMessageId: string | null,
-): boolean {
-  if (!current || current.messages.length === 0) return false;
-  return current.conversationId !== conversationId || current.anchorMessageId !== anchorMessageId;
+export function emptyState(conversationId: string): SideChatState {
+  return { conversationId, tabs: [], activeTabId: null, panelOpen: false };
 }
 
-/** Peringatan sebelum pindah percakapan/menutup tab: hanya bila ada isi dan belum di-pin. */
-export function needsLeaveWarning(session: SideChatSession | null): boolean {
-  return !!session && !session.pinned && session.messages.some((message) => message.role === "user");
+/** Judul tampil: judul tersimpan, selain itu 6 kata pertama pertanyaan pertama, selain itu "New side chat". */
+export function tabTitle(tab: SideChatTab): string {
+  if (tab.title) return tab.title;
+  const first = tab.messages.find((message) => message.role === "user")?.text ?? "";
+  const words = first.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return DEFAULT_TAB_TITLE;
+  return words.length > TITLE_WORDS ? `${words.slice(0, TITLE_WORDS).join(" ")}…` : words.join(" ");
+}
+
+export function canAddTab(state: SideChatState | null): boolean {
+  return !state || state.tabs.length < MAX_SIDE_CHAT_TABS;
+}
+
+export function addTab(state: SideChatState, tab: SideChatTab): SideChatState {
+  return { ...state, tabs: [...state.tabs, tab], activeTabId: tab.id, panelOpen: true };
+}
+
+export function activateTab(state: SideChatState, tabId: string): SideChatState {
+  return state.tabs.some((tab) => tab.id === tabId) ? { ...state, activeTabId: tabId } : state;
+}
+
+/** Tab terdekat (kanan, selain itu kiri) menjadi aktif bila yang aktif ditutup; panel menutup saat tab habis. */
+export function removeTab(state: SideChatState, tabId: string): SideChatState {
+  const index = state.tabs.findIndex((tab) => tab.id === tabId);
+  if (index === -1) return state;
+  const tabs = state.tabs.filter((tab) => tab.id !== tabId);
+  const activeTabId =
+    state.activeTabId === tabId ? (tabs[Math.min(index, tabs.length - 1)]?.id ?? null) : state.activeTabId;
+  return { ...state, tabs, activeTabId, panelOpen: tabs.length === 0 ? false : state.panelOpen };
+}
+
+export function patchTab(state: SideChatState, tabId: string, patch: Partial<SideChatTab>): SideChatState {
+  return { ...state, tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, ...patch } : tab)) };
 }
 
 export function appendTurn(
-  session: SideChatSession,
+  tab: SideChatTab,
   user: { id: string; text: string },
   assistantId: string,
   now: string,
-): SideChatSession {
+): SideChatTab {
   return {
-    ...session,
+    ...tab,
     pending: true,
     messages: [
-      ...session.messages,
+      ...tab.messages,
       { id: user.id, role: "user", text: user.text, createdAt: now },
       { id: assistantId, role: "assistant", text: "", createdAt: now, streaming: true },
     ],
   };
 }
 
-export type AssistantDraft = { acc: SegmentAccumulator; legacyText: string; redirectQuestion?: string };
+export type AssistantDraft = { acc: SegmentAccumulator; legacyText: string; redirectQuestion?: string; stages: string[] };
 
 export function emptyDraft(): AssistantDraft {
-  return { acc: emptyAccumulator(), legacyText: "" };
+  return { acc: emptyAccumulator(), legacyText: "", stages: [] };
 }
 
 function draftText(draft: AssistantDraft): string {
@@ -119,6 +139,10 @@ export function applyDraftFrame(
     const next = { ...draft, acc: applySegmentEvent(draft.acc, frame) };
     return { draft: next, text: draftText(next), final: false };
   }
+  if (frame.type === "status") {
+    const next = { ...draft, stages: [...draft.stages, frame.stage] };
+    return { draft: next, text: draftText(next), final: false };
+  }
   if (frame.type === "side_chat_redirect") {
     const next = { ...draft, redirectQuestion: frame.question };
     return { draft: next, text: draftText(next), final: false };
@@ -132,52 +156,64 @@ export function applyDraftFrame(
   return { draft, text: draftText(draft), final: false };
 }
 
-export function patchAssistant(
-  session: SideChatSession,
-  assistantId: string,
-  patch: Partial<SideChatMessage>,
-): SideChatSession {
+export function patchAssistant(tab: SideChatTab, assistantId: string, patch: Partial<SideChatMessage>): SideChatTab {
   return {
-    ...session,
-    messages: session.messages.map((message) => (message.id === assistantId ? { ...message, ...patch } : message)),
+    ...tab,
+    messages: tab.messages.map((message) => (message.id === assistantId ? { ...message, ...patch } : message)),
   };
 }
 
 /** Riwayat untuk `side_history`: hanya giliran sah (tanpa yang sedang jalan, galat, kosong, atau pengalihan). */
-export function toHistory(session: SideChatSession): Array<{ role: "user" | "model"; text: string }> {
-  return session.messages.flatMap((message) => {
+export function toHistory(tab: SideChatTab): Array<{ role: "user" | "model"; text: string }> {
+  return tab.messages.flatMap((message) => {
     if (message.streaming || message.error || message.redirectQuestion || !message.text.trim()) return [];
     return [{ role: message.role === "assistant" ? ("model" as const) : ("user" as const), text: message.text }];
   });
 }
 
-export type PinMessage = { role: "user" | "assistant"; content: string; created_at?: string };
+export type StoredMessage = { role: "user" | "assistant"; content: string; created_at?: string };
 
-export function toPinMessages(session: SideChatSession): PinMessage[] {
-  return session.messages.flatMap((message) =>
-    message.streaming || message.error || !message.text.trim()
+/**
+ * Isi yang disimpan ke server. Pasangan pengalihan (pertanyaan + jawaban "tanyakan di main chat") tidak disimpan: setelah muat
+ * ulang ia akan tampil sebagai jawaban biasa, padahal bukan jawaban.
+ */
+export function toStoredMessages(tab: SideChatTab): StoredMessage[] {
+  const skipped = new Set<string>();
+  tab.messages.forEach((message, index) => {
+    if (message.role === "assistant" && message.redirectQuestion) {
+      skipped.add(message.id);
+      const before = tab.messages[index - 1];
+      if (before?.role === "user") skipped.add(before.id);
+    }
+  });
+  return tab.messages.flatMap((message) =>
+    skipped.has(message.id) || message.streaming || message.error || !message.text.trim()
       ? []
       : [{ role: message.role, content: message.text, created_at: message.createdAt }],
   );
 }
 
-export function fromPinMessages(
-  conversationId: string,
-  anchorMessageId: string | null,
-  messages: unknown,
-): SideChatSession | null {
-  if (!Array.isArray(messages)) return null;
-  const restored: SideChatMessage[] = [];
-  for (const [index, item] of messages.entries()) {
-    if (!item || typeof item !== "object") continue;
-    const { role, content, created_at: createdAt } = item as Record<string, unknown>;
-    if ((role !== "user" && role !== "assistant") || typeof content !== "string" || !content.trim()) continue;
-    restored.push({
-      id: `pin-${index}`,
-      role,
-      text: content,
-      createdAt: typeof createdAt === "string" ? createdAt : "",
-    });
+/** Baris server (`GET /side-chats`) menjadi tab. Baris rusak dilewati. */
+export function fromServerTab(raw: unknown): SideChatTab | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  if (typeof row.id !== "string") return null;
+  const messages: SideChatMessage[] = [];
+  if (Array.isArray(row.messages)) {
+    for (const [index, item] of row.messages.entries()) {
+      if (!item || typeof item !== "object") continue;
+      const { role, content, created_at: createdAt } = item as Record<string, unknown>;
+      if ((role !== "user" && role !== "assistant") || typeof content !== "string" || !content.trim()) continue;
+      messages.push({ id: `${row.id}-${index}`, role, text: content, createdAt: typeof createdAt === "string" ? createdAt : "" });
+    }
   }
-  return { ...newSession(conversationId, anchorMessageId), messages: restored, pinned: true };
+  return {
+    id: row.id,
+    serverId: row.id,
+    anchorMessageId: typeof row.anchor_message_id === "string" ? row.anchor_message_id : null,
+    title: typeof row.title === "string" && row.title ? row.title : null,
+    messages,
+    pending: false,
+    saved: true,
+  };
 }

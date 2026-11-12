@@ -4,6 +4,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 
 ## Aturan kerja
 - Satu fakta di satu tempat; dokumen lain cukup menautkan. Status hanya di tabel di bawah.
+- Status FASE hanya di tabel di bawah; serah-terima sesi yang sedang berjalan ada di `docs/status/` (lihat `CLAUDE.md`, "Kerja tahan putus").
 - Satu fase = satu branch `fase-N-slug`, commit per modul. Push dan merge hanya dengan izin pemilik. **Fase 13–17:** satu sub-fase = satu branch `fase-N-M-slug` dan satu PR, satu irisan = satu commit. Setelah PR 13.2 di-merge, Sonnet boleh push cabang fitur, membuka PR, dan merge (merge commit, bukan squash) setelah CI hijau dan audit sub-fase lulus, kecuali di titik BERHENTI (§0.5). Push langsung ke `main`, force push, dan hapus tag tetap dilarang (keputusan D2).
 - UI dan desain: ikuti `docs/design/apple-design.md` *(baru)*.
 - Mulai tiap fase dengan **Audit** miliknya (baca-saja, hasilnya dicatat di commit/PR), lalu **Isi**. Jangan mengerjakan yang ada di **Tidak termasuk**.
@@ -42,7 +43,10 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 18 | Selesai (18.1–18.7, rilis 1.6.0 tag `v1.6.0`, 2026-10-28) | Kemampuan | Mode pengerjaan Manual / Plan / Auto per percakapan dan per jadwal | 16b, 16 | Lihat Fase 18 (§7.4) dan [design/mode-pengerjaan.md](design/mode-pengerjaan.md) |
 | 19 | Berjalan (19.0 ☑ PR #103; 19.1 ☑ PR #104; 19.2 ☑ PR #106; 19.3 ☑ PR #107; 19.4 ☑ PR #108; 19.10a ☑ PR #109; 19.10b ☑ PR #110; 19.11 ☑ PR #111; 19.5 ☑ PR #112; rilis 1.7.0 ☑ PR #113; 19.6 ☑ PR #114; 19.7 ☑ (merge 9352610)) | Kemampuan | Ekosistem: katalog terkurasi skill/MCP/plugin, gating dan secret skill, Google lewat MCP, browser lewat chat dan profil harian (19.10), kanal Email (Gmail API) dan WhatsApp Web (rilis 1.7.0 dan 1.8.0) | 18 | Lihat Fase 19 (§7.5) dan [design/katalog-kurasi.md](design/katalog-kurasi.md) |
 | 20 | Berjalan (20.1 dimulai lebih awal atas permintaan pemilik 2026-10-30, sebelum 19.8 dan 19.9 lulus uji; rilis **1.8.1**) | Kemampuan | Audit ekosistem yang terpasang, perbaikan temuan, lalu profil subagen per peran dari hasil audit | 19 | Lihat Fase 20 (§7.6) |
-| 14b | Disetujui 2026-10-29, dikerjakan SETELAH Fase 19 (rilis **1.9.0**) | Permukaan | Rombakan UI pola chatbot (sidebar gabungan, Settings modal, inspector berkartu, composer + reasoning, Skills & tools + Inbox); rincian ditulis di 14b.1 | 19 | Rincian di 14b.1 (hanya dokumen) |
+| 14b | Berjalan (14b.1 dan 14b.T di-merge 2026-11-02; 14b.B1 sampai 14b.B4 dan 14b.6 di-merge; 14b.2 di-merge; 14b.5 di-merge; 14b.16 PR dibuka, laporan uji end-to-end 14b.16/2/5/6 di `docs/status/laporan-uji-14b-16-2-5-6.md`, BERHENTI untuk tinjauan pemilik; desain disetujui 2026-10-29, rencana implementasi utuh disetujui 2026-10-31, tambahan activity stream, kartu inline, dan audit ulang terhadap 1.9.8 disetujui 2026-11-01) (rilis **1.10.0**) | Permukaan | Rombakan UI pola chatbot (sidebar gabungan, Settings modal, Session rail berkartu, composer + reasoning, kartu pertanyaan inline, Agentic activity stream, Skills & tools + Inbox) dengan backend dikunci lebih dulu | 21 | Lihat Fase 14b (§7.7) dan [design/rencana-14b.md](design/rencana-14b.md); gerbang sapuan UI dibangun di 14b.T |
+| 14b-PA | Berjalan (rencana disetujui pemilik 2026-11-06; P0.1 dokumen) | Permukaan | Perbaikan pasca-audit demo 14b: 11 revisi + 4 temuan pemilik, PR di luar Plan (208, 211, 42, 21.7, 20.3, 127), P0–P11 dari fondasi ke permukaan | 14b | [design/rencana-perbaikan-pasca-audit-14b.md](design/rencana-perbaikan-pasca-audit-14b.md), status [status/perbaikan-pasca-audit-14b.md](status/perbaikan-pasca-audit-14b.md) |
+| 14b-L | Belum (rencana disetujui pemilik 2026-11-06; mulai setelah 14b-PA P11, kecuali L0 mockup) | Permukaan | Lanjutan 14b sesudah 9f: penutupan gerbang §3.6, L0–L9 sampai rilis 1.10.0 | 14b-PA | [design/rencana-14b-lanjutan.md](design/rencana-14b-lanjutan.md), status [status/rencana-14b-lanjutan.md](status/rencana-14b-lanjutan.md) |
+| 14c | Belum (rencana disetujui pemilik 2026-11-06) | Kemampuan | Item yang ditunda ke setelah 1.10.0 (AS-38 s.d. AS-44), rilis 1.11.0; tahap L10 | 14b-L (1.10.0) | [design/rencana-14b-lanjutan.md](design/rencana-14b-lanjutan.md) bagian L10 |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
 
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
@@ -825,7 +829,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 
 **Keputusan pemilik (2026-10-29):** (1) Google lewat MCP, kirim email dan tulis kalender selalu kartu, IMAP generik tetap tanpa; (2) kanal baru WhatsApp Web dan Email lewat Gmail API, Discord tetap tanpa; (3) Fase 19 sebelum 14b, dan 14b menjadi rilis 1.9.0; (4) katalog terkurasi, tidak dibundel di installer; (5) browser lewat chat dan profil harian (19.10); (6) anggaran skill subagen tanpa batas bawaan (19.11); (7) profil subagen per peran dibuat setelah audit (Fase 20, §7.6).
 
-**Rilis:** **1.7.0** = 19.1–19.5 + 19.10 + 19.11 (urutan kerja 19.1 → 19.4, 19.10a, 19.10b, 19.11, lalu 19.5 yang membawa rilis); **1.8.0** = 19.6–19.9; **1.8.1** = Fase 20 (§7.6); **14b tetap 1.9.0**. Migrasi mulai 0055. Area uji baru: C17 (katalog, skill, MCP, plugin, browser), C18 (kanal Email dan WhatsApp), dan C19 (Fase 20: audit ekosistem dan profil subagen); C16 sudah dipakai kasus amplop izin di [design/mode-pengerjaan.md](design/mode-pengerjaan.md). Cabang `fase-19-N-slug`, satu sub-fase satu PR, CI hijau lalu merge (izin tetap D2) kecuali di titik BERHENTI.
+**Rilis:** **1.7.0** = 19.1–19.5 + 19.10 + 19.11 (urutan kerja 19.1 → 19.4, 19.10a, 19.10b, 19.11, lalu 19.5 yang membawa rilis); **1.8.0** = 19.6–19.9; **1.8.1** = Fase 20 (§7.6); **1.9.0** = fase injeksi (Learning otomatis tanpa batas, folder manifes + persetujuan otomatis); **14b menjadi 1.10.0**. Migrasi mulai 0055. Area uji baru: C17 (katalog, skill, MCP, plugin, browser), C18 (kanal Email dan WhatsApp), dan C19 (Fase 20: audit ekosistem dan profil subagen); C16 sudah dipakai kasus amplop izin di [design/mode-pengerjaan.md](design/mode-pengerjaan.md). Cabang `fase-19-N-slug`, satu sub-fase satu PR, CI hijau lalu merge (izin tetap D2) kecuali di titik BERHENTI.
 
 **Pra-syarat:** Fase 18 selesai (rilis 1.6.5). Dependensi baru hanya yang ada di §3.3.
 
@@ -882,6 +886,56 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 
 **Tidak termasuk:** profil subagen sebelum audit; mengubah batas keras instalasi skill; melonggarkan izin subagen.
 
+### 7.7 Fase 14b: rombakan GUI Works (rilis 1.10.0; dikerjakan setelah Fase 21)
+
+**Sumber tunggal:** [design/rencana-14b.md](design/rencana-14b.md). Bacalah §2 (aturan kerja), §3 (siklus dan gerbang; **§3.5 laporan komparasi Plan/Mockup vs Works wajib mulai 14b.9f, §3.6 gerbang audit pemilik setelah 9f**), §6 (kontrak K1–K12) dan hanya bagian sub-fase yang dikerjakan; jangan memakai [rencana-14b-checkpoint.md](design/rencana-14b-checkpoint.md) atau `docs/history/` sebagai instruksi. Bahan: [audit-ui-ux.md](design/audit-ui-ux.md), [audit-ui-ux-2.md](design/audit-ui-ux-2.md), [agentic-activity-stream.md](design/agentic-activity-stream.md), [decision-card.md](design/decision-card.md), aturan desain [apple-design.md](design/apple-design.md), mockup [mockup-14b.html](design/mockup-14b.html).
+
+**Prasyarat terpenuhi:** Fase 21 selesai dan 1.9.8 terbit (2026-11-01). Status dasar kode: tag `v1.9.8`, migrasi berikutnya **0063** (dipakai 14b.B1a; 0064 dipakai 14b.B3; 0065-0068 dipakai 14b.B4; berikutnya 0069), baseline `apps/ui` 79 berkas / 573 tes lulus (rencana §10, §15).
+
+**Aturan ringkas** (rincian di rencana §2–§3):
+- Satu sub-fase = satu cabang `fase-14b-<id>-<slug>` dari `main` terbaru = satu PR; satu irisan = satu commit; selalu di worktree terpisah.
+- Tes merah dulu. Klaim layout hanya dibuktikan sapuan Chromium nyata (`test:ui-sweep`, dibangun di 14b.T); vitest hanya memeriksa struktur dan semantik.
+- Backend dikunci lebih dulu (B1–B4) dan tetap kompatibel dengan UI yang masih ada di `main` (aturan siap rilis, rencana §3.4).
+- Setiap sub-fase berakhir dengan PR, PushNotification, lalu **BERHENTI untuk tinjauan pemilik** sebelum merge (izin tetap D2 setelah disetujui).
+- Dependensi dibekukan (§3.3): tanpa paket baru; font serif dibundel lokal.
+
+**Urutan kerja** (nomor sub-fase tetap; urutan mengikuti kolom Langkah; "Menutup" = P0/P1 audit yang ditutup):
+| Langkah | Sub-fase | Nama | Menutup |
+|---|---|---|---|
+| 1 | 14b.1 | Dokumen dan aturan (hanya dokumen; titik BERHENTI wajib) | — |
+| 2 | 14b.T | Alat uji UI (seed, MCP palsu, sapuan Electron, bukti merah) | membuktikan semua P0/P1 terdeteksi |
+| 3 | 14b.B1 | Backend: kanal asal dan judul | G1, G3 |
+| 4 | 14b.B2 | Backend: kontrak kartu (`kind`/`id`/`detail`) dan teks galat | dasar I6.2, N14b-1 |
+| 5 | 14b.B3 | Backend: data dan endpoint baru | — |
+| 6 | 14b.B4 | Backend: frame stream (`tool_activity`, todo/goal, reasoning, subagen, belajar) | — |
+| 7 | 14b.6 | Token, tipografi, kontrol dasar | F5, S7.2/C3.2 |
+| 8 | 14b.2 | Shell dan sidebar gabungan | — |
+| 9 | 14b.5 | Session rail melayang, Explain popover, FeatureBoundary | **I9.1 (P0)**, M6.1, I9.2 |
+| 10 | 14b.16 | Dock bawah chat dan QuestionCard inline | **I6.2 (P0)**, I7.1, I6.1, I6.3 |
+| 11 | 14b.10a | Composer dan pesan | — |
+| 12 | 14b.10b | Blok konten (`ChatBlock`) | — |
+| 13 | 14b.10c | Side chat bertab dan Chapters | — |
+| 14 | 14b.9 | Agentic activity stream | — |
+| 15 | 14b.3 | Landing dan onboarding | — |
+| 16 | 14b.4 | Settings modal dan penataan pane | — |
+| 17 | 14b.13 | Pencarian dan filter | S7.1, S7.3, P3.2, D1, D2 |
+| 18 | 14b.14 | Settings yang mudah | C0.1, C2.1/S6.1, C2.2/S6.2 |
+| 19 | 14b.11 | Skills & tools, Inbox, Knowledge, Tasks | — |
+| 20 | 14b.15 | Identitas dan kartu subagen | — |
+| 21 | 14b.12 | State, galat, notifikasi | — |
+| 22 | 14b.7 | Loader logo dan splash | — |
+| 23 | 14b.8 | Motion dan kinerja | — |
+| 24 | 14b.17 | Adopsi kontrol Works (menu, saklar, tanggal, kotak centang) | N14b-21 |
+| 25 | 14b.19 | Kebersihan token desain (warna redup composer, skala z, kontras) | N14b-23 |
+| 26 | 14b.18 | Perataan lapisan i18n (paling akhir) | N14b-22 |
+| 27 | 14b.R | Rilis 1.10.0 (sapuan penuh, uji manual Electron, prosedur §7.2) | gerbang akhir |
+
+**Titik BERHENTI pemilik:** akhir setiap sub-fase (tinjauan PR); 14b.1 (dokumen); konfirmasi auto-update 1.10.0.
+
+**Masalah yang diketahui sampai 1.10.0:** halaman chat bisa crash (React #185) pada lebar jendela sekitar 1488–1712 px bila percakapan punya catatan Explain (Explain menyala bawaan); akarnya `ChatExplainGutter`. Keputusan pemilik 2026-10-31: **tanpa hotfix 1.9.x**, diperbaiki di 14b.5 (gutter diganti popover). Penghindaran: ubah lebar jendela di luar rentang itu atau lipat sidebar. Kartu persetujuan berisi kode yang tombolnya setinggi 0 px (I6.2) juga ditutup di 14b.16.
+
+**Tidak termasuk:** butir kategori 4 audit activity stream (AS-38..AS-44: progres di Telegram/WhatsApp, output tool mengalir, Stop yang membunuh proses, retry per langkah, steer, biaya per tool, izin kedaluwarsa proaktif), dikerjakan setelah 1.10.0 dan dicatat sebagai calon fase di 14b.R; kategori 5 (AS-45..AS-48, arsitektur makro); kaomoji/skin; mengubah keputusan desain pemilik yang sudah disetujui; dependensi baru.
+
 ---
 
 ## §8. Tabel status Fase 13–17 (satu-satunya tempat status; centang saat irisan/sub-fase selesai)
@@ -917,8 +971,11 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 | 17 | ADR per item | ☐ |
 | 18 | 18.1 ☑ (PR #69) · 18.2 ☑ (PR #70) · 18.3 ☑ (PR #72) · 18.4 ☑ (PR #73) · 18.5 ☑ (PR #74) · 18.5b ☑ · 18.6 ☑ · 18.7 uji live dan rilis 1.6.0 ☑ (R2 diunggah, auto-update dikonfirmasi pemilik, tag `v1.6.0`) | ☑ (BERHENTI: izin unggah R2 dan konfirmasi auto-update oleh pemilik) |
 | 19 | 19.0 ☑ (PR #103) · 19.1 ☑ (PR #104) · 19.2 ☑ (PR #106) · 19.3 ☑ (PR #107) · 19.4 ☑ (PR #108) · 19.10a ☑ (PR #109) · 19.10b ☑ (PR #110) · 19.11 ☑ (PR #111) · 19.5 ☑ (PR #112) · rilis 1.7.0 ☑ (PR #113, tag v1.7.0) · 19.6 ☑ (PR #114, ADR disetujui) · 19.7 ☑ (PR #115) · 19.8 ☑ (PR #116; uji live lulus dan tinjauan keamanan disetujui pemilik 2026-10-30) · 19.9 ☑ (PR #117; uji live lulus dan tinjauan keamanan disetujui pemilik 2026-10-30) · rilis 1.8.0 ◐ (installer dan uji asap; menunggu penerbitan dan konfirmasi auto-update pemilik) | ☐ (BERHENTI: lihat §7.5) |
-| 20 | 20.1 ☑ (PR #118) · 20.2 ☑ (PR #120) · 20.3 ☐ DITUNDA atas keputusan pemilik 2026-10-30 sampai ada skill/MCP/plugin terpasang, lalu 20.1 dijalankan ulang (rilis 1.8.1) | ☐ (BERHENTI: lihat §7.6) |
-| Injeksi | Fase injeksi katalog (permintaan pemilik 2026-10-30, sebelum 14b): batch 1 ☑ (10 skill Hermes) · batch 2 MCP referensi ☐ · batch 3 skill OpenClaw, plugin, Tier 2 ☐ | ☐ (BERHENTI: pemilik mencoba tiap batch di Catalog) |
+| 20 | 20.1 ☑ (PR #118) · 20.2 ☑ (PR #120) · 20.3 ☑ dibangun (tahap A–C, PR #148–151; lihat baris Injeksi); tes C19-20 dan C22–28 belum, dijadwalkan di sub-phase P10.7 [rencana perbaikan pasca-audit 14b](design/rencana-perbaikan-pasca-audit-14b.md) | ☐ (BERHENTI: lihat §7.6) |
+| Injeksi | Fase injeksi katalog (permintaan pemilik 2026-10-30, sebelum 14b): batch 1 ☑ (10 skill Hermes) · batch 2 ☑ (6 server MCP referensi) · rilis 1.8.1 dan 1.8.2 ☑ (tag v1.8.1, v1.8.2) · rilis 1.9.0 ✗ (terbit dengan UI basi; jangan dipakai) · rilis 1.9.1 ☑ (PR #135, tag v1.9.1; UI dibangun ulang + pagar stage-app; terbit dan UI terkonfirmasi pemilik) · rilis 1.9.2 ☑ (tag v1.9.2) · rilis 1.9.3 ☑ (tag v1.9.3; awalan untuk nama bentrok, migrasi 0058) · rilis 1.9.4 ☑ (PR #139, tag v1.9.4; tombol Reset; terbit, pemilik: aman) · **checkpoint serah-terima 2026-10-30: [checkpoint-2026-10-30-gelombang-3.md](checkpoint-2026-10-30-gelombang-3.md) (berikutnya gelombang 3, lalu 14b = 1.10.0)** · **gelombang 3a: analisis celah tool Hermes vs Works ditulis, disetujui pemilik 2026-10-30 ([design/analisis-celah-hermes.md](design/analisis-celah-hermes.md)); 3b-a/d: 7 skill (5 OpenClaw butuh CLI + theme-factory, algorithmic-art) lolos dry-run dan sinkronisasi pada data sementara, sudah di folder pemilik ([manifes-gelombang/wave3a-skills.json](manifes-gelombang/wave3a-skills.json)) (PR #142); 3c: 3 skill berisiko tinggi hanya persetujuan manual (web-artifacts-builder, hermes-pdf, hermes-microsoft-office; [wave3c-skills.json](manifes-gelombang/wave3c-skills.json); pengecualian di katalog-kurasi.md); 3d: 28 skill gws-* ([wave3d-gws-skills.json](manifes-gelombang/wave3d-gws-skills.json)); 3e: server MCP excel-files ([wave3e-excel-mcp.json](manifes-gelombang/wave3e-excel-mcp.json)); 3c-nama: batas nama plugin 15 → 32 (PR #144; rilis 1.9.5 terbit, pemilik: auto-update berhasil); 3f: 2 plugin Anthropic bernama panjang ([wave3f-plugins.json](manifes-gelombang/wave3f-plugins.json)); MCP resmi Google butuh ADR (OAuth klien statis)** · **20.1 ulang + 20.3 tahap A (2026-10-30, atas permintaan pemilik): [design/audit-ekosistem-2.md](design/audit-ekosistem-2.md), 8 profil di [design/profil-subagen-draf.json](design/profil-subagen-draf.json), disetujui pemilik 2026-10-31 (PR #148); tahap B = Export capabilities + Import profiles + pemilih skill + penjaga tool profil, rilis 1.9.6 (PR #149) dengan **sakelar aktif per profil** (migrasi 0059) dan 30 profil usulan (semua menyala atas keputusan pemilik 2026-10-31; [profil-subagen-draf.json](design/profil-subagen-draf.json)); pemilik mengekspor kemampuan 2026-10-30; profil dikunci ke keadaan nyata ([profil-subagen-final.json](design/profil-subagen-final.json), [audit-ekosistem-2.md](design/audit-ekosistem-2.md) bagian 7; bug katalog malas diperbaiki; `read_tools` deepwiki/microsoft-learn/aws-knowledge ditambahkan); berikutnya pemilik menandai `trust=read`, mengimpor berkas final, uji C19-20..28 · **20.3 tahap C (disetujui pemilik 2026-10-31; dikerjakan setelah 1.9.6 terbit; kode selesai, PR rilis 1.9.7): tool `propose_subagent_profile` (hanya model utama; LOCKED untuk subagen; tidak dari Telegram/webhook/tugas latar/incognito) — usulan masuk antrean + Inbox + kartu "Suggested profile" (Create / Edit then create / Dismiss), profil yang dibuat masuk dalam keadaan mati; maks ~3 usulan terbuka; ditolak tidak diusulkan ulang kecuali di-reset; rute baru dicatat di api-endpoints.md + test_route_inventory + kasus uji baru** · gelombang 1 (34 skill, 5 MCP) dan gelombang 2 (33 MCP, 7 plugin Anthropic) di folder manifes pemilik · fondasi 1.9.0 (folder manifes pemilik, gerbang verifikasi mesin, persetujuan otomatis, pencabutan; Learning otomatis tanpa batas ☑ PR #130) ◐ cabang injeksi-3-fondasi · gelombang 1-3 isi katalog lewat folder, tanpa rilis ☐ | ☐ (BERHENTI: pemilik mencoba tiap batch di Catalog) |
+| Fase 21 audit backend | Audit backend bertahap (permintaan pemilik 2026-10-31, setelah rilis 1.9.7): kekakuan intensi, background learning agresif, semua lapisan; hasil laporan saja. Fase 0-5 ☑ (baseline 4200 tes; probe; sapuan A/B/C/D; verifikasi silang: 7 Tinggi TERKONFIRMASI, Sedang oleh pemeriksa independen, Rendah dicek ringan; sapuan A/B/C/D/E/G). Laporan akhir [design/audit-backend.md](design/audit-backend.md) (usulan sub-fase 21.1-21.7; mode belajar agresif dengan 11 invarian), bukti di [design/audit-backend-verifikasi.md](design/audit-backend-verifikasi.md), data mentah [design/audit-backend-data.md](design/audit-backend-data.md). Rencana perbaikan lengkap (21.1-21.7, semua ID terpetakan): [design/rencana-perbaikan-fase-21.md](design/rencana-perbaikan-fase-21.md); sapuan H terverifikasi silang, 28 butir MUNGKIN diputuskan. Perbaikan 21.1-21.7 sudah di-merge (21.7 selesai 2026-11-01, sub-fase 21.7-1..21.7-10); 21.8 (WhatsApp setara Telegram) selesai; audit ulang Opus 21.7+21.8 selesai ([design/audit-ulang-21-7-21-8.md](design/audit-ulang-21-7-21-8.md), 7 temuan); perbaikan 21.9 (R-01..R-07) selesai; rilis tunggal **1.9.8** ([releases/1.9.8.md](releases/1.9.8.md)) dibangun dan lolos `test:packaged` serta `test:update-feed`; evaluasi kualitas respons langsung belum dijalankan | ☑ audit; ☑ perbaikan 21.1-21.9; ☑ audit ulang; ☑ rilis 1.9.8 (terbit 2026-11-01, tag `v1.9.8`; auto-update dari 1.9.7 dikonfirmasi pemilik) ; berikutnya: Fase 14b (1.10.0) menunggu aba-aba pemilik |
+| 14b | Rombakan GUI Works, rencana utuh di [design/rencana-14b.md](design/rencana-14b.md) (urutan §7.7). 14b.1 (hanya dokumen): 1a salin rencana/audit/acuan ☑ · 1b PLAN ☑ · 1c apple-design K1–K12 ☑ · 1d [mockup](design/mockup-14b.html) ☑ · 1e status ☑; 14b.T, B1–B4, 6, 2, 5, 16, 10a–c, 9, 3, 4, 13, 14, 11, 15, 12, 7, 8, R ☐. Status per sub-fase: [status/fase-14b.md](status/fase-14b.md) | ◐ 14b.1 (BERHENTI untuk tinjauan pemilik setelah PR dibuka) |
+| Kemampuan diri | Tool `capabilities_overview` (permintaan pemilik 2026-10-30, sebelum 14b): model dapat menjelaskan kemampuan, batas subagen, dan yang kurang; selesai dikode (PR dibuka). Dokumen panduan terpasang ditunda: aturan ringkas sudah ada di bagian `rules` tool | ◐ |
 | Injeksi 20.3a | Daftar rekomendasi bertanda tangan yang bisa diperbarui tanpa rilis (Ed25519, anti-rollback): kode selesai; BERHENTI: pemilik membuat kunci (`sign_manifest.py keygen`) dan memberikan kunci publik, lalu rilis 1.8.1 memuatnya | ◐ |
 
 

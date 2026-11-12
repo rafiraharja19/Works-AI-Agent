@@ -1,0 +1,31 @@
+{
+  "autoCompactWindow": 500000,
+  "env": {
+    "PONYTAIL_MAP": "0",
+    "GRAPHIFY_BACKEND": "off"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "D:/Tools/uv/bin/graphify.EXE hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "D:/Tools/uv/bin/graphify.EXE hook-guard read",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

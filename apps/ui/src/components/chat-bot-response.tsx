@@ -1,12 +1,11 @@
-import { collectResponseSections, isLongReadingAnswer } from "@/lib/chat/sections";
+import { collectResponseSections } from "@/lib/chat/sections";
 import { SectionActionsContext } from "@/lib/chat/section-context";
 import { useI18n } from "@/lib/i18n";
-import type { ReadingMessage } from "@/components/chat-reading-mode";
 import { segmentsForMessage } from "@/lib/chat-segments";
 import { pairBeforeAfter } from "@/lib/code-block-meta";
 import type { ResponseOutline } from "@/lib/chat/outline";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChatSegmentList } from "@/components/chat-segment-list";
+import { ChatSegmentList, type SegmentInsert } from "@/components/chat-segment-list";
 import { ChatResponseToc } from "@/components/chat-response-toc";
 import { ChatBubble, ChatMarkdown, prepareMarkdownText } from "@/components/chat-markdown";
 import { ChatStreamStatus, ChatVersionNavigator } from "@/components/chat-stream-status";
@@ -47,12 +46,11 @@ export function ChatBotResponse({
   onOpenPanel,
   onRespondToAction,
   onDisplayedVersionChange,
-  onReadingMessageChange,
+  activityInserts,
   allowSectionActions = false,
   canSendSectionFollowup = false,
 }: {
   /** Melaporkan pesan yang layak dibuka di Mode baca (jawaban panjang final), atau null. */
-  onReadingMessageChange?: (message: ReadingMessage | null) => void;
   message: BotMessage;
   allowSectionActions?: boolean;
   canSendSectionFollowup?: boolean;
@@ -68,6 +66,8 @@ export function ChatBotResponse({
     decisions: ActionDecisionInput[],
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
   onDisplayedVersionChange?: (version: ResponseVersion) => void;
+  /** Grup aktivitas yang menyela narasi (R4b); hanya untuk versi terbaru. */
+  activityInserts?: readonly SegmentInsert[];
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const { lang } = useI18n();
@@ -99,7 +99,7 @@ export function ChatBotResponse({
   const selected = allVersions[safePosition];
   const showingLatest = safePosition === latestPosition;
 
-  const displayedMessage = useMemo<ReadingMessage>(
+  const displayedMessage = useMemo(
     () => ({
       id: message.id,
       text: selected.text,
@@ -172,14 +172,6 @@ export function ChatBotResponse({
     onDisplayedVersionChange?.(selected);
   }, [onDisplayedVersionChange, selected]);
 
-  // Mode baca tidak lagi tombol teks di atas jawaban: pemanggil menampilkannya sebagai ikon di baris aksi jawaban.
-  const longReading = Boolean(
-    sectionData && isLongReadingAnswer(sectionData.markdown, sectionData.sections.length),
-  );
-  useEffect(() => {
-    onReadingMessageChange?.(longReading ? displayedMessage : null);
-  }, [onReadingMessageChange, longReading, displayedMessage]);
-
   return (
     <div className="space-y-2">
       <ChatResponseToc
@@ -204,6 +196,7 @@ export function ChatBotResponse({
               onRepairDiagram={onRepairDiagram}
               onOpenPanel={onOpenPanel}
               onRespondToAction={onRespondToAction}
+              inserts={activityInserts}
             />
           ) : (
             <ChatBubble role="bot" error={selected.status === "failed"}>

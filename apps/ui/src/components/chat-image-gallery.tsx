@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { ImageResult } from "@/lib/chat-sse";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const MAX_VISIBLE = 3;
 
@@ -39,12 +40,12 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
         {visible.map((image, index) => {
           const isLastWithMore = index === visible.length - 1 && remaining > 0;
           return (
-            <button
+            <UnstyledButton
               key={image.image_url}
               type="button"
               onClick={() => setActiveIndex(index)}
               aria-label={`${t("bot.imageGalleryView")}: ${image.title}`}
-              className="relative aspect-square overflow-hidden rounded-xl transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:z-10 hover:shadow-lg"
+              className="relative aspect-square overflow-hidden rounded-xl transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:z-(--z-raised) hover:shadow-popover"
             >
               <img
                 src={image.thumbnail_url}
@@ -55,11 +56,11 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
                 onError={() => markImageAsFailed(image.image_url)}
               />
               {isLastWithMore && (
-                <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-lg font-semibold text-white">
+                <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-title font-semibold text-white">
                   {t("bot.imageGalleryMore", { n: String(remaining) })}
                 </span>
               )}
-            </button>
+            </UnstyledButton>
           );
         })}
       </div>

@@ -53,7 +53,7 @@ async def put_policy_settings(body: PolicySettingsBody) -> dict:
         settings = await asyncio.to_thread(policy.update_settings, body.model_dump(exclude_none=True))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"code": "invalid_settings", "message": str(exc)}) from None
-    await asyncio.to_thread(audit.record, "approvals:settings", "admin", "approved", summary="ubah pengaturan persetujuan", detail=settings, actor="user")
+    await asyncio.to_thread(audit.record_quietly, "approvals:settings", "admin", "approved", summary="ubah pengaturan persetujuan", detail=settings, actor="user")
     return settings
 
 
@@ -63,7 +63,7 @@ async def create_rule(body: RuleBody) -> dict:
         rule = await asyncio.to_thread(policy.add_rule, body.action, body.tool, body.pattern, body.note)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"code": "invalid_rule", "message": str(exc)}) from None
-    await asyncio.to_thread(audit.record, "approvals:rule", "admin", "approved", summary=f"tambah aturan {body.action} {body.tool}", detail={"id": rule["id"], "action": body.action, "tool": body.tool}, actor="user")
+    await asyncio.to_thread(audit.record_quietly, "approvals:rule", "admin", "approved", summary=f"tambah aturan {body.action} {body.tool}", detail={"id": rule["id"], "action": body.action, "tool": body.tool}, actor="user")
     return {"rule": rule}
 
 
@@ -72,7 +72,7 @@ async def toggle_rule(rule_id: int, body: RuleToggleBody) -> dict:
     rule = await asyncio.to_thread(policy.set_enabled, rule_id, body.enabled)
     if rule is None:
         raise _not_found(rule_id)
-    await asyncio.to_thread(audit.record, "approvals:rule", "admin", "approved", summary=f"{'aktifkan' if body.enabled else 'nonaktifkan'} aturan {rule_id}", detail={"id": rule_id, "enabled": body.enabled}, actor="user")
+    await asyncio.to_thread(audit.record_quietly, "approvals:rule", "admin", "approved", summary=f"{'aktifkan' if body.enabled else 'nonaktifkan'} aturan {rule_id}", detail={"id": rule_id, "enabled": body.enabled}, actor="user")
     return {"rule": rule}
 
 
@@ -80,14 +80,14 @@ async def toggle_rule(rule_id: int, body: RuleToggleBody) -> dict:
 async def remove_rule(rule_id: int) -> dict:
     if not await asyncio.to_thread(policy.delete_rule, rule_id):
         raise _not_found(rule_id)
-    await asyncio.to_thread(audit.record, "approvals:rule", "admin", "approved", summary=f"hapus aturan {rule_id}", detail={"id": rule_id}, actor="user")
+    await asyncio.to_thread(audit.record_quietly, "approvals:rule", "admin", "approved", summary=f"hapus aturan {rule_id}", detail={"id": rule_id}, actor="user")
     return {"deleted": rule_id}
 
 
 @router.delete("/api/approval-session")
 async def clear_session() -> dict:
     cleared = await asyncio.to_thread(policy.clear_session) + await asyncio.to_thread(permissions.clear_session_grants)  # izin folder luar sesi ikut dibersihkan (16b)
-    await asyncio.to_thread(audit.record, "approvals:session", "admin", "approved", summary="bersihkan izin sesi", detail={"cleared": cleared}, actor="user")
+    await asyncio.to_thread(audit.record_quietly, "approvals:session", "admin", "approved", summary="bersihkan izin sesi", detail={"cleared": cleared}, actor="user")
     return {"cleared": cleared}
 
 
@@ -107,5 +107,5 @@ async def get_outside_access() -> dict:
 @router.put("/api/outside-access")
 async def put_outside_access(body: OutsideAccessBody) -> dict:
     await asyncio.to_thread(app_settings.set_outside_access, body.enabled)
-    await asyncio.to_thread(audit.record, "outside_access", "admin", "approved", summary="akses luar folder " + ("dinyalakan" if body.enabled else "dimatikan"), actor="user")
+    await asyncio.to_thread(audit.record_quietly, "outside_access", "admin", "approved", summary="akses luar folder " + ("dinyalakan" if body.enabled else "dimatikan"), actor="user")
     return {"enabled": body.enabled}

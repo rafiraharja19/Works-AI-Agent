@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -15,8 +15,7 @@ import { attachTriggerKind } from "@/lib/files/attach-modes";
 import { availableSources } from "@/lib/files/sources";
 import { FileSourceError, type FileSource, type SourceId } from "@/lib/files/types";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
-
-const PROGRESS_TOAST = "files-source-progress";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export type AttachMode = {
   id: string;
@@ -75,12 +74,8 @@ export function AttachMenu({
         accept,
         multiple: true,
         maxFiles,
-        onProgress: (done, total) => {
-          if (done >= total) toast.dismiss(PROGRESS_TOAST);
-          else toast.loading(t("files.progress", { n: done + 1, total }), { id: PROGRESS_TOAST });
-        },
         onSkipped: (name, error) =>
-          toast.error(`${name}: ${t(`files.error.${error.code}` as TranslationKey)}`),
+          notify.error(`${name}: ${t(`files.error.${error.code}` as TranslationKey)}`),
       })
       .then((files) => {
         if (files.length) onFiles(files);
@@ -88,15 +83,14 @@ export function AttachMenu({
       .catch((error: unknown) => {
         if (error instanceof FileSourceError) {
           if (error.code !== "cancelled") {
-            toast.error(t(`files.error.${error.code}` as TranslationKey));
+            notify.error(t(`files.error.${error.code}` as TranslationKey));
           }
           return;
         }
         console.error("[attach-menu]", error);
-        toast.error(t("files.error.unavailable"));
+        notify.error(t("files.error.unavailable"));
       })
       .finally(() => {
-        toast.dismiss(PROGRESS_TOAST);
         setBusy(false);
       });
   };
@@ -106,17 +100,18 @@ export function AttachMenu({
   if (triggerKind === "none") return null;
 
   const trigger = (onClick?: () => void) => (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onClick}
       disabled={disabled || busy}
       aria-label={label}
       aria-describedby={describedBy}
       title={title}
+      data-hit
       className={className}
     >
       {children}
-    </button>
+    </UnstyledButton>
   );
 
   // Host dialog kamera dipasang bersama menu agar sumber `camera` selalu punya tempat tampil.
@@ -145,7 +140,7 @@ export function AttachMenu({
               key={source.id}
               onSelect={() => run(source)}
               disabled={source.disabled?.({ accept, maxFiles })}
-              className="gap-3 px-3 py-3 text-sm"
+              className="gap-3 px-3 py-3 text-body"
             >
               <source.icon aria-hidden className="size-5 shrink-0" />
               {t(source.labelKey)}
@@ -154,7 +149,7 @@ export function AttachMenu({
           ))}
           {modeCount > 0 && sources.length > 0 && <DropdownMenuSeparator />}
           {modeCount > 0 && (
-            <DropdownMenuLabel className="px-3 py-2 text-xs text-muted-foreground">
+            <DropdownMenuLabel className="px-3 py-2 text-footnote text-muted-foreground">
               {modeSectionLabel}
             </DropdownMenuLabel>
           )}
@@ -167,7 +162,7 @@ export function AttachMenu({
                 disabled={mode.disabled}
                 onCheckedChange={(next) => mode.onToggle(Boolean(next))}
                 title={mode.hint}
-                className="gap-3 px-3 py-3 text-sm !pl-3 !pr-10 [&>span:first-child]:left-auto [&>span:first-child]:right-3"
+                className="gap-3 px-3 py-3 text-body !pl-3 !pr-10 [&>span:first-child]:left-auto [&>span:first-child]:right-3"
               >
                 <Icon aria-hidden className="size-4 shrink-0" />
                 {mode.label}

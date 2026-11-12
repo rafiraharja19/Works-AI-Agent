@@ -9,12 +9,16 @@ tetap tugas DYNAMIC_SYSTEM_INSTRUCTION di prompt_builder.py.
 
 import json
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Optional, Tuple, List
 
+import run_context
 from pydantic import ValidationError
 
 from schemas import (
     ArtifactPayload,
+    ArtifactSource,
     CarouselArtifact,
     TableArtifact,
     ActionArtifact,
@@ -31,6 +35,7 @@ from schemas import (
     ProgressArtifact,
     StatusArtifact,
     AudioArtifact,
+    FileArtifact,
     ParametricChartArtifact,
     TERMINAL_ARTIFACT_TYPES,
 )
@@ -66,6 +71,7 @@ JSON_MODEL_BY_TYPE = {
     "progress": ProgressArtifact,
     "status": StatusArtifact,
     "audio": AudioArtifact,
+    "file": FileArtifact,
     "parametric-chart": ParametricChartArtifact,
 }
 
@@ -129,6 +135,37 @@ def _validate_json_artifact(
         return None
 
 
+_source: ContextVar[Optional[tuple[str, str]]] = ContextVar("works_artifact_source", default=None)
+DEFAULT_SOURCE = ("model", "AI model")
+MAX_NOTED_SOURCES = 20
+
+
+def note_source(source_type: str, name: str) -> None:
+    """Catat skill/plugin yang baru dimuat di run ini (dipanggil `use_skill`). Di luar run (tanpa `task_id`) tidak berefek."""
+    context = run_context.current()
+    if context.task_id and len(context.artifact_sources) < MAX_NOTED_SOURCES:
+        context.artifact_sources.append((source_type, name))
+
+
+def current_source() -> tuple[str, str]:
+    """`source_scope` aktif, lalu skill/plugin terakhir yang dimuat di run ini, lalu model."""
+    scoped = _source.get()
+    if scoped:
+        return scoped
+    noted = run_context.current().artifact_sources
+    return noted[-1] if noted else DEFAULT_SOURCE
+
+
+@contextmanager
+def source_scope(source_type: str, name: str):
+    """Artifact web-app yang dibuat di dalam blok ini membawa ``source`` ini (plugin atau skill); di luar blok = model (14b.B3f)."""
+    token = _source.set((source_type, name))
+    try:
+        yield
+    finally:
+        _source.reset(token)
+
+
 def _validate_raw_artifact(
     artifact_type: str,
     title: Optional[str],
@@ -181,6 +218,7 @@ def _validate_raw_artifact(
             title=title,
             content=content,
             display_hint=display_hint,
+            source=ArtifactSource(type=current_source()[0], name=current_source()[1]) if artifact_type == "web-app" else None,
         )
     except ValidationError as exc:
         logger.warning(f"validasi RawArtifact gagal: {type(exc).__name__}")

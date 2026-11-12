@@ -80,6 +80,8 @@ def allows(tool: str, args: dict[str, Any], summary: str = "") -> tuple[bool, st
         return False, "tool not eligible"
     if tool == "run_shell" and _RISKY.search(str(args.get("command", ""))):
         return False, "risky command"
+    if tool == "move_files" and approval_policy.touches_outside(args):
+        return False, "path outside the allowed folders"  # 21.6-2 (B-F2)
     model = _light_model()
     if not model:
         return False, "no light model"

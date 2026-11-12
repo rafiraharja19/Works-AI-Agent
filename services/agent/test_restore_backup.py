@@ -57,6 +57,19 @@ class RestoreDatabaseTests(FileDbCase):
         restore_database(backup, self.root / "safety.db")
         self.assertEqual(db.scalar("SELECT ciphertext FROM secrets WHERE name = 'gemini_api_key'"), "kunci-terbaru")
 
+    def test_failed_migration_leaves_data_and_secrets_untouched(self):
+        # AB-11-04: skema backup dinaikkan pada salinan dulu; gagal = tidak ada yang berubah di database aktif.
+        self.add_secret(cipher="kunci-terbaru")
+        db.insert("conversations", {"title": "aktif"})
+        backup = backup_database(self.root / "b.db")
+        db.insert("conversations", {"title": "setelah backup"})
+        with mock.patch.object(migrate, "migrate", side_effect=RuntimeError("migrasi rusak")):
+            with self.assertRaises(RestoreError):
+                restore_database(backup, self.root / "safety.db")
+        self.assertEqual(self.titles(), ["aktif", "setelah backup"])
+        self.assertEqual(db.scalar("SELECT ciphertext FROM secrets WHERE name = 'gemini_api_key'"), "kunci-terbaru")
+        self.assertFalse((self.root / "safety.db").exists())  # belum menyentuh apa pun
+
     def test_connection_stays_healthy_and_full_text_search_works_after_restore(self):
         cid = db.insert("conversations", {"title": "c"})["id"]
         db.insert("messages", {"conversation_id": cid, "role": "user", "content": "kata unik zebra"})
@@ -240,7 +253,11 @@ class BundleBackupTests(FileDbCase):
 
         db.insert("conversations", {"title": "aman"})
         keep = self.write_file("chat-uploads/a.bin", b"x")
-        for label, name in (("traversal", "files/../../evil.txt"), ("asing", "readme.txt"), ("mutlak", "/files/x")):
+        # AB-11-01: huruf drive di bagian kedua, alur data NTFS, dan segmen kosong/titik juga ditolak.
+        for label, name in (
+            ("traversal", "files/../../evil.txt"), ("asing", "readme.txt"), ("mutlak", "/files/x"),
+            ("drive", "files/C:/Windows/evil.txt"), ("ads", "files/a.txt:evil"), ("kosong", "files//x"), ("titik", "files/./x"),
+        ):
             with self.subTest(label):
                 bad = self.root / f"{label}.zip"
                 with zipfile.ZipFile(bad, "w") as archive:

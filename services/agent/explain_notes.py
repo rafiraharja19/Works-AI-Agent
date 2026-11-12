@@ -1,6 +1,6 @@
 """Catatan Explain (Phase 302): kartu penjelas di samping paragraf jawaban yang kompleks.
 
-Pass kedua setelah jawaban final, pola sama dengan `follow_up_chips`: best-effort, tidak pernah menggagalkan
+Pass kedua setelah jawaban final: best-effort, tidak pernah menggagalkan
 chat, keluaran tidak valid = daftar kosong. `AI_EXPLAIN_NOTES=off` adalah kill switch. Hasil disimpan di
 `message_explain_notes` (tabel terpisah, Phase 301) dan dikirim klien lewat frame SSE `explain_notes`.
 """
@@ -264,6 +264,187 @@ def generate_notes(
     except Exception as exc:  # noqa: BLE001 - best-effort, tidak boleh mengganggu chat
         logger.warning(f"EXPLAIN-NOTES WARNING: {type(exc).__name__}")
         return []
+
+
+MAX_TOTAL_NOTES = 20  # otomatis + dari seleksi per jawaban (7.9b, E3)
+MAX_VERSIONS = 5
+MAX_QUOTE_CHARS = 1000
+MIN_QUOTE_CHARS = 3
+SELECTION_TIMEOUT_SECONDS = 30.0  # model aktif percakapan bisa lebih lambat dari flash-lite
+
+
+class ExplainError(Exception):
+    """Galat terstruktur: `status` HTTP dan `code` untuk klien."""
+
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+def _now() -> str:
+    from store import db
+
+    return db.now_iso()
+
+
+def normalize_note(note):
+    """Catatan lama (tanpa `versions`) dibaca sebagai satu versi, `origin` = auto. `kind/title/body` selalu cermin versi aktif."""
+    if not isinstance(note, dict):
+        return note
+    if isinstance(note.get("versions"), list) and note["versions"]:
+        versions = note["versions"]
+        index = note.get("current")
+        index = index if isinstance(index, int) and not isinstance(index, bool) and 0 <= index < len(versions) else len(versions) - 1
+        version = versions[index]
+        return {**note, "origin": note.get("origin") or "auto", "current": index,
+                "title": version.get("title", ""), "body": version.get("body", ""), "kind": version.get("kind", "")}
+    return {**note, "origin": note.get("origin") or "auto", "current": 0,
+            "versions": [{"title": note.get("title", ""), "body": note.get("body", ""), "kind": note.get("kind", ""), "created_at": note.get("created_at")}]}
+
+
+def _squash(text: str) -> str:
+    return " ".join((text or "").split())
+
+
+def build_single_prompt(answer: str, quote: str, previous: Optional[dict] = None) -> str:
+    again = ""
+    if previous:
+        again = (
+            "Penjelasan sebelumnya (JANGAN diulang; beri sudut pandang atau detail lain):\n"
+            f"{previous.get('title', '')}: {previous.get('body', '')}\n\n"
+        )
+    return (
+        "Kamu menulis SATU catatan penjelas singkat untuk potongan teks yang dipilih pengguna dari jawaban asisten.\n"
+        "Aturan:\n"
+        "- Tambahkan informasi yang membantu memahami potongan itu; jangan hanya mengulang atau merangkumnya.\n"
+        f"- kind salah satu: {', '.join(KINDS)} (pilih yang paling sesuai dengan isi).\n"
+        f"- title maksimal {MAX_TITLE_CHARS} karakter, TEKS POLOS (tanpa tanda * ` atau $). body satu paragraf ({MIN_BODY_CHARS}-"
+        f"{MAX_BODY_CHARS} karakter), bahasa sama dengan jawaban, tanpa tautan, heading, daftar, atau pagar kode.\n"
+        "- Rumus ditulis LaTeX di antara satu tanda dolar, mis. $\\sin(2\\theta)$. Penekanan hemat: **tebal**, *miring*.\n"
+        "- Jangan mengarang fakta.\n"
+        'Keluarkan HANYA satu objek JSON: {"kind": "reason", "title": "...", "body": "..."}\n\n'
+        f"{again}Potongan terpilih:\n{quote}\n\nJawaban lengkap (konteks):\n{answer[:MAX_PROMPT_CHARS]}"
+    )
+
+
+def parse_single(raw: Optional[str]) -> Optional[dict]:
+    """Satu versi tervalidasi `{title, body, kind}`; None bila keluaran tidak valid. Tidak pernah melempar."""
+    if not raw:
+        return None
+    text = raw.strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL | re.IGNORECASE)
+    if fence:
+        text = fence.group(1).strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end <= start:
+        return None
+    try:
+        data = json.loads(repair_latex_escapes(text[start : end + 1]))
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    kind = data.get("kind")
+    title = clean_title(str(data.get("title") or ""))
+    body = clean_body(str(data.get("body") or ""))
+    if kind not in KINDS or not title or len(title) > MAX_TITLE_CHARS or not MIN_BODY_CHARS <= len(body) <= MAX_BODY_CHARS:
+        return None
+    if _URL_RE.search(title) or _URL_RE.search(body):
+        return None
+    return {"title": title, "body": body, "kind": kind}
+
+
+def _check_budget(prompt: str) -> None:
+    """Anggaran token per tugas yang sama dengan loop chat (`gemini_client.token_budget_exceeded`): satu panggilan Explain dianggap satu tugas
+    dengan pemakaian = perkiraan token prompt. Model tidak dipanggil bila terlampaui. Batas USD/bulan belum ditegakkan di mana pun."""
+    from types import SimpleNamespace
+
+    from conversation_summary import estimate_tokens
+    from gemini_client import token_budget_exceeded
+
+    telemetry = SimpleNamespace(attempts=[SimpleNamespace(total_tokens=estimate_tokens(prompt))])
+    if token_budget_exceeded(telemetry):
+        raise ExplainError(429, "budget_exceeded", "The token limit for a task is too low for this note. You can change it in Settings.")
+
+
+def _call_model(generate_fn: Callable[..., object], model: str, prompt: str) -> dict:
+    from providers.messages import message, text_part
+    from request_context import provider_call_purpose, record_provider_call
+
+    _check_budget(prompt)
+    try:
+        with provider_call_purpose("explain_note"):
+            record_provider_call("explain_note")
+            result = generate_fn(model=model, messages=[message("user", [text_part(prompt)])], temperature=0.3, max_output_tokens=2400)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(f"EXPLAIN-NOTE MODEL WARNING: {type(exc).__name__}")
+        raise ExplainError(502, "explain_model_failed", "The model could not write the note.") from exc
+    version = parse_single(getattr(result, "text", None))
+    if version is None:
+        raise ExplainError(502, "explain_invalid_output", "The model returned an unusable note.")
+    return {**version, "created_at": _now()}
+
+
+def _redacted(text: str, redact: Optional[Callable[[str], str]]) -> str:
+    if redact is None:
+        from secret_redaction import redact_secrets as redact
+    return strip_calc_markup(redact(text or ""))
+
+
+def explain_selection(message_id: str, quote: str, *, generate_fn: Callable[..., object], redact: Optional[Callable[[str], str]] = None) -> dict:
+    """Catatan baru dari teks seleksi. Melempar `ExplainError` (404/409/422/502); catatan tidak berubah bila gagal."""
+    from store import chat_data
+
+    msg = chat_data.explain_message(message_id)
+    if msg is None:
+        raise ExplainError(404, "message_not_found", "Message not found.")
+    quote = _squash(quote)
+    if msg["role"] != "assistant" or not MIN_QUOTE_CHARS <= len(quote) <= MAX_QUOTE_CHARS:
+        raise ExplainError(422, "invalid_quote", "Select between 3 and 1000 characters of an answer.")
+    content = msg["content"] or ""
+    if quote not in _squash(content):
+        raise ExplainError(422, "quote_not_in_message", "The selected text is not in this answer.")
+    if len(chat_data.explain_note_list(message_id)) >= MAX_TOTAL_NOTES:
+        raise ExplainError(409, "explain_limit_reached", f"This answer already has {MAX_TOTAL_NOTES} notes.")
+    version = _call_model(generate_fn, msg["model_to_use"], build_single_prompt(_redacted(content, redact), _redacted(quote, redact)))
+    blocks = split_blocks(content)
+    block_index = next((i for i, block in enumerate(blocks) if quote in _squash(block)), 0)
+    note = {
+        "block_index": block_index,
+        "anchor_quote": anchor_quote(blocks[block_index]) if blocks else "",
+        "quote": quote,
+        "origin": "selection",
+        "versions": [version],
+        "current": 0,
+        "kind": version["kind"],
+        "title": version["title"],
+        "body": version["body"],
+    }
+    saved = chat_data.add_explain_note(message_id, note, MAX_TOTAL_NOTES)
+    if saved is None:
+        raise ExplainError(409, "explain_limit_reached", f"This answer already has {MAX_TOTAL_NOTES} notes.")
+    return saved
+
+
+def explain_again(message_id: str, note_id: str, *, generate_fn: Callable[..., object], redact: Optional[Callable[[str], str]] = None) -> dict:
+    """Versi baru untuk catatan yang ada; versi tertua digeser bila sudah 5. Melempar `ExplainError`."""
+    from store import chat_data
+
+    msg = chat_data.explain_message(message_id)
+    if msg is None:
+        raise ExplainError(404, "message_not_found", "Message not found.")
+    current = next((n for n in chat_data.explain_note_list(message_id) if n.get("id") == note_id), None)
+    if current is None:
+        raise ExplainError(404, "explain_note_not_found", "Explain note not found.")
+    quote = current.get("quote") or current.get("anchor_quote") or ""
+    version = _call_model(
+        generate_fn, msg["model_to_use"],
+        build_single_prompt(_redacted(msg["content"], redact), _redacted(quote, redact), previous=current),
+    )
+    saved = chat_data.append_explain_version(message_id, note_id, version, MAX_VERSIONS)
+    if saved is None:
+        raise ExplainError(404, "explain_note_not_found", "Explain note not found.")
+    return saved
 
 
 def save_notes(message_id: str, notes: list[dict]) -> bool:

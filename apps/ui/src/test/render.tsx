@@ -29,6 +29,7 @@ export function stubBackend(handlers: Record<string, unknown | Handler>) {
       if (!(key in handlers)) return new Response(JSON.stringify({ detail: { code: "not_found", message: "Not found." } }), { status: 404, headers: { "Content-Type": "application/json" } });
       const entry = handlers[key];
       const value = typeof entry === "function" ? (entry as Handler)(init) : entry;
+      if (value instanceof Response) return value;
       return new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } });
     }),
   );

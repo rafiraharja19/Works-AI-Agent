@@ -65,6 +65,8 @@ export function parsePendingTreeQuestion(
     ...question,
     options: question.options.map((option) => ({
       label: option.label,
+      ...(typeof option.id === "string" ? { id: option.id } : {}),
+      ...(option.tone === "primary" || option.tone === "danger" || option.tone === "neutral" ? { tone: option.tone } : {}),
       ...(typeof option.description === "string" ? { description: option.description } : {}),
       ...(typeof option.preview === "string" ? { preview: option.preview } : {}),
     })),

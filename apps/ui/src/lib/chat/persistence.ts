@@ -1,6 +1,8 @@
 import { isValidSegment, type ResponseSegment } from "../chat-segments";
 import type { MessageRow } from "../conversations";
 import type { SourceItem, WebSource, ImageResult } from "../chat-sse";
+import { parseToolActivityList } from "../activity/model";
+import { parseReasoningRow } from "../activity/reasoning";
 import type { ChatMessage, MessageAttachment } from "./types";
 
 /** `messages.attachments` (jsonb dari backend) -> metadata tile; entri tak valid diabaikan. */
@@ -70,6 +72,9 @@ export function mapRow(row: MessageRow): ChatMessage {
     images: (row.images as ImageResult[] | null) ?? undefined,
     attachments: attachmentsFromRow(row.attachments),
     stages: stageLabels,
+    toolActivity: parseToolActivityList(row.tool_activity),
+    reasoning: parseReasoningRow(row),
+    durationMs: typeof row.duration_ms === "number" && row.duration_ms > 0 ? row.duration_ms : undefined,
     model: row.model ?? undefined,
     route: row.route ?? undefined,
     createdAt: new Date(row.created_at).getTime(),

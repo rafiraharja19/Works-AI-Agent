@@ -161,7 +161,10 @@ def _git_runner(argv: Sequence[str], timeout: float) -> subprocess.CompletedProc
     import executor
 
     env = executor.minimal_env({"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1"})
-    return subprocess.run(list(argv), capture_output=True, timeout=timeout, env=env)
+    try:
+        return subprocess.run(list(argv), capture_output=True, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:  # batas waktu = kegagalan git biasa (SkillError di pemanggil), bukan galat 500 yang tak tertangkap
+        return subprocess.CompletedProcess(list(argv), 124, b"", b"git timed out")
 
 
 def fetch_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRunner = _git_runner) -> tuple[Path, str]:
@@ -178,13 +181,21 @@ def _git_hardening() -> list[str]:
     return ["-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "core.autocrlf=false"]
 
 
-def _fetch_pinned(url: str, checkout: Path, commit: str, runner: GitRunner) -> None:
-    """Ambil tepat ``commit`` (19.1): ``fetch --depth 1`` per SHA; bila host tidak mengizinkan, clone penuh lalu checkout SHA itu. HEAD harus sama dengan ``commit``."""
+def _fetch_pinned(url: str, checkout: Path, commit: str, runner: GitRunner, subdir: Optional[str] = None) -> None:
+    """Ambil tepat ``commit`` (19.1): ``fetch --depth 1`` per SHA; bila host tidak mengizinkan, clone penuh lalu checkout SHA itu. HEAD harus sama dengan ``commit``.
+
+    Cepat (20.x): ambil TANPA blob (``--filter=blob:none``) lalu ``sparse-checkout`` hanya ``subdir``, sehingga repo besar (ratusan MB) tidak diunduh penuh: ±4 detik, bukan beberapa menit.
+    Bila host menolak filter, jatuh ke ``fetch --depth 1`` biasa. Isi folder yang dihasilkan identik, jadi ``tree_hash`` tidak berubah."""
     hardening = _git_hardening()
     if runner(["git", "init", "-q", str(checkout)], 60).returncode != 0 or runner(["git", "-C", str(checkout), "remote", "add", "origin", url], 30).returncode != 0:
         raise SkillError("git init failed.")
-    fetched = runner(["git", "-C", str(checkout), *hardening, "fetch", "--depth", "1", "--no-tags", "origin", commit], GIT_TIMEOUT_SECONDS)
+    fetched = runner(["git", "-C", str(checkout), *hardening, "fetch", "--depth", "1", "--no-tags", "--filter=blob:none", "origin", commit], GIT_TIMEOUT_SECONDS)
+    if fetched.returncode != 0:  # host tanpa dukungan filter: fetch dangkal biasa
+        fetched = runner(["git", "-C", str(checkout), *hardening, "fetch", "--depth", "1", "--no-tags", "origin", commit], GIT_TIMEOUT_SECONDS)
     if fetched.returncode == 0:
+        if subdir:
+            if runner(["git", "-C", str(checkout), "sparse-checkout", "set", "--no-cone", "--", subdir.strip("/")], 30).returncode != 0:
+                raise SkillError("git sparse-checkout failed.")
         target = "FETCH_HEAD"
     else:
         _rmtree(checkout)
@@ -208,8 +219,10 @@ def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRun
     if commit is not None and not _COMMIT_SHA.match(commit):
         raise SkillError("The pinned commit must be a full 40-character SHA.")
     checkout = dest / "repo"
+    if subdir and (".." in Path(subdir).parts or Path(subdir).is_absolute() or subdir.startswith(("/", "\\")) or ":" in subdir or "\\" in subdir):
+        raise SkillError("The subdirectory is not valid.")
     if commit is not None:
-        _fetch_pinned(url, checkout, commit, runner)
+        _fetch_pinned(url, checkout, commit, runner, subdir)
     else:
         result = runner(["git", *_git_hardening(), "clone", "--depth", "1", "--single-branch", "--no-tags", "--", url, str(checkout)], GIT_TIMEOUT_SECONDS)
         if result.returncode != 0:
@@ -240,6 +253,31 @@ def _declared_name(src: Path) -> str:
     if not skill_format.valid_name(name):
         raise SkillError(problem or "name_invalid: the name in the frontmatter is not valid.")
     return name
+
+
+def rename_skill_text(text: str, new_name: str) -> str:
+    """Ganti ``name:`` di blok frontmatter SKILL.md (tambahkan bila belum ada); isi lain tidak berubah."""
+    match = re.match(r"\A(---[ \t]*\r?\n)(.*?)(\r?\n---[ \t]*(?:\r?\n|\Z))", text, re.DOTALL)
+    if match is None:
+        raise SkillError("The SKILL.md has no frontmatter block.")
+    head = match.group(2)
+    if re.search(r"(?m)^name:", head):
+        head = re.sub(r"(?m)^name:[ \t]*.*$", lambda _m: f"name: {new_name}", head, count=1)
+    else:
+        head = f"name: {new_name}\n" + head
+    return text[: match.start(2)] + head + text[match.end(2) :]
+
+
+def stage_as(src: Path, alias: str, *, source: str, origin: Optional[str] = None, proposed_by: str = "user", task_id: Optional[str] = None) -> dict[str, Any]:
+    """Seperti ``stage`` tetapi skill dipasang dengan nama ``alias`` (nama di SKILL.md diganti pada salinan; sumber asli tidak berubah)."""
+    if not skill_format.valid_name(alias):
+        raise SkillError("name_invalid: the install name is not valid.")
+    with tempfile.TemporaryDirectory(prefix="works-alias-") as scratch:
+        target = Path(scratch) / alias
+        _copy_tree(Path(src), target)
+        skill_file = target / skill_format.SKILL_FILE
+        skill_file.write_bytes(rename_skill_text(skill_file.read_bytes().decode("utf-8", errors="replace"), alias).encode("utf-8"))
+        return stage(target, source=source, origin=origin, proposed_by=proposed_by, task_id=task_id)
 
 
 def stage(src: Path, *, source: str, origin: Optional[str] = None, proposed_by: str = "user", task_id: Optional[str] = None) -> dict[str, Any]:
@@ -317,7 +355,7 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     return row
 
 
-def approve(name: str) -> dict[str, Any]:
+def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     proposal = get_proposal(name)
     if proposal is None:
         raise SkillError("There is no proposal for that skill.")
@@ -344,7 +382,7 @@ def approve(name: str) -> dict[str, Any]:
         )
         db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
     _rmtree(staged)
-    audit.record(f"skill:{name}", "admin", "approved", summary=f"setujui skill rev {revision}", detail={"hash": report.tree_hash[:16], "kind": proposal["kind"]}, actor="user")
+    audit.record(f"skill:{name}", "admin", "approved", summary=f"setujui skill rev {revision}", detail={"hash": report.tree_hash[:16], "kind": proposal["kind"]}, actor=actor)
     return get(name)  # type: ignore[return-value]
 
 

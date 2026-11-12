@@ -22,7 +22,12 @@ export type BackgroundRun = {
 };
 
 export const backgroundApi = {
+  list: async (limit = 30) => (await apiJson<{ runs: BackgroundRun[]; max_active: number }>(`/api/background?limit=${limit}`)).runs,
+  cancel: (id: string) => apiJson<BackgroundRun>(`/api/background/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
   start: (instruction: string, conversationId: string | null) =>
     apiJson<BackgroundRun>("/api/background", { method: "POST", json: { instruction, ...(conversationId ? { conversation_id: conversationId } : {}) } }),
+  /** Daftarkan giliran chat yang sedang berjalan sebagai tugas latar (409 `already_background` = sudah). */
+  adopt: (taskId: string, conversationId: string) =>
+    apiJson<BackgroundRun>("/api/background/adopt", { method: "POST", json: { task_id: taskId, conversation_id: conversationId } }),
   seen: (id: string) => apiJson<BackgroundRun>(`/api/background/${encodeURIComponent(id)}/seen`, { method: "POST" }),
 };

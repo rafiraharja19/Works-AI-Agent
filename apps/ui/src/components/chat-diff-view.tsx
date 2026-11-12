@@ -1,14 +1,7 @@
-import { cn } from "@/lib/utils";
+import { CodeView } from "@/components/code-view";
+import { normalizeCodeLanguage } from "@/lib/code-block-meta";
 
 type DiffKind = "file" | "hunk" | "add" | "remove" | "context";
-
-const KIND_CLASS: Record<DiffKind, string> = {
-  file: "font-semibold text-foreground",
-  hunk: "text-muted-foreground",
-  add: "bg-success/10 text-success-text",
-  remove: "bg-destructive/10 text-destructive-text",
-  context: "text-foreground",
-};
 
 /** Klasifikasi baris unified diff. Header file = `--- ` + `+++ ` + `@@` berurutan; `---`/`+++` di badan hunk tetap baris hapus/tambah. */
 export function classifyDiffLines(diff: string): Array<{ kind: DiffKind; text: string }> {
@@ -24,15 +17,18 @@ export function classifyDiffLines(diff: string): Array<{ kind: DiffKind; text: s
   });
 }
 
-/** Kartu diff pada persetujuan edit: baris tambah/hapus berwarna, tetapi tanda + dan - tetap tampil (warna bukan satu-satunya petunjuk). */
-export function ChatDiffView({ diff, className }: { diff: string; className?: string }) {
+/** Bahasa sorotan dari ekstensi berkas di header diff (`+++ b/src/x.ts`); tanpa header atau ekstensi tak dikenal = polos. */
+export function diffLanguage(diff: string): string | undefined {
+  const path = /^\+\+\+ (?:b\/)?(\S+)/m.exec(diff)?.[1];
+  const ext = path && /\.([A-Za-z0-9]+)$/.exec(path)?.[1];
+  return ext ? normalizeCodeLanguage(ext) : undefined;
+}
+
+/** Diff berkas bertema kode (14b 9.9a): dua kolom nomor, kolom tanda +/−, baris tambah/hapus berlatar; tanda tetap tampil (warna bukan satu-satunya petunjuk). */
+export function ChatDiffView({ diff, className, maxHeight = "16rem" }: { diff: string; className?: string; maxHeight?: string | number }) {
   return (
-    <div role="group" aria-label="Proposed changes" className={cn("max-h-64 overflow-auto rounded-lg border border-border bg-secondary/30 py-1 font-mono text-xs leading-5", className)}>
-      {classifyDiffLines(diff).map((line, index) => (
-        <div key={index} data-diff={line.kind} className={cn("whitespace-pre px-3", KIND_CLASS[line.kind])}>
-          {line.text || " "}
-        </div>
-      ))}
+    <div role="group" aria-label="Proposed changes">
+      <CodeView unifiedDiff variant="card" code={diff} language={diffLanguage(diff)} maxHeight={maxHeight} className={className} />
     </div>
   );
 }

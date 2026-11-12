@@ -21,13 +21,14 @@ import json
 import os
 import re
 import time
+import uuid
 import wave
 from typing import Any, Optional
 
 from google import genai
 from google.genai import types
 
-from ask_user_args import sanitize_ask_args, validate_ask_args
+from ask_user_args import sanitize_ask_args, sanitize_model_ask_args, validate_ask_args
 from providers.base import TOOL_MODE_ANY, TOOL_MODE_NONE, TurnRequest
 from providers.errors import classify_error, model_unfit
 from providers.gemini import is_empty_text_part as _is_empty_text_part, legacy_contents_to_neutral
@@ -64,7 +65,7 @@ def max_tool_iterations() -> int:
     return min(max(value, 1), 50)
 
 
-TOKEN_BUDGET_NOTICE = "\n\n_Batas token untuk tugas ini sudah tercapai, jadi saya berhenti di sini. Kamu bisa mengubahnya di Pengaturan._"
+TOKEN_BUDGET_NOTICE = "\n\n_The token limit for this task was reached, so I stopped here. You can change it in Settings._"
 
 
 def token_budget_exceeded(telemetry: Any) -> bool:
@@ -142,19 +143,17 @@ _register_secret_listener()
 # FALLBACK MODELS
 # ============================================================
 
-FALLBACK_MODELS = [
-    "gemini-3.5-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash-lite",
-]
+from model_registry import FALLBACK_CHAIN as _FALLBACK_CHAIN
+
+FALLBACK_MODELS = list(_FALLBACK_CHAIN)  # sumber: model_registry (21.7-3b, AB-04-05)
 
 MAX_TOOL_ITERATIONS = 8  # default anggaran langkah; ditimpa env AGENT_MAX_TOOL_STEPS lewat max_tool_iterations()
 # Phase 287: giliran yang hanya memanggil tool render valid setelah menulis sebanyak ini dianggap selesai (tanpa lanjutan).
 RENDER_FINAL_MIN_CHARS = 400
 
 TOOL_BUDGET_APOLOGY = (
-    "Maaf, permintaan ini butuh beberapa langkah dan belum selesai "
-    "diproses. Coba ajukan lagi dengan lebih spesifik."
+    "Sorry, this request needs several steps and was not finished. "
+    "Try asking again with more detail."
 )
 
 FORCED_FINAL_MAX_ATTEMPTS = 2
@@ -193,7 +192,7 @@ def embed_texts(texts: list[str], model: Optional[str] = None) -> list[list[floa
     record_provider_call("embed")
     vectors = _adapter(name).embed(name, texts, EMBED_DIMENSIONS)
     if len(vectors) != len(texts) or any(len(v) != EMBED_DIMENSIONS for v in vectors):
-        raise RuntimeError("embedding tidak berdimensi " + str(EMBED_DIMENSIONS))
+        raise RuntimeError("embedding does not have dimensions " + str(EMBED_DIMENSIONS))
     return vectors
 
 
@@ -432,11 +431,11 @@ def generate_with_fallback(
             logger.warning(f"Fallback failed ({fallback_model}): {type(exc).__name__}")
 
     if raise_on_failure:
-        raise GeminiUnavailableError("Semua percobaan model Gemini gagal.")
+        raise GeminiUnavailableError("All Gemini model attempts failed.")
 
     return (
-        "Maaf, saya sedang mengalami kendala "
-        "saat memproses permintaan tersebut."
+        "Sorry, I ran into a problem "
+        "while handling that request."
     )
 
 
@@ -507,7 +506,7 @@ def generate_stream(
             if yielded_any:
                 raise
 
-    raise RuntimeError("Semua model Gemini gagal merespons (stream).")
+    raise RuntimeError("All Gemini models failed to respond (stream).")
 
 
 # ============================================================
@@ -658,6 +657,11 @@ PAUSE_TOOL_NAMES = {"ask_user_question"}
 MAX_ASK_ROUNDS = 2
 
 
+def reasoning_enabled() -> bool:
+    """Minta ringkasan pikiran dari provider yang mendukung (14b.B4c); ``WORKS_REASONING=0`` mematikannya."""
+    return os.environ.get("WORKS_REASONING", "1").strip().lower() not in ("0", "false", "off", "no")
+
+
 def _json_safe(value: Any) -> Any:
     """Salinan JSON murni (state pause disimpan di DB sebagai JSON)."""
 
@@ -798,6 +802,7 @@ def _run_agentic_loop(
                 max_output_tokens=max_output_tokens,
                 tool_mode=TOOL_MODE_ANY if forced else "auto",
                 allowed_tools=[force_first_tool] if forced else None,
+                include_thoughts=reasoning_enabled(),
             )
 
         # Kegagalan di tengah keluaran tetap dilempar (interrupted); recovery hanya
@@ -812,6 +817,9 @@ def _run_agentic_loop(
 
             if telemetry and attempt_id is not None:
                 telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
+
+            if getattr(delta, "thought", None):
+                yield ("__reasoning__", delta.thought)  # 14b.B4c
 
             if text:
                 turn_text_chars += len(text)
@@ -867,7 +875,7 @@ def _run_agentic_loop(
             # Argumen dari model tidak bisa dipercaya (Phase 151): sanitasi lalu validasi. Tidak valid -> JANGAN pause (UI
             # akan menampilkan kartu kosong/crash); balas function_response error agar model mengulang dengan bentuk benar
             # atau menjawab teks. Tetap dibatasi MAX_TOOL_ITERATIONS.
-            paused_args = sanitize_ask_args(dict(pause_call["args"] or {}))
+            paused_args = sanitize_model_ask_args(dict(pause_call["args"] or {}))
             invalid_message = validate_ask_args(paused_args) if pause_call["name"] == "ask_user_question" else None
             if invalid_message is not None:
                 logger.warning("argumen ask_user_question tidak valid (ditolak validasi)")
@@ -929,10 +937,10 @@ def _run_agentic_loop(
                     {
                         "error": "tool_unavailable",
                         "message": (
-                            "Tool ini sudah tidak tersedia untuk permintaan "
-                            "ini. JANGAN panggil lagi -- berikan jawaban "
-                            "akhir sekarang dalam bentuk teks biasa. Jangan "
-                            "menyebut galat atau tool ini kepada pengguna."
+                            "This tool is no longer available for this "
+                            "request. DO NOT call it again -- give the final "
+                            "answer now as plain text. Do not mention an "
+                            "error or this tool to the user."
                         ),
                     },
                 )
@@ -959,8 +967,8 @@ def _run_agentic_loop(
                     yield ("__artifact__", payload)
                     render_response = {
                         "ok": True,
-                        "message": "Sudah ditampilkan ke pengguna. Lanjutkan hanya bagian jawaban yang belum ditulis; "
-                        "jangan mengulang isi artifact dan jangan menyebut tool ini.",
+                        "message": "Already shown to the user. Continue only with the part of the answer not yet written; "
+                        "do not repeat the artifact content and do not mention this tool.",
                     }
                 else:
                     render_all_valid = False
@@ -988,16 +996,18 @@ def _run_agentic_loop(
                         {
                             "error": "tool_unavailable",
                             "message": (
-                                "Tool ini tidak tersedia untuk permintaan ini. "
-                                "JANGAN panggil lagi. Gunakan tool yang tersedia "
-                                "atau jawab langsung dengan teks biasa."
+                                "This tool is not available for this request. "
+                                "DO NOT call it again. Use an available tool "
+                                "or answer directly as plain text."
                             ),
                         },
                     )
                 )
                 continue
 
-            yield ("__tool_call__", name)
+            call_id = uuid.uuid4().hex[:12]
+            call_started = time.monotonic()
+            yield ("__tool_call__", name, call_args, call_id)  # 14b.B4a: argumen dan id ikut, konsumen lama hanya membaca item[1]
 
             function_response, staged = tool_dispatcher(
                 name,
@@ -1010,7 +1020,7 @@ def _run_agentic_loop(
                 slot = len(response_parts)
                 response_parts.append(None)
                 for later in function_calls[call_index + 1:]:
-                    response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Ditunda: menunggu persetujuan tindakan sebelumnya. Panggil ulang bila masih perlu."}))
+                    response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Deferred: waiting for approval of the previous action. Call it again if it is still needed."}))
                 paused_question = approval.pop("question")
                 resumable_state = {
                     "tool_name": "ask_user_question",
@@ -1020,15 +1030,16 @@ def _run_agentic_loop(
                     "ask_round": ask_round,
                     "max_output_tokens": max_output_tokens,
                     "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
-                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
+                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
+                yield ("__tool_waiting__", name, call_id)
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
                 return
             tool_artifact = None
             if isinstance(function_response, dict):
                 image_parts.extend(function_response.pop("__images__", None) or [])
                 tool_artifact = function_response.pop("__artifact__", None)  # mis. text_to_speech -> pemutar audio di chat
-            yield ("__tool_result__", name, function_response)
+            yield ("__tool_result__", name, function_response, call_id, int((time.monotonic() - call_started) * 1000))
             if tool_artifact is not None and (built := build_tool_artifact(tool_artifact)) is not None:
                 yield ("__artifact__", built)
             if telemetry:
@@ -1136,6 +1147,7 @@ def resume_agentic_stream(
     fallback_model: Optional[str] = None,
     transient_retries: int = 0,
     patient_window_seconds: float = 0.0,
+    pending_id: Optional[str] = None,
 ):
     """Lanjutkan generation yang dijeda `generate_agentic_stream` tepat di
     titik tool call yang di-pause (mis. ask_user_question).
@@ -1171,16 +1183,36 @@ def resume_agentic_stream(
 
             approved_result = tools_plan.resolve(approval, (function_response or {}).get("answers"))
         else:
+            import pending_tool_calls
+            import run_context
+
             choice = tools_local.approval_choice((function_response or {}).get("answers"))
-            approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+            # AB-02-01: bila lanjutan sebelumnya gagal SESUDAH tindakan dijalankan, pakai hasil tersimpan; jangan menjalankannya dua kali.
+            stored = pending_tool_calls.load_action_result(pending_id) if choice != "deny" else None
+            if stored is not None:
+                approved_result = stored
+            else:
+                answers = (function_response or {}).get("answers")
+                note = str(answers[0].get("other_text") or "") if choice == "deny" and isinstance(answers, list) and answers and isinstance(answers[0], dict) else ""
+                approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note)
+                if choice != "deny" and isinstance(approved_result, dict):
+                    pending_tool_calls.save_action_result(
+                        pending_id, run_context.current().conversation_id, str(approval.get("tool")),
+                        {key: value for key, value in approved_result.items() if key != "__images__"},
+                    )
             action_done = choice != "deny"
         images = list(approval.get("image_parts") or [])
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])
+        resumed_artifact = approved_result.pop("__artifact__", None) if isinstance(approved_result, dict) else None  # mis. write_file -> kartu berkas (7.8)
         parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
         tool_compression.measure(approval["tool"], approved_result, resumable_state.get("model"))
         messages.append(message("user", parts + images))
         prune_tool_results(messages)
+        if approval.get("call_id"):
+            yield ("__tool_result__", approval["tool"], approved_result, approval["call_id"], None)  # G4c: panggilan yang menunggu izin mendapat hasilnya
+        if resumed_artifact is not None and (built := build_tool_artifact(resumed_artifact)) is not None:
+            yield ("__artifact__", built)
         if action_done:
             yield ("__action_done__", approval["tool"])  # untuk gerbang kualitas: tool aksi benar-benar dijalankan (T16-16)
     else:
@@ -1290,7 +1322,7 @@ def generate_image(
             signature = _error_signature(exc)
             failures.append(f"{model}={signature}")
             logger.warning("IMAGE MODEL FAILED: model=%s error=%s", model, signature)
-    raise ImageGenerationError("Semua model gambar gagal: " + ", ".join(failures))
+    raise ImageGenerationError("All image models failed: " + ", ".join(failures))
 
 
 def _generate_image_once(
@@ -1327,7 +1359,7 @@ def _generate_image_once(
 
         candidates = response.candidates or []
         if not candidates or candidates[0].content is None:
-            raise RuntimeError("Gemini tidak mengembalikan kandidat gambar.")
+            raise RuntimeError("Gemini returned no image candidate.")
 
         for part in candidates[0].content.parts or []:
             if part.inline_data is not None and part.inline_data.data:
@@ -1335,7 +1367,7 @@ def _generate_image_once(
                     telemetry.finish_generation_attempt(attempt_id)
                 return part.inline_data.data
 
-        raise RuntimeError("Gemini tidak mengembalikan data gambar.")
+        raise RuntimeError("Gemini returned no image data.")
     except Exception as exc:
         if telemetry and attempt_id is not None:
             telemetry.fail_generation_attempt(attempt_id, exc)
@@ -1402,10 +1434,10 @@ def _generate_speech_once(text: str, voice_name: str, model: str) -> bytes:
 
     candidates = response.candidates or []
     if not candidates or candidates[0].content is None:
-        raise RuntimeError("Gemini tidak mengembalikan kandidat audio.")
+        raise RuntimeError("Gemini returned no audio candidate.")
 
     for part in candidates[0].content.parts or []:
         if part.inline_data is not None and part.inline_data.data:
             return _wrap_pcm_as_wav(part.inline_data.data)
 
-    raise RuntimeError("Gemini tidak mengembalikan data audio.")
+    raise RuntimeError("Gemini returned no audio data.")

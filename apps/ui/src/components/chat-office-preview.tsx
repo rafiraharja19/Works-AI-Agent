@@ -8,6 +8,7 @@ import {
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
 
@@ -37,7 +38,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
   useEffect(() => setSheetIndex(0), [sheets]);
   const sheet = sheets[sheetIndex] ?? sheets[0];
   if (!sheet)
-    return <p className="p-4 text-sm text-muted-foreground">{t("bot.officePreviewEmpty")}</p>;
+    return <p className="p-4 text-body text-muted-foreground">{t("bot.officePreviewEmpty")}</p>;
   const rows = sheet.rows.slice(0, MAX_OFFICE_ROWS);
   const headers = rows[0] ?? [];
   const data = rows.slice(1);
@@ -49,26 +50,26 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
           role="tablist"
         >
           {sheets.map((entry, index) => (
-            <button
+            <UnstyledButton
               type="button"
               key={entry.name}
               role="tab"
               aria-selected={index === sheetIndex}
               onClick={() => setSheetIndex(index)}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium ${
+              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-footnote font-semibold ${
                 index === sheetIndex
                   ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-secondary"
+                  : "text-muted-foreground hover:bg-surface-2"
               }`}
             >
               {entry.name}
-            </button>
+            </UnstyledButton>
           ))}
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="sticky top-0 z-10 bg-card shadow-sm">
+        <table className="w-full border-collapse text-left text-footnote">
+          <thead className="sticky top-0 z-(--z-raised) bg-surface">
             <tr>
               {headers.map((header, index) => (
                 <th
@@ -84,7 +85,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
             {data.map((row, rowIndex) => (
               <tr
                 key={rowIndex}
-                className="border-b border-border/70 align-top hover:bg-secondary/40"
+                className="border-b border-border/70 align-top hover:bg-surface-2/40"
               >
                 {headers.map((_, cellIndex) => (
                   <td key={cellIndex} className="min-w-28 px-3 py-2 break-words">
@@ -96,11 +97,11 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
           </tbody>
         </table>
         {rows.length === 0 && (
-          <p className="p-4 text-sm text-muted-foreground">{t("bot.officePreviewEmpty")}</p>
+          <p className="p-4 text-body text-muted-foreground">{t("bot.officePreviewEmpty")}</p>
         )}
       </div>
       {sheet.rows.length > MAX_OFFICE_ROWS && (
-        <p className="shrink-0 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <p className="shrink-0 border-t border-border px-3 py-2 text-footnote text-muted-foreground">
           {t("bot.officePreviewRowsLimited", { shown: MAX_OFFICE_ROWS, total: sheet.rows.length })}
         </p>
       )}
@@ -146,7 +147,7 @@ export function ChatOfficePreview({
     return (
       <div
         role="status"
-        className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground"
+        className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground"
       >
         <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
         {t("bot.officePreviewLoading")}
@@ -159,17 +160,17 @@ export function ChatOfficePreview({
         role="alert"
         className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center"
       >
-        <p className="max-w-sm text-sm text-muted-foreground">
+        <p className="max-w-sm text-body text-muted-foreground">
           {t("bot.officePreviewParseFailed")}
         </p>
-        <button
+        <UnstyledButton
           type="button"
           onClick={onDownload}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent hover:bg-accent/10"
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground hover:border-accent hover:bg-accent/10"
         >
-          <Download className="size-3.5" aria-hidden />
+          <Download className="icon-sm" aria-hidden />
           {t("bot.previewDownload")}
-        </button>
+        </UnstyledButton>
       </div>
     );
   }
@@ -188,25 +189,25 @@ export function ChatOfficePreview({
     return <Spreadsheet sheets={preview.sheets} />;
   return (
     <div className="h-full overflow-auto space-y-3 rounded-lg border border-border bg-background p-3">
-      <p className="text-xs text-muted-foreground">{t("bot.officePreviewPptxNote")}</p>
+      <p className="text-footnote text-muted-foreground">{t("bot.officePreviewPptxNote")}</p>
       {preview.slides.map((paragraphs, index) => (
-        <article key={index} className="rounded-lg border border-border bg-card p-4">
-          <h3 className="mb-2 text-sm font-semibold">
+        <article key={index} className="rounded-lg border border-border bg-surface p-4">
+          <h3 className="mb-2 text-body font-semibold">
             {t("bot.officePreviewSlide", { number: index + 1 })}
           </h3>
           {paragraphs.length ? (
             paragraphs.map((paragraph, paragraphIndex) => (
-              <p key={paragraphIndex} className="text-sm leading-relaxed">
+              <p key={paragraphIndex} className="text-body leading-relaxed">
                 {paragraph}
               </p>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">—</p>
+            <p className="text-body text-muted-foreground">—</p>
           )}
         </article>
       ))}
       {preview.truncated && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-footnote text-muted-foreground">
           {t("bot.officePreviewSlidesLimited", { count: 100 })}
         </p>
       )}

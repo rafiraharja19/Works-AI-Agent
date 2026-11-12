@@ -18,6 +18,7 @@ export type ConversationRow = {
   active_leaf_id?: string | null;
   forked_from_id?: string | null;
   forked_from_title?: string | null;
+  origin_channel?: "desktop" | "web-remote" | "telegram" | "whatsapp" | "email" | "scheduler" | "webhook";
 };
 
 export type MessageRow = {
@@ -36,6 +37,14 @@ export type MessageRow = {
   segments: Json | null;
   sources: Json | null;
   stages: Json | null;
+  /** 14b.B4a: daftar aktivitas tool tersimpan (hanya pesan asisten yang memakai tool). */
+  tool_activity?: Json | null;
+  /** R4a: teks reasoning, durasi berpikir, dan posisi sisip. */
+  reasoning?: string | null;
+  reasoning_duration_ms?: number | null;
+  reasoning_text_offset?: number | null;
+  /** R4a: durasi giliran dari backend. */
+  duration_ms?: number | null;
   web_sources: Json | null;
   created_at: string;
 };
@@ -168,6 +177,16 @@ function chatFileDownloadError(error: unknown): ChatFileDownloadError {
 export async function downloadChatFile(fileId: string): Promise<ChatFileDownloadResult> {
   try {
     const response = await apiFetch(`/api/chat-files/${enc(fileId)}/content`);
+    return { blob: await response.blob() };
+  } catch (error) {
+    return { error: chatFileDownloadError(error) };
+  }
+}
+
+/** Berkas buatan agen (`ai-generated/…`), disajikan `routers/files.py`. */
+export async function downloadStoredFile(storagePath: string): Promise<ChatFileDownloadResult> {
+  try {
+    const response = await apiFetch(`/api/files/${storagePath.split("/").map(encodeURIComponent).join("/")}`);
     return { blob: await response.blob() };
   } catch (error) {
     return { error: chatFileDownloadError(error) };

@@ -35,8 +35,9 @@ def conversation_active_path(conversation_id: str) -> list[dict[str, Any]]:
             FROM messages AS parent JOIN path ON parent.id = path.parent_id AND parent.conversation_id = path.conversation_id
            WHERE path.depth < 5000
         )
-        SELECT path.id, path.conversation_id, path.parent_id, path.role, path.content, path.artifacts, path.segments,
+        SELECT path.id, path.conversation_id, path.parent_id, path.role, path.content, path.artifacts, path.segments, path.tool_activity, path.reasoning,
                path.web_sources, path.response_protocol_version, path.created_at,
+               path.input_tokens, path.output_tokens, path.cost_usd, path.fallback_from, path.duration_ms, path.final_status, path.error_code,
                (SELECT count(*) FROM messages AS s
                  WHERE s.conversation_id = path.conversation_id AND s.parent_id IS path.parent_id
                    AND (s.created_at, s.id) <= (path.created_at, path.id)) AS sibling_index,
@@ -193,6 +194,16 @@ def pending_tool_call_replace(
         return {"outcome": "replaced", "id": new_id}
 
 
+def pending_tool_call_extend(conversation_id: str, pending_id: str, attempt_id: str, lease_seconds: int = 300) -> bool:
+    """Perpanjang lease attempt yang masih memegang baris (``running``, ``attempt_id`` sama, lease belum lewat). False bila sudah bukan miliknya."""
+    lease = max(30, min(int(lease_seconds), 3600))
+    return db.execute(
+        "UPDATE pending_tool_calls SET lease_expires_at = ? WHERE id = ? AND conversation_id = ? AND attempt_id = ? AND status = 'running' "
+        "AND lease_expires_at IS NOT NULL AND lease_expires_at >= ?",
+        (db.now_iso(lease), pending_id, conversation_id, attempt_id, db.now_iso()),
+    ).rowcount > 0
+
+
 def pending_tool_call_release(conversation_id: str, pending_id: str, attempt_id: str) -> bool:
     """Kembalikan baris yang diklaim attempt ini ke ``pending`` (fencing lewat ``attempt_id``)."""
     with db.transaction() as conn:
@@ -234,7 +245,7 @@ def pending_tool_call_finalize(
             return {"outcome": "stale", "message_id": None, "receipt": None}
         optional = {
             key: payload[key]
-            for key in ("model", "route", "stages", "artifacts", "sources", "web_sources", "images", "attachments", "segments")
+            for key in ("model", "route", "stages", "artifacts", "sources", "web_sources", "images", "attachments", "segments", "tool_activity", "reasoning", "duration_ms")
             if payload.get(key) not in (None, "")
         }
         stored = db.insert("messages", {

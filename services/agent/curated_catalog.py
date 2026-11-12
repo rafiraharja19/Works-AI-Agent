@@ -19,8 +19,10 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import catalog_import
+import mcp_pin
 import plugin_store
 import skill_format
 import skill_requirements
@@ -37,7 +39,7 @@ _TOOL_NAME = re.compile(r"^[A-Za-z0-9_.\-]{1,80}$")
 WINDOWS = ("ok", "needs_bins", "unsupported")
 REQUIRES_KEYS = ("bins", "env", "os")
 MCP_KEYS = frozenset({"transport", "command", "args", "url", "auth", "read_tools"})
-ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles"}) | MCP_KEYS
+ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles", "install_as"}) | MCP_KEYS
 REQUIRED_KEYS = ("id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows")
 PUBLIC_KEYS = ("read_tools", "id", "kind", "repo", "path", "commit_sha", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles", "transport")
 
@@ -50,8 +52,8 @@ _HOST = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
 _LOCAL_HTTP = re.compile(r"^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(/|$)")
 _FLOATING = re.compile(r"(^|[@=<>~^ ])(latest|next|canary|\*)$|[<>~^]|\|\|", re.IGNORECASE)
 _PINNED = re.compile(r"(@|==)\d+\.\d+\.\d+")
-_LAUNCHERS = {"npx", "npx.cmd", "uvx", "uvx.exe"}
-_RUNTIME_OF = {"npx": "node", "npx.cmd": "node", "uvx": "python", "uvx.exe": "python"}
+_LAUNCHERS = {"npx", "npx.cmd", "npx.exe", "uvx", "uvx.exe", "uvx.cmd"}
+_RUNTIME_OF = {"npx": "node", "npx.cmd": "node", "npx.exe": "node", "uvx": "python", "uvx.exe": "python", "uvx.cmd": "python"}
 _HEAD_LINE = re.compile(r"^([0-9a-f]{40})\s+HEAD$", re.MULTILINE)
 
 
@@ -101,8 +103,8 @@ def _validate_mcp(entry_id: str, raw: dict[str, Any]) -> None:
         url = raw.get("url")
         if not isinstance(url, str) or not (url.startswith("https://") or _LOCAL_HTTP.match(url)):
             raise _fail(entry_id, "an http MCP server needs an https url (http only for localhost).")
-        if auth == "oauth" and not url.startswith("https://") and not _LOCAL_HTTP.match(url):
-            raise _fail(entry_id, "an OAuth server needs an https url.")
+        if "@" in urlsplit(url).netloc:
+            raise _fail(entry_id, "the url must not contain credentials (user@host).")  # 21.6-6c, D2-26
         if raw.get("command") or raw.get("args"):
             raise _fail(entry_id, "an http MCP server has no command or args.")
         return
@@ -113,10 +115,15 @@ def _validate_mcp(entry_id: str, raw: dict[str, Any]) -> None:
     command, args = raw.get("command"), _strings(entry_id, raw.get("args", []), "args")
     if not isinstance(command, str) or not command.strip():
         raise _fail(entry_id, "a stdio MCP server needs a command.")
-    if any(_FLOATING.search(arg) for arg in args):
+    if command.strip().lower() in _LAUNCHERS:
+        # launcher paket: yang dicek adalah PAKETNYA (21.6-6c, D2-27); argumen lain (mis. ``--root=~/data``) bebas dari pola rentang
+        spec = mcp_pin.package_spec(command, args)
+        if spec is None or _FLOATING.search(spec):
+            raise _fail(entry_id, "floating versions (latest, ranges) are not allowed; pin an exact version.")
+        if not _PINNED.search(spec) or mcp_pin.pin_problem(command, args):
+            raise _fail(entry_id, "npx/uvx packages must pin an exact version (name@1.2.3 or name==1.2.3).")
+    elif any(_FLOATING.search(arg) for arg in args):
         raise _fail(entry_id, "floating versions (latest, ranges) are not allowed; pin an exact version.")
-    if command.strip().lower() in _LAUNCHERS and not any(_PINNED.search(arg) for arg in args):
-        raise _fail(entry_id, "npx/uvx packages must pin an exact version (name@1.2.3 or name==1.2.3).")
 
 
 def validate_entry(raw: Any) -> dict[str, Any]:
@@ -132,8 +139,10 @@ def validate_entry(raw: Any) -> dict[str, Any]:
         raise _fail(entry_id, "missing fields: " + ", ".join(missing))
     if not isinstance(raw["id"], str) or not _ID.match(raw["id"]):
         raise _fail(entry_id, "id must be lowercase letters, digits and hyphens.")
-    if raw["kind"] not in KINDS:
+    if not isinstance(raw["kind"], str) or raw["kind"] not in KINDS:
         raise _fail(entry_id, "kind must be skill, mcp or plugin.")
+    if raw.get("install_as") is not None and (raw["kind"] != "skill" or not skill_format.valid_name(raw["install_as"])):
+        raise _fail(entry_id, "install_as is only for skills and must be a valid skill name.")
     if raw["kind"] != "mcp" and MCP_KEYS & set(raw):
         raise _fail(entry_id, "transport, command, args, url and auth belong to MCP items only.")
     if not isinstance(raw["repo"], str) or not _REPO.match(raw["repo"]):
@@ -145,11 +154,11 @@ def validate_entry(raw: Any) -> dict[str, Any]:
         raise _fail(entry_id, "commit_sha must be a full 40-character lowercase SHA (no branches or tags).")
     if not isinstance(raw["tree_hash"], str) or not _HASH.match(raw["tree_hash"]):
         raise _fail(entry_id, "tree_hash must be a 64-character lowercase SHA-256.")
-    if raw["license"] not in LICENSES:
+    if not isinstance(raw["license"], str) or raw["license"] not in LICENSES:  # list/dict tak-hashable tidak boleh menjadi TypeError (21.6-6c, D2-25)
         raise _fail(entry_id, "license must be one of " + ", ".join(sorted(LICENSES)) + ".")
-    if raw["tier"] not in TIERS or isinstance(raw["tier"], bool):
+    if isinstance(raw["tier"], bool) or not isinstance(raw["tier"], int) or raw["tier"] not in TIERS:
         raise _fail(entry_id, "tier must be 1, 2 or 3.")
-    if raw["windows"] not in WINDOWS:
+    if not isinstance(raw["windows"], str) or raw["windows"] not in WINDOWS:
         raise _fail(entry_id, "windows must be ok, needs_bins or unsupported.")
     requires = raw.get("requires", {})
     if not isinstance(requires, dict) or set(requires) - set(REQUIRES_KEYS):
@@ -219,12 +228,33 @@ def state_of(entry: dict[str, Any]) -> str:
     return row["review_status"] if row else "available"
 
 
+def all_items() -> list[dict[str, Any]]:
+    """Item bawaan + item sah dari folder manifes pemilik (``catalog_feed``, 1.9.0)."""
+    import catalog_feed
+
+    return catalog_feed.entries()
+
+
 def listing(items: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
-    """Bentuk untuk UI: kolom publik + status pemasangan + apakah jenisnya sudah bisa dipasang."""
-    return [
-        {**{key: entry.get(key) for key in PUBLIC_KEYS}, "state": state_of(entry), "installable": entry["kind"] in INSTALLABLE_KINDS, "unmet": unmet_requirements(entry)}
-        for entry in (load() if items is None else items)
-    ]
+    """Bentuk untuk UI: kolom publik + status pemasangan + apakah jenisnya sudah bisa dipasang + sumber (``bundled``/``folder``) + apakah disetujui otomatis."""
+    import catalog_feed
+
+    from_folder = catalog_feed.folder_ids()
+    rows = []
+    for entry in all_items() if items is None else items:
+        row = catalog.by_hash(entry["kind"], entry["tree_hash"])
+        rows.append(
+            {
+                **{key: entry.get(key) for key in PUBLIC_KEYS},
+                "state": row["review_status"] if row else "available",
+                "installable": entry["kind"] in INSTALLABLE_KINDS,
+                "unmet": unmet_requirements(entry),
+                "source": "folder" if entry["id"] in from_folder else "bundled",
+                "auto_approved": bool(row and row.get("auto_approved") and row["review_status"] == "approved"),
+                "catalog_id": row["id"] if row else None,
+            }
+        )
+    return rows
 
 
 def unmet_requirements(entry: dict[str, Any]) -> list[dict[str, Any]]:
@@ -233,7 +263,7 @@ def unmet_requirements(entry: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def find(entry_id: str, items: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
-    for entry in load() if items is None else items:
+    for entry in all_items() if items is None else items:
         if entry["id"] == entry_id:
             return entry
     raise CuratedError("curated_item_not_found", "There is no such curated catalog item.")
@@ -258,7 +288,7 @@ def _fetch_pinned(entry: dict[str, Any], scratch_path: Path, runner: Any) -> tup
 
 
 def _audit_install(entry: dict[str, Any], commit: str, queued: int, skipped: int = 0) -> None:
-    audit.record("catalog_import", "admin", "executed", summary=f"terkurasi {entry['id']}: {queued} diantrekan", detail={"curated": entry["id"], "kind": entry["kind"], "commit": commit[:12], "queued": queued, "skipped": skipped}, actor="user")
+    audit.record("catalog_import", "admin", "executed", summary=f"{catalog_import.CURATED_SUMMARY_PREFIX}{entry['id']}: {queued} diantrekan", detail={"curated": entry["id"], "kind": entry["kind"], "commit": commit[:12], "queued": queued, "skipped": skipped}, actor="user")
 
 
 def _install_skill(entry: dict[str, Any], runner: Any) -> dict[str, Any]:
@@ -275,6 +305,8 @@ def _install_skill(entry: dict[str, Any], runner: Any) -> dict[str, Any]:
         if skill_format.tree_hash(pinned) != entry["tree_hash"]:
             raise CuratedError("curated_hash_mismatch", "The content at the pinned commit does not match the reviewed hash; nothing was queued.")
         queued, skipped, _truncated = catalog_import.queue_skill_folders(pinned, scratch_path, source="git", url=entry["repo"], subdir=entry["path"] or None, commit=commit)
+    if entry.get("install_as") and len(queued) == 1:  # beberapa skill bersarang tidak boleh berbagi satu nama pasang (21.6-6c, D2-28)
+        catalog.set_install(queued[0]["id"], entry["install_as"], None)
     _audit_install(entry, commit, len(queued), len(skipped))
     if not queued:
         reason = skipped[0]["message"] if skipped else "the skill did not pass validation"
@@ -315,7 +347,7 @@ def _mcp_scan(entry: dict[str, Any]) -> tuple[dict[str, Any], str]:
 
 
 def _url_host(url: str) -> str:
-    return re.sub(r"^https?://([^/:]+).*$", r"\1", url).lower()
+    return (urlsplit(url).hostname or "").lower()  # host sebenarnya, bukan teks sebelum ``:`` (``good.com:x@evil.com`` -> evil.com; 21.6-6c, D2-26)
 
 
 def _install_mcp(entry: dict[str, Any]) -> dict[str, Any]:
@@ -362,7 +394,7 @@ def install(entry_id: str, runner: Any = None, items: Optional[list[dict[str, An
     entry = find(entry_id, items)
     if entry["kind"] not in INSTALLABLE_KINDS:  # cadangan bila jenis baru ditambah ke KINDS sebelum bisa dipasang
         raise CuratedError("curated_kind_unsupported", f"Installing a {entry['kind']} from the catalog is not available.")
-    catalog_import.check_quota()
+    catalog_import.check_quota(curated=True)
     if entry["kind"] == "mcp":
         return _install_mcp(entry)
     if entry["kind"] == "plugin":
@@ -390,7 +422,7 @@ def check_updates(runner: Any = None, items: Optional[list[dict[str, Any]]] = No
     run = runner or skills_store._git_runner
     heads: dict[str, Optional[str]] = {}
     report: list[dict[str, Any]] = []
-    for entry in load() if items is None else items:
+    for entry in all_items() if items is None else items:
         repo = entry["repo"]
         if repo not in heads:
             heads[repo] = _remote_head(repo, run)
@@ -411,15 +443,17 @@ def reviewed_read_tools(server: dict[str, Any]) -> Optional[frozenset]:
 
     Untuk server katalog, anotasi ``readOnlyHint`` dari server tidak dipercaya: hanya tool dalam daftar ini yang boleh jalan tanpa kartu (dan hanya bila pemilik menandai server ``trust=read``).
     Server yang tidak cocok dengan manifes (buatan sendiri, atau perintahnya diubah) mengikuti aturan lama."""
+    import catalog_feed
     import catalog_manifest
 
     try:
         stamp = (catalog_manifest.fingerprint(), str(MANIFEST))
         if _manifest_cache["stamp"] != stamp:
             _manifest_cache.update({"stamp": stamp, "entries": [entry for entry in load() if entry["kind"] == "mcp"]})
-    except (OSError, CuratedError):
+        folder_entries = [entry for entry in catalog_feed.load_folder()[0] if entry["kind"] == "mcp"]
+    except (OSError, CuratedError, TypeError, ValueError, KeyError):
         return None
-    for entry in _manifest_cache["entries"]:
+    for entry in [*_manifest_cache["entries"], *folder_entries]:
         if entry["id"] != server.get("id"):
             continue
         if server.get("transport") != entry.get("transport"):

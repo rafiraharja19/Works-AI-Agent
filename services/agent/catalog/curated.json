@@ -328,6 +328,253 @@
       "api_hosts": [],
       "summary": "Edit text to remove AI-sounding patterns and restore a natural voice.",
       "suggested_profiles": []
+    },
+    {
+      "kind": "mcp",
+      "path": "src/time",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "suggested_profiles": [],
+      "id": "ref-time",
+      "repo": "https://github.com/modelcontextprotocol/servers",
+      "commit_sha": "194cc86e3ae6400958555bd4116849d822d69263",
+      "license": "MIT",
+      "command": "uvx",
+      "args": [
+        "mcp-server-time==2026.10.28"
+      ],
+      "requires": {
+        "bins": [
+          "uvx"
+        ],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {
+        "uvx": "winget install astral-sh.uv"
+      },
+      "api_hosts": [],
+      "read_tools": [
+        "get_current_time",
+        "convert_time"
+      ],
+      "summary": "Current time and time-zone conversion. Pure computation, no network or files.",
+      "tree_hash": "fc3357c917dcfb4b0ade429fd25b95c0709c6703e73cfa8b44cfb5d48a8c7585"
+    },
+    {
+      "kind": "mcp",
+      "path": "src/sequentialthinking",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "suggested_profiles": [],
+      "id": "ref-sequential",
+      "repo": "https://github.com/modelcontextprotocol/servers",
+      "commit_sha": "194cc86e3ae6400958555bd4116849d822d69263",
+      "license": "Apache-2.0",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking@2.0.0"
+      ],
+      "requires": {
+        "bins": [
+          "npx"
+        ],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {
+        "npx": "winget install OpenJS.NodeJS.LTS"
+      },
+      "api_hosts": [],
+      "read_tools": [
+        "sequentialthinking"
+      ],
+      "summary": "A scratchpad for step-by-step reasoning. No network and no files.",
+      "tree_hash": "1e847dd05896f9ce506b74f490cce71d4e97a2db9065a614a7115974cc8ddca7"
+    },
+    {
+      "kind": "mcp",
+      "path": "src/memory",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "suggested_profiles": [],
+      "id": "ref-memory",
+      "repo": "https://github.com/modelcontextprotocol/servers",
+      "commit_sha": "194cc86e3ae6400958555bd4116849d822d69263",
+      "license": "Apache-2.0",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory@2.0.1"
+      ],
+      "requires": {
+        "bins": [
+          "npx"
+        ],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {
+        "npx": "winget install OpenJS.NodeJS.LTS"
+      },
+      "api_hosts": [],
+      "read_tools": [
+        "read_graph",
+        "search_nodes",
+        "open_nodes"
+      ],
+      "summary": "A small knowledge graph of entities and notes. Reading is automatic; adding or deleting always asks.",
+      "tree_hash": "32086852231e59e744aacafc20cf6cfcb0367ce84b8195bd47cfb580b0ab9c2b"
+    },
+    {
+      "kind": "mcp",
+      "path": "src/git",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "suggested_profiles": [],
+      "id": "ref-git",
+      "repo": "https://github.com/modelcontextprotocol/servers",
+      "commit_sha": "194cc86e3ae6400958555bd4116849d822d69263",
+      "license": "MIT",
+      "command": "uvx",
+      "args": [
+        "mcp-server-git==2026.10.28"
+      ],
+      "requires": {
+        "bins": [
+          "uvx",
+          "git"
+        ],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {
+        "uvx": "winget install astral-sh.uv",
+        "git": "winget install Git.Git"
+      },
+      "api_hosts": [],
+      "read_tools": [],
+      "summary": "Git status, diff, log, commit and branch tools. Every call asks, because it can read any repository on this computer.",
+      "tree_hash": "ca531d25539f6bb988ab71b45aa478e7f9fbf3bf3f24279f6b691391358ad630"
+    },
+    {
+      "kind": "mcp",
+      "path": "src/fetch",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "suggested_profiles": [],
+      "id": "ref-fetch",
+      "repo": "https://github.com/modelcontextprotocol/servers",
+      "commit_sha": "194cc86e3ae6400958555bd4116849d822d69263",
+      "license": "MIT",
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch==2026.10.28"
+      ],
+      "requires": {
+        "bins": [
+          "uvx"
+        ],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {
+        "uvx": "winget install astral-sh.uv"
+      },
+      "api_hosts": [],
+      "read_tools": [],
+      "summary": "Fetch a web page as Markdown. Every call asks, because it can reach any address, including your local network.",
+      "tree_hash": "c08cf2ab5959b38737f0b29e7bb442609a57531859a3ed041d82531c14d99d60"
+    },
+    {
+      "kind": "mcp",
+      "path": "packages/mcp",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "suggested_profiles": [],
+      "id": "ref-context7",
+      "repo": "https://github.com/upstash/context7",
+      "commit_sha": "c7f80ce5af1ff1403d167579b76784482cf7f3e2",
+      "license": "MIT",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp@4.4.4"
+      ],
+      "requires": {
+        "bins": [
+          "npx"
+        ],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {
+        "npx": "winget install OpenJS.NodeJS.LTS"
+      },
+      "api_hosts": [
+        "context7.com",
+        "mcp.context7.com"
+      ],
+      "read_tools": [
+        "resolve-library-id",
+        "query-docs"
+      ],
+      "summary": "Up-to-date library documentation. Your search text is sent to context7.com.",
+      "tree_hash": "6c4e07cc30bd8a351587621158e13cc930e665d87310ead1494ce14ad8797137"
+    },
+    {
+      "id": "github",
+      "kind": "mcp",
+      "repo": "https://github.com/github/github-mcp-server",
+      "path": "",
+      "commit_sha": "4bcdcdf8d7beee98c9448e73e257308280924cc4",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "-e",
+        "GITHUB_READ_ONLY=1",
+        "ghcr.io/github/github-mcp-server@sha256:f6056fc10bfffcc8c81a6417a2e9ca12808647e8dd6049642a4feaadee0e0f8a",
+        "stdio",
+        "--read-only",
+        "--toolsets=pull_requests"
+      ],
+      "requires": {
+        "bins": [
+          "docker"
+        ],
+        "env": [
+          "GITHUB_PERSONAL_ACCESS_TOKEN"
+        ],
+        "os": []
+      },
+      "install_hints": {
+        "docker": "winget install Docker.DockerDesktop"
+      },
+      "api_hosts": [
+        "api.github.com"
+      ],
+      "summary": "Official GitHub MCP server v2.1.0, read-only: pull requests and their CI status. Use a fine-grained read-only token.",
+      "suggested_profiles": [],
+      "read_tools": [
+        "list_pull_requests",
+        "pull_request_read"
+      ],
+      "tree_hash": "55bcb751408847fd9ffbab651fa5506503cc383d1f18b18bdb4f074193ce8b43"
     }
   ]
 }

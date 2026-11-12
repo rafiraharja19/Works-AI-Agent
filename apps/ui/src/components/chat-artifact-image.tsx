@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
 import { useAiImageUrl } from "@/lib/ai-images";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type ImageArtifactData = { title?: string; url: string; alt?: string; storage_path?: string };
 
@@ -17,7 +18,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
   const src = useAiImageUrl(artifact);
 
   if (!isImageArtifact(artifact) || !src) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const title =
@@ -28,23 +29,25 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
 
   return (
     <div className="space-y-2">
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setLightboxOpen(true)}
-        className="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="block w-fit max-w-full rounded-xl "
       >
         <img
           src={src}
           alt={alt}
-          className="w-full rounded-xl border border-border object-contain"
+          loading="lazy"
+          data-image-block
+          className="max-h-80 max-w-full rounded-xl border border-border object-contain"
         />
-      </button>
+      </UnstyledButton>
       <a
         href={src}
         download
-        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
       >
-        <Download className="size-3.5" aria-hidden="true" />
+        <Download className="icon-sm" aria-hidden="true" />
         {t("bot.artifactDownload")}
       </a>
       {lightboxOpen && (

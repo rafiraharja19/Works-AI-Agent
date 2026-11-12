@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+/**
+ * 14b.17g: toggle nyala/mati memakai SwitchRow. `Checkbox` hanya untuk pilihan di dalam formulir/daftar (bukan sakelar yang langsung berlaku)
+ * dan hanya di berkas yang terdaftar di bawah. Menambah berkas ke daftar harus disertai alasan dan persetujuan tinjauan.
+ */
+const CHECKBOX_ALLOWED: Record<string, string> = {
+  "settings/subagents-section.tsx": "pilihan alat/model di dalam formulir profil",
+  "settings/learning-card.tsx": "'No daily limit': pilihan di dalam isian batas",
+  "settings/whatsapp-card.tsx": "pernyataan risiko yang harus dicentang sebelum aktif",
+  "tasks/job-permissions.tsx": "daftar izin yang dicentang bersama",
+  "tasks/jobs-tab.tsx": "pilihan di dalam formulir tugas terjadwal",
+  "tasks/reminders-tab.tsx": "pilihan di dalam formulir pengingat",
+};
+
+const sources = import.meta.glob(["../**/*.tsx", "!../**/*.test.tsx", "!../components/ui/**"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const entries = Object.entries(sources).map(([path, text]) => [path.replace(/^\.\//, ""), text] as const);
+
+describe("Checkbox gate (rencana-14b-17 §2C)", () => {
+  it("scans the whole tree", () => {
+    expect(entries.length).toBeGreaterThan(100);
+  });
+
+  it("toggle nyala/mati memakai SwitchRow (rencana-14b-17 §2C): <Checkbox hanya di berkas pengecualian", () => {
+    const offenders = entries.filter(([file, text]) => /<Checkbox[\s>]/.test(text) && !(file in CHECKBOX_ALLOWED)).map(([file]) => file);
+    expect(offenders, "toggle nyala/mati memakai SwitchRow (rencana-14b-17 §2C)").toEqual([]);
+  });
+
+  it("every exception still uses <Checkbox (stale entries must be removed)", () => {
+    const stale = Object.keys(CHECKBOX_ALLOWED).filter((file) => !entries.some(([f, text]) => f === file && /<Checkbox[\s>]/.test(text)));
+    expect(stale).toEqual([]);
+  });
+});

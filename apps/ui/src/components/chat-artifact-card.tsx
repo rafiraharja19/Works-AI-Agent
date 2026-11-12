@@ -1,6 +1,10 @@
-import { AppWindow, ImageOff, PanelRightOpen } from "lucide-react";
+import { useState } from "react";
+import { ImageOff } from "lucide-react";
+import { ChatImageLightbox } from "@/components/chat-image-lightbox";
+import { ChatBlockPreview } from "@/components/chat-block";
 import { useAiImageUrl } from "@/lib/ai-images";
 import { useI18n, type Translate, type TranslationKey } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const ARTIFACT_TYPE_KEYS: Record<string, TranslationKey> = {
   carousel: "bot.artifactTypeCarousel",
@@ -21,6 +25,7 @@ const ARTIFACT_TYPE_KEYS: Record<string, TranslationKey> = {
   progress: "bot.artifactTypeProgress",
   status: "bot.artifactTypeStatus",
   audio: "bot.artifactTypeAudio",
+  file: "bot.artifactTypeFile",
   "parametric-chart": "bot.artifactTypeParametricChart",
 };
 
@@ -53,27 +58,7 @@ export function ChatArtifactCard({
     return <ImageThumbnailCard artifact={artifact} title={title} typeLabel={typeLabel} openLabel={openLabel} onOpen={onOpen} />;
   }
 
-  const Icon = type === "web-app" ? AppWindow : PanelRightOpen;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={openLabel}
-      className="group flex w-full max-w-sm items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-[border-color,background-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-link">
-        <Icon className="size-4" aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
-        <span className="block font-mono text-xs uppercase tracking-wide text-muted-foreground">{typeLabel}</span>
-      </span>
-      <PanelRightOpen
-        className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-        aria-hidden="true"
-      />
-    </button>
-  );
+  return <ChatBlockPreview type={type} title={title} typeLabel={typeLabel} onOpen={onOpen} />;
 }
 
 function ImageThumbnailCard({
@@ -81,7 +66,6 @@ function ImageThumbnailCard({
   title,
   typeLabel,
   openLabel,
-  onOpen,
 }: {
   artifact: Record<string, unknown>;
   title: string;
@@ -91,37 +75,42 @@ function ImageThumbnailCard({
 }) {
   const src = useAiImageUrl(artifact);
   const alt = typeof artifact.alt === "string" && artifact.alt ? artifact.alt : title;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={openLabel}
-      className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card text-left transition-[border-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-    >
-      <span className="relative block aspect-[16/10] w-full bg-muted">
-        {src ? (
-          <img
-            src={src}
-            alt={alt}
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        ) : (
-          <span className="flex size-full items-center justify-center text-muted-foreground">
-            <ImageOff className="size-6" aria-hidden="true" />
-          </span>
-        )}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8">
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-white">{title}</span>
-            <span className="block font-mono text-caption uppercase tracking-wide text-white/80">{typeLabel}</span>
-          </span>
-          <PanelRightOpen
-            className="size-4 shrink-0 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-            aria-hidden="true"
-          />
-        </span>
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  if (!src) {
+    return (
+      <span className="flex h-24 w-full max-w-sm items-center justify-center rounded-xl border border-border bg-surface-2 text-muted-foreground">
+        <ImageOff className="size-6" aria-hidden="true" />
       </span>
-    </button>
+    );
+  }
+  // Ukuran asli, tanpa potong: w-auto + max-w-full tidak pernah memperbesar gambar.
+  return (
+    <div className="min-w-0 space-y-1">
+      <UnstyledButton
+        type="button"
+        onClick={() => setLightboxOpen(true)}
+        aria-label={openLabel}
+        className="block w-fit max-w-full rounded-xl"
+      >
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          data-image-block
+          className="block h-auto w-auto max-w-full rounded-xl border border-border"
+        />
+      </UnstyledButton>
+      <p className="text-caption text-muted-foreground">
+        <span className="font-semibold text-foreground">{title}</span> · {typeLabel}
+      </p>
+      {lightboxOpen && (
+        <ChatImageLightbox
+          images={[{ image_url: src, title }]}
+          index={0}
+          onIndexChange={() => undefined}
+          onClose={() => setLightboxOpen(false)}
+        />
+      )}
+    </div>
   );
 }

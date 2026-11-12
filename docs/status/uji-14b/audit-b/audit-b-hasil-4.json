@@ -1,0 +1,159 @@
+{
+ "data": "C:\\Users\\user\\AppData\\Local\\Temp\\works-audit-b-m0YaL2",
+ "konsol": [],
+ "blok": {},
+ "sidechat": {},
+ "temaLog": [
+  {
+   "want": "light",
+   "got": "light",
+   "ls": "light",
+   "i": 0
+  },
+  {
+   "want": "dark",
+   "got": "light",
+   "ls": "dark",
+   "i": 0
+  },
+  {
+   "want": "dark",
+   "got": "light",
+   "ls": "dark",
+   "i": 1
+  },
+  {
+   "want": "dark",
+   "got": "light",
+   "ls": "dark",
+   "i": 2
+  },
+  {
+   "want": "dark",
+   "got": "light",
+   "ls": "dark",
+   "i": 3
+  },
+  {
+   "want": "dark",
+   "got": "light",
+   "ls": "dark",
+   "i": 4
+  },
+  {
+   "want": "dark",
+   "got": "light",
+   "ls": "dark",
+   "i": 5
+  }
+ ],
+ "temaGagal": 1,
+ "r": {
+  "light_menu": [
+   "Left",
+   "Right (aktif)",
+   "Top",
+   "Bottom",
+   "---",
+   "Fill",
+   "Split (aktif)",
+   "Float"
+  ],
+  "dark_menu": [
+   "Left",
+   "Right (aktif)",
+   "Top",
+   "Bottom",
+   "---",
+   "Fill",
+   "Split (aktif)",
+   "Float"
+  ],
+  "fillInert": {
+   "inertEl": true,
+   "mainComposerReachable": 2
+  },
+  "floatStart": [
+   508,
+   251,
+   420,
+   400
+  ],
+  "handles": [
+   "n",
+   "s",
+   "e",
+   "w",
+   "ne",
+   "nw",
+   "se",
+   "sw"
+  ],
+  "floatResize": {
+   "e": [
+    508,
+    251,
+    480,
+    400
+   ],
+   "s": [
+    508,
+    251,
+    480,
+    440
+   ],
+   "w": [
+    458,
+    251,
+    530,
+    440
+   ],
+   "n": [
+    458,
+    221,
+    530,
+    470
+   ],
+   "nw": [
+    438,
+    201,
+    550,
+    490
+   ],
+   "ne": [
+    438,
+    181,
+    570,
+    510
+   ],
+   "sw": [
+    418,
+    181,
+    590,
+    530
+   ],
+   "se": [
+    418,
+    181,
+    610,
+    550
+   ]
+  },
+  "floatDiPojok": [
+   670,
+   250,
+   610,
+   550
+  ],
+  "viewport": [
+   1280,
+   800
+  ],
+  "floatMaks": [
+   208,
+   101,
+   1072,
+   699
+  ]
+ }
+}

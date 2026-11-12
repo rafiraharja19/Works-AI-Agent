@@ -11,25 +11,44 @@ afterEach(cleanup);
 const base = { pending: 0, showSettings: true, overlayOpen: false, onOverlayClose: () => undefined };
 
 describe("AppSidebar (docked)", () => {
-  it("lists Chat, Inbox, Knowledge, Tasks in that order, with Settings last", async () => {
+  it("lists New chat and Search, then Inbox, Knowledge, Tasks, with Settings last", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
-    expect(labels).toEqual(["Chat", "Inbox", "Knowledge", "Tasks", "Settings"]);
+    expect(labels).toEqual(["Inbox", "Knowledge", "Tasks"]);
+    expect(within(nav).getAllByRole("button").map((button) => button.querySelector(".nav-label")?.textContent?.trim())).toEqual(["New chat", "Search"]);
+    const all = screen.getAllByRole("link").map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
+    expect(all[all.length - 1]).toBe("Settings");
   });
 
   it("marks the current page", async () => {
-    renderWithApp(<AppSidebar {...base} />, "/chat");
-    const chat = await screen.findByRole("link", { name: "Chat" });
-    expect(chat.getAttribute("aria-current")).toBe("page");
+    renderWithApp(<AppSidebar {...base} />, "/inbox");
+    const inbox = await screen.findByRole("link", { name: "Inbox" });
+    expect(inbox.getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("keeps the active row at normal weight, styled by surface and text color only", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/inbox");
+    const inbox = await screen.findByRole("link", { name: "Inbox" });
+    expect(inbox.className).toContain("[&.active]:bg-surface-2");
+    expect(inbox.className).toContain("[&.active]:text-foreground");
+    expect(inbox.className).not.toContain("font-semibold");
+    expect(inbox.className).toContain("rounded-control");
+  });
+
+  it("shows the Ctrl K hint on Search when expanded", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const search = within(nav).getByRole("button", { name: "Search" });
+    expect(search.textContent).toContain("Ctrl K");
   });
 
   it("hides Settings in the remote browser", async () => {
     renderWithApp(<AppSidebar {...base} showSettings={false} />, "/chat");
-    await screen.findByRole("link", { name: "Chat" });
+    await screen.findByRole("link", { name: "Inbox" });
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
 
@@ -64,7 +83,7 @@ describe("AppSidebar (docked)", () => {
 describe("AppSidebar (overlay on narrow screens)", () => {
   it("renders no dialog while closed", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
-    await screen.findByRole("link", { name: "Chat" });
+    await screen.findByRole("link", { name: "Inbox" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -72,7 +91,7 @@ describe("AppSidebar (overlay on narrow screens)", () => {
     renderWithApp(<AppSidebar {...base} overlayOpen />, "/chat");
     const dialog = await screen.findByRole("dialog", { name: "Main navigation" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(within(dialog).getAllByRole("link").length).toBe(5);
+    expect(within(dialog).getAllByRole("link").length).toBe(4);
   });
 
   it("closes on Escape, on backdrop click, and after choosing a link", async () => {
@@ -95,5 +114,41 @@ describe("root layout", () => {
     expect(source).toContain("AppSidebar");
     expect(source).not.toContain("linkClass");
     expect(source).not.toMatch(/<header\b[^>]*border-b px-2/);
+  });
+});
+
+describe("AppSidebar (rail)", () => {
+  it("keeps every link reachable by name but shows only icons", async () => {
+    renderWithApp(<AppSidebar {...base} mode="rail" />, "/chat");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(nav.getAttribute("data-rail")).toBe("true");
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Inbox", "Knowledge", "Tasks"]);
+    expect(nav.className).toContain("[&_.nav-label]:sr-only");
+    expect(nav.closest("aside")?.getAttribute("data-sidebar-mode")).toBe("rail");
+  });
+});
+
+describe("AppSidebar container (5.1)", () => {
+  it("expanded: 240px column with a collapse button that switches to rail", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const aside = nav.closest("aside")!;
+    expect(aside.className).toContain("w-60");
+    expect(aside.className).toContain("bg-surface");
+    expect(aside.className).toContain("ease-(--ease-standard)");
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
+  });
+
+  it("rail: 56px, expand button instead of collapse, badge pinned to the icon corner", async () => {
+    renderWithApp(<AppSidebar {...base} mode="rail" pending={3} />, "/chat");
+    const badge = await screen.findByLabelText("3 waiting");
+    expect(badge.className).toContain("absolute");
+    expect(badge.className).toContain("top-0.5");
+    const aside = screen.getByRole("navigation", { name: "Main" }).closest("aside")!;
+    expect(aside.className).toContain("w-14");
+    expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+    expect(aside.querySelector("[data-sidebar-recents]")).toBeNull();
+    expect(screen.queryByText("Ctrl K")).toBeNull();
   });
 });

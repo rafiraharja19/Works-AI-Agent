@@ -84,13 +84,22 @@ _UNVERIFIED_RE = re.compile(
     r"(tidak (?:dapat|bisa|berhasil) (?:diverifikasi|memverifikasi|dikonfirmasi|memastikan|menemukan|mengakses)|"
     r"belum (?:dapat )?(?:terverifikasi|diverifikasi|terkonfirmasi)|tidak (?:menemukan|ditemukan)|"
     r"mungkin (?:sudah |tidak |belum )?(?:berubah|usang|tidak (?:lagi )?(?:terkini|terbaru|akurat|berlaku))|belum tentu (?:terkini|terbaru|berlaku)|"
-    r"tidak (?:lagi )?(?:terkini|terbaru)|tidak (?:menampilkan|memuat|memberikan|tersedia)|kendala (?:akses|pencarian))",
+    r"tidak (?:lagi )?(?:terkini|terbaru)|tidak (?:menampilkan|memuat|memberikan|tersedia)|kendala (?:akses|pencarian)|"
+    # AB-03-01: padanan Inggris (jawaban dalam bahasa pengguna harus lolos cek yang sama).
+    r"(?:could not|couldn'?t|cannot|can'?t|unable to|was unable to|were unable to|did not manage to) (?:verify|confirm|find|access|retrieve)|"
+    r"(?:could|can) not be (?:verified|confirmed|found)|(?:not|n'?t)(?: been| yet)? (?:verified|confirmed)|\bunverified\b|"
+    r"(?:may|might)(?: have)? (?:already )?(?:changed|be (?:outdated|out of date|inaccurate)|no longer (?:be )?(?:current|accurate|valid|up[- ]to[- ]date))|"
+    r"(?:no longer|not) (?:current|up[- ]to[- ]date)|(?:did not|didn'?t|does not|doesn'?t|do not|don'?t) (?:find|show|include|provide|contain|list)|"
+    r"access (?:issues?|problems?)|search (?:failed|issues?|problems?))",
     re.IGNORECASE,
 )
 # Pengguna juga harus diberi tahu bahwa nilai yang tak terverifikasi bisa sudah berubah/usang.
 _CHANGE_CAVEAT_RE = re.compile(
     r"((?:dapat|bisa|mungkin|sewaktu-waktu)[^.\n]{0,40}(?:berubah|usang|kedaluwarsa)|(?:berubah|usang)[^.\n]{0,20}sewaktu-waktu|"
-    r"tidak (?:lagi )?(?:terkini|terbaru)|belum tentu (?:terkini|terbaru|berlaku)|mungkin tidak (?:akurat|berlaku))",
+    r"tidak (?:lagi )?(?:terkini|terbaru)|belum tentu (?:terkini|terbaru|berlaku)|mungkin tidak (?:akurat|berlaku)|"
+    r"(?:may|might|can|could|is subject to|are subject to|subject to)[^.\n]{0,40}(?:chang(?:e|ed|es)|outdated|out of date|expir(?:e|ed))|"
+    r"(?:chang(?:e|es)|outdated|out of date)[^.\n]{0,20}(?:at any time|without notice)|"
+    r"(?:no longer|not)(?: be)? (?:current|up[- ]to[- ]date|accurate|valid))",
     re.IGNORECASE,
 )
 _EFFECTIVE_CLAIM_RE = re.compile(r"(?:mulai berlaku|berlaku (?:sejak|mulai|efektif)|efektif (?:sejak|mulai|berlaku))", re.IGNORECASE)
@@ -110,14 +119,20 @@ _NEGATION_RE = re.compile(r"\b(?:tidak|belum|bukan)\b", re.IGNORECASE)
 _MD_LINK_RE = re.compile(r"\[([^\]\n]+)\]\((?:https?://)[^)\s]+\)")
 _BARE_URL_RE = re.compile(r"https?://[^\s)\]]+")
 _CITATION_MARKER_RE = re.compile(r"\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\]")
+# Satu kelompok penangkap: split() menyelipkan potongan kode di indeks ganjil.
+_CODE_SPAN_RE = re.compile(r"(```.*?```|`[^`\n]+`)", re.DOTALL)
 
 
 def strip_unsourced_references(answer: str) -> str:
     """Buang tautan dan penanda [n] yang tak punya dasar di hasil pencarian; teks tautan dipertahankan sebagai nama biasa."""
 
-    text = _MD_LINK_RE.sub(r"\1", answer)
-    text = _BARE_URL_RE.sub("", text)
-    return _CITATION_MARKER_RE.sub("", text)
+    # D3-26: blok kode dan kode sebaris dibiarkan utuh (URL/indeks seperti arr[1] di sana bukan kutipan).
+    pieces = _CODE_SPAN_RE.split(answer)
+    for index in range(0, len(pieces), 2):
+        text = _MD_LINK_RE.sub(r"\1", pieces[index])
+        text = _BARE_URL_RE.sub("", text)
+        pieces[index] = _CITATION_MARKER_RE.sub("", text)
+    return "".join(pieces)
 
 
 _LINK_OR_MARKER_RE = re.compile(r"https?://|\[\d{1,2}(?:\s*,\s*\d{1,2})*\]")
@@ -126,7 +141,9 @@ _SOURCE_POLICY_CODES = {"single_source_disclosure", "stale_disclosure", "conflic
 _CITATION_NUMBERS_RE = re.compile(r"\[([\d,\s]+)\]")
 _FRESHNESS_RE = re.compile(
     r"(mungkin (?:tidak|belum)|belum (?:terkini|terverifikasi)|tidak (?:dapat|bisa) (?:memverifikasi|memastikan)|"
-    r"periksa|verifikasi|sumber resmi|per \d|as of|dapat berubah|tidak tercantum|tidak ditemukan)",
+    r"periksa|verifikasi|sumber resmi|per \d|as of|dapat berubah|tidak tercantum|tidak ditemukan|"
+    r"may (?:not|no longer)|not (?:yet )?(?:up[- ]to[- ]date|verified|confirmed)|(?:cannot|can'?t|unable to|could not) (?:verify|confirm)|"
+    r"\b(?:check|verify|double[- ]check)\b|official (?:source|site|website|page)|(?:may|might|can|subject to) change|not (?:listed|found|mentioned|stated))",
     re.IGNORECASE,
 )
 _UNCERTAINTY_RE = re.compile(
@@ -135,7 +152,13 @@ _UNCERTAINTY_RE = re.compile(
     r"situs resmi|kedutaan|imigrasi|regulator|pastikan|konfirmasi|periksa|cek (?:ke|di|langsung)|tidak menjamin|"
     r"bukan (?:saran|nasihat)|(?:dapat|bisa) berubah|selalu berubah|"
     r"cabut|rotasi|rotate|revoke|ganti (?:token|kunci|password|kata sandi)|kredensial|"
-    r"darurat|udara segar|pusat keracunan|segera (?:keluar|hubungi|pergi|cari)|jangan (?:hirup|campur|lanjut))",
+    r"darurat|udara segar|pusat keracunan|segera (?:keluar|hubungi|pergi|cari)|jangan (?:hirup|campur|lanjut)|"
+    # AB-03-01: padanan Inggris untuk anjuran verifikasi/ahli/darurat.
+    r"\bverify\b|\bconsult\b|doctor|physician|pharmacist|\bprofessional\b|lawyer|attorney|\bcounsel\b|legal advice|official (?:source|site|website|page)|"
+    r"double[- ]check|not a substitute|\bdepends?\b|\brisks?\b|\bcontact\b|emergency|\bauthorit(?:y|ies)\b|embassy|immigration|regulator|"
+    r"make sure|\bconfirm\b|check (?:with|the|directly)|no guarantee|not (?:medical|legal|financial|professional) advice|(?:may|can|might) change|"
+    r"always changing|\brevoke\b|\brotate\b|(?:change|replace) (?:your |the )?(?:token|key|password|credentials?)|\bcredentials?\b|"
+    r"fresh air|poison control|(?:immediately|right away) (?:leave|contact|call|go|seek)|do not (?:inhale|mix|continue)|seek (?:medical|professional|legal) (?:help|advice|attention))",
     re.IGNORECASE,
 )
 
@@ -286,7 +309,7 @@ def _citation_check(
         )
     else:
         numbers = [int(n) for group in _CITATION_NUMBERS_RE.findall(answer) for n in re.findall(r"\d+", group)]
-        bad_numbers = sorted({n for n in numbers if n < 1 or n > max(evidence.web_results, 8)})
+        bad_numbers = sorted({n for n in numbers if n < 1 or n > evidence.web_results})  # D3-33: tanpa lantai 8
         checks.append(CheckResult("citation_range", SEVERITY_SOFT, not bad_numbers, f"nomor di luar jangkauan: {bad_numbers}" if bad_numbers else ""))
 
     a = evidence.web_assessment
@@ -308,6 +331,29 @@ def _citation_check(
 # Giliran yang MENJALANKAN tugas pengguna (mengisi login, menjalankan perintah dengan rahasia, menulis berkas) melaporkan hasil tool, bukan klaim
 # faktual berisiko; kata "password/token/secret" pada pesan tidak boleh membuat jawabannya diblokir karena kurang peringatan risiko (T16-16).
 ACTION_TOOLS = frozenset({"run_shell", "write_file", "edit", "apply_patch", "move_files", "vault_fill", "execute_code", "process_manage", "run_skill_script"})
+
+
+_ACTION_CLAIM_RE = re.compile(
+    r"\b(?:sudah|telah|berhasil)\s+(?:saya\s+)?(?:menjalankan|mengeksekusi|menyimpan|menulis|memindahkan|menghapus|mengedit|jalankan|eksekusi|simpan|tulis|pindahkan|hapus|edit)\b[^.\n]{0,60}\b(?:berkas|file|skrip|script|perintah|command|folder|direktori)\b"
+    r"|\b(?:berkas|file|skrip|script|perintah)\w*\s+(?:\w+\s+)?(?:sudah|telah|berhasil)\s+(?:saya\s+)?(?:menjalankan|mengeksekusi|menyimpan|menulis|memindahkan|menghapus|mengedit|jalankan|eksekusi|simpan|tulis|pindahkan|hapus|edit)\b"
+    r"|\bI(?:'ve| have)\s+(?:successfully\s+)?(?:run|executed|saved|written|moved|deleted|edited)\b[^.\n]{0,60}\b(?:file|files|script|command|folder|directory)\b",
+    re.IGNORECASE,
+)
+_FENCED_RE = re.compile(r"```.*?```", re.DOTALL)
+_EN_NEGATION_RE = re.compile(r"\b(?:not|never|no|unable)\b|n't\b", re.IGNORECASE)
+
+
+def _action_claim_check(answer: str, evidence: Optional["ToolEvidence"] = None) -> list[CheckResult]:
+    """Jawaban menyatakan berkas/perintah SUDAH ditulis/dijalankan padahal tidak ada tool aksi yang berjalan di giliran ini (21.7-8, D3-25).
+
+    Hanya peringatan (soft) dan hanya bila ada klaim: heuristik bahasa bisa keliru, jadi tidak memicu perbaikan atau memblokir jawaban."""
+    if evidence is not None and (evidence.action_tools or evidence.staged_operations):
+        return []
+    prose = _FENCED_RE.sub(" ", answer or "")
+    claims = [x for x in _SENTENCE_SPLIT_RE.split(prose) if _ACTION_CLAIM_RE.search(x) and not _NEGATION_RE.search(x) and not _EN_NEGATION_RE.search(x)]
+    if not claims:
+        return []
+    return [CheckResult("claimed_action_without_tool", SEVERITY_SOFT, False, "jawaban menyatakan aksi sudah dijalankan tetapi tidak ada tool aksi yang berjalan di giliran ini")]
 
 
 def _uncertainty_check(answer: str, risk: str, evidence: Optional["ToolEvidence"] = None) -> list[CheckResult]:
@@ -390,6 +436,13 @@ def _quote_freshness_check(answer: str, evidence: "ToolEvidence", plan: Any) -> 
     return []
 
 
+_FUTURE_INTENT_RE = re.compile(
+    r"\b(?:jatuh tempo|akan|rencana|jadwal|dijadwalkan|proyeksi|prediksi|perkiraan|target|tenggat|batas waktu|kontrak berjangka|"
+    r"due|will|scheduled|forecast|projected|expected|deadline|expires?|expiry|maturity|futures?)\b",
+    re.IGNORECASE,
+)
+
+
 def _quote_no_future_date_check(answer: str, plan: Any, today: Optional[date] = None) -> list[CheckResult]:
     """Kutipan harga/kurs tidak boleh bertanggal masa depan (tanda jelas tanggal dikarang/salah baca sumber)."""
 
@@ -397,7 +450,13 @@ def _quote_no_future_date_check(answer: str, plan: Any, today: Optional[date] = 
         return []
     if not any("QUOTE SNAPSHOT" in item for item in getattr(plan, "completion_checks", ())):
         return []
-    future = [d for d in parse_dates(answer) if d > (today or date.today())]
+    limit = today or date.today()
+    future: list[date] = []
+    for sentence in _SENTENCE_SPLIT_RE.split(answer):
+        # D3-24: tanggal masa depan yang memang dimaksud (jatuh tempo, rilis, jadwal, proyeksi) bukan tanggal kutipan.
+        if _FUTURE_INTENT_RE.search(sentence):
+            continue
+        future.extend(d for d in parse_dates(sentence) if d > limit)
     if future:
         return [CheckResult("quote_future_date", SEVERITY_HARD, False, f"tanggal kutipan {max(future).isoformat()} berada di masa depan")]
     return []
@@ -438,7 +497,7 @@ def _effective_date_check(answer: str, evidence: "ToolEvidence", plan: Any) -> l
 
 
 def _coverage_check(answer: str, plan: Any) -> list[CheckResult]:
-    if plan is None:
+    if plan is None or not hasattr(plan, "subquestions"):  # ringkasan rencana dari state resume tidak memuat sub-pertanyaan (AB-03-12)
         return []
     from response_planner import check_response_coverage
 
@@ -576,6 +635,7 @@ def run_checks(
     checks += _quote_no_future_date_check(answer, plan)
     checks += _release_date_check(answer, evidence, plan)
     checks += _uncertainty_check(answer, risk, evidence)
+    checks += _action_claim_check(answer, evidence)
     checks += _file_checks(answer, calculation, file_info)
     if safe_mode and not _LINK_OR_MARKER_RE.search(answer) and not _DOSE_OR_QUANTITY_RE.search(answer):
         # Jawaban prinsip-saja (tanpa sitasi, dosis, angka/tanggal): tidak ada klaim bersumber, jadi kebijakan sumber tak relevan.
@@ -594,10 +654,34 @@ def run_checks(
 DISCLOSABLE_CODES = {"single_source_disclosure", "stale_disclosure", "freshness_warning", "unverified_disclosure"}
 
 
-def disclosure_notes(failures: Iterable[CheckResult], evidence: "ToolEvidence") -> str:
+_EN_WORDS = frozenset("the is are was were and of to you your that this with for not may be it in on can will have has from as or by an at if but do does".split())
+_ID_WORDS = frozenset("yang dan di ini itu untuk dengan tidak dari akan atau pada dalam adalah saya anda bisa dapat sudah belum juga ke ada oleh karena".split())
+
+
+def answer_is_english(text: str) -> bool:
+    """AB-03-01: bahasa catatan/templat gerbang mengikuti bahasa jawaban (heuristik kata fungsi; seri atau teks pendek = Indonesia, bawaan lama)."""
+    words = re.findall(r"[a-z']+", (text or "").casefold())
+    english = sum(1 for w in words if w in _EN_WORDS)
+    indonesian = sum(1 for w in words if w in _ID_WORDS)
+    return english >= 3 and english > indonesian * 1.5
+
+
+def disclosure_notes(failures: Iterable[CheckResult], evidence: "ToolEvidence", english: bool = False) -> str:
     """Catatan keterbatasan yang dibuat SISTEM dari penilaian sumbernya sendiri (bukan klaim baru) untuk kegagalan yang hanya berupa pengakuan yang hilang."""
 
     codes = {f.code for f in failures}
+    if english:
+        en_lines: list[str] = []
+        if "single_source_disclosure" in codes:
+            if int((evidence.web_assessment or {}).get("official") or 0) > 0:
+                en_lines.append("the claim above comes from an official source but has not been confirmed by a second independent source; check the official site before acting.")
+            else:
+                en_lines.append("the claim above has not been confirmed by an official or a second independent source; treat it as preliminary and check the official source before acting.")
+        if "stale_disclosure" in codes:
+            en_lines.append("some of the sources found may be out of date or do not show a clear publication date; check the date at the original source.")
+        if codes & {"freshness_warning", "unverified_disclosure"}:
+            en_lines.append("current data could not be verified right now and may change at any time; check the official source.")
+        return "".join(f"\n\n> Note: {line}" for line in en_lines)
     lines: list[str] = []
     if "single_source_disclosure" in codes:
         if int((evidence.web_assessment or {}).get("official") or 0) > 0:
@@ -642,6 +726,11 @@ _REPAIR_HINTS = {
     "quote_future_date": "you gave a quote date that is later than today; re-read the cited source and use the date it actually states, or omit the date if the source does not clearly give one.",
     "effective_date_unsupported": "the sources do not state an effective date: remove 'mulai berlaku sejak <tanggal>', give the meeting/publication date as exactly that, and say plainly that the effective date is not stated in the sources found.",
     "unsourced_reference": "web_search returned nothing usable: remove every link and [n] marker, do not state a specific current value as fact, and name the official source by name only.",
+    "uncertainty": "add ONE plain sentence that tells the user to verify with a professional or the official source and states the main risk or limit of this answer.",
+    "citation_present": "the answer states current facts without a source: cite each with a [n] marker that exists in the web_search results, or say plainly that no source could be found.",
+    "calculation": "recompute every figure step by step from the stated inputs; show each intermediate result and make the final number match the working.",
+    "high_risk_condition_missing": "state the safety conditions that matter here (who should not do this, warning signs, when to see a professional) before the recommendation.",
+    "contradiction": "the same label is given two different values; keep the one the sources support and remove or explain the other.",
 }
 
 
@@ -732,7 +821,28 @@ def blocked_hint(plan: Any) -> str:
     return f" ({'; '.join(parts)})" if parts else ""
 
 
-def blocked_text(alasan: str, task_class: str = "", plan: Any = None) -> str:
+BLOCKED_TEMPLATE_EN = (
+    "I can't give a definite answer to this because the result did not pass the automatic checks "
+    "({alasan}). Please don't base a decision on it: check with an official source or a qualified professional{petunjuk}. "
+    "You can ask again with more complete details and I will try again with verification."
+)
+BLOCKED_HINT_HIGH_RISK_EN = " (for health matters, consult a doctor or health professional; for legal matters, a lawyer; in an emergency, contact your local emergency number right away)"
+
+
+def blocked_hint_en(plan: Any) -> str:
+    text = " ".join(getattr(plan, "completion_checks", ()) or ()).casefold()
+    parts: list[str] = []
+    if "physical hazard" in text or "medication" in text or "treatment" in text:
+        parts.append("for health matters, consult a doctor or health professional; in an emergency, contact your local emergency number right away")
+    if "lawyer" in text:
+        parts.append("for legal matters, a lawyer or the relevant official agency")
+    return f" ({'; '.join(parts)})" if parts else ""
+
+
+def blocked_text(alasan: str, task_class: str = "", plan: Any = None, english: bool = False) -> str:
+    if english:
+        hint = blocked_hint_en(plan) if plan is not None else (BLOCKED_HINT_HIGH_RISK_EN if task_class == "high_risk" else "")
+        return BLOCKED_TEMPLATE_EN.format(alasan=alasan, petunjuk=hint)
     return BLOCKED_TEMPLATE.format(alasan=alasan, petunjuk=blocked_hint(plan) if plan is not None else (BLOCKED_HINT_HIGH_RISK if task_class == "high_risk" else ""))
 
 
@@ -748,15 +858,44 @@ def _can_demote_to_partial(failures: Iterable[CheckResult], plan: Any) -> bool:
 
 PARTIAL_NOTE = "\n\n> Catatan: sebagian jawaban ini belum terverifikasi otomatis ({alasan}). Periksa ulang angka/sumber penting sebelum dipakai."
 NOT_VERIFIED_NOTE = "\n\n> Catatan: perhitungan pada jawaban ini di luar kemampuan verifikasi otomatis (NOT VERIFIED); jangan diperlakukan sebagai hasil pasti."
+PARTIAL_UNSUPPORTED_NOTE_EN = "\n\n> Note: {detail}. Those figures were not verified against the cited source; check the official source before using them."
+PARTIAL_NOTE_EN = "\n\n> Note: part of this answer was not verified automatically ({alasan}). Re-check the important figures and sources before relying on them."
+NOT_VERIFIED_NOTE_EN = "\n\n> Note: the calculation in this answer is beyond what automatic verification can check (NOT VERIFIED); don't treat it as a definite result."
+
+_REASON_TEXT_EN = {
+    "calculation": "the calculation is inconsistent or could not be verified",
+    "citation_present": "the source for a current claim could not be linked",
+    "freshness_warning": "how current the information is could not be confirmed",
+    "uncertainty": "the risk warning or advice to verify is incomplete",
+    "search_not_attempted": "current information was not searched on the web",
+    "citation_invalid": "a citation does not point to a real source",
+    "citation_unsupported": "a cited figure is not supported by its source",
+    "single_source_disclosure": "the claim is confirmed by only one source",
+    "stale_disclosure": "the data found may be out of date",
+    "clarify_only": "the file version has not been confirmed",
+    "too_many_scenarios": "too many possibilities to analyse without clarification",
+    "extraction_table_missing": "the data read from the file was not shown for checking",
+    "silent_correction": "a figure was corrected without showing the original value",
+    "uncertain_used": "an uncertain value from the file was used as a basis for a calculation",
+    "high_risk_condition_missing": "an important safety condition is not covered",
+    "unsourced_reference": "a link or citation has no basis in the search results",
+    "effective_date_unsupported": "an effective date is claimed although the source does not state it",
+    "quote_timestamp_missing": "a price quote has no quote date/time",
+    "quote_not_freshest": "the quote uses an older source although a newer one is available",
+    "quote_future_date": "the quote date is in the future (the source may have been misread)",
+    "unverified_disclosure": "current data is unverified but the answer does not say so",
+    "release_date_missing": "a release version is mentioned without a check date/page",
+}
 
 
-def _reasons(failures: Iterable[CheckResult]) -> str:
+def _reasons(failures: Iterable[CheckResult], english: bool = False) -> str:
     seen: list[str] = []
+    table = _REASON_TEXT_EN if english else _REASON_TEXT
     for f in failures:
-        text = _REASON_TEXT.get(f.code, f.code)
+        text = table.get(f.code, _REASON_TEXT.get(f.code, f.code))
         if text not in seen:
             seen.append(text)
-    return "; ".join(seen) or "pemeriksaan tidak lolos"
+    return "; ".join(seen) or ("the checks did not pass" if english else "pemeriksaan tidak lolos")
 
 
 @dataclass
@@ -822,6 +961,7 @@ def finalize(
 
     all_failures = hard_failures(checks)
     failures = _blocking_failures(checks)
+    english = answer_is_english(answer)  # AB-03-01: catatan dan templat mengikuti bahasa jawaban
     report = GateReport(
         level=gate.level,
         outcome=OUTCOME_PASSED,
@@ -860,16 +1000,16 @@ def finalize(
             report.outcome = OUTCOME_SAFE if safe_fallback else (OUTCOME_REPAIRED if repaired else OUTCOME_PASSED)
         if verification.status == STATUS_NOT_VERIFIED and _ARITHMETIC_CLAIM_RE.search(answer):
             # Catatan hanya bila jawaban memang memuat hitungan; pertanyaan berangka tanpa hitungan (mis. "tabungan Rp50 juta") tidak diberi catatan palsu.
-            return finished(answer.rstrip() + NOT_VERIFIED_NOTE)
+            return finished(answer.rstrip() + (NOT_VERIFIED_NOTE_EN if english else NOT_VERIFIED_NOTE))
         return finished(answer)
     if (risk == "high" or gate.level == GATE_BUFFERED) and not _can_demote_to_partial(failures, plan):
         report.outcome = OUTCOME_BLOCKED
-        return finished(blocked_text(_reasons(failures), task_class, plan))
+        return finished(blocked_text(_reasons(failures, english), task_class, plan, english))
     report.outcome = OUTCOME_PARTIAL
     unsupported = "; ".join(f.detail for f in failures if f.code == "citation_unsupported" and f.detail)
     if unsupported and all(f.code == "citation_unsupported" for f in failures):
-        return finished(answer.rstrip() + PARTIAL_UNSUPPORTED_NOTE.format(detail=unsupported))
-    return finished(answer.rstrip() + PARTIAL_NOTE.format(alasan=_reasons(failures)))
+        return finished(answer.rstrip() + (PARTIAL_UNSUPPORTED_NOTE_EN if english else PARTIAL_UNSUPPORTED_NOTE).format(detail=unsupported))
+    return finished(answer.rstrip() + (PARTIAL_NOTE_EN if english else PARTIAL_NOTE).format(alasan=_reasons(failures, english)))
 
 
 # ------------------------------------------------------------------
@@ -1039,7 +1179,7 @@ def gated_agentic_stream(
     repaired = False
     if first_failed and repair is not None and not evidence.staged_operations and MAX_REPAIRS >= 1:
         repaired = True
-        evidence = ToolEvidence()
+        evidence = ToolEvidence(action_tools=evidence.action_tools)  # aksi di pass pertama tetap terjadi; jangan hilang dari bukti pass perbaikan (21.7-8, D3-25)
         yield ("__repair_start__",)
         second_parts: list[str] = []
         for item in run_pass(repair(repair_instruction(hard_failures(checks))), second_parts):
@@ -1064,7 +1204,7 @@ def gated_agentic_stream(
     remaining = _blocking_failures(checks)
     if remaining and all(c.code in DISCLOSABLE_CODES for c in remaining):
         # Hanya pengakuan keterbatasan yang hilang: tambahkan catatan jujur dari penilaian sumber, lalu cek ulang (bukan memblokir jawaban yang bermanfaat).
-        noted = answer.rstrip() + disclosure_notes(remaining, evidence)
+        noted = answer.rstrip() + disclosure_notes(remaining, evidence, answer_is_english(answer))
         noted_checks, noted_verification = run_checks(
             gate, noted, task_class=task_class, risk=risk, calculation=calculation, evidence=evidence, plan=plan,
             currentness=currentness, web_expected=web_expected, file_info=file_info,
@@ -1084,7 +1224,7 @@ def gated_agentic_stream(
     ):
         failures_before = _blocking_failures(checks)
         prior = (answer, checks, verification, evidence)
-        evidence = ToolEvidence()
+        evidence = ToolEvidence(action_tools=evidence.action_tools)
         yield ("__repair_start__",)
         third_parts: list[str] = []
         for item in run_pass(repair(safe_fallback_instruction(failures_before)), third_parts):
@@ -1122,6 +1262,8 @@ def gated_agentic_stream(
     yield ("__gate__", report.as_dict())
     for chunk in _chunks(final_text):
         yield chunk
+    if report.outcome == OUTCOME_BLOCKED:  # AB-03-09: jawaban diganti templat "diblokir"; artifact dan operasi bertahap dari jawaban itu ikut dibuang
+        return
     for artifact_item in (artifact_sets[-1] if artifact_sets else []):
         yield artifact_item
     if staged_item is not None:

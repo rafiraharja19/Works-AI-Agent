@@ -29,7 +29,7 @@ MEMORY = ":memory:"
 JSON_COLUMNS = frozenset({
     "artifacts", "segments", "stages", "sources", "web_sources", "images", "attachments",
     "state", "questions", "response", "notes", "messages", "options", "checkpoint", "progress",
-    "error", "budget", "tags", "preference_value",
+    "error", "budget", "tags", "preference_value", "tool_activity",
 })
 BOOL_COLUMNS = frozenset({"archived", "pinned", "unread", "cancel_requested", "is_completed"})
 
@@ -96,12 +96,48 @@ def encode(value: Any) -> Any:
     return value
 
 
+REASONING_MARKER = '{"works_reasoning":1,'
+
+
+def pack_reasoning(text: Optional[str], duration_ms: Optional[int] = None, text_offset: Optional[int] = None) -> Optional[str]:
+    """R4a: kolom ``messages.reasoning`` (TEXT, tanpa migrasi) memuat teks polos; bila ada durasi/posisi, dibungkus JSON bertanda ``works_reasoning``."""
+    if not text:
+        return None
+    if duration_ms is None and text_offset is None:
+        return text
+    meta: dict[str, Any] = {"works_reasoning": 1, "text": text}
+    if duration_ms is not None:
+        meta["duration_ms"] = max(0, int(duration_ms))
+    if text_offset is not None:
+        meta["text_offset"] = max(0, int(text_offset))
+    return json.dumps(meta, ensure_ascii=False, separators=(",", ":"))
+
+
+def unpack_reasoning(value: Any) -> tuple[Any, Optional[int], Optional[int]]:
+    """Kebalikan ``pack_reasoning``: ``(teks, durasi_ms, offset)``. Teks polos lama dikembalikan apa adanya."""
+    if isinstance(value, str) and value.startswith(REASONING_MARKER):
+        try:
+            meta = json.loads(value)
+            if isinstance(meta, dict) and isinstance(meta.get("text"), str):
+                duration, offset = meta.get("duration_ms"), meta.get("text_offset")
+                return meta["text"], duration if isinstance(duration, int) else None, offset if isinstance(offset, int) else None
+        except ValueError:
+            pass
+    return value, None, None
+
+
 def decode_row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
     if row is None:
         return None
     out: dict[str, Any] = {}
     for key in row.keys():
         value = row[key]
+        if key == "reasoning" and value is not None:
+            value, reasoning_duration, reasoning_offset = unpack_reasoning(value)
+            if reasoning_duration is not None:
+                out["reasoning_duration_ms"] = reasoning_duration
+            if reasoning_offset is not None:
+                out["reasoning_text_offset"] = reasoning_offset
         if value is not None:
             if key in JSON_COLUMNS and isinstance(value, str):
                 try:
@@ -232,12 +268,25 @@ def transaction() -> Iterator[sqlite3.Connection]:
         try:
             yield conn
         except BaseException:
-            conn.execute("ROLLBACK")
+            _rollback_quietly(conn)
             raise
         else:
-            conn.execute("COMMIT")
+            try:
+                conn.execute("COMMIT")
+            except BaseException:
+                _rollback_quietly(conn)  # AB-11-06: COMMIT gagal tidak boleh meninggalkan transaksi terbuka (koneksi terjebak)
+                raise
         finally:
             _depth = 0
+
+
+def _rollback_quietly(conn: sqlite3.Connection) -> None:
+    """ROLLBACK yang tidak menutupi galat aslinya; transaksi yang sudah berakhir sendiri bukan masalah."""
+    try:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+    except sqlite3.Error:
+        pass
 
 
 # --- query ---------------------------------------------------------------------------------------------------------
@@ -276,14 +325,18 @@ def scalar(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> Any:
 NO_ID_TABLES = frozenset({"message_explain_notes", "action_decisions", "pending_tool_call_receipts"})
 
 
-def insert(table: str, values: Mapping[str, Any], *, or_replace: bool = False) -> dict[str, Any]:
+def readonly_uri(path: Any) -> str:
+    """URI SQLite ``mode=ro`` untuk ``path``; karakter khusus (``#``, ``?``, ``%``, spasi) di-escape (21.7-2, G-11)."""
+    return Path(path).resolve().as_uri() + "?mode=ro"
+
+
+def insert(table: str, values: Mapping[str, Any]) -> dict[str, Any]:
     """INSERT satu baris (``id`` uuid dibuat bila tabel memakainya) dan kembalikan baris yang tersimpan."""
     payload = dict(values)
     if table not in NO_ID_TABLES:
         payload.setdefault("id", new_id())
     payload.setdefault("created_at", now_iso())  # presisi mikrodetik; default DDL hanya milidetik
     columns = list(payload)
-    verb = "INSERT OR REPLACE" if or_replace else "INSERT"
-    sql = f"{verb} INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) RETURNING *"
+    sql = f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) RETURNING *"
     with transaction() as conn:
         return decode_row(conn.execute(sql, tuple(encode(payload[column]) for column in columns)).fetchone())  # type: ignore[return-value]

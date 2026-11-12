@@ -78,7 +78,7 @@ flowchart LR
     PIPE -->|"task_kind IMAGE_GEN"| IMG["generate_image()"]
     RES["POST /api/chat/ask-user-response"] --> RG["resume_guard.py"] --> RAS["resume_agentic_stream()"]
     TTS["POST /api/tts"] --> SP["generate_speech()"]
-    INT["judul percakapan, chip lanjutan"] -->|"raise_on_failure=True"| GN["generate()"]
+    INT["judul percakapan"] -->|"raise_on_failure=True"| GN["generate()"]
     AG & RAS & IMG & SP & GN --> CL["client (build_client, timeout AI_GEMINI_HTTP_TIMEOUT_MS)"]
     CL --> GEM[("Gemini API")]
     AG & RAS & GN --> TEL["ResponseTelemetry"]
@@ -215,12 +215,27 @@ failure dan tidak dicampur dengan fallback model lain.
 
 ## Pemanggil internal: `raise_on_failure` (Phase 260)
 `generate()` secara default mengembalikan teks maaf bila semua percobaan gagal (cocok untuk jalur chat). Pemanggil internal best-effort
-(judul percakapan `chat_pipeline.helpers._maybe_generate_title`, chip `follow_up_chips.generate_follow_ups`) memakai
+(judul percakapan `chat_pipeline.helpers._maybe_generate_title`) memakai
 `fallback_models=[], raise_on_failure=True`: gagal → `GeminiUnavailableError`, sehingga judul TIDAK di-set (tidak pernah berisi kalimat
-maaf), chip kosong, dan tidak ada panggilan ke model lama di `FALLBACK_MODELS` di luar registry. Ringkasan percakapan memakai
+maaf) dan tidak ada panggilan ke model lama di `FALLBACK_MODELS` di luar registry. Ringkasan percakapan memakai
 `generate_content` langsung (bukan `generate`) dan tidak terpengaruh.
 
 
 ## Outline bukan panggilan provider (Phase 281C-BE)
 
 Producer outline berasal dari planner deterministik existing, bukan fungsi generate tambahan. `generate_agentic_stream` menerima prompt yang memuat hint H2 hanya saat flag eligible; retry/repair tetap menggunakan callback existing dan metadata dipancarkan sekali oleh pipeline. `resume_agentic_stream` memakai checkpoint existing tanpa replan. Uji ASGI offline membuktikan satu callback model per normal/resume sederhana dan dua callback existing untuk buffered first pass + repair, tanpa tambahan karena outline. Uji ini tidak memverifikasi jumlah panggilan provider live, kepatuhan model terhadap judul, atau latency/biaya token nyata.
+
+## Frame `tool_activity` (14b.B4a)
+
+Loop agen mengirim `("__tool_call__", nama, argumen, call_id)`, `("__tool_waiting__", nama, call_id)` (sebelum jeda izin) dan `("__tool_result__", nama, respons, call_id, duration_ms)`; konsumen lama hanya membaca indeks 1 dan 2. `ResponseFinalizer.activity` (`tool_activity.ActivityTracker`) mengubahnya menjadi frame SSE `{"type":"tool_activity", id, name, kind, server?, summary, input_summary, target, status: running|waiting_approval|ok|error|cancelled, duration_ms, exit_code?, error_code?, result_preview (≤ 2 KB), shell_output_id?, stats?: {lines_added, lines_removed}, auto?}`; frame yang sama dengan `id` itu memperbarui kartunya. Rahasia disamarkan (`secret_redaction`). Daftar akhir disimpan di `messages.tool_activity` (jalur utama dan resume), sehingga muat ulang identik. Panggilan render-only (diagram) dan `tool_unavailable` tidak menghasilkan frame.
+
+## Frame stream tambahan (14b.B4)
+
+Selain `tool_activity`: `todo_update {items}` (hasil tool `todo`), `goal_update {phase, step, max_steps, reason}` (awal giliran dan saat penilaian), `background_update {id, title, status}` (delegate latar dimulai), `subagent_activity {run_id, profile, status, tokens}` (ringkasan per run setelah `delegate` sinkron; langkah lewat `GET /api/subagents/runs/{id}/events`), dan `reasoning {text}` (potongan ringkasan pikiran; item loop `("__reasoning__", teks)`; tidak masuk jawaban maupun riwayat model). Provider yang tidak mendukung thought tidak menghasilkan frame `reasoning`. Giliran yang berhenti di tengah (Stop, timeout, galat) menyimpan teks parsial + aktivitas dengan `final_status`; galat jalur resume memakai `response_error` di protokol v2.
+
+### Posisi sisip dan durasi (R4a)
+
+- Setiap item `tool_activity` dari `ResponseFinalizer` membawa `text_offset`: jumlah karakter teks jawaban yang sudah dikirim ke klien saat item dimulai (v1: panjang frame `token`; v2: panjang `segment_delta` markdown). Offset karakter dipilih, bukan indeks segmen v2, karena tool bisa mulai di tengah satu segmen markdown; satu aturan berlaku untuk v1 dan v2 dan tetap valid saat riwayat dimuat ulang. Offset dipotong ke panjang teks akhir saat `finalize()`. Setelah jeda ask-user, offset giliran lanjutan digeser sebesar teks sebelum jeda (`text_base`). Item lama dan item subagen tidak punya `text_offset`.
+- Frame `reasoning` kini `{type, text, duration_ms, text_offset}`: `duration_ms` = total waktu berpikir sejauh ini (dari potongan pertama sampai item bukan-reasoning berikutnya), `text_offset` = posisi blok berpikir pertama. Satu frame penutup `{type: reasoning, text: "", duration_ms, text_offset, final: true}` dikirim saat berpikir berakhir.
+- Frame penutup `done` / `response_done` membawa `duration_ms` giliran (jumlah durasi percobaan provider), sama dengan `messages.duration_ms`.
+- Tanpa migrasi: `messages.reasoning` (TEXT) menyimpan teks polos, atau JSON bertanda `works_reasoning` bila ada durasi/posisi (`store/db.py` `pack_reasoning`/`unpack_reasoning`). `decode_row` mengembalikan `reasoning` (string, kontrak lama) ditambah `reasoning_duration_ms` dan `reasoning_text_offset`.

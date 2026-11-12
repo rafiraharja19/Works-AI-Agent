@@ -163,7 +163,10 @@ class SaveNotesTests(unittest.TestCase):
         self.assertEqual(self.db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
 
     def test_oversized_notes_are_rejected_without_raising(self):
-        self.assertFalse(en.save_notes(self.mid, [{"body": "x" * 70000}]))
+        self.assertFalse(en.save_notes(self.mid, [{"body": "x" * 270000}]))
+
+    def test_column_limit_is_256kb(self):
+        self.assertTrue(en.save_notes(self.mid, [{"body": "x" * 100000}]))  # di atas 64 KB lama
 
     def test_notes_disappear_with_their_message(self):
         en.save_notes(self.mid, [{"id": "n1"}])
@@ -246,6 +249,20 @@ class StripCalcMarkupTests(unittest.TestCase):
     def test_plain_answers_and_other_fences_are_untouched(self):
         self.assertEqual(en.strip_calc_markup(ANSWER), ANSWER.strip())
         self.assertEqual(en.strip_calc_markup(""), "")
+
+
+class SingleNoteTests(unittest.TestCase):
+    def test_parse_single_validates(self):
+        good = json.dumps({"kind": "reason", "title": "Judul", "body": GOOD_BODY})
+        self.assertEqual(en.parse_single(f"```json\n{good}\n```"),{"title": "Judul", "body": GOOD_BODY, "kind": "reason"})
+        for bad in (None, "", "bukan json", '{"kind": "x", "title": "t", "body": "%s"}' % GOOD_BODY, '{"kind": "reason", "title": "t", "body": "pendek"}'):
+            self.assertIsNone(en.parse_single(bad))
+
+    def test_normalize_old_and_new_shapes(self):
+        old = en.normalize_note({"id": "n1", "kind": "reason", "title": "T", "body": "B"})
+        self.assertEqual((old["origin"], old["current"], len(old["versions"])), ("auto", 0, 1))
+        new = en.normalize_note({"id": "n2", "versions": [{"title": "A", "body": "a", "kind": "context"}, {"title": "B", "body": "b", "kind": "reason"}], "current": 0})
+        self.assertEqual((new["title"], new["kind"]), ("A", "context"))
 
 
 if __name__ == "__main__":

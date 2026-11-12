@@ -162,7 +162,7 @@ class UploadCleanupTests(unittest.TestCase):
     ) -> Response:
         payload: dict[str, str] = {"message": "Baca berkas ini.", **(data or {})}
         uploads: list[tuple[str, tuple[str, bytes, str]]] = [
-            ("files", (name, b"Isi berkas uji.", "text/plain")) for name in filenames
+            ("files", (name, b"Isi berkas uji.", "application/octet-stream")) for name in filenames
         ]
         return self.client.post("/api/chat/stream", data=payload, files=uploads or None)
 
@@ -298,7 +298,7 @@ class UploadCleanupTests(unittest.TestCase):
 
     def test_file_url_upload_failure_cleans_download_and_previous_upload(self) -> None:
         self.fetch.side_effect = None
-        self.fetch.return_value = (b"Isi unduhan.", "text/plain", "unduhan.txt")
+        self.fetch.return_value = (b"Isi unduhan.", "application/octet-stream", "unduhan.txt")
         self.fail_upload_number = 2
         response: Response = self._post(data={"file_url": "https://example.invalid/berkas.txt"})
         self._assert_before_stream_failure(response, 502)
@@ -307,7 +307,7 @@ class UploadCleanupTests(unittest.TestCase):
 
     def test_file_url_write_failure_cleans_partial_download_and_previous_upload(self) -> None:
         self.fetch.side_effect = None
-        self.fetch.return_value = (b"Isi unduhan.", "text/plain", "unduhan.txt")
+        self.fetch.return_value = (b"Isi unduhan.", "application/octet-stream", "unduhan.txt")
         attempts: int = 0
 
         def create_with_failed_write(*args: Any, **kwargs: Any) -> Any:

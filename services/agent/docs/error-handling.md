@@ -44,7 +44,7 @@ Penjaga baru berlaku antara lain pada `/api/chat/action-response`,
 `/api/export/document`, `/api/export/table`, dan `/api/memory/preferences/...`.
 Request `GET` dan `OPTIONS` (termasuk preflight CORS) tidak dibatasi middleware ini.
 
-**Ekspor PDF (Phase 269)** `POST /api/export/document` dengan `format=pdf`: **413** konten melebihi `PDF_MAX_CONTENT_CHARS` (pesan menyarankan Word/pecah dokumen), **504** render melewati `PDF_RENDER_TIMEOUT_SECONDS` (subproses dihentikan paksa), **503** + `Retry-After: 5` bila semua slot render (`PDF_RENDER_MAX_CONCURRENCY`) penuh > 2 detik, **502** kegagalan render lain (pesan generik; isi dokumen tidak pernah masuk log/pesan galat). DOCX tidak terpengaruh.
+**Ekspor PDF (Phase 269)** `POST /api/export/document` dengan `format=pdf`: **413** konten melebihi `PDF_MAX_CONTENT_CHARS` (pesan menyarankan Word/pecah dokumen), **504** render melewati `PDF_RENDER_TIMEOUT_SECONDS` (subproses dihentikan paksa), **503** + `Retry-After: 5` bila semua slot render (`PDF_RENDER_MAX_CONCURRENCY`) penuh > 2 detik, **502** kegagalan render lain (pesan generik; isi dokumen tidak pernah masuk log/pesan galat). DOCX memakai batas waktu (504) dan slot (503) yang sama lewat `render_docx_guarded` (21.7-4b).
 
 Batas default body adalah **10 MB** (10 × 1.024 × 1.024 byte), dapat diubah melalui
 env `MAX_JSON_BODY_MB` saat aplikasi dimulai. Nilai tidak sah seperti `abc`, `0`,
@@ -191,7 +191,7 @@ mengembalikan hasil kanonik tanpa provider kedua. Respons endpoint:
 - **503** `pending_resume_generation_unavailable` bila database belum menyediakan RPC R02 atau RPC gagal; kartu tidak dimutasi lewat jalur lama.
 - **429** "Kuota chat harian kamu sudah habis. Coba lagi besok." bila kuota `text_calls` habis (Phase 284: lanjutan jawaban ikut
   dihitung); dicek setelah validasi tetapi SEBELUM klaim, jadi kartu pertanyaan tetap ada.
-- `POST /api/tts` mengembalikan **429** "Kuota suara harian kamu sudah habis. Coba lagi besok." bila `tts_calls` mencapai
+- `POST /api/tts` memotong teks di atas 5.000 karakter pada akhir kalimat dan menandainya dengan header `X-TTS-Truncated: 1` (21.9-2, R-03); mengembalikan **429** "Kuota suara harian kamu sudah habis. Coba lagi besok." bila `tts_calls` mencapai
   `DAILY_TTS_CALL_LIMIT`. Percakapan kosong, tidak ditemukan, atau bukan milik pemanggil juga menghasilkan **404**: "Percakapan tidak ditemukan."
 - **400** jika state tidak valid: "Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu." Baris dengan `tool_name` selain `ask_user_question` tetap menghasilkan **400**: "Pending tool call ini bukan ask_user_question."
 - **200** `text/event-stream` setelah state sah dan kepemilikan percakapan lolos; state yang ditolak tidak diteruskan ke Gemini.
@@ -333,4 +333,4 @@ Struktur memori per pengguna berbatas 10.000 entri: `usage._last_request_at` (bu
 
 GET /api/conversations/{conversation_id}/pending-question: 401 tanpa Bearer valid, 404 conversation bukan milik pengguna, 409 tree_disabled, 503 pending_question_unavailable. Baris pending invalid/legacy/off-path/lease aktif menghasilkan 200 dengan pending_question:null, bukan kartu kosong. Pesan 503 generik tidak mengandung exception database/state privat. Resume checkpoint pohon yang daun/parent-nya berubah menghasilkan409 pending_branch_changed SEBELUM quota check/claim sehingga checkpoint tidak dihapus. Kegagalan verifikasi storage menghasilkan503; klien perlu memuat ulang dan tidak boleh membuka jalur legacy karena error ini.
 
-Phase 303 (Side Chat): `400 side_chat_unsupported` menolak `side_chat_of` bersama `regenerate_of`/`edit_of`. Pada `/api/conversations/{id}/side-chat`, `404` berarti percakapan/pesan bukan milik pengguna dan `422` berarti isi pin tidak valid atau anchor bukan jawaban asisten. Pertanyaan tentang file/artifact di side chat bukan error: dijawab dengan frame `side_chat_redirect`.
+Phase 303 (Side Chat): `400 side_chat_unsupported` menolak `side_chat_of` bersama `regenerate_of`/`edit_of`. Pada `/api/conversations/{id}/side-chats`, `404` berarti percakapan/pesan bukan milik pengguna dan `422` berarti isi tab tidak valid atau anchor bukan jawaban asisten. Pertanyaan tentang file/artifact di side chat bukan error: dijawab dengan frame `side_chat_redirect`.

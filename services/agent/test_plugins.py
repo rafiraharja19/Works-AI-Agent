@@ -74,7 +74,7 @@ class InspectTests(PluginCase):
     def test_invalid_packages_are_refused(self):
         with self.assertRaisesRegex(ps.PluginError, "manifest"):
             ps.inspect_plugin(self.root)
-        for bad in ("Notes", "n" * 16, "-n", "a b"):
+        for bad in ("Notes", "n" * 33, "-n", "a b"):
             with self.subTest(name=bad), self.assertRaisesRegex(ps.PluginError, "name"):
                 ps.inspect_plugin(make_plugin(self.root / "bad", name=bad))
         broken = make_plugin(self.root / "broken", skills=())
@@ -84,6 +84,19 @@ class InspectTests(PluginCase):
             ps.inspect_plugin(broken)
         with self.assertRaisesRegex(ps.PluginError, "has no skill, MCP server, command, or hook"):
             ps.inspect_plugin(make_plugin(self.root / "kosong", skills=()))
+
+    def test_names_up_to_32_characters_are_accepted_and_longer_ones_refused(self):
+        for name in ("pr-review-toolkit", "enterprise-search", "product-management", "n" * 32):
+            with self.subTest(name=name):
+                self.assertEqual(ps.inspect_plugin(make_plugin(self.root / name, name=name))["name"], name)
+        with self.assertRaisesRegex(ps.PluginError, "at most 32"):
+            ps.inspect_plugin(make_plugin(self.root / "long", name="n" * 33))
+
+    def test_a_long_plugin_name_still_keeps_server_ids_within_the_registry_limit(self):
+        folder = make_plugin(self.root, name="enterprise-search", servers={"slack": {"type": "http", "url": "https://x.example/mcp"}})
+        self.assertEqual([s["id"] for s in ps.inspect_plugin(folder)["mcp_servers"]], ["enterprise-search-slack"])
+        with self.assertRaisesRegex(ps.PluginError, "too long"):
+            ps.inspect_plugin(make_plugin(self.root / "x", name="product-management", servers={"atlassian-confluence": {"type": "http", "url": "https://x.example/mcp"}}))
 
     def test_unsupported_server_types_are_skipped_with_a_warning(self):
         folder = make_plugin(self.root, servers={"cloud": {"type": "sse", "url": "https://x.example/sse"}, "web": {"type": "http", "url": "https://x.example/mcp"}})
@@ -143,7 +156,17 @@ class ApprovalGate(PluginCase):
         other = make_plugin(self.root / "lain", name="other", skills=("note-taker",))
         ps.install("folder", str(other))
         ps.approve("other")
-        ps.install("folder", str(make_plugin(self.root, name="notes", servers=STDIO)))
+        # skill bernama sama dari sumber lain: dipasang dengan awalan nama plugin (1.9.3), skill pemilik tidak tersentuh
+        ps.install("folder", str(make_plugin(self.root / "n1", name="notes", skills=("note-taker",))))
+        ps.approve("notes")
+        self.assertEqual(ps.get("notes")["installed_skills"], ["notes-note-taker"])
+        self.assertIsNotNone(ps.skills_store.get("note-taker"))
+        ps.remove("notes")
+        # nama awalan pun sudah dipakai: ditolak dan tidak meninggalkan berkas atau baris
+        other2 = make_plugin(self.root / "lain2", name="other2", skills=("notes-note-taker",))
+        ps.install("folder", str(other2))
+        ps.approve("other2")
+        ps.install("folder", str(make_plugin(self.root / "n2", name="notes", skills=("note-taker",), servers=STDIO)))
         with self.assertRaisesRegex(ps.PluginError, "note-taker"):
             ps.approve("notes")
         self.assertIsNone(ps.get("notes"))

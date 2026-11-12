@@ -1,5 +1,6 @@
 """19.1: katalog terkurasi: manifes yang dipin ke SHA dan hash isi, pengambilan SHA tertentu, dan antrean tanpa aktivasi."""
 
+import re
 import asyncio
 import json
 import os
@@ -52,15 +53,15 @@ def mcp_entry(**overrides):
 class FakePinnedGit:
     """Pengganti git untuk jalur SHA: ``init`` -> ``remote add`` -> ``fetch`` -> ``checkout`` (atau clone penuh bila fetch ditolak)."""
 
-    def __init__(self, repo: Path, head: str = SHA, fetch_ok: bool = True):
-        self.repo, self.head, self.fetch_ok = repo, head, fetch_ok
+    def __init__(self, repo: Path, head: str = SHA, fetch_ok: bool = True, filter_ok: bool = True):
+        self.repo, self.head, self.fetch_ok, self.filter_ok = repo, head, fetch_ok, filter_ok
         self.calls: list[list[str]] = []
 
     def __call__(self, argv, timeout):
         self.calls.append(list(argv))
         if "init" in argv:
             Path(argv[-1]).mkdir(parents=True, exist_ok=True)
-        elif "fetch" in argv and not self.fetch_ok:
+        elif "fetch" in argv and (not self.fetch_ok or ("--filter=blob:none" in argv and not self.filter_ok)):
             return subprocess.CompletedProcess(argv, 1, b"", b"denied")
         elif "clone" in argv:
             shutil.copytree(self.repo, argv[-1], symlinks=True)
@@ -71,7 +72,7 @@ class FakePinnedGit:
         return subprocess.CompletedProcess(argv, 0, b"", b"")
 
     def verbs(self):
-        return [next((word for word in call if word in ("init", "remote", "fetch", "clone", "checkout", "rev-parse")), "") for call in self.calls]
+        return [next((word for word in call if word in ("init", "remote", "fetch", "clone", "sparse-checkout", "checkout", "rev-parse")), "") for call in self.calls]
 
 
 class ManifestTests(unittest.TestCase):
@@ -86,6 +87,18 @@ class ManifestTests(unittest.TestCase):
 
     def test_the_packaged_manifest_is_valid(self):
         self.assertIsInstance(curated_catalog.load(), list)
+
+    def test_the_github_entry_is_pinned_read_only_and_exposes_no_write_tool(self):
+        item = curated_catalog.find("github", curated_catalog.load())
+        args = item["args"]
+        self.assertEqual(item["requires"]["env"], ["GITHUB_PERSONAL_ACCESS_TOKEN"])
+        self.assertFalse([a for a in args if "ghp_" in a or "github_pat_" in a])  # token tidak pernah di argumen
+        self.assertIn("--read-only", args)
+        self.assertIn("GITHUB_READ_ONLY=1", args)
+        self.assertIn("--toolsets=pull_requests", args)
+        self.assertRegex(args[args.index("stdio") - 1], r"@sha256:[0-9a-f]{64}$")
+        self.assertEqual(item["read_tools"], ["list_pull_requests", "pull_request_read"])
+        self.assertFalse([t for t in item["read_tools"] if re.search(r"create|update|merge|delete|write|push|add|fork", t)])
 
     def test_a_valid_manifest_loads_with_defaults_filled_in(self):
         items = curated_catalog.load(self.write([entry(path="skills/alpha/")]))
@@ -194,7 +207,7 @@ class InstallTests(Case):
         self.assertEqual((ss.list_skills(), ss.list_proposals()), ([], []))  # tidak ada yang aktif
         self.assertTrue((catalog_import.cache_dir(queued["id"]) / "scripts" / "run.py").is_file())
         self.assertEqual(curated_catalog.listing([item])[0]["state"], "queued")
-        self.assertEqual(self.git.verbs(), ["init", "remote", "fetch", "checkout", "rev-parse", "rev-parse"])
+        self.assertEqual(self.git.verbs(), ["init", "remote", "fetch", "sparse-checkout", "checkout", "rev-parse", "rev-parse"])
 
     def test_every_network_command_is_hardened_and_fetches_the_exact_sha(self):
         curated_catalog.install("alpha", self.git, [self.item()])
@@ -223,9 +236,54 @@ class InstallTests(Case):
         git = FakePinnedGit(self.repo, fetch_ok=False)
         result = curated_catalog.install("alpha", git, [self.item()])
         self.assertEqual(result["queued"][0]["commit_sha"], SHA)
-        self.assertEqual(git.verbs(), ["init", "remote", "fetch", "clone", "checkout", "rev-parse", "rev-parse"])
+        self.assertEqual(git.verbs(), ["init", "remote", "fetch", "fetch", "clone", "checkout", "rev-parse", "rev-parse"])
         checkout = next(call for call in git.calls if "checkout" in call)
         self.assertEqual(checkout[-1], SHA)
+
+    def test_the_fetch_is_blobless_and_only_the_skill_folder_is_checked_out(self):
+        """Cepat (20.x): repo besar tidak diunduh penuh. Fetch tanpa blob lalu sparse-checkout hanya folder skill."""
+        curated_catalog.install("alpha", self.git, [self.item()])
+        fetch = next(call for call in self.git.calls if "fetch" in call)
+        self.assertIn("--filter=blob:none", fetch)
+        self.assertIn("--depth", fetch)
+        sparse = next(call for call in self.git.calls if "sparse-checkout" in call)
+        self.assertEqual(sparse[-1], "skills/alpha")
+        self.assertIn("--no-cone", sparse)
+        self.assertLess(self.git.verbs().index("sparse-checkout"), self.git.verbs().index("checkout"))  # sebelum blob diambil
+
+    def test_a_host_without_filter_support_falls_back_to_a_plain_shallow_fetch(self):
+        git = FakePinnedGit(self.repo, filter_ok=False)
+        result = curated_catalog.install("alpha", git, [self.item()])
+        self.assertEqual(result["queued"][0]["commit_sha"], SHA)
+        fetches = [call for call in git.calls if "fetch" in call]
+        self.assertEqual(len(fetches), 2)
+        self.assertIn("--filter=blob:none", fetches[0])
+        self.assertNotIn("--filter=blob:none", fetches[1])
+        self.assertNotIn("clone", git.verbs())  # tidak perlu clone penuh
+
+    def test_a_git_timeout_becomes_a_clean_skill_error_not_a_crash(self):
+        import subprocess
+
+        def hang(argv, timeout):
+            raise subprocess.TimeoutExpired(argv, timeout)
+
+        with mock.patch("subprocess.run", side_effect=lambda argv, **kw: hang(argv, kw.get("timeout"))):
+            result = ss._git_runner(["git", "--version"], 1)
+        self.assertEqual(result.returncode, 124)  # bukan TimeoutExpired yang lolos jadi galat 500
+        with self.assertRaises(ss.SkillError):
+            curated_catalog.install("alpha", lambda argv, timeout: subprocess.CompletedProcess(argv, 124, b"", b"git timed out"), [self.item()])
+
+    def test_a_subdirectory_that_escapes_the_repository_is_refused_before_any_network_call(self):
+        calls = []
+
+        def spy(argv, timeout):
+            calls.append(argv)
+            return __import__("subprocess").CompletedProcess(argv, 0, b"", b"")
+
+        for bad in ("../x", "/etc", "a/../../b"):
+            with self.subTest(subdir=bad), self.assertRaises(ss.SkillError):
+                ss.clone_git(REPO, self.root / "dest", bad, spy, commit=SHA)
+        self.assertEqual(calls, [])
 
     def test_a_pinned_folder_without_skill_md_is_refused(self):
         (self.skill / "SKILL.md").unlink()
@@ -239,11 +297,40 @@ class InstallTests(Case):
         self.assertEqual(unknown.exception.code, "curated_item_not_found")
         self.assertEqual(self.git.calls, [])
 
-    def test_the_daily_import_quota_also_covers_curated_installs(self):
-        with mock.patch.object(catalog_import, "MAX_IMPORTS_PER_DAY", 1):
+    def test_there_is_no_daily_limit_by_default(self):
+        """Keputusan pemilik 2026-10-30: pasang item sebanyak apa pun per hari, impor repo juga tanpa batas harian."""
+        self.assertEqual((catalog_import.MAX_IMPORTS_PER_DAY, catalog_import.CURATED_MAX_PER_DAY), (0, 0))
+        for _ in range(25):
+            audit.record("catalog_import", "admin", "executed", summary="1 diantrekan, 0 dilewati", actor="user")
+            audit.record("catalog_import", "admin", "executed", summary="terkurasi x: 1 diantrekan", actor="user")
+        catalog_import.check_quota()
+        catalog_import.check_quota(curated=True)
+        for index in range(12):
+            curated_catalog.install("alpha", self.git, [self.item()])
+
+    def test_the_queue_size_limit_still_applies(self):
+        with mock.patch.object(catalog_import, "MAX_QUEUED", 1):
             curated_catalog.install("alpha", self.git, [self.item()])
             with self.assertRaises(catalog_import.CatalogError):
                 curated_catalog.install("alpha", self.git, [self.item()])
+
+    def test_curated_installs_have_their_own_generous_daily_cap(self):
+        with mock.patch.object(catalog_import, "CURATED_MAX_PER_DAY", 1):
+            curated_catalog.install("alpha", self.git, [self.item()])
+            with self.assertRaises(catalog_import.CatalogError):
+                curated_catalog.install("alpha", self.git, [self.item()])
+
+    def test_curated_installs_do_not_use_up_the_arbitrary_repo_import_allowance(self):
+        """Gejala 2026-10-30: memasang 10 item katalog menghabiskan jatah 10 impor repo per hari, dan item ke-11 ditolak."""
+        with mock.patch.object(catalog_import, "MAX_IMPORTS_PER_DAY", 1):
+            for _ in range(3):
+                curated_catalog.install("alpha", self.git, [self.item()])
+            catalog_import.check_quota()  # jatah impor repo sembarang masih utuh
+
+    def test_arbitrary_repo_imports_do_not_use_up_the_curated_allowance(self):
+        audit.record("catalog_import", "admin", "executed", summary="1 diantrekan, 0 dilewati", actor="user")
+        with mock.patch.object(catalog_import, "CURATED_MAX_PER_DAY", 1):
+            curated_catalog.install("alpha", self.git, [self.item()])
 
     def test_the_queued_copy_can_be_approved_like_any_catalog_item(self):
         queued = curated_catalog.install("alpha", self.git, [self.item()])["queued"][0]
@@ -530,3 +617,23 @@ class RouterTests(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CatalogGitPoolTests(unittest.TestCase):
+    def test_catalog_git_work_does_not_use_the_main_thread_pool(self):
+        """Menekan Install pada banyak item tidak boleh menghabiskan kolam thread utama aplikasi."""
+        import asyncio
+
+        from routers import catalog as catalog_router
+
+        seen = []
+
+        def work():
+            import threading
+
+            seen.append(threading.current_thread().name)
+            return 1
+
+        self.assertEqual(asyncio.run(catalog_router._in_git_pool(work)), 1)
+        self.assertTrue(seen[0].startswith("catalog-git"), seen)
+        self.assertEqual(catalog_router._GIT_POOL._max_workers, 2)

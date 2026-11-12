@@ -32,7 +32,7 @@ class VaultError(Exception):
 def normalize_domain(text: str) -> str:
     raw = str(text or "").strip().lower()
     host = (urlsplit(raw if "://" in raw else f"//{raw}").hostname or "") if raw else ""
-    if not host or not DOMAIN_RE.match(host) or "*" in raw:
+    if not host or not DOMAIN_RE.match(host) or "*" in raw or ("." not in host and host not in LOCAL_HOSTS):  # 21.6-3 (B-F14): host satu label (intranet) ditolak
         raise VaultError("bad_domain", "Enter one site, for example example.com. Wildcards are not allowed.")
     return host
 

@@ -6,7 +6,7 @@ Aturan (lihat docs/ARCHITECTURE.md bagian 5):
 |---|---|---|
 | ``read``  | otomatis | otomatis |
 | ``write`` | konfirmasi | konfirmasi lewat tombol |
-| ``exec`` (shell, hapus, kirim) | konfirmasi | konfirmasi lewat tombol, atau dinonaktifkan (``WORKS_TELEGRAM_EXEC``) |
+| ``exec`` (shell, hapus, kirim) | konfirmasi | konfirmasi lewat tombol, atau dinonaktifkan (``WORKS_TELEGRAM_EXEC``); WhatsApp: konfirmasi per aksi (21.8) |
 
 Skill, plugin, subagent, dan server MCP tidak pernah menambah izin. Jalur file harus berada di dalam folder yang diizinkan
 (``allowed_folders``); ``..``, symlink keluar folder, dan akar drive ditolak.
@@ -55,8 +55,8 @@ def decide(tier: str, channel: str = "desktop") -> Decision:
     if tier in (TIER_WRITE, TIER_EXEC, TIER_NETWORK):
         if channel == "telegram" and tier == TIER_EXEC and not telegram_exec_enabled():
             return Decision(ACTION_DENY, "Shell commands are turned off for the Telegram channel.")
-        if channel in ("email", "whatsapp") and tier == TIER_EXEC:  # kanal Email (19.8): shell tidak pernah, tanpa pengaturan yang bisa membukanya
-            return Decision(ACTION_DENY, "Shell commands are turned off for the email and WhatsApp channels.")
+        if channel == "email" and tier == TIER_EXEC:  # kanal Email (19.8): shell tidak pernah, tanpa pengaturan yang bisa membukanya
+            return Decision(ACTION_DENY, "Shell commands are turned off for the email channel.")
         return Decision(ACTION_ASK, "Butuh persetujuan pengguna.")
     return Decision(ACTION_DENY, f"Tingkat izin tidak dikenal: {tier}")
 
@@ -75,7 +75,14 @@ PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_acce
 
 def protected_paths() -> list[Path]:
     root = Path(__file__).resolve().parent
-    return [(root / relative).resolve() for relative in PROTECTED_RELATIVE]
+    paths = [(root / relative).resolve() for relative in PROTECTED_RELATIVE]
+    try:  # folder manifes katalog pemilik (1.9.0) adalah batas kepercayaan persetujuan otomatis: agent tidak boleh menulisnya walau induknya diizinkan
+        import catalog_feed
+
+        paths.append(catalog_feed.folder().resolve())
+    except Exception:  # noqa: BLE001 - DB belum siap: tetap lindungi jalur bawaan
+        paths.append((Path.home() / "Works" / "catalog").resolve())
+    return paths
 
 
 def is_protected(path: Path | str) -> bool:
@@ -86,17 +93,18 @@ def is_protected(path: Path | str) -> bool:
 class OutsideFolder(PermissionDenied):
     """Path sah dan tidak terlarang, tetapi di luar folder yang diizinkan: dispatcher mengubahnya menjadi kartu persetujuan (Fase 16b)."""
 
-    def __init__(self, path: str, access: str) -> None:
+    def __init__(self, path: str, access: str, real: Optional[str] = None) -> None:
         super().__init__("Path di luar folder yang diizinkan.")
         self.path = path
         self.access = access
+        self.real = real or path  # ejaan asli (huruf besar/kecil) untuk membuat berkas; ``path`` kanonik hanya untuk perbandingan
 
 
 # --- akses di luar folder yang diizinkan (Fase 16b) -------------------------------------------------------------------
 # Folder biasa tetap jalur utama. Di luarnya agent hanya boleh lewat kartu persetujuan: sekali (``grant_once``, selama satu eksekusi) atau
 # folder itu untuk percakapan ini sampai aplikasi ditutup (``grant_session``). Jalur terlarang tidak pernah bisa diizinkan.
 _once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("outside_once", default=frozenset())
-_session_grants: dict[str, set[str]] = {}
+_session_grants: dict[str, dict[str, str]] = {}  # percakapan -> {folder: "read" | "readwrite"} (21.6-1, B-F6)
 _grant_lock = threading.Lock()
 
 
@@ -159,9 +167,19 @@ def grant_once(paths):
         _once.reset(token)
 
 
-def grant_session(conversation_id: Optional[str], folder: str) -> None:
+def grant_session(conversation_id: Optional[str], folder: str, access: str = "read") -> None:
+    """Izinkan ``folder`` untuk percakapan ini. ``access`` bawaan ``read`` (aman); ``readwrite`` juga mencakup baca. Izin baca TIDAK membuka tulis."""
+    access = "readwrite" if access == "readwrite" else "read"
+    key = audit.normalize(folder)
     with _grant_lock:
-        _session_grants.setdefault(conversation_id or "", set()).add(audit.normalize(folder))
+        grants = _session_grants.setdefault(conversation_id or "", {})
+        if grants.get(key) != "readwrite":
+            grants[key] = access
+
+
+def session_grant_access(conversation_id: Optional[str], folder: str) -> Optional[str]:
+    with _grant_lock:
+        return _session_grants.get(conversation_id or "", {}).get(audit.normalize(folder))
 
 
 def clear_session_grants() -> int:
@@ -173,7 +191,7 @@ def clear_session_grants() -> int:
 
 def session_grants(conversation_id: Optional[str]) -> list[str]:
     with _grant_lock:
-        return sorted(_session_grants.get(conversation_id or "", ()))
+        return sorted(_session_grants.get(conversation_id or "", {}))
 
 
 def _granted(canonical: str, access: str = "read") -> bool:
@@ -185,15 +203,36 @@ def _granted(canonical: str, access: str = "read") -> bool:
     if job_envelope.granted(run_context.current().envelope, canonical, access):  # persetujuan di depan untuk run jadwal (18.5b)
         return True
     with _grant_lock:
-        folders = set(_session_grants.get(run_context.current().conversation_id or "", ()))
-    return any(_is_within(canonical, folder) for folder in folders)
+        grants = dict(_session_grants.get(run_context.current().conversation_id or "", {}))
+    wanted_write = access == "readwrite"
+    return any(_is_within(canonical, folder) and (not wanted_write or level == "readwrite") for folder, level in grants.items())
 
 
-def inside_allowed(path: str, access: str = "read") -> bool:
-    """True bila jalur berada di dalam folder izin biasa dengan akses cukup dan (untuk tulis) tidak terlindungi. Izin luar folder (``grant_once``/``grant_session``) TIDAK dihitung."""
+def _in_work_folder(canonical: str, conversation_id: Optional[str] = None) -> bool:
+    """True bila ``canonical`` berada di folder kerja percakapan (3.2, K11). Hanya "di dalam"; jalur terlarang/terlindungi diperiksa pemanggil."""
+    import run_context
+    from store import chat_data
+
+    conversation_id = conversation_id or run_context.current().conversation_id
+    if not conversation_id:
+        return False
+    try:
+        folder = chat_data.get_work_folder(conversation_id)
+    except Exception:  # noqa: BLE001 - DB tidak boleh menjatuhkan pemeriksaan izin: anggap tidak ada folder kerja
+        return False
+    return bool(folder) and _is_within(canonical, audit.normalize(folder))
+
+
+def inside_allowed(path: str, access: str = "read", conversation_id: Optional[str] = None) -> bool:
+    """True bila jalur berada di dalam folder izin biasa atau folder kerja percakapan dengan akses cukup dan (untuk tulis) tidak terlindungi. Izin luar folder (``grant_once``/``grant_session``) TIDAK dihitung.
+
+    Folder kerja dihitung "dalam" (3.2) supaya mode Auto tidak bertanya di sana; jalur terlarang tidak pernah dihitung.
+    """
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
         return False
     canonical = audit.normalize(path)
+    if _in_work_folder(canonical, conversation_id) and forbidden_reason(canonical) is None and not (access == "readwrite" and is_protected(canonical)):
+        return True
     for folder in audit.list_folders():
         if not _is_within(canonical, folder["path"]):
             continue
@@ -201,6 +240,11 @@ def inside_allowed(path: str, access: str = "read") -> bool:
             continue
         return True
     return False
+
+
+def _original_case(path: str) -> str:
+    """Path absolut dengan symlink diselesaikan TANPA mengecilkan huruf (``audit.normalize`` memakai ``normcase``: nama baru jadi huruf kecil di Windows)."""
+    return os.path.realpath(os.path.abspath(os.path.expanduser(path)))
 
 
 def resolve_path(path: str, access: str = "read") -> Path:
@@ -220,7 +264,14 @@ def resolve_path(path: str, access: str = "read") -> Path:
             continue
         if access == "readwrite" and is_protected(canonical):
             raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
-        return Path(canonical)
+        return Path(_original_case(path))
+    if _in_work_folder(canonical):  # folder kerja = dalam (3.2, K11); jalur terlarang dan terlindungi tetap ditolak
+        reason = forbidden_reason(canonical)
+        if reason:
+            raise PermissionDenied(reason)
+        if access == "readwrite" and is_protected(canonical):
+            raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
+        return Path(_original_case(path))
     if not outside_enabled():
         raise PermissionDenied("Path di luar folder yang diizinkan.")
     reason = forbidden_reason(canonical)
@@ -229,8 +280,8 @@ def resolve_path(path: str, access: str = "read") -> Path:
     if access == "readwrite" and is_protected(canonical):
         raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
     if _granted(canonical, access):
-        return Path(canonical)
-    raise OutsideFolder(canonical, access)
+        return Path(_original_case(path))
+    raise OutsideFolder(canonical, access, _original_case(path))
 
 
 SECRET_FILE_PREFIXES = ("id_rsa", "id_ed25519", "credentials", "secrets", "secret")
@@ -257,7 +308,18 @@ def stays_inside(path: Path | str, root: Path | str) -> bool:
 
 
 def resolve_cwd(path: str) -> Path:
-    """Folder kerja untuk shell: harus folder yang ada di dalam folder ``readwrite``."""
+    """Folder kerja untuk shell: harus folder yang ada di dalam folder ``readwrite`` atau folder kerja percakapan.
+
+    ``path`` kosong = folder kerja percakapan giliran ini (3.3); tanpa itu dan tanpa folder izin readwrite: ``PermissionDenied``.
+    """
+    if not isinstance(path, str) or not path.strip():
+        import run_context
+        from store import chat_data
+
+        cid = run_context.current().conversation_id
+        path = (chat_data.get_work_folder(cid) if cid else None) or ""
+        if not path:
+            raise PermissionDenied("Pilih folder kerja dulu.")
     resolved = resolve_path(path, "readwrite")
     if not resolved.is_dir():
         raise PermissionDenied("Folder kerja tidak ada.")

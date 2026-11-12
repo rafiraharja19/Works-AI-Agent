@@ -15,7 +15,7 @@ export function ChatArtifactAudio({ artifact }: { artifact: Record<string, unkno
 
   if (typeof artifact.storage_path !== "string" || !artifact.storage_path || !url) {
     return (
-      <p role="alert" className="text-sm text-destructive-text">
+      <p role="alert" className="text-body text-destructive-text">
         {t("bot.audioUnavailable")}
       </p>
     );
@@ -26,11 +26,11 @@ export function ChatArtifactAudio({ artifact }: { artifact: Record<string, unkno
       <div className="flex items-center gap-3">
         {/* Suara sintetis dari teks; transkripnya tersedia di bawah, jadi tidak perlu trek caption. */}
         <audio controls preload="metadata" src={url} aria-label={t("bot.audioLabel")} className="h-10 min-w-0 flex-1" />
-        {duration !== null ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{formatDuration(duration)}</span> : null}
+        {duration !== null ? <span className="shrink-0 text-footnote tabular-nums text-muted-foreground">{formatDuration(duration)}</span> : null}
       </div>
       {text ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <details className="text-body">
+          <summary className="cursor-pointer text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground ">
             {t("bot.audioTranscript")}
           </summary>
           <p className="mt-2 whitespace-pre-wrap text-foreground">{text}</p>

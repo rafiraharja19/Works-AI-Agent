@@ -18,7 +18,9 @@ import skills_store
 import tools_coding_agent
 import tools_execute_code
 import tools_browser
+import tools_capabilities
 import tools_plugins
+import tools_subagent_profiles
 import tools_vault
 import tools_local
 import tools_memory
@@ -46,7 +48,9 @@ class Capabilities:
     send: bool = False  # tool send_message ke rute percakapan (15.6-c)
     coding_agent: bool = False  # tool coding_agent: hanya bila sakelar External agents menyala (15.12-d)
     execute_code: bool = False  # tool execute_code: hanya bila sakelar Developer menyala dan Docker siap (15.8-c)
+    capabilities_overview: bool = False  # capabilities_overview: gambaran kemampuan untuk menjawab 'apa yang kamu butuhkan?' (selalu untuk model utama)
     plugins: bool = False  # plugins_list: hanya bila ada plugin terpasang (15.8-f)
+    propose_profile: bool = False  # propose_subagent_profile: model utama mengusulkan profil subagen; pemilik yang membuat (20.3 tahap C)
     browser_manage: bool = False  # browser_manage: nyalakan/atur browser Works lewat chat dengan kartu (19.10a)
     vault: bool = False  # vault_list/vault_fill: browser Works menyala dan brankas berisi entri (15.7-b)
     skills_block: str = ""
@@ -78,6 +82,10 @@ class Capabilities:
             extra.append(tools_execute_code.EXECUTE_CODE_TOOL)
         if self.plugins:
             extra.append(tools_plugins.PLUGINS_TOOL)
+        if self.propose_profile:
+            extra.append(tools_subagent_profiles.PROPOSE_SUBAGENT_PROFILE_TOOL)
+        if self.capabilities_overview:
+            extra.append(tools_capabilities.CAPABILITIES_TOOL)
         if self.browser_manage:
             extra.append(tools_browser.BROWSER_TOOL)
         if self.local_tools:
@@ -99,10 +107,19 @@ def _environment_block(local_tools: bool) -> str:
         return ""
 
 
+def _aggressive_learning() -> bool:
+    try:
+        import learning
+
+        return learning.aggressive()
+    except Exception:  # noqa: BLE001 - mode belajar tidak boleh menjatuhkan chat
+        return False
+
+
 NONE = Capabilities()
 
 
-def gather(message: str = "", enabled: bool = True) -> Capabilities:
+def gather(message: str = "", enabled: bool = True, history_text: str = "") -> Capabilities:
     """``enabled=False`` (incognito/side chat) -> tidak ada kemampuan tambahan."""
     if not enabled:
         return NONE
@@ -120,9 +137,11 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         vault=tools_vault.available(),
         execute_code=tools_execute_code.available(),
         plugins=tools_plugins.available(),
+        propose_profile=tools_subagent_profiles.available(),
+        capabilities_overview=tools_capabilities.available(),
         browser_manage=tools_browser.available(),
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
-        memory_block=agent_memory.recall_block(message) if message else "",
+        memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning()) if message else "",
         personal_block=personal.prompt_block(),
         project_block=project_instructions.prompt_block(),
         environment_block=_environment_block(tools_local.main_local_tools_available()),

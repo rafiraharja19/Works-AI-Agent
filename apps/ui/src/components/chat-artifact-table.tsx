@@ -27,6 +27,7 @@ import { parseNumericCell } from "@/lib/parse-number";
 import { SaveMenu } from "@/components/files/save-menu";
 import { toCsv } from "@/lib/download-file";
 import { fetchTableExport } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type TableArtifactData = {
   title: string;
@@ -61,6 +62,8 @@ function isTableChart(chart: unknown): chart is NonNullable<TableArtifactData["c
 const SERIES_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 const EMPTY_COLUMNS: string[] = [];
 const EMPTY_ROWS: string[][] = [];
+/** Tabel lebih panjang dari ini dilipat dengan "Show more" (K5), bukan gulir bersarang. */
+export const TABLE_COLLAPSED_ROWS = 12;
 
 /** sortingFn kustom: kalau KEDUA sel bisa dibaca sebagai angka (setelah
  * dikupas format di atas), bandingkan numerik -- bukan leksikografik
@@ -83,6 +86,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
   const chart = valid && isTableChart(artifact.chart) ? artifact.chart : null;
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const searchId = useId();
 
   const columnDefs = useMemo<ColumnDef<string[]>[]>(
@@ -130,9 +134,13 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
     [chartData, chart],
   );
   const rightAxis = hasRightAxis(axisSides);
+  const allRows = table.getRowModel().rows;
+  // Saat mencari, semua baris yang cocok tampil; lipatan hanya untuk tampilan awal.
+  const foldable = !globalFilter && allRows.length > TABLE_COLLAPSED_ROWS;
+  const visibleRows = foldable && !expanded ? allRows.slice(0, TABLE_COLLAPSED_ROWS) : allRows;
 
   if (!valid) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const csvBlob = async () =>
@@ -148,7 +156,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               {t("bot.artifactTableSearchLabel")}
             </label>
             <Search
-              className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute left-2 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <input
@@ -157,7 +165,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               value={globalFilter}
               onChange={(event) => setGlobalFilter(event.target.value)}
               placeholder={t("bot.artifactTableSearchPlaceholder")}
-              className="w-40 rounded-lg border border-border bg-card py-1 pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent sm:w-56"
+              className="w-40 rounded-lg border border-border bg-surface py-1 pl-7 pr-2 text-footnote text-foreground placeholder:text-muted-foreground focus:border-accent sm:w-56"
             />
           </div>
         ) : (
@@ -166,34 +174,34 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
         <div className="flex flex-wrap justify-end gap-2">
           <SaveMenu getBlob={csvBlob} name={`${artifact.title}.csv`}>
             {() => (
-              <button
+              <UnstyledButton
                 type="button"
-                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
+                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
-                <Download className="size-3.5" aria-hidden="true" />
+                <Download className="icon-sm" aria-hidden="true" />
                 {t("bot.artifactSaveAs", { format: "CSV" })}
-              </button>
+              </UnstyledButton>
             )}
           </SaveMenu>
           <SaveMenu getBlob={xlsxBlob} name={`${artifact.title}.xlsx`}>
             {({ busy }) => (
-              <button
+              <UnstyledButton
                 type="button"
-                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
+                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
                 {busy ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="icon-sm animate-spin" aria-hidden="true" />
                 ) : (
-                  <Download className="size-3.5" aria-hidden="true" />
+                  <Download className="icon-sm" aria-hidden="true" />
                 )}
                 {t("bot.artifactSaveAs", { format: "Excel" })}
-              </button>
+              </UnstyledButton>
             )}
           </SaveMenu>
         </div>
       </div>
       {globalFilter && (
-        <p className="text-xs text-muted-foreground" aria-live="polite">
+        <p className="text-footnote text-muted-foreground" aria-live="polite">
           {t("bot.artifactTableFilteredRows", { filtered: filteredRowCount, total: rows.length })}
         </p>
       )}
@@ -262,8 +270,8 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
           </ResponsiveContainer>
         </div>
       )}
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full border-collapse text-xs">
+      <div className="relative overflow-x-auto rounded-xl border border-border">
+        <table className="w-full border-collapse text-callout">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
@@ -279,9 +287,9 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                             ? "descending"
                             : "none"
                       }
-                      className="border-b border-border bg-secondary/50 px-2 py-1.5 text-left font-semibold"
+                      className="border-b border-border bg-surface-2/50 px-2 py-1.5 text-left font-semibold"
                     >
-                      <button
+                      <UnstyledButton
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
                         className="flex min-h-6 items-center gap-1 hover:text-accent-link"
@@ -295,13 +303,13 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                               : t("bot.artifactTableSortNone")}
                         </span>
                         {sortDirection === "asc" ? (
-                          <ArrowUp className="size-3" aria-hidden="true" />
+                          <ArrowUp className="icon-sm" aria-hidden="true" />
                         ) : sortDirection === "desc" ? (
-                          <ArrowDown className="size-3" aria-hidden="true" />
+                          <ArrowDown className="icon-sm" aria-hidden="true" />
                         ) : (
-                          <ArrowUpDown className="size-3 opacity-30" aria-hidden="true" />
+                          <ArrowUpDown className="icon-sm opacity-30" aria-hidden="true" />
                         )}
-                      </button>
+                      </UnstyledButton>
                     </th>
                   );
                 })}
@@ -309,17 +317,17 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
             ))}
           </thead>
           <tbody>
-            {table.getRowModel().rows.length === 0 ? (
+            {allRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={columns.length}
                   className="px-2 py-4 text-center text-muted-foreground"
                 >
-                  {t("bot.artifactTableEmpty")}
+                  {globalFilter ? t("bot.artifactTableEmpty") : t("bot.artifactTableNoRows")}
                 </td>
               </tr>
             ) : (
-              table.getRowModel().rows.map((row) => (
+              visibleRows.map((row) => (
                 <tr key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="border-b border-border px-2 py-1.5 align-top">
@@ -332,6 +340,18 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
           </tbody>
         </table>
       </div>
+      {foldable && (
+        <UnstyledButton
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="min-h-6 text-footnote text-accent-link hover:underline"
+        >
+          {expanded
+            ? t("bot.artifactShowLess")
+            : t("bot.artifactShowMoreRows", { count: allRows.length - TABLE_COLLAPSED_ROWS })}
+        </UnstyledButton>
+      )}
     </div>
   );
 }

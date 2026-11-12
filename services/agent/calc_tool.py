@@ -862,11 +862,20 @@ def closing_text(model: dict, answer: str) -> str:
     return fence_text(model)
 
 
+# AB-03-16: angka saja (tahun, nomor, versi) tidak cukup; butuh operator antar-angka atau kata kerja hitung di dekat angka.
+_CALC_CONTEXT_RE = re.compile(
+    r"\d[\d.,]*\s*(?:[-+*/x×÷^%=]|persen|kali|dibagi|ditambah|dikurangi)\s*\d"
+    r"|(?:hitung\w*|berapa|total\w*|jumlah\w*|rata-rata|cicilan|bunga|diskon|pajak|laba|rugi|selisih|calculate|compute|how much|sum of|average|interest|discount|tax|profit|loss)[^.\n]{0,80}\d"
+    r"|\d[^.\n]{0,80}(?:hitung\w*|berapa|total\w*|jumlah\w*|rata-rata|cicilan|bunga|diskon|pajak|laba|rugi|selisih|calculate|compute|how much|sum of|average|interest|discount|tax|profit|loss)",
+    re.IGNORECASE,
+)
+
+
 def should_force(message: str, route: Any = None) -> bool:
     """Paksa panggilan define_calculation pertama hanya untuk soal berangka (bukan penjelasan rumus konseptual)."""
     if getattr(route, "needs_calculation", False):
         return True
-    return bool(re.search(r"\d", message or ""))
+    return bool(_CALC_CONTEXT_RE.search(message or ""))
 
 
 def uncovered_tokens(text: str, model: dict) -> tuple[list[str], list[str]]:

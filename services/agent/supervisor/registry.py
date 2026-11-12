@@ -20,8 +20,8 @@ from typing import Any, Iterable, Optional
 import run_context
 from store import audit, db
 
-NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
-HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}\Z")
+HASH_RE = re.compile(r"^[0-9a-f]{64}\Z")
 KINDS = ("skill", "tool")
 MAX_TEST_DETAIL_CHARS = 1500
 MAX_TESTS = 50

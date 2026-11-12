@@ -12,6 +12,12 @@ from typing import TypeVar, cast
 T = TypeVar("T")
 
 
+def run_in_executor_with_context(loop: asyncio.AbstractEventLoop, function: Callable[..., T], *args: object) -> "asyncio.Future[T]":
+    """``loop.run_in_executor`` yang membawa contextvars pemanggil (id request, RunContext, penghitung provider); executor polos tidak menyalinnya (21.7-3, AB-02-03)."""
+    context = contextvars.copy_context()
+    return loop.run_in_executor(None, context.run, function, *args)
+
+
 async def aiter_in_thread(make_iter: Callable[[], Iterator[T]]) -> AsyncIterator[T]:
     """Buat, iterasikan, dan tutup iterator pada thread daemon yang sama.
 

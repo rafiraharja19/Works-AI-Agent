@@ -48,10 +48,23 @@ ACADEMIC_KEYWORDS = {
     "hukum",
 }
 
+# AB-04-04: padanan Inggris, dicocokkan per kata utuh (contains_word) agar "law" tidak cocok di "flaw".
+ACADEMIC_KEYWORDS_EN = {
+    "explain", "what is", "what are", "why", "theory", "concept", "analysis", "analyze", "research",
+    "methodology", "hypothesis", "law of", "how does", "how do",
+}
+
 CASUAL_KEYWORDS = {
     "halo",
     "hai",
     "hi",
+    "hello",
+    "hey",
+    "thanks",
+    "thank you",
+    "good morning",
+    "good afternoon",
+    "good evening",
     "terima kasih",
     "makasih",
     "selamat pagi",
@@ -62,6 +75,10 @@ CASUAL_KEYWORDS = {
 IMAGE_GEN_KEYWORDS = {
     "buatkan gambar", "buat gambar", "buat ilustrasi", "buatkan ilustrasi",
     "buat poster", "buatkan poster", "generate image", "create image",
+    # AB-03-14: frasa natural.
+    "gambarkan", "bikin gambar", "bikinkan gambar", "bikin logo", "bikinkan logo", "buat logo", "buatkan logo",
+    "bikin poster", "bikinkan poster", "draw me", "draw a", "draw an", "a picture of", "a photo of", "an image of",
+    "create a logo", "make a logo", "design a logo", "create a picture", "generate a picture", "generate an image",
 }
 
 STRUCTURED_VISUAL_KEYWORDS = {
@@ -72,6 +89,9 @@ STRUCTURED_VISUAL_KEYWORDS = {
 TTS_KEYWORDS = {
     "bacakan", "bacakan ini", "baca dengan suara", "ucapkan ini",
     "suarakan", "read this aloud",
+    # AB-03-17: frasa natural.
+    "ubah jadi audio", "ubah menjadi audio", "jadikan audio", "jadikan suara", "ubah jadi suara", "read it aloud",
+    "read aloud", "read this out loud", "read it out loud", "read out loud", "to speech", "text to speech", "text-to-speech",
 }
 
 
@@ -127,7 +147,8 @@ def contains_word(
 # Kata kerja permintaan: pesan yang memuatnya bukan sekadar sapaan/terima kasih.
 _REQUEST_VERB_RE = re.compile(
     r"\b(?:tolong|bantu\w*|buatkan|bandingkan|hitung\w*|susun\w*|rekomendasi\w*|carikan|jelaskan|"
-    r"ceritakan|tuliskan|terjemahkan|ringkas\w*|analisis\w*)\b"
+    r"ceritakan|tuliskan|terjemahkan|ringkas\w*|analisis\w*|"
+    r"please|help|write|translate|summari[sz]e|compare|calculate|find|create|make|show|tell)\b"
 )
 CASUAL_MAX_WORDS = 8
 
@@ -138,7 +159,7 @@ def is_casual_chat(text: str) -> bool:
         return False
     if len(text.split()) > CASUAL_MAX_WORDS:
         return False
-    if contains_keyword(text, ACADEMIC_KEYWORDS):
+    if contains_keyword(text, ACADEMIC_KEYWORDS) or contains_word(text, ACADEMIC_KEYWORDS_EN):
         return False
     return _REQUEST_VERB_RE.search(text) is None
 
@@ -222,7 +243,7 @@ def classify_intent(
     if contains_keyword(
         text,
         ACADEMIC_KEYWORDS,
-    ):
+    ) or contains_word(text, ACADEMIC_KEYWORDS_EN):
         return "GENERAL_KNOWLEDGE"
 
     # --------------------------------------------------------

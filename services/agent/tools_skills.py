@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 import yaml
 
+import artifacts
 import run_context
 import skill_format
 import skill_sandbox
@@ -169,6 +170,18 @@ def _error(code: str, message: str) -> dict[str, Any]:
     return {"error": code, "message": message}
 
 
+def _note_artifact_source(skill: str, row: Optional[dict[str, Any]]) -> None:
+    """14b.B3f: artifact web-app yang dibuat sesudah skill ini dimuat membawa `source`: plugin (bila skill berasal dari plugin, `origin` = `plugin:<nama>@<versi>`) atau skill."""
+    try:
+        origin = str((row or {}).get("origin") or "")
+        if origin.startswith("plugin:"):
+            artifacts.note_source("plugin", origin[len("plugin:"):].split("@", 1)[0])
+        else:
+            artifacts.note_source("skill", skill)
+    except Exception:  # noqa: BLE001 - penanda sumber hanya tambahan; jangan menggagalkan pemuatan skill
+        logger.warning("penanda source artifact gagal untuk %s", skill)
+
+
 def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     try:
@@ -186,6 +199,7 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
                     names = ", ".join(item["name"] for item in needs["unmet"])
                     return {**_error("requirements_unmet", f"This skill cannot be used on this computer yet: missing {names}. Tell the user what to install or set; do not try to work around it."), "unmet": needs["unmet"]}, None
             result = skills_store.load(skill, str(file) if file else None)
+            _note_artifact_source(skill, row)
             _audit("use_skill", "read", "allowed", f"{skill}" + (f"/{file}" if file else ""))
             if not file and result.get("skill_dir"):  # skrip yang bisa dijalankan sandbox lewat run_skill_script (15.9-d)
                 scripts = skill_sandbox.runnable_scripts(Path(result["skill_dir"]))
@@ -206,10 +220,15 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             _audit("find_skill", "read", "allowed", query[:80])
             return {"skills": found, "hint": "Use use_skill(name) to load one. Nothing was installed or enabled."}, None
         if name == "run_skill_script":
-            return skill_sandbox.run_script(str(args.get("name") or ""), str(args.get("script") or ""), args.get("args")), None
+            import tools_local  # lambat dimuat agar tidak melingkar
+
+            return tools_local.scan_new_files("run_skill_script", lambda: skill_sandbox.run_script(str(args.get("name") or ""), str(args.get("script") or ""), args.get("args"))), None
         if name == "report_skill_outcome":
             ok = skills_store.record_outcome(str(args.get("name") or ""), bool(args.get("success")))
-            return ({"ok": True} if ok else _error("not_found", "Skill tidak ditemukan.")), None
+            return ({"ok": True} if ok else _error("not_found", "Skill not found.")), None
+        if name in ("propose_skill", "create_skill", "update_skill") and run_context.current_origin() != run_context.ORIGIN_OWNER:
+            _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01: webhook/email/jadwal tidak mengusulkan skill
+            return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot propose skills."), None
         if name == "propose_skill":
             return _submit(args, None), None  # alias lama: create bila belum ada, update bila sudah ada
         if name in ("create_skill", "update_skill"):
@@ -227,8 +246,8 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         return _error("skill_unavailable", str(exc)), None
     except Exception as exc:  # noqa: BLE001
         logger.warning("tool skill gagal: %s", type(exc).__name__)
-        return _error("skill_failed", "Skill tidak dapat diproses."), None
-    return _error("unknown_tool", f"Tool skill tidak dikenal: {name}"), None
+        return _error("skill_failed", "The skill cannot be processed."), None
+    return _error("unknown_tool", f"Unknown skill tool: {name}"), None
 
 
 _WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
@@ -256,39 +275,39 @@ def _submit(args: dict[str, Any], kind: Optional[str]) -> dict[str, Any]:
     context = run_context.current()
     key = context.task_id or ""
     if _proposals.get(key, 0) >= MAX_PROPOSALS_PER_TASK:
-        _audit("create_skill", "write", "blocked", "batas permintaan per tugas")
-        return _error("limit_reached", f"Maksimal {MAX_PROPOSALS_PER_TASK} permintaan skill per tugas.")
+        _audit("create_skill", "write", "blocked", "per-task request limit")
+        return _error("limit_reached", f"At most {MAX_PROPOSALS_PER_TASK} skill requests per task.")
     if skill_requests.count_last_day() >= skill_requests.MAX_PER_DAY:
-        _audit("create_skill", "write", "blocked", "batas permintaan harian")
-        return _error("limit_reached", f"Batas {skill_requests.MAX_PER_DAY} permintaan skill per 24 jam tercapai.")
+        _audit("create_skill", "write", "blocked", "daily request limit")
+        return _error("limit_reached", f"The limit of {skill_requests.MAX_PER_DAY} skill requests per 24 hours has been reached.")
     name = str(args.get("name") or "")
     description = str(args.get("description") or "").strip()
     instructions = str(args.get("instructions") or "")
     if not skill_format.valid_name(name):
-        return _error("invalid_arguments", "name tidak valid (huruf kecil/angka/tanda hubung, tidak diawali/diakhiri/berurutan '-').")
+        return _error("invalid_arguments", "name is not valid (lowercase letters, digits and hyphens; no leading, trailing or repeated '-').")
     if not description or len(instructions.strip()) == 0:
-        return _error("invalid_arguments", "description dan instructions wajib diisi.")
+        return _error("invalid_arguments", "description and instructions are required.")
     if len(instructions) > MAX_INSTRUCTION_CHARS:
-        return _error("too_large", f"instructions lebih dari {MAX_INSTRUCTION_CHARS} karakter.")
+        return _error("too_large", f"instructions are longer than {MAX_INSTRUCTION_CHARS} characters.")
     references = args.get("references") or {}
     if not isinstance(references, dict) or len(references) > MAX_REFERENCE_FILES or not all(
         isinstance(k, str) and re.fullmatch(r"[\w.-]{1,60}\.md", k) and isinstance(v, str) for k, v in references.items()
     ):
-        return _error("invalid_arguments", f"references harus {{nama.md: isi}} (maks {MAX_REFERENCE_FILES} file .md).")
+        return _error("invalid_arguments", f"references must be {{name.md: content}} (at most {MAX_REFERENCE_FILES} .md files).")
     existing = skills_store.get(name)
     if kind is None:
         kind = "update" if existing is not None else "create"
     if kind == "create" and existing is not None:
-        return _error("already_exists", f"Skill {name} sudah ada: pakai update_skill.")
+        return _error("already_exists", f"Skill {name} already exists: use update_skill.")
     if kind == "update" and existing is None:
-        return _error("not_found", f"Skill {name} belum ada: pakai create_skill.")
+        return _error("not_found", f"Skill {name} does not exist yet: use create_skill.")
     if kind == "create":
         similar = similar_skills(name, description)
         if similar:
-            _audit("create_skill", "write", "blocked", f"mirip skill yang ada: {name}", {"similar": similar[:5]})
-            return _error("similar_exists", "Sudah ada skill yang mirip: " + ", ".join(similar[:5]) + ". Pakai/perbarui itu (update_skill) daripada membuat baru.")
+            _audit("create_skill", "write", "blocked", f"similar to an existing skill: {name}", {"similar": similar[:5]})
+            return _error("similar_exists", "A similar skill already exists: " + ", ".join(similar[:5]) + ". Use or update it (update_skill) instead of creating a new one.")
     if skill_requests.open_for(name) is not None:
-        return _error("request_open", f"Sudah ada permintaan terbuka untuk {name}; tunggu hasilnya (skill_requests).")
+        return _error("request_open", f"There is already an open request for {name}; wait for the result (skill_requests).")
     frontmatter = yaml.safe_dump({"name": name, "description": description, "metadata": {"proposed-by": "agent"}}, allow_unicode=True, sort_keys=False)
     with tempfile.TemporaryDirectory(prefix="works-propose-") as scratch:
         folder = Path(scratch) / name
@@ -302,23 +321,23 @@ def _submit(args: dict[str, Any], kind: Optional[str]) -> dict[str, Any]:
     _proposals[key] = _proposals.get(key, 0) + 1
     while len(_proposals) > 500:
         _proposals.popitem(last=False)
-    _audit("create_skill" if kind == "create" else "update_skill", "write", "asked", f"permintaan {kind} {name}", {"request": row["id"]})
-    return {"ok": True, "status": "diterima_supervisor", "request_id": row["id"], "kind": kind, "next": "Supervisor memeriksa lalu mengajukan ke pengguna. Lihat skill_requests."}
+    _audit("create_skill" if kind == "create" else "update_skill", "write", "asked", f"{kind} request {name}", {"request": row["id"]})
+    return {"ok": True, "status": "diterima_supervisor", "request_id": row["id"], "kind": kind, "next": "The supervisor reviews it, then submits it to the user. See skill_requests."}
 
 
 def _delete(args: dict[str, Any]) -> dict[str, Any]:
     name = str(args.get("name") or "")
     row = skills_store.get(name)
     if row is None or row.get("deleted_at"):
-        return _error("not_found", "Skill tidak ditemukan.")
+        return _error("not_found", "Skill not found.")
     if row["source"] != "proposed":
-        _audit("delete_skill", "write", "blocked", f"bukan skill buatan agent: {name}")
-        return _error("not_allowed", "Agent hanya boleh menghapus skill buatan agent; minta pengguna menghapus yang lain.")
+        _audit("delete_skill", "write", "blocked", f"not an agent-made skill: {name}")
+        return _error("not_allowed", "The agent may only delete skills created by an agent; ask the user to delete the others.")
     if skill_requests.open_for(name) is not None:
-        return _error("request_open", f"Sudah ada permintaan terbuka untuk {name}.")
+        return _error("request_open", f"There is already an open request for {name}.")
     context = run_context.current()
     created = skill_requests.create(name, "delete", task_id=context.task_id, reason=str(args.get("reason") or ""))
-    _audit("delete_skill", "write", "asked", f"permintaan hapus {name}", {"request": created["id"]})
+    _audit("delete_skill", "write", "asked", f"delete request {name}", {"request": created["id"]})
     return {"ok": True, "status": "diterima_supervisor", "request_id": created["id"], "kind": "delete"}
 
 

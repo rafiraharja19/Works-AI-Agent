@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
 import { Link } from "@tanstack/react-router";
-import { Mic, Plus, Send, Square } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowUp, Mic, Plus, Square } from "lucide-react";
+import { notify } from "@/lib/notify";
+import { ChatModePicker } from "@/components/chat-mode-picker";
 import { useI18n } from "@/lib/i18n";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { removeChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
@@ -23,6 +24,7 @@ import {
 import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
+import { ModelPicker } from "@/components/model-picker";
 import { parseModeCommand, type WorkMode } from "@/lib/work-mode";
 import { parseLearnCommand } from "@/lib/learn-command";
 import { parseGoalCommand, type GoalCommand } from "@/lib/goal-command";
@@ -36,6 +38,9 @@ import {
   formatSize,
   maxProcessBytes,
 } from "@/lib/upload-limits";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type SpeechResultLike = { transcript?: string };
 type SpeechRecognitionEventLike = { results: ArrayLike<ArrayLike<SpeechResultLike>> };
@@ -53,7 +58,8 @@ type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 export function ChatComposer({
   pending = false,
   streaming = pending,
-  awaitingAnswer = false,
+  answerTarget,
+  onQueue,
   canStop = false,
   onStop,
   attachments,
@@ -61,9 +67,15 @@ export function ChatComposer({
   onSend,
   variant = "chat",
   placeholder,
+  onAttachFiles,
+  onRemoveAttachment,
+  initialDraft,
+  onDraftChange,
   onSideChat,
   onCompact,
   onModel,
+  modelConversationId,
+  modeConversationId,
   onLearn,
   onGoal,
   onBackground,
@@ -72,20 +84,34 @@ export function ChatComposer({
 }: {
   pending?: boolean;
   streaming?: boolean;
-  awaitingAnswer?: boolean;
+  /** 16d: kartu pertanyaan/izin terbuka; teks yang diketik menjadi jawaban kartu (pertanyaan: jawaban bebas, izin: tolak + arahan). */
+  answerTarget?: { onAnswer: (text: string) => void | Promise<void>; placeholder: string } | null;
+  /** Dipasang halaman chat: pesan yang diketik saat agent bekerja diantre (AS-32). */
+  onQueue?: (text: string) => void;
   canStop?: boolean;
   onStop?: () => void;
   attachments: ChatAttachment[];
   prefill: string | null;
   onSend: (text: string) => Promise<boolean>;
-  variant?: "chat" | "landing";
+  /** `side`: composer jendela Side Chat (R6); tanpa menu slash, lampiran lewat `onAttachFiles`/`onRemoveAttachment`. */
+  variant?: "chat" | "landing" | "side";
   placeholder?: string;
+  /** Lampiran milik pemanggil (side chat); tanpa prop ini file masuk ke store chat. */
+  onAttachFiles?: (files: File[]) => void;
+  onRemoveAttachment?: (index: number) => void;
+  /** Draft awal dan pemberitahuan perubahan, agar pemanggil dapat menyimpan draft per tab. */
+  initialDraft?: string;
+  onDraftChange?: (value: string) => void;
   /** Phase 308: perintah slash `/btw` (membuka Side Chat); tanpa prop ini perintahnya tidak muncul. */
   onSideChat?: () => void;
   /** 15.3-c: perintah `/compact [fokus]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onCompact?: (focus?: string) => Promise<void>;
   /** 15.3-d: perintah `/model [nama]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onModel?: (arg?: string) => Promise<void>;
+  /** 14b.10a-2: id percakapan untuk pemilih model di bilah composer; `undefined` = pemilih tidak ditampilkan (incognito), `null` = belum ada percakapan (dinonaktifkan). */
+  modelConversationId?: string | null;
+  /** 14b.10a-R: id percakapan untuk pemilih mode Manual/Plan/Auto di baris kontrol; `undefined` = disembunyikan (incognito), `null` = percakapan baru. */
+  modeConversationId?: string | null;
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onLearn?: (source?: string) => Promise<void>;
   /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
@@ -98,12 +124,12 @@ export function ChatComposer({
   pluginCommands?: Array<{ command: string; description: string }>;
 }) {
   const { t, lang } = useI18n();
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialDraft ?? "");
   const [listening, setListening] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport || variant === "landing") return;
+    if (!viewport || variant !== "chat") return;
     const measure = () =>
       setKeyboardInset(
         window.innerWidth < 768
@@ -129,6 +155,9 @@ export function ChatComposer({
   const draftScope = getChatDraftScope();
   const inputRef = useRef(input);
   inputRef.current = input;
+  const draftNotifyRef = useRef(onDraftChange);
+  draftNotifyRef.current = onDraftChange;
+  useEffect(() => draftNotifyRef.current?.(input), [input]);
   const [suggestion, setSuggestion] = useState<ArtifactDraft | null>(null);
   const [artifactHint, setArtifactHint] = useState(false);
   const insertedArtifactDraft = useRef<ArtifactDraft | null>(null);
@@ -144,6 +173,7 @@ export function ChatComposer({
   useEffect(
     () =>
       subscribeArtifactDraft((draft) => {
+        if (variant === "side") return; // draft artifact milik main chat
         if (draft.scope !== getChatDraftScope()) return;
         if (artifactDraftAction(inputRef.current) === "confirm") setSuggestion(draft);
         else {
@@ -155,7 +185,7 @@ export function ChatComposer({
           window.setTimeout(() => editorRef.current?.focus(), 0);
         }
       }),
-    [],
+    [variant],
   );
   useEffect(() => {
     const inserted = insertedArtifactDraft.current;
@@ -181,6 +211,14 @@ export function ChatComposer({
     editorRef.current?.setCaret(caret);
   }, [input]);
   useEffect(() => () => recognitionRef.current?.stop(), []);
+  useEffect(() => {
+    // Fokus awal ke area tulis (halaman awal, dan composer yang dipasang ulang saat percakapan baru berpindah dari
+    // halaman awal ke chat). Tombol/menu yang sedang fokus boleh digantikan; kolom isian lain tidak direbut.
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.matches("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
+    editorRef.current?.focus();
+  }, []);
   useShortcut("escape", () => onStop?.(), {
     enabled: canStop && !showSlashMenu,
     allowInInput: true,
@@ -220,9 +258,30 @@ export function ChatComposer({
     editorRef.current?.focus();
   };
   const submit = async () => {
+    await submitMessage();
+    // Fokus tetap di area tulis setelah kirim (kecuali ponsel: keyboard layar tidak dipaksa terbuka).
+    if (!window.matchMedia("(pointer: coarse)").matches) editorRef.current?.focus();
+  };
+  const submitMessage = async () => {
     const value = input.trim();
-    if (awaitingAnswer || streaming || (!value && !attachments.length) || blocked || compressing)
+    if (answerTarget && value) {
+      setInput("");
+      inputRef.current = "";
+      setShowSlashMenu(false);
+      await answerTarget.onAnswer(value);
       return;
+    }
+    if ((!value && !attachments.length) || blocked || compressing) return;
+    if (streaming) {
+      // Agent masih bekerja (AS-32): teks biasa diantre dan terkirim setelah giliran selesai; perintah dan lampiran menunggu.
+      if (onQueue && value && !value.startsWith("/") && !attachments.length) {
+        onQueue(value);
+        setInput("");
+        inputRef.current = "";
+        setShowSlashMenu(false);
+      }
+      return;
+    }
     setInput("");
     inputRef.current = "";
     insertedArtifactDraft.current = null;
@@ -265,7 +324,7 @@ export function ChatComposer({
     if (detected) pendingCaretRef.current = detected.caret;
     const next = detected?.value ?? value;
     setInput(next);
-    setShowSlashMenu(next.startsWith("/"));
+    setShowSlashMenu(variant !== "side" && next.startsWith("/"));
     setActiveSlash(0);
   };
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -318,19 +377,25 @@ export function ChatComposer({
     event.preventDefault();
     void submit();
   };
+  const addFiles = (files: File[]) => (onAttachFiles ? onAttachFiles(files) : files.forEach((file) => attachChatFile(file, t)));
   const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
     const items = event.clipboardData?.items;
-    if (!items || awaitingAnswer) return;
+    if (!items) return;
     for (const item of Array.from(items))
       if (item.type.startsWith("image/")) {
         const file = item.getAsFile();
         if (file) {
           event.preventDefault();
-          attachChatFile(file, t);
+          addFiles([file]);
         }
         return;
       }
   };
+  const voiceSupported =
+    typeof window !== "undefined" &&
+    Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
+  // 14b.10a-R: mikrofon berdiri sendiri di baris kontrol (tidak lagi menggantikan tombol kirim); disembunyikan bila tidak tersedia.
+  const showMic = voiceSupported;
   const dictate = () => {
     if (listening) return void recognitionRef.current?.stop();
     const browser = window as unknown as {
@@ -338,7 +403,7 @@ export function ChatComposer({
       webkitSpeechRecognition?: SpeechRecognitionConstructor;
     };
     const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-    if (!Recognition) return void toast.error(t("bot.micUnsupported"));
+    if (!Recognition) return void notify.error(t("bot.micUnsupported"));
     const recognition = new Recognition();
     recognitionRef.current = recognition;
     dictationBaseRef.current = input;
@@ -355,7 +420,7 @@ export function ChatComposer({
     recognition.onend = () => setListening(false);
     recognition.onerror = (event: { error?: string }) => {
       setListening(false);
-      toast.error(
+      notify.error(
         event.error === "not-allowed" || event.error === "service-not-allowed"
           ? t("bot.micPermissionDenied")
           : t("bot.micError", { reason: event.error ?? "unknown" }),
@@ -367,20 +432,20 @@ export function ChatComposer({
   const canSubmit =
     (input.trim().length > 0 || attachments.length > 0) &&
     !streaming &&
-    !awaitingAnswer &&
     !blocked &&
     !compressing;
-  const hint = awaitingAnswer ? t("bot.answerQuestionFirst") : null;
-  const iconButton =
-    "flex size-10 shrink-0 items-center justify-center rounded-lg text-composer-foreground transition-colors hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100";
+  // Hover/aktif sama dengan Button (buttonVariants), warna mengikuti token composer.
+  const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: "icon" }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
+  const sendButton = "rounded-full bg-send text-send-foreground hover:bg-send/90 active:bg-send/80 disabled:bg-composer-foreground/10 disabled:text-composer-muted";
+  const iconButton = controlButton();
   return (
     <div
       data-chat-composer=""
-      style={variant === "landing" ? undefined : { bottom: keyboardInset }}
+      style={variant !== "chat" ? undefined : { bottom: keyboardInset }}
       className={
         variant === "landing"
           ? "w-full"
-          : "absolute inset-x-0 bottom-0 z-20 w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
+          : "relative w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
       }
     >
       <ConfirmDialog
@@ -398,7 +463,8 @@ export function ChatComposer({
         }}
       />
       <div
-        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell relative mx-auto w-full rounded-2xl border border-emphasis bg-composer px-2 py-1.5 text-composer-foreground`}
+        data-side-composer={variant === "side" ? "" : undefined}
+        className={`${variant === "landing" ? "max-w-2xl" : "max-w-(--chat-column-width)"} composer-shell @container/composer relative mx-auto w-full ${variant === "side" ? "rounded-2xl" : "rounded-3xl"} border-hairline-strong bg-composer px-3 pb-2 pt-2.5 text-composer-foreground`}
       >
         {showSlashMenu && (
           <div
@@ -408,10 +474,10 @@ export function ChatComposer({
             aria-activedescendant={
               filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
             }
-            className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-card p-1.5 shadow-lg"
+            className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-surface p-1.5 shadow-popover"
           >
             {filtered.map((command, index) => (
-              <button
+              <UnstyledButton
                 id={`slash-command-${index}`}
                 key={command.label}
                 type="button"
@@ -419,13 +485,13 @@ export function ChatComposer({
                 aria-selected={index === activeSlash}
                 onMouseEnter={() => setActiveSlash(index)}
                 onClick={() => selectCommand(command)}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
+                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
               >
                 <span className="font-mono text-accent-link" aria-hidden>
                   /
                 </span>
                 {command.label}
-              </button>
+              </UnstyledButton>
             ))}
           </div>
         )}
@@ -436,7 +502,7 @@ export function ChatComposer({
                 <ComposerAttachmentTile
                   key={`${attachment.name ?? "file"}-${index}`}
                   attachment={attachment}
-                  onRemove={() => removeChatAttachment(index)}
+                  onRemove={() => (onRemoveAttachment ? onRemoveAttachment(index) : removeChatAttachment(index))}
                   removeLabel={t("bot.removeFile")}
                   busyLabel={t("bot.fileCompressing")}
                   compressionLabel={
@@ -461,7 +527,7 @@ export function ChatComposer({
               ))}
             </div>
             {blocked && (
-              <p role="alert" className="mt-2 text-xs text-destructive-text">
+              <p role="alert" className="mt-2 text-footnote text-destructive-text">
                 <span className="font-semibold">{t("bot.fileTooLarge")}.</span>{" "}
                 {t("bot.fileTooLargeHint", { max: blockedMaxMB })}
               </p>
@@ -471,19 +537,14 @@ export function ChatComposer({
         {listening && (
           <span
             role="status"
-            className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-xs text-foreground"
+            className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
           >
-            <Mic className="size-3 motion-safe:animate-pulse" aria-hidden />
+            <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
             {t("bot.micListening")}
           </span>
         )}
-        {hint && (
-          <p role="status" className="mb-1 px-1 text-xs text-composer-muted">
-            {hint}
-          </p>
-        )}
         {artifactHint && (
-          <p role="status" className="mb-1 px-1 text-xs text-composer-muted">
+          <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
             {t("bot.artifactDraftHint")}
           </p>
         )}
@@ -492,83 +553,87 @@ export function ChatComposer({
             event.preventDefault();
             void submit();
           }}
-          className="flex items-end gap-1"
+          className="flex flex-col gap-1"
         >
-          <AttachMenu
-            onFiles={(files) => files.forEach((file) => attachChatFile(file, t))}
-            accept={CHAT_ATTACHMENT_ACCEPT}
-            maxFiles={Math.max(0, MAX_FILES_PER_MESSAGE - attachments.length)}
-            disabled={awaitingAnswer}
-            label={t("bot.attach")}
-            describedBy="attachment-help"
-            modeSectionLabel={t("bot.attachModeSection")}
-            title={t("bot.attachHelp", {
-              max: MAX_PROCESS_FILE_BYTES / MB,
-              n: MAX_FILES_PER_MESSAGE,
-            })}
-            className={iconButton}
-          >
-            <Plus className="size-4" aria-hidden />
-          </AttachMenu>
-          <span id="attachment-help" className="sr-only">
-            {t("bot.attachHelp", { max: MAX_PROCESS_FILE_BYTES / MB, n: MAX_FILES_PER_MESSAGE })}
-          </span>
-          <ComposerEditor
-            ref={editorRef}
-            value={input}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            disabled={awaitingAnswer}
-            placeholder={placeholder ?? t("bot.placeholder")}
-            linkHint={t("bot.composerLinkHint")}
-            aria-label={t("bot.placeholder")}
-            aria-controls={showSlashMenu ? "slash-commands" : undefined}
-            aria-expanded={showSlashMenu}
-            aria-activedescendant={
-              showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
-            }
-            className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-base"
-            style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
-          />
-          <button
-            type="button"
-            onClick={dictate}
-            disabled={awaitingAnswer}
-            aria-label={t("bot.mic")}
-            aria-pressed={listening}
-            className={`${iconButton} ${listening ? "bg-send text-send-foreground" : ""}`}
-          >
-            <Mic className="size-4" aria-hidden />
-          </button>
-          {canStop ? (
-            <button
-              type="button"
-              onClick={onStop}
-              aria-label={t("bot.stop")}
-              title={t("bot.stop")}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90"
+          <div className="relative">
+            <ComposerEditor
+              ref={editorRef}
+              value={input}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
+              placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder"))}
+              linkHint={t("bot.composerLinkHint")}
+              aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder")}
+              aria-controls={showSlashMenu ? "slash-commands" : undefined}
+              aria-expanded={showSlashMenu}
+              aria-activedescendant={
+                showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
+              }
+              className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left"
+              style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
+            />
+          </div>
+          <div data-composer-controls="" className="flex items-center gap-1">
+            <AttachMenu
+              onFiles={addFiles}
+              accept={CHAT_ATTACHMENT_ACCEPT}
+              maxFiles={Math.max(0, MAX_FILES_PER_MESSAGE - attachments.length)}
+              label={t(variant === "side" ? "bot.sideChatAttach" : "bot.attach")}
+              describedBy="attachment-help"
+              modeSectionLabel={t("bot.attachModeSection")}
+              title={t("bot.attachHelp", {
+                max: MAX_PROCESS_FILE_BYTES / MB,
+                n: MAX_FILES_PER_MESSAGE,
+              })}
+              className={iconButton}
             >
-              <Square className="size-4 fill-current" aria-hidden />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              aria-label={t("bot.send")}
-              title={blocked ? t("bot.sendBlocked") : undefined}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
-            >
-              <Send className="size-4" aria-hidden />
-            </button>
-          )}
+              <Plus className="size-4" aria-hidden />
+            </AttachMenu>
+            <span id="attachment-help" className="sr-only">
+              {t("bot.attachHelp", { max: MAX_PROCESS_FILE_BYTES / MB, n: MAX_FILES_PER_MESSAGE })}
+            </span>
+            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
+            <span className="min-w-0 flex-1" aria-hidden />
+            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} /> : null}
+            {showMic ? (
+              <UnstyledButton
+                type="button"
+                data-hit
+                onClick={dictate}
+                aria-label={t("bot.mic")}
+                aria-pressed={listening}
+                className={controlButton(listening ? "bg-send text-send-foreground hover:bg-send/90" : "")}
+              >
+                <Mic className="size-4" aria-hidden />
+              </UnstyledButton>
+            ) : null}
+            {canStop ? (
+              <UnstyledButton
+                type="button"
+                onClick={onStop}
+                data-hit
+                aria-label={t("bot.stop")}
+                title={t("bot.stop")}
+                className={controlButton(sendButton)}
+              >
+                <Square className="size-4 fill-current" aria-hidden />
+              </UnstyledButton>
+            ) : (
+              <UnstyledButton
+                type="submit"
+                data-hit
+                disabled={!canSubmit}
+                aria-label={t(variant === "side" ? "bot.sideChatSend" : "bot.send")}
+                title={blocked ? t("bot.sendBlocked") : undefined}
+                className={controlButton(sendButton)}
+              >
+                <ArrowUp className="size-4" aria-hidden />
+              </UnstyledButton>
+            )}
+          </div>
         </form>
       </div>
-      {variant === "landing" && (
-        <p className="mx-auto mt-2 max-w-2xl text-center text-xs text-muted-foreground">
-          {t("bot.composerFallible")}
-        </p>
-      )}
     </div>
   );
 }

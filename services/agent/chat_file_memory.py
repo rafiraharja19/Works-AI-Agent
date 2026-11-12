@@ -15,6 +15,7 @@ bersifat lunak (digest kosong / error dikembalikan ke model), tidak pernah menja
 
 import base64
 import os
+import re
 import threading
 from typing import Any, Callable, Dict, Optional, Tuple
 
@@ -23,6 +24,8 @@ from providers.tools import FunctionDeclaration, Tool
 
 from chat_files import read_blob
 from request_context import record_provider_call
+import run_context
+from secret_redaction import redact_secrets
 from store import db, rpc
 
 import logging
@@ -36,15 +39,26 @@ ANSWER_MAX_CHARS = 6000
 LIST_LIMIT = 10
 
 DIGEST_PROMPT = (
-    "Ringkas file terlampir sebagai memori percakapan, dalam bahasa Indonesia, tanpa kalimat pembuka. "
+    "Ringkas file terlampir sebagai memori percakapan, dalam bahasa yang dipakai file itu (bahasa Indonesia bila tidak jelas), "
+    "tanpa kalimat pembuka. "
     "Tulis (1) jenis dan topik file dalam satu kalimat, lalu (2) fakta kunci: angka, nama, tanggal, "
     f"bagian penting. Maksimal {DIGEST_MAX_CHARS} karakter."
 )
 
 
+NO_DIGEST_NOTE = "(tidak ada ringkasan otomatis untuk jenis file ini; isinya tidak bisa dibuka ulang oleh tool)"  # 21.7-7, D3-19
+MAX_LISTED_NAME_CHARS = 120
+MAX_LISTED_DIGEST_CHARS = DIGEST_MAX_CHARS
+
+
+def base_mime(mime_type: Optional[str]) -> str:
+    """Tipe MIME tanpa parameter (``text/plain; charset=utf-8`` -> ``text/plain``), huruf kecil."""
+    return (mime_type or "").split(";")[0].strip().lower()
+
+
 def inline_supported(mime_type: Optional[str]) -> bool:
     """Tipe yang bisa dikirim sebagai byte inline ke Gemini/Gemma."""
-    mime = (mime_type or "").lower()
+    mime = base_mime(mime_type)
     return mime == "application/pdf" or mime == "application/json" or mime.startswith(("image/", "text/"))
 
 
@@ -67,8 +81,8 @@ def generate_digest(name: str, mime_type: Optional[str], data: bytes, generate=N
     if not data or not inline_supported(mime_type):
         return None
     prompt = f"{DIGEST_PROMPT}\n\nNama file: {name}"
-    text = _ask(DIGEST_MODELS, data, mime_type or "application/octet-stream", prompt, generate)
-    return text[:DIGEST_MAX_CHARS] if text else None
+    text = _ask(DIGEST_MODELS, data, base_mime(mime_type) or "application/octet-stream", prompt, generate)
+    return redact_secrets(text)[:DIGEST_MAX_CHARS] if text else None  # digest berasal dari isi file tak tepercaya: rahasia disamarkan sebelum disimpan (21.7-7, D3-18)
 
 
 def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: bytes) -> threading.Thread:
@@ -76,7 +90,7 @@ def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: byt
 
     def work():
         try:
-            digest = generate_digest(name, mime_type, data)
+            digest = generate_digest(name, mime_type, data) if inline_supported(mime_type) else NO_DIGEST_NOTE
             if not digest:
                 return
             db.execute("UPDATE chat_files SET digest = ? WHERE id = ?", (digest, file_id))
@@ -109,6 +123,14 @@ def list_conversation_files(conversation_id: str) -> list:
         return []
 
 
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f\u2028\u2029]+")
+
+
+def _one_line(value: Any, limit: int) -> str:
+    """Satu baris polos: nama dan digest berasal dari berkas pengguna, jadi tanpa baris baru atau karakter kontrol yang bisa memalsukan baris daftar (21.7-7, D3-18)."""
+    return redact_secrets(_CONTROL_RE.sub(" ", str(value or ""))).strip()[:limit]
+
+
 def format_stored_files_block(rows: list) -> str:
     """Teks untuk prompt; string kosong bila tidak ada file."""
     if not rows:
@@ -117,9 +139,10 @@ def format_stored_files_block(rows: list) -> str:
     for row in rows:
         size_kb = max(1, round(int(row.get("size") or 0) / 1024))
         date = str(row.get("created_at") or "")[:10]
-        digest = (row.get("digest") or "(ringkasan belum tersedia)").replace("\n", " ")
-        mime = row.get("mime_type") or "?"
-        lines.append(f'- id={row["id"]} | {row.get("name")} | {mime} | {size_kb} KB | {date} | {digest}')
+        digest = _one_line(row.get("digest") or "(ringkasan belum tersedia)", MAX_LISTED_DIGEST_CHARS)
+        mime = _one_line(base_mime(row.get("mime_type")) or "?", 80)
+        name = _one_line(row.get("name"), MAX_LISTED_NAME_CHARS).replace("|", "/")
+        lines.append(f'- id={row["id"]} | {name} | {mime} | {size_kb} KB | {date} | {digest}')
     return "\n".join(lines)
 
 
@@ -153,14 +176,17 @@ def dispatch_open_file_tool_call(
     if not file_id or not question:
         return {"error": "file_id dan question wajib diisi."}, None
     try:
-        row = db.row("SELECT name, mime_type, storage_path, status FROM chat_files WHERE id = ?", (file_id,))
+        row = db.row("SELECT name, mime_type, storage_path, status, conversation_id FROM chat_files WHERE id = ?", (file_id,))
         if not row or row.get("status") != "stored" or not row.get("storage_path"):
             return {"error": "File tidak ditemukan atau sudah kedaluwarsa. Minta pengguna mengunggah ulang."}, None
+        current = run_context.current().conversation_id
+        if current and row.get("conversation_id") and row["conversation_id"] != current:  # hanya berkas percakapan ini (21.7-7, D3-17)
+            return {"error": "File tidak ditemukan di percakapan ini."}, None
         if not inline_supported(row.get("mime_type")):
-            return {"error": "Jenis file ini tidak bisa dibaca ulang; gunakan ringkasan di daftar."}, None
+            return {"error": "Jenis file ini tidak bisa dibuka ulang oleh tool. Minta pengguna menempelkan bagian yang relevan atau mengirim file itu lagi dalam bentuk teks, PDF, atau gambar."}, None
         data = read_blob(row["storage_path"])
         ask = answer or _ask
-        text = ask([OPEN_FILE_MODEL], data, row["mime_type"], f"Nama file: {row['name']}\n\n{question}")
+        text = ask([OPEN_FILE_MODEL], data, base_mime(row["mime_type"]), f"Nama file: {_one_line(row['name'], MAX_LISTED_NAME_CHARS)}\n\n{question}")
         if not text:
             return {"error": "Gagal membaca file saat ini."}, None
         return {"file": row["name"], "answer": text[:ANSWER_MAX_CHARS]}, None

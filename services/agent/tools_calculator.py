@@ -117,12 +117,12 @@ def dispatch_calculator_tool_call(
     """Execute a calculator call without side effects or staged operations."""
 
     if name not in CALCULATOR_TOOL_NAMES:
-        return {"error": f"Tool tidak dikenal: {name}"}, None
+        return {"error": f"Unknown tool: {name}"}, None
     expressions = (args or {}).get("expressions")
     if not isinstance(expressions, list) or not expressions:
-        return {"error": "expressions wajib berupa array yang tidak kosong."}, None
+        return {"error": "expressions must be a non-empty array."}, None
     if len(expressions) > MAX_EXPRESSIONS:
-        return {"error": f"Maksimal {MAX_EXPRESSIONS} ekspresi per panggilan."}, None
+        return {"error": f"At most {MAX_EXPRESSIONS} expressions per call."}, None
 
     results: list[dict[str, str]] = []
     errors: list[dict[str, str]] = []
@@ -131,7 +131,7 @@ def dispatch_calculator_tool_call(
         if isinstance(item, str):
             item = _parse_string_item(item, index)
         if not isinstance(item, dict):
-            errors.append({"label": f"item_{index}", "error": "Item bukan object."})
+            errors.append({"label": f"item_{index}", "error": "Item is not an object."})
             continue
         label = str(item.get("label") or f"item_{index}").strip()[:80]
         expression = str(item.get("expression") or "").strip()
@@ -147,7 +147,7 @@ def dispatch_calculator_tool_call(
             continue
         except InvalidOperation:
             # Kegagalan tampilan satu item tidak boleh menjatuhkan seluruh panggilan tool.
-            errors.append({"label": label, "error": "Hasil tidak dapat ditampilkan."})
+            errors.append({"label": label, "error": "The result cannot be displayed."})
             continue
         results.append(
             {

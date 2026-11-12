@@ -3,6 +3,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import { MathCode } from "@/components/math-code";
 import { mathKindOf } from "@/lib/math-render";
+import { InlineCode } from "@/components/inline-code";
 
 /**
  * Isi kartu penjelas (Mode Explain): hanya penekanan ringan dan rumus. `**tebal**`, `*miring*`, `` `kode` ``, dan `$rumus$` tampil;
@@ -28,7 +29,7 @@ const COMPONENTS: Components = {
   code({ className, children }) {
     const kind = mathKindOf(className);
     if (kind) return <MathCode source={String(children ?? "")} display={kind === "display"} />;
-    return <code className="rounded bg-secondary px-1 py-0.5 font-mono text-[0.85em] text-foreground">{children}</code>;
+    return <InlineCode>{children}</InlineCode>;
   },
 };
 

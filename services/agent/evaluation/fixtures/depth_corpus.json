@@ -17,14 +17,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D001: Apa itu fotosintesis?"
                   },
@@ -42,14 +39,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D002: Bagaimana cara kerja internet?"
                   },
@@ -91,14 +85,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D004: Bagaimana proses pembuatan undang-undang di Indonesia?"
                   },
@@ -116,15 +107,12 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
                                            "ascii",
-                                           "code",
-                                           "quiz"
+                                           "code"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D005: Apa itu rekursi dalam pemrograman?"
                   },
@@ -167,14 +155,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D007: Jelaskan siklus akuntansi"
                   },
@@ -192,14 +177,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D008: Bagaimana cara kerja vaksin?"
                   },
@@ -243,14 +225,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D010: Jelaskan hukum Newton"
                   },
@@ -295,14 +274,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D012: Apa itu supply dan demand?"
                   },
@@ -320,15 +296,12 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
                                            "ascii",
-                                           "code",
-                                           "quiz"
+                                           "code"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D013: Bagaimana alur login dengan JWT?"
                   },
@@ -346,14 +319,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D014: Jelaskan struktur sel hewan"
                   },
@@ -397,14 +367,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D016: Apa itu inflasi dan dampaknya?"
                   },
@@ -542,15 +509,12 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "simple",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
                                            "ascii",
-                                           "code",
-                                           "quiz"
+                                           "code"
                                        ],
                       "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D022: Jelaskan API untuk pemula"
                   },
@@ -836,14 +800,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "simple",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D034: Lebih sederhana: bagaimana cara kerja internet?"
                   },
@@ -861,14 +822,11 @@
                                        "length_profile":  "exhaustive",
                                        "reading_level":  "simple",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D035: Jelaskan siklus air dengan bahasa sederhana tapi lengkap"
                   },
@@ -1006,15 +964,12 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
                                            "ascii",
-                                           "code",
-                                           "quiz"
+                                           "code"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D041: Jelaskan hanya bagian autentikasi dari alur login JWT"
                   },
@@ -1032,14 +987,11 @@
                                        "length_profile":  "exhaustive",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Permintaan lengkap atau mendalam atau banyak subpertanyaan membutuhkan cakupan exhaustive. Kasus D042: Jelaskan secara detail bagaimana cara kerja internet"
                   },
@@ -1153,14 +1105,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "simple",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D047: Explain how DNS works pakai bahasa awam"
                   },
@@ -1325,15 +1274,12 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
                                            "ascii",
-                                           "code",
-                                           "quiz"
+                                           "code"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D054: Jelaskan konfigurasi nginx reverse proxy"
                   },
@@ -1429,8 +1375,7 @@
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "parametric-chart",
-                                           "quiz"
+                                           "parametric-chart"
                                        ],
                       "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D058: Jelaskan grafik fungsi y = x^2 terhadap x Koreksi audit Claude 2026-10-08: grafik fungsi cukup parametric-chart; quiz tidak wajib."
                   },
@@ -1449,14 +1394,12 @@
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
                                        "artifact_hint":  [
-                                                             "diagram",
-                                                             "quiz"
+                                                             "diagram"
                                                          ],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "diagram",
-                                           "quiz"
+                                           "diagram"
                                        ],
                       "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D059: Jelaskan arsitektur sistem dengan 10 komponen: client, CDN, proxy, gateway, auth, API, cache, queue, worker, database"
                   },
@@ -1474,15 +1417,12 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "expert",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
                                            "ascii",
-                                           "code",
-                                           "quiz"
+                                           "code"
                                        ],
                       "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D060: Jelaskan cara kerja cache untuk engineer senior"
                   },
@@ -1500,15 +1440,12 @@
                                        "length_profile":  "exhaustive",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
                                            "ascii",
-                                           "code",
-                                           "quiz"
+                                           "code"
                                        ],
                       "rationale":  "Permintaan lengkap atau mendalam atau banyak subpertanyaan membutuhkan cakupan exhaustive. Kasus D061: Apa itu API? Bagaimana cara kerjanya? Mengapa dibutuhkan?"
                   },
@@ -1627,14 +1564,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "simple",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D066: Jelaskan fotosintesis sederhana saja"
                   },
@@ -1669,14 +1603,11 @@
                                        "length_profile":  "detailed",
                                        "reading_level":  "normal",
                                        "visual_aid":  "required",
-                                       "artifact_hint":  [
-                                                             "quiz"
-                                                         ],
+                                       "artifact_hint":  [],
                                        "clarify_policy":  "answer_then_offer"
                                    },
                       "capabilities":  [
-                                           "ascii",
-                                           "quiz"
+                                           "ascii"
                                        ],
                       "rationale":  "Negasi ringkas bukan permintaan brief; hubungan komponen tetap divisualisasikan.",
                       "production_probe":  false,

@@ -1,3 +1,4 @@
+import { FeatureBoundary } from "@/components/feature-boundary";
 import { useId, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
@@ -94,7 +95,7 @@ export function ChatArtifactPanel({
       aria-labelledby={headingId}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+      className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-surface"
     >
       <PanelHeader
         title={title}
@@ -110,7 +111,7 @@ export function ChatArtifactPanel({
               <IconButton label={t("bot.artifactPrev")} onClick={goPrev} disabled={index <= 0} size="sm" variant="secondary">
                 <ChevronLeft aria-hidden="true" />
               </IconButton>
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+              <span className="font-mono text-footnote tabular-nums text-muted-foreground">
                 {index + 1}/{entries.length}
               </span>
               <IconButton label={t("bot.artifactNext")} onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="secondary">
@@ -127,6 +128,7 @@ export function ChatArtifactPanel({
         }
       />
       <div className="flex-1 overflow-y-auto p-4">
+        <FeatureBoundary label={type} resetKey={artifact}>
         {type === "table" && <ChatArtifactTable artifact={artifact} />}
         {type === "diagram" && <ChatArtifactDiagram artifact={artifact} />}
         {type === "document" && <ChatArtifactDocument artifact={artifact} />}
@@ -145,6 +147,7 @@ export function ChatArtifactPanel({
           type !== "image" && (
             <ChatMarkdown text={artifactFallbackText(artifact)} />
           )}
+        </FeatureBoundary>
       </div>
     </aside>
   );

@@ -1,19 +1,27 @@
 """Lanjutan turn yang dijeda tool ask_user_question: klaim/validasi state dan generator SSE resume (Phase 266)."""
 
 import asyncio
+import time
+import tools_local
+from stream_runtime import run_in_executor_with_context
+import calc_tool
 import goal as goals
+import learning_turn
 import logging
 from types import SimpleNamespace
 from typing import Optional
 from app_logging import _log_exception_frames
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
 from capability_repair import report as capability_repair_report
+from chat_file_memory import OPEN_FILE_TOOL, list_conversation_files
 from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_agentic_dispatcher
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
+from response_segments import validate_persistable
 from chat_pipeline.sse import _sse
 from providers.errors import with_reason
 from chat_pipeline.stream_response import _schedule_stream_idle
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
+from store import db
 from conversations import advance_active_leaf, get_active_path, get_or_create_conversation, insert_message, touch_conversation
 from fastapi import HTTPException
 from gemini_client import PATIENT_RETRY_WINDOW_SECONDS, resume_agentic_stream
@@ -26,7 +34,9 @@ from pending_tool_calls import (
     finalize_pending_tool_call,
     load_pending_tool_call,
     load_pending_receipt,
+    validate_answers,
     pending_question_matches_path,
+    lease_heartbeat,
     release_pending_tool_call,
     save_pending_tool_call,
 )
@@ -46,6 +56,29 @@ from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
 
 logger = logging.getLogger(__name__)
+
+
+def _turn_duration_ms(telemetry: object) -> Optional[int]:
+    """R4a: durasi giliran dari backend (jumlah durasi percobaan provider); tidak pernah melempar."""
+    try:
+        value = telemetry.message_usage().get("duration_ms")  # type: ignore[attr-defined]
+        return int(value) if value is not None else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _grounding_texts(contents: object) -> list[str]:
+    """Teks pesan pengguna dari konteks tersimpan (bentuk ``text`` polos atau ``parts``), untuk grounding gerbang di jalur resume."""
+    texts: list[str] = []
+    for item in contents if isinstance(contents, list) else []:
+        if not isinstance(item, dict) or str(item.get("role", "user")).lower() != "user":
+            continue
+        if isinstance(item.get("text"), str):
+            texts.append(item["text"])
+        for part in item.get("parts") or []:
+            if isinstance(part, dict) and isinstance(part.get("text"), str):
+                texts.append(part["text"])
+    return texts
 
 
 async def _stream_ask_user_response(
@@ -68,47 +101,51 @@ async def _stream_ask_user_response(
         yield _sse(terminal_frame(protocol_version, pending["receipt"], include_v1_protocol_fields=False))
         return
 
-    rollout_cohort = begin_rollout_request()
-    if rollout_cohort == COHORT_LEGACY:
-        protocol_version = 1
-    from contextlib import aclosing
-    from stream_runtime import aiter_in_thread
-
     conversation_id = pending["conversation_id"]
-    resumable_state = pending["state"]
-    await asyncio.to_thread(goals.turn_started, conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
-    begin_provider_call_count()  # Phase 284 M2
-    telemetry = ResponseTelemetry()
-    telemetry.record_route_values(
-        route="ask_user_question_resume",
-        model=resumable_state.get("model"),
-        task_kind="TEXT",
-    )
-    telemetry.record_rollout(rollout_cohort, protocol_version)
-    telemetry.record_prompt(
-        resumable_state.get("system_instruction"),
-        resumable_state.get("contents", []),
-    )
-
-    function_response = {
-        "answers": [
-            {
-                "question": answer["question"],
-                "selected": answer["selected"],
-                **({"other_text": answer["other_text"]} if answer.get("other_text") else {}),
-            }
-            for answer in answers
-        ]
-    }
-
+    telemetry = ResponseTelemetry()  # dibuat sebelum try: finally selalu memancarkannya
     status_settled = False
     # Phase 284 M1: checkpoint (baris jeda yang diklaim) dihapus hanya setelah jawaban tersimpan atau digantikan jeda baru;
     # selain itu dikembalikan ke `pending` di `finally` agar pengguna bisa mengirim ulang jawabannya.
     pending_id = pending.get("id")
     attempt_id = pending.get("attempt_id")
     checkpoint_resolved = False
+    heartbeat = asyncio.create_task(lease_heartbeat(conversation_id, pending_id, attempt_id)) if attempt_id and pending_id else None
 
-    try:
+    error_type = "response_error" if protocol_version >= 2 else "error"  # 14b.B4e: v2 memakai response_error seperti stream utama
+
+    try:  # blok persiapan ikut di dalam try: galat di sini tetap melepas checkpoint yang diklaim (21.7-10, AB-02-04)
+        rollout_cohort = begin_rollout_request()
+        if rollout_cohort == COHORT_LEGACY:
+            protocol_version = 1
+            error_type = "error"
+        from contextlib import aclosing
+        from stream_runtime import aiter_in_thread
+
+        resumable_state = pending["state"]
+        await asyncio.to_thread(goals.turn_started, conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
+        begin_provider_call_count()  # Phase 284 M2
+        telemetry.record_route_values(
+            route="ask_user_question_resume",
+            model=resumable_state.get("model"),
+            task_kind="TEXT",
+        )
+        telemetry.record_rollout(rollout_cohort, protocol_version)
+        telemetry.record_prompt(
+            resumable_state.get("system_instruction"),
+            resumable_state.get("contents", []),
+        )
+
+        function_response = {
+            "answers": [
+                {
+                    "question": answer["question"],
+                    "selected": answer["selected"],
+                    **({"other_text": answer["other_text"]} if answer.get("other_text") else {}),
+                }
+                for answer in answers
+            ]
+        }
+
         await asyncio.to_thread(set_ai_status, conversation_id, STATUS_GENERATING, unread=False)
         response_outline = (
             validate_outline(resumable_state.get("response_outline"))
@@ -125,9 +162,19 @@ async def _stream_ask_user_response(
             stage_log=stages,
             protocol_version=protocol_version,
             telemetry=telemetry,
+            grounding_prefix=_grounding_texts(resumable_state.get("contents")),  # sitasi/angka di jawaban lanjutan dicek terhadap konteks giliran asal
             web_search_tool_names=WEB_SEARCH_TOOL_NAMES,
             dedupe=_dedupe_by_key,
         )
+        earlier_partial = resumable_state.get("partial_text")
+        if isinstance(earlier_partial, str) and earlier_partial.strip():
+            finalizer.text_base = len(earlier_partial.strip()) + 2  # R4a: posisi sisip memperhitungkan teks sebelum jeda (penggabung dua baris baru)
+
+        saved_approval = resumable_state.get("approval") or {}
+        waiting_item = next((it for it in (resumable_state.get("tool_activity") or []) if isinstance(it, dict) and saved_approval.get("call_id") and saved_approval.get("tool") != "propose_plan" and it.get("id") == saved_approval["call_id"] and it.get("status") == "waiting_approval"), None)
+        if waiting_item is not None:  # G4c: jawaban izin tersimpan pada tool call yang memintanya (bukan di memori UI)
+            decision = {"approve": "allow_once", "session": "allow_chat"}.get(tools_local.approval_choice(answers), "deny")
+            yield _sse(finalizer.activity.adopt_answered(waiting_item, decision, int(time.time() * 1000)))
 
         agentic_tools = [
             PERSONAL_REMINDERS_TOOL,
@@ -136,6 +183,11 @@ async def _stream_ask_user_response(
             ASK_USER_QUESTION_TOOL,
         ]
         agentic_tools.extend((await asyncio.to_thread(capabilities.gather, "", True)).tools())
+        # Paritas dengan giliran asal (21.7-10, AB-02-02): berkas tersimpan tetap bisa dibuka dan rumus interaktif tetap ditawarkan.
+        if await asyncio.to_thread(list_conversation_files, conversation_id):
+            agentic_tools.append(OPEN_FILE_TOOL)
+        if resumable_state.get("calc_tool_mode") is True:
+            agentic_tools.append(calc_tool.CALC_TOOL)
         agentic_tools = plan_mode.filter_tools(agentic_tools)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
         if plan_mode.is_active(conversation_id):
             agentic_tools.append(tools_plan.PLAN_TOOL)  # Revise: agent boleh mengajukan rencana lagi (18.3)
@@ -160,6 +212,7 @@ async def _stream_ask_user_response(
                 telemetry=telemetry,
                 transient_retries=1,
                 patient_window_seconds=PATIENT_RETRY_WINDOW_SECONDS,
+                pending_id=pending_id,
             ),
             # Tanpa repair setelah resume (konteks parsial); gate tetap memblokir klaim pasti risiko tinggi.
             repair=None,
@@ -167,6 +220,7 @@ async def _stream_ask_user_response(
             task_class=str(saved_gate.get("task_class") or ""),
             risk=str(saved_gate.get("risk") or "low"),
             calculation=bool(saved_gate.get("calculation")),
+            plan=SimpleNamespace(**plan_summary) if isinstance(plan_summary, dict) else None,  # AB-03-12: gate di resume memakai kontrak yang sama
             currentness=str(saved_gate.get("currentness") or ""),
             web_expected=bool(saved_gate.get("web_expected")),
             file_info=saved_gate.get("file_info"),
@@ -254,8 +308,16 @@ async def _stream_ask_user_response(
         clean_message = finalized.content
         artifacts_list = finalized.artifacts
         persist_segments = finalized.segments
+        earlier_text = resumable_state.get("partial_text")
+        if isinstance(earlier_text, str) and earlier_text.strip():  # 14b.B4e: teks sebelum jeda digabung ke pesan akhir
+            clean_message = "\n\n".join(part for part in (earlier_text.strip(), clean_message) if part)
+            if v2:
+                persist_segments = validate_persistable([{"id": "s0", "type": "markdown", "status": "complete", "warnings": [], "text": earlier_text.strip()}]) + list(persist_segments or [])
+        earlier_activity = [item for item in (resumable_state.get("tool_activity") or []) if isinstance(item, dict) and item.get("status") not in ("running", "waiting_approval")]
+        finalizer.activity.items[:0] = earlier_activity  # aktivitas sebelum jeda mendahului yang sesudahnya
         web_sources = finalized.web_sources
         images = finalized.images
+        turn_duration = _turn_duration_ms(telemetry)
         if artifacts_list:
             stages.append("artifact")
         yield _sse({"type": "status", "stage": "saving"})
@@ -278,6 +340,7 @@ async def _stream_ask_user_response(
                 "message": clean_message,
                 "file_uris": [],
                 "save_failed": False,
+                **({"duration_ms": turn_duration} if turn_duration is not None else {}),
             }
             finalized_row = await asyncio.to_thread(
                 finalize_pending_tool_call,
@@ -292,6 +355,9 @@ async def _stream_ask_user_response(
                     "web_sources": web_sources,
                     "images": images,
                     "segments": persist_segments,
+                    "tool_activity": finalizer.activity.items or None,
+                    "reasoning": db.pack_reasoning(finalizer.reasoning, finalizer.reasoning_duration_ms, finalizer.reasoning_offset),
+                    "duration_ms": turn_duration,
                     "response_protocol_version": 2 if v2 else None,
                     "parent_id": resumable_state.get("tree_parent_id"),
                 },
@@ -319,35 +385,25 @@ async def _stream_ask_user_response(
         status_settled = checkpoint_resolved
 
         if not save_failed and canonical_receipt is not None:
-            yield _sse(terminal_frame(protocol_version, canonical_receipt, include_v1_protocol_fields=False))
+            created_at = await asyncio.to_thread(db.scalar, "SELECT created_at FROM messages WHERE id = ?", (assistant_message_id,)) if assistant_message_id else None
+            yield _sse(terminal_frame(protocol_version, {**canonical_receipt, "created_at": created_at, "memory_used": canonical_receipt.get("memory_used") or []}, include_v1_protocol_fields=False))  # 14b.B4e: sama dengan frame akhir stream utama
         else:
-            yield _sse({"type": "error", "message": "Sorry, your answer could not be saved. Please send it again."})
+            yield _sse({"type": error_type, "message": "Sorry, your answer could not be saved. Please send it again."})
         telemetry.mark_final(clean_message)
 
         if not save_failed and await asyncio.to_thread(goals.begin_judging, conversation_id):
-            asyncio.get_running_loop().run_in_executor(None, goals.judge_after_turn, conversation_id, "", clean_message, [], telemetry.turn_tokens())
+            run_in_executor_with_context(asyncio.get_running_loop(), goals.judge_after_turn, conversation_id, "", clean_message, [], telemetry.turn_tokens())
 
-        # Chip best-effort sesudah terminal; resume tidak memiliki pesan awal terpisah, jadi gunakan konten jawaban user yang tersimpan.
-        import follow_up_chips
-        if follow_up_chips.enabled() and follow_up_chips.eligible(
-            incognito=False, answer=clean_message, route="ask_user_question_resume", save_failed=save_failed
-        ):
-            try:
-                signals = follow_up_chips.analyze_answer(
-                    clean_message, segments=persist_segments,
-                    artifacts=[item.model_dump(mode="json") for item in artifacts_list or []], web_sources=web_sources,
-                )
-                chips = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        follow_up_chips.generate_follow_ups, "", clean_message,
-                        signals=signals, previous_questions=[],
-                    ),
-                    timeout=follow_up_chips.TIMEOUT_SECONDS,
-                )
-            except Exception:
-                chips = []
-            if chips:
-                yield _sse({"type": "follow_ups", "message_id": assistant_message_id, "items": chips})
+        # 21.5 (A2/AB-07-03): giliran yang diselesaikan lewat kartu/ask_user juga dipelajari, lewat pintu yang sama dengan stream utama.
+        resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
+        learning_thread = learning_turn.schedule(
+            resume_message, clean_message, list(getattr(finalizer, "tool_trace", []) or []), [], conversation_id,
+            owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False, message_id=assistant_message_id,
+        )
+
+        learning_frame = await learning_turn.update_frame(learning_thread, assistant_message_id)
+        if learning_frame:
+            yield _sse(learning_frame)
 
     except asyncio.CancelledError:
         telemetry.mark_cancelled()
@@ -369,11 +425,13 @@ async def _stream_ask_user_response(
             for event in finalizer.close_diagram():
                 yield _sse(event)
         yield _sse({
-            "type": "error",
+            "type": error_type,
             "message": with_reason("Sorry, something went wrong while processing your answer.", exc),
         })
 
     finally:
+        if heartbeat is not None:
+            heartbeat.cancel()
         if "finalizer" in locals():
             finalizer.close_diagram()
         if not status_settled:
@@ -402,7 +460,7 @@ def _schedule_checkpoint_release(
     except RuntimeError:
         _release()
     else:
-        loop.run_in_executor(None, partial(_release))
+        run_in_executor_with_context(loop, _release)
 
 
 def _prepare_ask_user_response(
@@ -443,6 +501,10 @@ def _prepare_ask_user_response(
             status_code=400,
             detail="This question is no longer valid. Please send your question again.",
         ) from None
+
+    invalid_answer = validate_answers(body.pending_id, [answer.model_dump() for answer in body.answers])  # 14b.B2g: sebelum klaim, kartu tetap utuh
+    if invalid_answer is not None:
+        raise HTTPException(status_code=422, detail={"code": "invalid_answer", "message": invalid_answer})
 
     conversation_id = pending.get("conversation_id")
     if not conversation_id:

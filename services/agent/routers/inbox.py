@@ -15,7 +15,7 @@ import background
 import executor
 import plugin_store
 import skills_store
-from store import audit, db, mcp as mcp_store, skill_requests
+from store import audit, db, mcp as mcp_store, skill_requests, subagent_proposals
 
 router = APIRouter()
 
@@ -39,10 +39,42 @@ def _tool_waiting() -> list[dict[str, Any]]:
     return items
 
 
+JOB_NAME_SQL = "(SELECT j.name FROM job_runs r JOIN scheduled_jobs j ON j.id = r.job_id WHERE r.conversation_id = {c} ORDER BY r.created_at DESC LIMIT 1)"
+JOB_ID_SQL = "(SELECT r.job_id FROM job_runs r WHERE r.conversation_id = {c} ORDER BY r.created_at DESC LIMIT 1)"
+DONE_WINDOW_HOURS = 24  # 8.4: keputusan yang sudah diambil tetap tampil redup "Done" selama ini
+
+
+def _question_title(job_name: Any, title: Any) -> str:
+    return f"Scheduled job needs approval: {job_name}" if job_name else f"Question in: {title or 'Untitled conversation'}"
+
+
+def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, Any] | None:
+    """8.4: data tombol keputusan untuk kartu izin (kind `approval`) yang opsinya punya id; selain itu Inbox hanya menautkan ke chat."""
+    options = [o for o in first.get("options") or [] if isinstance(o, dict) and o.get("label")]
+    if first.get("kind") != "approval" or not options or first.get("input_type"):
+        return None
+    tool = str(first.get("tool") or "")
+    detail = first.get("detail") if isinstance(first.get("detail"), dict) else {}
+    grant = None
+    if job_id:  # 8.4b: "Add to job permissions" hanya untuk izin dari job terjadwal
+        import job_envelope
+
+        grant = job_envelope.propose_grant(str(job_id), tool, str(first.get("target") or ""), str(detail.get("text") or "") if detail.get("type") == "command" else "")
+    return {
+        "pending_id": pending_id,
+        "question": str(first.get("question") or ""),
+        "tool": str(first.get("tool") or ""),
+        "target": str(first.get("target") or ""),
+        "job_id": job_id or None,
+        "grant": grant,
+        "options": [{"id": str(o.get("id") or o["label"]), "label": str(o["label"]), "tone": o.get("tone")} for o in options],
+    }
+
+
 def _questions() -> list[dict[str, Any]]:
     rows = db.rows(
         "SELECT p.id, p.conversation_id, p.tool_name, p.questions, p.created_at, c.title, "
-        "(SELECT j.name FROM job_runs r JOIN scheduled_jobs j ON j.id = r.job_id WHERE r.conversation_id = p.conversation_id ORDER BY r.created_at DESC LIMIT 1) AS job_name "
+        f"{JOB_NAME_SQL.format(c='p.conversation_id')} AS job_name, {JOB_ID_SQL.format(c='p.conversation_id')} AS job_id "
         "FROM pending_tool_calls p JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending' ORDER BY p.created_at DESC LIMIT ?",
         (MAX_PER_KIND,),
     )
@@ -54,8 +86,28 @@ def _questions() -> list[dict[str, Any]]:
             questions = []
         first = (questions[0] if questions else {}) or {}
         prompt = str(first.get("question") or "The agent is waiting for your decision.")
-        title = f"Scheduled job needs approval: {row['job_name']}" if row.get("job_name") else f"Question in: {row['title'] or 'Untitled conversation'}"
-        items.append(_item("question", row["id"], title, prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"]))
+        item = _item("question", row["id"], _question_title(row.get("job_name"), row["title"]), prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"])
+        decision = _decision(row["id"], first, row.get("job_id")) if len(questions) == 1 else None
+        if decision:
+            item["decision"] = decision
+        items.append(item)
+    return items
+
+
+def _done_questions() -> list[dict[str, Any]]:
+    """Kartu yang sudah dijawab (dari chat atau Inbox): struk finalisasi 24 jam terakhir. Teks pertanyaannya sudah dihapus bersama kartu."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=DONE_WINDOW_HOURS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+    rows = db.rows(
+        "SELECT t.pending_id, t.conversation_id, t.created_at, c.title, "
+        f"{JOB_NAME_SQL.format(c='t.conversation_id')} AS job_name "  # alias luar bukan `r`: bentrok dengan `r` di dalam JOB_NAME_SQL
+        "FROM pending_tool_call_receipts t JOIN conversations c ON c.id = t.conversation_id WHERE t.created_at >= ? ORDER BY t.created_at DESC LIMIT ?",
+        (cutoff, MAX_PER_KIND),
+    )
+    items = []
+    for row in rows:
+        item = _item("question", row["pending_id"], _question_title(row.get("job_name"), row["title"]), "You decided; the agent continued.", created_at=row["created_at"], actionable=False, route="chat", conversation=row["conversation_id"])
+        item["done"] = True
+        items.append(item)
     return items
 
 
@@ -93,6 +145,8 @@ def collect() -> dict[str, Any]:
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
         items.append(_item("skill", proposal["name"], f"Skill: {proposal['name']}", str(proposal.get("description") or ""), created_at=proposal.get("created_at") or "", route="knowledge", tab="skills"))
     items += _tool_waiting()
+    for proposal in subagent_proposals.list_proposals("pending")[:MAX_PER_KIND]:  # 20.3 tahap C: usulan profil subagen dari model utama
+        items.append(_item("profile", proposal["id"], f"Suggested subagent profile: {proposal['fields'].get('name') or proposal['profile_id']}", str(proposal.get("reason") or ""), created_at=proposal.get("created_at") or "", route="settings", section="subagents"))
     for server in mcp_store.list_servers("pending")[:MAX_PER_KIND]:
         items.append(_item("mcp", server["id"], f"MCP server: {server['id']}", str(server.get("command") or server.get("url") or ""), created_at=server.get("created_at") or "", route="settings", section="access"))
     for server in mcp_store.list_servers("approved"):
@@ -101,6 +155,7 @@ def collect() -> dict[str, Any]:
     for plugin in plugin_store.list_proposals()[:MAX_PER_KIND]:
         items.append(_item("plugin", plugin["name"], f"Plugin: {plugin['name']}", str(plugin.get("description") or ""), created_at=plugin.get("created_at") or "", route="settings", section="plugins"))
     items += _questions()
+    items += _done_questions()
     items += _rejected_requests()
     items += _background()
     items.sort(key=lambda item: item["created_at"], reverse=True)

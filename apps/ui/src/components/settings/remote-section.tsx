@@ -2,12 +2,16 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { Smartphone, Users } from "lucide-react";
+import { TelegramIcon } from "@/components/icons/channel-icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
 import { WhatsAppCard } from "@/components/settings/whatsapp-card";
+import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
+import { InlineCode } from "@/components/inline-code";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
 type RemoteStatus = {
@@ -34,7 +38,7 @@ function Qr({ text }: { text: string }) {
       current = false;
     };
   }, [text]);
-  return svg ? <div role="img" aria-label="Pairing QR code" className="size-56 rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: svg }} /> : null;
+  return svg ? <div role="img" aria-label="Pairing QR code" className="size-56 rounded-lg bg-paper p-1" dangerouslySetInnerHTML={{ __html: svg }} /> : null;
 }
 
 function RemoteAccess() {
@@ -55,11 +59,11 @@ function RemoteAccess() {
             <Field label="Tailscale host name" hint="The full name of this computer on your tailnet, e.g. laptop.tailnet-name.ts.net">
               <input className={inputClass} value={shownHost} onChange={(event) => setHostname(event.target.value)} placeholder="laptop.tailnet-name.ts.net" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             </Field>
-            <Checkbox
+            <SwitchRow
               checked={data.enabled}
               disabled={busy || (!data.enabled && !shownHost.trim())}
               label="Allow remote access"
-              onChange={async (value) => {
+              onCheckedChange={async (value) => {
                 if (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim(), remote_enabled: value } }))) {
                   setHostname(null);
                   await refresh();
@@ -72,19 +76,19 @@ function RemoteAccess() {
               </Button>
             ) : null}
             {data.enabled ? (
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-body">
                 <p>
                   <Badge tone={data.listener.running ? "good" : "warn"}>{data.listener.running ? "Listening" : "Not listening"}</Badge>{" "}
                   <span className="text-muted-foreground">on 127.0.0.1:{data.listener.port}{data.listener.error ? ` (${data.listener.error})` : ""}</span>
                 </p>
                 <p className="text-muted-foreground">Publish it to your tailnet once (never use Funnel):</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="break-all rounded bg-muted px-2 py-1 text-xs">{data.serve_command}</code>
+                  <InlineCode className="break-all px-2 py-1 text-footnote">{data.serve_command}</InlineCode>
                   <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
                     Copy
                   </Button>
                 </div>
-                {!data.listener.ui_available ? <p className="text-xs text-muted-foreground">The interface build was not found, so phones will see an API only. Build apps/ui first.</p> : null}
+                {!data.listener.ui_available ? <p className="text-footnote text-muted-foreground">The interface build was not found, so phones will see an API only. Build apps/ui first.</p> : null}
                 <Button
                   disabled={busy}
                   onClick={async () => {
@@ -98,7 +102,7 @@ function RemoteAccess() {
             ) : null}
             {pairing ? (
               <div className="space-y-2 rounded-lg border border-border p-3">
-                <p className="text-sm">Scan with your phone camera. The code works once and expires at {new Date(pairing.expires_at).toLocaleTimeString()}.</p>
+                <p className="text-body">Scan with your phone camera. The code works once and expires at {new Date(pairing.expires_at).toLocaleTimeString()}.</p>
                 <Qr text={pairing.url} />
                 <div className="flex flex-wrap items-center gap-2">
                   <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(pairing.url).catch(() => undefined)}>
@@ -111,7 +115,7 @@ function RemoteAccess() {
               </div>
             ) : null}
             <div>
-              <h3 className="mb-2 text-sm font-semibold">Paired devices</h3>
+              <h3 className="mb-2 text-body font-semibold">Paired devices</h3>
               {data.devices.filter((device) => !device.revoked_at).length === 0 ? (
                 <EmptyState icon={Smartphone}>No devices paired.</EmptyState>
               ) : (
@@ -119,10 +123,10 @@ function RemoteAccess() {
                   {data.devices
                     .filter((device) => !device.revoked_at)
                     .map((device) => (
-                      <li key={device.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                      <li key={device.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-body">
                         <div className="min-w-0">
-                          <p className="font-medium">{device.name}</p>
-                          <p className="text-xs text-muted-foreground">Last seen {when(device.last_seen_at)} · expires {when(device.expires_at)}</p>
+                          <p className="font-semibold">{device.name}</p>
+                          <p className="text-footnote text-muted-foreground">Last seen {when(device.last_seen_at)} · expires {when(device.expires_at)}</p>
                         </div>
                         <Button variant="secondary" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/remote/devices/${device.id}`, { method: "DELETE" }), "Device revoked")) && (await refresh())}>
                           Revoke
@@ -149,7 +153,7 @@ function Telegram() {
   const data = query.data;
 
   return (
-    <Card title="Telegram" description="Chat with Works from Telegram. Only Telegram accounts you pair can talk to it; anyone else gets no reply.">
+    <Card title="Telegram" titleIcon={<TelegramIcon />} description="Chat with Works from Telegram. Only Telegram accounts you pair can talk to it; anyone else gets no reply.">
       <QueryState query={query}>
         {data ? (
           <div className="space-y-4">
@@ -170,29 +174,30 @@ function Telegram() {
                 </Button>
               </div>
             </Field>
-            <Checkbox
+            <SwitchRow
               checked={data.enabled}
               disabled={busy || (!data.enabled && !data.token_set)}
               label="Enable the Telegram channel"
-              onChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_enabled: value } }))) && (await refresh())}
+              onCheckedChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_enabled: value } }))) && (await refresh())}
             />
             {data.enabled ? (
-              <p className="text-sm">
+              <p className="text-body">
                 <Badge tone={data.running ? "good" : "warn"}>{data.running ? "Connected" : "Not running"}</Badge> {data.error ? <span className="text-muted-foreground">{data.error}</span> : null}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground">Writing files and other actions ask for your approval with buttons in the chat, and shell commands are off for Telegram.</p>
+            <p className="text-footnote text-muted-foreground">Writing files and other actions ask for your approval with buttons in the chat, and shell commands are off for Telegram.</p>
             <Field label="Voice replies" hint="After the text answer, short answers are also read aloud. A voice message needs ffmpeg on this computer; without it the audio arrives as a WAV file. Each spoken reply uses text-to-speech quota.">
-              <select
-                className={inputClass}
+              <Select
+                aria-label="Voice replies"
                 value={data.voice_replies}
                 disabled={busy}
-                onChange={async (event) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_voice_replies: event.target.value } }), "Voice replies saved")) && (await refresh())}
-              >
-                <option value="off">Off</option>
-                <option value="voice_notes">Only when I send a voice message</option>
-                <option value="always">Always</option>
-              </select>
+                onValueChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_voice_replies: value } }), "Voice replies saved")) && (await refresh())}
+                options={[
+                  { value: "off", label: "Off" },
+                  { value: "voice_notes", label: "Only when I send a voice message" },
+                  { value: "always", label: "Always" },
+                ]}
+              />
             </Field>
             <div className="space-y-2">
               <Button
@@ -206,19 +211,19 @@ function Telegram() {
                 Pair my Telegram account
               </Button>
               {code ? (
-                <p className="text-sm">
-                  Send <code className="rounded bg-muted px-1.5 py-0.5 font-semibold">/pair {code.code}</code> to your bot. It works once until {new Date(code.expires_at).toLocaleTimeString()}.
+                <p className="text-body">
+                  Send <InlineCode className="font-semibold">/pair {code.code}</InlineCode> to your bot. It works once until {new Date(code.expires_at).toLocaleTimeString()}.
                 </p>
               ) : null}
             </div>
             <div>
-              <h3 className="mb-2 text-sm font-semibold">Allowed accounts</h3>
+              <h3 className="mb-2 text-body font-semibold">Allowed accounts</h3>
               {data.allowed_ids.length === 0 ? (
                 <EmptyState icon={Users}>No accounts paired.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {data.allowed_ids.map((id) => (
-                    <li key={id} className="flex items-center justify-between gap-2 p-3 text-sm">
+                    <li key={id} className="flex items-center justify-between gap-2 p-3 text-body">
                       <span>Telegram ID {id}</span>
                       <Button variant="secondary" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/telegram/ids/${id}`, { method: "DELETE" }), "Account removed")) && (await refresh())}>
                         Remove

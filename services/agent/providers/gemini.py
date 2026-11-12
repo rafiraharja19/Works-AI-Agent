@@ -16,7 +16,7 @@ from providers.base import (
     TurnRequest,
 )
 from providers.common import strip_cache_boundary
-from providers.messages import Message, Part, normalize_role, text_part, tool_call_part, tool_result_part
+from providers.messages import Message, Part, local_replacement, normalize_role, text_part, tool_call_part, tool_result_part, unavailable_file_text
 from providers.tools import Tool
 
 # Part yang bukan teks; part yang hanya berisi teks kosong (penutup stream Gemini) tidak boleh masuk riwayat.
@@ -34,6 +34,11 @@ _NON_TEXT_PART_FIELDS = (
 SKIP_THOUGHT_SIGNATURE = b"skip_thought_signature_validator"
 
 
+def supports_thoughts(model: str) -> bool:
+    """Model Gemini yang menerima ``thinking_config`` (2.5 ke atas); model lain tidak diberi konfigurasi itu supaya tidak ditolak."""
+    return str(model).startswith(("gemini-2.5", "gemini-3"))
+
+
 def is_empty_text_part(part: Any) -> bool:
     if getattr(part, "text", None) != "":
         return False
@@ -49,6 +54,11 @@ def _to_sdk_part(part: Part) -> types.Part:
     if kind == "text":
         return types.Part.from_text(text=part.get("text", ""))
     if kind == "file":
+        if str(part.get("uri", "")).startswith("local://"):  # rujukan lokal (unggahan Gemini gagal) bukan URI Gemini Files: kirim isinya langsung (21.9-2, R-02)
+            replacement = local_replacement(part, allow_pdf=True)
+            if replacement is None:
+                return types.Part.from_text(text=unavailable_file_text(part))
+            return _to_sdk_part(replacement)
         return types.Part.from_uri(file_uri=part["uri"], mime_type=part.get("mime_type"))
     if kind == "inline":
         return types.Part.from_bytes(data=base64.b64decode(part["data"]), mime_type=part["mime_type"])
@@ -116,6 +126,8 @@ class GeminiAdapter(ProviderAdapter):
             kwargs["response_schema"] = request.response_schema
         if request.max_output_tokens is not None:
             kwargs["max_output_tokens"] = request.max_output_tokens
+        if request.include_thoughts and supports_thoughts(request.model):
+            kwargs["thinking_config"] = types.ThinkingConfig(include_thoughts=True)
         tools = _to_sdk_tools(request.tools)
         if tools:
             kwargs["tools"] = tools
@@ -137,12 +149,15 @@ class GeminiAdapter(ProviderAdapter):
         )
         for chunk in response:
             parts: list[Part] = []
+            thoughts: list[str] = []
             candidates = getattr(chunk, "candidates", None)
             if candidates and candidates[0].content:
                 for part in candidates[0].content.parts or []:
-                    if not is_empty_text_part(part):
+                    if getattr(part, "thought", None) is True:  # ringkasan pikiran: dilaporkan terpisah, tidak masuk jawaban atau riwayat
+                        thoughts.append(getattr(part, "text", None) or "")
+                    elif not is_empty_text_part(part):
                         parts.append(part_to_neutral(part))
-            yield Delta(text=getattr(chunk, "text", None), parts=parts, raw=chunk)
+            yield Delta(text=getattr(chunk, "text", None), parts=parts, raw=chunk, thought="".join(thoughts) or None)
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         response = self.client.models.embed_content(model=model, contents=texts, config=types.EmbedContentConfig(output_dimensionality=dimensions))

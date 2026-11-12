@@ -13,7 +13,7 @@ import secret_store
 
 # Kunci milik Works yang tidak boleh dipetakan ke proses pihak ketiga. GITHUB_TOKEN dan sejenisnya sengaja TIDAK di sini
 # (server MCP yang sah memerlukannya); itu hanya dilarang untuk tool buatan agent (``EXTRA_DENIED_ENV``).
-WORKS_SECRET_ENV = frozenset({"GEMINI_API_KEY", "GROQ_API_KEY", "TAVILY_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "TELEGRAM_BOT_TOKEN", "WORKS_API_TOKEN", "GMAIL_OAUTH_CLIENT_ID", "GMAIL_OAUTH_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN"})
+WORKS_SECRET_ENV = frozenset({"GEMINI_API_KEY", "GROQ_API_KEY", "TAVILY_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "TELEGRAM_BOT_TOKEN", "WORKS_API_TOKEN", "GMAIL_OAUTH_CLIENT_ID", "GMAIL_OAUTH_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN", "FILE_URI_SIGNING_SECRET", "API_TOKEN"})  # AB-12-03: kunci tanda tangan URI berkas dan token API lama juga milik Works
 WORKS_ENV_PREFIXES = ("WORKS_",)
 EXTRA_DENIED_ENV = {"GITHUB_TOKEN", "GH_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "WORKS_API_TOKEN", "TELEGRAM_BOT_TOKEN"}
 
@@ -22,7 +22,7 @@ SECRET_PATTERNS = (
     ("kunci API berawalan", re.compile(r"\b(AIza[0-9A-Za-z_\-]{30,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-[A-Za-z0-9]{32,}|gsk_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9\-]{10,}|AQ\.[A-Za-z0-9_\-]{30,})")),
     ("JWT", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")),
     ("bearer", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]{20,}")),
-    ("nilai rahasia literal", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*[\"'](?P<value>[^\"'\s]{12,})[\"']")),
+    ("nilai rahasia literal", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b[\"']?\s*[:=]\s*[\"'](?P<value>[^\"'\s]{12,})[\"']")),
 )
 
 # Hanya untuk impor skill (``allow_placeholders=True``): bentuk YAML/env tanpa kutip yang dulu ditangkap penyensor prompt. Nilai harus

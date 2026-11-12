@@ -91,7 +91,7 @@ def available() -> bool:
 def dispatch_coding_agent_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     if name != "coding_agent":
-        return _error("unknown_tool", f"Tool tidak dikenal: {name}"), None
+        return _error("unknown_tool", f"Unknown tool: {name}"), None
     if run_context.current().subagent:
         return _error("not_available", "Subagents cannot start coding agents."), None
     if not external_agents.enabled():
@@ -172,7 +172,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
         if args.get("action") == "merge":
             return _apply_merge(args)
         if args.get("action") != "start":
-            return _error("invalid_approval", "Persetujuan tidak valid.")
+            return _error("invalid_approval", "The approval is not valid.")
         if not external_agents.enabled():
             return _error("disabled", "External coding agents are turned off.")
         if agent_runs.active():

@@ -4,6 +4,7 @@
  */
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
+import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,7 +14,8 @@ import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
-import { notificationText, watchNotifications } from "./notifications.mjs";
+import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
+import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
@@ -375,6 +377,7 @@ function startNotifier() {
       // Id selalu dimajukan (tidak ada ledakan notifikasi lama saat dinyalakan lagi); yang ditampilkan mengikuti pengaturan.
       if (!state.settings.notifications) return;
       if (state.settings.notifyEvents[item.event] === false) return;
+      if (isQuietNow(state.settings.quietHours)) return; // jam tenang: item tetap ada di Inbox
       osNotify(item.title, item.body);
     },
   });
@@ -393,10 +396,12 @@ async function refreshKeepAwake() {
   if (state.backend && !state.quitting) {
     try {
       const [remote, telegram] = await Promise.all([backendFetch("/api/remote").then((r) => r.json()), backendFetch("/api/telegram").then((r) => r.json())]);
-      wanted = needsKeepAwake(remote, telegram);
+      wanted = needsKeepAwake(remote, telegram, state.settings.keepAwake);
     } catch {
-      wanted = false; // backend tidak terjangkau: tidak ada yang perlu dijaga
+      wanted = state.settings.keepAwake; // backend tidak terjangkau: hanya pilihan manual yang tersisa
     }
+  } else if (!state.quitting) {
+    wanted = state.settings.keepAwake;
   }
   if (wanted && state.awakeId === null) {
     state.awakeId = powerSaveBlocker.start("prevent-app-suspension");
@@ -524,6 +529,7 @@ function updateSettings(patch) {
   state.settings = applySettingsPatch(previous, patch);
   saveSettings(settingsPath(), state.settings);
   if (state.settings.autostart !== previous.autostart || state.settings.startInTray !== previous.startInTray) applyAutostart();
+  if (state.settings.keepAwake !== previous.keepAwake) void refreshKeepAwake();
   if (state.settings.allowRemoteImages !== previous.allowRemoteImages) state.window?.webContents.reloadIgnoringCache(); // CSP dibangun per dokumen
   return currentSettingsView();
 }
@@ -573,6 +579,12 @@ function buildAppMenu() {
   );
 }
 
+function pathDeps() {
+  // Jawaban dialog palsu hanya untuk uji/pengembangan, tidak pernah di aplikasi terpasang.
+  const testPick = !app.isPackaged ? process.env.WORKS_TEST_PICK_PATH : undefined;
+  return { shell, dialog, spawn, platform: process.platform, window: state.window, testPick };
+}
+
 function registerIpc() {
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
@@ -584,9 +596,21 @@ function registerIpc() {
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
-    const target = which === "logs" ? logsDir() : which === "data" ? dataRoot : null;
-    if (!target) throw new Error("folder tidak dikenal");
-    return shell.openPath(target);
+    if (which === "logs") return shell.openPath(logsDir());
+    if (which === "data") return shell.openPath(dataRoot);
+    return openPathFolder(pathDeps(), which); // jalur absolut folder kerja; divalidasi di path-ipc.mjs
+  });
+  ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
+  ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));
+  ipcMain.handle("desktop:pick-file", (event, filter, defaultPath) => (assertTrusted(event), pickFile(pathDeps(), filter, defaultPath)));
+  ipcMain.handle("desktop:notify", (event, request) => {
+    assertTrusted(event);
+    const item = normalizeNotifyRequest(request);
+    if (!item) throw new Error("argumen notifikasi tidak valid");
+    const focused = Boolean(state.window?.isVisible() && state.window.isFocused());
+    if (!shouldShowNotification(state.settings, item.category, focused)) return false;
+    osNotify(item.title, item.body, item.route);
+    return true;
   });
   ipcMain.handle("desktop:test-notification", (event) => (assertTrusted(event), osNotify("Works", "Notifications are working.", "#/settings?section=desktop")));
   ipcMain.handle("desktop:check-updates", async (event) => (assertTrusted(event), state.updates ? state.updates.check({ manual: true }) : "unavailable"));

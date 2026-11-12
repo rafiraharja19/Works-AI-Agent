@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import {
   Bar,
   BarChart,
@@ -52,15 +53,19 @@ const TOOLTIP_STYLE = {
   fontSize: 12,
 };
 
+/** Legenda lebih dari ini dilipat dengan "Show more" (K5); sampai batas ini tetap legenda Recharts. */
+export const LEGEND_FOLD = 8;
+
 export function ChatArtifactChart({ artifact }: { artifact: Record<string, unknown> }) {
   const { t, lang } = useI18n();
   // Nama series yang di-nonaktifkan lewat klik legend (line/bar saja --
   // pie merepresentasikan satu series lintas kategori, "toggle series"
   // tidak relevan di situ).
   const [hiddenSeries, setHiddenSeries] = useState<Set<string>>(new Set());
+  const [legendOpen, setLegendOpen] = useState(false);
 
   if (!isChartArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const kind = artifact.chart_kind ?? "bar";
@@ -86,6 +91,7 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
     });
   };
 
+  const customLegend = seriesNames.length > LEGEND_FOLD && kind !== "pie";
   const legendFormatter = (value: string) => (
     <span
       style={{
@@ -98,6 +104,7 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
   );
 
   return (
+    <div className="space-y-2">
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         {kind === "pie" ? (
@@ -126,7 +133,7 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
               <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
             )}
             <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatTooltipNumber(value, lang)} />
-            {seriesNames.length > 1 && (
+            {seriesNames.length > 1 && !customLegend && (
               <Legend
                 wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
                 formatter={legendFormatter}
@@ -155,7 +162,7 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
               <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
             )}
             <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatTooltipNumber(value, lang)} />
-            {seriesNames.length > 1 && (
+            {seriesNames.length > 1 && !customLegend && (
               <Legend
                 wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
                 formatter={legendFormatter}
@@ -175,6 +182,30 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
           </BarChart>
         )}
       </ResponsiveContainer>
+    </div>
+      {customLegend && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote">
+          {(legendOpen ? seriesNames : seriesNames.slice(0, LEGEND_FOLD)).map((name) => (
+            <UnstyledButton
+              key={name}
+              type="button"
+              aria-pressed={!hiddenSeries.has(name)}
+              onClick={() => toggleSeries(name)}
+              className="min-h-6"
+            >
+              {legendFormatter(name)}
+            </UnstyledButton>
+          ))}
+          <UnstyledButton
+            type="button"
+            aria-expanded={legendOpen}
+            onClick={() => setLegendOpen((value) => !value)}
+            className="min-h-6 text-accent-link hover:underline"
+          >
+            {legendOpen ? t("bot.artifactShowLess") : t("bot.artifactShowMore")}
+          </UnstyledButton>
+        </div>
+      )}
     </div>
   );
 }

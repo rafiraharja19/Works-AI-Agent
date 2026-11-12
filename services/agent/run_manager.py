@@ -29,6 +29,7 @@ from typing import Any, Optional
 
 import threading
 import run_context
+from store import db
 from store import tasks as task_store
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ DEFAULT_MAX_SECONDS = 900.0
 DEFAULT_KEEP_SECONDS = 600.0
 FLUSH_INTERVAL_SECONDS = 0.5
 KEEPALIVE_SECONDS = 15.0
+REPLAY_PAGE = 5000  # event per halaman saat replay dari log (21.6-10, H-19)
 
 STATUS_RUNNING = "running"
 
@@ -90,7 +92,9 @@ class Run:
     max_steps: Optional[int] = None
     work_mode: Optional[str] = None
     envelope: object = None
+    task_id: Optional[str] = None  # id tugas untuk penghitung per tugas; resume mewarisi id dari giliran yang dijeda (21.7-7, AB-07-14)
     cancel_event: threading.Event = field(default_factory=threading.Event)
+    outcome: dict = field(default_factory=dict)  # diisi pipeline chat lewat RunContext.outcome (partial_message_id; 14b.B4e)
     unflushed: list[tuple[int, str]] = field(default_factory=list)
 
     @property
@@ -125,8 +129,9 @@ class RunManager:
         route: Optional[str] = None,
         work_mode: Optional[str] = None,
         envelope: object = None,
+        task_id: Optional[str] = None,
     ) -> Run:
-        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope)
+        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope, task_id=task_id)
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
         self.runs[run.id] = run
@@ -154,6 +159,7 @@ class RunManager:
         try:
             await self._run_io(task_store.append_events, run.id, batch)
         except Exception as exc:  # event log gagal tidak boleh menjatuhkan tugas; frame tetap ada di memori
+            run.unflushed = batch + run.unflushed  # kembalikan ke antrean: dicoba lagi pada siklus berikutnya (21.6-9, H-18)
             logger.warning("gagal menyimpan event tugas: %s", type(exc).__name__)
 
     # --- menjalankan -----------------------------------------------------------------------------------------------
@@ -166,25 +172,41 @@ class RunManager:
         for queue in run.subscribers:
             queue.put_nowait((seq, frame))
 
+    async def _mark_partial(self, run: Run, final_status: str) -> None:
+        message_id = run.outcome.get("partial_message_id")
+        if not message_id:
+            return
+        try:
+            await self._run_io(lambda: db.execute("UPDATE messages SET final_status = ? WHERE id = ?", (final_status, message_id)))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("status akhir pesan tidak diperbarui: %s", type(exc).__name__)
+
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
         saw_error = False
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope))
+        budget = None
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya
                 raise asyncio.CancelledError()
-            async with asyncio.timeout(seconds):
+            async with asyncio.timeout(seconds) as budget:
                 async for frame in stream:
-                    if frame.startswith('data: {"type": "error"'):
+                    if frame.startswith(('data: {"type": "error"', 'data: {"type": "response_error"')):  # protokol 2 memakai response_error (21.6-8, C-F16)
                         saw_error = True  # pipeline chat mengubah galat provider menjadi frame error lalu selesai normal
                     await self._emit(run, frame)
             if saw_error:
                 status, error = "failed", "stream_error"  # B2: tugas yang berakhir dengan frame error tidak boleh tercatat "completed"
-        except TimeoutError:
+        except TimeoutError as exc:
             run.cancel_event.set()
-            status, error = "budget_exceeded", "max_seconds"
-            await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "The task hit its time limit."}))
+            if budget is not None and budget.expired():
+                status, error = "budget_exceeded", "max_seconds"
+                await self._mark_partial(run, "timeout")  # 14b.B4e: jawaban parsial yang tersimpan Stop-nya diganti "timeout"
+                await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "The task hit its time limit."}))
+            else:  # TimeoutError dari dalam stream (mis. provider), bukan anggaran waktu tugas (21.6-10, H-20)
+                status, error = "failed", type(exc).__name__
+                logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
+                await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Sorry, something went wrong while processing your message."}))
         except asyncio.CancelledError:
             run.cancel_event.set()
             if run.stop_requested:
@@ -238,6 +260,29 @@ class RunManager:
             run.task.cancel()
         return True
 
+    def active_for(self, conversation_id: str) -> bool:
+        """Ada tugas hidup untuk percakapan ini yang belum diminta berhenti (21.9-2, R-06)."""
+        return any(run.conversation_id == conversation_id and not run.finished and not run.stop_requested for run in self.runs.values())
+
+    def busy_in_folder(self, folder: str) -> bool:
+        """Ada tugas yang belum ``finished`` (termasuk ``stop_requested``: stop belum membunuh proses shell) di percakapan mana pun yang folder kerjanya sama.
+
+        shortcut: hanya folder yang sama (setelah normalize), bukan repo git yang sama; naikkan bila worktree lain dari repo sama perlu ikut dijaga.
+        """
+        from store import audit, chat_data
+
+        target = audit.normalize(folder)
+        live = {run.conversation_id for run in self.runs.values() if run.conversation_id and not run.finished}
+        for cid in live:
+            other = chat_data.get_work_folder(cid)
+            if other and audit.normalize(other) == target:
+                return True
+        return False
+
+    def stop_all(self) -> int:
+        """Minta semua tugas yang masih hidup berhenti; mengembalikan jumlahnya."""
+        return sum(1 for run_id in list(self.runs) if self.stop(run_id))
+
     async def shutdown(self) -> None:
         for run in list(self.runs.values()):
             if run.task is not None and not run.task.done():
@@ -286,8 +331,14 @@ class RunManager:
         row = await asyncio.to_thread(task_store.get, run_id)
         if row is None:
             return
-        for seq, frame in await asyncio.to_thread(task_store.events_after, run_id, last_event_id):
-            yield sse_event(seq, frame)
+        cursor = last_event_id
+        while True:  # halaman demi halaman: tugas panjang punya lebih dari satu halaman event (21.6-10, H-19)
+            page = await asyncio.to_thread(task_store.events_after, run_id, cursor, REPLAY_PAGE)
+            for seq, frame in page:
+                yield sse_event(seq, frame)
+            if len(page) < REPLAY_PAGE:
+                break
+            cursor = page[-1][0]
         if row["status"] == "running":  # tercatat berjalan tetapi tidak hidup di proses ini: sisa proses lama
             await asyncio.to_thread(task_store.mark_interrupted, run_id)
             row = await asyncio.to_thread(task_store.get, run_id)

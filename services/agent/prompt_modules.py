@@ -31,22 +31,22 @@ _CALLOUT_RE = re.compile(r"(?m)^CALLOUT DALAM TEKS JAWABAN")
 
 # Permintaan eksplisit pengguna -> tipe artifact (selain artifact_hint dari planner).
 _EXPLICIT_ARTIFACT_PATTERNS: tuple[tuple[str, str], ...] = (
-    ("table", r"\btabel\b|\btable\b"),
-    ("chart", r"\bgrafik\b|\bchart\b|\bdiagram batang\b|\bpie\b|\bvisualisasi data\b"),
-    ("parametric-chart", r"\bgrafik fungsi\b|\bkurva\b|\bplot\b|\by\s*=|\bf\(x\)"),
+    ("table", r"\btabel\b|(?<!create )(?<!alter )(?<!drop )(?<!from )\btable\b"),  # "create table" = SQL, bukan permintaan tabel (21.7-5b, D3-06)
+    ("chart", r"\bgrafik\b|\bchart\b|\bdiagram batang\b|\bpie (?:chart|diagram)\b|\bdiagram pie\b|\b(?:bar|line|pie) graph\b|\bvisualisasi data\b"),
+    ("parametric-chart", r"\bgrafik fungsi\b|\bkurva\b|\bplot\b(?! (?:twist|hole|armor|device))|\by\s*=|\bf\(x\)"),
     ("diagram", r"\bdiagram\b|\bmermaid\b|\bflowchart\b|\bmind ?map\b|\bpohon keputusan\b|\bdecision tree\b"),
     ("document", r"\bdokumen\b|\bdocx\b|\bword\b|\bpdf\b|\bunduh\b|\bdownload\b"),
-    ("web-app", r"\bkalkulator\b|\bsimulasi\b|\bwidget\b|\binteraktif\b|\bgame\b|\btimer\b"),
+    ("web-app", r"\bkalkulator\b|\bcalculator\b|\bsimulasi\b|\bsimulation\b|\bwidget\b|\binteraktif\b|\binteractive\b|\bgame\b|\btimer\b"),
     ("quiz", r"\bkuis\b|\bquiz\b|\blatihan soal\b|\bsoal latihan\b|\btes pemahaman\b"),
-    ("recipe", r"\bresep\b|\bmasak\w*\b"),
+    ("recipe", r"\bresep\b|\brecipe\b|\bmasak\w*\b"),
     ("carousel", r"\bcarousel\b|\blangkah demi langkah\b|\btutorial\b|\bpanduan\b"),
     ("featured-card", r"\brekomendasi\w*\b|\bsarankan\b|\bpilihkan\b|\bterbaik\b"),
     ("recommendation-carousel", r"\brekomendasi\w*\b"),
-    ("comparison-card", r"\bbandingkan\b|\bperbandingan\b|\bversus\b|\bvs\.?\b"),
+    ("comparison-card", r"\bbandingkan\b|\bperbandingan\b|\bcompare\b|\bcomparison\b|\bversus\b|\bvs\.?\b"),
     ("options-card", r"\bpilihan\b|\bopsi\b|\bpendekatan\b|\balternatif\b"),
     ("kpi-card", r"\bkpi\b|\bmetrik\b|\bringkasan angka\b"),
     ("progress", r"\bprogres\w*\b|\bprogress\b"),
-    ("status", r"\bstatus\b"),
+    ("status", r"(?<!git )\bstatus\b"),
 )
 _EXPLICIT_VISUAL_RE = re.compile(r"\bascii\b|\bdiagram\b|\balur\b|\bflow\b|\bskema\b|\bgambarkan\b|\bvisual\w*\b", re.I)
 _CODE_SIGNAL_RE = re.compile(r"```|\bkode\b|\bcode\b|\bscript\b|\bskrip\b|\bfungsi\b|\bfunction\b|\berror\b", re.I)
@@ -97,14 +97,27 @@ def split_modules(text: str) -> tuple[tuple[str, str], ...]:
 
 
 def tool_artifact_kinds(plan, message: str) -> list[str]:
-    """Phase 287: tipe artifact yang dipicu plan atau diminta eksplisit (urutan stabil) -- dipakai prompt DAN tool render."""
+    """Phase 287: tipe artifact yang dipicu plan atau diminta eksplisit (urutan stabil) -- petunjuk prompt (21.4: bukan lagi gerbang tool)."""
 
     hints = [str(item) for item in (getattr(plan, "artifact_hint", None) or ())]
     return list(dict.fromkeys(hints + sorted(_explicit_artifacts(message))))
 
 
+def render_tool_kinds(plan, message: str) -> list[str]:
+    """21.4 (AB-03-08): tipe yang ditawarkan sebagai tool render. Semua tipe yang didukung (tool bersifat non-destruktif;
+    modelnya yang memutuskan dari maksud), petunjuk plan/permintaan di depan. Giliran singkat atau santai tidak mendapat tool."""
+
+    from artifact_tools import TOOL_BY_TYPE
+
+    if getattr(plan, "length_profile", "") == "brief" or getattr(plan, "response_intent", "") == "casual":
+        return []
+    return list(dict.fromkeys([*tool_artifact_kinds(plan, message), *TOOL_BY_TYPE]))
+
+
 def _explicit_artifacts(message: str) -> set[str]:
-    lowered = (message or "").lower()
+    from response_planner import strip_code_payload
+
+    lowered = strip_code_payload(message or "").lower()  # blok kode tidak ikut dipindai (21.7-5b, D3-06)
     return {kind for kind, pattern in _EXPLICIT_ARTIFACT_PATTERNS if re.search(pattern, lowered)}
 
 
@@ -146,16 +159,23 @@ def select_modules(
     return selected
 
 
-def turn_plan_block(plan) -> str:
+def turn_plan_block(plan, *, ask_user_available: bool = True) -> str:
     """Perintah positif bernomor dari rencana planner, diletakkan paling depan agar menonjol."""
 
     items: list[str] = []
     if getattr(plan, "clarify_policy", "") == "ask_first":
-        items.append("Tanyakan parameter yang kurang lewat tool ask_user_question (maksimal 4 opsi per pertanyaan, salah satunya "
-                     "'Pakai asumsi wajar / lewati'), lalu berhenti tanpa menulis jawaban.")
+        if ask_user_available:
+            items.append("Tanyakan parameter yang kurang lewat tool ask_user_question (maksimal 4 opsi per pertanyaan, salah satunya "
+                         "'Pakai asumsi wajar / lewati'), lalu berhenti tanpa menulis jawaban.")
+        else:
+            # AB-03-11: tool tidak tersedia -> jangan menyuruh memanggilnya; pakai pertanyaan teks.
+            items.append("Tool ask_user_question TIDAK tersedia giliran ini. Ajukan satu atau dua pertanyaan singkat sebagai teks untuk "
+                         "parameter yang kurang dan tawarkan asumsi wajar sebagai bawaan, lalu berhenti tanpa menulis jawaban penuh.")
     else:
         if getattr(plan, "visual_aid", "none") == "required":
             items.append("Sertakan satu diagram ASCII dalam blok ```text untuk alur/hubungan utama, dekat penjelasannya.")
+        elif "diagram" in {str(item) for item in (getattr(plan, "artifact_hint", None) or ())}:
+            items.append("Sertakan satu diagram untuk alur/hubungan utama, dekat penjelasannya.")
         language = getattr(plan, "code_example", "none")
         if language and language != "none":
             items.append(f"Sertakan contoh yang bisa disalin dalam code block berlabel `{language}`.")
@@ -180,6 +200,7 @@ def assemble(
     *,
     has_file: bool = False,
     physical_aid: bool = False,
+    ask_user_available: bool = True,
 ) -> AssembledInstruction:
     """Instruksi dinamis untuk giliran ini. Mode `static` atau tanpa plan -> teks utuh (perilaku lama)."""
 
@@ -196,8 +217,28 @@ def assemble(
             (key, short_module_text(key.split(".", 1)[1]) if key.split(".", 1)[-1] in TOOL_BY_TYPE and key.startswith("artifact.") else body)
             for key, body in chosen
         ]
-    text = turn_plan_block(plan) + "".join(body for _, body in chosen)
+    text = turn_plan_block(plan, ask_user_available=ask_user_available) + "".join(body for _, body in chosen)
+    text += _omitted_catalog_line(parts, chosen)
     return AssembledInstruction(text, tuple(key for key, _ in chosen))
+
+
+def _omitted_catalog_line(parts, chosen) -> str:
+    """21.4 (AB-03-20): tipe artifact yang spesifikasinya tidak dimuat giliran ini tetap diketahui modelnya lewat satu baris katalog
+    (skemanya ada di tool render). Hanya bila tool render aktif, karena tanpa tool tidak ada spesifikasi untuk dipakai."""
+
+    from artifact_tools import TOOL_BY_TYPE, enabled as artifact_tools_enabled
+
+    if not artifact_tools_enabled():
+        return ""
+    kept = {key for key, _ in chosen}
+    omitted = [
+        key.split(".", 1)[1]
+        for key, _ in parts
+        if key.startswith("artifact.") and key not in kept and key.split(".", 1)[1] in TOOL_BY_TYPE
+    ]
+    if not omitted:
+        return ""
+    return "\n\nOTHER ARTIFACT TYPES (call their render tool when the content fits; schema is in the tool): " + ", ".join(omitted) + "\n"
 
 
 def module_sizes(full_text: str) -> dict[str, int]:

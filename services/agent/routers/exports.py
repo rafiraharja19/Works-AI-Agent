@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from api_errors import api_error
 from fastapi import HTTPException
 from fastapi.responses import Response
-from pdf_isolation import PdfContentTooLarge, PdfRenderBusy, PdfRenderTimeout, render_pdf_isolated
+from pdf_isolation import PdfContentTooLarge, PdfRenderBusy, PdfRenderTimeout, render_docx_guarded, render_pdf_isolated
 from schemas import DocumentExportRequest, TableExportRequest
 from table_export import table_to_xlsx_bytes
 from urllib.parse import quote
@@ -51,7 +51,7 @@ def export_document(
         if body.format == "pdf":
             file_bytes = render_pdf_isolated(body.title, body.content)
         else:
-            file_bytes = markdown_to_docx_bytes(body.title, body.content)
+            file_bytes = render_docx_guarded(body.title, body.content, markdown_to_docx_bytes)
     except PdfContentTooLarge as exc:
         raise HTTPException(status_code=413, detail=str(exc))
     except PdfRenderTimeout as exc:

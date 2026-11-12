@@ -39,8 +39,8 @@ function openingTags(source: string, tag: string): string[] {
 describe("14.5-a: kontrol punya nama aksesibel", () => {
   const FILES = [
     "components/chat-artifact-action.tsx",
-    "components/chat-ask-user-question.tsx",
-    "components/chat-history-sidebar.tsx",
+    "components/question-card/question-card.tsx",
+    "components/sidebar-recents.tsx",
     "components/chat-artifact-parametric-chart.tsx",
   ];
   for (const file of FILES) {
@@ -55,20 +55,20 @@ describe("14.5-a: kontrol punya nama aksesibel", () => {
   }
 });
 
-describe("14.5-a: cincin fokus", () => {
-  it("pembungkus composer menampilkan cincin saat isiannya fokus (:focus-within)", () => {
-    expect(read("styles.css")).toMatch(/\.composer-shell:has\(\.composer-input:focus-within\)\s*\{[^}]*box-shadow:[^}]*var\(--accent\)/);
-    expect(read("components/chat-composer.tsx")).toContain("composer-shell");
+describe("4.1/A1: cincin fokus hanya untuk keyboard (menggantikan 14b.10e-3, O3 dicabut)", () => {
+  it("CSS tidak punya --accent-glow atau cincin composer; :focus-visible = 2px --accent offset 2", () => {
+    const css = read("styles.css");
+    expect(css).not.toContain("--accent-glow");
+    expect(css).not.toMatch(/\.composer-shell:has\(/);
+    expect(css).toMatch(/:focus-visible\s*\{\s*outline:\s*2px solid var\(--accent\);\s*outline-offset:\s*2px;/);
+    expect(css).toMatch(/:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
   });
 
-  it("outline-none selalu disertai pengganti fokus (ring, border, bg, atau focus-quiet) dalam string kelas yang sama", () => {
-    const REPLACEMENT = /(focus(-visible)?:(ring|border|bg|shadow)|focus-quiet)/;
+  it("tidak ada kelas fokus ring/outline/shadow atau focus-quiet di komponen", () => {
     const bad: string[] = [];
     for (const file of sourceFiles()) {
       const source = readFileSync(file, "utf8");
-      for (const literal of source.match(/(["'`])(?:(?!\1)[^\\\n]|\\.)*outline-none(?:(?!\1)[^\\\n]|\\.)*\1/g) ?? []) {
-        if (!REPLACEMENT.test(literal)) bad.push(`${file.slice(SRC.length + 1)}: ${literal.slice(0, 70)}`);
-      }
+      for (const hit of source.match(/focus(?:-visible|-within)?:(?:ring|shadow)\S*|focus(?:-visible)?:outline\S*|focus-quiet/g) ?? []) bad.push(`${file.slice(SRC.length + 1)}: ${hit}`);
     }
     expect(bad).toEqual([]);
   });

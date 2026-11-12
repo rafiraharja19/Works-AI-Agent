@@ -1,0 +1,7 @@
+# Hanya kode yang relevan untuk navigasi; tidak dibaca LLM.
+.claude/
+docs/history/
+apps/ui/public/pyodide/
+services/agent/evaluation/results/
+*.sse
+graphify-out/

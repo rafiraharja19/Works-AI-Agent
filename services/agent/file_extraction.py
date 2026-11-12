@@ -15,6 +15,7 @@ Ini pemeriksaan bentuk + konsistensi angka. Modul tidak membaca berkas dan tidak
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass, field
@@ -22,6 +23,8 @@ from decimal import Decimal
 from typing import Any, Iterable, Optional
 
 from calculation_verifier import normalize_math_text, parse_number
+
+logger = logging.getLogger(__name__)
 
 FLAG_ENV = "AI_FILE_EXTRACTION"
 
@@ -36,6 +39,10 @@ _STATUS_ALIASES = {
     STATUS_UNREADABLE: ("unreadable", "tidak terbaca", "tak terbaca", "tidak dapat dibaca", "tidak bisa dibaca", "terpotong", "hilang", "❌"),
 }
 
+_NEGATED_CONFIRMATION_RE = re.compile(
+    r"(?<!\w)(?:un|non|not|no|tidak|tak|belum|kurang|sulit|bukan|never)[\s\-]*(?:confirmed|terkonfirmasi|clear|jelas|pasti|valid|terbaca|readable|ok)(?!\w)"
+)
+
 _HEADER_VALUE = ("nilai", "value", "isi", "angka")
 _HEADER_STATUS = ("status", "keyakinan", "confidence")
 _HEADER_SOURCE = ("sumber", "source", "lokasi", "asal")
@@ -45,7 +52,7 @@ _HEADER_FIELD = ("data", "field", "item", "uraian", "label", "nama", "kolom", "a
 _CORRECTION_RE = re.compile(r"\b(?:koreksi|dikoreksi|dinormalisasi|normalisasi|diperbaiki|dibulatkan|disesuaikan|corrected|normalized|rounded)\b", re.IGNORECASE)
 _ORIGINAL_RE = re.compile(r"(?:asli|semula|tertulis|sebelumnya|original|as written|dari)\s*[:=]?\s*\S|→|->|=>", re.IGNORECASE)
 _SOURCE_LOCATOR_RE = re.compile(
-    r"(?:hal(?:aman)?\.?|page|p\.|sheet|lembar|sel|cell|baris|row|kolom|column|slide|tabel|table|bagian|region|foto|gambar)\s*[\w.:\-]+"
+    r"\b(?:hal(?:aman)?|page|p|sheet|lembar|sel|cell|baris|row|kolom|column|slide|tabel|table|bagian|region|foto|gambar)(?:[\s.:]+|(?=\d))[\w.:\-]+"  # batas kata: "selesai"/"halo" bukan penunjuk lokasi (21.7-4b, E-05)
     r"|\b[A-Z]{1,3}\d{1,5}\b|\.(?:pdf|xlsx?|csv|docx?|png|jpe?g|txt)\b|\bfile\s*\d",
     re.IGNORECASE,
 )
@@ -95,10 +102,16 @@ def normalize_status(raw: str) -> Optional[str]:
     if not text:
         return None
     # cek unreadable/uncertain dulu agar "tidak terbaca" tidak tertangkap sebagai "terbaca"
-    for status in (STATUS_UNREADABLE, STATUS_UNCERTAIN, STATUS_CONFIRMED):
+    for status in (STATUS_UNREADABLE, STATUS_UNCERTAIN):
         for alias in _STATUS_ALIASES[status]:
             if text == alias or (len(alias) > 3 and alias in text):
                 return status
+    # AB-14-01: kata konfirmasi yang dinegasikan ("tidak jelas", "not confirmed", "unconfirmed") bukan terkonfirmasi.
+    if _NEGATED_CONFIRMATION_RE.search(text):
+        return STATUS_UNCERTAIN
+    for alias in _STATUS_ALIASES[STATUS_CONFIRMED]:
+        if text == alias or (len(alias) > 3 and re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", text)):
+            return STATUS_CONFIRMED
     return None
 
 
@@ -113,19 +126,21 @@ def _is_separator(line: str) -> bool:
 def _column(headers: list[str], names: Iterable[str]) -> Optional[int]:
     for i, header in enumerate(headers):
         low = header.lower().strip("*_` ")
-        if any(low == n or low.startswith(n) or n in low for n in names):
+        if any(low == n or low.startswith(n) or re.search(rf"(?<![a-z0-9]){re.escape(n)}(?![a-z0-9])", low) for n in names):  # per kata, bukan potongan ("Analisis" bukan "isi"; 21.7-4, E-03)
             return i
     return None
 
 
 def _number_of(value: str) -> Optional[Decimal]:
-    m = re.search(r"-?\d[\d.,]*", value or "")
+    text = (value or "").strip()
+    m = re.search(r"[-\u2212\u2013]?\d[\d.,]*", text)
     if not m:
         return None
-    number, _ = parse_number(m.group(0).lstrip("-"))
+    number, _ = parse_number(m.group(0).lstrip("-\u2212\u2013"))
     if number is None:
         return None
-    return -number if m.group(0).startswith("-") else number
+    negative = m.group(0)[0] in "-\u2212\u2013" or bool(re.fullmatch(r"\(\s*[^()]*\d[^()]*\)", text))  # (1.000) = negatif (21.7-4, E-04)
+    return -number if negative else number
 
 
 def parse_extraction_table(answer: str) -> ExtractionResult:
@@ -208,7 +223,8 @@ def _equation_operands(answer: str) -> list[tuple[str, list[Decimal]]]:
         if len(parts) < 2:
             continue
         operands: list[Decimal] = []
-        for part in parts[:-1]:
+        candidates = parts[:-1] if any(_OPERATION_RE.search(part) for part in parts[:-1]) else parts  # hasil di depan: ruas terakhir yang berisi operasi ikut dihitung (21.7-4, E-02)
+        for part in candidates:
             if not _OPERATION_RE.search(part):
                 continue
             for token in re.findall(r"\d[\d.,]*", part):
@@ -273,7 +289,7 @@ def check_extraction(
     return result, issues
 
 
-_SCENARIO_HINT_RE = re.compile(r"(?:skenario|scenario|opsi|option|jika|bila|seandainya|asumsi)", re.IGNORECASE)
+_SCENARIO_HINT_RE = re.compile(r"\b(?:skenario|scenario|opsi|option|jika|bila|seandainya|asumsi)\b", re.IGNORECASE)  # "optional"/"opsional" bukan skenario (21.7-4b, E-05)
 
 
 def _uncertain_inputs(answer: str, risky: list[ExtractedField]) -> list[str]:
@@ -369,19 +385,23 @@ def wait_until_readable(refs: Iterable[Any], get_fn, *, attempts: int = 10, slee
     import time
 
     sleep = sleep or time.sleep
-    failed: list[str] = []
-    for ref in refs or []:
-        state = _state_name(ref)
-        tries = 0
-        while state == "PROCESSING" and tries < attempts:
-            sleep(1)
-            tries += 1
+    current = list(refs or [])
+    broken: set[int] = set()  # get_fn gagal: berhenti menunggu berkas itu, tetap dilaporkan bila masih PROCESSING
+    # Satu putaran tunggu untuk SEMUA berkas yang masih diproses (bukan N x attempts berurutan; 21.7-4b, E-24).
+    for _ in range(max(0, attempts)):
+        pending = [i for i, ref in enumerate(current) if _state_name(ref) == "PROCESSING" and i not in broken]
+        if not pending:
+            break
+        sleep(1)
+        for i in pending:
             try:
-                ref = get_fn(getattr(ref, "name", None)) or ref
-            except Exception:
-                break
-            state = _state_name(ref)
-        if state in {"FAILED", "PROCESSING"}:
+                current[i] = get_fn(getattr(current[i], "name", None)) or current[i]
+            except Exception as exc:
+                logger.warning(f"gagal membaca status berkas: {type(exc).__name__}")
+                broken.add(i)
+    failed: list[str] = []
+    for ref in current:
+        if _state_name(ref) in {"FAILED", "PROCESSING"}:
             failed.append(getattr(ref, "display_name", None) or getattr(ref, "name", None) or "berkas")
     return failed
 

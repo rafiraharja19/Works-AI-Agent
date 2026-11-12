@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Target, X } from "lucide-react";
-import { toast } from "sonner";
+import { ChevronUp, Target, X } from "lucide-react";
+import { notify } from "@/lib/notify";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { IconButton } from "@/components/icon-button";
 import { describeError } from "@/components/kit";
 import { ACTIVE_PHASES, CONTINUE_TEXT, START_TEXT, goalApi } from "@/lib/goal-command";
+import { syncGoalPhase } from "@/lib/chat-store";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -15,6 +17,7 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const handled = useRef<string>("");
+  const [open, setOpen] = useState(false);
   const query = useQuery({
     queryKey: ["goal", conversationId],
     queryFn: () => goalApi.get(conversationId as string),
@@ -25,6 +28,11 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
     },
   });
   const goal = query.data ?? null;
+
+  useEffect(() => {
+    if (!conversationId || !goal) return;
+    syncGoalPhase(conversationId, { phase: goal.phase, step: goal.steps, maxSteps: goal.max_steps, reason: goal.reason ?? "" });
+  }, [conversationId, goal]);
 
   useEffect(() => {
     if (!conversationId || !goal || streaming || goal.phase !== "continue") return;
@@ -41,24 +49,40 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
       await goalApi.clear(conversationId);
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
-      toast.error(describeError(error));
+      notify.error(describeError(error));
     }
   };
 
+  const pct = goal.max_steps > 0 ? Math.min(100, Math.round((goal.steps / goal.max_steps) * 100)) : 0;
+  const goalText = t("bot.goalLine", { text: goal.text });
+
+  // Mockup chat-changes (.goal, .prog): satu baris 12px; chevron membuka kartu detail (status, alasan, hentikan) di atasnya.
   return (
-    <section aria-label={t("bot.goalTitle")} className="mx-auto w-full max-w-3xl px-4 pb-2">
-      <div className="flex items-start gap-2 rounded-xl border border-border bg-card p-3 text-sm">
-        <Target className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="break-words font-medium">{goal.text}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t(`bot.goal_${goal.phase}`)} · {t("bot.goalStep", { steps: goal.steps, max: goal.max_steps })}
-            {goal.reason ? ` · ${goal.reason}` : ""}
-          </p>
+    <section aria-label={t("bot.goalTitle")} data-goal-bar className="mx-auto mb-1.5 w-full max-w-(--chat-column-width)">
+      {open ? (
+        <div id="goal-detail" data-goal-detail className="mb-1.5 flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-body">
+          <div className="min-w-0 flex-1">
+            <p className="break-words font-semibold">{goal.text}</p>
+            <p className="mt-0.5 text-footnote text-muted-foreground">
+              {t(`bot.goal_${goal.phase}`)} · {t("bot.goalStep", { steps: goal.steps, max: goal.max_steps })}
+              {goal.reason ? ` · ${goal.reason}` : ""}
+            </p>
+          </div>
+          <IconButton label={active ? t("bot.goalStop") : t("bot.goalDismiss")} onClick={() => void stop()}>
+            <X className="size-4" aria-hidden />
+          </IconButton>
         </div>
-        <IconButton label={active ? t("bot.goalStop") : t("bot.goalDismiss")} onClick={() => void stop()}>
-          <X className="size-4" aria-hidden />
-        </IconButton>
+      ) : null}
+      <div className="flex items-center gap-2 px-2.5 text-footnote text-muted-foreground">
+        <Target className="icon-sm shrink-0" aria-hidden />
+        <span className="min-w-0 truncate" title={goal.text}>{goalText}</span>
+        <span data-goal-prog role="progressbar" aria-valuemin={0} aria-valuemax={goal.max_steps} aria-valuenow={goal.steps} aria-label={t("bot.goalTitle")} className="h-[3px] w-[60px] shrink-0 overflow-hidden rounded-xs bg-surface-2">
+          <span className="block h-full bg-success" style={{ width: `${pct}%` }} />
+        </span>
+        <span className="shrink-0">{t("bot.goalSteps", { steps: goal.steps, max: goal.max_steps })}</span>
+        <UnstyledButton type="button" aria-expanded={open} aria-controls="goal-detail" aria-label={t("bot.goalDetail")} onClick={() => setOpen((v) => !v)} className="ml-auto inline-flex shrink-0 items-center rounded text-muted-foreground hover:text-foreground">
+          <ChevronUp className={`icon-sm transition-transform duration-(--duration-base) motion-reduce:transition-none ${open ? "" : "rotate-180"}`} aria-hidden />
+        </UnstyledButton>
       </div>
     </section>
   );

@@ -73,6 +73,35 @@ class BackupTests(Case):
         self.assertEqual([p.name for p in recovery.usable_backups()], [newer.name, self.backup.name])
 
 
+class ZipBackupTests(Case):
+    def zip_of(self, db_file: Path, name: str) -> Path:
+        import zipfile
+
+        target = self.data / "backups" / name
+        with zipfile.ZipFile(target, "w") as archive:
+            archive.write(db_file, "works.db")
+        return target
+
+    def test_a_zip_bundle_is_a_usable_backup_and_restores(self):
+        newer = self.zip_of(self.backup, "works-20260105-000000.zip")
+        self.assertEqual([p.name for p in recovery.usable_backups()], [newer.name, self.backup.name])
+        self.backup.unlink()  # hanya bundel zip yang tersisa
+        damage(self.data / "works.db")
+        summary = recovery.restore_latest()
+        self.assertEqual(summary["restored_from"], newer.name)
+        db.reset(str(self.data / "works.db"))
+        self.assertEqual(db.rows("SELECT title FROM conversations")[0]["title"], "penting")
+
+    def test_a_zip_without_a_database_or_with_a_damaged_one_is_not_usable(self):
+        import zipfile
+
+        with zipfile.ZipFile(self.data / "backups" / "works-20260106-000000.zip", "w") as archive:
+            archive.writestr("readme.txt", "bukan backup")
+        with zipfile.ZipFile(self.data / "backups" / "works-20260107-000000.zip", "w") as archive:
+            archive.writestr("works.db", b"bukan sqlite" * 50)
+        self.assertEqual([p.name for p in recovery.usable_backups()], [self.backup.name])
+
+
 class SalvageTests(Case):
     def test_secrets_are_recovered_from_raw_bytes_only_when_they_decrypt(self):
         raw = self.data / "works.db"

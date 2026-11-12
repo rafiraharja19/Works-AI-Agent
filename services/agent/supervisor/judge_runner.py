@@ -157,8 +157,15 @@ def _cases(value: Any) -> list[dict[str, str]]:
     ]
 
 
+def _scrub(text: str) -> str:
+    """AB-08-08: keluaran penilai berasal dari model yang membaca kode kandidat; nilai rahasia yang terkutip tidak boleh sampai ke UI atau log."""
+    from secret_redaction import redact_secrets
+
+    return redact_secrets(text)
+
+
 def _text_list(value: Any) -> list[str]:
-    return [str(item)[:MAX_TEXT_CHARS] for item in value[:20]] if isinstance(value, list) else []
+    return [_scrub(str(item)[:MAX_TEXT_CHARS]) for item in value[:20]] if isinstance(value, list) else []
 
 
 def parse_output(stdout: bytes, returncode: int, duration_s: float = 0.0) -> JudgeResult:
@@ -177,7 +184,7 @@ def parse_output(stdout: bytes, returncode: int, duration_s: float = 0.0) -> Jud
     except (TypeError, ValueError):
         result.cost_usd = 0.0
     if returncode != 0 or data.get("is_error") or data.get("terminal_reason") != "completed":
-        reason = str(data.get("result") or data.get("subtype") or "galat")[:200]
+        reason = _scrub(str(data.get("result") or data.get("subtype") or "galat")[:200])
         result.error = f"CLI gagal (kode {returncode}, {data.get('terminal_reason')}): {reason}"
         return result
     verdict = data.get("structured_output")

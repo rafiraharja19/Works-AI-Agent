@@ -3,7 +3,7 @@
 Giliran side chat berjalan lewat jalur incognito `/api/chat/stream` (tanpa baca/tulis pesan, status, memori, chip, atau
 catatan Explain) dengan tiga perbedaan: riwayat = percakapan induk sampai `side_anchor` + riwayat side chat dari klien,
 tool dibatasi ke pencarian web/kalkulator, dan pertanyaan tentang file/artifact main chat dijawab dengan pengalihan.
-Hanya /btw yang di-pin disimpan (`side_chats`, Phase 301), lewat endpoint server di `routers/side_chat.py`.
+Tiap tab disimpan otomatis (`side_chats`, satu baris per tab) lewat endpoint server di `routers/side_chat.py`.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ MAX_TURN_CHARS = 8000
 MAX_PIN_MESSAGES = 60
 
 REDIRECT_TEXT = (
-    "Pertanyaan ini menyangkut file atau artifact di percakapan utama, dan itu tidak bisa dibuka dari Side Chat. "
-    "Tanyakan langsung di main chat ya."
+    "This question is about a file or artifact in the main conversation, which Side Chat cannot open. "
+    "Ask it in the main chat instead."
 )
 
 SIDE_CHAT_INSTRUCTION = (
@@ -40,7 +40,12 @@ _MAIN_CHAT_RE = re.compile(
     r"|(?:unduh|download|ekspor|export|simpan)\s+(?:file|berkas|dokumen|pdf|artifact|diagram|gambar)"
     r"|(?:buatkan|buat|bikin|bikinkan|generate)\s+(?:aku\s+|saya\s+)?(?:sebuah\s+|satu\s+)?"
     r"(?:file|berkas|dokumen|pdf|docx|xlsx|pptx|artifact|diagram|grafik|chart|tabel|gambar|slide|presentasi)"
-    r"|(?:file|artifact|diagram|dokumen)\s+(?:tadi|di\s+atas|itu|sebelumnya))\b",
+    r"|(?:file|artifact|diagram|dokumen)\s+(?:tadi|di\s+atas|itu|sebelumnya)"
+    # AB-04-04: padanan Inggris.
+    r"|(?:file|document|pdf|docx|xlsx|pptx|artifact|diagram|chart|code|image)\s+(?:that\s+)?you\s+(?:made|created|generated|built|wrote)"
+    r"|(?:download|export|save)\s+(?:the\s+|this\s+|that\s+)?(?:file|document|pdf|artifact|diagram|image)"
+    r"|(?:create|make|build|generate|write)\s+(?:me\s+)?(?:an?\s+)?(?:file|document|pdf|docx|xlsx|pptx|artifact|diagram|chart|table|image|slides?|presentation)"
+    r"|(?:the\s+)?(?:file|artifact|diagram|document)\s+(?:above|from\s+before|earlier|you\s+just\s+made))\b",
     re.IGNORECASE,
 )
 
@@ -74,14 +79,20 @@ def parse_side_history(raw: Optional[str]) -> list[dict]:
     return turns[-MAX_SIDE_TURNS:]
 
 
+MISSING_ANCHOR_ROWS = 6  # anchor sudah terhapus: hanya ekor riwayat yang tersisa, bukan seluruh percakapan (21.7-10, AB-02-05)
+
+
 def cut_at_anchor(rows: list[dict], anchor_id: Optional[str]) -> list[dict]:
-    """Potong riwayat induk pada pesan anchor (inklusif) agar konteks tetap lama saat main chat berlanjut."""
+    """Potong riwayat induk pada pesan anchor (inklusif) agar konteks tetap lama saat main chat berlanjut.
+
+    Tanpa anchor: seluruh riwayat. Anchor yang tidak lagi ada (pesannya dihapus): hanya ``MISSING_ANCHOR_ROWS`` pesan terakhir, supaya
+    isi main chat yang berlanjut sesudahnya tidak ikut masuk ke side chat dan konteks tidak dikosongkan."""
     if not anchor_id:
         return rows
     for index, row in enumerate(rows):
         if str(row.get("id")) == str(anchor_id):
             return rows[: index + 1]
-    return rows
+    return rows[-MISSING_ANCHOR_ROWS:]
 
 
 def validate_pin_messages(messages: object) -> list[dict]:
@@ -104,24 +115,61 @@ def validate_pin_messages(messages: object) -> list[dict]:
     return clean
 
 
-def get_pin(conversation_id: str) -> Optional[dict]:
-    """Pin side chat percakapan ini (satu per percakapan)."""
-    return db.row(
-        "SELECT id, conversation_id, anchor_message_id, messages, updated_at FROM side_chats WHERE conversation_id = ?",
-        (conversation_id,),
-    )
+MAX_TABS = 8
+MAX_TITLE_CHARS = 120
+_COLUMNS = "id, conversation_id, anchor_message_id, messages, title, position, created_at, updated_at"
 
 
-def put_pin(conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
-    """Simpan/ganti pin (upsert per percakapan) dan kembalikan barisnya."""
+def list_tabs(conversation_id: str) -> list[dict]:
+    """Tab side chat percakapan ini, berurutan (14b.B3b)."""
+    return db.rows(f"SELECT {_COLUMNS} FROM side_chats WHERE conversation_id = ? ORDER BY position, created_at, id", (conversation_id,))
+
+
+def get_tab(conversation_id: str, tab_id: str) -> Optional[dict]:
+    return db.row(f"SELECT {_COLUMNS} FROM side_chats WHERE conversation_id = ? AND id = ?", (conversation_id, tab_id))
+
+
+def create_tab(conversation_id: str, anchor_message_id: str, messages: list[dict], title: Optional[str] = None) -> dict:
+    """Tab baru di urutan terakhir. ``ValueError`` bila sudah ``MAX_TABS``."""
+    count = db.scalar("SELECT COUNT(*) FROM side_chats WHERE conversation_id = ?", (conversation_id,)) or 0
+    if count >= MAX_TABS:
+        raise ValueError("at most %d side chats per conversation" % MAX_TABS)
+    position = db.scalar("SELECT COALESCE(MAX(position) + 1, 0) FROM side_chats WHERE conversation_id = ?", (conversation_id,))
+    now = db.now_iso()
     return db.row(
-        "INSERT INTO side_chats (id, conversation_id, anchor_message_id, messages, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (conversation_id) DO UPDATE SET "
-        "anchor_message_id = excluded.anchor_message_id, messages = excluded.messages, updated_at = excluded.updated_at "
-        "RETURNING id, conversation_id, anchor_message_id, messages, updated_at",
-        (db.new_id(), conversation_id, anchor_message_id, db.dumps(messages), db.now_iso(), db.now_iso()),
+        f"INSERT INTO side_chats (id, conversation_id, anchor_message_id, messages, title, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING {_COLUMNS}",
+        (db.new_id(), conversation_id, anchor_message_id, db.dumps(messages), clean_title(title), position, now, now),
     )  # type: ignore[return-value]
 
 
-def delete_pin(conversation_id: str) -> None:
-    db.execute("DELETE FROM side_chats WHERE conversation_id = ?", (conversation_id,))
+def update_tab(conversation_id: str, tab_id: str, changes: dict) -> Optional[dict]:
+    """Ubah ``title``, ``messages``, ``anchor_message_id``, atau ``position`` (urutan tab). ``None`` bila tab tidak ada."""
+    if get_tab(conversation_id, tab_id) is None:
+        return None
+    sets, params = [], []
+    if "title" in changes:
+        sets.append("title = ?")
+        params.append(clean_title(changes["title"]))
+    if "messages" in changes:
+        sets.append("messages = ?")
+        params.append(db.dumps(changes["messages"]))
+    if "anchor_message_id" in changes:
+        sets.append("anchor_message_id = ?")
+        params.append(changes["anchor_message_id"])
+    if "position" in changes:
+        sets.append("position = ?")
+        params.append(max(0, int(changes["position"])))
+    if sets:
+        sets.append("updated_at = ?")
+        params += [db.now_iso(), tab_id, conversation_id]
+        db.execute(f"UPDATE side_chats SET {', '.join(sets)} WHERE id = ? AND conversation_id = ?", params)
+    return get_tab(conversation_id, tab_id)
+
+
+def delete_tab(conversation_id: str, tab_id: str) -> bool:
+    return db.execute("DELETE FROM side_chats WHERE conversation_id = ? AND id = ?", (conversation_id, tab_id)).rowcount > 0
+
+
+def clean_title(title: object) -> Optional[str]:
+    text = " ".join(str(title or "").split())[:MAX_TITLE_CHARS]
+    return text or None

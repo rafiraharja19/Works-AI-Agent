@@ -1,11 +1,16 @@
+import type { LearnedItem } from "../activity/learned";
+import type { PreferenceSavedFrame } from "../account-memory";
+import type { BackgroundTask, GoalState, SubagentRun, TodoItem } from "@/lib/activity/run-state";
 import type { ResponseOutline } from "./outline";
 import type { AttachmentIssue } from "../upload-limits";
 import type { ResponseSegment } from "../chat-segments";
 import type { ResponseVersion, StreamStatus } from "../stream-status";
-import type { AskUserQuestionItem, SourceItem, WebSource, ImageResult } from "../chat-sse";
+import type { AskUserQuestionAnswerInput, AskUserQuestionItem, SourceItem, WebSource, ImageResult } from "../chat-sse";
 import type { ConversationRow } from "../conversations";
 import type { ConversationTree } from "./tree";
 import type { ExplainNote } from "../explain-notes";
+import type { ToolActivityItem } from "../activity/model";
+import type { ReasoningState } from "../activity/reasoning";
 
 export type FileSuggestion = { label: string; action: string };
 export type ChatAttachment = {
@@ -49,10 +54,6 @@ export type ChatMessage = {
   text: string;
   error?: boolean;
   suggestions?: FileSuggestion[];
-  /** Rekomendasi lanjutan sementara dari ekor stream; tidak dipersistenkan. */
-  followUps?: string[];
-  /** Status sementara ekor LLM; pesan riwayat tanpa field diperlakukan sebagai none. */
-  followUpsState?: "waiting" | "received" | "none";
   /** Phase 302: kartu penjelas samping; dari frame `explain_notes` atau tabel `message_explain_notes` saat riwayat dibuka. */
   explainNotes?: ExplainNote[];
   note?: string;
@@ -69,6 +70,24 @@ export type ChatMessage = {
   webSources?: WebSource[];
   images?: ImageResult[];
   stages?: string[];
+  /** Aktivitas tool giliran ini (frame `tool_activity`, atau tersimpan di server); sumber `ActivityGroup`. */
+  toolActivity?: ToolActivityItem[];
+  /** Reasoning giliran ini (frame `reasoning`, atau tersimpan di server; R4c). */
+  reasoning?: ReasoningState;
+  /** Keadaan giliran dari stream (14b.9a); tidak dipersistenkan. Dirender oleh irisan 9c–9f. */
+  todos?: TodoItem[];
+  goal?: GoalState;
+  background?: BackgroundTask[];
+  /** Run subagen dari delegasi giliran ini (frame `subagent_activity`, 9c); tidak dipersistenkan. */
+  subagents?: SubagentRun[];
+  /** `true` selama stream putus dan sedang disambung ulang (strip "Reconnecting…"). */
+  reconnecting?: boolean;
+  /** Percobaan ke-N saat server AI sibuk (frame `status` stage `retrying`); hilang begitu stage lain tiba. */
+  retryAttempt?: number;
+  /** Preferensi yang disimpan otomatis giliran ini (frame `preference_saved`), tampil sebagai baris dengan Undo (9f). */
+  savedPreferences?: PreferenceSavedFrame[];
+  /** Hasil belajar otomatis jawaban ini (B4f): ditarik ulang setelah giliran selesai atau dibaca saat riwayat dimuat (9f). */
+  learned?: LearnedItem[];
   /** Kerangka dari stream aktif; tidak dipersistenkan. */
   responseOutline?: ResponseOutline;
   /** Model yang benar-benar dilaporkan backend untuk jawaban ini. */
@@ -108,6 +127,9 @@ export type ActiveQuestion = {
   botMessageId: string;
   questions: AskUserQuestionItem[];
   pinned: boolean;
+  /** Jawaban gagal terkirim setelah percobaan ulang otomatis: kartu kembali dengan tombol Retry. */
+  sendFailed?: boolean;
+  failedAnswers?: AskUserQuestionAnswerInput[];
   /** Safe branch binding only for questions restored from the authenticated tree endpoint. */
   treeParentId?: string;
   treeExpectedLeafId?: string;

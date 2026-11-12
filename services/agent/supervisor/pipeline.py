@@ -80,7 +80,7 @@ def evaluate(
 JUDGE_STAGE = "penilai"
 FUNCTION_STAGE = "uji-fungsi"
 INDEPENDENT_STAGE = "uji-independen"
-DEPS_STAGE = "dependensi"
+DEPS_STAGE = "dependensi"  # harus sama dengan deps_build.STAGE (dijaga tes)
 TOOL_STATIC = ("layout", "manifest", "code", "dependencies", "tests", "name", "secrets", "injection")
 SKILL_STATIC = ("layout", "skill", "name", "secrets", "injection")
 REQUIRED_STAGES = {
@@ -164,6 +164,20 @@ def function_tests_stage(name: str, version: int, candidate_dir: Path, *, tester
     return {"status": "kandidat" if unavailable else "ditolak", "passed": False, "retryable": unavailable, "findings": result.findings}
 
 
+def _independent_stage(name: str, version: int, candidate_dir: Path, row: dict[str, Any], result: Any, tester: Any) -> dict[str, Any]:
+    from supervisor import tool_tests
+
+    ran = tool_tests.run_independent_cases(Path(candidate_dir), row["manifest"], result.independent_cases, executor=tester, deps_dir=candidate_site(candidate_dir))
+    gate = ran["gate"]
+    registry.record_test(name, version, INDEPENDENT_STAGE, gate.passed, "; ".join(gate.findings)[:1400])
+    if not gate.passed:
+        if any(f.startswith("unavailable") for f in gate.findings):
+            return {"status": "kandidat", "passed": False, "retryable": True, "reason": gate.findings[0], "result": result}
+        registry.reject(name, version, "kasus uji independen gagal")
+        return {"status": "ditolak", "passed": False, "retryable": False, "result": result, "findings": gate.findings}
+    return {"status": "kandidat", "passed": True, "retryable": False, "result": result}
+
+
 def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judge: Any = None, tester: Any = None) -> dict[str, Any]:
     """Jalankan penilai Claude untuk kandidat yang SUDAH lulus semua gerbang. Vonis tidak pernah menimpa gerbang.
 
@@ -186,6 +200,15 @@ def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judg
     lock = Path(candidate_dir).parent / "deps" / "deps.lock"  # dibangun supervisor (bukan tulisan kandidat): paket, versi, lisensi, hash
     if kind == "tool" and lock.is_file():
         context["deps.lock"] = lock.read_text(encoding="utf-8", errors="replace")[:20000]
+    cases_file = Path(candidate_dir).parent / "judge_cases.json"  # kasus penilai disimpan supervisor agar percobaan ulang tidak membayar penilai lagi (21.6-4, D1-09)
+    if kind == "tool" and latest.get(JUDGE_STAGE) and not latest.get(INDEPENDENT_STAGE) and cases_file.is_file():
+        try:
+            saved = json.loads(cases_file.read_text(encoding="utf-8"))
+        except ValueError:
+            saved = None
+        if isinstance(saved, list):
+            reused = judge_runner.JudgeResult(verdict="lolos", reasons=[], bugs_found=[], ok=True, error=None, cost_usd=0.0, duration_s=0.0, injection_detected=False, independent_cases=saved)
+            return _independent_stage(name, version, candidate_dir, row, reused, tester)
     runner = judge or limits.LimitedJudge()
     try:
         result = runner.judge(Path(candidate_dir), JUDGE_TASKS[kind], subject=f"{name} v{version}", supervisor_files=context)
@@ -198,16 +221,11 @@ def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judg
     if result.passed:
         registry.record_test(name, version, JUDGE_STAGE, True, detail)
         if kind == "tool":  # kasus uji independen tulisan penilai dijalankan supervisor di kontainer tanpa jaringan
-            from supervisor import tool_tests
-
-            ran = tool_tests.run_independent_cases(Path(candidate_dir), row["manifest"], result.independent_cases, executor=tester, deps_dir=candidate_site(candidate_dir))
-            gate = ran["gate"]
-            registry.record_test(name, version, INDEPENDENT_STAGE, gate.passed, "; ".join(gate.findings)[:1400])
-            if not gate.passed:
-                if any(f.startswith("unavailable") for f in gate.findings):
-                    return {"status": "kandidat", "passed": False, "retryable": True, "reason": gate.findings[0], "result": result}
-                registry.reject(name, version, "kasus uji independen gagal")
-                return {"status": "ditolak", "passed": False, "retryable": False, "result": result, "findings": gate.findings}
+            try:
+                cases_file.write_text(json.dumps(result.independent_cases, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass  # tanpa berkas ini percobaan ulang hanya memanggil penilai lagi
+            return _independent_stage(name, version, candidate_dir, row, result, tester)
         return {"status": "kandidat", "passed": True, "retryable": False, "result": result}
     registry.record_test(name, version, JUDGE_STAGE, False, detail)
     registry.reject(name, version, f"penilai: {result.verdict}" + (" (injeksi)" if result.injection_detected else ""))

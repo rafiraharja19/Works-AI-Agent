@@ -32,7 +32,6 @@ _OFFLINE_ENV: dict[str, str] = {
     "PYTHON_DOTENV_DISABLED": "1",
     "AI_CANARY_MODE": "all",
     "AI_QUALITY_GATE": "off",
-    "AI_FOLLOW_UP_CHIPS": "off",
 }
 _fake_gemini: mock.Mock = mock.Mock()
 _fake_gemini.models.generate_content.side_effect = AssertionError("Gemini belum dipalsukan.")
@@ -116,6 +115,7 @@ _BASELINE_RESUME: list[dict[str, Any]] = [
         "type": "done", "conversation_id": "conversation-1", "message_id": "message-assistant",
         "model": _MODEL, "route": "ask_user_question_resume", "sources": None, "web_sources": None,
         "images": None, "message": "Halo dunia.", "file_uris": [], "save_failed": False,
+        "created_at": None, "memory_used": [],  # 14b.B4e: sama dengan frame akhir stream utama
     },
 ]
 
@@ -411,7 +411,9 @@ class IteratorOffloadTests(unittest.IsolatedAsyncioTestCase):
 
 
 class _SlowAgentic:
-    def __init__(self) -> None:
+    def __init__(self, gate: threading.Event) -> None:
+        # Penahan I/O lambat dikendalikan tes (bukan time.sleep): dilepas setelah /health terjawab berkali-kali.
+        self.gate: threading.Event = gate
         self.lock: threading.Lock = threading.Lock()
         self.active: int = 0
         self.peak: int = 0
@@ -424,7 +426,7 @@ class _SlowAgentic:
             self.workers.append(threading.get_ident())
         try:
             yield "Halo "
-            time.sleep(1.0)
+            self.gate.wait(_GATE_SAFETY_SECONDS)
             yield "dunia."
         finally:
             with self.lock:
@@ -435,39 +437,40 @@ class _SlowAgentic:
             return self.active
 
 
+# Batas pengaman penahan, bukan ambang latensi: hanya habis bila event loop benar-benar terblokir.
+_GATE_SAFETY_SECONDS: float = 10.0
+
+
 class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def _responsive_responses(
         self,
         client: httpx.AsyncClient,
         tasks: list[asyncio.Task[httpx.Response]],
         active_count: Callable[[], int],
+        gate: threading.Event,
+        expected_active: int = 1,
     ) -> list[httpx.Response]:
-        latencies: list[float] = []
+        """Buktikan urutan, bukan waktu dinding: /health harus terjawab >= 5 kali selagi seluruh worker masih
+        tertahan di ``gate``; baru setelah itu ``gate`` dilepas. Bila event loop terblokir oleh kerja sinkron,
+        /health tidak dapat dijawab sebelum ``gate`` kedaluwarsa sendiri (pengaman 10 dtk), sehingga sampel
+        kurang dari 5 dan tes gagal. Beban CPU mesin hanya memperlambat, tidak mengubah urutan."""
         active_samples: int = 0
-        deadline: float = time.monotonic() + 8.0
+        deadline: float = time.monotonic() + 3 * _GATE_SAFETY_SECONDS
         try:
             while not all(task.done() for task in tasks):
-                scheduled: float = time.monotonic()
                 await asyncio.sleep(0.02)
-                # Menghitung waktu penjadwalan juga mencegah PASS palsu bila loop baru
-                # sempat mengirim health setelah seluruh stream sinkron selesai.
-                # Ambang 0,8 dtk (bukan 0,2; sebelumnya 0,5 sempat flaky ~0,506 dtk di mesin sibuk): membuat thread worker saat tiga stream mulai bersamaan dapat tertunda ratusan ms
-                # oleh kontensi GIL di mesin yang sibuk; bug yang dijaga (I/O sinkron di event loop) memblokir >= 1 dtk per chunk.
-                self.assertLess(time.monotonic() - scheduled, 0.8, "Event loop tertahan sebelum GET /health.")
                 active_before: int = active_count()
-                started: float = time.monotonic()
                 response: httpx.Response = await client.get("/health")
-                elapsed: float = time.monotonic() - started
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()["status"], "healthy")
-                self.assertLess(elapsed, 0.2, f"/health tertahan {elapsed:.3f} detik.")
-                latencies.append(elapsed)
-                if active_before > 0 and active_count() > 0:
+                if active_before >= expected_active and active_count() >= expected_active and not gate.is_set():
                     active_samples += 1
+                    if active_samples >= 5:
+                        gate.set()
                 self.assertLess(time.monotonic(), deadline, "Stream palsu tidak selesai tepat waktu.")
             responses: list[httpx.Response] = list(await asyncio.gather(*tasks))
             self.assertGreaterEqual(active_samples, 5, "Harus ada GET /health berulang selama I/O lambat masih aktif.")
-            print(f"[Phase 245] /health aktif={active_samples}, maksimum={max(latencies) * 1000:.1f} ms")
+            print(f"[Phase 245] /health terjawab selagi worker tertahan: {active_samples}x")
             return responses
         finally:
             for task in tasks:
@@ -476,13 +479,14 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.gather(*tasks, return_exceptions=True)
 
     async def test_three_parallel_chat_streams_keep_repeated_health_under_200ms(self) -> None:
-        slow: _SlowAgentic = _SlowAgentic()
+        gate: threading.Event = threading.Event()
+        slow: _SlowAgentic = _SlowAgentic(gate)
         with _stream_patches({"generate_agentic_stream": slow}):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://uji.local", trust_env=False) as client:
                 tasks: list[asyncio.Task[httpx.Response]] = [
                     asyncio.create_task(client.post("/api/chat/stream", data=_CHAT_BODY)) for _ in range(3)
                 ]
-                responses: list[httpx.Response] = await self._responsive_responses(client, tasks, slow.active_count)
+                responses: list[httpx.Response] = await self._responsive_responses(client, tasks, slow.active_count, gate, expected_active=3)
         self.assertEqual(slow.peak, 3, "Ketiga stream harus benar-benar berjalan bersamaan.")
         self.assertEqual(len(set(slow.workers)), 3, "Setiap stream memakai satu thread iterasi khusus.")
         self.assertNotIn(threading.get_ident(), slow.workers)
@@ -492,11 +496,12 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(_frames(response), _BASELINE_CHAT_V1)
 
     async def test_slow_resume_stream_keeps_repeated_health_under_200ms(self) -> None:
-        slow: _SlowAgentic = _SlowAgentic()
+        gate: threading.Event = threading.Event()
+        slow: _SlowAgentic = _SlowAgentic(gate)
         with _stream_patches({"resume_agentic_stream": slow}):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://uji.local", trust_env=False) as client:
                 task: asyncio.Task[httpx.Response] = asyncio.create_task(client.post("/api/chat/ask-user-response", json=_RESUME_BODY))
-                responses: list[httpx.Response] = await self._responsive_responses(client, [task], slow.active_count)
+                responses: list[httpx.Response] = await self._responsive_responses(client, [task], slow.active_count, gate)
         self.assertEqual(slow.peak, 1)
         self.assertNotIn(threading.get_ident(), slow.workers)
         self.assertEqual(responses[0].status_code, 200)
@@ -525,6 +530,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 calls: list[tuple[str, int]] = []
                 entered: threading.Event = threading.Event()
                 finished: threading.Event = threading.Event()
+                gate: threading.Event = threading.Event()
                 ref: SimpleNamespace = SimpleNamespace(name="files/uji", display_name="uji.txt", mime_type="text/plain", uri="gemini://uji")
 
                 def recorded(name: str, result: Any) -> Callable[..., Any]:
@@ -537,7 +543,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     calls.append(("readable", threading.get_ident()))
                     entered.set()
                     try:
-                        time.sleep(1.0)
+                        gate.wait(_GATE_SAFETY_SECONDS)
                         return []
                     finally:
                         finished.set()
@@ -553,7 +559,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 with _stream_patches(overrides):
                     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://uji.local", trust_env=False) as client:
                         task: asyncio.Task[httpx.Response] = asyncio.create_task(client.post("/api/chat/stream", data=body))
-                        responses: list[httpx.Response] = await self._responsive_responses(client, [task], lambda: int(entered.is_set() and not finished.is_set()))
+                        responses: list[httpx.Response] = await self._responsive_responses(client, [task], lambda: int(entered.is_set() and not finished.is_set()), gate)
                 self.assertEqual([name for name, _ in calls], ["validate", "ownership", "resolve" if references else "prepare", "readable"])
                 self.assertEqual(len({thread_id for _, thread_id in calls}), 1)
                 self.assertNotIn(loop_thread, {thread_id for _, thread_id in calls})
@@ -784,10 +790,10 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                         self.assertFalse(idle_finished.is_set())
                         self.assertNotIn(threading.get_ident(), idle_threads)
                         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://uji.local", trust_env=False) as client:
-                            started = time.monotonic()
                             response: httpx.Response = await client.get("/health")
                             self.assertEqual(response.status_code, 200)
-                            self.assertLess(time.monotonic() - started, 0.2)
+                            # Urutan, bukan waktu: /health terjawab sebelum penulisan idle (tertahan di idle_release) selesai.
+                            self.assertFalse(idle_finished.is_set())
                     finally:
                         release.set()
                         idle_release.set()

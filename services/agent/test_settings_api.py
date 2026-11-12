@@ -89,6 +89,11 @@ class ModelAndRoleTests(ApiCase):
         self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").json(), {"deleted": True})
         self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").status_code, 404)
 
+    def test_models_list_also_names_the_selectable_models_for_a_new_chat(self):  # 14b.10a-R: pemilih model di halaman awal
+        self.client.put("/api/models/openai/gpt-oss-120b", json={"provider_id": "groq", "remote_name": "openai/gpt-oss-120b"})
+        selectable = self.client.get("/api/models").json()["selectable"]
+        self.assertIn({"id": "openai/gpt-oss-120b", "provider_id": "groq"}, selectable)
+
     def test_models_carry_a_cost_label_derived_from_their_prices(self):  # C13-10
         def label(model_id, provider_id="groq", **prices):
             self.client.put(f"/api/models/{model_id}", json={"provider_id": provider_id, **prices})
@@ -194,14 +199,23 @@ class BackupTests(ApiCase):
 
 class BudgetTests(ApiCase):
     def test_default_zero_set_read_and_validate(self):
-        self.assertEqual(self.client.get("/api/settings/budget").json(), {"max_tokens_per_task": 0})
-        self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 120000}).json(), {"max_tokens_per_task": 120000})
+        self.assertEqual(self.client.get("/api/settings/budget").json(), {"max_tokens_per_task": 0, "max_usd_per_month": None})
+        self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 120000}).json(), {"max_tokens_per_task": 120000, "max_usd_per_month": None})
         self.assertEqual(app_settings.max_tokens_per_task(), 120000)
         self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": -1}).status_code, 422)
         self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 1.5}).status_code, 422)
         self.assertEqual(self.client.put("/api/settings/budget", json={"other": 1}).status_code, 422)
         self.assertEqual(app_settings.max_tokens_per_task(), 120000)
         self.assertIn("settings", self.audit_tools())
+
+    def test_monthly_usd_limit_set_keep_clear_and_validate(self):
+        url = "/api/settings/budget"
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": 10.5}).json(), {"max_tokens_per_task": 0, "max_usd_per_month": 10.5})
+        self.assertEqual(self.client.put(url, json={"max_tokens_per_task": 50000}).json(), {"max_tokens_per_task": 50000, "max_usd_per_month": 10.5})  # tidak terhapus
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": None}).json()["max_usd_per_month"], None)
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": -1}).status_code, 422)
+        self.assertEqual(self.client.put(url, json={"max_usd_per_month": "x"}).status_code, 422)
+        self.assertEqual(self.client.get(url).json(), {"max_tokens_per_task": 50000, "max_usd_per_month": None})
 
     @staticmethod
     def telemetry(*totals):

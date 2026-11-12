@@ -4,6 +4,7 @@ import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useI18n } from "@/lib/i18n";
 import { domainInitial, faviconUrl, faviconsAvailable } from "@/lib/favicon-cache";
 import type { ImageResult } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export type LightboxImage = Pick<ImageResult, "image_url"> &
   Partial<Pick<ImageResult, "title" | "source_domain" | "source_url">>;
@@ -56,10 +57,10 @@ export function ChatImageLightbox({
       aria-modal="true"
       aria-label={image.title || t("bot.imageGalleryView")}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
-      <button
+      <UnstyledButton
         ref={closeButtonRef}
         type="button"
         aria-label={t("bot.imageLightboxClose")}
@@ -67,23 +68,23 @@ export function ChatImageLightbox({
           event.stopPropagation();
           onClose();
         }}
-        className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground "
       >
         <X className="size-5" aria-hidden="true" />
-      </button>
+      </UnstyledButton>
 
       {images.length > 1 && (
-        <button
+        <UnstyledButton
           type="button"
           aria-label={t("bot.imageLightboxPrev")}
           onClick={(event) => {
             event.stopPropagation();
             onIndexChange((index - 1 + images.length) % images.length);
           }}
-          className="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground "
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
-        </button>
+        </UnstyledButton>
       )}
 
       <div
@@ -95,16 +96,16 @@ export function ChatImageLightbox({
           alt={image.title}
           className="max-h-[75vh] max-w-full rounded-lg object-contain"
         />
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2 text-footnote text-foreground">
           <span>
             {index + 1} / {images.length}
           </span>
           {image.source_url && image.source_domain && (
             <>
               {faviconsAvailable() ? (
-                <img src={faviconUrl(image.source_domain)} alt="" className="size-3.5 rounded-sm" />
+                <img src={faviconUrl(image.source_domain)} alt="" className="icon-sm rounded-sm" />
               ) : (
-                <span aria-hidden="true" className="inline-flex size-3.5 items-center justify-center rounded-sm bg-muted text-caption font-semibold text-muted-foreground">
+                <span aria-hidden="true" className="inline-flex icon-sm items-center justify-center rounded-sm bg-surface-2 text-caption font-semibold text-muted-foreground">
                   {domainInitial(image.source_domain)}
                 </span>
               )}
@@ -113,10 +114,10 @@ export function ChatImageLightbox({
                 href={image.source_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-11 items-center gap-1 text-accent-link underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                className="flex min-h-11 items-center gap-1 text-accent-link underline underline-offset-2 transition-colors hover:text-foreground "
               >
                 {t("bot.imageGalleryOpenSource")}
-                <ExternalLink className="size-3" aria-hidden="true" />
+                <ExternalLink className="icon-sm" aria-hidden="true" />
               </a>
             </>
           )}
@@ -124,17 +125,17 @@ export function ChatImageLightbox({
       </div>
 
       {images.length > 1 && (
-        <button
+        <UnstyledButton
           type="button"
           aria-label={t("bot.imageLightboxNext")}
           onClick={(event) => {
             event.stopPropagation();
             onIndexChange((index + 1) % images.length);
           }}
-          className="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground "
         >
           <ChevronRight className="size-5" aria-hidden="true" />
-        </button>
+        </UnstyledButton>
       )}
     </div>
   );

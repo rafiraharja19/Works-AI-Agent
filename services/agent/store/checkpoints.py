@@ -13,12 +13,15 @@ import logging
 import os
 import re
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from store import db
+
+_lock = threading.RLock()  # snapshot (tulis blob + sisip baris) dan prune/sweep (hapus blob) tidak boleh berselang-seling (21.7-2b, G-16)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +31,17 @@ BLOB_FOLDER = "checkpoints"
 _CHUNK = 1024 * 1024
 ORPHAN_GRACE_SECONDS = 600  # blob baru tanpa baris (snapshot sedang berjalan) tidak disapu
 _HASH = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _locked(function):
+    import functools
+
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        with _lock:
+            return function(*args, **kwargs)
+
+    return wrapper
 
 
 def _blob_path(blob_hash: str) -> Path:
@@ -40,7 +54,11 @@ def _blob_path(blob_hash: str) -> Path:
 
 
 def read_blob(blob_hash: str) -> bytes:
-    return _blob_path(blob_hash).read_bytes()
+    """Isi blob, diverifikasi terhadap hash-nya: blob rusak/ditukar tidak boleh menimpa berkas pengguna (21.6-10, H-24)."""
+    data = _blob_path(blob_hash).read_bytes()
+    if hashlib.sha256(data).hexdigest() != blob_hash:
+        raise ValueError("isi blob tidak cocok dengan hash-nya")
+    return data
 
 
 def blob_exists(blob_hash: str) -> bool:
@@ -89,6 +107,7 @@ def ready() -> bool:
         return False
 
 
+@_locked
 def snapshot(
     paths: Iterable[Path | str],
     *,
@@ -129,6 +148,7 @@ def total_bytes() -> int:
     return int(db.scalar("SELECT COALESCE(SUM(size), 0) FROM (SELECT MAX(size) AS size FROM checkpoints WHERE blob_hash IS NOT NULL GROUP BY blob_hash)") or 0)
 
 
+@_locked
 def _sweep_blobs(grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:
     """Hapus blob di disk yang tidak dirujuk baris mana pun (termasuk sisa berkas sementara) dan lebih tua dari ``grace_seconds``:
     snapshot menulis blob dulu baru barisnya, jadi blob yang baru dibuat belum tentu sudah punya baris."""
@@ -151,6 +171,7 @@ def _sweep_blobs(grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:
     return removed
 
 
+@_locked
 def prune(now: Optional[datetime] = None, orphan_grace_seconds: float = ORPHAN_GRACE_SECONDS) -> dict[str, int]:
     """Retensi: hapus baris lebih tua dari 30 hari, lalu baris tertua sampai total blob <= 2 GB. Blob yang baru kehilangan baris terakhirnya
     dihapus segera; blob yatim lain (tanpa baris) hanya bila lebih tua dari ``orphan_grace_seconds``."""
@@ -177,3 +198,20 @@ def prune(now: Optional[datetime] = None, orphan_grace_seconds: float = ORPHAN_G
         except OSError:
             pass
     return {"rows": rows, "blobs": blobs + _sweep_blobs(orphan_grace_seconds)}
+
+
+@_locked
+def record_created(
+    paths: Iterable[Path | str],
+    *,
+    tool: str,
+    conversation_id: Optional[str] = None,
+    task_id: Optional[str] = None,
+    channel: str = "desktop",
+) -> int:
+    """Catat berkas yang SUDAH dibuat alat (shell) sebagai ``existed`` = 0, tanpa blob: Roll back menghapusnya, seperti berkas baru dari ``write_file``."""
+    rows = [(conversation_id, task_id, channel, tool, str(path), 0, None, 0) for path in dict.fromkeys(str(p) for p in paths)]
+    with db.transaction():
+        for row in rows:
+            db.execute("INSERT INTO checkpoints (conversation_id, task_id, channel, tool, path, existed, blob_hash, size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row)
+    return len(rows)

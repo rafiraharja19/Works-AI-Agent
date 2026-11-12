@@ -44,9 +44,16 @@ function luminance([r, g, b]: Rgba): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
+/** Selesaikan `var(--x)` (satu tingkat alias) ke nilai warna. */
+function resolve(vars: Record<string, string>, name: string): string {
+  const value = vars[name]!;
+  const alias = value.match(/^var\((--[\w-]+)\)$/);
+  return alias ? vars[alias[1]!]! : value;
+}
+
 function contrast(vars: Record<string, string>, fg: string, bg: string): number {
-  const background = parseColor(vars[bg]!);
-  const foreground = over(parseColor(vars[fg]!), background);
+  const background = parseColor(resolve(vars, bg));
+  const foreground = over(parseColor(resolve(vars, fg)), background);
   const [hi, lo] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
   return (hi! + 0.05) / (lo! + 0.05);
 }
@@ -121,6 +128,7 @@ const TINT_PAIRS: Array<[string, string, string]> = [
   ["peringatan", "--status-warning-text", "--status-warning-bg"],
   ["bahaya", "--status-danger-text", "--status-danger-bg"],
   ["info", "--status-info-text", "--status-info-bg"],
+  ["pro", "--status-pro-text", "--status-pro-bg"],
 ];
 
 describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
@@ -131,6 +139,18 @@ describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
           expect(contrastOnTint(theme, fg, tint, base)).toBeGreaterThanOrEqual(4.5);
         });
       }
+    }
+  }
+});
+
+describe("pil destruktif: text-destructive-text di atas bg-destructive/15 (WCAG 4.5:1)", () => {
+  for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
+    for (const base of ["--bg", "--bg-elev"]) {
+      it(`${themeName}: di atas ${base}`, () => {
+        const [r, g, b] = parseColor(theme["--destructive"]!);
+        const withTint = { ...theme, "--tmp-tint": `rgba(${r}, ${g}, ${b}, 0.15)` };
+        expect(contrastOnTint(withTint, "--destructive-text", "--tmp-tint", base)).toBeGreaterThanOrEqual(4.5);
+      });
     }
   }
 });
@@ -148,7 +168,169 @@ describe("kontras teks (WCAG 4.5:1)", () => {
     for (const theme of [dark, light]) expect(contrast(theme, "--border-emphasis", "--bg")).toBeGreaterThanOrEqual(3);
   });
 
+  it("Switch: trek mati/nyala >= 3:1 terhadap background dan surface, bulatan putih >= 3:1 terhadap trek nyala (WCAG 1.4.11)", () => {
+    for (const theme of [dark, light]) {
+      const withWhite = { ...theme, "--white": "#ffffff" };
+      for (const base of ["--bg", "--bg-elev"]) {
+        expect(contrast(withWhite, "--switch-off", base), `off/${base}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(withWhite, "--switch-on", base), `on/${base}`).toBeGreaterThanOrEqual(3);
+      }
+      expect(contrast(withWhite, "--white", "--switch-on")).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("isi tombol primary terlihat minimal 3:1 terhadap background", () => {
     for (const theme of [dark, light]) expect(contrast(theme, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** 14b.6a: bentuk, lapisan, dan referensi variabel. Setiap var(--x) di src harus terdefinisi, dan tiga radius + skala z hanya lewat token. */
+const sources: Record<string, string> = {
+  ...(import.meta.glob(["./**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}", "!./routeTree.gen.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>),
+  "./styles.css": css, // vitest mengosongkan ?raw untuk .css, jadi dibaca langsung di atas
+};
+const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!));
+const SET_AT_RUNTIME = /^--(radix-|composer-favicon$|reading-font-size$|font-code-user$|works-bg$|works-fg$|tw-|spacing$|animate-)/; // diisi komponen/iframe saat jalan atau milik pustaka
+
+describe("referensi variabel CSS", () => {
+  it("setiap var(--x) di src terdefinisi (kecuali yang diisi saat jalan)", () => {
+    const missing: string[] = [];
+    for (const [file, text] of Object.entries(sources)) {
+      for (const [, name] of text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/var\(\s*(--[\w-]+)/g)) {
+        if (!defined.has(name!) && !SET_AT_RUNTIME.test(name!)) missing.push(`${file}: ${name}`);
+      }
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it("tema diagram Mermaid hanya merujuk token yang ada", () => {
+    const text = sources["./components/chat-artifact-diagram.tsx"]!;
+    for (const [, name] of text.matchAll(/token\("(--[\w-]+)"\)/g)) expect(defined.has(name!), name).toBe(true);
+  });
+});
+
+describe("radius dan skala z", () => {
+  it("tiga radius: kontrol 8, kartu 12, composer/bubble 16", () => {
+    const radius = (name: string) => css.split("\n").find((line) => line.trim().startsWith(`${name}:`))?.split(":")[1]?.replace("px;", "").trim();
+    expect([radius("--radius-md"), radius("--radius-lg"), radius("--radius-xl"), radius("--radius-2xl")]).toEqual(["8", "12", "12", "16"]);
+  });
+
+  it("styles.css tidak memakai border-radius piksel mentah", () => {
+    const raw = [...css.matchAll(/border-radius:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => /^\d+px$/.test(value) && value !== "0px");
+    expect(raw).toEqual([]);
+  });
+
+  it("skala z-index bertoken: tujuh tingkat, tanpa z-<angka> di kelas dan tanpa z-index angka di CSS", () => {
+    for (const name of ["--z-base", "--z-raised", "--z-rail", "--z-sidechat", "--z-menu", "--z-modal", "--z-toast"]) expect(defined.has(name), name).toBe(true);
+    const raw = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])-?z-(\[[^\]]+\]|\d+|auto)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(raw).toEqual([]);
+    expect(css).not.toMatch(/z-index:\s*\d/);
+    const used = Object.entries(sources).flatMap(([, text]) => [...text.matchAll(/z-\(--(z-[\w-]+)\)/g)].map((match) => `--${match[1]}`));
+    expect([...new Set(used)].filter((name) => !defined.has(name))).toEqual([]);
+  });
+
+  it("tumpukan: base < raised < rail = sidechat < modal < menu < toast", () => {
+    const z = (name: string) => Number(new RegExp(name + String.raw`:\s*(\d+);`).exec(css)![1]);
+    const order = ["--z-base", "--z-raised", "--z-rail", "--z-modal", "--z-menu", "--z-toast"].map(z);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(new Set(order).size).toBe(order.length);
+    expect(z("--z-sidechat")).toBe(z("--z-rail"));
+  });
+});
+
+/** 4.8: kelas warna kustom Works (composer, send, surface, chat-bubble) yang dipakai harus punya --color-* di styles.css. */
+describe("pemeriksa token", () => {
+  it("setiap kelas warna token Works yang dipakai terdefinisi", () => {
+    const missing: string[] = [];
+    for (const [file, text] of Object.entries(sources)) {
+      if (file.endsWith(".css")) continue;
+      for (const [, name] of text.matchAll(/(?<![\w-])(?:[\w[\]-]+:)*!?(?:text|bg|border|ring|fill|stroke|from|to|via|outline|divide|decoration|placeholder)-((?:composer|send|surface|chat-bubble)[\w-]*)/g)) {
+        if (!defined.has(`--color-${name!}`)) missing.push(`${file}: ${name}`);
+      }
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it("composer-muted terdefinisi dan terbaca (>= 4.5:1) di atas latar composer, terang dan gelap", () => {
+    expect(css).toMatch(/--color-composer-muted:\s*var\(--muted\)/);
+    for (const theme of [dark, light]) expect(contrast(theme, "--muted", "--bg-elev")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("daftar --text-* di styles.css sama dengan ukuran font di lib/utils.ts", () => {
+    const fromCss = [...css.matchAll(/--text-([\w-]+):/g)].map((match) => match[1]!).filter((name) => !name.endsWith("--line-height") && !name.endsWith("--font-weight"));
+    const utils = readFileSync(new URL("./lib/utils.ts", import.meta.url), "utf8");
+    const fromUtils = [...utils.match(/"font-size":\s*\[\{\s*text:\s*\[([^\]]*)\]/)![1]!.matchAll(/"([\w-]+)"/g)].map((match) => match[1]!);
+    expect([...new Set(fromCss)].sort()).toEqual([...fromUtils].sort());
+  });
+});
+
+describe("CSS mati dan font", () => {
+  it("selector yang tidak dipakai komponen sudah dihapus", () => {
+    for (const name of [".cursor::after", ".logo-cursor", ".typewriter-cursor", ".marquee", ".reveal", ".theme-anim", "pulse-dot", ".stat-pill", ".article-card", ".hover-link"]) {
+      expect(css.includes(name), name).toBe(false);
+    }
+  });
+
+  it("jawaban memakai serif lokal (Source Serif 4) dengan cadangan serif", () => {
+    expect(css).toMatch(/--font-serif:\s*"Source Serif 4"/);
+    expect(css).toMatch(/font-family:\s*"Source Serif 4"[\s\S]*?\/fonts\/source-serif-4\.woff2/);
+  });
+
+  it("scrollbar tipis global: 8 px, thumb 4 px, tanpa panah", () => {
+    expect(css).toMatch(/::-webkit-scrollbar\s*\{[^}]*width:\s*8px/);
+    expect(css).toMatch(/::-webkit-scrollbar-button\s*\{[^}]*display:\s*none/);
+    // N14b-36: `scrollbar-width` di `*` mematikan pseudo-elemen webkit di Chromium (panah muncul lagi).
+    expect(css).not.toMatch(/^\*\s*\{[^}]*scrollbar-(width|color)/m);
+  });
+});
+
+/** 14b.6b: tipografi hanya lewat token; berat huruf hanya 400 dan 600. */
+describe("tipografi bertoken", () => {
+  const classNames = Object.entries(sources).filter(([file]) => file.endsWith(".tsx") || file.endsWith(".ts"));
+
+  it("tanpa text-xs/sm/base/lg/xl/2xl/3xl bawaan Tailwind", () => {
+    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])text-(xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+
+  it("tanpa font-weight 700 (font-bold dst.); 500 (font-medium) diizinkan mengikuti mockup 14b", () => {
+    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])font-(bold|extrabold|black|light|thin)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+    expect([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => !["400", "500", "600", "200 900"].includes(value))).toEqual([]);
+    expect(css).toContain("--text-toolbar-title--font-weight: 500;");
+  });
+
+  it("token em untuk kode sebaris ada", () => {
+    expect(defined.has("--text-inline")).toBe(true);
+    expect(defined.has("--text-initial")).toBe(true);
+  });
+});
+
+/** 14b.6d: permukaan, bayangan, dan overlay hanya lewat token. */
+describe("permukaan dan bayangan bertoken", () => {
+  const tsx = Object.entries(sources).filter(([file]) => file.endsWith(".tsx"));
+
+  it("tanpa bg-white/bg-black/bg-secondary/bg-muted dan shadow bawaan Tailwind", () => {
+    const found = tsx.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])(bg-(white|black|secondary|muted)|shadow-(sm|md|lg|xl|2xl|\[))(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+
+  it("latar putih dan hitam tetap punya token di kedua tema", () => {
+    for (const theme of [dark, light]) {
+      expect(theme["--paper"]).toBe("#ffffff");
+      expect(theme["--scrim"]).toBe("#000000");
+    }
+  });
+
+  it("hanya tiga token bayangan", () => {
+    expect([...css.matchAll(/^\s*(--shadow-[\w-]+):/gm)].map((match) => match[1]).sort()).toEqual(["--shadow-popover", "--shadow-window"]);
+  });
+});
+
+/** 14b.6g: placeholder berupa contoh nyata, bukan "e.g. ...". */
+describe("placeholder", () => {
+  it("tidak memakai awalan e.g. / for example", () => {
+    const found = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/placeholder=(?:"([^"]*)"|\{"([^"]*)"\})/g)].filter((match) => /^\s*(e\.g\.?|eg\.?|for example)\b/i.test(match[1] ?? match[2] ?? "")).map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
   });
 });

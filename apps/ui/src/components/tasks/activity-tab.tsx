@@ -67,7 +67,7 @@ function statusLabel(status: string): string {
 
 function ActivityRow({ item }: { item: ActivityItem }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const reason = item.reason ? REASON_LABEL[item.reason] ?? item.reason : null;
   const when = item.updated_at ? new Date(item.updated_at).toLocaleString() : "";
   return (
@@ -75,18 +75,18 @@ function ActivityRow({ item }: { item: ActivityItem }) {
       <div className="min-w-0 flex-1 basis-56">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={TONE[item.status] ?? "neutral"}>{statusLabel(item.status)}</Badge>
-          <span className="break-words font-medium">{item.title}</span>
+          <span className="break-words font-semibold">{item.title}</span>
           {item.unread ? <Badge tone="good">New</Badge> : null}
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-footnote text-muted-foreground">
           {SOURCE_LABEL[item.source] ?? item.source}
           {reason && item.status !== "done" ? ` · ${reason}` : ""}
           {when ? ` · ${when}` : ""}
         </p>
-        {item.summary ? <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{item.summary}</p> : null}
+        {item.summary ? <p className="mt-1 line-clamp-2 break-words text-body text-muted-foreground">{item.summary}</p> : null}
       </div>
       {item.conversation_id ? (
-        <Link to="/chat" search={{ c: item.conversation_id }} className="text-xs underline underline-offset-4">
+        <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
           Open conversation
         </Link>
       ) : null}
@@ -101,7 +101,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
 
 export function ActivityTab() {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
   const query = useQuery({
     queryKey: ["activity"],
@@ -114,7 +114,7 @@ export function ActivityTab() {
     <Card title="Activity" description="Everything the agent is working on or finished, in one list: chat answers, scheduled runs, subagents, background tasks, and workflows. Anything waiting for you comes first.">
       <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter activity">
         {FILTERS.map((entry) => (
-          <Button key={entry.id} size="sm" variant="secondary" aria-pressed={filter === entry.id} className={filter === entry.id ? "ring-2 ring-[var(--color-accent)]" : undefined} onClick={() => setFilter(entry.id)}>
+          <Button key={entry.id} size="sm" variant="secondary" aria-pressed={filter === entry.id} className={filter === entry.id ? "border-accent bg-accent/15" : undefined} onClick={() => setFilter(entry.id)}>
             {entry.label}
             {entry.id === "waiting" && query.data?.waiting_count ? ` (${query.data.waiting_count})` : ""}
           </Button>

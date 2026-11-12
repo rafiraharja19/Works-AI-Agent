@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any, Optional
 
 import tool_compress
@@ -28,7 +29,21 @@ DECISION_TOOL_RESULT_PCT = 10.0  # usul gerbang keputusan: hemat < 10% token has
 DECISION_INPUT_PCT = 3.0  # ... atau < 3% total token masukan = tidak layak dipakai
 
 
+_mode_cache: dict[str, Any] = {}
+MODE_CACHE_SECONDS = 5.0  # mode dibaca pada setiap panggilan tool; cache pendek menghindari kueri DB berulang (21.7-2, E-22)
+
+
 def get_mode() -> str:
+    key = id(db.connection())
+    cached = _mode_cache.get("v")
+    if cached and cached[0] == key and time.monotonic() < cached[2]:
+        return cached[1]
+    value = _read_mode()
+    _mode_cache["v"] = (key, value, time.monotonic() + MODE_CACHE_SECONDS)
+    return value
+
+
+def _read_mode() -> str:
     try:
         row = db.row("SELECT value FROM app_settings WHERE key = ?", (SETTING_KEY,))
         value = json.loads(row["value"]) if row and isinstance(row["value"], str) else (row or {}).get("value")
@@ -46,6 +61,7 @@ def set_mode(mode: str) -> str:
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         (SETTING_KEY, json.dumps(mode), db.now_iso()),
     )
+    _mode_cache.clear()
     return mode
 
 

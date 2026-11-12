@@ -21,6 +21,8 @@ import {
 } from "@/lib/tasks-api";
 import { confirmAction } from "@/lib/confirm";
 import { JobPermissions } from "@/components/tasks/job-permissions";
+import { Select } from "@/components/ui/select";
+import { DateTimeField, TimeField } from "@/components/ui/date-time-field";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
 const EVENT_LABEL: Record<NotifyEvent, string> = { completed: "Finished", failed: "Failed", needs_approval: "Needs my approval", missed: "Missed (app was off)" };
@@ -42,17 +44,11 @@ function SchedulePicker({ value, onChange }: { value: ScheduleForm; onChange: (n
   return (
     <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
       <Field label="Repeat">
-        <select className={inputClass} value={value.kind} onChange={(e) => set("kind", e.target.value as ScheduleKind)}>
-          {Object.entries(KIND_LABEL).map(([kind, label]) => (
-            <option key={kind} value={kind}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <Select aria-label="Repeat" value={value.kind} onValueChange={(next) => set("kind", next as ScheduleKind)} options={Object.entries(KIND_LABEL).map(([kind, label]) => ({ value: kind, label }))} />
       </Field>
       {value.kind === "once" ? (
         <Field label="When">
-          <input className={inputClass} type="datetime-local" value={value.at} onChange={(e) => set("at", e.target.value)} required />
+          <DateTimeField aria-label="When" value={value.at} onChange={(next) => set("at", next)} required />
         </Field>
       ) : null}
       {value.kind === "interval" ? (
@@ -62,12 +58,12 @@ function SchedulePicker({ value, onChange }: { value: ScheduleForm; onChange: (n
       ) : null}
       {value.kind === "daily" || value.kind === "weekly" ? (
         <Field label="Time">
-          <input className={inputClass} type="time" value={value.time} onChange={(e) => set("time", e.target.value)} required />
+          <TimeField aria-label="Time" value={value.time} onChange={(next) => set("time", next)} required />
         </Field>
       ) : null}
       {value.kind === "weekly" ? (
         <fieldset className="sm:col-span-2">
-          <legend className="text-sm font-medium">Days</legend>
+          <legend className="text-body font-semibold">Days</legend>
           <div className="mt-1 flex flex-wrap gap-x-4">
             {WEEKDAYS.map((day, index) => (
               <Checkbox key={day} label={day.slice(0, 3)} checked={value.days.includes(index)} onChange={(checked) => set("days", checked ? [...value.days, index] : value.days.filter((d) => d !== index))} />
@@ -108,11 +104,11 @@ function SchedulePreview({ form }: { form: ScheduleForm }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` mewakili form.kind + spec
   }, [key]);
 
-  if (!spec) return <p className="text-xs text-muted-foreground sm:col-span-2">Fill in the schedule to preview the next runs.</p>;
-  if (!state) return <p className="text-xs text-muted-foreground sm:col-span-2">Checking…</p>;
-  if (state.error) return <p role="alert" className="text-xs text-destructive-text sm:col-span-2">{state.error}</p>;
+  if (!spec) return <p className="text-footnote text-muted-foreground sm:col-span-2">Fill in the schedule to preview the next runs.</p>;
+  if (!state) return <p className="text-footnote text-muted-foreground sm:col-span-2">Checking…</p>;
+  if (state.error) return <p role="alert" className="text-footnote text-destructive-text sm:col-span-2">{state.error}</p>;
   return (
-    <p className="text-xs text-muted-foreground sm:col-span-2">
+    <p className="text-footnote text-muted-foreground sm:col-span-2">
       Next runs ({state.zone}): {state.times.map((time) => new Date(time).toLocaleString()).join(" · ")}
     </p>
   );
@@ -120,7 +116,7 @@ function SchedulePreview({ form }: { form: ScheduleForm }) {
 
 function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => void }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const channels = useQuery({ queryKey: ["notify-channels"], queryFn: scheduleApi.channels });
   const editing = Boolean(initial);
   const [name, setName] = useState(initial?.name ?? "");
@@ -172,19 +168,18 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
       <SchedulePicker value={schedule} onChange={setSchedule} />
       <SchedulePreview form={schedule} />
       <Field className="sm:col-span-2" label="How it works unattended" hint={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
-        <select className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as JobMode)}>
-          {(Object.keys(MODE_LABEL) as JobMode[]).map((value) => (
-            <option key={value} value={value}>
-              {MODE_LABEL[value]}
-            </option>
-          ))}
-        </select>
+        <Select aria-label="How it works unattended" value={mode} onValueChange={(next) => setMode(next as JobMode)} options={(Object.keys(MODE_LABEL) as JobMode[]).map((value) => ({ value, label: MODE_LABEL[value] }))} />
       </Field>
       <Field label="If the app was off at that time">
-        <select className={inputClass} value={catchUp} onChange={(e) => setCatchUp(e.target.value as "skip" | "run_once")}>
-          <option value="run_once">Run once when the app starts</option>
-          <option value="skip">Skip it (only note it)</option>
-        </select>
+        <Select
+          aria-label="If the app was off at that time"
+          value={catchUp}
+          onValueChange={(next) => setCatchUp(next as "skip" | "run_once")}
+          options={[
+            { value: "run_once", label: "Run once when the app starts" },
+            { value: "skip", label: "Skip it (only note it)" },
+          ]}
+        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Time limit (seconds)">
@@ -195,7 +190,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
         </Field>
       </div>
       <fieldset>
-        <legend className="text-sm font-medium">Notify me through</legend>
+        <legend className="text-body font-semibold">Notify me through</legend>
         {(channels.data?.available ?? ["history", "desktop"]).map((channel) => (
           <Checkbox key={channel} label={CHANNEL_LABEL[channel] ?? channel} checked={notifyChannels.includes(channel)} onChange={(on) => setNotifyChannels((list) => toggle(list, channel, on))} />
         ))}
@@ -204,7 +199,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
         ))}
       </fieldset>
       <fieldset>
-        <legend className="text-sm font-medium">Notify me when it</legend>
+        <legend className="text-body font-semibold">Notify me when it</legend>
         {(channels.data?.events ?? (Object.keys(EVENT_LABEL) as NotifyEvent[])).map((event) => (
           <Checkbox key={event} label={EVENT_LABEL[event]} checked={notifyOn.includes(event)} onChange={(on) => setNotifyOn((list) => toggle(list, event, on))} />
         ))}
@@ -222,7 +217,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           <JobPermissions job={initial} />
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground sm:col-span-2">After you create the task you can approve, in advance, which folders and actions it may use without asking.</p>
+        <p className="text-footnote text-muted-foreground sm:col-span-2">After you create the task you can approve, in advance, which folders and actions it may use without asking.</p>
       )}
     </form>
   );
@@ -231,17 +226,17 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
 function RunsList({ job }: { job: ScheduleJob }) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["job-runs", job.id], queryFn: () => scheduleApi.runs(job.id), refetchInterval: (q) => (q.state.data?.some((run) => run.status === "running") ? 2500 : false) });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   return (
-    <div className="mt-2 rounded-lg bg-secondary/40 p-2">
+    <div className="mt-2 rounded-lg bg-surface-2/40 p-2">
       <QueryState query={query}>
         {query.data && query.data.length > 0 ? (
           <ul className="space-y-2">
             {query.data.map((item) => (
-              <li key={item.id} className="text-sm">
+              <li key={item.id} className="text-body">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={item.status === "completed" ? "good" : item.status === "running" ? "warn" : item.status === "failed" ? "bad" : "neutral"}>{item.status.replace("_", " ")}</Badge>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-footnote text-muted-foreground">
                     {new Date(item.started_at ?? item.scheduled_for ?? Date.now()).toLocaleString()} · {item.trigger.replace("_", " ")}
                   </span>
                   {item.status === "running" ? (
@@ -250,7 +245,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
                     </Button>
                   ) : null}
                   {item.conversation_id ? (
-                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-xs underline underline-offset-4">
+                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
                       Open conversation
                     </Link>
                   ) : null}
@@ -261,7 +256,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">No runs yet.</p>
+          <p className="text-body text-muted-foreground">No runs yet.</p>
         )}
       </QueryState>
     </div>
@@ -271,7 +266,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
 export function JobsTab() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["jobs"], queryFn: scheduleApi.list, refetchInterval: 10_000 });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<ScheduleJob | "new" | null>(null);
   const [openRuns, setOpenRuns] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["jobs"] });
@@ -284,15 +279,15 @@ export function JobsTab() {
             {query.data.map((job) => (
               <li key={job.id} className="py-3 first:pt-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{job.name}</span>
+                  <span className="font-semibold">{job.name}</span>
                   <Badge tone={STATUS[job.status].tone}>{STATUS[job.status].label}</Badge>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">{describeSchedule(job.schedule_kind, job.schedule_spec)}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-1 text-body text-muted-foreground">{describeSchedule(job.schedule_kind, job.schedule_spec)}</p>
+                <p className="text-footnote text-muted-foreground">
                   {job.next_run_at && job.status === "active" ? `Next: ${new Date(job.next_run_at).toLocaleString()}` : "No upcoming run"}
                   {job.last_run_at ? ` · Last: ${new Date(job.last_run_at).toLocaleString()}` : ""}
                 </p>
-                <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm">{job.instruction}</p>
+                <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-body">{job.instruction}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button
                     size="sm"

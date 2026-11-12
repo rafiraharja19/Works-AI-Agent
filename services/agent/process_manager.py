@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import executor as executor_module
+import run_context
 import run_status
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 MAX_CONCURRENT = 4
 KIND_LIMITS = {"shell": MAX_CONCURRENT, "agent": 1}
 BUFFER_BYTES = 1024 * 1024
+PUMP_GRACE_SECONDS = 2.0  # waktu pembaca keluaran mengosongkan sisa pipa setelah proses utama selesai (21.6-11, H-42)
 MAX_WAIT_SECONDS = 60.0
 NOTIFY_CHANNELS = ("history", "desktop")
 PID_FILE = "background_pids.json"
@@ -81,7 +83,11 @@ def _close_job(job: Any, terminate: bool) -> None:
     try:
         import ctypes
 
+        from ctypes import wintypes
+
         kernel = ctypes.WinDLL("kernel32")
+        kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]  # tanpa ini handle 64-bit terpotong menjadi int 32-bit (21.6-11, H-43)
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
         if terminate:
             kernel.TerminateJobObject(job, 1)
         kernel.CloseHandle(job)
@@ -104,12 +110,14 @@ class ProcInfo:
     exit_code: Optional[int] = None
     finished_at: Optional[float] = None
     stopping: bool = False
+    finalized: bool = False
     done: threading.Event = field(default_factory=threading.Event)
     guard: threading.Lock = field(default_factory=threading.Lock)
     job: Any = None
     secret_values: list = field(default_factory=list)  # nilai yang harus disensor dari keluaran
     kind: str = "shell"
     label: str = ""  # pengenal singkat untuk notifikasi; bukan perintah lengkap
+    conversation_id: Optional[str] = None  # pemilik (21.6-3, B-F5); None = terlihat oleh semua percakapan
 
     def view(self) -> dict[str, Any]:
         return {"id": self.id, "command": self.command[:200], "cwd": self.cwd, "status": self.status, "exit_code": self.exit_code, "started_at": self.started_at, "finished_at": self.finished_at}
@@ -149,8 +157,22 @@ def _pump(info: ProcInfo) -> None:
                     info.dropped += overflow
     except (OSError, ValueError):
         pass
+    _finish(info)
+
+
+def _watch(info: ProcInfo, pump: threading.Thread) -> None:
+    """Proses utama yang sudah selesai menutup catatannya walau keturunannya masih memegang pipa keluaran (21.6-11, H-42)."""
+    info.process.wait()
+    pump.join(PUMP_GRACE_SECONDS)  # beri pembaca waktu mengosongkan sisa keluaran
+    _finish(info)
+
+
+def _finish(info: ProcInfo) -> None:
     code = info.process.wait()
     with info.guard:
+        if info.finalized:
+            return
+        info.finalized = True
         info.exit_code = code
         info.finished_at = time.time()
         stopped = info.stopping
@@ -226,13 +248,15 @@ def start(
         shown = (label or (argv[0].replace("\\", "/").rsplit("/", 1)[-1] if argv is not None else _label_for(command)))[:LABEL_CHARS]  # jalur dengan spasi tetap utuh
         info = ProcInfo(
             id=f"p{next(_counter)}", command=shown if argv is not None else command, cwd=str(cwd), process=process, job=_make_job(process),
-            secret_values=list((env or {}).values()), kind=kind, label=shown,
+            secret_values=list((env or {}).values()), kind=kind, label=shown, conversation_id=run_context.current().conversation_id,
         )
         _processes[info.id] = info
         _register_pid(process.pid, info.label)
     if stdin_text is not None:
         threading.Thread(target=_feed_stdin, args=(process, stdin_text), name=f"stdin-{info.id}", daemon=True).start()
-    threading.Thread(target=_pump, args=(info,), name=f"process-{info.id}", daemon=True).start()
+    pump = threading.Thread(target=_pump, args=(info,), name=f"process-{info.id}", daemon=True)
+    pump.start()
+    threading.Thread(target=_watch, args=(info, pump), name=f"process-watch-{info.id}", daemon=True).start()
     return info
 
 
@@ -309,16 +333,21 @@ def reap_orphans() -> int:
     """Saat backend start: bunuh proses latar dari proses backend sebelumnya yang masih hidup. PID hanya dibunuh bila waktu pembuatannya
     cocok dengan catatan (PID bisa dipakai ulang oleh proses lain). Mengembalikan jumlah yang dibunuh."""
     killed = 0
+    survivors: list[dict[str, Any]] = []
     for item in _read_pids():
         created = _started_at(item["pid"])
         if created is not None and abs(created - float(item.get("started_at", 0))) < 2.0:
             try:
-                subprocess.run(["taskkill", "/PID", str(item["pid"]), "/T", "/F"], capture_output=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)  # type: ignore[attr-defined]
-                killed += 1
+                done = subprocess.run(["taskkill", "/PID", str(item["pid"]), "/T", "/F"], capture_output=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)  # type: ignore[attr-defined]
             except (OSError, subprocess.SubprocessError):
-                pass
-    if _pid_path().exists():
-        _write_pids([])
+                survivors.append(item)
+                continue
+            if done.returncode == 0:
+                killed += 1
+            elif done.returncode != 128:  # 128 = proses sudah tidak ada; selain itu gagal dibunuh dan dicatat lagi untuk dicoba pada start berikutnya (H-44)
+                survivors.append(item)
+    if _pid_path().exists() or survivors:
+        _write_pids(survivors)
     return killed
 
 
@@ -326,8 +355,17 @@ def get(process_id: str) -> Optional[ProcInfo]:
     return _processes.get(process_id)
 
 
-def list_processes() -> list[dict[str, Any]]:
-    return [item.view() for item in list(_processes.values())]
+def visible_to(info: ProcInfo, conversation_id: Optional[str]) -> bool:
+    """Proses milik percakapan lain tidak terlihat (B-F5); proses tanpa pemilik terlihat oleh semua."""
+    return not info.conversation_id or info.conversation_id == conversation_id
+
+
+def list_processes(conversation_id: Optional[str] = None, *, scoped: bool = False) -> list[dict[str, Any]]:
+    """Semua proses; ``scoped`` (atau ``conversation_id`` diberikan) membatasi ke milik percakapan itu dan proses tanpa pemilik."""
+    items = list(_processes.values())
+    if scoped or conversation_id:
+        items = [item for item in items if visible_to(item, conversation_id)]
+    return [item.view() for item in items]
 
 
 def output(info: ProcInfo, max_chars: int = 65536) -> dict[str, Any]:
@@ -355,9 +393,9 @@ def stop(info: ProcInfo) -> None:
         return
     with info.guard:
         info.stopping = True
-    if info.job:
-        _close_job(info.job, terminate=True)
-        info.job = None
+        job, info.job = info.job, None  # ditukar di bawah guard: pembaca tidak menutup handle yang sama lagi (H-43)
+    if job:
+        _close_job(job, terminate=True)
     executor_module._kill_tree(info.process)
     if not info.done.wait(10):
         info.process.kill()

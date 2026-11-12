@@ -19,6 +19,7 @@ RUNNERS = ("npx", "uvx")
 _NPM_EXACT = re.compile(r"^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*@\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$", re.IGNORECASE)
 _PY_EXACT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9,._-]+\])?(?:==|@)\d+(?:\.\d+)*(?:[-+.][0-9A-Za-z.+-]+)?$")
 _VALUE_FLAGS = {"npx": {"-p", "--package"}, "uvx": {"--from", "--with", "-p", "--python", "--index", "--index-url"}}
+_PACKAGE_FLAGS = {"npx": ("--package=",), "uvx": ("--from=",)}  # bentuk ``--flag=nilai`` dari bendera yang nilainya adalah paketnya (21.6-3, B-F15)
 
 
 def runner_of(command: Optional[str]) -> Optional[str]:
@@ -48,6 +49,8 @@ def package_spec(command: Optional[str], args: Iterable[str]) -> Optional[str]:
         if item in _VALUE_FLAGS[runner]:
             skip_value = True
             continue
+        if item.startswith(_PACKAGE_FLAGS[runner]):
+            return item.split("=", 1)[1]
         if item.startswith("-"):
             continue
         return item

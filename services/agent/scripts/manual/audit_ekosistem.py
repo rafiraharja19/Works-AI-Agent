@@ -315,6 +315,149 @@ def build_report(connection: sqlite3.Connection, data_dir: Path, now: date) -> d
     }
 
 
+# --- dari berkas Export capabilities (20.3, TANPA database) ---------------------------------------------------------------------
+
+
+_NAME_SAFE = re.compile(r"[^A-Za-z0-9_]")
+
+
+def mcp_tools_by_server(sub_tools: list[dict[str, Any]], servers: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Tool MCP per server dari bagian ``subagent_tools`` ekspor (nama persis seperti yang dilihat model: ``{server}__{tool}`` dengan karakter di luar [A-Za-z0-9_] jadi ``_``,
+    dipotong 60, akhiran ``_N`` bila bentrok; sama dengan ``mcp_manager._declared_name``). Tool perantara katalog malas (tool_search, tool_describe, dispatch_action) tidak dihitung."""
+    meta = {"tool_search", "tool_describe", "dispatch_action"}
+    prefixes = sorted(((_NAME_SAFE.sub("_", str(s.get("id"))) + "__", str(s.get("id"))) for s in servers), key=lambda item: -len(item[0]))
+    out: dict[str, list[dict[str, Any]]] = {str(s.get("id")): [] for s in servers}
+    for tool in sub_tools:
+        name = str(tool.get("name"))
+        if tool.get("source") != "mcp" or name in meta:
+            continue
+        for prefix, server_id in prefixes:
+            if name.startswith(prefix):
+                out[server_id].append({"declared": name, "selectable": bool(tool.get("selectable")), "needs_approval": bool(tool.get("approval")), "tier": tool.get("tier")})
+                break
+    return out
+
+def _section(data: dict[str, Any], name: str) -> Any:
+    return (data.get("sections") or {}).get(name)
+
+
+def report_from_export(data: dict[str, Any]) -> dict[str, Any]:
+    """Laporan dari berkas ``works-capabilities`` (tombol Export capabilities di Settings > Diagnostics). Tidak membuka database dan tidak memakai jaringan."""
+    if data.get("format") != "works-capabilities" or data.get("version") != 1:
+        raise SystemExit("Bukan berkas works-capabilities versi 1.")
+    skills_raw = (_section(data, "skills") or {}).get("skills", [])
+    servers_raw = (_section(data, "mcp_servers") or {}).get("servers", [])
+    plugins_raw = _section(data, "plugins") or {}
+    catalog_raw = (_section(data, "catalog") or {}).get("items", [])
+    sub_tools = (_section(data, "subagent_tools") or {}).get("tools", [])
+    profiles = (_section(data, "subagent_profiles") or {}).get("profiles", [])
+    skills = [
+        {
+            "name": s.get("name"),
+            "enabled": bool(s.get("enabled")),
+            "tampered": bool(s.get("tampered")),
+            "source": s.get("source"),
+            "use_count": s.get("use_count") or 0,
+            "description_tokens": tokens(str(s.get("description") or "")),
+            "unmet": [f"{u.get('kind')}:{u.get('name')}" for u in ((s.get("requirements_status") or {}).get("unmet") or [])],
+        }
+        for s in skills_raw
+    ]
+    names = mcp_tools_by_server(sub_tools, servers_raw)
+    servers = []
+    for server in sorted(servers_raw, key=lambda item: str(item.get("id"))):
+        runtime = server.get("runtime") or {}  # None = server terdaftar tetapi belum pernah disambungkan (mis. disetujui otomatis)
+        listed = names.get(str(server.get("id")), [])
+        servers.append(
+            {
+                "id": str(server.get("id")),
+                "status": server.get("status"),
+                "trust": server.get("trust"),
+                "connected": bool(runtime.get("connected")),
+                "needs_sign_in": bool(runtime.get("needs_sign_in")),
+                "never_connected": not runtime,
+                "error": runtime.get("error"),
+                "tools": len(listed),
+                "tools_needing_approval": sum(1 for t in listed if t["needs_approval"]),
+                "declared": [t["declared"] for t in listed],
+            }
+        )
+    return {
+        "exported_at": data.get("exported_at"),
+        "errors": data.get("errors") or {},
+        "counts": {"skills": len(skills), "mcp_servers": len(servers), "plugins": len(plugins_raw.get("installed", [])), "catalog_items": len(catalog_raw), "profiles": len(profiles), "subagent_tools": len(sub_tools)},
+        "skills": sorted(skills, key=lambda s: str(s["name"])),
+        "mcp": servers,
+        "plugins": [{"name": p.get("name"), "version": p.get("version")} for p in plugins_raw.get("installed", [])],
+        "subagent_selectable": sorted(t["name"] for t in sub_tools if t.get("selectable")),
+        "subagent_tool_approval": {t["name"]: bool(t.get("approval")) for t in sub_tools if t.get("selectable")},
+        "subagent_default_profile": (_section(data, "subagent_settings") or {}).get("default_profile"),
+        "profiles": [{"id": p.get("id"), "tools": p.get("tools", []), "skills": p.get("skills", [])} for p in profiles],
+    }
+
+
+def resolve_skill(name: str, installed: set[str]) -> Optional[str]:
+    """Nama terpasang untuk ID manifes: sama persis, atau berawalan (``acme-<nama>``) karena bentrok, atau tanpa awalan sumber (``sp-``, ``ao-``, ``hermes-``, ...)."""
+    if name in installed:
+        return name
+    prefixes = ("sp-", "ao-", "mp-", "hermes-", "openclaw-", "anthropic-")
+    bases = [name] + [name[len(p):] for p in prefixes if name.startswith(p)]
+    for base in bases[1:]:
+        if base in installed:
+            return base
+    awalan = sorted({candidate for candidate in installed for base in bases if candidate.endswith("-" + base)})
+    return awalan[0] if len(awalan) == 1 else None  # ambigu (lebih dari satu) = tidak ditebak
+
+
+def lock_profiles(export_report: dict[str, Any], draft: dict[str, Any]) -> dict[str, Any]:
+    """Cocokkan profil draf dengan keadaan nyata: tool yang tersedia (dapat dipilih subagen, termasuk tool MCP yang tersambung), skill terpasang (nama terpasang menggantikan
+    ID manifes). Mengembalikan profil final (hanya yang tersedia) dan daftar yang hilang/diubah, supaya pemilik memutuskan, bukan skrip."""
+    selectable = set(export_report["subagent_selectable"])
+    installed = {s["name"] for s in export_report["skills"] if s["enabled"] and not s["tampered"]}
+    locked, notes = [], []
+    for profile in draft.get("profiles", []):
+        tools = [t for t in profile.get("tools", []) if t in selectable]
+        approval = export_report.get("subagent_tool_approval", {})
+        proposal_only = [t for t in tools if approval.get(t)]  # tool yang hanya menjadi usulan (kartu): tool MCP butuh trust=read, atau tool tulis/exec bawaan
+        skills, renamed = [], []
+        for skill in profile.get("skills", []):
+            found = resolve_skill(skill, installed)
+            if found:
+                skills.append(found)
+                if found != skill:
+                    renamed.append(f"{skill} -> {found}")
+        notes.append(
+            {
+                "id": profile["id"],
+                "missing_tools": [t for t in profile.get("tools", []) if t not in selectable],
+                "missing_skills": [s for s in profile.get("skills", []) if not resolve_skill(s, installed)],
+                "renamed_skills": renamed,
+                "proposal_only_tools": proposal_only,
+                "kept_tools": len(tools),
+                "kept_skills": len(skills),
+            }
+        )
+        locked.append({**{k: v for k, v in profile.items()}, "tools": tools, "skills": sorted(set(skills), key=skills.index)})
+    return {"version": 1, "status": f"DIKUNCI dari ekspor {export_report.get('exported_at')}; tool/skill yang tidak ada dibuang dan dicatat di laporan", "profiles": locked, "notes": notes}
+
+
+def render_export_markdown(report: dict[str, Any], locked: Optional[dict[str, Any]] = None) -> str:
+    c = report["counts"]
+    out = [f"# Audit dari ekspor kemampuan ({report['exported_at']})\n", f"Skill {c['skills']}, server MCP {c['mcp_servers']}, plugin {c['plugins']}, item katalog {c['catalog_items']}, profil subagen {c['profiles']}.\n"]
+    if report["errors"]:
+        out.append("Bagian yang gagal dibaca saat ekspor: " + ", ".join(sorted(report["errors"])) + "\n")
+    out.append("## Server MCP\n")
+    out.append(table(["Id", "Status", "Kepercayaan", "Tersambung", "Keadaan", "Jumlah tool", "Butuh kartu"], [[m["id"], m["status"], m["trust"], "ya" if m["connected"] else "tidak", "belum pernah disambungkan" if m["never_connected"] else ("perlu sign-in" if m["needs_sign_in"] else (m["error"] or "ok")), m["tools"], m["tools_needing_approval"]] for m in report["mcp"]]))
+    out.append("## Skill\n")
+    out.append(table(["Nama", "Aktif", "Sumber", "Dipakai", "Token deskripsi", "Prasyarat kurang"], [[s["name"], "ya" if s["enabled"] and not s["tampered"] else "tidak", s["source"], s["use_count"], s["description_tokens"], ", ".join(s["unmet"]) or "-"] for s in report["skills"]]))
+    out.append("## Plugin\n")
+    out.append(table(["Nama", "Versi"], [[p["name"], p["version"]] for p in report["plugins"]]))
+    if locked:
+        out.append("## Profil draf dicocokkan dengan keadaan nyata\n")
+        out.append(table(["Profil", "Tool dipertahankan", "Hanya usulan (kartu)", "Skill dipertahankan", "Tool hilang", "Skill hilang", "Skill berganti nama"], [[n["id"], n["kept_tools"], len(n["proposal_only_tools"]), n["kept_skills"], ", ".join(n["missing_tools"]) or "-", ", ".join(n["missing_skills"]) or "-", ", ".join(n["renamed_skills"]) or "-"] for n in locked["notes"]]))
+    return "\n".join(out)
+
+
 # --- keluaran ----------------------------------------------------------------------------------------------------------------
 
 
@@ -361,7 +504,22 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="keluaran JSON, bukan Markdown")
     parser.add_argument("--api-url", default=None, help="mode hidup: alamat aplikasi yang berjalan, mis. http://127.0.0.1:8000 (satu GET, tidak memulai server MCP)")
     parser.add_argument("--token-env", default="WORKS_API_TOKEN", help="nama variabel lingkungan berisi token API untuk --api-url")
+    parser.add_argument("--from-export", type=Path, default=None, help="20.3: laporan dari berkas works-capabilities (Settings > Diagnostics > Export capabilities); tidak membuka database")
+    parser.add_argument("--profiles", type=Path, default=None, help="dengan --from-export: berkas profil draf yang dicocokkan dengan keadaan nyata")
+    parser.add_argument("--locked-out", type=Path, default=None, help="dengan --profiles: tulis profil final (hanya tool/skill yang ada) ke berkas ini")
     args = parser.parse_args()
+    if args.from_export:
+        report = report_from_export(json.loads(args.from_export.read_text(encoding="utf-8-sig")))
+        locked = lock_profiles(report, json.loads(args.profiles.read_text(encoding="utf-8-sig"))) if args.profiles else None
+        if locked and args.locked_out:
+            args.locked_out.write_text(json.dumps(locked, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
+        text = json.dumps({"report": report, "locked": locked}, indent=2, ensure_ascii=False, sort_keys=True) if args.json else render_export_markdown(report, locked)
+        if args.out:
+            args.out.write_text(text, encoding="utf-8", newline="\n")
+        else:
+            sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+            print(text)
+        return 0
     data_dir = args.data_dir or default_data_dir()
     now = date.fromisoformat(args.now) if args.now else date.today()
     connection = connect_readonly(data_dir)

@@ -125,6 +125,29 @@ def set_image(item_id: str, image: Optional[str]) -> bool:
     return db.execute("UPDATE catalog_items SET image = ?, updated_at = ? WHERE id = ?", (image, db.now_iso(), item_id)).rowcount > 0
 
 
+def set_install(item_id: str, install_as: Optional[str], installed_hash: Optional[str]) -> bool:
+    """Catat nama terpasang (alias) dan hash salinan terpasang; ``None`` = dipasang dengan nama asli."""
+    return db.execute("UPDATE catalog_items SET install_as = ?, installed_hash = ?, updated_at = ? WHERE id = ?", (install_as, installed_hash, db.now_iso(), item_id)).rowcount > 0
+
+
+def mark_auto_approved(item_id: str, verification: str) -> bool:
+    """Tandai baris disetujui oleh kebijakan otomatis (1.9.0) beserta ringkasan gerbang verifikasinya."""
+    return db.execute("UPDATE catalog_items SET auto_approved = 1, verification = ?, updated_at = ? WHERE id = ?", (verification, db.now_iso(), item_id)).rowcount > 0
+
+
+def clear_auto_approved(item_id: str) -> bool:
+    """Lepas tanda persetujuan otomatis tanpa mengubah status review (item dibiarkan ``approved`` sebagai milik pemilik)."""
+    return db.execute("UPDATE catalog_items SET auto_approved = 0, updated_at = ? WHERE id = ?", (db.now_iso(), item_id)).rowcount > 0
+
+
+def set_verification(item_id: str, verification: str) -> bool:
+    return db.execute("UPDATE catalog_items SET verification = ?, updated_at = ? WHERE id = ?", (verification, db.now_iso(), item_id)).rowcount > 0
+
+
+def list_auto_approved() -> list[dict[str, Any]]:
+    return [_decode(r) for r in db.rows("SELECT * FROM catalog_items WHERE auto_approved = 1 AND review_status = 'approved' ORDER BY updated_at")]  # type: ignore[misc]
+
+
 def set_review_status(item_id: str, status: str) -> bool:
     if status not in STATUSES:
         raise ValueError("the review status is not valid")

@@ -37,6 +37,7 @@ MAX_INSTRUCTION_CHARS = 8000
 MAX_QUOTE_CHARS = 4000
 MAX_REPLY_CHARS = 20000
 MAX_MESSAGES_PER_BATCH = 20
+MAX_BACKLOG = 200  # surat yang menunggu giliran antar-polling; di atas ini dibuang dengan catatan audit (21.6-8, C-F12)
 HOURLY_LIMIT = 20  # surat yang diproses per pengirim per jam
 UNKNOWN_AUDIT_INTERVAL_SECONDS = 600
 TRUSTED_AUTHSERV = "mx.google.com"
@@ -92,15 +93,33 @@ def authenticated(message: dict[str, Any], sender: str) -> bool:
     authserv = top.split(";", 1)[0].strip().lower()
     if authserv != TRUSTED_AUTHSERV:
         return False
-    lowered = top.lower()
-    if not re.search(r"\bdkim=pass\b", lowered) or not re.search(r"\bdmarc=pass\b", lowered):
+    # Komentar "(...)" dibuang; tiap segmen `;` diurai per properti. Hasil metode hanya sah bila MENJADI token pertama segmen
+    # (`dkim=pass`), bukan potongan di dalam nilai lain seperti `smtp.mailfrom=dkim=pass.dmarc=pass@evil.com`.
+    cleaned = re.sub(r"\([^)]*\)", " ", top.lower())
+    segments = [segment.strip() for segment in cleaned.split(";")[1:]]
+    method_result = {}
+    header_from = ""
+    for segment in segments:
+        tokens = segment.split()
+        if not tokens:
+            continue
+        match = re.fullmatch(r"([a-z]+)=([a-z]+)", tokens[0])
+        if match is None:
+            continue
+        method, result = match.groups()
+        if method in method_result:  # metode yang sama dua kali: ambigu
+            return False
+        method_result[method] = result
+        if method == "dmarc":
+            for token in tokens[1:]:
+                if token.startswith("header.from="):
+                    header_from = token.split("=", 1)[1]
+    if method_result.get("dkim") != "pass" or method_result.get("dmarc") != "pass":
         return False
     domain = sender.rsplit("@", 1)[1]
-    header_from = re.search(r"\bheader\.from=([a-z0-9.\-]+)", lowered)
-    if header_from is None:
+    if not re.fullmatch(r"[a-z0-9.\-]+", header_from):
         return False
-    found = header_from.group(1)
-    return domain == found or domain.endswith("." + found)
+    return domain == header_from or domain.endswith("." + header_from)
 
 
 def _decode_part(part: dict[str, Any]) -> str:
@@ -207,6 +226,8 @@ class EmailGateway:
         self._unknown_audited: dict[str, float] = {}
         self._recent: dict[str, list[float]] = {}
         self._tasks: set[asyncio.Task] = set()
+        self._backlog: list[str] = []
+        self._starting: set[str] = set()  # pengirim yang sedang memulai run (menutup celah sebelum `active` terisi; C-F11)
 
     # polling
 
@@ -224,9 +245,15 @@ class EmailGateway:
             await asyncio.to_thread(self._audit, "history", "allowed", "riwayat Gmail kedaluwarsa; mulai dari sekarang")
             return 0
         await asyncio.to_thread(remote.set_email_history_id, latest)  # simpan lebih dulu: paling banyak sekali diproses, tidak pernah berulang
-        for message_id in ids[:MAX_MESSAGES_PER_BATCH]:
+        queue = self._backlog + [message_id for message_id in ids if message_id not in self._backlog]
+        batch, self._backlog = queue[:MAX_MESSAGES_PER_BATCH], queue[MAX_MESSAGES_PER_BATCH:]  # sisa batch dibawa ke polling berikutnya, bukan dibuang (C-F12)
+        if len(self._backlog) > MAX_BACKLOG:
+            dropped = len(self._backlog) - MAX_BACKLOG
+            self._backlog = self._backlog[:MAX_BACKLOG]
+            await asyncio.to_thread(self._audit, "history", "blocked", f"{dropped} surat dibuang karena antrean penuh")
+        for message_id in batch:
             self._spawn(self.handle_message_id(message_id))
-        return len(ids)
+        return len(batch)
 
     async def run_forever(self, stop: asyncio.Event) -> None:
         delay = float(POLL_INTERVAL_SECONDS)
@@ -332,15 +359,19 @@ class EmailGateway:
         return False
 
     async def _chat(self, message: dict[str, Any], sender: str, instruction: str) -> None:
-        if sender in self.active:
+        if sender in self.active or sender in self._starting:
             await self._reply(message, sender, "Still working on your previous email. I will answer it first.")
             return
-        principal = Principal(CHANNEL_EMAIL, sender)
-        conversation_id = await asyncio.to_thread(remote.get_email_conversation, sender)
-        run = await self.layer.receive_message(principal, instruction, conversation_id=conversation_id, protocol="1")
-        if run.conversation_id:
-            await asyncio.to_thread(remote.set_email_conversation, sender, run.conversation_id)
-        self.active[sender] = run
+        self._starting.add(sender)  # dipegang sejak sebelum receive_message sampai `active` terisi (C-F11)
+        try:
+            principal = Principal(CHANNEL_EMAIL, sender)
+            conversation_id = await asyncio.to_thread(remote.get_email_conversation, sender)
+            run = await self.layer.receive_message(principal, instruction, conversation_id=conversation_id, protocol="1")
+            if run.conversation_id:
+                await asyncio.to_thread(remote.set_email_conversation, sender, run.conversation_id)
+            self.active[sender] = run
+        finally:
+            self._starting.discard(sender)
         text, question, failure = "", None, ""
         try:
             buffer = ""

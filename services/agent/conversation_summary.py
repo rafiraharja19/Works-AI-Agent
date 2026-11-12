@@ -22,11 +22,12 @@ from providers.messages import message, text_part
 from request_context import record_provider_call
 
 import logging
+import threading
 
 logger = logging.getLogger(__name__)
 
 FLAG_ENV = "AI_CONVERSATION_SUMMARY"
-SUMMARY_MODELS = ("gemini-3.1-flash-lite",)
+SUMMARY_MODELS = ("gemini-3.1-flash-lite",)  # cadangan; model sebenarnya dari peran `light` (summary_models)
 MAX_SUMMARY_CHARS = 3500
 MIN_TOKENS_TO_SUMMARIZE = 1200  # turn di luar jendela yang belum terangkum
 MIN_MESSAGES_TO_SUMMARIZE = 6
@@ -209,13 +210,26 @@ def update_summary(
     return SummaryOutcome(previous_summary, False, "gagal")  # pragma: no cover
 
 
+def summary_models() -> tuple:
+    """21.5 (A9): model ringkasan dari peran `light`; cadangan ``SUMMARY_MODELS`` bila registry tidak memberi apa pun."""
+    try:
+        import learning
+
+        models = learning.light_models()
+        if models and models != [learning.DEFAULT_MODEL]:
+            return tuple(models)
+    except Exception:  # noqa: BLE001
+        pass
+    return SUMMARY_MODELS
+
+
 def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
     """Panggil model ringkas; gagal lunak (None). ``generate(model=, messages=)`` -> ``GenerateResult`` (default: gemini_client)."""
 
     if generate is None:
         from gemini_client import generate_once as generate  # impor malas: tes tidak butuh kunci API
     messages = [message("user", [text_part(prompt)])]
-    for model in SUMMARY_MODELS:
+    for model in summary_models():
         try:
             record_provider_call("summary")
             text = (generate(model=model, messages=messages).text or "").strip()
@@ -224,6 +238,14 @@ def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
         except Exception as exc:
             logger.warning(f"{model} gagal: {type(exc).__name__}")
     return None
+
+
+class SummaryBusy(Exception):
+    """Ringkasan percakapan ini sedang dibuat pembuat lain (hanya dilempar bila pemanggil meminta ``raise_if_busy``; 21.9-2, R-04)."""
+
+
+_refresh_guard = threading.Lock()
+_refreshing: set[str] = set()  # percakapan yang ringkasannya sedang dibuat; satu pembuat per percakapan (21.7-1, A-L2-05)
 
 
 def refresh_summary(
@@ -240,6 +262,7 @@ def refresh_summary(
     flush_fn: Optional[Callable[[list], Any]] = None,
     focus: Optional[str] = None,
     keep_last: Optional[int] = None,
+    raise_if_busy: bool = False,
 ) -> Optional[SummaryOutcome]:
     """Ringkas turn yang sudah keluar dari jendela recent dan belum terangkum. None bila belum perlu.
 
@@ -247,6 +270,37 @@ def refresh_summary(
     ``keep_last`` (``/compact``) memaksa jendela hanya ``keep_last`` pesan terakhir dan melewati ambang ukuran; ``focus`` = penekanan dari pengguna.
     """
 
+    with _refresh_guard:
+        if conversation_id in _refreshing:  # pembuat lain sedang berjalan: lewati, giliran berikutnya mencoba lagi
+            if raise_if_busy:  # /compact eksplisit harus tahu ini sibuk, bukan "tidak ada yang dipadatkan"
+                raise SummaryBusy(conversation_id)
+            return None
+        _refreshing.add(conversation_id)
+    try:
+        return _refresh_summary_locked(
+            conversation_id, previous_summary, summary_upto, summary_leaf_id,
+            fetch_fn=fetch_fn, save_fn=save_fn, generate_fn=generate_fn, redact=redact, fetch_limit=fetch_limit, focus=focus, flush_fn=flush_fn, keep_last=keep_last,
+        )
+    finally:
+        with _refresh_guard:
+            _refreshing.discard(conversation_id)
+
+
+def _refresh_summary_locked(
+    conversation_id: str,
+    previous_summary: Optional[str],
+    summary_upto: Optional[str],
+    summary_leaf_id: Optional[str] = None,
+    *,
+    fetch_fn: Callable[[str, int], list],
+    save_fn: Callable[[str, str, str, str], None],
+    generate_fn: Callable[[str], Optional[str]],
+    redact: Optional[Callable[[str], str]] = None,
+    fetch_limit: int = 200,
+    focus: Optional[str] = None,
+    flush_fn: Optional[Callable[[list], int]] = None,
+    keep_last: Optional[int] = None,
+) -> Optional[SummaryOutcome]:
     from context_manager import select_recent_turns
 
     messages = fetch_fn(conversation_id, fetch_limit)

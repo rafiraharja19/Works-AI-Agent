@@ -1,13 +1,12 @@
-import { ToolHooksCard } from "@/components/settings/tool-hooks-card";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { confirmAction } from "@/lib/confirm";
-import { LearningCard } from "@/components/settings/learning-card";
 import { approvalsApi, type ApprovalRule } from "@/lib/settings-api";
 
 const TOOL_LABEL: Record<ApprovalRule["tool"], string> = { run_shell: "Shell command", file: "File change", mcp_call: "MCP call" };
@@ -35,14 +34,14 @@ function RulesCard() {
             {query.data.rules.map((rule) => (
               <li key={rule.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <p className="flex flex-wrap items-center gap-2 text-body">
                     <Badge tone={rule.action === "allow" ? "good" : "bad"}>{rule.action === "allow" ? "Allow" : "Deny"}</Badge>
                     <span className="text-muted-foreground">{TOOL_LABEL[rule.tool]}</span>
                   </p>
-                  <p className="mt-1 break-all font-mono text-sm">{rule.pattern}</p>
-                  {rule.note ? <p className="text-xs text-muted-foreground">{rule.note}</p> : null}
+                  <p className="mt-1 break-all font-mono text-body">{rule.pattern}</p>
+                  {rule.note ? <p className="text-footnote text-muted-foreground">{rule.note}</p> : null}
                 </div>
-                <Checkbox label="Enabled" checked={rule.enabled} disabled={busy} onChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
+                <SwitchRow label="Enabled" checked={rule.enabled} disabled={busy} onCheckedChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
                 <Button
                   size="sm"
                   variant="secondary"
@@ -122,18 +121,18 @@ function BehaviourCard() {
           </Button>
         </form>
         <div className="mt-4 border-t border-border pt-4">
-          <Checkbox
+          <SwitchRow
             label="Smart approval"
             checked={query.data?.settings.smart_approval ?? false}
             disabled={busy}
-            onChange={async (enabled) => (await run(() => approvalsApi.setSmart(enabled), enabled ? "Smart approval on" : "Smart approval off")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}
+            onCheckedChange={async (enabled) => (await run(() => approvalsApi.setSmart(enabled), enabled ? "Smart approval on" : "Smart approval off")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-footnote text-muted-foreground">
             Off by default. When on, the Light model role judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log.
           </p>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-          <p className="min-w-0 flex-1 basis-56 text-sm text-muted-foreground">
+          <p className="min-w-0 flex-1 basis-56 text-body text-muted-foreground">
             {count === 1 ? "1 session approval" : `${count} session approvals`} active. They last until Works closes.
           </p>
           <Button
@@ -156,7 +155,7 @@ function BlocklistCard() {
       <QueryState query={query}>
         <ul className="divide-y divide-border">
           {(query.data?.blocklist ?? []).map((item) => (
-            <li key={item.id} className="flex items-start gap-2 py-2 text-sm first:pt-0 last:pb-0">
+            <li key={item.id} className="flex items-start gap-2 py-2 text-body first:pt-0 last:pb-0">
               <Lock aria-hidden="true" className="icon-md mt-0.5 shrink-0 text-muted-foreground" />
               <span>{item.description}</span>
             </li>
@@ -172,8 +171,6 @@ export function ApprovalsSection() {
     <div className="flex flex-col gap-4">
       <BehaviourCard />
       <RulesCard />
-      <LearningCard />
-      <ToolHooksCard />
       <BlocklistCard />
     </div>
   );

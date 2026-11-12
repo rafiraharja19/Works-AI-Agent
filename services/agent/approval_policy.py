@@ -172,6 +172,14 @@ def blocklist() -> list[dict[str, str]]:
 # --- aturan regex -----------------------------------------------------------------------------------------------------
 
 
+def touches_outside(args: dict[str, Any]) -> bool:
+    """True bila ada jalur ``from``/``to`` yang tidak berada di folder izin ``readwrite`` biasa (izin sesi/sekali tidak dihitung)."""
+    import permissions
+
+    paths = [path for path in targets_for("move_files", args) if path]
+    return not paths or any(not permissions.inside_allowed(path, "readwrite") for path in paths)
+
+
 def rule_tool_for(tool: str) -> Optional[str]:
     if tool == "run_shell":
         return "run_shell"
@@ -249,12 +257,12 @@ def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
 
 # Semua tool yang bisa menjeda giliran dengan kartu persetujuan (``__approval__``). SATU sumber untuk ``tools_local.run_approval`` dan ``resume_guard._valid_approval``:
 # tool yang tidak ada di sini tidak bisa dilanjutkan setelah pengguna menjawab (jawaban ditolak 400). Temuan uji live 1.4.0: jadwal, hook, pesan, dan agent coding sempat tidak ada.
-APPROVAL_TOOLS = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "propose_plan", "browser_manage")
+APPROVAL_TOOLS = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "cleanup_temp_files", "propose_plan", "browser_manage")
 
 # Tool yang SELALU lewat kartu: tidak ada izin sesi (tidak ditawarkan di kartu, tidak diingat, tidak dipakai saat evaluasi).
-NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "propose_plan", "browser_manage"})
+NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "cleanup_temp_files", "propose_plan", "browser_manage"})
 # Tool yang kartunya TIDAK menawarkan "Setujui sesi ini" sama sekali. Kartu jadwal, pesan, dan hook tetap menawarkannya (tanpa efek, lihat C3-04): perilaku lama tidak diubah.
-HIDE_SESSION_OPTION = frozenset({"coding_agent", "vault_fill", "execute_code", "propose_plan", "browser_manage"})
+HIDE_SESSION_OPTION = frozenset({"cleanup_temp_files", "coding_agent", "vault_fill", "execute_code", "propose_plan", "browser_manage"})
 
 _session: dict[str, set[str]] = {}
 _session_lock = threading.Lock()
@@ -396,6 +404,8 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
         return Verdict("ask")
     if is_google_write(tool, args):  # Google tulis (19.7): aturan izinkan dan izin sesi tidak berlaku; selalu kartu (aturan tolak dan blocklist di atas tetap menang)
         return Verdict("ask")
+    if tool == "move_files" and touches_outside(args):  # 21.6-2 (B-F2): pemindahan yang menyentuh jalur di luar folder izin selalu kartu
+        return Verdict("ask", "A path is outside your allowed folders")
     kind = rule_tool_for(tool)
     if kind:
         targets = targets_for(tool, args)

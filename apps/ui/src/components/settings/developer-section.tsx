@@ -2,12 +2,17 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Inbox, Wrench } from "lucide-react";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { McpForm } from "@/components/settings/access-section";
 import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";
 import { agentImportApi, executeCodeApi, mcpServeApi, toolsCatalogApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
+import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
+import { SCard, SRow, useHealth } from "@/components/settings/diagnostics-section";
+import { usageApi } from "@/lib/settings-api";
+import { InlineCode } from "@/components/inline-code";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -18,68 +23,71 @@ function McpServeCard() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["mcp-serve"] });
 
   return (
-    <Card
-      title="Works as an MCP server"
-      description="Let another app (Claude Code, Hermes, and others) search your Works memory and past conversations. It is read-only: no writing, files, shell, or keys."
-    >
+    <SCard title="Works as an MCP server">
       <QueryState query={query}>
-        <Checkbox
-          label="Turn on the MCP server"
-          checked={data?.enabled ?? false}
-          disabled={busy || (!data?.token_set && !data?.enabled)}
-          onChange={async (enabled) => (await run(() => mcpServeApi.setEnabled(enabled), enabled ? "MCP server on" : "MCP server off")) && (await refresh())}
-        />
-        <p className="mb-4 text-xs text-muted-foreground">Off by default. It only listens on this computer, and every request needs the access token below.</p>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-[10rem_1fr]">
-          <dt className="text-muted-foreground">Status</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Off</Badge>}
-            {data?.error ? <span className="text-destructive-text">{data.error}</span> : null}
-          </dd>
-          <dt className="text-muted-foreground">Address</dt>
-          <dd className="break-all font-mono">{data?.url}</dd>
-          <dt className="text-muted-foreground">Access token</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {data?.token_set ? <Badge tone="good">Created</Badge> : <Badge tone="warn">Not created</Badge>}
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={busy}
-              onClick={async () => {
-                if (data?.token_set && !(await confirmAction("The current token stops working right away. Apps that use it need the new one.", { title: "Replace the token?", confirmLabel: "Replace", destructive: true }))) return;
-                await run(async () => {
-                  const created = await mcpServeApi.createToken();
-                  setToken(created.token);
-                  return created;
-                }, "Token created");
-                await refresh();
-              }}
-            >
-              {data?.token_set ? "Replace token" : "Create token"}
-            </Button>
-            {data?.token_set ? (
+        <div className="border-t-[0.5px] border-border px-3.5 py-[9px] text-callout">
+          <SwitchRow
+            label="Turn on the MCP server"
+            description="Lets another app (Claude Code, Hermes, and others) search your Works memory and past conversations. Read-only, off by default, and it only listens on this computer."
+            checked={data?.enabled ?? false}
+            disabled={busy || (!data?.token_set && !data?.enabled)}
+            onCheckedChange={async (enabled) => (await run(() => mcpServeApi.setEnabled(enabled), enabled ? "MCP server on" : "MCP server off")) && (await refresh())}
+          />
+        </div>
+        <SRow sub={data?.error ? <span className="text-destructive-text">{data.error}</span> : undefined} trailing={data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Off</Badge>}>
+          Status
+        </SRow>
+        <SRow sub={<span className="break-all font-mono">{data?.url}</span>}>Address</SRow>
+        <SRow
+          sub={<span className="font-mono">••••••••</span>}
+          trailing={
+            <>
+              {data?.token_set ? <Badge tone="good">Created</Badge> : <Badge tone="warn">Not created</Badge>}
+              <Button size="sm" variant="secondary" disabled={!token} title={token ? undefined : "A token can be copied only right after it is created."} onClick={() => token && void navigator.clipboard?.writeText(token)}>
+                Copy
+              </Button>
               <Button
                 size="sm"
                 variant="secondary"
                 disabled={busy}
                 onClick={async () => {
-                  if (await confirmAction("The MCP server turns off and apps that use the token lose access.", { title: "Delete the token?", confirmLabel: "Delete", destructive: true })) {
-                    setToken(null);
-                    if (await run(() => mcpServeApi.deleteToken(), "Token deleted")) await refresh();
-                  }
+                  if (data?.token_set && !(await confirmAction("The current token stops working right away. Apps that use it need the new one.", { title: "Replace the token?", confirmLabel: "Replace", destructive: true }))) return;
+                  await run(async () => {
+                    const created = await mcpServeApi.createToken();
+                    setToken(created.token);
+                    return created;
+                  }, "Token created");
+                  await refresh();
                 }}
               >
-                Delete token
+                {data?.token_set ? "Replace token" : "Create token"}
               </Button>
-            ) : null}
-          </dd>
-        </dl>
+              {data?.token_set ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await confirmAction("The MCP server turns off and apps that use the token lose access.", { title: "Delete the token?", confirmLabel: "Delete", destructive: true })) {
+                      setToken(null);
+                      if (await run(() => mcpServeApi.deleteToken(), "Token deleted")) await refresh();
+                    }
+                  }}
+                >
+                  Delete token
+                </Button>
+              ) : null}
+            </>
+          }
+        >
+          Token
+        </SRow>
         {token ? (
-          <div role="status" className="mt-4 rounded-card border border-border bg-surface p-3 text-sm">
-            <p className="mb-1 font-medium">Copy this token now. It is shown only once.</p>
-            <code className="block break-all font-mono text-xs">{token}</code>
-            <p className="mt-2 text-xs text-muted-foreground">
-              In the other app, add an MCP server of type &quot;HTTP&quot; with the address above and the header <code className="font-mono">Authorization: Bearer &lt;token&gt;</code>.
+          <div role="status" className="m-3.5 mt-0 rounded-xl border border-border bg-surface p-3 text-body">
+            <p className="mb-1 font-semibold">Copy this token now. It is shown only once.</p>
+            <InlineCode className="block break-all font-mono text-footnote">{token}</InlineCode>
+            <p className="mt-2 text-footnote text-muted-foreground">
+              In the other app, add an MCP server of type &quot;HTTP&quot; with the address above and the header <InlineCode className="font-mono">Authorization: Bearer &lt;token&gt;</InlineCode>.
             </p>
             <Button size="sm" variant="secondary" className="mt-2" onClick={() => setToken(null)}>
               I have copied it
@@ -87,7 +95,7 @@ function McpServeCard() {
           </div>
         ) : null}
       </QueryState>
-    </Card>
+    </SCard>
   );
 }
 
@@ -108,14 +116,14 @@ function ExecuteCodeCard() {
       }
     >
       <QueryState query={query}>
-        <Checkbox
+        <SwitchRow
           label="Allow the assistant to run code"
           checked={data?.enabled ?? false}
           disabled={busy}
-          onChange={async (enabled) => (await run(() => executeCodeApi.setEnabled(enabled), enabled ? "Run code on" : "Run code off")) && (await queryClient.invalidateQueries({ queryKey: ["execute-code"] }))}
+          onCheckedChange={async (enabled) => (await run(() => executeCodeApi.setEnabled(enabled), enabled ? "Run code on" : "Run code off")) && (await queryClient.invalidateQueries({ queryKey: ["execute-code"] }))}
         />
-        <p className="mb-4 text-xs text-muted-foreground">Off by default. Every run asks for your approval, and that approval is never remembered.</p>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-[10rem_1fr]">
+        <p className="mb-4 text-footnote text-muted-foreground">Off by default. Every run asks for your approval, and that approval is never remembered.</p>
+        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Docker</dt>
           <dd className="flex flex-wrap items-center gap-2">
             {data?.docker_ready ? <Badge tone="good">Running</Badge> : <Badge tone="warn">Not running</Badge>}
@@ -163,13 +171,12 @@ function ImportCard() {
         }}
       >
         <Field label="Assistant" className="w-44">
-          <select className={inputClass} value={agent} onChange={(event) => setAgent(event.target.value as ImportAgent)}>
-            {(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => (
-              <option key={key} value={key}>
-                {AGENT_LABEL[key]}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label="Assistant"
+            value={agent}
+            onValueChange={(value) => setAgent(value as ImportAgent)}
+            options={(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => ({ value: key, label: AGENT_LABEL[key] }))}
+          />
         </Field>
         <Field label="Folder" hint="Leave empty to use its usual folder." className="min-w-56 flex-1">
           <input className={inputClass} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
@@ -179,7 +186,7 @@ function ImportCard() {
         </Button>
       </form>
       {last ? (
-        <div role="status" className="mt-3 text-sm text-muted-foreground">
+        <div role="status" className="mt-3 text-body text-muted-foreground">
           <p>{`Found ${last.queued.length} text item${last.queued.length === 1 ? "" : "s"} and ${last.skills.queued.length} skill${last.skills.queued.length === 1 ? "" : "s"} in ${last.root}.`}</p>
           {last.skills.queued.length > 0 ? <p>Review the skills in Knowledge, Catalog.</p> : null}
           {last.skipped.length > 0 ? (
@@ -199,7 +206,7 @@ function ImportCard() {
                 <li key={item.id} className="py-3 first:pt-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="neutral">{KIND_LABEL[item.kind]}</Badge>
-                    <span className="text-xs text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
+                    <span className="text-footnote text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
                     <span className="flex-1" />
                     <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
                       Approve
@@ -208,7 +215,7 @@ function ImportCard() {
                       Reject
                     </Button>
                   </div>
-                  <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-sm">{item.content}</p>
+                  <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-body">{item.content}</p>
                 </li>
               ))}
             </ul>
@@ -320,22 +327,28 @@ function ToolsCard() {
       {adding === "mcp" ? <McpForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
       {adding === "tool" ? <CreateToolForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
       <QueryState query={query}>
-        <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-2 text-muted-foreground">
+        <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-body">
+          <div className="flex items-center gap-2 text-muted-foreground">
             Show
-            <select className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
-              <option value="all">All tools</option>
-              <option value="builtin">Built-in</option>
-              <option value="mcp">MCP servers</option>
-              <option value="authored">Created</option>
-            </select>
-          </label>
-          <span className="text-xs text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
+            <Select
+              aria-label="Show"
+              className="w-40"
+              value={filter}
+              onValueChange={(value) => setFilter(value as typeof filter)}
+              options={[
+                { value: "all", label: "All tools" },
+                { value: "builtin", label: "Built-in" },
+                { value: "mcp", label: "MCP servers" },
+                { value: "authored", label: "Created" },
+              ]}
+            />
+          </div>
+          <span className="text-footnote text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
         </div>
         {items.length > 0 ? (
           <ul className="divide-y divide-border">
             {items.map((item) => (
-              <li key={`${item.source}-${item.name}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+              <li key={`${item.source}-${item.name}`} className="flex flex-wrap items-center gap-2 py-2 text-body">
                 <span className="min-w-0 flex-1 basis-48 break-all font-mono">{item.name}</span>
                 <Badge tone="neutral">{SOURCE_LABEL[item.source]}</Badge>
                 {item.tier ? <Badge tone={TIER_TONE[item.tier as keyof typeof TIER_TONE] ?? "neutral"}>{item.approval ? `${item.tier} · asks first` : item.tier}</Badge> : null}
@@ -355,7 +368,7 @@ function ToolsCard() {
                     Withdraw
                   </Button>
                 ) : null}
-                {item.description || item.detail ? <p className="basis-full text-xs text-muted-foreground">{[item.description, item.detail].filter(Boolean).join(" · ")}</p> : null}
+                {item.description || item.detail ? <p className="basis-full text-footnote text-muted-foreground">{[item.description, item.detail].filter(Boolean).join(" · ")}</p> : null}
               </li>
             ))}
           </ul>
@@ -367,11 +380,40 @@ function ToolsCard() {
   );
 }
 
+/** Kartu mockup "Tool result compression · preview": angka dari pengukuran 7 hari (mode bayangan: belum diterapkan). */
+function CompressionPreviewCard() {
+  const query = useQuery({ queryKey: ["usage", "7"], queryFn: () => usageApi.get(7) });
+  const c = query.data?.compression;
+  const pct = c ? Math.round(c.totals.saved_pct_of_input) : 0;
+  const text = !c || c.mode === "off" ? "Measuring is off. Turn it on in Usage & budget." : c.verdict === "not_enough_data" ? "Not enough data yet." : `${c.mode === "on" ? "Saved" : "Would save"} ${pct}% of input tokens this week`;
+  return (
+    <SCard title="Tool result compression" small="· preview">
+      <SRow>{query.isPending ? "Checking…" : text}</SRow>
+    </SCard>
+  );
+}
+
+function BuildCard() {
+  const health = useHealth();
+  const commit = health.data?.build?.commit?.slice(0, 7);
+  const version = window.works?.desktop?.version;
+  const text = [commit ? `commit ${commit}` : null, version ? `v${version}` : null].filter(Boolean).join(" · ") || "No build details";
+  return (
+    <SCard title="Build">
+      <SRow>
+        <span className="font-mono text-footnote text-muted-foreground">{text}</span>
+      </SRow>
+    </SCard>
+  );
+}
+
 export function DeveloperSection() {
   return (
     <div className="space-y-4">
-      <ToolsCard />
       <McpServeCard />
+      <CompressionPreviewCard />
+      <BuildCard />
+      <ToolsCard />
       <ExecuteCodeCard />
       <ImportCard />
     </div>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { MessageCircle } from "lucide-react";
+import { Users } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/channel-icons";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
@@ -44,7 +46,7 @@ function Qr({ text }: { text: string }) {
       current = false;
     };
   }, [text]);
-  return <div role="img" aria-label="WhatsApp link code" className="inline-block rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div role="img" aria-label="WhatsApp link code" className="inline-block rounded-lg bg-paper p-2" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 export function WhatsAppCard() {
@@ -60,21 +62,21 @@ export function WhatsAppCard() {
   const data = query.data;
 
   return (
-    <Card title="WhatsApp" description="Chat with Works from WhatsApp by linking a phone, like WhatsApp Web. Only numbers you list can talk to it, only in private chats; anyone else gets no reply.">
+    <Card title="WhatsApp" titleIcon={<WhatsAppIcon />} description="Chat with Works from WhatsApp by linking a phone, like WhatsApp Web. Only numbers you list can talk to it, only in private chats; anyone else gets no reply.">
       <QueryState query={query}>
         {data ? (
           <div className="space-y-4">
-            <p className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-sm text-warning-text" role="note">
+            <p className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-body text-warning-text" role="note">
               This is not an official WhatsApp feature. WhatsApp can block a number that uses it. Link a second number, not the one you depend on.
             </p>
-            {!data.supported ? <p className="text-sm text-muted-foreground">{data.unsupported_reason}</p> : null}
+            {!data.supported ? <p className="text-body text-muted-foreground">{data.unsupported_reason}</p> : null}
             <Checkbox
               checked={data.acknowledged}
               disabled={busy || !data.supported}
               label="I understand the risk and will use a second number"
               onChange={async (value) => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_acknowledged: value } }))) && (await refresh())}
             />
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-body">
               {data.component_installed ? <Badge tone="good">Component installed</Badge> : <Badge tone="neutral">Component not installed</Badge>}
               {!data.component_installed ? (
                 <Button
@@ -104,14 +106,14 @@ export function WhatsAppCard() {
                 </Button>
               )}
             </div>
-            <Checkbox
+            <SwitchRow
               checked={data.enabled}
               disabled={busy || (!data.enabled && (!data.acknowledged || !data.component_installed))}
               label="Enable the WhatsApp channel"
-              onChange={async (value) => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_enabled: value } }))) && (await refresh())}
+              onCheckedChange={async (value) => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_enabled: value } }))) && (await refresh())}
             />
             {data.enabled ? (
-              <p className="text-sm">
+              <p className="text-body">
                 <Badge tone={data.state === "connected" ? "good" : data.state === "error" || data.state === "logged_out" ? "bad" : "warn"}>{STATE_LABEL[data.state]}</Badge>{" "}
                 {data.error ? <span className="text-muted-foreground">{data.error}</span> : null}
               </p>
@@ -119,7 +121,7 @@ export function WhatsAppCard() {
             {data.state === "qr" && data.qr ? (
               <div className="space-y-2">
                 <Qr text={data.qr} />
-                <p className="text-xs text-muted-foreground">On the phone: WhatsApp, Settings, Linked devices, Link a device, then scan this code. It refreshes by itself.</p>
+                <p className="text-footnote text-muted-foreground">On the phone: WhatsApp, Settings, Linked devices, Link a device, then scan this code. It refreshes by itself.</p>
               </div>
             ) : null}
             {data.state === "connected" ? (
@@ -136,11 +138,11 @@ export function WhatsAppCard() {
                 Unlink phone
               </Button>
             ) : null}
-            <p className="text-xs text-muted-foreground">
-              Approvals arrive as a numbered message with a short code; reply with the number and the code, like “1 K7Q2”. Any other reply cancels. Shell commands and Auto mode are off for WhatsApp, and only text is read: photos, voice notes, and files are ignored.
+            <p className="text-footnote text-muted-foreground">
+              Approvals arrive as a numbered message: reply 1 to approve or 2 to deny within 2 minutes. Any other reply cancels. Shell commands need an approval each time and Auto mode is off for WhatsApp. Only text is read: photos, voice notes, and files are ignored.
             </p>
             <div>
-              <h3 className="mb-2 text-sm font-semibold">Allowed numbers</h3>
+              <h3 className="mb-2 text-body font-semibold">Allowed numbers</h3>
               <form
                 className="mb-3 flex flex-wrap items-end gap-2"
                 onSubmit={async (event) => {
@@ -160,11 +162,11 @@ export function WhatsAppCard() {
                 </Button>
               </form>
               {data.allowed_numbers.length === 0 ? (
-                <EmptyState icon={MessageCircle}>No numbers added.</EmptyState>
+                <EmptyState icon={Users}>No numbers added.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {data.allowed_numbers.map((item) => (
-                    <li key={item} className="flex items-center justify-between gap-2 p-3 text-sm">
+                    <li key={item} className="flex items-center justify-between gap-2 p-3 text-body">
                       <span>+{item}</span>
                       <Button
                         variant="secondary"

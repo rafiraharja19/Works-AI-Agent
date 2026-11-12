@@ -1,0 +1,33 @@
+{
+  "hover": {
+    "candidates": [
+      "More chat options",
+      "Conversation menu",
+      "Conversation menu",
+      "Conversation menu",
+      "Conversation menu"
+    ],
+    "More chat options": {
+      "before": "none",
+      "after": {
+        "translate": "0px -1px",
+        "scale": "1.03",
+        "transform": "none",
+        "hovered": true,
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0"
+      }
+    },
+    "Conversation menu": {
+      "before": "none",
+      "after": {
+        "translate": "none",
+        "scale": "none",
+        "transform": "none",
+        "hovered": false,
+        "shadow": "none"
+      }
+    },
+    "reducedMotionRule": true
+  }
+}
+

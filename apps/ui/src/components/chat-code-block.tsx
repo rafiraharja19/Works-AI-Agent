@@ -34,11 +34,9 @@ import {
   WrapText,
   X,
 } from "lucide-react";
-import type { createElementProps, SyntaxHighlighterProps } from "react-syntax-highlighter";
-import createSyntaxElement from "react-syntax-highlighter/dist/esm/create-element";
-import { toast } from "sonner";
-import { SyntaxHighlighter } from "@/components/prism-light";
-import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { CodeView } from "@/components/code-view";
+import { useCodeTheme, useShowLineNumbers } from "@/lib/use-code-theme";
+import { notify } from "@/lib/notify";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -49,7 +47,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { availableSinks, preloadSinks } from "@/lib/files/save-file";
 import { useSaveFile } from "@/lib/files/use-save-file";
-import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
+import { CODE_HEADER_BG } from "@/lib/code-surface";
 import { useI18n } from "@/lib/i18n";
 import {
   type CodeBlockDescription,
@@ -61,7 +59,6 @@ import {
   copyTextFor,
   codeBlockMenuFor,
   describeCodeBlock,
-  diffLineKind,
   downloadBlobText,
   downloadNameFor,
   expandHints,
@@ -89,8 +86,9 @@ const CodeRunPanel = lazy(() =>
   import("@/components/code-run-panel").then((module) => ({ default: module.CodeRunPanel })),
 );
 
-const CODE_FONT = '"Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace';
-const BODY_TEXT_SIZE = CODE_TEXT_SIZE;
+/** Font dan ukuran kode mengikuti Settings > Appearance (styles.css: --font-code, --code-font-size). */
+const CODE_FONT = "var(--font-code)";
+const BODY_TEXT_SIZE = "var(--code-font-size)";
 /**
  * Diagram teks dan pohon folder: SATU font untuk semua glyph. Font web JetBrains Mono dari Google Fonts tidak memuat blok
  * U+2500, dan font sistem berbeda per OS (Windows jatuh ke Consolas, Mac ke Menlo), sehingga garis bisa melenceng.
@@ -154,63 +152,6 @@ function splitByRanges(text: string, ranges: LineRange[]) {
   return segments;
 }
 
-type SyntaxNode = createElementProps["node"];
-type RendererProps = Parameters<NonNullable<SyntaxHighlighterProps["renderer"]>>[0];
-
-function markNode(range: LineRange, text: string): SyntaxNode {
-  return {
-    type: "element",
-    tagName: "mark",
-    properties: {
-      className: [],
-      style: range.active ? ACTIVE_MATCH_STYLE : MATCH_STYLE,
-      "data-code-match": "true",
-      ...(range.active ? { "data-code-match-active": "true" } : {}),
-    },
-    children: [{ type: "text", value: text }],
-  };
-}
-
-/**
- * Sisipkan <mark> ke dalam satu baris pohon token Prism tanpa mengubah warna token: offset dihitung dari teks token
- * (newline tidak dihitung), span nomor baris dilewati, kecocokan yang melintasi batas token dipecah per token.
- */
-function markSyntaxRow(row: SyntaxNode, ranges: LineRange[]): SyntaxNode {
-  let offset = 0;
-  const visit = (node: SyntaxNode): SyntaxNode[] => {
-    if (node.type === "text") {
-      const value = String(node.value ?? "");
-      const out: SyntaxNode[] = [];
-      // Segmen berjalan: range null = teks polos, selain itu isi <mark>.
-      const run: { range: LineRange | null; text: string } = { range: null, text: "" };
-      const flush = () => {
-        if (run.text)
-          out.push(run.range ? markNode(run.range, run.text) : { type: "text", value: run.text });
-        run.text = "";
-      };
-      for (const ch of value) {
-        let range: LineRange | null = null;
-        if (ch !== "\n") {
-          const position = offset;
-          offset += ch.length;
-          range = ranges.find((r) => position >= r.start && position < r.end) ?? null;
-        }
-        if (range !== run.range) {
-          flush();
-          run.range = range;
-        }
-        run.text += ch;
-      }
-      flush();
-      return out;
-    }
-    const className = node.properties?.className ?? [];
-    if (Array.isArray(className) && className.includes("linenumber")) return [node];
-    return [{ ...node, children: (node.children ?? []).flatMap(visit) }];
-  };
-  return visit(row)[0];
-}
-
 /** Zip semua file jawaban (fflate dimuat malas; path aman, LF). */
 async function zipFilesBlob(files: TitledFile[]): Promise<Blob> {
   const { zipSync, strToU8 } = await import("fflate");
@@ -222,12 +163,6 @@ async function zipFilesBlob(files: TitledFile[]): Promise<Blob> {
   const bytes = zipSync(entries, { level: 6 });
   return new Blob([bytes.slice().buffer], { type: "application/zip" });
 }
-
-const DIFF_LINE_BG: Record<string, string | undefined> = {
-  add: "rgba(46, 160, 67, 0.18)",
-  remove: "rgba(248, 81, 73, 0.18)",
-  hunk: "rgba(56, 139, 253, 0.16)",
-};
 
 interface CodeBlockActionsProps {
   meta: CodeBlockDescription;
@@ -354,11 +289,9 @@ function CodeBlockMenu({
           <DropdownMenuItem
             className="gap-2"
             onSelect={() => {
-              void copyToClipboard(newVersionFromDiff(code)).then((ok) =>
-                ok
-                  ? toast.success(t("bot.codeCopiedNewVersion"))
-                  : toast.error(t("bot.copyFailed")),
-              );
+              void copyToClipboard(newVersionFromDiff(code)).then((ok) => {
+                if (!ok) notify.error(t("bot.copyFailed"));
+              });
             }}
           >
             <Copy className="size-4" aria-hidden />
@@ -369,9 +302,9 @@ function CodeBlockMenu({
           <DropdownMenuItem
             className="gap-2"
             onSelect={() => {
-              void copyToClipboard(toAsciiDiagram(code)).then((ok) =>
-                ok ? toast.success(t("bot.codeCopiedAscii")) : toast.error(t("bot.copyFailed")),
-              );
+              void copyToClipboard(toAsciiDiagram(code)).then((ok) => {
+                if (!ok) notify.error(t("bot.copyFailed"));
+              });
             }}
           >
             <Copy className="size-4" aria-hidden />
@@ -573,13 +506,13 @@ function CodeBlockHeader({
 
   return (
     <div
-      className={`flex min-h-9 items-center justify-between gap-2 border-b border-border px-3 py-1 text-xs text-[var(--code-fg)] ${
+      className={`flex min-h-9 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-[var(--code-fg)] ${
         reserveClose ? "pr-12" : ""
       }`}
       style={{ background: HEADER_BG }}
     >
-      <span className="flex min-w-0 items-center gap-1.5 font-medium">
-        <Icon className="size-3.5 shrink-0" aria-hidden />
+      <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+        <Icon className="icon-sm shrink-0" aria-hidden />
         <span className="truncate" title={label}>
           {label}
         </span>
@@ -697,7 +630,7 @@ function PlainTextRenderer({
       aria-label={label}
       aria-roledescription={diagram ? t("bot.codeDiagramRole") : undefined}
       aria-describedby={diagram ? describedBy : undefined}
-      className={`m-0 overflow-x-auto bg-[var(--code-bg)] p-4 text-[var(--code-fg)] ${diagram ? "" : "leading-relaxed"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent`}
+      className={`m-0 overflow-x-auto bg-[var(--code-bg)] p-4 text-[var(--code-fg)] ${diagram ? "" : "leading-relaxed"}    `}
       style={{
         fontFamily: diagram ? DIAGRAM_FONT : CODE_FONT,
         fontVariantLigatures: diagram ? "none" : undefined,
@@ -744,55 +677,7 @@ function CodeBlockBody({
   const searching = Boolean(highlights && highlights.matches.length > 0);
   const isDiff = meta.language === "diff" && meta.highlight;
   const diffLines = useMemo(() => (isDiff ? code.split("\n") : []), [isDiff, code]);
-  // Renderer kustom hanya saat ada kecocokan; `wrapLines` membuat satu row per baris sehingga offset bisa dipetakan.
-  // Renderer kustom bila ada kecocokan Cari atau diff: `wrapLines` membuat satu row per baris sehingga indeks row =
-  // indeks baris. (`lineProps` tidak dipakai: pustaka mengirim `false` sebagai nomor baris bila nomor baris mati.)
-  const renderer = useMemo(() => {
-    if (!searching && !isDiff && !lineHighlight?.size) return undefined;
-    const byLine = highlights ? rangesByLine(highlights) : new Map<number, LineRange[]>();
-    return ({ rows, stylesheet, useInlineStyles }: RendererProps) =>
-      rows.map((row, index) => {
-        const ranges = byLine.get(index);
-        let node = ranges ? markSyntaxRow(row, ranges) : row;
-        if (lineHighlight?.has(index + 1)) {
-          node = {
-            ...node,
-            properties: {
-              ...node.properties,
-              className: node.properties?.className ?? [],
-              style: {
-                ...(node.properties?.style ?? {}),
-                display: "block",
-                ...LINE_HIGHLIGHT_STYLE,
-              },
-              "data-line-highlight": "true",
-            },
-          };
-        }
-        if (isDiff) {
-          const background = DIFF_LINE_BG[diffLineKind(diffLines[index] ?? "")];
-          node = {
-            ...node,
-            properties: {
-              ...node.properties,
-              className: node.properties?.className ?? [],
-              style: {
-                ...(node.properties?.style ?? {}),
-                display: "block",
-                ...(background ? { background } : {}),
-              },
-              ...(background ? { "data-diff-line": diffLineKind(diffLines[index] ?? "") } : {}),
-            },
-          };
-        }
-        return createSyntaxElement({
-          node,
-          stylesheet,
-          useInlineStyles,
-          key: `code-segment-${index}`,
-        });
-      });
-  }, [highlights, searching, isDiff, diffLines, lineHighlight]);
+  const marks = useMemo(() => (searching && highlights ? rangesByLine(highlights) : undefined), [searching, highlights]);
   useEffect(() => {
     const pre = bodyRef.current?.querySelector("pre");
     if (!pre) return;
@@ -818,34 +703,17 @@ function CodeBlockBody({
           lineHighlight={lineHighlight}
         />
       ) : (
-        <SyntaxHighlighter
-          language={meta.prismLanguage ?? undefined}
-          style={oneDark}
-          wrapLines={searching || isDiff || Boolean(lineHighlight?.size) || undefined}
-          renderer={renderer}
-          wrapLongLines={wrap}
-          showLineNumbers={lineNumbers}
-          startingLineNumber={1}
-          lineNumberStyle={{ userSelect: "none" }}
-          codeTagProps={{
-            style: {
-              fontFamily: CODE_FONT,
-              whiteSpace: wrap ? "pre-wrap" : "pre",
-              overflowWrap: wrap ? "anywhere" : undefined,
-            },
-          }}
-          customStyle={{
-            margin: 0,
-            borderRadius: 0,
-            background: "var(--code-bg)",
-            fontSize: BODY_TEXT_SIZE,
-            overflowX: "auto",
-            whiteSpace: wrap ? "pre-wrap" : "pre",
-            tabSize: 2,
-          }}
-        >
-          {code}
-        </SyntaxHighlighter>
+        <CodeView
+          code={code}
+          language={meta.language}
+          label={label}
+          diff={isDiff}
+          wrap={wrap}
+          lineNumbers={lineNumbers}
+          highlightLines={lineHighlight}
+          marks={marks}
+          fontSize={BODY_TEXT_SIZE}
+        />
       )}
     </div>
   );
@@ -883,11 +751,11 @@ function CodeSearchBar({
         : t("bot.codeSearchStatus", { current: String(active + 1), total: String(total) });
   return (
     <div
-      className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-xs text-[var(--code-fg)]"
+      className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-footnote text-[var(--code-fg)]"
       style={{ background: HEADER_BG }}
     >
-      <label className="flex min-w-0 flex-1 basis-48 items-center gap-1.5 rounded-md border border-[var(--code-fg)]/25 bg-[var(--code-bg)] px-2 focus-within:ring-2 focus-within:ring-accent">
-        <Search className="size-3.5 shrink-0 opacity-70" aria-hidden />
+      <label className="flex min-w-0 flex-1 basis-48 items-center gap-1.5 rounded-md border border-[var(--code-fg)]/25 bg-[var(--code-bg)] px-2 ">
+        <Search className="icon-sm shrink-0 opacity-70" aria-hidden />
         <input
           ref={inputRef}
           type="search"
@@ -901,7 +769,7 @@ function CodeSearchBar({
           }}
           aria-label={t("bot.codeSearch")}
           placeholder={t("bot.codeSearch")}
-          className="min-h-8 w-full min-w-0 bg-transparent text-[var(--code-fg)] placeholder:text-[var(--code-fg)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="min-h-8 w-full min-w-0 bg-transparent text-[var(--code-fg)] placeholder:text-[var(--code-fg)]/50 "
         />
       </label>
       <span aria-live="polite" className="min-w-16 tabular-nums">
@@ -979,7 +847,11 @@ export function CodeBlock({
   );
   const [open, setOpen] = useState(false);
   const [wrap, setWrap] = useState(false);
-  const [lineNumbers, setLineNumbers] = useState(false);
+  // Override per blok; null = ikut Settings > Appearance > Show line numbers.
+  const [lineNumbersOverride, setLineNumbers] = useState<boolean | null>(null);
+  const globalLineNumbers = useShowLineNumbers();
+  const lineNumbers = lineNumbersOverride ?? globalLineNumbers;
+  const codeTheme = useCodeTheme();
   const [inlineOverflow, setInlineOverflow] = useState(false);
   const [dialogOverflow, setDialogOverflow] = useState(false);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -1200,6 +1072,7 @@ export function CodeBlock({
       <div
         ref={wrapperRef}
         className="not-prose my-2 overflow-hidden rounded-lg border border-border-strong bg-[var(--code-bg)]"
+        style={codeTheme ? ({ "--code-bg": codeTheme.bg, "--code-fg": codeTheme.fg } as CSSProperties) : undefined}
         data-code-compact={compactFontSize ? "true" : undefined}
         data-code-kind={meta.kind}
         data-code-language={meta.language}
@@ -1265,7 +1138,7 @@ export function CodeBlock({
         {hints.tall && (
           <ToolbarButton
             onClick={(event) => openFrom(event.currentTarget)}
-            className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] focus-visible:ring-inset"
+            className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] "
             style={{ background: HEADER_BG }}
           >
             {t("bot.codeExpandAll", { count: String(hints.lineCount) })}
@@ -1349,7 +1222,6 @@ export function CodeBlock({
                         setChatPrefill(
                           `${t("bot.codeEditPrefill")}\n\n${fence}${viewLanguage === "text" ? "" : viewLanguage}\n${editText}\n${fence}`,
                         );
-                        toast.success(t("bot.codeEditSent"));
                         stopEditing();
                         setOpen(false);
                       }}
@@ -1379,7 +1251,7 @@ export function CodeBlock({
             />
             {files && (
               <div
-                className="flex gap-1 overflow-x-auto border-b border-border px-2 py-1.5 text-xs text-[var(--code-fg)]"
+                className="flex gap-1 overflow-x-auto border-b border-border px-2 py-1.5 text-footnote text-[var(--code-fg)]"
                 style={{ background: HEADER_BG }}
                 role="group"
                 aria-label={t("bot.codeFiles")}
@@ -1428,7 +1300,7 @@ export function CodeBlock({
                   autoFocus
                   aria-label={t("bot.codeEditLabel")}
                   data-code-editor="true"
-                  className="block h-full min-h-[50vh] w-full resize-none bg-[var(--code-bg)] p-4 text-[var(--code-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                  className="block h-full min-h-[50vh] w-full resize-none bg-[var(--code-bg)] p-4 text-[var(--code-fg)] "
                   style={{
                     fontFamily: CODE_FONT,
                     fontSize: BODY_TEXT_SIZE,
@@ -1467,7 +1339,7 @@ export function CodeCompare({ payload, files }: { payload: ComparePayload; files
     <div className="not-prose my-2 grid gap-x-3 md:grid-cols-2" data-code-compare="true">
       {sides.map(({ key, side, fallback }) => (
         <figure key={key} className="m-0 min-w-0" data-code-compare-side={key}>
-          <figcaption className="mt-1 text-xs font-medium text-muted-foreground">
+          <figcaption className="mt-1 text-footnote font-semibold text-muted-foreground">
             {side.caption || fallback}
           </figcaption>
           <CodeBlock

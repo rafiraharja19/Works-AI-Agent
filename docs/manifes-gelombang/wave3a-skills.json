@@ -1,0 +1,179 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "openclaw-github",
+   "kind": "skill",
+   "repo": "https://github.com/openclaw/openclaw",
+   "path": "skills/github",
+   "commit_sha": "03ba6b4720287fe483d338116830b34cb2029dcd",
+   "tree_hash": "9df5e858c29509962fae23bfe83aa8fac3fdcc4c7bb1a080dd13a2ca08cb189f",
+   "license": "MIT",
+   "tier": 1,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gh"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gh": "winget install GitHub.cli, then gh auth login"
+   },
+   "api_hosts": [
+    "api.github.com"
+   ],
+   "summary": "GitHub CLI for issues, pull requests, CI logs, reviews and releases.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "openclaw-notion",
+   "kind": "skill",
+   "repo": "https://github.com/openclaw/openclaw",
+   "path": "skills/notion",
+   "commit_sha": "03ba6b4720287fe483d338116830b34cb2029dcd",
+   "tree_hash": "83e2ac531446b34181daf9dc1ab019da6e030a9be8cfe3a3fc85165267a2a562",
+   "license": "MIT",
+   "tier": 1,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "curl"
+    ],
+    "env": [
+     "NOTION_API_TOKEN"
+    ],
+    "os": []
+   },
+   "install_hints": {
+    "ntn": "npm install -g ntn (optional; curl also works)",
+    "curl": "curl.exe ships with Windows 10 and later"
+   },
+   "api_hosts": [
+    "api.notion.com"
+   ],
+   "summary": "Notion pages, data sources, comments and search through the Notion CLI or API.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "openclaw-obsidian",
+   "kind": "skill",
+   "repo": "https://github.com/openclaw/openclaw",
+   "path": "skills/obsidian",
+   "commit_sha": "03ba6b4720287fe483d338116830b34cb2029dcd",
+   "tree_hash": "f6e1165aa128eff011a876f13573b626838f7ceb9de205f89ccbddea6488b087",
+   "license": "MIT",
+   "tier": 1,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "obsidian"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "obsidian": "Install Obsidian 1.12.7+, enable Settings > General > Command line interface"
+   },
+   "api_hosts": [],
+   "summary": "Read, search and edit notes in an Obsidian vault with the official CLI.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "openclaw-trello",
+   "kind": "skill",
+   "repo": "https://github.com/openclaw/openclaw",
+   "path": "skills/trello",
+   "commit_sha": "03ba6b4720287fe483d338116830b34cb2029dcd",
+   "tree_hash": "f103c9ef2b7f3ef23397235e693cb0cd32ed17a8278b63c863f2531f4a307aa2",
+   "license": "MIT",
+   "tier": 1,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "curl",
+     "jq"
+    ],
+    "env": [
+     "TRELLO_API_KEY",
+     "TRELLO_TOKEN"
+    ],
+    "os": []
+   },
+   "install_hints": {
+    "jq": "winget install jqlang.jq",
+    "curl": "curl.exe ships with Windows 10 and later"
+   },
+   "api_hosts": [
+    "api.trello.com"
+   ],
+   "summary": "Manage Trello boards, lists and cards through the REST API.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "openclaw-nano-pdf",
+   "kind": "skill",
+   "repo": "https://github.com/openclaw/openclaw",
+   "path": "skills/nano-pdf",
+   "commit_sha": "03ba6b4720287fe483d338116830b34cb2029dcd",
+   "tree_hash": "dcbcf631951b94192600918891dd6133be7e0db9a2474a2df00479c62ab02427",
+   "license": "MIT",
+   "tier": 1,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "nano-pdf"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "nano-pdf": "uv tool install nano-pdf"
+   },
+   "api_hosts": [],
+   "summary": "Edit a page of a PDF from a plain-language instruction with the nano-pdf CLI.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "anthropic-theme-factory",
+   "kind": "skill",
+   "repo": "https://github.com/anthropics/skills",
+   "path": "skills/theme-factory",
+   "commit_sha": "ca45fc496a3436251f191354091d557da31c15b5",
+   "tree_hash": "4fa601e9ee98cee8b46ab5c1cdec298cf91a88aab5fae6b8123e9e3d0e94598a",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {},
+   "api_hosts": [],
+   "summary": "Style slides, documents and pages with ten ready-made themes or a custom one.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "anthropic-algorithmic-art",
+   "kind": "skill",
+   "repo": "https://github.com/anthropics/skills",
+   "path": "skills/algorithmic-art",
+   "commit_sha": "ca45fc496a3436251f191354091d557da31c15b5",
+   "tree_hash": "d23255bd0f00c8024d4344da1857849a9a88d8d3f8667cb046d9950dc6e4e7f6",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {},
+   "api_hosts": [],
+   "summary": "Generative art with p5.js: seeded randomness, flow fields and particle systems.",
+   "suggested_profiles": []
+  }
+ ]
+}

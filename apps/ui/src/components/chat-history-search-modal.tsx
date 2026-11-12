@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { LoaderCircle, Search } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Brain, LoaderCircle, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { loadConversation } from "@/lib/chat-store";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
@@ -11,9 +12,13 @@ import {
   searchConversationTitles,
   searchMessageContents,
 } from "@/lib/conversations";
+import { memoryApi, type Memory } from "@/lib/knowledge-api";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type SearchEntry = {
+  /** `memory`: hasil dari memori agent (membuka Knowledge); bawaan percakapan. */
+  kind?: "conversation" | "memory";
   conversationId: string;
   title: string | null;
   content?: string;
@@ -81,6 +86,7 @@ export function ChatHistorySearchModal({
     titles: typeof searchConversationTitles;
     contents: typeof searchMessageContents;
     recent?: (limit: number) => Promise<ConversationRow[]>;
+    memories?: (query: string) => Promise<Memory[]>;
   };
 }) {
   const { lang, t } = useI18n();
@@ -88,6 +94,8 @@ export function ChatHistorySearchModal({
   const [titleResults, setTitleResults] = useState<ConversationTitleMatch[]>([]);
   const [contentResults, setContentResults] = useState<MessageContentMatch[]>([]);
   const [recentResults, setRecentResults] = useState<ConversationRow[]>([]);
+  const [memoryResults, setMemoryResults] = useState<Memory[]>([]);
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
@@ -99,6 +107,7 @@ export function ChatHistorySearchModal({
     setTitleResults([]);
     setContentResults([]);
     setRecentResults([]);
+    setMemoryResults([]);
     setLoading(false);
     setError(false);
     setActiveIndex(0);
@@ -115,25 +124,29 @@ export function ChatHistorySearchModal({
         const titles = searchFns?.titles ?? searchConversationTitles;
         const contents = searchFns?.contents ?? searchMessageContents;
         const recent = searchFns?.recent ?? listConversations;
+        const memories = searchFns?.memories ?? memoryApi.search; // gagal memori tidak menggagalkan hasil percakapan
         const request = trimmed
-          ? Promise.all([titles(trimmed), contents(trimmed)]).then(([titles, contents]) => ({
+          ? Promise.all([titles(trimmed), contents(trimmed), memories(trimmed).catch(() => [] as Memory[])]).then(([titles, contents, memories]) => ({
               titles,
               contents,
               recent: [],
+              memories,
             }))
-          : recent(5).then((recent) => ({ titles: [], contents: [], recent }));
+          : recent(5).then((recent) => ({ titles: [], contents: [], recent, memories: [] as Memory[] }));
         void request
           .then((results) => {
             if (cancelled) return;
             setTitleResults(results.titles);
             setContentResults(results.contents);
             setRecentResults(results.recent);
+            setMemoryResults(results.memories);
           })
           .catch(() => {
             if (cancelled) return;
             setTitleResults([]);
             setContentResults([]);
             setRecentResults([]);
+            setMemoryResults([]);
             setError(true);
           })
           .finally(() => {
@@ -172,14 +185,27 @@ export function ChatHistorySearchModal({
         archived: result.archived,
       });
     }
-    return [...grouped.values()];
-  }, [contentResults, query, recentResults, titleResults]);
+    const memoryEntries: SearchEntry[] = memoryResults.map((memory) => ({
+      kind: "memory",
+      conversationId: `memory:${memory.id}`,
+      title: null,
+      content: memory.content,
+      date: memory.last_used_at ?? memory.created_at,
+      archived: false,
+    }));
+    return [...grouped.values(), ...memoryEntries];
+  }, [contentResults, memoryResults, query, recentResults, titleResults]);
 
   useEffect(() => {
     setActiveIndex((index) => Math.min(index, Math.max(results.length - 1, 0)));
   }, [results.length]);
 
   const handleSelect = async (result: SearchEntry) => {
+    if (result.kind === "memory") {
+      onOpenChange(false);
+      void navigate({ to: "/knowledge", search: { tab: "memory" } });
+      return;
+    }
     await onSelect(result.conversationId, result.messageId);
     onOpenChange(false);
     if (!result.messageId) return;
@@ -219,7 +245,7 @@ export function ChatHistorySearchModal({
         <DialogTitle>{t("bot.historySearchModalTitle")}</DialogTitle>
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -234,12 +260,12 @@ export function ChatHistorySearchModal({
             aria-activedescendant={
               results[activeIndex] ? `history-search-option-${activeIndex}` : undefined
             }
-            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-accent"
+            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-body text-foreground placeholder:text-muted-foreground transition-colors focus:border-accent"
           />
         </div>
         {loading ? (
           <p
-            className="flex items-center justify-center gap-2 py-6 font-mono text-xs text-muted-foreground"
+            className="flex items-center justify-center gap-2 py-6 font-mono text-footnote text-muted-foreground"
             role="status"
           >
             <LoaderCircle
@@ -250,17 +276,17 @@ export function ChatHistorySearchModal({
           </p>
         ) : error ? (
           <div role="alert" className="space-y-3 py-6 text-center">
-            <p className="font-mono text-xs text-destructive-text">{t("bot.historySearchError")}</p>
-            <button
+            <p className="font-mono text-footnote text-destructive-text">{t("bot.historySearchError")}</p>
+            <UnstyledButton
               type="button"
               onClick={() => setRetryToken((token) => token + 1)}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+              className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
               {t("bot.historySearchRetry")}
-            </button>
+            </UnstyledButton>
           </div>
         ) : results.length === 0 ? (
-          <p className="py-6 text-center font-mono text-xs text-muted-foreground">
+          <p className="py-6 text-center font-mono text-footnote text-muted-foreground">
             {query.trim() ? t("bot.historyNoResults") : t("bot.historyNoRecent")}
           </p>
         ) : (
@@ -271,7 +297,7 @@ export function ChatHistorySearchModal({
             className="space-y-1"
           >
             {results.map((result, index) => (
-              <button
+              <UnstyledButton
                 key={result.conversationId}
                 id={`history-search-option-${index}`}
                 type="button"
@@ -280,28 +306,35 @@ export function ChatHistorySearchModal({
                 onMouseMove={() => setActiveIndex(index)}
                 onClick={() => void handleSelect(result)}
                 className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
-                  index === activeIndex ? "bg-secondary" : "hover:bg-secondary"
+                  index === activeIndex ? "bg-surface-2" : "hover:bg-surface-2"
                 }`}
               >
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                    {highlightMatch(result.title || t("bot.newChatTitle"), query)}
+                  <span className="min-w-0 truncate text-body font-semibold text-foreground">
+                    {result.kind === "memory" ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Brain className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />
+                        Memory
+                      </span>
+                    ) : (
+                      highlightMatch(result.title || t("bot.newChatTitle"), query)
+                    )}
                     {result.archived && (
-                      <span className="ml-2 rounded border border-border px-1.5 text-xs text-muted-foreground">
+                      <span className="ml-2 rounded border border-border px-1.5 text-footnote text-muted-foreground">
                         {t("bot.archivedBadge")}
                       </span>
                     )}
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <span className="shrink-0 text-footnote text-muted-foreground">
                     {relativeDate(result.date, lang)}
                   </span>
                 </span>
                 {result.content && (
-                  <span className="line-clamp-2 mt-1 block text-xs text-muted-foreground">
+                  <span className="line-clamp-2 mt-1 block text-footnote text-muted-foreground">
                     {highlightMatch(result.content, query)}
                   </span>
                 )}
-              </button>
+              </UnstyledButton>
             ))}
           </div>
         )}

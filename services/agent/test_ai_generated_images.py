@@ -143,7 +143,7 @@ class ImageStreamTests(unittest.IsolatedAsyncioTestCase):
         with ExitStack() as stack:
             stack.enter_context(mock.patch.dict(os.environ, {
                 "AI_CANARY_MODE": "all", "AI_IMAGE_INCOGNITO_RETENTION_HOURS": "6",
-                "AI_FOLLOW_UP_CHIPS": "off", "AI_RESPONSE_TELEMETRY_ENABLED": "false",
+                "AI_RESPONSE_TELEMETRY_ENABLED": "false",
             }))
             patches: dict[str, Any] = {
                 "classify_message": mock.Mock(return_value=route),

@@ -1,0 +1,797 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "notion",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/notion",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.notion.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.notion.com"
+   ],
+   "summary": "Read and edit your Notion pages and databases. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "0f0f1c4deed4d107d449072a061365e851719bd049424552fc13ac0714f04627"
+  },
+  {
+   "id": "todoist",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/todoist",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://ai.todoist.net/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "ai.todoist.net"
+   ],
+   "summary": "Manage your Todoist tasks and projects. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "7375abc272d494f11a60edbacf1ae683b9ada971b679f9e9b708e8b04bb23880"
+  },
+  {
+   "id": "linear",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/linear",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.linear.app/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.linear.app"
+   ],
+   "summary": "Search and update Linear issues and projects. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "1a10c3495e7d8ef1ae6c6466f766e2c49c5f6cce731e4598f95ea2059123d22b"
+  },
+  {
+   "id": "asana",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/asana",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.asana.com/v2/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.asana.com"
+   ],
+   "summary": "Work with Asana tasks and projects. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "032b8351046bc49c0c6de051a69083b00e00de2e12ce490315864d0baf09a130"
+  },
+  {
+   "id": "clickup",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/clickup",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.clickup.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.clickup.com"
+   ],
+   "summary": "Work with ClickUp tasks, docs and goals. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "117129b098e73cb0b013112fc2e5dc229bfa9fa0b0464ed0e14727415d01fb8e"
+  },
+  {
+   "id": "atlassian",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/atlassian",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.atlassian.com/v1/mcp/authv2",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.atlassian.com"
+   ],
+   "summary": "Jira and Confluence: issues, pages and search. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "ffda7bba11f027d6b37dd460ef57e1fe1fc2cb490a87f02b6a2252277af373c8"
+  },
+  {
+   "id": "airtable",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/airtable",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.airtable.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.airtable.com"
+   ],
+   "summary": "Read and update Airtable bases. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "70705a24a80e6af8348de94213c39e2d6b6fdeade50a5bc44ed03e0c9f3a1c06"
+  },
+  {
+   "id": "monday",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/monday",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.monday.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.monday.com"
+   ],
+   "summary": "Work with monday.com boards and items. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "4101bf72f8ef6c40a10b493e79d5fd65bf9e266d1e479917191353ebceaeb460"
+  },
+  {
+   "id": "miro",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/miro",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.miro.com/",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.miro.com"
+   ],
+   "summary": "Read and create content on Miro boards. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "032d727d3db016d7da31036ffe06a2206add3b9354f86958968f89449a85f193"
+  },
+  {
+   "id": "calendly",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/calendly",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.calendly.com",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.calendly.com"
+   ],
+   "summary": "Check and manage Calendly scheduling. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "97a8b64cde4243ac3bd58cf6121193bb067faa8d040ab53c0eb3a8b9d006adb4"
+  },
+  {
+   "id": "dropbox",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/dropbox",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.dropbox.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.dropbox.com"
+   ],
+   "summary": "Search and read files in your Dropbox. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "e81bcf75690ae48cce17fd6349ad19d58cb29782da4c289efedfa08436cec6c8"
+  },
+  {
+   "id": "craft",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/craft",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.craft.do/my/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.craft.do"
+   ],
+   "summary": "Read and write your Craft documents. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "3d17196aab5a87816b5b28947615185514531c951a741d42d2ccde72d283b896"
+  },
+  {
+   "id": "fireflies",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/fireflies",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://api.fireflies.ai/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "api.fireflies.ai"
+   ],
+   "summary": "Search meeting transcripts and summaries from Fireflies. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "be06d3fcee815099367a995a10f69f77f3c055724354a69cf855e75a2f206861"
+  },
+  {
+   "id": "sentry",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/sentry",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.sentry.dev/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.sentry.dev"
+   ],
+   "summary": "Look into Sentry errors and issues. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "ecc6a6a990f93f974151ef0a46ded4367c6b2dc9fc34805d25a0c8deca32a90a"
+  },
+  {
+   "id": "semgrep",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/semgrep",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.semgrep.ai/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.semgrep.ai"
+   ],
+   "summary": "Scan code for security issues with Semgrep. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "438bd5aeb6e8f14e7b35df82d8299c569642b41614b0a3f5d7051bc8874a3800"
+  },
+  {
+   "id": "gitlab",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/gitlab",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://gitlab.com/api/v4/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "gitlab.com"
+   ],
+   "summary": "GitLab projects, merge requests and issues. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "219ad5636eff6775f11e301bb176470bfe5cbd7850fc7381bb66ff48cd7560f0"
+  },
+  {
+   "id": "hugging-face",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/hugging_face",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://huggingface.co/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "huggingface.co"
+   ],
+   "summary": "Search models, datasets and papers on Hugging Face. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "c53bb86d1228fa4c34e9899c4066d0c12ea387c386c6bfda778dc57d074306fc"
+  },
+  {
+   "id": "figma",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/figma",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.figma.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.figma.com"
+   ],
+   "summary": "Read Figma designs and design context. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "fc468e90c8167390559427acedb4901b1aeabddf99153e2fc17311a67baf2775"
+  },
+  {
+   "id": "canva",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/canva",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.canva.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.canva.com"
+   ],
+   "summary": "Create and edit designs in Canva. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "e537ab268de5474eac8757be3cea8d8c397bf99d618095f197d270cdf761fd54"
+  },
+  {
+   "id": "gamma",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/gamma",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.gamma.app/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.gamma.app"
+   ],
+   "summary": "Generate presentations and documents in Gamma. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "632c8c587b76105c963aa2b5ebe1b6bbb3c025c153ecde88efa75a2f59c8e2d2"
+  },
+  {
+   "id": "grafana",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/grafana",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.grafana.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.grafana.com"
+   ],
+   "summary": "Query Grafana dashboards, logs and metrics. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "790a06066c3a94857e66d04e1b6f27d01637a217923945dd8614aa6c4392a967"
+  },
+  {
+   "id": "datadog",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/datadog",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.datadoghq.com"
+   ],
+   "summary": "Look into Datadog monitors, logs and metrics. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "74c35c33285441be00918b9c91208b6f4c19a05cec9a66fdc28be1cc36f51f6c"
+  },
+  {
+   "id": "betterstack",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/betterstack",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.betterstack.com",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.betterstack.com"
+   ],
+   "summary": "Better Stack uptime and incident data. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "1dd89539652effbc2f4130f48f48a8ebc986055f7418efa8b78189a15a110607"
+  },
+  {
+   "id": "circleci",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/circleci",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.circleci.com/v1/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.circleci.com"
+   ],
+   "summary": "Inspect CircleCI pipelines and failures. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "8cd817d1c602854a7a2905fd40491e4e20a3736446ae5bff471135510bb7ffbe"
+  },
+  {
+   "id": "buildkite",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/buildkite",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.buildkite.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.buildkite.com"
+   ],
+   "summary": "Inspect Buildkite pipelines and builds. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "00bf3b536251b4f31a33c6a203ef7ed2fb1ee0b8b52c1283d77031351d16d16d"
+  },
+  {
+   "id": "postman",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/postman",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.postman.com/minimal",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.postman.com"
+   ],
+   "summary": "Work with Postman collections and APIs. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "87435e0903de71e8d95dbbe7ff1923c5d55368d4e6cc6b9c3191a0dc4ee88f0d"
+  },
+  {
+   "id": "vercel",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/vercel",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.vercel.com",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.vercel.com"
+   ],
+   "summary": "Vercel projects and deployments. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "f5e93655121dd6595e7c3ecc63cab5852b03a9fc3e10476910fe5d3012047a08"
+  },
+  {
+   "id": "netlify",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/netlify",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://netlify-mcp.netlify.app/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "netlify-mcp.netlify.app"
+   ],
+   "summary": "Netlify sites and deploys. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "2cc88e980454c372617ab0c7755fd2b3f1e222b497d8ad6e3ebb0ee371de0b5e"
+  },
+  {
+   "id": "cloudflare",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/cloudflare",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.cloudflare.com/mcp?codemode=false",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.cloudflare.com"
+   ],
+   "summary": "Cloudflare account, Workers and DNS. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "dee0fddcfc53411fc6d1efec9b322feb855837083bf200a6de92a4a29b76527e"
+  },
+  {
+   "id": "railway",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/railway",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.railway.com",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.railway.com"
+   ],
+   "summary": "Railway projects and deployments. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "9ebe901afdffb2c772e17b67002b957b55ead68849ddab39398a861c7abffa99"
+  },
+  {
+   "id": "neon",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/neon",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.neon.tech/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.neon.tech"
+   ],
+   "summary": "Neon Postgres projects and branches. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "6f7608b0d4447b4f15c6290e96c7d7432a193b3734b430a45190f8442d9976f0"
+  },
+  {
+   "id": "strava",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/strava",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.strava.com/mcp",
+   "auth": "oauth",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.strava.com"
+   ],
+   "summary": "Your Strava activities and stats. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "5b490576b2a6e484d95e1cd3870cb830a1bd2118933506748f3ffee14e91ca90"
+  },
+  {
+   "id": "alltrails",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/alltrails",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://www.alltrails.com/mcp",
+   "auth": "none",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "www.alltrails.com"
+   ],
+   "summary": "Find hiking and trail information on AllTrails. Sign in with your own account; every tool call asks you first.",
+   "suggested_profiles": [],
+   "tree_hash": "e79212cf86d73e06c618e2edacecda191faf8339f20b452ea7c3c1d58c7c5662"
+  }
+ ]
+}

@@ -1,8 +1,9 @@
+import { FeatureBoundary } from "@/components/feature-boundary";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import { ChatArtifactCard, artifactTypeLabel } from "@/components/chat-artifact-card";
-import { ChatArtifactFrame } from "@/components/chat-artifact-frame";
+import { ChatBlock } from "@/components/chat-block";
 import { ChatArtifactTable } from "@/components/chat-artifact-table";
 import { ChatArtifactCarousel } from "@/components/chat-artifact-carousel";
 import { ChatArtifactDocument } from "@/components/chat-artifact-document";
@@ -20,6 +21,7 @@ import { ChatArtifactKpiCard } from "@/components/chat-artifact-kpi-card";
 import { ChatArtifactProgress } from "@/components/chat-artifact-progress";
 import { ChatArtifactStatus } from "@/components/chat-artifact-status";
 import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
+import { ChatFileResult } from "@/components/chat-file-result";
 import { ChatArtifactParametricChart } from "@/components/chat-artifact-parametric-chart";
 
 /**
@@ -44,6 +46,7 @@ export const INLINE_ARTIFACT_TYPES = new Set([
   "progress",
   "status",
   "audio",
+  "file",
   "parametric-chart",
 ]);
 
@@ -103,13 +106,16 @@ export function ChatArtifactBlock({
       ? artifact.title
       : artifactTypeLabel(type, t);
   const frame = (content: ReactNode, expandable = false) => (
-    <ChatArtifactFrame
+    <ChatBlock
+      type={type}
       title={title}
       typeLabel={artifactTypeLabel(type, t)}
       onExpand={expandable ? () => onOpenPanel(artifact) : undefined}
     >
-      {content}
-    </ChatArtifactFrame>
+      <FeatureBoundary label={type} resetKey={artifact}>
+        {content}
+      </FeatureBoundary>
+    </ChatBlock>
   );
 
   if (type === "table") {
@@ -180,6 +186,13 @@ export function ChatArtifactBlock({
     return frame(<ChatArtifactAudio artifact={artifact} />);
   }
 
+  if (type === "file") {
+    // Kartu berkas berdiri sendiri (tanpa bingkai ChatBlock); data tidak lengkap = tidak dirender.
+    const { name, storage_path: storagePath, mime_type: mimeType, size } = artifact as Record<string, unknown>;
+    if (typeof name !== "string" || typeof storagePath !== "string") return null;
+    return <ChatFileResult name={name} storagePath={storagePath} mimeType={typeof mimeType === "string" ? mimeType : null} sizeBytes={typeof size === "number" ? size : null} />;
+  }
+
   if (type === "parametric-chart") {
     return frame(<ChatArtifactParametricChart artifact={artifact} />, true);
   }
@@ -196,7 +209,7 @@ export function ChatArtifactBlock({
   }
 
   if (type === "web-app" && isInlineArtifact(artifact)) {
-    return frame(<ChatArtifactWebApp artifact={artifact} onSend={onSend} variant="inline" />, true);
+    return frame(<ChatArtifactWebApp artifact={artifact} onSend={onSend} onOpenPanel={() => onOpenPanel(artifact)} variant="inline" />, true);
   }
 
   return <ChatArtifactCard artifact={artifact} onOpen={() => onOpenPanel(artifact)} />;

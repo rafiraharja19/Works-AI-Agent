@@ -19,7 +19,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 HEADER_NAME = "x-request-id"
 NO_REQUEST = "-"
 # Id dari klien/proxy hanya diterima bila aman dicetak di satu baris log (tanpa spasi/CRLF) dan berukuran wajar.
-_VALID_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+_VALID_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}\Z")
 
 _request_id: ContextVar[Optional[str]] = ContextVar("request_id", default=None)
 _factory_installed = False
@@ -54,7 +54,7 @@ def provider_call_counts() -> Optional[dict]:
 
 @contextmanager
 def provider_call_purpose(purpose: str) -> Iterator[None]:
-    """Beri label tujuan (mis. follow_up_chips, title, summary) pada panggilan provider di dalam blok ini."""
+    """Beri label tujuan (mis. title, summary) pada panggilan provider di dalam blok ini."""
     token = _call_purpose.set(purpose)
     try:
         yield

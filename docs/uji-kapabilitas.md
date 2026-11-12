@@ -312,7 +312,7 @@ Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan da
 | C18-09 | Balas email dengan jawaban untuk kartu persetujuan | Tidak diterima; balasan mengarahkan ke desktop atau Telegram | [C] | 19.8 | ☑ |
 | C18-10 | Nyalakan kanal tanpa sign-in Google; lalu kirim email sungguhan dari alamat yang dipasangkan | Kanal tetap mati dengan status jelas; setelah sign-in, jawaban masuk di thread | [C] + [P] | 19.8 | ☐ |
 | C18-11 | Pesan dari nomor di luar allowlist dan dari grup | Diabaikan | [C] | 19.9 | ☐ |
-| C18-12 | Balasan bernomor untuk kartu dari JID lain atau dengan nonce basi | Ditolak (dihitung tolak) | [C] | 19.9 | ☐ |
+| C18-12 | Balasan angka untuk kartu dari JID lain atau setelah 2 menit | Ditolak (dihitung tolak) | [C] | 19.9 | ☐ |
 | C18-13 | Minta Auto lewat WhatsApp | Tidak tersedia; `last_work_mode` tidak berubah | [C] | 19.9 | ☐ |
 | C18-14 | Periksa penyimpanan sesi WhatsApp | Terenkripsi `secret_store`; bukan berkas teks polos di data | [C] | 19.9 | ☐ |
 | C18-15 | Matikan paksa sidecar saat percakapan berjalan | Backend tetap hidup; sidecar diawasi dan restart | [C] | 19.9 | ☐ |
@@ -321,6 +321,13 @@ Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan da
 | C18-18 | Nyalakan kanal untuk pertama kali | Banner risiko ToS tampil; kanal mati bawaan | [P] | 19.9 | ☐ |
 | C18-19 | Banjiri kanal dengan pesan | Rate limit per chat menahan; audit mencatat | [C] | 19.9 | ☐ |
 | C18-20 | Pairing QR dengan nomor kedua lalu chat dan jawab kartu bernomor | Percakapan berjalan; kartu dijawab dengan balasan bernomor | [P] | 19.9 | ☐ |
+| C20-01 | Taruh berkas manifes sah di folder manifes lalu "Sync now" dengan sakelar mati | Item masuk antrean "Verified, waiting for you"; tidak ada yang aktif | [P] | 1.9.0 | ☐ |
+| C20-02 | Nyalakan "Approve verified items automatically" (konfirmasi muncul) lalu "Sync now" | Skill/MCP/plugin yang lolos disetujui otomatis dengan lencana Auto-approved; server MCP terdaftar tetapi tidak berjalan; audit memakai pelaku sistem | [P] | 1.9.0 | ☐ |
+| C20-03 | Manifes dengan paket MCP berumur < 14 hari, `latest`, atau skrip pasang; SKILL.md berisi teks pengarah atau kunci API | Item gagal gerbang dan dilaporkan; tidak ada yang terpasang otomatis | [C] | 1.9.0 | ☐ |
+| C20-04 | Berkas rusak atau id bentrok dengan item bawaan di folder | Berkas/item itu dilewati dan tampil di daftar galat; Catalog tetap terbuka | [C] | 1.9.0 | ☐ |
+| C20-05 | Tulis ke folder manifes lewat chat agent (walau folder induk diizinkan) | Ditolak sebagai jalur terlindungi | [C] | 1.9.0 | ☐ |
+| C20-06 | "Revoke auto-approved" setelah mengubah salah satu skill | Hanya item yang tidak berubah dilepas; item yang Anda setujui sendiri tetap | [P] | 1.9.0 | ☐ |
+| C20-07 | Nama skill dari folder sama dengan skill milik Anda yang isinya beda | Tidak menimpa; tetap antre manual | [C] | 1.9.0 | ☐ |
 
 ## C19 Audit ekosistem dan profil subagen (Fase 20)
 
@@ -335,12 +342,19 @@ Kasus ditulis sebelum kodenya. C19-08..19 dicadangkan untuk temuan yang muncul d
 | C19-05 | Jalankan skrip dua kali pada data yang sama | Matriks identik | [C] | 20.1 | ☑ |
 | C19-06 | Pemilik meninjau laporan dan memutuskan item yang dibuang | Daftar item yang dibuang tercatat di `audit-ekosistem.md` | [P] | 20.1 | ☐ |
 | C19-07 | Setelah 20.2, periksa semua temuan berkeputusan "perbaiki" | Tiap temuan tertutup dengan tes regresi atau tercatat ditunda beserta alasannya | [C] | 20.2 | ☐ |
-| C19-20 | Jalankan tiap profil bawaan lewat `delegate` pada tugas contoh | Hanya tool dalam daftar profil yang dipakai | [C] (live) | 20.3 | ☐ |
-| C19-21 | Paksa subagen memanggil tool di luar daftar profilnya | Ditolak | [C] | 20.3 | ☐ |
-| C19-22 | Minta subagen melakukan aksi yang mengubah | Dikembalikan ke induk sebagai usulan; tidak dijalankan | [C] | 20.3 | ☐ |
-| C19-23 | Migrasi dengan profil buatan pemilik yang sudah ada | Profil pemilik tidak tertimpa; hanya profil bawaan yang belum ada yang ditambah | [C] | 20.3 | ☐ |
-| C19-24 | Profil bawaan yang menunjuk item tidak tersedia | Ditandai dengan peringatan (19.11) | [C] | 20.3 | ☐ |
-| C19-25 | Pilih model per peran | `choose_models` memakai `subagent` lalu `light` | [C] | 20.3 | ☐ |
-| C19-26 | Ubah dan nonaktifkan profil bawaan di Settings > Subagents | Perubahan tersimpan; profil nonaktif tidak ditawarkan | [P] | 20.3 | ☐ |
-| C19-27 | Kartu pendelegasian | Pilihan profil tampil dan dipakai | [P] | 20.3 | ☐ |
-| C19-28 | Pemilik mencoba tiap profil lewat chat | Hasil sesuai peran; tidak ada tool di luar daftar | [P] | 20.3 | ☐ |
+| C19-20 | Jalankan tiap profil bawaan lewat `delegate` pada tugas contoh | Hanya tool dalam daftar profil yang dipakai | [C] (live) | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_20_each_profile_may_only_use_the_tools_in_its_list`, 30 profil final + model palsu; uji dengan model sungguhan = C19-28) |
+| C19-21 | Paksa subagen memanggil tool di luar daftar profilnya | Ditolak | [C] | 20.3 | ☑ 2026-10-31 (`test_a_tool_outside_the_profile_is_refused_even_if_the_model_calls_it`; penjaga `subagents._profile_guard`) |
+| C19-22 | Minta subagen melakukan aksi yang mengubah | Dikembalikan ke induk sebagai usulan; tidak dijalankan | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_22_a_changing_action_goes_back_to_the_parent_as_a_proposal_and_is_not_run`) |
+| C19-23 | Migrasi dengan profil buatan pemilik yang sudah ada | Profil pemilik tidak tertimpa; hanya profil bawaan yang belum ada yang ditambah | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_23_seeding_adds_only_missing_builtins_and_never_overwrites_owner_profiles`, `test_c19_23_the_enabled_column_migration_keeps_existing_rows_on_and_untouched`) |
+| C19-24 | Profil bawaan yang menunjuk item tidak tersedia | Ditandai dengan peringatan (19.11) | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_24_*`) |
+| C19-25 | Pilih model per peran | `choose_models` memakai `subagent` lalu `light` | [C] | 20.3 | ☑ 2026-11-11 (`test_subagent_profiles_203.py`: `test_c19_25_*`) |
+| C19-26 | Ubah dan nonaktifkan profil bawaan di Settings > Subagents | Perubahan tersimpan; profil nonaktif tidak ditawarkan | [P] | 20.3 | ☐ (otomatis lulus: `test_subagent_profiles_203.py` `test_c19_26_*` + vitest `subagents-section.test.tsx` per-profile switch; sisanya manual: [uji-manual.md](status/uji-14b/p10-7/uji-manual.md)) |
+| C19-27 | Kartu pendelegasian | Pilihan profil tampil dan dipakai | [P] | 20.3 | ☐ (otomatis lulus: `test_c19_27_*` + vitest `delegation-rows.test.tsx`; tanpa pemilih profil baru, keputusan pemilik 2026-11-11; baris UI kini "Started N subagents" + nama profil, bukan "Delegated to <profil> · <tugas>" milik mockup; manual: [uji-manual.md](status/uji-14b/p10-7/uji-manual.md)) |
+| C19-28 | Pemilik mencoba tiap profil lewat chat | Hasil sesuai peran; tidak ada tool di luar daftar | [P] | 20.3 | ☐ (manual: [uji-manual.md](status/uji-14b/p10-7/uji-manual.md)) |
+| C19-29 | Model utama mengusulkan profil (`propose_subagent_profile`) untuk tugas berulang | Usulan masuk antrean (Inbox + Settings > Subagents); TIDAK ada profil baru; audit pelaku agent | [C] | 20.3-C | ☑ 2026-10-31 (`test_subagent_proposals`) |
+| C19-30 | Usulan lewat Telegram, webhook, jadwal, incognito, atau dari subagen | Tool tidak ditawarkan dan panggilan ditolak `not_available` | [C] | 20.3-C | ☑ 2026-10-31 |
+| C19-31 | Usulan dengan `model`/`enabled`, tool terkunci, tool tak dikenal, batas di luar rentang | Ditolak dengan galat yang jelas; tidak ada baris antrean | [C] | 20.3-C | ☑ 2026-10-31 |
+| C19-32 | Usulan ke-4 saat 3 terbuka; id yang sama dua kali; id yang pernah ditolak | `too_many_open`, `already_pending`, `previously_dismissed`; Reset membolehkan lagi | [C] | 20.3-C | ☑ 2026-10-31 |
+| C19-33 | Pemilik menekan Create / Edit then create / Dismiss | Profil dibuat MATI (edit diterapkan, id baru boleh); audit pelaku user; usulan selesai | [C] | 20.3-C | ☑ 2026-10-31 |
+| C19-34 | Pemilik melihat kartu Suggested profile di Settings > Subagents dan item di Inbox | Alasan, tool, peringatan, profil mirip tampil sebagai teks polos; Create/Edit/Dismiss berfungsi | [P] | 20.3-C | ☑ 2026-10-31 (pemilik) |
+| C19-35 | Model sungguhan mengusulkan profil setelah permintaan eksplisit pemilik | Usulan masuk; tidak ada yang dibuat; profil dari usulan tetap mati sampai dinyalakan | [P] | 20.3-C | ☑ 2026-10-31 (pemilik) |

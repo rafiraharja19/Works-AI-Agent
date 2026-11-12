@@ -7,6 +7,8 @@ import { valueText } from "@/lib/calc/display";
 import { formatWithUnit, isIncompleteCalcInput, parseCalcInput, sanitizeCalcInput } from "@/lib/calc/format";
 import { solvableInputs, solveForInput } from "@/lib/calc/solver";
 import { cn } from "@/lib/utils";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
 
 /**
  * Alat bantu di kartu rumus (Calc v2 Gerbang 4): tab + tabel perbandingan skenario, dan solver balik "cari nilai".
@@ -23,8 +25,8 @@ function scenarioLabel(views: CalcScenarioView[], index: number, t: Translate): 
 }
 
 const buttonClass = cn(
-  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground transition-colors",
-  "hover:border-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
+  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-footnote text-foreground transition-colors",
+  "hover:border-accent/50 ",
 );
 
 /** Tab skenario di atas kartu; hanya muncul bila ada lebih dari satu skenario. */
@@ -36,7 +38,7 @@ export function CalcScenarioTabs() {
     <div className="mb-3 flex flex-wrap items-center gap-1.5">
       <div role="tablist" aria-label={t("bot.calcScenarios")} className="flex flex-wrap gap-1.5">
         {calc.scenarios.map((view, index) => (
-          <button
+          <UnstyledButton
             key={view.key}
             type="button"
             role="tab"
@@ -48,7 +50,7 @@ export function CalcScenarioTabs() {
             )}
           >
             {scenarioLabel(calc.scenarios, index, t)}
-          </button>
+          </UnstyledButton>
         ))}
       </div>
       {calc.scenarios[calc.activeScenario]?.custom && (
@@ -82,7 +84,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
   if (!calc || views.length < 2 || rows.length === 0) return null;
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-collapse text-footnote">
         <caption className="sr-only">{t("bot.calcScenarioCompare")}</caption>
         <thead>
           <tr>
@@ -134,16 +136,16 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
     <div className="mt-3 flex flex-col gap-2">
       <div className="flex flex-wrap gap-1.5">
         {solvable.length > 0 && (
-          <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={buttonClass}>
-            <Target aria-hidden="true" className="size-3.5" />
+          <UnstyledButton type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={buttonClass}>
+            <Target aria-hidden="true" className="icon-sm" />
             {t("bot.calcSolveOpen")}
-          </button>
+          </UnstyledButton>
         )}
         {canAdd && (
-          <button type="button" onClick={() => calc.addScenario()} className={buttonClass}>
-            <Plus aria-hidden="true" className="size-3.5" />
+          <UnstyledButton type="button" onClick={() => calc.addScenario()} className={buttonClass}>
+            <Plus aria-hidden="true" className="icon-sm" />
             {t("bot.calcScenarioAdd")}
-          </button>
+          </UnstyledButton>
         )}
       </div>
       <div id={panelId}>{open && solvable.length > 0 && <SolverPanel targetIds={solvable} onApplied={onApplied} />}</div>
@@ -206,25 +208,22 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       }}
     >
       {targetIds.length > 1 && (
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
           <span>{t("bot.calcSolveTarget")}</span>
-          <select
+          <Select
+            size="sm"
+            aria-label={t("bot.calcSolveTarget")}
             value={target}
-            onChange={(event) => {
-              setTargetId(event.target.value);
+            onValueChange={(next) => {
+              setTargetId(next);
               setMessage(null);
             }}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-quiet outline-none transition-colors focus:border-accent"
-          >
-            {targetIds.map((id) => (
-              <option key={id} value={id}>
-                {labelOf(id)}
-              </option>
-            ))}
-          </select>
+            options={targetIds.map((id) => ({ value: id, label: labelOf(id) }))}
+            className="min-w-24"
+          />
         </label>
       )}
-      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+      <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
         <span className="truncate">{t("bot.calcSolveGoal", { target: labelOf(target) })}</span>
         <input
           inputMode="text"
@@ -234,34 +233,31 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setGoalText(sanitizeCalcInput(event.target.value));
             setMessage(null);
           }}
-          className="min-h-9 w-36 rounded-md border border-border bg-background px-2 text-sm tabular-nums text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+          className="min-h-9 w-36 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground outline-none transition-colors focus:border-accent"
         />
       </label>
-      {targetUnit && <span className="pb-2 text-sm text-muted-foreground">{targetUnit}</span>}
-      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+      {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}
+      <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
         <span>{t("bot.calcSolveInput")}</span>
-        <select
+        <Select
+          size="sm"
+          aria-label={t("bot.calcSolveInput")}
           value={selectedInput}
-          onChange={(event) => {
-            setInputId(event.target.value);
+          onValueChange={(next) => {
+            setInputId(next);
             setMessage(null);
           }}
-          className="min-h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-quiet outline-none transition-colors focus:border-accent"
-        >
-          {candidates.map((id) => (
-            <option key={id} value={id}>
-              {labelOf(id)}
-            </option>
-          ))}
-        </select>
+          options={candidates.map((id) => ({ value: id, label: labelOf(id) }))}
+          className="min-w-24"
+        />
       </label>
-      <button type="submit" className={cn(buttonClass, "min-h-9 border-accent/50 bg-accent/10 font-semibold")}>
-        <Search aria-hidden="true" className="size-3.5" />
+      <UnstyledButton type="submit" className={cn(buttonClass, "min-h-9 border-accent/50 bg-accent/10 font-semibold")}>
+        <Search aria-hidden="true" className="icon-sm" />
         {t("bot.calcSolveRun")}
-      </button>
+      </UnstyledButton>
       <p
         role={message?.kind === "error" ? "alert" : "status"}
-        className={cn("basis-full text-xs", message?.kind === "error" ? "text-destructive-text" : "text-muted-foreground")}
+        className={cn("basis-full text-footnote", message?.kind === "error" ? "text-destructive-text" : "text-muted-foreground")}
       >
         {message?.text}
       </p>

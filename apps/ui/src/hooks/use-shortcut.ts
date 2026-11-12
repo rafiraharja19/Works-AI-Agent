@@ -93,6 +93,8 @@ export function resolveShortcut(event: KeyboardEvent): Entry | undefined {
 }
 
 function onKeyDown(event: KeyboardEvent) {
+  // Esc yang sudah dipakai lapisan Radix (popover Select, menu, dialog) menutup lapisan itu saja; jangan ikut menghentikan jawaban (14b.17d).
+  if (event.key === "Escape" && event.defaultPrevented) return;
   const entry = resolveShortcut(event);
   if (!entry) return;
   event.preventDefault();

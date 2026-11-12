@@ -1,0 +1,761 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "gws-shared",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-shared",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "cf4be4fed5d1a7741186cb564cc9dcd998cf84d2a37c945206ce20ed6fa26bca",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "gws CLI: Shared patterns for authentication, global flags, and output formatting. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-gmail",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-gmail",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "69cc17e0fa9ac9ec11f33527a543d63b16363936e1159b5319806bf86c9a3397",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Gmail: Send, read, and manage email. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-gmail-read",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-gmail-read",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "cf6fb0c6d8d787dbd3b1c13f87d3d9888ac7ccf96d0388191693d8c2118911cb",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Gmail: Read a message and extract its body or headers. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-gmail-send",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-gmail-send",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "fd3806f040bd887059bf02748c8bf451f5f33da2571aa802a60cb735bfed0510",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Gmail: Send an email. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-gmail-reply",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-gmail-reply",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "04bea8e7852178821040ee0c28f322d36552f48707c6cff8d739a5bcd9d7d670",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Gmail: Reply to a message (handles threading automatically). (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-gmail-reply-all",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-gmail-reply-all",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "1714d33f1fb0df6cabe62d1c979ff4b2aadeacc394ee0126bba3f7241aff5ccc",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Gmail: Reply-all to a message (handles threading automatically). (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-gmail-forward",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-gmail-forward",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "97a828d1019aeeac7d866ea645a313366b7b193862bc8ef898b9d50d6ef2c2ea",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Gmail: Forward a message to new recipients. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-gmail-triage",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-gmail-triage",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "5f82731632d710c0c579ecba599bd82c6566759182f1458692d1b1f7245a5e55",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Gmail: Show unread inbox summary (sender, subject, date). (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-calendar",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-calendar",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "f836ce908166d4f2832d59c06aa47ea25e5ed69890d4ac2f642afe7e68129faf",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Calendar: Manage calendars and events. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-calendar-agenda",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-calendar-agenda",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "21a2d3f51a951904ce0325030a628190624a723d49e955265b53c28b0e06f0eb",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Calendar: Show upcoming events across all calendars. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-calendar-insert",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-calendar-insert",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "0205c4f3b362ab0f47eb4ee4c0bb16d6c2d3df7c578a919f138b80883efcdd23",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Calendar: Create a new event. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-drive",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-drive",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "b4e87ae3ba0645defddaa9157758bba336d0df4d6c60f27e420009e1c80b2433",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Drive: Manage files, folders, and shared drives. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-drive-upload",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-drive-upload",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "1a084650095bb03a24bee84bdb0cabca3bd955f8fff8d1556f3540bfe57dc2b5",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Drive: Upload a file with automatic metadata. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-sheets",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-sheets",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "6102fc75fdb955e71eef406b6db2d4f5bc3643b3c19370806be2d653b01cd5f4",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Sheets: Read and write spreadsheets. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-sheets-read",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-sheets-read",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "fdc3f5fb3aea056b607d0ca16d48e43f8dff79e48147d5854e75f20f5a30c45b",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Sheets: Read values from a spreadsheet. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-sheets-append",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-sheets-append",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "504f6aa6769d9bdba9a39d0b9a30fa0071fba8f3a680a9ef57ce88a25d3d4633",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Sheets: Append a row to a spreadsheet. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-docs",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-docs",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "b5a2dec86a0c0f6b9407e76d06e95b43955259fa1f48eb6f2dd5b7917e32f004",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Read and write Google Docs. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-docs-write",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-docs-write",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "5f7ee6953b2d86012ed67cbd6c50ac8158a60a5c647788e8ee28bf2fc307991c",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Docs: Append text to a document. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-slides",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-slides",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "45f0bec54ae440f47e299fe375934db51abba5c5cf5e5c672f9d1e24381bf815",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Slides: Read and write presentations. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-tasks",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-tasks",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "0d11dc8c04cc9862caed5a29afcbe453b43b0ed640f07b450518c4e66143b7e5",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Tasks: Manage task lists and tasks. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-people",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-people",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "5d3978f01e1a600c627adc4e504afc973cc5a799d1b9f7c3bf848ec7c08ea8ae",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google People: Manage contacts and profiles. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-forms",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-forms",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "a5206a9daf5530bf749216ee05af3cf9f28593f0b190626233322dfa8297786b",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Read and write Google Forms. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-meet",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-meet",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "26e674f455b1419cd0b0ebe55bdf896ab94d14af601c32662e99a01a4a1ef0f8",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Manage Google Meet conferences. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-keep",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-keep",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "915440a3496fe260107d91e08c462b5a425629dfa55e0979401451b0b55aab9b",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Manage Google Keep notes. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-workflow-email-to-task",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-workflow-email-to-task",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "59115c5d00b01e8ba912a9e8e5f224bea5b347f3250f8b84764f08a6c38164f2",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Workflow: Convert a Gmail message into a Google Tasks entry. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-workflow-meeting-prep",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-workflow-meeting-prep",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "5e93c25d23d8fe4b9d2ea60bfda1cbe3a8dc93b7e48926967efdc996059f9c4b",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Workflow: Prepare for your next meeting: agenda, attendees, and linked docs. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-workflow-standup-report",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-workflow-standup-report",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "ab495cb6d35cf1979464a75fe27c5c4844a269b1778279dab7b606e9b7a25a63",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Workflow: Today's meetings + open tasks as a standup summary. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  },
+  {
+   "id": "gws-workflow-weekly-digest",
+   "kind": "skill",
+   "repo": "https://github.com/googleworkspace/cli",
+   "path": "skills/gws-workflow-weekly-digest",
+   "commit_sha": "a3768d0e82ad83cca2da97724e46bea4ff0e6dbd",
+   "tree_hash": "1630a8d92b2f0426bbcb385f23baf52d8351c563b04263eb355d41bee1862002",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "gws"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "gws": "npm install -g @googleworkspace/cli (or download the release binary), then run gws auth login with your own Google OAuth client"
+   },
+   "api_hosts": [
+    "www.googleapis.com",
+    "oauth2.googleapis.com"
+   ],
+   "summary": "Google Workflow: Weekly summary: this week's meetings + unread email count. (community CLI, not an official Google product)",
+   "suggested_profiles": []
+  }
+ ]
+}

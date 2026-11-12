@@ -216,6 +216,16 @@ def _override(route: Any, role: str, models: list[str]) -> Any:
     return dataclasses.replace(route, **changes)
 
 
+def cost_usd(model_id: Optional[str], input_tokens: Optional[int], output_tokens: Optional[int]) -> Optional[float]:
+    """Biaya perkiraan satu giliran dari harga model terdaftar (USD per juta token); ``None`` bila harga atau token tidak ada."""
+    if not model_id or input_tokens is None or output_tokens is None:
+        return None
+    row = db.row("SELECT input_usd_per_mtok, output_usd_per_mtok FROM provider_models WHERE model_id = ?", (model_id,))
+    if not row or row["input_usd_per_mtok"] is None or row["output_usd_per_mtok"] is None:
+        return None
+    return round((input_tokens * row["input_usd_per_mtok"] + output_tokens * row["output_usd_per_mtok"]) / 1_000_000, 6)
+
+
 def model_capabilities(model_id: str) -> dict[str, Any]:
     row = db.row("SELECT capabilities FROM provider_models WHERE model_id = ?", (model_id,))
     if row is None:
@@ -274,6 +284,12 @@ def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
             "ON CONFLICT (provider_id, day) DO UPDATE SET requests = requests + 1",
             (provider_id, today()),
         )
+
+
+def _check_quota(provider_id: str, limit: Optional[int]) -> None:
+    """Tolak bila batas harian sudah tercapai, tanpa mencatat apa pun. Giliran paralel yang sedang berjalan boleh melewati batas paling banyak sejumlah giliran itu."""
+    if limit is not None and usage_today(provider_id)["requests"] >= limit:
+        raise ProviderError(f"the daily quota of provider {provider_id} is used up ({limit} requests)", status=429, kind="quota")
 
 
 def _count_model_request(provider_id: str, model_id: str) -> None:
@@ -342,26 +358,42 @@ class QuotaGuardedAdapter(ProviderAdapter):
         self._limit = daily_request_limit
 
     def _prepare(self, request: TurnRequest) -> TurnRequest:
-        _reserve_request(self.provider_id, self._limit)
-        _count_model_request(self.provider_id, request.model)
+        _check_quota(self.provider_id, self._limit)  # hanya memeriksa; permintaan dihitung SESUDAH panggilan berhasil (21.7-3b, AB-04-05)
         row = db.row("SELECT remote_name FROM provider_models WHERE model_id = ?", (request.model,))
         if row is None or row["remote_name"] == request.model:
             return request
         return TurnRequest(**{**request.__dict__, "model": row["remote_name"]})
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
-        for delta in self.inner.stream(self._prepare(request)):
-            _record_tokens(self.provider_id, delta.raw, request.model)
-            yield delta
+        last_usage = None  # usage tiap potongan bersifat kumulatif (Gemini) atau tunggal di akhir: catat nilai terakhir SEKALI per giliran (21.7-1, A-L3-04)
+        counted = False
+        try:
+            for delta in self.inner.stream(self._prepare(request)):
+                if not counted:  # potongan pertama = penyedia menjawab; percobaan ulang yang gagal tidak menghabiskan kuota harian
+                    counted = True
+                    self._count(request.model)
+                if getattr(delta.raw, "usage_metadata", None) is not None:
+                    last_usage = delta.raw
+                yield delta
+        finally:
+            if last_usage is not None:
+                _record_tokens(self.provider_id, last_usage, request.model)
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         prepared = self._prepare(TurnRequest(model=model, messages=[]))
-        return self.inner.embed(prepared.model, texts, dimensions)
+        vectors = self.inner.embed(prepared.model, texts, dimensions)
+        self._count(model)
+        return vectors
 
     def generate(self, request: TurnRequest) -> GenerateResult:
         result = self.inner.generate(self._prepare(request))
+        self._count(request.model)
         _record_tokens(self.provider_id, result.raw, request.model)
         return result
+
+    def _count(self, model: str) -> None:
+        _reserve_request(self.provider_id, None)  # batas sudah diperiksa di _prepare; di sini hanya mencatat
+        _count_model_request(self.provider_id, model)
 
 
 # --- adapter -------------------------------------------------------------------------------------------------------
@@ -489,6 +521,9 @@ def _build(row: dict, gemini_client_getter: Optional[ClientGetter]) -> ProviderA
 
         if gemini_client_getter is None:
             raise RuntimeError("provider Gemini butuh getter klien SDK dari pemanggil")
+        ref = row.get("api_key_ref")
+        if row.get("id") != DEFAULT_PROVIDER_ID and ref:  # AB-04-03: provider Gemini TAMBAHAN memakai kuncinya sendiri, bukan klien global
+            return GeminiAdapter(lambda ref=ref: _gemini_client_for(ref))
         return GeminiAdapter(gemini_client_getter)
     if kind == "openai_compat":
         from providers.openai_compat import OpenAICompatAdapter

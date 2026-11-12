@@ -8,7 +8,8 @@ from typing import Any, Optional
 
 from store import db
 
-PROFILE_FIELDS = ("name", "description", "instruction", "model", "tools", "skills", "max_seconds", "max_steps", "max_result_chars")
+PROFILE_FIELDS = ("name", "description", "instruction", "model", "tools", "skills", "max_seconds", "max_steps", "max_result_chars", "icon", "tint")
+UPDATABLE_FIELDS = (*PROFILE_FIELDS, "enabled")  # ``enabled`` (sakelar per profil, 20.3) tidak ikut disalin saat duplikasi: salinan selalu aktif
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 _MODEL = re.compile(r"^[A-Za-z0-9._:/@-]{1,100}$")
 
@@ -31,9 +32,16 @@ SETTING_LIMITS = {
     "skill_char_budget": (0, 5_000_000),
 }
 
+# Identitas visual profil (14b.B3e): nama ikon dari daftar tetap dan satu dari lima token semantik warna.
+PROFILE_ICONS = ("bot", "search", "file-text", "code", "pen-line", "eye", "list-checks", "globe", "calculator", "sparkles")
+PROFILE_TINTS = ("blue", "green", "amber", "violet", "neutral")
+DEFAULT_ICON, DEFAULT_TINT = "bot", "neutral"
+
 BUILTIN_PROFILES: list[dict[str, Any]] = [
     {
         "id": "peneliti",
+        "icon": "search",
+        "tint": "blue",
         "name": "Researcher",
         "description": "Searches and reads sources, does simple calculations, then reports short findings.",
         "instruction": (
@@ -50,6 +58,8 @@ BUILTIN_PROFILES: list[dict[str, Any]] = [
     },
     {
         "id": "peringkas",
+        "icon": "file-text",
+        "tint": "green",
         "name": "Summarizer",
         "description": "Summarizes or rewrites the text given in the instructions, without tools.",
         "instruction": (
@@ -70,6 +80,10 @@ class SubagentConfigError(ValueError):
     """Konfigurasi subagent tidak valid (pesan aman ditampilkan ke pengguna)."""
 
 
+class ProfileInUseError(SubagentConfigError):
+    """Profil tidak boleh dimatikan karena sedang menjadi profil default (API: 409)."""
+
+
 # --- pengaturan ----------------------------------------------------------------------------------------------------
 
 
@@ -84,8 +98,11 @@ def _check_setting(key: str, value: Any) -> Any:
             raise SubagentConfigError(f"'{key}' must be an integer from {low} to {high}.")
         return value
     if key == "default_profile":
-        if not isinstance(value, str) or get_profile(value) is None:
+        profile = get_profile(value) if isinstance(value, str) else None
+        if profile is None:
             raise SubagentConfigError("'default_profile' must be the id of an existing profile.")
+        if not profile["enabled"]:
+            raise SubagentConfigError("'default_profile' must be a profile that is turned on.")
         return value
     raise SubagentConfigError(f"Unknown setting: {key}")
 
@@ -122,6 +139,7 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
         if isinstance(row.get(key), str):
             row[key] = json.loads(row[key])
     row["builtin"] = bool(row.get("builtin"))
+    row["enabled"] = bool(row.get("enabled", 1))
     return row
 
 
@@ -167,6 +185,18 @@ def _validated(fields: dict[str, Any], valid_tools: Optional[set[str]] = None) -
             if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
                 raise SubagentConfigError(f"{key} must be an integer from {low} to {high}.")
             out[key] = value
+    if "icon" in fields:
+        if fields["icon"] not in PROFILE_ICONS:
+            raise SubagentConfigError("The icon must be one of: " + ", ".join(PROFILE_ICONS) + ".")
+        out["icon"] = fields["icon"]
+    if "tint" in fields:
+        if fields["tint"] not in PROFILE_TINTS:
+            raise SubagentConfigError("The tint must be one of: " + ", ".join(PROFILE_TINTS) + ".")
+        out["tint"] = fields["tint"]
+    if "enabled" in fields:
+        if not isinstance(fields["enabled"], bool):
+            raise SubagentConfigError("'enabled' must be true or false.")
+        out["enabled"] = int(fields["enabled"])
     return out
 
 
@@ -179,6 +209,8 @@ def create_profile(profile_id: str, fields: dict[str, Any], valid_tools: Optiona
         if required not in fields:
             raise SubagentConfigError(f"'{required}' is required.")
     values = _validated(fields, valid_tools)
+    if values.get("enabled") == 0 and get_settings()["default_profile"] == profile_id:
+        raise ProfileInUseError("The default profile cannot be turned off. Choose another default first.")
     db.insert(
         "subagent_profiles",
         {
@@ -200,13 +232,19 @@ def list_profiles() -> list[dict[str, Any]]:
     return [_decode(row) for row in db.rows("SELECT * FROM subagent_profiles ORDER BY builtin DESC, name, id")]  # type: ignore[misc]
 
 
+def list_enabled_profiles() -> list[dict[str, Any]]:
+    return [profile for profile in list_profiles() if profile["enabled"]]
+
+
 def update_profile(profile_id: str, changes: dict[str, Any], valid_tools: Optional[set[str]] = None) -> Optional[dict[str, Any]]:
     if get_profile(profile_id) is None:
         return None
-    unknown = set(changes) - set(PROFILE_FIELDS)
+    unknown = set(changes) - set(UPDATABLE_FIELDS)
     if unknown:
         raise SubagentConfigError(f"Unknown fields: {', '.join(sorted(unknown))}")
     values = _validated(changes, valid_tools)
+    if values.get("enabled") == 0 and get_settings()["default_profile"] == profile_id:
+        raise ProfileInUseError("The default profile cannot be turned off. Choose another default first.")
     for key in ("tools", "skills"):
         if key in values:
             values[key] = json.dumps(values[key])
@@ -271,6 +309,25 @@ def finish_run(run_id: str, status: str, result_text: Optional[str] = None, erro
         "UPDATE subagent_runs SET status = ?, result_text = ?, error = ?, tokens = ?, finished_at = ? WHERE id = ?",
         (status, (result_text or "")[:8000] or None, error, tokens, db.now_iso(), run_id),
     )
+
+
+MAX_EVENTS_PER_RUN = 400
+
+
+def add_event(run_id: str, payload: dict[str, Any]) -> None:
+    """Catat satu langkah run subagen (14b.B4b); dibatasi per run supaya run panjang tidak menggelembungkan DB."""
+    if int(db.scalar("SELECT count(*) FROM subagent_run_events WHERE run_id = ?", (run_id,)) or 0) >= MAX_EVENTS_PER_RUN:
+        return
+    db.execute("INSERT INTO subagent_run_events (run_id, payload) VALUES (?, ?)", (run_id, json.dumps(payload, ensure_ascii=False, default=str)))
+
+
+def list_events(run_id: str, after: int = 0, limit: int = 200) -> list[dict[str, Any]]:
+    rows = db.rows("SELECT id, payload, created_at FROM subagent_run_events WHERE run_id = ? AND id > ? ORDER BY id LIMIT ?", (run_id, after, limit))
+    return [{"seq": row["id"], "created_at": row["created_at"], **json.loads(row["payload"])} for row in rows]
+
+
+def get_run(run_id: str) -> Optional[dict[str, Any]]:
+    return db.row("SELECT * FROM subagent_runs WHERE id = ?", (run_id,))
 
 
 def task_tokens(parent_task_id: Optional[str]) -> int:

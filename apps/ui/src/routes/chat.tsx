@@ -1,49 +1,68 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, PanelLeftOpen, PanelRightOpen } from "lucide-react";
+import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { DockHint } from "@/components/dock-hint";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
-import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
 import { ChatMessageViewport } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
-import { AiExplainabilityProvider } from "@/components/ai-explain-popover";
 import { ChatComposer } from "@/components/chat-composer";
-import { ChatExplainGutter } from "@/components/chat-explain-gutter";
-import { ChatSideChatHost } from "@/components/chat-side-chat";
+import { ChatExplainMarkers } from "@/components/chat-explain-markers";
+import { FeatureBoundary } from "@/components/feature-boundary";
+import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
+import { BrowserActivityCard } from "@/components/inspector/browser-activity-card";
+import { ChatBrowserBanner } from "@/components/chat-browser-banner";
+import { SourcesCard } from "@/components/inspector/sources-card";
+import { useSourceFocus } from "@/lib/source-highlight";
+import { SubagentsCard } from "@/components/inspector/subagents-card";
+import { ChapterDivider, ChapterToc, ChaptersProvider, TOC_WIDE_MIN_PX, useChaptersState } from "@/components/chat-chapters";
+import { ConversationMenu } from "@/components/conversation-menu";
+import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
+import { ChatDock } from "@/components/chat-dock";
+import { ChatNotice } from "@/components/chat-notice";
+import { pickNotice, useOffline } from "@/lib/chat-notice";
+import { contextApi } from "@/lib/context-usage";
+import { ConnectorsCard } from "@/components/inspector/connectors-card";
+import { ContextCard } from "@/components/inspector/context-card";
+import { EnvironmentCard } from "@/components/inspector/environment-card";
+import { SESSION_RAIL_INSET_PX, SessionRail, railNeedsAutoClose, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
+import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
+import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
+import { SideChatLayout } from "@/components/side-chat-layout";
+import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
+import { sideChatsReady, useSideChat } from "@/lib/side-chat/store";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
+import { listMessages } from "@/lib/conversations";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { compactConversation } from "@/lib/compact-command";
 import { learnFromSource } from "@/lib/learn-command";
 import { ChatTodoProgress } from "@/components/chat-todo-progress";
 import { ChatGoalBar } from "@/components/chat-goal-bar";
-import { ChatModeBar } from "@/components/chat-mode-bar";
 import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
+import { ChatRunStatus } from "@/components/activity/chat-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { ChatLandingState } from "@/components/chat-landing-state";
-import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
 import { SetupBanner } from "@/components/setup-banner";
-import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-dialog";
 import { ChatForkOrigin } from "@/components/chat-fork-origin";
 import { ChatArtifactPanel } from "@/components/chat-artifact-panel";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
-import { ChatFilesPanel } from "@/components/chat-files-panel";
+import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFilePreviewPanel } from "@/components/chat-file-preview-panel";
 import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
-import {
-  ChatAskUserQuestion,
-  ChatQuestionAnswerSummary,
-} from "@/components/chat-ask-user-question";
-import type { AskUserQuestionAnswerInput } from "@/lib/chat-sse";
+import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
+import { cardKind } from "@/components/question-card/card-utils";
+import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import { PanelResizeHandle } from "@/components/panel-resize-handle";
 import { usePanelWidth } from "@/hooks/use-panel-width";
@@ -55,30 +74,39 @@ import {
   useChatStore,
   getChatDraftScope,
   loadConversation,
+  archiveConversation,
+  forkConversationAt,
+  renameConversationTitle,
+  setChatPrefill,
+  toggleIncognito,
+  moveTurnToBackground,
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { NO_MOTION, TWEEN_BASE, TWEEN_FAST } from "@/lib/motion";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
-// Lebar panel (px). Panel melayang di atas kolom chat, jadi kolom chat hanya
-// bergeser bila panel benar-benar menabrak konten (lihat centerPadding).
-const HISTORY_WIDTH = { key: "works-bot-history-width", initial: 288, min: 256, max: 416 };
+// Lebar sheet artifact (px). Sheet dan Session rail melayang di kanan; kolom chat tidak digeser lewat transform.
 const ARTIFACT_WIDTH = { key: "works-bot-artifact-width", initial: 480, min: 384, max: 704 };
-const FILES_PANEL_WIDTH = 352;
 const CHAT_CONTENT_WIDTH = "48rem";
 
 type ViewportMode = "mobile" | "medium" | "wide";
 
 /**
- * Sidebar aplikasi (w-52 = 208 px, tampil mulai 768 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
- * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 768 px sidebar tersembunyi dan chat memakai seluruh lebar.
+ * Sidebar aplikasi (w-60 = 240 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
+ * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 900 px sidebar berupa overlay dan chat memakai seluruh lebar.
  */
-const APP_SIDEBAR_PX = 208;
+const APP_SIDEBAR_PX = 240;
+const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
 const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
+// 5.8b (mockup 5.8a): jendela ≥ 1280 → rail melayang menyisihkan ruang (padding); di bawahnya rail menjadi panel overlay tanpa menggeser kolom.
+const RAIL_DOCK_QUERY = `(min-width: ${1280}px)`;
 
-function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
+export function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
   if (window.matchMedia(wideQuery(sidebarPx)).matches) return "wide";
   if (window.matchMedia(mediumQuery(sidebarPx)).matches) return "medium";
@@ -95,15 +123,19 @@ export const Route = createFileRoute("/chat")({
 });
 
 function BotPage() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const shouldReduceMotion = useReducedMotion();
   const { activeConversation, tree, treeStale, treeRecoveryExhausted, treeBusy, incognito } =
     useChatStore();
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [completedQuestions, setCompletedQuestions] = useState<{
     scope: string;
+    botMessageId: string;
+    questions: AskUserQuestionItem[];
     answers: AskUserQuestionAnswerInput[];
   } | null>(null);
+  // Giliran dihentikan saat kartu terbuka: kartu menciut menjadi baris "Cancelled · <pertanyaan>".
+  const [cancelledQuestion, setCancelledQuestion] = useState<{ scope: string; botMessageId: string; question: string } | null>(null);
   const search = useSearch({ from: "/chat" });
   const {
     messages,
@@ -119,135 +151,146 @@ function BotPage() {
     activeQuestion,
     chatStreaming,
     respondToAskUserQuestion,
-    pinActiveQuestion,
     closeActiveQuestion,
     cancelStream,
     userName,
   } = useWorksChat();
-  const openSideChat = useOpenSideChat(conversationId, incognito);
+  const sideChat = useOpenSideChat(conversationId, incognito);
+  const sideChatState = useSideChat();
+  useSideChatLifecycle(incognito ? null : conversationId);
   const queryClient = useQueryClient();
+  const offline = useOffline();
+  const contextUsage = useQuery({ queryKey: ["context", conversationId], queryFn: () => contextApi.get(conversationId as string), enabled: Boolean(conversationId) && !incognito, staleTime: 30_000, retry: false }).data;
+  const contextRatio = contextUsage?.limit_tokens ? contextUsage.used_tokens / contextUsage.limit_tokens : null;
+  const reconnecting = messages.some((m) => m.role === "bot" && m.streaming && m.reconnecting);
+  const noticeKind = pickNotice({ offline, reconnecting, contextRatio });
+  // Giliran yang dipindah ke latar (5.7c): kueri sama dengan kartu Background tasks (cache bersama).
+  const turnInBackground = useQuery({
+    queryKey: ["background", conversationId],
+    queryFn: () => backgroundApi.list(),
+    enabled: Boolean(conversationId) && !incognito,
+    refetchInterval: (query) => (query.state.data?.some((run) => run.status === "running") ? 4000 : false),
+    select: (runs) => runs.some((run) => run.status === "running" && run.conversation_id === conversationId && run.source_conversation_id === conversationId),
+  }).data === true;
   const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
   const runModel = async (arg?: string): Promise<void> => {
     if (incognito || !conversationId) {
-      toast.error(t("bot.modelNeedsConversation"));
+      notify.error(t("bot.modelNeedsConversation"));
       return;
     }
     try {
       const state = await getConversationModel(conversationId);
-      if (!arg) {
-        const list = state.available.map((item) => item.id).slice(0, 12).join(", ");
-        toast.info(t("bot.modelCurrent", { current: state.model ?? t("bot.modelAuto"), list }));
-        return;
-      }
+      if (!arg) return;
       const choice = resolveModelArg(arg, state.available);
       if (choice.kind === "unknown") {
-        toast.error(t("bot.modelUnknown"));
+        notify.error(t("bot.modelUnknown"));
         return;
       }
       const next = choice.kind === "auto" ? null : choice.id;
-      if (next === state.model) {
-        toast.info(t("bot.modelSame", { model: next ?? t("bot.modelAuto") }));
-        return;
-      }
+      if (next === state.model) return;
       await setConversationModel(conversationId, next);
-      toast.success(next ? t("bot.modelSet", { model: next }) : t("bot.modelCleared"));
-    } catch {
-      toast.error(t("bot.modelFailed"));
+    } catch (error) {
+      notify.error(t("bot.modelFailed"), { cause: error });
     }
   };
   // `/plan`, `/manual`, `/auto` (18.6): mengganti mode pengerjaan; tanpa percakapan tersimpan mengatur mode untuk percakapan berikutnya.
   const runMode = async (next: WorkMode): Promise<void> => {
     try {
       if (incognito) {
-        toast.error(t("bot.modeFailed"));
+        notify.error(t("bot.modeFailed"));
         return;
       }
       if (conversationId) await workModeApi.set(conversationId, next);
       else await workModeApi.setLastMode(next);
       await queryClient.invalidateQueries({ queryKey: ["work-mode"] });
-      toast.success(t("bot.modeSet", { mode: t(`bot.mode_${next}`) }));
-    } catch {
-      toast.error(t("bot.modeFailed"));
+    } catch (error) {
+      notify.error(t("bot.modeFailed"), { cause: error });
     }
   };
   // `/learn <folder|URL>` (15.4-d): hanya mengusulkan skill ke antrean persetujuan; tidak mengirim pesan ke percakapan.
   const runLearn = async (source?: string): Promise<void> => {
-    if (!source) {
-      toast.info(t("bot.learnUsage"));
-      return;
-    }
-    const loading = toast.loading(t("bot.learnWorking"));
+    if (!source) return;
     try {
-      const result = await learnFromSource(source);
-      toast.success(t("bot.learnDone", { name: result.proposal.payload.name }), { id: loading });
+      await learnFromSource(source);
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("bot.learnFailed"), { id: loading });
+      notify.error(error instanceof Error && error.message ? error.message : t("bot.learnFailed"), { cause: error });
     }
   };
   // `/goal [tujuan|clear]` (15.5-b): tujuan tersimpan per percakapan; ChatGoalBar yang menggerakkan giliran lanjutan.
   const runGoal = async (command: GoalCommand): Promise<void> => {
     if (incognito || !conversationId) {
-      toast.error(t("bot.goalNeedsConversation"));
+      notify.error(t("bot.goalNeedsConversation"));
       return;
     }
     try {
       if (command.kind === "set") {
         await goalApi.set(conversationId, command.text);
-        toast.success(t("bot.goalSet"));
       } else if (command.kind === "clear") {
         await goalApi.clear(conversationId);
-        toast.success(t("bot.goalCleared"));
-      } else {
-        const current = await goalApi.get(conversationId);
-        toast.info(current ? t("bot.goalStatus", { text: current.text, phase: t(`bot.goal_${current.phase}`), steps: current.steps, max: current.max_steps }) : t("bot.goalNone"));
       }
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("bot.goalNone"));
+      notify.error(error instanceof Error && error.message ? error.message : t("bot.goalNone"), { cause: error });
     }
   };
   // `/bg <tugas>` (15.5-f): sesi agent di percakapan baru; hasilnya lewat notifikasi dan Inbox, chat ini tidak terganggu.
   const runBackground = async (instruction?: string): Promise<void> => {
-    if (!instruction) {
-      toast.info(t("bot.bgUsage"));
-      return;
-    }
+    if (!instruction) return;
     try {
       await backgroundApi.start(instruction, incognito ? null : conversationId);
-      toast.success(t("bot.bgStarted"));
       await queryClient.invalidateQueries({ queryKey: ["inbox"] });
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"));
+      notify.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"), { cause: error });
+    }
+  };
+  const moveToBackground = async (): Promise<void> => {
+    if (!(await moveTurnToBackground())) return;
+    void queryClient.invalidateQueries({ queryKey: ["background"] });
+    notify.undo("Moved to background", {
+      label: "View task",
+      onClick: () => {
+        setRailOpen(true);
+        writeRailOpen(true);
+      },
+    });
+  };
+  const exportConversation = async (format: ConversationExportFormat): Promise<void> => {
+    if (!activeConversation) return;
+    try {
+      const rows = await listMessages(activeConversation.id);
+      if (rows.length > 0) downloadExport(buildConversationExport(activeConversation.title || t("bot.newChatTitle"), rows, lang, format));
+    } catch (error) {
+      notify.error(t("bot.exportConversationFailed"), { cause: error });
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
     if (incognito || !conversationId) {
-      toast.error(t("bot.compactNeedsConversation"));
+      notify.error(t("bot.compactNeedsConversation"));
       return;
     }
     try {
       const result = await compactConversation(conversationId, focus);
-      if (result.compacted) {
-        const n = result.messages_summarized ?? 0;
-        const m = result.memories_saved ?? 0;
-        toast.success(m > 0 ? t("bot.compactDoneMemories", { n, m }) : t("bot.compactDone", { n }));
-      } else if (result.reason === "summary_rejected") toast.error(t("bot.compactRejected"));
-      else if (result.reason === "summary_disabled") toast.error(t("bot.compactDisabled"));
-      else toast.info(t("bot.compactNothing"));
-    } catch {
-      toast.error(t("bot.compactFailed"));
+      if (!result.compacted) {
+        if (result.reason === "summary_rejected") notify.error(t("bot.compactRejected"));
+        else if (result.reason === "summary_disabled") notify.error(t("bot.compactDisabled"));
+      }
+    } catch (error) {
+      notify.error(t("bot.compactFailed"), { cause: error });
     }
   };
-  const openBtw = (anchorMessageId?: string) => {
-    const anchor = anchorMessageId ?? [...messages].reverse().find((message) => message.role === "bot" && !message.streaming)?.id;
-    if (!anchor || !openSideChat(anchor)) toast.error(t("bot.sideChatOpenNeedsAnswer"));
+  const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;
+  const openBtw = async (anchorMessageId?: string, fresh = false) => {
+    await sideChatsReady();
+    // Panel yang sudah punya tab cukup dibuka; konteks tab baru = jawaban final terakhir saat dibuka (dibekukan).
+    const anchor = anchorMessageId ?? latestAnswerId();
+    const opened = anchor ? (fresh ? sideChat.openNew(anchor) : sideChat.open(anchor)) : false;
+    if (!opened) notify.error(anchor ? t("bot.sideChatNewTabLimit", { count: 8 }) : t("bot.sideChatOpenNeedsAnswer"));
   };
   // Banner arsip harus menerima perubahan lintas tab meskipun sidebar ditutup.
   // Store berbagi satu kanal melalui refcount dengan sidebar yang sedang terbuka.
   useEffect(() => startConversationStatusSync(), []);
-  const usedPrompts = collectUsedPrompts(messages);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -256,12 +299,10 @@ function BotPage() {
   const prevMessageCountRef = useRef(0);
   const prevFirstMessageIdRef = useRef<string | null>(null);
   const lastUserMessageIdRef = useRef<string | null>(null);
-  const { collapsed: appSidebarCollapsed } = useAppShell();
-  const appSidebarPx = appSidebarCollapsed ? 0 : APP_SIDEBAR_PX;
+  const { mode: appSidebarMode, docked: appSidebarDocked } = useAppShell();
+  const appSidebarPx = appSidebarMode === "hidden" || !appSidebarDocked ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
   const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
-  // Pergeseran kolom chat ke kiri (px) agar kartu Explain muat di kanan; dihitung ChatExplainGutter.
-  const [explainShift, setExplainShift] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(() => getViewportMode(appSidebarPx) === "wide");
+  const [railDocked, setRailDocked] = useState(() => window.matchMedia(RAIL_DOCK_QUERY).matches);
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
@@ -269,13 +310,8 @@ function BotPage() {
     setActiveArtifact(null);
     closeFilePreview();
     setCompletedQuestions(null);
+    setCancelledQuestion(null);
   }, [branchScope]);
-  const [historyWidth, setHistoryWidth] = usePanelWidth(
-    HISTORY_WIDTH.key,
-    HISTORY_WIDTH.initial,
-    HISTORY_WIDTH.min,
-    HISTORY_WIDTH.max,
-  );
   const [artifactWidth, setArtifactWidth] = usePanelWidth(
     ARTIFACT_WIDTH.key,
     ARTIFACT_WIDTH.initial,
@@ -291,82 +327,37 @@ function BotPage() {
   // kosong (activeId tidak match pesan mana pun). `activeArtifactId` di
   // bawah SELALU diturunkan ulang tiap render dari referensi ini.
   const [activeArtifact, setActiveArtifact] = useState<Record<string, unknown> | null>(null);
-  const [filesOpen, setFilesOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(readRailOpen);
+  const [railAutoClosed, setRailAutoClosed] = useState(false);
+  const [areaWidth, setAreaWidth] = useState(0);
+  const chatAreaRef = useRef<HTMLDivElement>(null);
+  const railShown = railOpen && !railAutoClosed;
+  const toggleRail = () => {
+    // Rail tertutup otomatis: toggle membukanya lagi (pilihan tersimpan sudah "buka").
+    if (railAutoClosed) {
+      setRailAutoClosed(false);
+      return;
+    }
+    writeRailOpen(!railOpen);
+    setRailOpen(!railOpen);
+  };
+  // Klik sitasi (7.10): buka rail bila tertutup; SourcesCard menangani kartu dan gulir.
+  const citeSeq = useSourceFocus()?.seq;
+  const seenCiteSeq = useRef(citeSeq);
+  useEffect(() => {
+    if (citeSeq === seenCiteSeq.current) return;
+    seenCiteSeq.current = citeSeq;
+    setRailAutoClosed(false);
+    setRailOpen(true);
+    writeRailOpen(true);
+  }, [citeSeq]);
   const previewFile = useFilePreview();
-  const [sidebarPeek, setSidebarPeek] = useState(false);
-  const [searchModalOpen, setSearchModalOpen] = useState(false);
-  const [filesPeek, setFilesPeek] = useState(false);
-  const sidebarPeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const filesPeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const openSidebarPeek = () => {
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    setSidebarPeek(true);
-  };
-  const scheduleCloseSidebarPeek = () => {
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    sidebarPeekTimer.current = setTimeout(() => setSidebarPeek(false), 250);
-  };
-  const openFilesPeek = () => {
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setFilesPeek(true);
-  };
-  const scheduleCloseFilesPeek = () => {
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    filesPeekTimer.current = setTimeout(() => setFilesPeek(false), 250);
-  };
-  // Menutup lewat tombol X panel harus benar-benar menutup, walau kursor
-  // masih hover di atas panel (yang selalu terjadi tepat setelah klik X).
-  const closeSidebarCompletely = () => {
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    setSidebarOpen(false);
-    setSidebarPeek(false);
-  };
-  const toggleSidebarLock = () => {
-    if (sidebarOpen) {
-      closeSidebarCompletely();
-      return;
-    }
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    setSidebarOpen(true);
-  };
-  const closeFilesCompletely = () => {
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setFilesOpen(false);
-    setFilesPeek(false);
-  };
-  // Tombol header panel file: saat hanya "mengintip" (hover) -> kunci terbuka;
-  // saat sudah terkunci -> tutup.
-  const toggleFilesLock = () => {
-    if (filesOpen) {
-      closeFilesCompletely();
-      return;
-    }
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setActiveArtifact(null);
-    setFilesOpen(true);
-  };
   const closeRightPanel = () => {
-    closeFilesCompletely();
     setActiveArtifact(null);
     closeFilePreview();
   };
-  const openSidebar = () => {
-    if (viewportMode === "medium") closeRightPanel();
-    setSidebarOpen(true);
-  };
-  const openFiles = () => {
-    if (viewportMode === "medium") setSidebarOpen(false);
-    setActiveArtifact(null);
-    setFilesOpen(true);
-  };
   // Stream percakapan yang ditinggalkan hanya dilanjutkan selama pengguna masih di /bot.
   useEffect(() => abortDetachedRuns, []);
-  useEffect(() => {
-    return () => {
-      if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-      if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    };
-  }, []);
   const artifactEntries: ArtifactEntry[] = messages.flatMap((m) =>
     (m.artifacts ?? []).flatMap((artifact, artifactIndex) => {
       const type = typeof artifact.type === "string" ? artifact.type : "";
@@ -411,7 +402,6 @@ function BotPage() {
       // panel Files/Artifact yang mungkin masih terbuka dari percakapan
       // sebelumnya (mencegah panel "menyangkut" kosong di percakapan baru).
       seenArtifactIdsRef.current = new Set(qualifying.map((entry) => entry.id));
-      setFilesOpen(false);
       setActiveArtifact(null);
       return;
     }
@@ -434,9 +424,13 @@ function BotPage() {
   }, []);
   useEffect(() => {
     if (search.q && search.q.trim()) void send(search.q.trim());
+    // Hanya saat dipasang: kueri ?q= dikirim sekali; mengirim ulang tiap `send` berganti akan menggandakan pesan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (search.c && search.c !== conversationId) void loadConversation(search.c);
+    // Hanya saat parameter ?c= berubah: bergantung pada `conversationId` akan memuat ulang setiap kali percakapan aktif berganti dari dalam.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.c]);
   // Keputusan produk 2026-10-01: saat jawaban digenerate layar TIDAK mengikuti teks baru. Giliran baru
   // menyelaraskan pesan user ke atas layar (awal jawaban langsung terlihat di bawahnya); sesudah itu tidak ada
@@ -509,8 +503,35 @@ function BotPage() {
     scrollToBottom("auto");
   }, [messages, pending, alignTurnStart, scrollToBottom]);
   useEffect(() => {
-    if (activeArtifactId) setFilesOpen(false);
-  }, [activeArtifactId]);
+    const dockList = window.matchMedia(RAIL_DOCK_QUERY);
+    const updateDock = () => setRailDocked(dockList.matches);
+    updateDock();
+    dockList.addEventListener("change", updateDock);
+    return () => dockList.removeEventListener("change", updateDock);
+  }, []);
+  // Lebar area chat (kolom + ruang rail) dibaca dari offsetWidth, satu kali per frame (K4); rail tidak memengaruhinya.
+  useEffect(() => {
+    const element = chatAreaRef.current;
+    if (!element) return;
+    let frame = 0;
+    const measure = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => setAreaWidth(element.offsetWidth));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+  // Tutup otomatis hanya di mode docked; tidak menyentuh pilihan tersimpan. Pulih saat ruang cukup lagi.
+  const railNeedsClose = railNeedsAutoClose(railDocked, areaWidth);
+  useEffect(() => {
+    setRailAutoClosed(railNeedsClose && railOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat kebutuhan menutup berubah; toggle pengguna menimpa
+  }, [railNeedsClose]);
   useEffect(() => {
     const mediumList = window.matchMedia(mediumQuery(appSidebarPx));
     const wideList = window.matchMedia(wideQuery(appSidebarPx));
@@ -524,22 +545,6 @@ function BotPage() {
     };
   }, [appSidebarPx]);
   useEffect(() => {
-    if (viewportMode === "wide") {
-      setSidebarOpen(true);
-      return;
-    }
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setSidebarOpen(false);
-    setSidebarPeek(false);
-    setFilesPeek(false);
-  }, [viewportMode]);
-  useEffect(() => {
-    if (viewportMode === "medium" && (activeArtifactId || filesOpen || previewFile)) {
-      setSidebarOpen(false);
-    }
-  }, [viewportMode, activeArtifactId, filesOpen, previewFile]);
-  useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ messageId: string }>).detail;
       if (!detail?.messageId) return;
@@ -548,39 +553,117 @@ function BotPage() {
     window.addEventListener(NOTIFICATION_FOCUS_EVENT, handler);
     return () => window.removeEventListener(NOTIFICATION_FOCUS_EVENT, handler);
   }, []);
+  // Tinggi isi tanpa spacer + posisi gulir; null bila elemen belum ada. Membaca layout sinkron (tanpa paint).
+  const measureTurnSpacer = useCallback(() => {
+    const container = scrollRef.current;
+    const content = contentRef.current;
+    if (!container || !content) return null;
+    // Tanpa mengubah minHeight: mengosongkannya sebentar membuat browser menjepit scrollTop dan menggeser pandangan.
+    const last = content.lastElementChild;
+    const contentTop = content.getBoundingClientRect().top;
+    const naturalHeight = last
+      ? last.getBoundingClientRect().bottom - contentTop + parseFloat(getComputedStyle(content).paddingBottom)
+      : content.offsetHeight;
+    const contentOffsetTop =
+      content.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    return { naturalHeight, scrollTop: container.scrollTop, clientHeight: container.clientHeight, contentOffsetTop };
+  }, []);
+  // Giliran selesai: kecilkan spacer sampai ruang kosong di bawah jawaban terakhir hilang, tanpa menggeser pandangan.
+  const prevPendingRef = useRef(pending);
+  useEffect(() => {
+    const wasPending = prevPendingRef.current;
+    prevPendingRef.current = pending;
+    if (!wasPending || pending) return;
+    const m = measureTurnSpacer();
+    if (m) setTurnMinHeight(settleTurnMinHeight(m));
+  }, [pending, measureTurnSpacer]);
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
+    if (turnMinHeight !== undefined && !pending) {
+      const m = measureTurnSpacer();
+      if (m && shouldDropTurnSpacer(m)) setTurnMinHeight(undefined);
+    }
   };
-  const historyPanelVisible = sidebarOpen || sidebarPeek;
-  const rightPanelVisible = Boolean(activeArtifactId || filesOpen || filesPeek || previewFile);
-  // Preview file memakai lebar yang sama dengan panel artifact (butuh ruang untuk PDF/gambar).
-  const rightPanelIsArtifact = Boolean(activeArtifactId || previewFile);
-  const rightPanelWidth = rightPanelIsArtifact ? artifactWidth : FILES_PANEL_WIDTH;
-  // Kolom chat (max 48rem) tetap di tengah halaman; hanya digeser sebesar bagian
-  // panel yang menabrak area konten (+1rem napas), 0 bila masih ada ruang kosong.
-  const overlapPadding = (panelWidth: number) =>
-    `max(0px, calc(${panelWidth}px - (100% - ${CHAT_CONTENT_WIDTH}) / 2 + 1rem))`;
-  const centerPadding = {
-    paddingLeft: historyPanelVisible ? overlapPadding(historyWidth) : 0,
-    paddingRight: rightPanelVisible ? overlapPadding(rightPanelWidth) : 0,
+  const sheetOpen = Boolean(activeArtifactId || previewFile);
+  // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.
+  const submitAnswers = async (answers: AskUserQuestionAnswerInput[]): Promise<boolean> => {
+    const asked = activeQuestion;
+    if (!asked) return false;
+    const scope = getChatDraftScope();
+    const sent = await respondToAskUserQuestion(answers);
+    if (sent && scope === getChatDraftScope())
+      setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
+    return sent;
   };
+  // Teks di composer menjawab kartu satu-pertanyaan: pertanyaan = jawaban bebas, izin = Deny + arahan (kartu banyak langkah tetap dijawab di kartu).
+  const soleQuestion = activeQuestion && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
+  const answerTarget =
+    soleQuestion && cardKind(soleQuestion) !== "plan"
+      ? {
+          placeholder: cardKind(soleQuestion) === "approval" ? "Tell Works what to do instead" : "Type your own answer",
+          onAnswer: async (text: string) => {
+            const approval = cardKind(soleQuestion) === "approval";
+            await submitAnswers([{ question: soleQuestion.question, selected: approval ? ["deny"] : [], other_text: text.slice(0, 2000) }]);
+          },
+        }
+      : null;
+  // Setelah jawaban, giliran dimuat ulang dari server dan id bubble sementara hilang: jejak Answered/Cancelled pindah ke pesan terakhir.
+  const traceHostId = (botMessageId: string) => (messages.some((x) => x.id === botMessageId) ? botMessageId : messages.findLast((x) => x.role === "bot")?.id ?? messages.at(-1)?.id);
+  const stopTurn = () => {
+    const asked = activeQuestion;
+    if (asked) {
+      setCancelledQuestion({ scope: getChatDraftScope(), botMessageId: asked.botMessageId, question: asked.questions[0]?.question ?? "" });
+      void closeActiveQuestion();
+    }
+    cancelStream();
+  };
+  // Pil "waiting" hanya untuk kartu yang menunggu jawaban (Choice, Confirm, Approval), bukan kartu Plan.
+  const [expiredPendingId, setExpiredPendingId] = useState<string | null>(null);
+  const waitingForAnswer = Boolean(activeQuestion && activeQuestion.pendingId !== expiredPendingId && activeQuestion.questions.some((q) => cardKind(q) !== "plan"));
+  // Pesan yang diketik saat agent bekerja (AS-32): diantre di klien dan dikirim berurutan setelah giliran selesai.
+  const [queued, setQueued] = useState<string[]>([]);
+  useEffect(() => {
+    if (pending || activeQuestion || queued.length === 0) return;
+    const [next, ...rest] = queued;
+    setQueued(rest);
+    void send(next!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat giliran selesai atau antrean berubah
+  }, [pending, queued]);
+  useEffect(() => setQueued([]), [conversationId]); // antrean milik percakapan yang sedang dibuka
+  // Daftar langkah terbaru dari frame `todo_update` (N14b-30): tanpa polling; riwayat lama diambil sekali oleh kartu.
+  const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
+  const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
+  // `--insw` (mockup side-chat v3): ruang yang diminta rail melayang; kolom gulir dan dock mengikutinya.
+  const railInset = railShown && railDocked ? SESSION_RAIL_INSET_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
     if (viewportMode !== "wide") setActiveArtifact(null);
     window.requestAnimationFrame(() => highlightMessage(messageId));
   };
+  const chaptersApi = useChaptersState(
+    incognito ? null : conversationId,
+    messages.map((m) => m.id),
+    (id) => {
+      const index = messages.findIndex((m) => m.id === id);
+      const asker = messages[index - 1];
+      return (asker?.role === "user" ? asker.text : messages[index]?.text ?? "").replace(/\s+/g, " ");
+    },
+  );
+  const tocWide = areaWidth - railInset >= TOC_WIDE_MIN_PX;
+  const tocAsButton = chaptersApi.chapters.length > 0 && !tocWide;
+  const goToChapter = (messageId: string) =>
+    document.querySelector(`[data-chapter-id="${CSS.escape(messageId)}"]`)?.scrollIntoView({ block: "start", behavior: shouldReduceMotion ? "auto" : "smooth" });
   const focusComposer = () => {
-    window.requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>("[data-composer-input]")?.focus(),
-    );
+    // Langsung dan sekali lagi di frame berikutnya: rAF ditunda saat jendela tidak terlihat, dan fokus tidak boleh tertinggal di opsi kartu.
+    document.querySelector<HTMLElement>("[data-composer-input]")?.focus();
+    window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-composer-input]")?.focus());
   };
-  useShortcut("mod+k", () => setSearchModalOpen(true), {
-    description: t("bot.shortcutSearch"),
-  });
   // Alias lama untuk Ctrl+N (shortcut global); tanpa deskripsi supaya bantuan tidak memuat dua baris New chat.
-  useShortcut("mod+shift+o", () => startNewConversation());
-  useShortcut("mod+shift+a", () => setArchiveOpen(true), { description: t("bot.archiveTitle") });
+  // Berpenanda modifier, jadi aman dipakai saat composer sedang fokus (composer kini fokus otomatis, 14b.10a-R).
+  useShortcut("mod+shift+o", () => startNewConversation(), { allowInInput: true });
+  useShortcut("mod+shift+a", () => setArchiveOpen(true), { allowInInput: true, description: t("bot.archiveTitle") });
+  useShortcut("mod+;", () => openBtw(), { allowInInput: true, description: t("bot.sideChatOpen") });
   useShortcut("/", focusComposer, {
     description: t("bot.shortcutFocusComposer"),
   });
@@ -589,6 +672,7 @@ function BotPage() {
     focusComposer();
   };
   const centerColumn = (
+    <ChaptersProvider value={chaptersApi}>
     <div
       data-chat-page=""
       className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
@@ -606,23 +690,23 @@ function BotPage() {
       {/* Pemulihan senyap berjalan di latar; banner hanya jaring pengaman setelah semua percobaan habis. */}
       {treeStale && treeRecoveryExhausted && conversationId && (
         <div
-          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-sm"
+          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-body"
           role="alert"
         >
           <span>{t("bot.treeNeedsReload")}</span>
-          <button
+          <UnstyledButton
             type="button"
-            className="btn-secondary min-h-10 px-3"
+            className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 px-3" })}
             disabled={treeBusy}
             onClick={() => void loadConversation(conversationId)}
           >
             {t("bot.treeReload")}
-          </button>
+          </UnstyledButton>
         </div>
       )}
-      {tree && !pending && !activeQuestion && messages.at(-1)?.role === "user" && (
-        <p className="border-b border-border px-4 py-2 text-sm text-muted-foreground" role="status">
-          {t("bot.treeUnanswered")}
+      {tree && !pending && !activeQuestion && (turnInBackground || messages.at(-1)?.role === "user") && (
+        <p className="border-b border-border px-4 py-2 text-body text-muted-foreground" role="status">
+          {turnInBackground ? t("bot.turnInBackground") : t("bot.treeUnanswered")}
         </p>
       )}
       {isLanding && (
@@ -634,251 +718,234 @@ function BotPage() {
         <>
           <div
             ref={scrollRef}
-            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6"
+            data-page-scroll
+            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pl-4 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none sm:pl-6"
+            style={{ paddingRight: "calc(var(--insw) + 24px)", paddingTop: tocAsButton ? 44 : undefined }}
             onScroll={handleScroll}
           >
             <div
               ref={contentRef}
-              style={{
-                minHeight: turnMinHeight,
-                transform: explainShift ? `translateX(-${explainShift}px)` : undefined,
-              }}
-              className="mx-auto max-w-3xl space-y-8 pt-4 pb-28 transition-transform duration-(--duration-base) ease-(--ease-standard)"
+              data-chat-column
+              style={{ minHeight: turnMinHeight }}
+              className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-16"
             >
               {messages.map((m, index) => {
-                const trigger = m.role === "bot" ? messages[index - 1] : undefined;
-                const fileNames =
-                  trigger?.role === "user"
-                    ? (trigger.attachments?.map((attachment) => attachment.name) ??
-                      trigger.fileNames)
-                    : undefined;
+                // Divider di atas giliran yang di-pin: sebelum pertanyaan pengguna yang mendahului jawaban itu.
+                const next = messages[index + 1];
+                const chapter = m.role === "user" && next?.role === "bot" ? chaptersApi.byMessage.get(next.id) : chaptersApi.byMessage.get(m.id);
+                const showDivider = chapter && (m.role === "user" ? next?.role === "bot" : messages[index - 1]?.role !== "user");
                 return (
-                  <AiExplainabilityProvider
-                    key={m.renderKey ?? m.id}
-                    value={{
-                      scheduleSourceCount: m.sources?.length,
-                      webSourceCount: m.webSources?.length,
-                      fileNames,
-                      model: m.model,
-                      route: m.route,
-                      memoryUsed: m.memoryUsed,
-                    }}
-                  >
+                  <Fragment key={m.renderKey ?? m.id}>
+                    {showDivider ? <ChapterDivider chapter={chapter} /> : null}
                     <ChatMessageViewport
                       active={Boolean(m.streaming || index === messages.length - 1)}
                     >
                       <ChatMessageItem
                         message={m}
-                        usedPrompts={usedPrompts}
                         pending={pending}
                         lastRequestMessageId={lastRequest?.messageId}
                         reduceMotion={shouldReduceMotion}
                         onRetry={retry}
                         isLast={index === messages.length - 1}
+                        turnStartedAt={messages[index - 1]?.role === "user" ? messages[index - 1]!.createdAt : undefined}
                         onRepairDiagram={repairDiagram}
-                        onOpenSideChat={openBtw}
                         onSend={(text) => void send(text)}
-                        onCancel={cancelStream}
                         onOpenPanel={setActiveArtifact}
                         onRespondToAction={(messageId, decisions) =>
                           respondToAction({ messageId, decisions })
                         }
                       />
                     </ChatMessageViewport>
-                  </AiExplainabilityProvider>
+                    {activeQuestion?.botMessageId === m.id ? (
+                      <div className="mt-3" data-question-host="">
+                        <QuestionCard
+                          questions={activeQuestion.questions}
+                          disabled={pending}
+                          composerAnswers={answerTarget !== null}
+                          failed={activeQuestion.sendFailed}
+                          retryAnswers={activeQuestion.failedAnswers}
+                          onOther={focusComposer}
+                          onSubmit={submitAnswers}
+                          onClose={() => void closeActiveQuestion()}
+                          onExpired={() => setExpiredPendingId(activeQuestion.pendingId)}
+                        />
+                      </div>
+                    ) : null}
+                    {cancelledQuestion?.scope === getChatDraftScope() && traceHostId(cancelledQuestion.botMessageId) === m.id ? (
+                      <div className="mt-3">
+                        <QuestionCancelled question={cancelledQuestion.question} />
+                      </div>
+                    ) : null}
+                    {completedQuestions?.scope === getChatDraftScope() && traceHostId(completedQuestions.botMessageId) === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") ? (
+                      <div className="mt-3">
+                        <QuestionAnswered questions={completedQuestions.questions} answers={completedQuestions.answers} />
+                      </div>
+                    ) : null}
+                  </Fragment>
                 );
               })}
-              {completedQuestions?.scope === getChatDraftScope() && (
-                <ChatQuestionAnswerSummary answers={completedQuestions.answers} />
-              )}
             </div>
           </div>
-          <ChatExplainGutter
-            messages={messages}
-            scrollRef={scrollRef}
-            contentRef={contentRef}
-            disabled={rightPanelVisible || viewportMode !== "wide"}
-            shift={explainShift}
-            onShiftChange={setExplainShift}
-          />
-          {!atBottom && (
-            <button
-              type="button"
-              onClick={() => scrollToBottom()}
-              aria-label={t("bot.scrollBottom")}
-              title={t("bot.scrollBottom")}
-              className="absolute bottom-24 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_20px_-6px_rgba(var(--accent-rgb),0.45)] transition-opacity hover:opacity-90"
-            >
-              <ArrowDown className="size-5" aria-hidden />
-            </button>
-          )}
-          {activeQuestion && (
-            <div className="mx-auto w-full max-w-3xl px-4 pb-24">
-              <ChatAskUserQuestion
-                questions={activeQuestion.questions}
-                disabled={pending}
-                pinned={activeQuestion.pinned}
-                onSubmit={async (answers) => {
-                  const scope = getChatDraftScope();
-                  const sent = await respondToAskUserQuestion(answers);
-                  if (sent && scope === getChatDraftScope())
-                    setCompletedQuestions({ scope, answers });
-                  return sent;
-                }}
-                onPin={() => pinActiveQuestion(!activeQuestion.pinned)}
-                onClose={() => void closeActiveQuestion()}
-              />
-            </div>
-          )}
-          {!incognito ? <ChatModeBar conversationId={conversationId} streaming={pending} /> : null}
-          {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
-          {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
-          <ChatComposer
-            streaming={pending}
-            awaitingAnswer={Boolean(activeQuestion) && !activeQuestion?.pinned}
-            canStop={chatStreaming}
-            onStop={cancelStream}
-            attachments={attachments}
-            prefill={prefill}
-            onSend={send}
-            onSideChat={() => openBtw()}
-            onCompact={runCompact}
-            onModel={runModel}
-            onLearn={runLearn}
-            onGoal={runGoal}
-            onBackground={runBackground}
-            onMode={incognito ? undefined : runMode}
-            pluginCommands={pluginCommands}
-          />
+          <FeatureBoundary label="explain">
+            <ChatExplainMarkers messages={messages} contentRef={contentRef} />
+          </FeatureBoundary>
+          <div className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--insw)" }}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : undefined} onHintClick={() => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" })}>
+            {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
+            {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
+            {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
+            <ChatComposer
+              placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? t("bot.placeholder") : undefined}
+              streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
+              answerTarget={answerTarget}
+              onQueue={(text) => setQueued((current) => [...current, text])}
+              canStop={chatStreaming || (Boolean(activeQuestion) && answerTarget === null)}
+              onStop={stopTurn}
+              attachments={attachments}
+              prefill={prefill}
+              onSend={send}
+              onSideChat={() => openBtw()}
+              onCompact={runCompact}
+              onModel={runModel}
+              modelConversationId={incognito ? undefined : conversationId}
+              modeConversationId={incognito ? undefined : conversationId}
+              onLearn={runLearn}
+              onGoal={runGoal}
+              onBackground={runBackground}
+              onMode={incognito ? undefined : runMode}
+              pluginCommands={pluginCommands}
+            />
+          </ChatDock>
+          </div>
         </>
       )}
-      <ChatSideChatHost
-        conversationId={incognito ? null : conversationId}
-        userName={userName}
-        onFocusMainComposer={focusComposer}
-      />
+      {!isLanding && <ChapterToc wide={tocWide} onNavigate={goToChapter} />}
     </div>
+    </ChaptersProvider>
   );
   return (
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-      <AppToolbar title="Chat" actions={<ChatFileChanges conversationId={conversationId} pending={pending} />} />
-      <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col ${!historyPanelVisible ? "pl-12" : ""}`}>
+      <AppToolbar
+        bare
+        title={incognito || !activeConversation ? "Chat" : activeConversation.title || t("bot.newConversation")}
+        status={
+          <>
+            <ChatModeBadge conversationId={incognito ? null : conversationId} />
+            <ChatRunStatus message={messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion)} />
+          </>
+        }
+        actions={
+          <ChatToolbarActions
+            conversationId={incognito ? null : conversationId}
+            railOpen={railShown}
+            onToggleRail={toggleRail}
+            running={chatStreaming}
+            menu={
+              <>
+            <ConversationMenu
+              conversation={incognito || !activeConversation ? null : activeConversation}
+              onBackgroundTasks={() => {
+                setRailOpen(true);
+                setRailAutoClosed(false);
+                writeRailOpen(true);
+              }}
+              onPlan={() => void runMode("plan")}
+              onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
+              onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
+              onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
+              onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
+              onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+              incognito={incognito}
+              onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
+              hasChapters={chaptersApi.chapters.length > 0}
+              onIncognito={() => toggleIncognito(!incognito)}
+              onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
+              onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
+              onExport={incognito || !activeConversation ? undefined : exportConversation}
+            />
+              </>
+            }
+          />
+        }
+      />
+      <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
-        {!historyPanelVisible && (
-          <div
-            className="absolute bottom-0 left-0 top-0 z-40 flex w-12 flex-col items-center border-r border-border bg-card/80 pt-3 shadow-sm backdrop-blur-sm"
-            onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
-            onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
-          >
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={openSidebar}
-                    onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
-                    onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
-                    aria-label={t("bot.history")}
-                    className="flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <PanelLeftOpen className="size-4" aria-hidden="true" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>{t("bot.history")}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+        <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
+          <div className="min-h-0 min-w-0 flex-1">
+            <SideChatLayout
+              open={Boolean(sideChatState?.panelOpen)}
+              main={
+                <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px` } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
+                  {centerColumn}
+              <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
+                <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
+                <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
+                <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
+                <ConnectorsCard />
+                <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
+                <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
+                <FilesCard
+                  messages={messages}
+                  entries={artifactEntries}
+                  onOpenArtifact={(id) => {
+                    const entry = artifactEntries.find((e) => e.id === id);
+                    if (entry) setActiveArtifact(entry.artifact);
+                  }}
+                  onJumpToMessage={jumpToArtifactMessage}
+                />
+                <SourcesCard messages={messages} />
+                <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
+              </SessionRail>
+                </div>
+              }
+              panel={
+                <SideChatPanel
+                  className="h-full w-full"
+                  conversationTitle={activeConversation?.title || t("bot.newConversation")}
+                  userName={userName}
+                  actions={<SideChatLayoutMenu />}
+                  onNewTab={() => openBtw(undefined, true)}
+                  onSendToMain={(text) => {
+                    setChatPrefill(text);
+                    focusComposer();
+                  }}
+                  onFocusMain={focusComposer}
+                />
+              }
+            />
           </div>
-        )}
-        {!isLanding && !rightPanelVisible && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={openFiles}
-                  onMouseEnter={viewportMode === "wide" ? openFilesPeek : undefined}
-                  onMouseLeave={viewportMode === "wide" ? scheduleCloseFilesPeek : undefined}
-                  aria-label={t("bot.filesToggle")}
-                  data-files-toggle=""
-                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <PanelRightOpen className="size-4" aria-hidden="true" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>{t("bot.filesToggle")}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
-        {viewportMode === "wide" ? (
-          <div className="relative z-10 flex-1 min-h-0 overflow-hidden">
-            <div
-              className="h-full transition-[padding] duration-(--duration-base) ease-(--ease-standard)"
-              style={centerPadding}
-            >
-              {centerColumn}
-            </div>
-            {historyPanelVisible && (
+          <AnimatePresence>
+            {sheetOpen && viewportMode !== "wide" && (
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
-                }
-                onMouseEnter={openSidebarPeek}
-                onMouseLeave={scheduleCloseSidebarPeek}
-                style={{ width: historyWidth }}
-                className="absolute inset-y-0 left-0 z-20 max-w-[45%]"
-              >
-                <ChatHistorySidebar
-                  modal={false}
-                  pinned={sidebarOpen}
-                  onClose={toggleSidebarLock}
-                  onOpenSearch={() => setSearchModalOpen(true)}
-                  className="h-full"
-                />
-                <PanelResizeHandle
-                  side="right"
-                  width={historyWidth}
-                  onChange={setHistoryWidth}
-                  label={t("bot.history")}
-                />
-              </motion.div>
+                key="sheet-backdrop"
+                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={shouldReduceMotion ? NO_MOTION : TWEEN_FAST}
+                className="absolute inset-0 z-(--z-rail) bg-(--overlay)"
+                onClick={closeRightPanel}
+              />
             )}
-            {rightPanelVisible && (
+          </AnimatePresence>
+          <AnimatePresence>
+            {sheetOpen && (
               <motion.div
-                key={
-                  previewFile
-                    ? "file-preview-panel"
-                    : rightPanelIsArtifact
-                      ? "artifact-viewer-panel"
-                      : "files-panel"
-                }
-                initial={shouldReduceMotion ? false : { opacity: 0, x: 12 }}
+                key={previewFile ? "file-preview-sheet" : "artifact-sheet"}
+                initial={shouldReduceMotion ? false : { opacity: 0, x: 24 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
-                }
-                onMouseEnter={openFilesPeek}
-                onMouseLeave={scheduleCloseFilesPeek}
-                style={{ width: rightPanelWidth }}
-                className="absolute inset-y-0 right-0 z-20 max-w-[50%] p-2"
+                exit={{ opacity: 0, x: 24 }}
+                transition={shouldReduceMotion ? NO_MOTION : TWEEN_BASE}
+                data-sheet=""
+                style={{ width: viewportMode === "wide" ? artifactWidth : undefined }}
+                className="absolute inset-y-0 right-0 z-(--z-modal) w-full max-w-full border-l border-border bg-background p-2 shadow-popover sm:max-w-[44rem]"
               >
                 {previewFile ? (
-                  <ChatFilePreviewPanel
-                    modal={false}
-                    file={previewFile}
-                    onClose={closeFilePreview}
-                    onReupload={reuploadFile}
-                  />
+                  <ChatFilePreviewPanel modal={viewportMode !== "wide"} file={previewFile} onClose={closeFilePreview} onReupload={reuploadFile} />
                 ) : activeArtifactId ? (
                   <ChatArtifactPanel
-                    modal={false}
+                    modal={viewportMode !== "wide"}
                     entries={artifactEntries}
                     activeId={activeArtifactId}
                     onClose={() => setActiveArtifact(null)}
@@ -889,228 +956,16 @@ function BotPage() {
                     onSend={(text) => void send(text)}
                     onJumpToMessage={jumpToArtifactMessage}
                   />
-                ) : (
-                  <ChatFilesPanel
-                    modal={false}
-                    pinned={filesOpen}
-                    messages={messages}
-                    entries={artifactEntries}
-                    onClose={toggleFilesLock}
-                    onOpenArtifact={(id) => {
-                      const entry = artifactEntries.find((e) => e.id === id);
-                      if (entry) setActiveArtifact(entry.artifact);
-                    }}
-                    onJumpToMessage={jumpToArtifactMessage}
-                  />
-                )}
-                {rightPanelIsArtifact && (
-                  <PanelResizeHandle
-                    side="left"
-                    width={artifactWidth}
-                    onChange={setArtifactWidth}
-                    label={t("bot.artifactClose")}
-                  />
+                ) : null}
+                {viewportMode === "wide" && (
+                  <PanelResizeHandle side="left" width={artifactWidth} onChange={setArtifactWidth} label={t("bot.artifactClose")} />
                 )}
               </motion.div>
             )}
-          </div>
-        ) : viewportMode === "medium" ? (
-          <div className="relative z-10 flex flex-1 min-h-0">
-            {centerColumn}
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="medium-sidebar-backdrop"
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-                  className="absolute inset-0 z-40 bg-[var(--overlay)] backdrop-blur-[1px]"
-                  onClick={() => setSidebarOpen(false)}
-                />
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="medium-sidebar-panel"
-                  initial={shouldReduceMotion ? false : { x: "-100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "-100%" }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="absolute inset-y-0 left-0 z-50 w-[min(22rem,85vw)]"
-                >
-                  <ChatHistorySidebar
-                    modal
-                    onClose={() => setSidebarOpen(false)}
-                    onOpenSearch={() => setSearchModalOpen(true)}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {(activeArtifactId || filesOpen || previewFile) && (
-                <motion.div
-                  key="medium-right-backdrop"
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-                  className="absolute inset-0 z-40 bg-[var(--overlay)] backdrop-blur-[1px]"
-                  onClick={closeRightPanel}
-                />
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {(activeArtifactId || filesOpen || previewFile) && (
-                <motion.div
-                  key="medium-artifact-files-panel"
-                  initial={shouldReduceMotion ? false : { x: "100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "100%" }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="absolute inset-y-0 right-0 z-50 w-[44rem] max-w-[78vw] border-l border-border bg-background p-2 shadow-2xl"
-                >
-                  {previewFile ? (
-                    <ChatFilePreviewPanel
-                      modal
-                      file={previewFile}
-                      onClose={closeFilePreview}
-                      onReupload={reuploadFile}
-                    />
-                  ) : activeArtifactId ? (
-                    <ChatArtifactPanel
-                      modal
-                      entries={artifactEntries}
-                      activeId={activeArtifactId}
-                      onClose={() => setActiveArtifact(null)}
-                      onNavigate={(id) => {
-                        const entry = artifactEntries.find((e) => e.id === id);
-                        if (entry) setActiveArtifact(entry.artifact);
-                      }}
-                      onSend={(text) => void send(text)}
-                      onJumpToMessage={jumpToArtifactMessage}
-                    />
-                  ) : (
-                    <ChatFilesPanel
-                      modal
-                      messages={messages}
-                      entries={artifactEntries}
-                      onClose={closeFilesCompletely}
-                      onOpenArtifact={(id) => {
-                        const entry = artifactEntries.find((e) => e.id === id);
-                        if (entry) setActiveArtifact(entry.artifact);
-                      }}
-                      onJumpToMessage={jumpToArtifactMessage}
-                    />
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ) : (
-          <>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="mobile-sidebar-backdrop"
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-                  className="absolute inset-0 z-40 bg-[var(--overlay)] backdrop-blur-sm"
-                  onClick={() => setSidebarOpen(false)}
-                />
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="mobile-sidebar-panel"
-                  initial={shouldReduceMotion ? false : { x: "-100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "-100%" }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="absolute inset-y-0 left-0 z-50 w-[min(22rem,85vw)]"
-                >
-                  <ChatHistorySidebar
-                    modal
-                    onClose={() => setSidebarOpen(false)}
-                    onOpenSearch={() => setSearchModalOpen(true)}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <div className="relative z-10 flex flex-1 min-h-0">
-              {centerColumn}
-              <AnimatePresence>
-                {(activeArtifactId || filesOpen || previewFile) && (
-                  <motion.div
-                    key="mobile-artifact-files-panel"
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 24 }}
-                    transition={
-                      shouldReduceMotion
-                        ? { duration: 0 }
-                        : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                    }
-                    className="absolute inset-0 z-[60] bg-background p-2"
-                  >
-                    {previewFile ? (
-                      <ChatFilePreviewPanel
-                        modal
-                        file={previewFile}
-                        onClose={closeFilePreview}
-                        onReupload={reuploadFile}
-                      />
-                    ) : activeArtifactId ? (
-                      <ChatArtifactPanel
-                        modal
-                        entries={artifactEntries}
-                        activeId={activeArtifactId}
-                        onClose={() => setActiveArtifact(null)}
-                        onNavigate={(id) => {
-                          const entry = artifactEntries.find((e) => e.id === id);
-                          if (entry) setActiveArtifact(entry.artifact);
-                        }}
-                        onSend={(text) => void send(text)}
-                        onJumpToMessage={jumpToArtifactMessage}
-                      />
-                    ) : (
-                      <ChatFilesPanel
-                        modal
-                        messages={messages}
-                        entries={artifactEntries}
-                        onClose={() => setFilesOpen(false)}
-                        onOpenArtifact={(id) => {
-                          const entry = artifactEntries.find((e) => e.id === id);
-                          if (entry) setActiveArtifact(entry.artifact);
-                        }}
-                        onJumpToMessage={jumpToArtifactMessage}
-                      />
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </>
-        )}
+          </AnimatePresence>
+        </div>
       </ChatDropZone>
       </div>
-      <ChatHistorySearchModal open={searchModalOpen} onOpenChange={setSearchModalOpen} />
     </>
   );
 }

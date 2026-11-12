@@ -1,46 +1,41 @@
 /**
- * Store Side Chat /btw (Phase 305). Satu sesi aktif per tab. Tidak menyentuh `chat-store`: giliran memakai `streamChat` dengan
- * `sideChat` (tanpa penulisan di backend), dan hanya sesi yang di-pin disimpan ke DB lewat `api.ts`.
+ * Store Side Chat bertab (14b.10c). Satu kumpulan tab untuk percakapan yang sedang dibuka; tiap tab punya stream sendiri
+ * sehingga beberapa tab bisa menjawab bersamaan. Tidak menyentuh `chat-store`: giliran memakai `streamChat` dengan `sideChat`
+ * (tanpa penulisan di main chat), dan tab disimpan otomatis ke server lewat `api.ts` setelah tiap giliran selesai.
  */
 
 import { useSyncExternalStore } from "react";
 import { streamChat } from "@/lib/chat-sse";
-import { deleteSideChatPin, fetchSideChatPin, saveSideChatPin } from "./api";
+import { createSideChatTab, deleteSideChatTab, listSideChatTabs, updateSideChatTab } from "./api";
 import {
+  activateTab,
+  addTab,
   appendTurn,
   applyDraftFrame,
+  canAddTab,
   emptyDraft,
-  fromPinMessages,
-  needsLeaveWarning,
-  needsReplaceConfirm,
-  newSession,
+  emptyState,
+  fromServerTab,
+  newTab,
   patchAssistant,
+  patchTab,
+  removeTab,
+  tabTitle,
   toHistory,
-  toPinMessages,
-  type SideChatPosition,
-  type SideChatSession,
+  toStoredMessages,
+  type SideChatState,
+  type SideChatTab,
 } from "./model";
 
-/** Konfirmasi yang menunggu jawaban pengguna (dirender host): ganti sesi lama, atau pindah percakapan dengan sesi belum di-pin. */
-export type SideChatConfirm =
-  | { kind: "replace"; conversationId: string; anchorMessageId: string | null }
-  | { kind: "leave"; proceed: () => void };
-
-type Snapshot = { session: SideChatSession | null; confirm: SideChatConfirm | null };
-
-let snapshot: Snapshot = { session: null, confirm: null };
+let snapshot: SideChatState | null = null;
 const listeners = new Set<() => void>();
-let controller: AbortController | null = null;
-/** Bertambah setiap sesi diganti/ditutup; callback lama yang telat mengabaikan dirinya. */
+const controllers = new Map<string, AbortController>();
+/** Bertambah setiap percakapan berganti; callback lama yang telat mengabaikan dirinya. */
 let epoch = 0;
 
-function publish(next: Snapshot) {
+function emit(next: SideChatState | null) {
   snapshot = next;
   for (const listener of listeners) listener();
-}
-
-function emit(session: SideChatSession | null) {
-  publish({ ...snapshot, session });
 }
 
 function subscribe(listener: () => void) {
@@ -48,139 +43,172 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function getSideChat(): SideChatSession | null {
-  return snapshot.session;
+export function getSideChat(): SideChatState | null {
+  return snapshot;
 }
 
-export function useSideChat(): SideChatSession | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => snapshot.session,
-    () => null,
-  );
-}
-
-export function useSideChatConfirm(): SideChatConfirm | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => snapshot.confirm,
-    () => null,
-  );
+export function useSideChat(): SideChatState | null {
+  return useSyncExternalStore(subscribe, () => snapshot, () => null);
 }
 
 function uid(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function update(mutate: (session: SideChatSession) => SideChatSession, forEpoch: number) {
-  const current = snapshot.session;
-  if (!current || forEpoch !== epoch) return;
-  emit(mutate(current));
+let loading: Promise<void> | null = null;
+
+function abortAll() {
+  for (const controller of controllers.values()) controller.abort();
+  controllers.clear();
 }
 
-function stopStream() {
-  controller?.abort();
-  controller = null;
+function update(mutate: (state: SideChatState) => SideChatState, forEpoch: number) {
+  if (!snapshot || forEpoch !== epoch) return;
+  emit(mutate(snapshot));
+}
+
+function findTab(tabId: string): SideChatTab | undefined {
+  return snapshot?.tabs.find((tab) => tab.id === tabId);
+}
+
+/** Pulihkan tab percakapan ini dari server. Panel tetap tertutup; percakapan lain membatalkan stream yang masih berjalan. */
+export function loadSideChats(conversationId: string): Promise<void> {
+  if (snapshot?.conversationId === conversationId) return loading ?? Promise.resolve();
+  const run = fetchSideChats(conversationId);
+  loading = run;
+  void run.finally(() => {
+    if (loading === run) loading = null;
+  });
+  return run;
+}
+
+/** Menunggu pemulihan tab yang berjalan: Ctrl+; sebelum selesai tidak boleh membuat tab kosong yang lalu ditimpa hasil server. */
+export function sideChatsReady(): Promise<void> {
+  return loading ?? Promise.resolve();
+}
+
+async function fetchSideChats(conversationId: string): Promise<void> {
+  abortAll();
+  epoch += 1;
+  const forEpoch = epoch;
+  emit(emptyState(conversationId));
+  const rows = await listSideChatTabs(conversationId);
+  if (forEpoch !== epoch) return;
+  const tabs = rows.flatMap((row) => {
+    const tab = fromServerTab(row);
+    return tab ? [tab] : [];
+  });
+  emit({ conversationId, tabs, activeTabId: tabs[0]?.id ?? null, panelOpen: false });
+}
+
+/** Buang semua dari tampilan tanpa menghapus apa pun di server (percakapan baru / tanpa id / incognito). */
+export function dismissSideChatLocally(): void {
+  abortAll();
+  epoch += 1;
+  emit(null);
 }
 
 /**
- * Buka /btw untuk jawaban `anchorMessageId`. Memanggil dua kali untuk jawaban yang sama hanya membuka lipatannya.
- * Penggantian sesi yang berisi harus dikonfirmasi UI lebih dulu (`needsReplaceConfirm`); pin lama dihapus.
+ * Tab baru untuk jawaban `anchorMessageId` (jawaban final terakhir saat dibuka; dibekukan). null bila sudah penuh.
+ * Percakapan yang berbeda dari yang sedang dimuat mengganti seluruh kumpulan tab.
  */
-export function openSideChat(conversationId: string, anchorMessageId: string | null): void {
-  const current = snapshot.session;
-  if (current && current.conversationId === conversationId && current.anchorMessageId === anchorMessageId) {
-    if (current.folded) emit({ ...current, folded: false });
-    return;
+export function openSideChatTab(conversationId: string, anchorMessageId: string | null): string | null {
+  if (snapshot && snapshot.conversationId !== conversationId) {
+    abortAll();
+    epoch += 1;
+    emit(null);
   }
-  if (current?.pinned) void deleteSideChatPin(current.conversationId);
-  stopStream();
-  epoch += 1;
-  emit(newSession(conversationId, anchorMessageId));
+  const state = snapshot ?? emptyState(conversationId);
+  if (!canAddTab(state)) return null;
+  const tab = newTab(uid(), anchorMessageId);
+  emit(addTab(state, tab));
+  return tab.id;
 }
 
-/** Pulihkan pin saat percakapan dibuka. Sesi tak di-pin dari percakapan lain dibuang (UI sudah memperingatkan). */
-export async function restoreSideChat(conversationId: string): Promise<void> {
-  const current = snapshot.session;
-  if (current?.conversationId === conversationId) return;
-  stopStream();
-  epoch += 1;
-  const forEpoch = epoch;
-  emit(null);
-  const pin = await fetchSideChatPin(conversationId);
-  if (forEpoch !== epoch || !pin) return;
-  const restored = fromPinMessages(pin.conversationId, pin.anchorMessageId, pin.messages);
-  if (restored) emit({ ...restored, folded: true });
+/** Titik masuk UI (menu, Ctrl+;, /btw): buka panel bila sudah punya tab, selain itu buat tab pertama. */
+export function requestOpenSideChat(conversationId: string, anchorMessageId: string | null): string | null {
+  if (snapshot && snapshot.conversationId === conversationId && snapshot.tabs.length > 0) {
+    emit({ ...snapshot, panelOpen: true });
+    return snapshot.activeTabId;
+  }
+  return openSideChatTab(conversationId, anchorMessageId);
 }
 
-/** Buang sesi dari tampilan tanpa menghapus pin di DB (pindah percakapan). */
-export function dismissSideChatLocally(): void {
-  stopStream();
-  epoch += 1;
-  emit(null);
+export function setSideChatPanelOpen(open: boolean): void {
+  if (snapshot) emit({ ...snapshot, panelOpen: open });
 }
 
-/** Tombol (x): tutup dan HAPUS riwayat, termasuk pin di DB. */
-export function closeSideChat(): void {
-  const current = snapshot.session;
-  stopStream();
-  epoch += 1;
-  emit(null);
-  if (current?.pinned) void deleteSideChatPin(current.conversationId);
+export function activateSideChatTab(tabId: string): void {
+  if (snapshot) emit(activateTab(snapshot, tabId));
 }
 
-export function toggleSideChatFold(): void {
-  const current = snapshot.session;
-  if (current) emit({ ...current, folded: !current.folded });
+/**
+ * Tutup tab: stream-nya dibatalkan dan barisnya dihapus di server. Mengembalikan tab yang dibuang supaya UI bisa
+ * menawarkan Undo (`reopenSideChatTab`); null bila tab tidak ada.
+ */
+export function closeSideChatTab(tabId: string): SideChatTab | null {
+  const state = snapshot;
+  const tab = findTab(tabId);
+  if (!state || !tab) return null;
+  controllers.get(tabId)?.abort();
+  controllers.delete(tabId);
+  emit(removeTab(state, tabId));
+  if (tab.serverId) void deleteSideChatTab(state.conversationId, tab.serverId);
+  return tab;
 }
 
-export function setSideChatHeight(height: number | null): void {
-  const current = snapshot.session;
-  if (current) emit({ ...current, height });
+/** Undo penutupan: pasang tab lagi (tanpa giliran yang belum selesai) dan simpan ulang ke server. */
+export function reopenSideChatTab(tab: SideChatTab): void {
+  const state = snapshot;
+  if (!state || !canAddTab(state)) return;
+  const restored: SideChatTab = {
+    ...tab,
+    serverId: null,
+    pending: false,
+    saved: true,
+    messages: tab.messages.filter((message) => !message.streaming),
+  };
+  emit(addTab(state, restored));
+  void persistTab(restored.id, epoch);
 }
 
-export function setSideChatPosition(position: SideChatPosition): void {
-  const current = snapshot.session;
-  if (current) emit({ ...current, position });
+/** Simpan tab: POST bila belum punya baris di server, selain itu PATCH. Gagal → `saved: false` (dicoba lagi giliran berikutnya). */
+async function persistTab(tabId: string, forEpoch: number): Promise<void> {
+  const state = snapshot;
+  const tab = findTab(tabId);
+  if (!state || !tab || forEpoch !== epoch) return;
+  const stored = toStoredMessages(tab);
+  if (stored.length === 0 || !tab.anchorMessageId) return;
+  let ok: boolean;
+  let serverId = tab.serverId;
+  if (serverId) {
+    ok = await updateSideChatTab(state.conversationId, serverId, { messages: stored });
+  } else {
+    serverId = await createSideChatTab(state.conversationId, tab.anchorMessageId, stored, tab.title);
+    ok = serverId !== null;
+  }
+  update((current) => patchTab(current, tabId, { saved: ok, ...(serverId ? { serverId } : {}) }), forEpoch);
 }
 
-async function persistPin(session: SideChatSession): Promise<boolean> {
-  if (!session.anchorMessageId) return false;
-  return saveSideChatPin(session.conversationId, session.anchorMessageId, toPinMessages(session));
-}
-
-/** Pin: simpan ke DB agar bertahan setelah refresh/pindah. Mengembalikan false bila gagal (status tak berubah). */
-export async function pinSideChat(): Promise<boolean> {
-  const current = snapshot.session;
-  if (!current || current.pending) return false;
-  const forEpoch = epoch;
-  if (!(await persistPin(current))) return false;
-  update((session) => ({ ...session, pinned: true }), forEpoch);
-  return true;
-}
-
-export async function unpinSideChat(): Promise<void> {
-  const current = snapshot.session;
-  if (!current?.pinned) return;
-  await deleteSideChatPin(current.conversationId);
-  update((session) => ({ ...session, pinned: false }), epoch);
-}
-
-/** Kirim satu pertanyaan sampingan. Tidak melakukan apa pun bila sesi tidak ada atau masih menjawab. */
+/** Kirim satu pertanyaan di tab. Tidak melakukan apa pun bila tab tidak ada atau masih menjawab. */
 export async function sendSideChat(
+  tabId: string,
   text: string,
   options: { userName: string; files?: File[] },
 ): Promise<void> {
   const trimmed = text.trim();
-  const current = snapshot.session;
-  if (!current || current.pending || (!trimmed && !options.files?.length)) return;
+  const state = snapshot;
+  const tab = findTab(tabId);
+  if (!state || !tab || tab.pending || (!trimmed && !options.files?.length)) return;
   const assistantId = uid();
-  const history = toHistory(current);
+  const history = toHistory(tab);
   const forEpoch = epoch;
-  emit(appendTurn(current, { id: uid(), text: trimmed }, assistantId, new Date().toISOString()));
+  const conversationId = state.conversationId;
+  emit(patchTab(state, tabId, appendTurn(tab, { id: uid(), text: trimmed }, assistantId, new Date().toISOString())));
 
+  const startedAt = Date.now();
   const abort = new AbortController();
-  controller = abort;
+  controllers.set(tabId, abort);
   let draft = emptyDraft();
   let failed: string | undefined;
   try {
@@ -190,18 +218,23 @@ export async function sendSideChat(
       incognito: false,
       userName: options.userName,
       files: options.files ?? null,
-      sideChat: { conversationId: current.conversationId, anchorMessageId: current.anchorMessageId, history },
+      sideChat: { conversationId, anchorMessageId: tab.anchorMessageId, history },
       signal: abort.signal,
     })) {
       if (forEpoch !== epoch) return;
       const applied = applyDraftFrame(draft, frame);
       draft = applied.draft;
       update(
-        (session) =>
-          patchAssistant(session, assistantId, {
-            text: applied.text,
-            ...(draft.redirectQuestion ? { redirectQuestion: draft.redirectQuestion } : {}),
-          }),
+        (current) =>
+          patchTab(
+            current,
+            tabId,
+            patchAssistant(findInState(current, tabId), assistantId, {
+              text: applied.text,
+              stages: draft.stages,
+              ...(draft.redirectQuestion ? { redirectQuestion: draft.redirectQuestion } : {}),
+            }),
+          ),
         forEpoch,
       );
       if (applied.final) {
@@ -213,51 +246,32 @@ export async function sendSideChat(
     if (abort.signal.aborted) return;
     failed = error instanceof Error ? error.message : "Failed";
   } finally {
-    if (controller === abort) controller = null;
+    if (controllers.get(tabId) === abort) controllers.delete(tabId);
   }
-  if (forEpoch !== epoch) return;
-  update((session) => ({ ...patchAssistant(session, assistantId, { streaming: false, ...(failed ? { error: true } : {}) }), pending: false }), forEpoch);
-  const settled = snapshot.session;
-  if (!failed && settled?.pinned) void persistPin(settled);
+  if (forEpoch !== epoch || !findTab(tabId)) return;
+  update(
+    (current) =>
+      patchTab(current, tabId, {
+        ...patchAssistant(findInState(current, tabId), assistantId, { streaming: false, durationMs: Date.now() - startedAt, ...(failed ? { error: true } : {}) }),
+        pending: false,
+      }),
+    forEpoch,
+  );
+  if (!failed) await persistTab(tabId, forEpoch);
 }
 
-/**
- * Titik masuk UI untuk membuka /btw: meminta konfirmasi bila sesi lama berisi dan akan digantikan, selain itu langsung buka.
- */
-export function requestOpenSideChat(conversationId: string, anchorMessageId: string | null): void {
-  if (needsReplaceConfirm(snapshot.session, conversationId, anchorMessageId)) {
-    publish({ ...snapshot, confirm: { kind: "replace", conversationId, anchorMessageId } });
-    return;
-  }
-  openSideChat(conversationId, anchorMessageId);
+function findInState(state: SideChatState, tabId: string): SideChatTab {
+  return state.tabs.find((tab) => tab.id === tabId) ?? newTab(tabId, null);
 }
 
-/**
- * Penjaga pindah percakapan (didaftarkan ke chat-store). true = boleh lanjut. Bila sesi belum di-pin dan berisi, kembalikan
- * false dan minta konfirmasi; `proceed` dipanggil lagi hanya setelah pengguna setuju (sesi dibuang dulu).
- */
-export function guardConversationLeave(targetConversationId: string | null, proceed: () => void): boolean {
-  const session = snapshot.session;
-  if (!session || session.conversationId === targetConversationId || !needsLeaveWarning(session)) return true;
-  publish({ ...snapshot, confirm: { kind: "leave", proceed } });
-  return false;
+/** Judul tab untuk tampilan (judul tersimpan atau 6 kata pertama pertanyaan). */
+export function titleOf(tab: SideChatTab): string {
+  return tabTitle(tab);
 }
 
-export function answerSideChatConfirm(accepted: boolean): void {
-  const confirm = snapshot.confirm;
-  if (!confirm) return;
-  publish({ ...snapshot, confirm: null });
-  if (!accepted) return;
-  if (confirm.kind === "replace") openSideChat(confirm.conversationId, confirm.anchorMessageId);
-  else {
-    dismissSideChatLocally();
-    confirm.proceed();
-  }
-}
-
-/** Hanya untuk fixture dev: pasang sesi siap pakai tanpa jaringan. */
-export function __devSeedSideChat(session: SideChatSession | null): void {
-  stopStream();
+/** Hanya untuk fixture dev/uji: pasang state siap pakai tanpa jaringan. */
+export function __devSeedSideChat(state: SideChatState | null): void {
+  abortAll();
   epoch += 1;
-  emit(session);
+  emit(state);
 }

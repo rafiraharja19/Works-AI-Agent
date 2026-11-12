@@ -19,7 +19,8 @@ export type PreviewKind =
   | "pptx"
   | "unsupported";
 
-export type PreviewTarget = { fileId: string; name: string; mimeType?: string | null };
+/** `storagePath`: berkas buatan agen di `ai-generated/` (diambil lewat `/api/files/`), bukan baris `chat_files`. */
+export type PreviewTarget = { fileId: string; name: string; mimeType?: string | null; storagePath?: string };
 
 const TEXT_EXTENSIONS = new Set([
   "txt",

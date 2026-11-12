@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from "react";
+import { ExternalLink, Globe } from "lucide-react";
+import { InspectorCard } from "@/components/inspector/session-rail";
+import type { ChatMessage } from "@/lib/chat-store";
+import type { WebSource } from "@/lib/chat-sse";
+import { setHighlightedSource, useHighlightedSource, useSourceFocus } from "@/lib/source-highlight";
+import { isSelectableAnswer, setSelectedAnswer, useSelectedAnswer } from "@/lib/source-answer";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+/** Pasangan latar/teks fallback favicon (mockup `.fav`), dipilih dari hash domain. */
+const TINTS = [
+  "bg-accent/10 text-accent",
+  "bg-status-warning-bg text-status-warning-text",
+  "bg-status-success-bg text-status-success-text",
+  "bg-status-danger-bg text-status-danger-text",
+  "bg-status-info-bg text-status-info-text",
+] as const;
+
+function Favicon({ item }: { item: WebSource }) {
+  const [failed, setFailed] = useState(false);
+  if (item.favicon && !failed) {
+    return <img src={item.favicon} alt="" className="mt-px size-4 shrink-0 rounded" onError={() => setFailed(true)} />;
+  }
+  const hash = [...item.domain].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return (
+    <span aria-hidden="true" className={cn("mt-px flex size-4 shrink-0 items-center justify-center rounded text-caption uppercase", TINTS[hash % TINTS.length])}>
+      {item.domain.charAt(0)}
+    </span>
+  );
+}
+
+/** Kartu Sources (R-A17, 14b 6.5): sumber web dari jawaban terpilih di kolom chat; bawaannya jawaban terbaru. Tampil selama ada jawaban. */
+export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
+  const { t } = useI18n();
+  const highlighted = useHighlightedSource();
+  const selectedId = useSelectedAnswer();
+  const focus = useSourceFocus();
+  const listRef = useRef<HTMLUListElement>(null);
+  const answers = messages.filter(isSelectableAnswer);
+  // Jawaban baru (atau percakapan lain) mengembalikan pilihan ke yang terbaru.
+  const latestId = answers.at(-1)?.id;
+  useEffect(() => setSelectedAnswer(latestId ?? null), [latestId]);
+  // Klik sitasi: pilih jawaban yang memuat sumber itu (terpilih dulu, lalu yang terbaru), lalu gulir ke barisnya.
+  const seq = focus?.seq;
+  useEffect(() => {
+    if (!focus) return;
+    const has = (m: ChatMessage) => m.webSources?.some((w) => w.url === focus.url);
+    const target = [answers.find((m) => m.id === selectedId), ...[...answers].reverse()].find((m) => m && has(m));
+    if (target) setSelectedAnswer(target.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat permintaan baru
+  }, [seq]);
+  useEffect(() => {
+    if (!focus) return;
+    // Tunggu render daftar sebelum menggulir.
+    const id = setTimeout(() => {
+      const row = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-source]") ?? [])].find((el) => el.dataset.source === focus.url);
+      row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 80);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat permintaan baru
+  }, [seq]);
+  if (answers.length === 0) return null;
+  const found = answers.findIndex((message) => message.id === selectedId);
+  const current = found >= 0 ? found : answers.length - 1;
+  const sources = answers[current]!.webSources ?? [];
+  const subtitle = current === answers.length - 1 ? t("sources.forLatest") : t("sources.answerOf", { n: String(current + 1), total: String(answers.length) });
+  return (
+    <InspectorCard title="Sources" icon={Globe} summary={String(sources.length)} key={seq}>
+      <p data-sources-for="" className="pb-1.5 text-caption text-muted-foreground">
+        {subtitle}
+      </p>
+      {sources.length === 0 ? (
+        <p className="-mx-3 border-t-[0.5px] border-border px-3 pt-1.5 text-footnote text-muted-foreground">{t("sources.none")}</p>
+      ) : (
+        <ul ref={listRef} className="-mx-3 -mb-2.5">
+          {sources.map((item, position) => (
+            <li key={item.url}>
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-source={item.url}
+                data-active={highlighted === item.url ? "" : undefined}
+                onMouseEnter={() => setHighlightedSource(item.url)}
+                onMouseLeave={() => setHighlightedSource(null)}
+                onFocus={() => setHighlightedSource(item.url)}
+                onBlur={() => setHighlightedSource(null)}
+                className={cn("flex gap-2 border-t-[0.5px] border-border px-2.5 py-1.5 text-footnote text-inherit no-underline transition-colors duration-(--duration-fast) hover:bg-surface", highlighted === item.url && "bg-accent/10")}
+              >
+                <Favicon item={item} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-foreground">{item.title}</span>
+                  <span className="block truncate text-caption text-muted-foreground">
+                    [{item.n ?? position + 1}] {item.domain}
+                    {item.date_hint ? ` · ${item.date_hint}` : ""}
+                  </span>
+                </span>
+                {item.source_tier === "official" ? <span className="self-center rounded-full bg-status-success-bg px-[5px] text-caption text-status-success-text">{t("sources.officialPill")}</span> : null}
+                <ExternalLink className="icon-sm shrink-0 self-center text-muted-foreground" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </InspectorCard>
+  );
+}

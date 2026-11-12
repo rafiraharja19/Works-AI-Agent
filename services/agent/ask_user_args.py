@@ -12,6 +12,7 @@ from typing import Any, Optional
 
 from pydantic import ValidationError
 
+import approval_card
 from schemas import AskUserQuestionArgs
 
 HEADER_MAX = 12
@@ -61,6 +62,30 @@ def sanitize_ask_args(args: Any) -> dict:
                     item["question"] = item["question"].strip()
                 if isinstance(item.get("options"), list):
                     item["options"] = _trim_options(item["options"])
+            fixed.append(item)
+        cleaned["questions"] = fixed
+    return cleaned
+
+
+# Field yang hanya boleh diisi sistem (kartu izin/rencana); isian model dibuang agar pertanyaan model tidak bisa menyamar sebagai kartu izin.
+_SYSTEM_ITEM_KEYS = ("kind", "summary", "tool", "target", "reason", "expires_at", "detail", "diff")
+
+
+def sanitize_model_ask_args(args: Any) -> dict:
+    """``sanitize_ask_args`` untuk argumen dari MODEL: field sistem dibuang, ``kind`` = ``question``, tiap opsi diberi ``id`` unik."""
+    cleaned = sanitize_ask_args(args)
+    questions = cleaned.get("questions")
+    if isinstance(questions, list):
+        fixed = []
+        for item in questions:
+            if isinstance(item, dict):
+                item = {key: value for key, value in item.items() if key not in _SYSTEM_ITEM_KEYS}
+                item["kind"] = approval_card.KIND_QUESTION
+                if isinstance(item.get("options"), list):
+                    item["options"] = [
+                        {key: value for key, value in option.items() if key != "tone" or value in approval_card.TONES} if isinstance(option, dict) else option
+                        for option in approval_card.with_option_ids(item["options"])
+                    ]
             fixed.append(item)
         cleaned["questions"] = fixed
     return cleaned

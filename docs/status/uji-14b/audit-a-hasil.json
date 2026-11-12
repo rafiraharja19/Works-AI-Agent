@@ -1,0 +1,312 @@
+{
+  "convId": "1807c4fd-1eb1-4520-a5f5-d9a5d79e63f6",
+  "light": {
+    "chat": {
+      "userFound": true,
+      "userBg": "rgb(229, 229, 234)",
+      "userRadius": "16px",
+      "userW": 237,
+      "viewW": 1280,
+      "botFont": "\"Source Serif 4\", \"Iowan Old Style\", \"Palatino Linotype\", Ge",
+      "bodyLeadingVar": "1.65",
+      "botLeading": "26.4px/16px",
+      "thumbs": 0,
+      "actionLabels": [
+        "Copy answer",
+        "Read answer aloud",
+        "Regenerate answer",
+        "Continue in a new conversation"
+      ],
+      "disclaimer": false,
+      "toasts": 0,
+      "aiPill": false
+    },
+    "userHover": [
+      "Copy message",
+      "Edit message",
+      "Copy code",
+      "Copy answer"
+    ],
+    "afterCopy": {
+      "toasts": 0,
+      "toaster": false,
+      "labels": [
+        "Copy answer",
+        "Read answer aloud",
+        "Regenerate answer",
+        "Continue in a new conversation"
+      ]
+    },
+    "modelMenu": "Auto\nWorks picks the model for each task\ngemini-3.1-flash-lite\ngemini\ngemini-3.5-flash-lite\ngemini\nMore models…",
+    "modeMenu": "Manual\nEvery risky action asks you first.\nPlan\nWorks only researches and writes a plan. Nothing is changed until you approve it.\nAuto\nWorks runs safe actions on its own. Anything risky still asks you.",
+    "focus": {
+      "outline": "none 2.4px",
+      "shadow": "none"
+    },
+    "buttonHover": {
+      "transform": "none",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0"
+    },
+    "landing": {
+      "editorAbove": true,
+      "controls": [
+        "Attach a file",
+        "Voice input",
+        "Model: Auto",
+        "Work mode: Manual",
+        "Send"
+      ],
+      "composerRadius": "16px",
+      "composerShadow": "none",
+      "composerBorder": "0.8px rgba(60, 60, 67, 0.29)",
+      "composerW": 672,
+      "disclaimer": false
+    },
+    "tiles": [
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "image",
+        "text": ""
+      },
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "icon",
+        "text": "PDF"
+      },
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "text",
+        "text": "# Judul\nbaris dua\nbaris tiga\nbaris empat"
+      },
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "icon",
+        "text": "ZIP"
+      }
+    ],
+    "chips": [
+      {
+        "t": "",
+        "h": 28
+      },
+      {
+        "t": "",
+        "h": 32
+      }
+    ],
+    "primaryButtons": [
+      {
+        "t": "Add provider",
+        "fg": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 214)",
+        "fs": "12px"
+      }
+    ],
+    "tokens": {
+      "destructiveText": "#ab170e",
+      "destructive": "#d70015",
+      "bg": "#fff",
+      "bgElev": "#f2f2f7",
+      "primary": "#0066d6",
+      "primaryFg": "#fff",
+      "accentGlow": ""
+    },
+    "s27": [
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      }
+    ]
+  },
+  "dark": {
+    "chat": {
+      "userFound": true,
+      "userBg": "rgb(58, 58, 60)",
+      "userRadius": "16px",
+      "userW": 237,
+      "viewW": 1280,
+      "botFont": "\"Source Serif 4\", \"Iowan Old Style\", \"Palatino Linotype\", Ge",
+      "bodyLeadingVar": "1.65",
+      "botLeading": "26.4px/16px",
+      "thumbs": 0,
+      "actionLabels": [
+        "Copy answer",
+        "Read answer aloud",
+        "Regenerate answer",
+        "Continue in a new conversation"
+      ],
+      "disclaimer": false,
+      "toasts": 0,
+      "aiPill": false
+    },
+    "userHover": [
+      "Copy message",
+      "Edit message",
+      "Copy code",
+      "Copy answer"
+    ],
+    "afterCopy": {
+      "toasts": 0,
+      "toaster": false,
+      "labels": [
+        "Copy answer",
+        "Read answer aloud",
+        "Regenerate answer",
+        "Continue in a new conversation"
+      ]
+    },
+    "modelMenu": "Auto\nWorks picks the model for each task\ngemini-3.1-flash-lite\ngemini\ngemini-3.5-flash-lite\ngemini\nMore models…",
+    "modeMenu": "Manual\nEvery risky action asks you first.\nPlan\nWorks only researches and writes a plan. Nothing is changed until you approve it.\nAuto\nWorks runs safe actions on its own. Anything risky still asks you.",
+    "focus": {
+      "outline": "none 2.4px",
+      "shadow": "none"
+    },
+    "buttonHover": {
+      "transform": "none",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0"
+    },
+    "landing": {
+      "editorAbove": true,
+      "controls": [
+        "Attach a file",
+        "Voice input",
+        "Model: Auto",
+        "Work mode: Manual",
+        "Send"
+      ],
+      "composerRadius": "16px",
+      "composerShadow": "none",
+      "composerBorder": "0.8px rgba(84, 84, 88, 0.6)",
+      "composerW": 672,
+      "disclaimer": false
+    },
+    "tiles": [
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "image",
+        "text": ""
+      },
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "icon",
+        "text": "PDF"
+      },
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "text",
+        "text": "# Judul\nbaris dua\nbaris tiga\nbaris empat"
+      },
+      {
+        "w": 80,
+        "h": 80,
+        "kind": "icon",
+        "text": "ZIP"
+      }
+    ],
+    "chips": [
+      {
+        "t": "",
+        "h": 28
+      },
+      {
+        "t": "",
+        "h": 32
+      }
+    ],
+    "primaryButtons": [
+      {
+        "t": "Add provider",
+        "fg": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 214)",
+        "fs": "12px"
+      }
+    ],
+    "tokens": {
+      "destructiveText": "#ff7a72",
+      "destructive": "#d70015",
+      "bg": "#1c1c1e",
+      "bgElev": "#2c2c2e",
+      "primary": "#0066d6",
+      "primaryFg": "#fff",
+      "accentGlow": ""
+    },
+    "s27": [
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      },
+      {
+        "empty": false,
+        "rows": 4
+      }
+    ]
+  },
+  "cssHasAccentGlow": false,
+  "cssFocusOutline": [
+    ":focus-visible *){opacity:1}",
+    ":focus-visible{background-color:var(--accent-link)}",
+    ":focus-visible{background-color:color-mix(in oklab, var(--accent-link) 40%, transparent)}",
+    ":focus-visible{background-color:var(--border-strong)}",
+    ":focus-visible{background-color:var(--bg-elev-2)}",
+    ":focus-visible{opacity:1}"
+  ]
+}

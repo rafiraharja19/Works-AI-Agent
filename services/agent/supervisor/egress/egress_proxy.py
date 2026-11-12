@@ -36,6 +36,30 @@ def is_allowed(target: Optional[tuple[str, int]], allow: frozenset[str]) -> bool
     return target is not None and target[1] == 443 and target[0] in allow
 
 
+def is_public_address(text: str) -> bool:
+    import ipaddress
+
+    try:
+        ip = ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    if getattr(ip, "ipv4_mapped", None) is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_global and not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified)
+
+
+def resolve_public(host: str) -> Optional[str]:
+    """Resolve SEKALI dan kembalikan alamat publik pertama; None bila ada satu saja jawaban yang tidak publik (tolak, jangan pilih-pilih)."""
+    try:
+        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except OSError:
+        return None
+    addresses = [info[4][0] for info in infos]
+    if not addresses or not all(is_public_address(address) for address in addresses):
+        return None
+    return addresses[0]
+
+
 def _pipe(a: socket.socket, b: socket.socket) -> None:
     try:
         while True:
@@ -70,7 +94,13 @@ def _handle(client: socket.socket, allow: frozenset[str]) -> None:
             client.close()
             return
         assert target is not None
-        upstream = socket.create_connection((target[0], 443), timeout=15)
+        address = resolve_public(target[0])
+        if address is None:  # EGRESS-IP: host yang diizinkan tetap tidak boleh menunjuk alamat privat/loopback/link-local/metadata (DNS rebinding)
+            print("DENY", target, "alamat bukan publik", flush=True)
+            client.sendall(b"HTTP/1.1 403 Forbidden\r\n\r\n")
+            client.close()
+            return
+        upstream = socket.create_connection((address, 443), timeout=15)
         print("ALLOW", f"{target[0]}:443", flush=True)
         client.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
         _pipe(client, upstream)

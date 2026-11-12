@@ -1,6 +1,7 @@
 """Alur chat SSE (kontrak FE-2): persiapan request, generator `_stream_chat_response`, dan penutup status (Phase 266)."""
 
 import asyncio
+from stream_runtime import run_in_executor_with_context
 import calc_model
 import calc_tool
 import dataclasses
@@ -10,7 +11,6 @@ import file_uri_tokens
 import compaction
 import goal as goals
 import learning
-import follow_up_chips
 import image_edit
 import memory_extract as _memory_extract
 import side_chat
@@ -19,6 +19,7 @@ import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
+from store import audit
 from gemini_client import client
 from chat_file_memory import (
     OPEN_FILE_TOOL,
@@ -55,6 +56,7 @@ from conversations import (
     get_recent_messages,
     insert_message,
     save_conversation_summary,
+    set_model_override,
     touch_conversation,
     unarchive_conversation,
 )
@@ -77,7 +79,7 @@ from response_habit import prefers_brief_for_user
 from response_segments import negotiate_protocol
 from request_context import begin_provider_call_count
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
-from prompt_modules import tool_artifact_kinds
+from prompt_modules import render_tool_kinds
 from capability_repair import (
     enabled as capability_repair_enabled,
     repair as run_capability_repair,
@@ -92,19 +94,75 @@ from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 import capabilities
+import execution_discipline
 import plan_mode
 import run_context
 import tools_plan
+import learning_turn
 import memory_extract
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
-from typing import Optional
+from typing import Any, Optional
 from upload_limits import MAX_FILES_PER_MESSAGE, validate_uploads
 from web_search import trim_sources_for_ui
 
 logger = logging.getLogger(__name__)
 TITLE_WAIT_SECONDS = 6.0  # batas tunggu judul otomatis setelah jawaban selesai (D12)
+
+
+def _message_usage(telemetry: ResponseTelemetry, requested_model: Optional[str]) -> dict:
+    """Pemakaian giliran yang disimpan bersama pesan asisten (14b.B3g). Tidak pernah melempar: gagal = tanpa pemakaian."""
+    try:
+        usage = telemetry.message_usage()
+        actual = usage.pop("actual_model", None) or requested_model
+        usage["cost_usd"] = provider_router.cost_usd(actual, usage.get("input_tokens"), usage.get("output_tokens"))
+        usage["final_status"] = "done"
+        return usage
+    except Exception:  # noqa: BLE001 - pemakaian hanya tambahan; jawaban tetap disimpan
+        return {"final_status": "done"}
+
+
+def _save_partial(conversation: dict, finalizer: Any, route: Any, telemetry: ResponseTelemetry, *, status: str, error_code: Optional[str],
+                  parent_id: Optional[str], expected_leaf: Optional[str]) -> Optional[dict]:
+    """Simpan teks parsial dan aktivitas tool saat giliran berhenti di tengah (Stop, timeout, galat; 14b.B4e). Tidak pernah melempar."""
+    try:
+        text = finalizer.accumulated.strip()
+        finalizer.activity.finish_open("error" if status == "failed" else "cancelled")
+        finalizer.close_reasoning()
+        finalizer.activity.clamp_offsets(finalizer.text_base + len(text))
+        if not text and not finalizer.activity.items:
+            return None
+        usage = {**_message_usage(telemetry, getattr(route, "model", None)), "final_status": status}
+        if error_code:
+            usage["error_code"] = error_code[:60]
+        tree = tree_mode_enabled()
+        message = insert_message(
+            conversation_id=conversation["id"], role="assistant", content=text, model=getattr(route, "model", None), route=getattr(route, "intent", None),
+            parent_id=parent_id if tree else None, usage=usage, tool_activity=finalizer.activity.items or None,
+            reasoning=finalizer.reasoning or None, reasoning_duration_ms=finalizer.reasoning_duration_ms, reasoning_text_offset=finalizer.reasoning_offset,
+        )
+        if tree:
+            advance_active_leaf(conversation["id"], expected_leaf, message["id"])
+        touch_conversation(conversation["id"])
+        current = run_context.current()
+        if current.cancel_event is not None:
+            current.outcome["partial_message_id"] = message["id"]
+        return message
+    except Exception as exc:  # noqa: BLE001 - jawaban parsial hanya tambahan
+        logger.warning("jawaban parsial tidak tersimpan: %s", type(exc).__name__)
+        return None
+
+
+def _partial_ready(scope: dict, incognito: bool) -> bool:
+    """True bila giliran berhenti sebelum jawaban disimpan dan ada yang layak disimpan (teks atau aktivitas tool)."""
+    return (
+        not incognito
+        and scope.get("finalizer") is not None
+        and scope.get("route") is not None
+        and scope.get("assistant_message_id") is None
+        and not scope.get("side_chat_mode")
+    )
 
 
 def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
@@ -116,8 +174,20 @@ def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
     except RuntimeError:
         set_ai_status(conversation_id, STATUS_IDLE)
     else:
-        loop.run_in_executor(None, partial(set_ai_status, conversation_id, STATUS_IDLE))
+        run_in_executor_with_context(loop, set_ai_status, conversation_id, STATUS_IDLE)
 
+
+
+def _git_context_line(conversation_id: str) -> str:
+    """Baris ``Git: owner/repo @ cabang`` dari folder kerja percakapan (3.5); '' bila tidak ada. Tidak pernah menggagalkan chat."""
+    try:
+        import worktrees
+        from store import chat_data
+
+        folder = chat_data.get_work_folder(conversation_id)
+        return worktrees.info_line(worktrees.git_info(folder)) if folder else ""
+    except Exception:  # noqa: BLE001 - info git hanya membantu
+        return ""
 
 async def _stream_chat_response(
     message: str,
@@ -191,6 +261,8 @@ async def _stream_chat_response(
             edit_sources = await asyncio.to_thread(image_edit.resolve_sources, message, upload_candidates, conversation["id"])
             if edit_sources and route.task_kind != "IMAGE_GEN":
                 route = dataclasses.replace(route, task_kind="IMAGE_GEN")
+        if route.task_kind == "TTS":  # kata kunci TTS ("bacakan") tidak punya jalur sendiri: giliran ini teks biasa, jadi /model dan peran tetap berlaku (21.7-8, AB-03-17)
+            route = dataclasses.replace(route, task_kind="TEXT")
         if route.task_kind == "TEXT":
             turn_has_image = provider_router.turn_has_image(file_refs)
             # 15.3-d: model pilihan pengguna untuk percakapan ini (/model) menang atas rute dan peran.
@@ -262,7 +334,8 @@ async def _stream_chat_response(
         )
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
-        caps = await asyncio.to_thread(capabilities.gather, message, not incognito)
+        recent_text = " ".join(str((turn or {}).get("text") or (turn or {}).get("content") or "") for turn in list(history or [])[-2:])
+        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text)
         if status_conversation_id and run_context.current().conversation_id != status_conversation_id:  # percakapan baru: mode dibaca dari baris yang baru dibuat
             run_context.set_current(dataclasses.replace(run_context.current(), conversation_id=status_conversation_id))
         plan_active = bool(status_conversation_id) and plan_mode.is_active(status_conversation_id)
@@ -281,16 +354,30 @@ async def _stream_chat_response(
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
         if status_conversation_id:
             goal_block = await asyncio.to_thread(goals.begin_turn, status_conversation_id)
+            goal_frame = await asyncio.to_thread(goals.frame, status_conversation_id) if goal_block else None
+            if goal_frame:
+                yield _sse(goal_frame)  # 14b.B4d: menggantikan polling goal selama giliran berjalan
             if goal_block:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + goal_block)
         if plan_active:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + plan_mode.SYSTEM_NOTE)
         if caps.environment_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.environment_block)
+        if status_conversation_id and caps.local_tools:
+            git_line = await asyncio.to_thread(_git_context_line, status_conversation_id)
+            if git_line:
+                prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + git_line)
+        if caps.local_tools and not side_chat_mode:
+            # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))
         if caps.project_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.memory_block)
+        if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER and not side_chat_mode:
+            guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
+            if guidance:
+                prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + guidance)
         if caps.skills_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.skills_block)
         calc_tool_mode = (
@@ -314,6 +401,8 @@ async def _stream_chat_response(
         telemetry.record_prompt_modules(getattr(prompt, "prompt_modules", ()))
 
         user_message = None
+        turn_origin = run_context.current_origin()  # AB-07-01: isi webhook/email/jadwal tidak menjadi preferensi, memori, atau skill pemilik
+        owner_turn = turn_origin == run_context.ORIGIN_OWNER
         tree_turn_is_active = True
         if not incognito and not skip_user_persist:
             # Simpan lampiran (<= batas simpan, dalam kuota) SEBELUM berkas sementara dibersihkan.
@@ -336,6 +425,7 @@ async def _stream_chat_response(
                 content=message,
                 attachments=stored_attachments,
                 parent_id=tree_parent_id if tree_mode_enabled() else None,
+                origin=turn_origin,
             )
             if tree_mode_enabled():
                 tree_turn_is_active = await asyncio.to_thread(
@@ -355,7 +445,7 @@ async def _stream_chat_response(
                 yield _sse({"type": "attachments", "items": stored_attachments})
 
             # Phase 9: simpan otomatis HANYA preferensi eksplisit-stabil; klien menampilkan notifikasi + Undo.
-            if account_memory_enabled() and (not tree_mode_enabled() or tree_turn_is_active):
+            if owner_turn and account_memory_enabled() and (not tree_mode_enabled() or tree_turn_is_active):
                 try:
                     saved_preferences = await asyncio.to_thread(
                         lambda: AccountMemory().auto_save(
@@ -451,8 +541,8 @@ async def _stream_chat_response(
             if calc_tool_mode:
                 agentic_tools.append(calc_tool.CALC_TOOL)  # Calc v2: rumus interaktif lewat function call
             if artifact_tools_enabled() and prompt.response_plan is not None and not side_chat_mode:
-                # Phase 287: tawarkan tool render HANYA untuk tipe yang dipicu plan/permintaan eksplisit giliran ini.
-                render_tool = render_tool_for(tool_artifact_kinds(prompt.response_plan, message))
+                # 21.4 (AB-03-08): semua tipe ditawarkan; regex pesan hanya mengurutkan petunjuk, bukan menjadi gerbang.
+                render_tool = render_tool_for(render_tool_kinds(prompt.response_plan, message))
                 if render_tool is not None:
                     agentic_tools.append(render_tool)
             if plan_active:
@@ -528,6 +618,8 @@ async def _stream_chat_response(
 
                     if isinstance(item, tuple) and item[0] == "__paused__":
                         _, paused_tool_name, paused_args, resumable_state = item
+                        resumable_state["partial_text"] = finalizer.accumulated[:20000]  # 14b.B4e: teks sebelum jeda hidup hanya di sini; resume menggabungkannya ke pesan akhir
+                        resumable_state["tool_activity"] = finalizer.activity.items[:100]
                         resumable_state["quality_gate"] = {
                             "level": route.gate_level,
                             "reasons": list(route.gate_reasons),
@@ -539,6 +631,7 @@ async def _stream_chat_response(
                             "file_info": file_info,
                         }
                         response_plan = getattr(prompt, "response_plan", None)
+                        resumable_state["calc_tool_mode"] = bool(calc_tool_mode)  # resume menawarkan tool yang sama dengan giliran asal (21.7-10, AB-02-02)
                         if response_outline is not None:
                             resumable_state["response_outline"] = response_outline
                         if response_plan is not None:
@@ -550,6 +643,9 @@ async def _stream_chat_response(
                                 "artifact_hint": tuple(response_plan.artifact_hint),
                                 "length_profile": response_plan.length_profile,
                                 "clarify_policy": "never",
+                                # AB-03-12: gerbang kualitas di resume butuh batas eksplisit dan cek penyelesaian (mis. dosis, kutipan harga).
+                                "explicit_limits": dict(response_plan.explicit_limits) if isinstance(getattr(response_plan, "explicit_limits", None), dict) else None,
+                                "completion_checks": list(getattr(response_plan, "completion_checks", ()) or ()),
                             }
                         if tree_mode_enabled() and tree_parent_id:
                             resumable_state["tree_parent_id"] = tree_parent_id
@@ -679,6 +775,7 @@ async def _stream_chat_response(
         assistant_message_id = None
         assistant_created_at = None
         save_failed = False
+        turn_usage = _message_usage(telemetry, route.model)  # R4a: angka yang sama dipersist dan dikirim di frame penutup
 
         # Konten (teks + artifact) sudah sukses dikirim ke klien di atas.
         # Kegagalan menyimpan ke database di titik ini TIDAK BOLEH ditampilkan
@@ -702,6 +799,11 @@ async def _stream_chat_response(
                     segments=persist_segments,
                     response_protocol_version=2 if v2 else None,
                     parent_id=tree_parent_id if tree_mode_enabled() else None,
+                    usage=turn_usage,
+                    tool_activity=finalizer.activity.items or None,
+                    reasoning=finalizer.reasoning or None,
+                    reasoning_duration_ms=finalizer.reasoning_duration_ms,
+                    reasoning_text_offset=finalizer.reasoning_offset,
                 )
                 if tree_mode_enabled():
                     await asyncio.to_thread(advance_active_leaf, conversation["id"], tree_expected_leaf_id, assistant_message["id"])
@@ -738,8 +840,9 @@ async def _stream_chat_response(
             "web_sources": web_sources,
             "images": images,
             "message": clean_message,
-            "file_uris": [file_uri_tokens.sign(getattr(ref, "uri", None)) for ref in file_refs] if file_refs else [],
+            "file_uris": [file_uri_tokens.sign(getattr(ref, "uri", None)) for ref in file_refs if not str(getattr(ref, "uri", "")).startswith("local://")] if file_refs else [],  # rujukan lokal (tanpa Gemini) tidak bisa dipakai ulang
             "save_failed": save_failed,
+            **({"duration_ms": turn_usage["duration_ms"]} if turn_usage.get("duration_ms") is not None else {}),  # R4a: durasi giliran dari backend (jumlah durasi percobaan provider), sama dengan messages.duration_ms; tanpa kunci bila provider tidak melaporkan
         }, include_v1_protocol_fields=True))
         telemetry.mark_final(clean_message)
 
@@ -757,34 +860,6 @@ async def _stream_chat_response(
                 timeout=explain_notes.TIMEOUT_SECONDS,
             ))
 
-        # Chip topik default ON untuk semua kohort; AI_FOLLOW_UP_CHIPS=off mematikan.
-        # Setelah done, sebelum judul; gagal/timeout = tanpa frame, klien memakai chip aksi.
-        if follow_up_chips.enabled() and follow_up_chips.eligible(
-            incognito=incognito, answer=clean_message, route=route.intent, save_failed=save_failed
-        ):
-            try:
-                # Di dalam try: kegagalan menghitung konteks chip tidak boleh lolos ke stream setelah done.
-                signals = follow_up_chips.analyze_answer(
-                    clean_message, segments=persist_segments,
-                    artifacts=[item.model_dump(mode="json") for item in artifacts_list or []],
-                    web_sources=web_sources,
-                )
-                previous_questions = [
-                    turn.get("text", "") for turn in (history or [])
-                    if isinstance(turn, dict) and turn.get("role") == "user"
-                ][-5:]
-                chips = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        follow_up_chips.generate_follow_ups, message, clean_message,
-                        signals=signals, previous_questions=previous_questions,
-                    ),
-                    timeout=follow_up_chips.TIMEOUT_SECONDS,
-                )
-            except Exception:
-                chips = []
-            if chips:
-                yield _sse({"type": "follow_ups", "message_id": assistant_message_id, "items": chips})
-
         if explain_task is not None:
             try:
                 notes = await explain_task
@@ -798,19 +873,18 @@ async def _stream_chat_response(
 
         if status_conversation_id and not save_failed and not side_chat_mode and await asyncio.to_thread(goals.begin_judging, status_conversation_id):
             # 15.5-b: hakim menilai giliran ini terhadap tujuan aktif; UI memantau fasenya dan mengirim giliran lanjutan bila perlu.
-            asyncio.get_running_loop().run_in_executor(
-                None, goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
+            judging_frame = await asyncio.to_thread(goals.frame, status_conversation_id)
+            if judging_frame:
+                yield _sse(judging_frame)
+            run_in_executor_with_context(
+                asyncio.get_running_loop(), goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
             )
 
-        if not incognito and not save_failed and not side_chat_mode and await asyncio.to_thread(learning.enabled):
-            # 15.4-b: tinjauan belajar latar (mati bawaan, berkuota); hasilnya hanya usulan yang menunggu persetujuan. Tidak menunggu hasilnya.
-            asyncio.get_running_loop().run_in_executor(
-                None, learning.review_after_turn, message, clean_message, list(finalizer.tool_trace), list(history or []), conversation["id"]
-            )
-
-        if not incognito and not save_failed and memory_extract.enabled():
-            # Opt-in (AGENT_MEMORY_EXTRACT): ekstraksi memori setelah giliran selesai; gagal = diam.
-            await asyncio.to_thread(memory_extract.extract_and_store, message, clean_message, conversation_id=conversation["id"])
+        # 21.5 (A2/A3): satu pintu pembelajaran latar (tinjauan belajar + ekstraksi opt-in) di thread sendiri; jalur resume memakai pintu yang sama.
+        learning_thread = learning_turn.schedule(
+            message, clean_message, list(finalizer.tool_trace), list(history or []), conversation["id"],
+            owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat_mode, message_id=assistant_message_id,
+        )
 
         if (
             not incognito
@@ -828,8 +902,15 @@ async def _stream_chat_response(
             if not await wait_briefly(title_job, TITLE_WAIT_SECONDS):
                 logger.info("AUTO-TITLE: stream ditutup tanpa menunggu judul")
 
+        learning_frame = await learning_turn.update_frame(learning_thread, assistant_message_id)
+        if learning_frame:
+            yield _sse(learning_frame)  # 14b.B4f: hasil belajar giliran ini tampil di Agentic Activity tanpa menunggu polling klien
+
     except asyncio.CancelledError:
         telemetry.mark_cancelled()
+        if _partial_ready(locals(), incognito):
+            _save_partial(conversation, finalizer, route, telemetry, status="stopped", error_code=None,
+                          parent_id=locals().get("tree_parent_id"), expected_leaf=locals().get("tree_expected_leaf_id"))
         raise
 
     except GeneratorExit:
@@ -842,6 +923,9 @@ async def _stream_chat_response(
 
     except HTTPException as exc:
         telemetry.mark_error(exc)
+        if _partial_ready(locals(), incognito):
+            _save_partial(conversation, finalizer, route, telemetry, status="failed", error_code="http_error",
+                          parent_id=locals().get("tree_parent_id"), expected_leaf=locals().get("tree_expected_leaf_id"))
         if "finalizer" in locals():
             for event in finalizer.close_diagram():
                 yield _sse(event)
@@ -851,6 +935,9 @@ async def _stream_chat_response(
         telemetry.mark_error(exc)
         logger.error(f"CHAT-STREAM ERROR: {type(exc).__name__}")
         _log_exception_frames()
+        if _partial_ready(locals(), incognito):
+            _save_partial(conversation, finalizer, route, telemetry, status="failed", error_code=type(exc).__name__,
+                          parent_id=locals().get("tree_parent_id"), expected_leaf=locals().get("tree_expected_leaf_id"))
         if "finalizer" in locals():
             for event in finalizer.close_diagram():
                 yield _sse(event)
@@ -900,6 +987,7 @@ def _prepare_chat_stream(
     side_chat_of: Optional[str] = None,
     side_anchor: Optional[str] = None,
     side_history: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> dict:
     """Siapkan chat secara sinkron; galat sebelum SSE tetap membersihkan berkas."""
 
@@ -1060,6 +1148,11 @@ def _prepare_chat_stream(
             conversation = get_or_create_conversation(
                 conversation_id=None,
             )
+            if model and provider_router.is_selectable(model):
+                # Model pilihan di halaman awal (14b.10a-R): berlaku untuk percakapan baru ini saja, seperti `/model`.
+                set_model_override(conversation["id"], model)
+                conversation = {**conversation, "model_override": model}
+                audit.record("conversation:model", "admin", "approved", summary="pilih model percakapan baru", detail={"conversation_id": conversation["id"], "from": None, "to": model}, actor="user")
 
         return dict(
             message=message,

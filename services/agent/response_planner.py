@@ -1572,6 +1572,9 @@ _RICH_RELATION_RE = re.compile(
     r"how does|flow|architecture|pipeline|fotosintesis|rekursi|inflasi|vaksin|"
     r"supply|demand|hukum newton|siklus air|dns|api|cache|jwt|reverse proxy)\b", re.IGNORECASE,
 )
+# Pertanyaan alasan/pentingnya sebuah topik ("Kenapa vaksin penting?") bukan permintaan struktur; kata topik di dalamnya tidak memaksa visual (21.7-8, AB-03-05).
+# Korpus kedalaman tetap meminta visual untuk "Apa itu X"/"Jelaskan X" pada topik berstruktur.
+_RICH_WHY_IMPORTANT_RE = re.compile(r"^\s*(?:kenapa|mengapa|why)\b.{0,60}\b(?:penting|perlu|diperlukan|important|needed)\b", re.IGNORECASE)
 # "tanpa penjelasan" hanya berarti kode-saja bila menempel pada kode; keluhan "terlalu banyak istilah tanpa penjelasan" bukan.
 _RICH_CODE_ONLY_RE = re.compile(
     r"\b(?:kode saja|code only|hanya kode|(?:kode|kodenya|code|script|skrip)\s+(?:saja\s+)?tanpa penjelasan)\b",
@@ -1683,7 +1686,7 @@ def _rich_visual(message: str, intent: str, length: str) -> str:
         return "none"
     prose = strip_code_payload(message)
     # Comparisons need aligned criteria; a process diagram is conditional, not automatic.
-    relation = bool(_RICH_RELATION_RE.search(prose))
+    relation = bool(_RICH_RELATION_RE.search(prose)) and not _RICH_WHY_IMPORTANT_RE.search(prose)
     if intent == "comparison" and not re.search(r"\b(?:alur|proses|siklus|arsitektur|hubungan|flow)\b", prose, re.I):
         relation = False
     return "required" if relation or intent == "planning" or _EXPLICIT_DIAGRAM_RE.search(prose) or re.search(
@@ -1701,8 +1704,12 @@ def _rich_code_language(message: str, intent: str) -> str:
         (r"\bnginx\b", "nginx"), (r"\b(?:sql|postgresql|mysql)\b", "sql"),
         (r"\btypescript\b", "typescript"),
         (r"\b(?:javascript|node\.?js|jwt)\b", "javascript"),
-        (r"\b(?:python|rekursi|recursion|pemrograman|programming)\b", "python"),
-        (r"\b(?:json|konfigurasi|configuration)\b", "json"),
+        (r"\b(?:python|rekursi|recursion)\b", "python"),
+        (r"\bjson\b", "json"),
+    )
+    topic_candidates = (  # kata topik umum: hanya menentukan bahasa bila maksudnya memang kode (21.7-5b, D3-08)
+        (r"\b(?:pemrograman|programming)\b(?!\s+linear)", "python"),
+        (r"\b(?:konfigurasi|configuration)\b", "json"),
     )
     if intent in {"casual", "planning", "writing"} or _RICH_WAIT_RE.search(prose):
         return "none"
@@ -1713,6 +1720,10 @@ def _rich_code_language(message: str, intent: str) -> str:
     for pattern, language in candidates:
         if re.search(pattern, prose, re.I):
             return language
+    if intent in {"code", "debugging"}:
+        for pattern, language in topic_candidates:
+            if re.search(pattern, prose, re.I):
+                return language
     return "text" if intent in {"code", "debugging"} else "none"
 
 
@@ -1731,7 +1742,7 @@ def _rich_artifacts(message: str, intent: str, length: str, visual: str) -> tupl
         hints.append("diagram")
     if re.search(r"\b(?:y|f\(x\))\s*=\s*[^,;\n]*\bx\b|\bgrafik fungsi\b", prose, re.I):
         hints.append("parametric-chart")
-    elif len(re.findall(r"\b\d+(?:[.,]\d+)?\b", prose)) >= 2 and re.search(
+    elif len([n for n in re.findall(r"\b\d+(?:[.,]\d+)?\b", prose) if not re.fullmatch(r"(?:19|20)\d{2}", n)]) >= 2 and re.search(  # tahun bukan titik data (21.7-5b, D3-09)
         r"\b(?:penjualan|tren|proporsi|persentase|data|grafik|chart|pendapatan|populasi)\b", prose, re.I
     ):
         hints.append("chart")
@@ -1756,6 +1767,7 @@ def _rich_artifacts(message: str, intent: str, length: str, visual: str) -> tupl
         length in {"detailed", "exhaustive"}
         and (intent == "explanation" or (intent == "planning" and not _RICH_CREATE_RE.search(prose)))
         and not explicit_diagram
+        and _STUDY_CONTEXT_RE.search(prose)  # AB-03-03: kuis otomatis hanya untuk konteks belajar
     ):
         hints.append("quiz")
     if re.search(r"\b(?:kuis|quiz|latihan soal)\b", prose, re.I) and "quiz" in hints:
@@ -1796,6 +1808,13 @@ def _rich_missing_parameters(message: str) -> tuple[str, ...]:
     return ()
 
 
+_STUDY_CONTEXT_RE = re.compile(
+    r"\b(?:belajar|mempelajari|pelajaran|materi|ujian|ulangan|uts|uas|utbk|siswa|mahasiswa|kuliah|tugas sekolah|memahami|latihan|"
+    r"study|studying|learn|learning|exam|test prep|homework|lesson|course|revise|revision)\b",
+    re.IGNORECASE,
+)
+
+
 def _rich_clarify_policy(message: str, intent: str, length: str, ask_round: int, answered: bool) -> str:
     if length == "brief" or intent in {"casual"} or ask_round > 0 or answered or _RICH_DIRECT_RE.search(message):
         return "never"
@@ -1806,11 +1825,21 @@ def _rich_clarify_policy(message: str, intent: str, length: str, ask_round: int,
     return "answer_then_offer"
 
 
+_EXPERT_WORD_RE = re.compile(r"\b(?:senior|engineer|ahli)\b", re.I)
+_EXPERT_NEGATION_RE = re.compile(r"\b(?:bukan|non|tidak|not|no|never)\s+(?:seorang\s+|an?\s+)?(?:senior|engineer|ahli)\b", re.I)
+
+
+def _claims_expertise(message: str) -> bool:
+    """Pengguna menyebut dirinya senior/engineer/ahli. "Saya bukan ahli" / "I am not an expert" bukan klaim keahlian (21.7-5, D3-10)."""
+    stripped = _EXPERT_NEGATION_RE.sub(" ", message or "")
+    return bool(_EXPERT_WORD_RE.search(stripped))
+
+
 def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_round: int,
                          ask_user_available: bool, clarification_answered: bool) -> ResponsePlan:
     intent = plan.response_intent
     reading = "simple" if _RICH_SIMPLE_RE.search(message) else (
-        "expert" if _audience_level(message) == "expert" or re.search(r"\b(?:senior|engineer|ahli)\b", message, re.I) else "normal"
+        "expert" if _audience_level(message) == "expert" or _claims_expertise(message) else "normal"
     )
     hints = _rich_artifacts(message, intent, length, plan.visual_aid)
     code = _rich_code_language(message, intent)
@@ -1833,20 +1862,19 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
         checks.append("The file uncertainty rules still apply: if a source choice is unresolved after clarification or skip, do not ask again or invent it. Give only verified subsets or labeled scenarios and state what cannot be concluded.")
     if length in {"detailed", "exhaustive"} and not plan.explicit_limits:
         checks.append(
-            "Length target: " + ("1,000-1,500" if length == "exhaustive" else "600-900")
-            + " words of prose (diagrams, tables, and code do not count). Below "
-            + ("800" if length == "exhaustive" else "450")
-            + " words is too short for this request unless the question is genuinely narrow. Reach the target with substance:"
+            "Length guide (not a quota): about " + ("1,000-1,500" if length == "exhaustive" else "600-900")
+            + " words of prose when the topic needs it (diagrams, tables, and code do not count). Shorter is fine when the question"
+            " is narrow or already fully answered. Fill the length only with substance:"
             " how it works step by step, a worked example with concrete values, edge cases or exceptions, common mistakes, and a"
             " practical next step. Never pad, repeat, or go beyond the user's scope."
         )
     if reading == "simple":
-        checks.append("Use everyday Indonesian, define technical terms, and retain the same depth and diagrams. Simple is not short.")
+        checks.append("Use everyday language in the user's language, define technical terms, and retain the same depth and diagrams. Simple is not short.")  # AB-03-06
     checks.append("Conditional needs: " + (", ".join(needs) or "direct answer") + ". Satisfy the relevant needs; skip inapplicable parts, no mandatory heading per need.")
     if intent == "explanation" and length != "brief":
         checks.append("Explain the core, plain definition, a concrete example, and how it works when applicable; add an analogy with its limits, a misconception and next step only when helpful.")
     if intent == "comparison" and length != "brief":
-        checks.append("Sertakan tabel perbandingan dengan kriteria sejajar (minimal tiga kriteria yang relevan untuk dua opsi); berikan vonis, kapan memilih, dan rekomendasi bersyarat. Jangan membuat tabel kedua untuk data yang sama.")
+        checks.append("Include a comparison table with parallel criteria (at least three relevant criteria for two options), written in the user's language; give a verdict, when to choose each, and a conditional recommendation. Do not make a second table for the same data.")
     if intent == "planning" and length != "brief":
         checks.append("Sertakan asumsi, tahapan, timeline, checklist Markdown yang bisa dijalankan, dan risiko atau rencana cadangan. Jangan mengarang persentase progres yang sudah dicapai.")
     if intent == "debugging" and length != "brief":
@@ -1870,9 +1898,9 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
         checks.append("Use ask_user_question only if available in this turn. If absent, give a useful provisional framework with labeled assumptions/placeholders and one concise text clarification; never promise a resume card." if ask_user_available else
                       "ask_user_question is NOT available. Give a useful provisional framework with labeled assumptions/placeholders and one concise text clarification, without promising a resume card.")
     elif clarify == "never":
-        checks.append("Do not call ask_user_question or block on a clarification. Use known answers and labeled safe assumptions/placeholders; after skip/cancel never re-ask or invent personal facts.")
+        checks.append("Prefer a complete answer with known facts and labeled safe assumptions/placeholders; do not call ask_user_question. If a material ambiguity still remains, you may add one concise text question after the answer; after skip/cancel never re-ask or invent personal facts.")
     else:
-        checks.append("Answer fully now; do not call ask_user_question. Offer optional deeper exploration through follow-up chips only, without withholding the main answer.")
+        checks.append("Prefer a complete answer now; do not call ask_user_question. If a material ambiguity makes the answer risky, state the assumption you used and ask one concise text question after it. Do not withhold the main answer.")
     if _RICH_WAIT_RE.search(message):
         checks.append("The user asked you to wait: acknowledge readiness only, do not explain, solve, or add a quiz before they ask.")
     return replace(plan, depth_policy="rich", length_profile=length, reading_level=reading,
@@ -1988,7 +2016,7 @@ def build_response_plan(
             "Stop after the answer. Do not end with an offer or a question about further help "
             "(for example 'Apakah Anda ingin saya …?', 'Jika …, saya bisa membantu …', "
             "'Apakah Anda lebih suka … chat atau dokumen?', 'Silakan beri tahu saya …'): "
-            "follow-up suggestions are shown as chips under the answer. End on the last substantive point, "
+            "the app shows no suggestion chips. End on the last substantive point, "
             "a decision rule, or one concrete next step the user can do themselves. Ask a question only "
             "when you cannot answer without the user's input (missing material or value)."
             if _closing_v2_enabled()

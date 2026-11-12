@@ -37,11 +37,11 @@ export function CodePreviewPanel({
       data-code-preview={kind}
     >
       <div
-        className="flex min-h-9 items-center justify-between gap-2 px-3 py-1 text-xs"
+        className="flex min-h-9 items-center justify-between gap-2 px-3 py-1 text-footnote"
         style={{ background: CODE_HEADER_BG }}
       >
-        <span className="flex min-w-0 items-center gap-1.5 font-medium">
-          <Eye className="size-3.5 shrink-0" aria-hidden />
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+          <Eye className="icon-sm shrink-0" aria-hidden />
           <span className="truncate">{t("bot.codePreviewTitle")}</span>
         </span>
         <span className="flex items-center gap-1">
@@ -64,7 +64,7 @@ export function CodePreviewPanel({
         </span>
       </div>
       <div
-        className="bg-white p-0"
+        className="bg-paper p-0"
         style={{ resize: "vertical", overflow: "auto", height: kind === "html" ? 360 : "auto" }}
       >
         {kind === "html" ? (
@@ -74,7 +74,7 @@ export function CodePreviewPanel({
             sandbox="allow-scripts"
             referrerPolicy="no-referrer"
             srcDoc={srcDoc}
-            className="block size-full border-0 bg-white"
+            className="block size-full border-0 bg-paper"
           />
         ) : (
           <img

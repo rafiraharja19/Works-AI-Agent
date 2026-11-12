@@ -25,6 +25,7 @@ import re
 import uuid
 from typing import Any, Callable, Optional
 
+import untrusted
 from secret_redaction import redact_secrets
 from store import db
 import run_status
@@ -42,6 +43,7 @@ MAX_ACTIVE = 2
 STEP_SECONDS = 600.0
 STEP_MAX_STEPS = 6
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+RESUME_TEXT = "The owner answered the question or approval card above. Continue the same step from where it stopped; do not repeat actions you already completed."
 REFERENCE = re.compile(r"\{\{\s*(input|steps\.([a-z0-9][a-z0-9_-]{0,31})\.output)\s*\}\}")
 NOTIFY_CHANNELS = ("history", "desktop")
 
@@ -63,6 +65,7 @@ def validate_steps(steps: Any) -> list[dict[str, str]]:
         raise WorkflowError(422, "invalid_steps", f"A workflow needs 1 to {MAX_STEPS} steps.")
     cleaned: list[dict[str, str]] = []
     seen: list[str] = []
+    kinds: dict[str, str] = {}
     for index, step in enumerate(steps, start=1):
         if not isinstance(step, dict):
             raise WorkflowError(422, "invalid_step", f"Step {index} must be an object.")
@@ -85,8 +88,11 @@ def validate_steps(steps: Any) -> list[dict[str, str]]:
                 continue
             if target is not None and target not in seen:
                 raise WorkflowError(422, "unknown_reference", f"Step {step_id} refers to {target}, which is not an earlier step.")
+            if target is not None and kinds.get(target) == "approval":  # langkah persetujuan tidak punya keluaran (21.6-6d, D2-36)
+                raise WorkflowError(422, "unknown_reference", f"Step {step_id} refers to the output of {target}, an approval step, which has no output.")
         cleaned.append({"id": step_id, "type": kind, field: redact_secrets(text).strip()})
         seen.append(step_id)
+        kinds[step_id] = kind
     return cleaned
 
 
@@ -116,10 +122,11 @@ def list_workflows() -> list[dict[str, Any]]:
 
 def create_workflow(name: Any, steps: Any) -> dict[str, Any]:
     clean_name, clean_steps = _name(name), validate_steps(steps)
-    if int(db.scalar("SELECT COUNT(*) FROM workflows") or 0) >= 50:
-        raise WorkflowError(409, "too_many_workflows", "At most 50 workflows.")
     workflow_id, now = str(uuid.uuid4()), db.now_iso()
-    db.execute("INSERT INTO workflows (id, name, steps, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", (workflow_id, clean_name, json.dumps(clean_steps), now, now))
+    with db.transaction():  # cek batas + INSERT satu transaksi (21.6-6d, D2-36)
+        if int(db.scalar("SELECT COUNT(*) FROM workflows") or 0) >= 50:
+            raise WorkflowError(409, "too_many_workflows", "At most 50 workflows.")
+        db.execute("INSERT INTO workflows (id, name, steps, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", (workflow_id, clean_name, json.dumps(clean_steps), now, now))
     return get_workflow(workflow_id)  # type: ignore[return-value]
 
 
@@ -267,9 +274,18 @@ def recover() -> int:
 # --- driver ----------------------------------------------------------------------------------------------------------
 
 
+def _revive(run_id: str, step_runner: Optional[Callable[..., Any]]) -> None:
+    """Driver lama baru selesai sementara run sudah ``running`` lagi: pasang driver baru (21.6-7, D2-32)."""
+    run = get_run(run_id)
+    if run is not None and run["status"] == "running":
+        ensure_driver(run_id, step_runner=step_runner)
+
+
 def ensure_driver(run_id: str, *, step_runner: Optional[Callable[..., Any]] = None) -> None:
     existing = _drivers.get(run_id)
     if existing is not None and not existing.done():
+        # jendela balapan: ``approve``/``resume`` terjadi saat driver lama belum ``done()``; pasang driver baru begitu ia selesai bila run masih berjalan
+        existing.add_done_callback(lambda _finished, key=run_id, runner=step_runner: _revive(key, runner))
         return
     task = asyncio.get_running_loop().create_task(_drive(run_id, step_runner))
     _drivers[run_id] = task
@@ -284,10 +300,10 @@ def render(text: str, run: dict[str, Any]) -> str:
         nonlocal used
         used = True
         if match.group(2) is None:
-            return f'<workflow_input>{run["input"]}</workflow_input>'
+            return f'<workflow_input>{untrusted.escape_data_tags(run["input"])}</workflow_input>'
         for step, result in zip(run["steps"], run["results"]):
             if step["id"] == match.group(2):
-                return f'<step_output id="{step["id"]}">{result.get("output") or ""}</step_output>'
+                return f'<step_output id="{step["id"]}">{untrusted.escape_data_tags(result.get("output") or "")}</step_output>'
         return f'<step_output id="{match.group(2)}"></step_output>'
 
     rendered = REFERENCE.sub(replace, text)
@@ -304,6 +320,14 @@ async def _run_agent_step(text: str, conversation_id: Optional[str], run_id: str
 
     run = await layer.receive_message(DESKTOP, text, conversation_id=conversation_id, user_name="Pengguna", protocol="1", seconds=STEP_SECONDS, max_steps=STEP_MAX_STEPS)
     _agent_runs[run_id] = run
+    current = await asyncio.to_thread(get_run, run_id)
+    if current is None or current["status"] != "running":  # dibatalkan selagi agent run dimulai, sebelum terdaftar: hentikan sekarang (21.6-6d, D2-35)
+        try:
+            from run_manager import manager
+
+            manager.stop(run.id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("menghentikan langkah workflow yang terlambat gagal: %s", type(exc).__name__)
     try:
         if run.task is not None:
             await asyncio.shield(run.task)
@@ -342,10 +366,11 @@ async def _drive(run_id: str, step_runner: Optional[Callable[..., Any]] = None) 
                 if await asyncio.to_thread(_save, run_id, status="waiting", results=results):
                     await asyncio.to_thread(_notify, run, "needs_approval", results[index]["message"])
                 return
+            resumed = results[index].get("status") == "needs_approval" and bool(run["conversation_id"])  # dibaca SEBELUM hasil langkah ditimpa 'running'
             results[index] = {"id": step["id"], "type": "agent", "status": "running", "started_at": db.now_iso()}
             if not await asyncio.to_thread(_save, run_id, results=results):
                 return
-            text = render(step["instruction"], run)
+            text = RESUME_TEXT if resumed else render(step["instruction"], run)  # dilanjutkan setelah kartu/pertanyaan: jangan kirim ulang instruksi (21.6-7, D2-33)
             status, output, error, conversation_id = await runner(text, run["conversation_id"], run_id, run["name"])
             fresh = await asyncio.to_thread(get_run, run_id)
             if fresh is None or fresh["status"] != "running":
@@ -374,7 +399,20 @@ async def _drive(run_id: str, step_runner: Optional[Callable[..., Any]] = None) 
         raise
     except Exception as exc:  # noqa: BLE001 - satu workflow rusak tidak menjatuhkan aplikasi
         logger.warning("workflow gagal: %s", type(exc).__name__)
-        await asyncio.to_thread(_finish, run_id, "failed", error=type(exc).__name__, event="failed")
+        message = redact_secrets(f"{type(exc).__name__}: {exc}")[:300]
+        await asyncio.to_thread(_mark_step_failed, run_id, message)
+        await asyncio.to_thread(_finish, run_id, "failed", error=message, event="failed", body=message)
+
+
+def _mark_step_failed(run_id: str, message: str) -> None:
+    """Langkah yang sedang ``running`` saat driver gagal tidak boleh tertinggal ``running`` (21.6-6d, D2-34)."""
+    run = get_run(run_id)
+    if run is None:
+        return
+    results, index = run["results"], run["current_step"]
+    if index < len(results) and results[index].get("status") == "running":
+        results[index] = {**results[index], "status": "failed", "error": message[:300], "finished_at": db.now_iso()}
+        _save(run_id, results=results)
 
 
 def _last_output(run: dict[str, Any]) -> str:

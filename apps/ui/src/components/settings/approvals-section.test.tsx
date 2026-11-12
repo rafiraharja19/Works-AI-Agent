@@ -44,16 +44,26 @@ describe("Approvals & safety pane", () => {
   it("turns smart approval on", async () => {
     const calls = stubBackend({ "GET /api/approval-policy": POLICY, "PUT /api/approval-policy/settings": {} });
     renderWithApp(<ApprovalsSection />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Smart approval" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Smart approval" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/approval-policy/settings")?.body).toEqual({ smart_approval: true }));
   });
 
   it("toggles a rule and clears session approvals", async () => {
     const calls = stubBackend({ "GET /api/approval-policy": POLICY, "PATCH /api/approval-rules/1": {}, "DELETE /api/approval-session": { cleared: 2 } });
     renderWithApp(<ApprovalsSection />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Enabled" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Enabled" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/approval-rules/1")?.body).toEqual({ enabled: false }));
     fireEvent.click(screen.getByRole("button", { name: "Clear session approvals" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/approval-session")).toBe(true));
+  });
+});
+
+describe("Learning moved out of Approvals (8.2d)", () => {
+  it("no longer shows the Learning card", async () => {
+    stubBackend({ "GET /api/approval-policy": POLICY });
+    renderWithApp(<ApprovalsSection />);
+    await screen.findByText("Always blocked");
+    expect(screen.queryByText("Learning")).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Learn from my work in the background" })).toBeNull();
   });
 });

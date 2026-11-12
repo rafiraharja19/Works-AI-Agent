@@ -106,13 +106,13 @@ def _check_file(path_text: Any) -> tuple[Optional[str], Optional[dict[str, Any]]
 def dispatch_send_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     if name != "send_message":
-        return _error("unknown_tool", f"Tool tidak dikenal: {name}"), None
+        return _error("unknown_tool", f"Unknown tool: {name}"), None
     context = run_context.current()
     if context.subagent:
-        return _error("not_available", "Subagent tidak boleh mengirim pesan."), None
+        return _error("not_available", "Subagents cannot send messages."), None
     unknown = set(args) - ALLOWED_ARGS
     if unknown:
-        _audit("blocked", "tujuan lain ditolak", {"args": sorted(unknown)[:5]})
+        _audit("blocked", "other destinations are refused", {"args": sorted(unknown)[:5]})
         return _error("destination_not_allowed", "send_message can only send to the conversation that is running now; it has no destination argument."), None
     text, file_path, speech = args.get("text"), args.get("file_path"), args.get("speech")
     if not any(isinstance(v, str) and v.strip() for v in (text, file_path, speech)):
@@ -123,19 +123,19 @@ def dispatch_send_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, 
     channel, route = _route()
     is_telegram = channel == "telegram"
     if is_telegram and _telegram_target(route) is None:
-        _audit("blocked", "rute Telegram tidak diizinkan")
+        _audit("blocked", "Telegram route is not allowed")
         return _error("route_unavailable", "This Telegram chat is no longer allowed, so nothing was sent."), None
     if (file_path or speech) and not is_telegram:
         return _error("not_supported_here", "Files and audio can only be sent to a Telegram chat. Send text instead."), None
     key = context.task_id or ""
     if _sent.get(key, 0) >= MAX_PER_TASK:
-        _audit("blocked", "batas per tugas")
+        _audit("blocked", "per-task limit")
         return _error("limit_reached", f"At most {MAX_PER_TASK} messages per task."), None
     path = None
     if isinstance(file_path, str) and file_path.strip():
         path, problem = _check_file(file_path)
         if problem:
-            _audit("blocked", f"berkas ditolak: {problem['error']}")
+            _audit("blocked", f"file refused: {problem['error']}")
             return problem, None
         import tools_local
 
@@ -179,11 +179,11 @@ def _deliver(request: dict[str, Any]) -> dict[str, Any]:
             return _error("not_supported_here", "Files and audio can only be sent to a Telegram chat. Send text instead.")
         for target in NOTIFY_CHANNELS:
             job_store.add_notification(target, "completed", "Message from the agent", text[:900])
-        _audit("allowed", f"pesan ke notifikasi aplikasi ({len(text)} karakter)", {"channel": channel})
+        _audit("allowed", f"message to the app notification ({len(text)} characters)", {"channel": channel})
         return {"ok": True, "delivered_to": "app notification"}
     except Exception as exc:  # noqa: BLE001
         logger.warning("send_message gagal: %s", type(exc).__name__)
-        _audit("failed", f"pengiriman gagal ({type(exc).__name__})")
+        _audit("failed", f"delivery failed ({type(exc).__name__})")
         return _error("send_failed", "The message could not be sent.")
 
 
@@ -205,7 +205,7 @@ def _deliver_telegram(chat_id: int, request: dict[str, Any]) -> dict[str, Any]:
         file = (os.path.basename(path), mimetypes.guess_type(path)[0] or "application/octet-stream", data)
     future = asyncio.run_coroutine_threadsafe(gateway.send_to_chat(chat_id, text=request.get("text"), file=file, speech=request.get("speech")), loop)
     sent = future.result(DELIVER_TIMEOUT)
-    _audit("allowed", f"pesan ke chat Telegram ({', '.join(sent)})", {"parts": sent, "file": os.path.basename(request["file_path"]) if request.get("file_path") else None})
+    _audit("allowed", f"message to the Telegram chat ({', '.join(sent)})", {"parts": sent, "file": os.path.basename(request["file_path"]) if request.get("file_path") else None})
     return {"ok": True, "delivered_to": "telegram", "sent": sent}
 
 

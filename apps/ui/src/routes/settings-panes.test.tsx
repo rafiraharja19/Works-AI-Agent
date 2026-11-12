@@ -22,6 +22,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.removeItem("works.developerMode");
   delete (window as unknown as { works?: unknown }).works;
 });
 
@@ -43,14 +44,41 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Usage", "Personal", "Approvals & safety", "Access", "Subagents", "Browser & vault", "Plugins & skills", "External agents", "Developer", "Data", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Data & backups", "Diagnostics"]);
+  });
+
+  it("shows Developer in the list only while Developer mode is on, and section=developer falls back to Diagnostics", async () => {
+    await renderAt("/settings?section=developer");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).queryByRole("link", { name: "Developer" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Diagnostics" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(await screen.findByRole("switch", { name: "Developer mode" }));
+    await waitFor(() => expect(within(nav).getByRole("link", { name: "Developer" })).toBeTruthy());
+    fireEvent.click(within(nav).getByRole("link", { name: "Diagnostics" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Developer mode" }));
+    await waitFor(() => expect(within(nav).queryByRole("link", { name: "Developer" })).toBeNull());
   });
 
   it("adds Remote and Desktop (desktop app only) in their place in the map", async () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Usage", "Personal", "Approvals & safety", "Access", "Subagents", "Browser & vault", "Plugins & skills", "External agents", "Remote", "Developer", "Desktop", "Data", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "NotificationsNew", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+  });
+
+  it("keeps the old section=desktop deep link working next to the new Notifications pane", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: {} };
+    await renderAt("/settings?section=desktop");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).getByRole("link", { name: "Desktop" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: /Notifications/ }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("groups the panes as the mockup does, and the old section=plugins link opens Connectors", async () => {
+    await renderAt("/settings?section=plugins");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    for (const group of ["General", "Models", "Safety", "Work", "Devices"]) expect(nav.textContent).toContain(group);
+    expect(within(nav).getByRole("link", { name: "Connectors" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("marks the current pane and shows its content", async () => {
@@ -114,5 +142,20 @@ describe("source", () => {
     const source = readFileSync(new NodeURL("./settings.tsx", import.meta.url), "utf8");
     expect(source).not.toContain("border-b-2");
     expect(source).not.toContain("Settings sections");
+  });
+});
+
+describe("Settings sebagai modal (14b 8.1)", () => {
+  it("membuka URL lama sebagai dialog bernama Settings pada pane yang sesuai", async () => {
+    await renderAt("/settings?section=appearance");
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    expect(within(dialog).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+  });
+
+  it("Esc dan tombol Close menutup modal ke halaman sebelumnya (tanpa riwayat: beranda)", async () => {
+    const router = await renderAt("/settings?section=appearance");
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/settings"));
   });
 });

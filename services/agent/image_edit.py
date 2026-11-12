@@ -30,12 +30,19 @@ _NOT_AN_EDIT = re.compile(
     r"analisis|identifikasi|what|who|where|why|how|explain|describe|translate|read|summarize|summarise|analyze|identify|ocr)\b|\?",
     re.IGNORECASE,
 )
+# AB-03-13: perubahan ke keluaran bukan-gambar (tabel/teks/csv/daftar) atau tambahan data, bukan edit gambar.
+_NON_IMAGE_TARGET = re.compile(
+    r"\b(?:jadi|menjadi|jadikan|into|to|as)\s+(?:sebuah\s+|satu\s+|a\s+|an\s+)?(?:tabel|teks|text|csv|excel|xlsx|json|markdown|kode|code|audio|suara|"
+    r"daftar|list|poin|pdf|word|docx|spreadsheet|table|speech)\b|"
+    r"\b(?:tambah(?:kan)?|add)\s+(?:juga\s+|the\s+)?(?:total(?:nya)?|jumlah(?:nya)?|kolom|baris|sum|column|row|subtotal)\b",
+    re.IGNORECASE,
+)
 _IMAGE_WORDS = re.compile(r"\b(gambar|foto|ilustrasi|poster|logo|image|picture|photo|illustration)\b", re.IGNORECASE)
 
 
 def wants_edit(message: str) -> bool:
     text = message or ""
-    return bool(_EDIT_VERBS.search(text)) and not _NOT_AN_EDIT.search(text)
+    return bool(_EDIT_VERBS.search(text)) and not _NOT_AN_EDIT.search(text) and not _NON_IMAGE_TARGET.search(text)
 
 
 def _uploaded_images(upload_candidates: Optional[list]) -> list[tuple[str, bytes]]:

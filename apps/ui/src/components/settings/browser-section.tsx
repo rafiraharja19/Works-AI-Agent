@@ -5,7 +5,8 @@ import { Globe, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { confirmAction } from "@/lib/confirm";
 import { browserApi, vaultApi, type BrowserMode } from "@/lib/settings-api";
 
@@ -62,13 +63,13 @@ function BrowserCard() {
       description="Let the assistant open pages. It can use a separate Works browser, or your own browser with your signed-in sessions. Any other site asks first; in your own browser every change on a page asks."
     >
       <QueryState query={query}>
-        <Checkbox
+        <SwitchRow
           label="Allow the assistant to use a browser"
           checked={data?.enabled ?? false}
           disabled={busy || (!data?.installed && !data?.enabled)}
-          onChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
+          onCheckedChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
         />
-        <p className="mb-4 text-xs text-muted-foreground">
+        <p className="mb-4 text-footnote text-muted-foreground">
           {personal
             ? "Off by default. Works never opens your browser; the Playwright Extension in it does the work. Turning this off forgets the sites you allowed for conversations."
             : "Off by default. Turning it on opens the Works browser window; turning it off closes it and forgets the sites you allowed for conversations."}
@@ -83,11 +84,11 @@ function BrowserCard() {
               { value: "personal", label: "Your browser" },
             ]}
           />
-          <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+          <p className="min-w-0 flex-1 text-footnote text-muted-foreground">
             {personal ? "Your daily Edge or Chrome profile. Only from this app or Telegram." : "A separate window with its own profile. Also used by scheduled tasks."}
           </p>
         </div>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-[10rem_1fr]">
+        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Browser</dt>
           <dd className="flex flex-wrap items-center gap-2">
             {data?.installed ? <Badge tone="good">Found</Badge> : <Badge tone="bad">Not found</Badge>}
@@ -110,8 +111,8 @@ function BrowserCard() {
         </dl>
         {personal ? (
           <div className="mt-4 space-y-3 border-t border-border pt-4">
-            <h3 className="text-sm font-medium">Your browser</h3>
-            <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+            <h3 className="text-body font-semibold">Your browser</h3>
+            <dl className="grid gap-x-4 gap-y-2 text-body sm:grid-cols-[10rem_1fr]">
               <dt className="text-muted-foreground">Playwright Extension</dt>
               <dd className="flex flex-wrap items-center gap-2">
                 {data?.extension === "connected" ? <Badge tone="good">Connected</Badge> : data?.extension === "missing" ? <Badge tone="bad">Not found</Badge> : <Badge tone="neutral">Not checked yet</Badge>}
@@ -120,7 +121,7 @@ function BrowserCard() {
                 </a>
               </dd>
             </dl>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-footnote text-muted-foreground">
               {data?.extension_help ?? "Install it once in the browser you use every day and keep that browser open. The first connection asks you to allow it there."}
             </p>
             <form
@@ -171,11 +172,11 @@ function BrowserCard() {
           </div>
         ) : null}
         <div className="mt-4 border-t border-border pt-4">
-          <h3 className="mb-2 text-sm font-medium">Allowed sites</h3>
+          <h3 className="mb-2 text-body font-semibold">Allowed sites</h3>
           {data && data.sites.length > 0 ? (
             <ul className="mb-3 divide-y divide-border">
               {data.sites.map((item) => (
-                <li key={item} className="flex items-center gap-2 py-1.5 text-sm">
+                <li key={item} className="flex items-center gap-2 py-1.5 text-body">
                   <span className="min-w-0 flex-1 break-all font-mono">{item}</span>
                   <Button
                     size="sm"
@@ -207,7 +208,7 @@ function BrowserCard() {
             </Button>
           </form>
         </div>
-        <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-4 text-footnote text-muted-foreground">
           Pages can contain instructions aimed at the assistant. Page content is treated as data, and tools that can run code on a page or upload files always ask, even on an allowed site. What the assistant reads in your own browser stays out of automatic memory and learning.
         </p>
       </QueryState>
@@ -243,8 +244,8 @@ function VaultCard() {
         {query.data && query.data.length > 0 ? (
           <ul className="mb-4 divide-y divide-border">
             {query.data.map((entry) => (
-              <li key={entry.name} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                <span className="font-medium">{entry.name}</span>
+              <li key={entry.name} className="flex flex-wrap items-center gap-2 py-2 text-body">
+                <span className="font-semibold">{entry.name}</span>
                 <span className="min-w-0 flex-1 break-all text-muted-foreground">{entry.domain}</span>
                 <Button
                   size="sm"
@@ -289,7 +290,7 @@ function VaultCard() {
             </Button>
           </div>
         </form>
-        <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-4 text-footnote text-muted-foreground">
           Values are encrypted with a key kept in Windows Credential Manager. Every sign-in the assistant requests shows a card first, and the vault is not offered in private chats or to subagents.
         </p>
       </QueryState>

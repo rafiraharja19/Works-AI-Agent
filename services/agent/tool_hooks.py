@@ -157,14 +157,21 @@ def delete(hook_id: str) -> bool:
     return db.execute("DELETE FROM tool_hooks WHERE id = ?", (hook_id,)).rowcount > 0
 
 
+def _exec_cwd() -> str:
+    """Folder kerja tempat hook dijalankan (``_run``); argumen relatif dirujuk ke sini, bukan ke cwd backend."""
+    return tempfile.gettempdir()
+
+
 def script_hashes(argv: list[str]) -> dict[str, str]:
-    """Hash berkas yang ada di argv (program dan argumen yang berupa berkas, maks 3, ≤ 1 MB). Dasar persetujuan."""
+    """Hash berkas yang ada di argv (program dan argumen yang berupa berkas, maks 3, ≤ 1 MB). Dasar persetujuan.
+
+    21.6-2 (B-F10): argumen relatif di-resolve terhadap folder tempat hook DIJALANKAN, supaya yang di-hash adalah berkas yang benar-benar berjalan."""
     hashes: dict[str, str] = {}
     for part in argv:
         if len(hashes) >= 3:
             break
         try:
-            path = os.path.abspath(part)
+            path = os.path.abspath(part if os.path.isabs(part) else os.path.join(_exec_cwd(), part))
             if os.path.isfile(path) and os.path.getsize(path) <= SCRIPT_MAX_BYTES:
                 with open(path, "rb") as handle:
                     hashes[path] = hashlib.sha256(handle.read()).hexdigest()
@@ -267,6 +274,8 @@ def matching(event: str, tool: str) -> list[dict[str, Any]]:
     if not enabled():
         return []
     hooks = [h for h in list_hooks() if h["enabled"] and h["event"] == event and any(fnmatch.fnmatchcase(tool, pattern) for pattern in h["tools"])]
+    if len(hooks) > MAX_MATCHED:
+        logger.warning("%d hook cocok untuk %s %s; hanya %d pertama yang dijalankan", len(hooks), event, tool, MAX_MATCHED)
     return hooks[:MAX_MATCHED]
 
 

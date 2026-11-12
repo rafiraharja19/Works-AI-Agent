@@ -1,16 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
-import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView, NotifyEvent } from "@/lib/api";
+import { Link } from "@tanstack/react-router";
+import { Badge, Card, QueryState, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
+import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
-
-const EVENTS: { id: NotifyEvent; label: string }[] = [
-  { id: "completed", label: "A task finishes" },
-  { id: "failed", label: "A task fails" },
-  { id: "needs_approval", label: "A task needs your approval" },
-  { id: "missed", label: "A scheduled run was missed" },
-];
 
 const STARTUP_TEXT: Record<DesktopSettingsView["startup"], { tone: "good" | "warn" | "neutral"; text: string }> = {
   on: { tone: "good", text: "Windows will start Works when you sign in." },
@@ -33,65 +28,49 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
         {query.data ? (
           <ul className="space-y-4">
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.keepRunningOnClose}
                 disabled={busy}
                 label="Keep Works running in the tray when I close the window"
-                onChange={(value) => save({ keepRunningOnClose: value })}
+                description="Scheduled tasks and notifications keep working. When off, closing the window quits Works. Use Quit from the tray icon to stop it completely."
+                onCheckedChange={(value) => save({ keepRunningOnClose: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">
-                Scheduled tasks and notifications keep working. When off, closing the window quits Works. Use Quit from the tray icon to stop it completely.
-              </p>
             </li>
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.autostart}
                 disabled={busy || !query.data.packaged}
                 label="Start Works when I sign in to Windows"
-                onChange={(value) => save({ autostart: value })}
+                description={
+                  <>
+                    <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge> {STARTUP_TEXT[query.data.startup].text}
+                  </>
+                }
+                onCheckedChange={(value) => save({ autostart: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">
-                <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge>{" "}
-                {STARTUP_TEXT[query.data.startup].text}
-              </p>
             </li>
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.startInTray}
                 disabled={busy || !query.data.settings.autostart}
                 label="Start in the tray without opening the window"
-                onChange={(value) => save({ startInTray: value })}
+                description="Only applies when Works starts with Windows."
+                onCheckedChange={(value) => save({ startInTray: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">Only applies when Works starts with Windows.</p>
             </li>
             <li>
-              <Checkbox
-                checked={query.data.settings.notifications}
-                disabled={busy}
-                label="Show desktop notifications for scheduled tasks"
-                onChange={(value) => save({ notifications: value })}
-              />
-              <fieldset className="ml-6 mt-2 space-y-2" disabled={busy || !query.data.settings.notifications}>
-                <legend className="text-xs text-muted-foreground">Notify me when… (each task also chooses which events it sends)</legend>
-                {EVENTS.map((event) => (
-                  <Checkbox
-                    key={event.id}
-                    checked={query.data.settings.notifyEvents[event.id]}
-                    disabled={busy || !query.data.settings.notifications}
-                    label={event.label}
-                    onChange={(value) => save({ notifyEvents: { [event.id]: value } })}
-                  />
-                ))}
-              </fieldset>
+              <p className="text-footnote text-muted-foreground">
+                Notification preferences moved to <Link to="/settings" search={{ section: "notifications" }} replace className="text-accent-link underline">Settings › Notifications</Link>.
+              </p>
             </li>
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.allowRemoteImages}
                 disabled={busy}
                 label="Show images from the web in answers"
-                onChange={(value) => save({ allowRemoteImages: value })}
+                description="Off by default: an answer can contain an image link that quietly sends data from your files to another server."
+                onCheckedChange={(value) => save({ allowRemoteImages: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">Off by default: an answer can contain an image link that quietly sends data from your files to another server.</p>
             </li>
           </ul>
         ) : null}
@@ -137,11 +116,11 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
           Quit Works
         </Button>
       </div>
-      {opened ? <p className="mt-2 text-xs text-muted-foreground">Backups are in the “backups” folder inside the data folder.</p> : null}
-      <p className="mt-3 text-xs text-muted-foreground">
+      {opened ? <p className="mt-2 text-footnote text-muted-foreground">Backups are in the “backups” folder inside the data folder.</p> : null}
+      <p className="mt-3 text-footnote text-muted-foreground">
         Quit Works stops the local agent and scheduled tasks. If tasks are running, you are asked first.
       </p>
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-footnote text-muted-foreground">
         <Badge>Privacy</Badge> The app only talks to the local agent. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
       </p>
     </Card>

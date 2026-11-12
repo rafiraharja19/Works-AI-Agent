@@ -1,4 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { CodeView } from "@/components/code-view";
+import { useShowLineNumbers } from "@/lib/use-code-theme";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { createPortal } from "react-dom";
 import {
@@ -158,7 +160,7 @@ async function renderMermaidOnce(
             tertiaryTextColor: token("--fg"),
             tertiaryBorderColor: token("--border-strong"),
             textColor: token("--fg"),
-            lineColor: token("--fg-dim"),
+            lineColor: token("--muted"),
             mainBkg: token("--bg-elev"),
             nodeBorder: token("--accent"),
             nodeTextColor: token("--fg"),
@@ -243,6 +245,7 @@ export function ChatArtifactDiagram({
   ) => void;
 }) {
   const { t } = useI18n();
+  const showLineNumbers = useShowLineNumbers();
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
   const inline = variant === "inline";
@@ -383,19 +386,17 @@ export function ChatArtifactDiagram({
   const fittedSvg = useMemo(() => (svg ? fitSvgToWrapper(svg) : null), [svg]);
 
   if (!valid) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
   if (renderError) {
     return (
       <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-        <p className="text-xs text-destructive-text">{t("bot.artifactDiagramError")}</p>
+        <p className="text-footnote text-destructive-text">{t("bot.artifactDiagramError")}</p>
         <details>
-          <summary className="cursor-pointer text-xs font-medium text-foreground">
+          <summary className="cursor-pointer text-footnote font-semibold text-foreground">
             {t("bot.artifactDiagramSource")}
           </summary>
-          <pre className="mt-2 overflow-x-auto rounded-md border border-border bg-background p-2 text-xs text-foreground">
-            <code>{content}</code>
-          </pre>
+          <CodeView code={content} language="mermaid" variant="compact" lineNumbers={showLineNumbers} label={t("bot.artifactDiagramSource")} className="mt-2 rounded-md border border-border" />
         </details>
         {onRepair && (
           <Button variant="secondary" size="sm" onClick={() => onRepair(content, renderErrorMessage || undefined)}>
@@ -537,7 +538,7 @@ export function ChatArtifactDiagram({
     <div ref={measureRef} className={fullscreen ? "flex min-h-0 flex-1" : "flex"}>
       <div
         ref={diagramContainerRef}
-        className={`mx-auto flex max-w-full overflow-auto rounded-xl border border-border bg-card p-3 ${
+        className={`mx-auto flex max-w-full overflow-auto rounded-xl border border-border bg-surface p-3 ${
           fullscreen ? "h-full w-full" : "max-h-[70vh] min-h-24 w-fit"
         }`}
       >
@@ -555,7 +556,7 @@ export function ChatArtifactDiagram({
             />
           </>
         ) : (
-          <p className="m-auto text-xs text-muted-foreground">{t("bot.artifactDiagramLoading")}</p>
+          <p className="m-auto text-footnote text-muted-foreground">{t("bot.artifactDiagramLoading")}</p>
         )}
       </div>
     </div>
@@ -564,7 +565,7 @@ export function ChatArtifactDiagram({
   if (inline) {
     return (
       <div className="group relative w-full min-w-0 max-w-3xl" data-chat-diagram="">
-        <div className="absolute right-0 top-0 z-10 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+        <div className="absolute right-0 top-0 z-(--z-raised) flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
           {onExpand && (
             <IconButton variant="secondary"
               onClick={onExpand}
@@ -610,7 +611,7 @@ export function ChatArtifactDiagram({
             {copied ? <Check /> : <Copy />}
           </IconButton>
         </div>
-        {title && <p className="mb-1 pr-32 text-xs font-medium text-muted-foreground">{title}</p>}
+        {title && <p className="mb-1 pr-32 text-footnote font-semibold text-muted-foreground">{title}</p>}
         <div ref={measureRef} className="flex w-full">
           <div
             ref={diagramContainerRef}
@@ -630,7 +631,7 @@ export function ChatArtifactDiagram({
                 />
               </>
             ) : (
-              <p className="m-auto text-xs text-muted-foreground">
+              <p className="m-auto text-footnote text-muted-foreground">
                 {t("bot.artifactDiagramLoading")}
               </p>
             )}
@@ -662,21 +663,21 @@ export function ChatArtifactDiagram({
         role="dialog"
         aria-modal="true"
         aria-label={title ?? t("bot.artifactDiagramHint")}
-        className="fixed inset-0 z-[90] bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
+        className="fixed inset-0 z-(--z-modal) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
         onClick={() => setFullscreen(false)}
       >
         <div
-          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-2xl"
+          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-popover"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex shrink-0 items-start justify-between gap-3">
             <div className="min-w-0">
               {title && (
-                <h2 className="truncate font-display text-base font-semibold text-foreground">
+                <h2 className="truncate font-display text-headline font-semibold text-foreground">
                   {title}
                 </h2>
               )}
-              <p className="text-xs text-muted-foreground">{t("bot.artifactFullscreenHint")}</p>
+              <p className="text-footnote text-muted-foreground">{t("bot.artifactFullscreenHint")}</p>
             </div>
             {toolbar}
           </div>
@@ -689,7 +690,7 @@ export function ChatArtifactDiagram({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-xs text-muted-foreground">{t("bot.artifactDiagramHint")}</p>
+        <p className="min-w-0 text-footnote text-muted-foreground">{t("bot.artifactDiagramHint")}</p>
         {toolbar}
       </div>
       {canvas}

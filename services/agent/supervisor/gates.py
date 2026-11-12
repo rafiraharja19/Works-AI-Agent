@@ -6,7 +6,7 @@ tanpa ``scripts/``), ``name``, ``secrets``. ``run_container_gate`` menjalankan k
 
 Batas yang jujur: analisis AST adalah lapisan pertahanan, bukan batas keamanan. Kode yang menyembunyikan panggilan (``getattr`` dinamis,
 string yang dirangkai) bisa lolos; batas sebenarnya adalah kontainer (tanpa jaringan kecuali domain manifest, non-root, read-only) dan
-penilai. Daftar lisensi pada ``requirements.lock`` diklaim kandidat; supervisor membangun kunci dari metadata paket di fase 9.6.
+penilai. Daftar lisensi pada ``requirements.lock`` diklaim kandidat; kunci dependensi dibangun dan diperiksa oleh ``supervisor.deps_build`` (unduh wheel, periksa lisensi dan hash), bukan oleh gerbang ini.
 """
 
 from __future__ import annotations
@@ -28,12 +28,12 @@ MAX_FILES = 200
 MAX_TOTAL_BYTES = 2 * 1024 * 1024
 MAX_FINDINGS = 30
 NAME_RE = registry.NAME_RE
-HOST_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
-ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
+HOST_RE = re.compile(r"^(?=.{4,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\Z")
+ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}\Z")
 INTERNAL_SUFFIXES = (".local", ".internal", ".localhost", ".lan", ".home", ".corp")
 MANIFEST_KEYS = {"name", "description", "entry", "functions", "network", "mounts", "env", "cpu", "memory_mb", "timeout_seconds"}
-FUNCTION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-CALLABLE_RE = re.compile(r"^([a-z_][a-z0-9_]*):([A-Za-z_][A-Za-z0-9_]*)$")
+FUNCTION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
+CALLABLE_RE = re.compile(r"^([a-z_][a-z0-9_]*):([A-Za-z_][A-Za-z0-9_]*)\Z")
 MAX_FUNCTIONS = 10
 ALLOWED_LICENSES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "PSF-2.0", "MPL-2.0", "Python-2.0", "0BSD", "Unlicense"}
 EXTRA_DENIED_ENV = secret_patterns.EXTRA_DENIED_ENV  # satu sumber (15.13-b); nama lama tetap dipakai gerbang
@@ -41,7 +41,7 @@ EXTRA_DENIED_ENV = secret_patterns.EXTRA_DENIED_ENV  # satu sumber (15.13-b); na
 NETWORK_MODULES = {"socket", "ssl", "http", "urllib", "ftplib", "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc", "requests", "httpx", "aiohttp", "urllib3", "websockets", "websocket", "paramiko", "grpc", "zmq"}
 FORBIDDEN_MODULES = {"subprocess", "ctypes", "cffi", "pickle", "marshal", "shelve", "importlib", "runpy", "code", "codeop", "pty", "pexpect", "multiprocessing", "pdb", "webbrowser", "winreg", "msvcrt"}
 FORBIDDEN_CALLS = {"eval", "exec", "compile", "__import__"}
-FORBIDDEN_OS_CALLS = {"system", "popen", "fork", "forkpty", "kill", "killpg", "startfile"}
+FORBIDDEN_OS_CALLS = {"system", "popen", "fork", "forkpty", "kill", "killpg", "startfile", "_exit", "abort"}  # _exit/abort: kandidat bisa mencetak HASIL palsu lalu keluar (21.6-4, D1-05)
 FORBIDDEN_OS_PREFIXES = ("exec", "spawn", "posix_spawn")
 SENSITIVE_PATHS = re.compile(r"(/etc/(passwd|shadow|hosts)|docker\.sock|\.ssh\b|\.aws\b|\.env\b|works\.db|AppData|/proc/|/sys/|/root\b|/home/|C:\\\\Users|\.claude\b|credentials\.json)", re.IGNORECASE)
 URL_RE = re.compile(r"https?://([^/\s:'\"?#<>]+)", re.IGNORECASE)

@@ -17,7 +17,7 @@ _NOT_FOUND = api_error(404, "file_not_found", "File not found.")
 
 
 @router.get("/api/files/{path:path}")
-async def get_file(path: str):
+def get_file(path: str):  # def biasa: disk dan SQLite berjalan di threadpool, bukan di event loop (21.7-3b, AB-02-03)
     """Hanya `ai-generated/` dan `chat-uploads/`; path yang keluar dari folder files ditolak sebagai 404."""
 
     if path.split("/", 1)[0] not in _SERVED_ROOTS:
@@ -26,6 +26,10 @@ async def get_file(path: str):
         target = blob_path(path)
     except ValueError:
         raise _NOT_FOUND from None
+    # E-12: `ai-generated/../shell-output/x` lolos cek awalan tetapi berakhir di folder files lain; hasil akhir harus tetap di bawah akar yang dilayani.
+    root = db.files_dir().resolve()
+    if not any((root / name).resolve() in target.parents for name in _SERVED_ROOTS):
+        raise _NOT_FOUND
     if not target.is_file():
         raise _NOT_FOUND
     media_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
@@ -37,7 +41,7 @@ async def get_file(path: str):
 
 
 @router.get("/api/chat-files/{file_id}/content")
-async def get_chat_file_content(file_id: str):
+def get_chat_file_content(file_id: str):  # idem (21.7-3b, AB-02-03)
     """Isi lampiran chat menurut id (UI mengunduh/pratinjau tanpa mengetahui path blob). 404 id tidak dikenal; 410 sudah kedaluwarsa/dihapus."""
 
     row = db.row("SELECT name, mime_type, storage_path, status FROM chat_files WHERE id = ?", (file_id,))

@@ -35,7 +35,7 @@ _ID = r"[^/]+"
 
 # (metode, pola path lengkap). Hanya ini yang boleh dari perangkat jauh; selebihnya 403 ``not_available_remotely``.
 ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
-    (methods, re.compile(f"^{pattern}$"))
+    (methods, re.compile(rf"^{pattern}\Z"))
     for methods, pattern in (
         (_GET, r"/api/conversations(/latest|/titles)?"),
         (frozenset({"POST"}), r"/api/conversations"),
@@ -44,8 +44,9 @@ ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (frozenset({"POST"}), rf"/api/conversations/{_ID}/archive"),
         (frozenset({"POST"}), r"/api/chat/(stream|ask-user-response|action-response)"),
         (_GET, r"/api/(chat-files|files)/.+"),
-        (_GET, rf"/api/messages/{_ID}/(action-decisions|feedback)"),
+        (_GET, rf"/api/messages/{_ID}/action-decisions"),
         (_GET, r"/api/messages/explain-notes"),
+        (frozenset({"POST"}), rf"/api/messages/{_ID}/explain-notes(/{_ID}/again)?"),
         (_GET, r"/api/tasks(/[^/]+(/events)?)?"),
         (frozenset({"POST"}), rf"/api/tasks/{_ID}/stop"),
         (_GET, r"/api/notifications(/stream|/channels)?"),

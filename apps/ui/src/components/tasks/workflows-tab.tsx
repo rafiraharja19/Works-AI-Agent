@@ -19,38 +19,38 @@ const PAUSE_REASON: Record<string, string> = {
 
 function RunCard({ run }: { run: WorkflowRun }) {
   const queryClient = useQueryClient();
-  const { busy, run: act } = useAction();
+  const { busy, run: act } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["workflow-runs"] });
   const waitingStep = run.status === "waiting" ? run.results[run.current_step] : undefined;
 
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{run.name}</span>
+        <span className="font-semibold">{run.name}</span>
         <Badge tone={STATUS_TONE[run.status]}>{STATUS_LABEL[run.status]}</Badge>
-        <span className="text-xs text-muted-foreground">{new Date(run.created_at).toLocaleString()}</span>
+        <span className="text-footnote text-muted-foreground">{new Date(run.created_at).toLocaleString()}</span>
         {run.conversation_id ? (
-          <Link to="/chat" search={{ c: run.conversation_id }} className="ml-auto text-sm text-accent-link underline-offset-2 hover:underline">
+          <Link to="/chat" search={{ c: run.conversation_id }} className="ml-auto text-body text-accent-link underline-offset-2 hover:underline">
             Open conversation
           </Link>
         ) : null}
       </div>
-      <ol className="mt-2 space-y-1 text-sm">
+      <ol className="mt-2 space-y-1 text-body">
         {run.steps.map((step, index) => {
           const result = run.results[index];
           return (
             <li key={step.id} className="flex flex-wrap gap-2">
-              <span className="font-mono text-xs text-muted-foreground">{index + 1}.</span>
+              <span className="font-mono text-footnote text-muted-foreground">{index + 1}.</span>
               <span>{step.id}</span>
-              <span className="text-xs text-muted-foreground">{step.type === "approval" ? "approval" : "agent"}</span>
-              {result?.status ? <span className="text-xs text-muted-foreground">· {STEP_MARK[result.status] ?? result.status}</span> : null}
+              <span className="text-footnote text-muted-foreground">{step.type === "approval" ? "approval" : "agent"}</span>
+              {result?.status ? <span className="text-footnote text-muted-foreground">· {STEP_MARK[result.status] ?? result.status}</span> : null}
             </li>
           );
         })}
       </ol>
-      {waitingStep?.message ? <p className="mt-2 rounded-md bg-surface p-2 text-sm">{waitingStep.message}</p> : null}
-      {run.status === "paused" && run.error ? <p className="mt-2 text-sm text-muted-foreground">{PAUSE_REASON[run.error] ?? run.error}</p> : null}
-      {run.status === "failed" && run.error ? <p className="mt-2 text-sm text-destructive-text">{run.error}</p> : null}
+      {waitingStep?.message ? <p className="mt-2 rounded-md bg-surface p-2 text-body">{waitingStep.message}</p> : null}
+      {run.status === "paused" && run.error ? <p className="mt-2 text-body text-muted-foreground">{PAUSE_REASON[run.error] ?? run.error}</p> : null}
+      {run.status === "failed" && run.error ? <p className="mt-2 text-body text-destructive-text">{run.error}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         {run.status === "waiting" ? (
           <>
@@ -85,7 +85,7 @@ function RunCard({ run }: { run: WorkflowRun }) {
 }
 
 function Editor({ workflow, onDone }: { workflow: Workflow | null; onDone: () => void }) {
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [name, setName] = useState(workflow?.name ?? "");
   const [text, setText] = useState(workflow ? JSON.stringify(workflow.steps, null, 2) : EXAMPLE_STEPS);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -115,9 +115,9 @@ function Editor({ workflow, onDone }: { workflow: Workflow | null; onDone: () =>
         <input className={inputClass} value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
       </Field>
       <Field label="Steps (JSON)" hint='Each step has an id and a type: "agent" with an instruction, or "approval" with a message. Use {{input}} and {{steps.<id>.output}} to pass data on.'>
-        <textarea className={`${textareaClass} font-mono text-xs`} rows={12} spellCheck={false} value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea className={`${textareaClass} font-mono text-footnote`} rows={12} spellCheck={false} value={text} onChange={(event) => setText(event.target.value)} />
       </Field>
-      {parseError ? <p role="alert" className="text-sm text-destructive-text">{parseError}</p> : null}
+      {parseError ? <p role="alert" className="text-body text-destructive-text">{parseError}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" variant="secondary" disabled={busy || !name.trim()}>
           {workflow ? "Save workflow" : "Create workflow"}
@@ -138,7 +138,7 @@ export function WorkflowsTab() {
     queryFn: workflowsApi.runs,
     refetchInterval: (state) => (state.state.data?.some((run) => run.status === "running") ? 3000 : false),
   });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<Workflow | "new" | null>(null);
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const refresh = async () => {
@@ -169,8 +169,8 @@ export function WorkflowsTab() {
                   {workflows.data.workflows.map((workflow) => (
                     <li key={workflow.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
                       <div className="min-w-0 flex-1 basis-48">
-                        <p className="font-medium">{workflow.name}</p>
-                        <p className="text-xs text-muted-foreground">{workflow.steps.length} steps</p>
+                        <p className="font-semibold">{workflow.name}</p>
+                        <p className="text-footnote text-muted-foreground">{workflow.steps.length} steps</p>
                       </div>
                       <input
                         aria-label={`Input for ${workflow.name}`}
@@ -220,7 +220,7 @@ export function WorkflowsTab() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">Nothing has run yet.</p>
+            <p className="text-body text-muted-foreground">Nothing has run yet.</p>
           )}
         </QueryState>
       </Card>

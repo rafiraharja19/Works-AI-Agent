@@ -1,20 +1,22 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
-import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
+import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
-import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
+import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
+import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { buildCsp } from "../src/csp.mjs";
-import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
+import { normalizeNotifyRequest, notificationText, isQuietNow, parseSse, shouldShowNotification, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
 
 const ORIGIN = "http://127.0.0.1:51234";
@@ -73,6 +75,34 @@ test("berkas statis: MIME dan header (CSP hanya untuk HTML, ACAO hanya untuk /py
   assert.equal(wasm["X-Content-Type-Options"], "nosniff");
 });
 
+test("pengaturan 9.12: 10 jenis notifikasi, bawaan mockup, kunci baru, quietHours, settings.json lama", () => {
+  assert.equal(NOTIFY_EVENTS.length, 10);
+  assert.deepEqual(DEFAULT_SETTINGS.notifyEvents, { completed: true, failed: true, needs_approval: true, missed: true, response_done: true, needs_answer: true, background_done: true, reminder: true, inbox: false, update: true });
+  assert.deepEqual([DEFAULT_SETTINGS.notifyOnlyUnfocused, DEFAULT_SETTINGS.notifySound], [true, false]);
+  assert.equal("notifyTelegram" in DEFAULT_SETTINGS, false, "saklar Telegram pindah ke backend (14b.21k)");
+  assert.deepEqual(DEFAULT_SETTINGS.quietHours, { enabled: false, from: "22:00", to: "07:00" });
+  // berkas lama (4 jenis, tanpa kunci baru) tetap terbaca; jenis baru memakai bawaan
+  const old = normalizeSettings({ autostart: true, notifications: false, notifyEvents: { completed: false, failed: true, needs_approval: true, missed: false } });
+  assert.equal(old.autostart, true);
+  assert.equal(old.notifyEvents.completed, false);
+  assert.equal(old.notifyEvents.update, true);
+  assert.deepEqual(old.quietHours, DEFAULT_SETTINGS.quietHours);
+  // quietHours: valid diterima; from/to tidak valid atau tidak lengkap jatuh ke bawaan; kunci asing dibuang
+  assert.deepEqual(normalizeSettings({ quietHours: { enabled: true, from: "23:30", to: "06:15", x: 1 } }).quietHours, { enabled: true, from: "23:30", to: "06:15" });
+  for (const bad of [{ enabled: true }, { enabled: true, from: "24:00", to: "07:00" }, { from: "22:00", to: "7:00" }, { enabled: "ya", from: 1, to: 2 }, "x", [], null]) {
+    const q = normalizeSettings({ quietHours: bad }).quietHours;
+    assert.deepEqual({ from: q.from, to: q.to }, { from: "22:00", to: "07:00" }, JSON.stringify(bad));
+    assert.equal(q.enabled, Boolean(bad && typeof bad === "object" && bad.enabled === true));
+  }
+  const patched = applySettingsPatch(DEFAULT_SETTINGS, { notifySound: true, notifyOnlyUnfocused: false, notifyEvents: { reminder: false, update: false }, quietHours: { enabled: true, from: "21:00" } });
+  assert.deepEqual([patched.notifySound, patched.notifyOnlyUnfocused, patched.notifyEvents.reminder], [true, false, false]);
+  assert.deepEqual(patched.quietHours, { enabled: true, from: "21:00", to: "07:00" });
+  assert.equal(DEFAULT_SETTINGS.quietHours.enabled, false);
+  for (const bad of [{ notifyEvents: { nope: true } }, { notifyEvents: { inbox: "ya" } }, { quietHours: { from: "25:00" } }, { quietHours: { enabled: 1 } }, { quietHours: { extra: true } }, { quietHours: [] }, { quietHours: null }, { notifySound: "ya" }, { notifyTelegram: false }]) {
+    assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, bad), /tidak valid/, JSON.stringify(bad));
+  }
+});
+
 test("pengaturan: bawaan, normalisasi, simpan atomik, dan patch hanya untuk kunci boolean yang dikenal", () => {
   const dir = mkdtempSync(join(tmpdir(), "works-settings-"));
   const path = join(dir, "sub", "desktop-settings.json");
@@ -90,7 +120,8 @@ test("pengaturan: bawaan, normalisasi, simpan atomik, dan patch hanya untuk kunc
   const patched = applySettingsPatch(DEFAULT_SETTINGS, { startInTray: false, notifyEvents: { missed: true } });
   assert.equal(patched.startInTray, false);
   assert.equal(patched.notifyEvents.missed, true);
-  assert.equal(DEFAULT_SETTINGS.notifyEvents.missed, false); // bawaan tidak ikut berubah
+  assert.equal(DEFAULT_SETTINGS.notifyEvents.missed, true); // bawaan tidak ikut berubah
+  assert.equal(patched.notifyEvents.completed, true);
   for (const bad of [{ autostart: "true" }, { __proto__x: true }, { unknown: true }, { notifyEvents: { nope: true } }, { notifyEvents: { failed: 1 } }, null, []]) {
     assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, bad), /tidak valid/, JSON.stringify(bad));
   }
@@ -184,6 +215,37 @@ test("notifikasi: teks aman untuk OS (tanpa karakter kontrol, dipotong)", () => 
   assert.equal(notificationText("x".repeat(500), 20).length, 20);
 });
 
+test("desktop:notify: argumen dibatasi daftar putih (kunci, kategori, rute)", () => {
+  const ok = normalizeNotifyRequest({ title: "T ", body: "b".repeat(999), category: "needs_answer", route: "#/chat?c=abc-123" });
+  assert.equal(ok.title, "T");
+  assert.equal(ok.body.length, 300);
+  assert.equal(ok.route, "#/chat?c=abc-123");
+  assert.equal(normalizeNotifyRequest({ title: "a", body: "b", category: "response_done" }).route, "#/chat");
+  for (const bad of [
+    null, "x", [], {},
+    { title: "a", body: "b", category: "completed" }, // kategori job hanya dari stream backend
+    { title: "a", body: "b", category: "nope" },
+    { title: "a", body: "b", category: "response_done", extra: 1 },
+    { title: 1, body: "b", category: "response_done" },
+    { title: "a", body: "b", category: "response_done", route: "https://evil.example" },
+    { title: "a", body: "b", category: "response_done", route: "#/chat?c=a&x=javascript:1" },
+    { title: "a", body: "b", category: "response_done", route: "#/settings" },
+    { title: "a", body: "b", category: "response_done", route: 5 },
+  ]) assert.equal(normalizeNotifyRequest(bad), null, JSON.stringify(bad));
+  for (const route of ["#/inbox", "#/tasks?tab=notifications", "#/settings?section=notifications"]) {
+    assert.equal(normalizeNotifyRequest({ title: "a", body: "b", category: "needs_approval", route }).route, route);
+  }
+});
+
+test("desktop:notify: aturan tampil (global, kategori, jendela fokus)", () => {
+  const base = normalizeSettings({});
+  assert.equal(shouldShowNotification(base, "response_done", false), true);
+  assert.equal(shouldShowNotification(base, "response_done", true), false); // fokus + notifyOnlyUnfocused
+  assert.equal(shouldShowNotification({ ...base, notifyOnlyUnfocused: false }, "response_done", true), true);
+  assert.equal(shouldShowNotification({ ...base, notifications: false }, "response_done", false), false);
+  assert.equal(shouldShowNotification({ ...base, notifyEvents: { ...base.notifyEvents, needs_answer: false } }, "needs_answer", false), false);
+});
+
 test("notifikasi: watcher mengirim notifikasi baru, mengikuti id terakhir, dan menyambung ulang setelah terputus", async () => {
   const controller = new AbortController();
   const seen = [];
@@ -226,6 +288,7 @@ test("keep-awake: laptop dijaga bangun hanya selama jalan masuk jarak jauh benar
   assert.equal(needsKeepAwake({ enabled: false, listener: { running: false } }, { enabled: true, running: true }), true);
   assert.equal(needsKeepAwake({ enabled: true, listener: { running: false } }, { enabled: true, running: false }), false); // menyala di pengaturan tetapi belum terhubung
   assert.equal(needsKeepAwake(null, undefined), false);
+  assert.equal(needsKeepAwake(null, undefined, true), true); // pilihan manual "Keep computer awake" (14b.5g)
 });
 
 test("waitHealthy: backend yang terkunci (database lebih baru) gagal cepat dengan pesan jelas, bukan menunggu timeout", async () => {
@@ -512,20 +575,25 @@ test("menu aplikasi: build terpaket tidak memuat alat pengembang; build dev memu
   assert.ok(dev.some((item) => item.role === "toggleDevTools"));
 });
 
-test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Toggle Sidebar mengirim perintah ke UI", () => {
+test("menu aplikasi: bagian baku; tiap perintah registri bertanda menu muncul dengan akselerator registri dan mengirim perintahnya", () => {
   const sent = [];
   const template = appMenuTemplate({ isPackaged: true, send: (command) => sent.push(command) });
-  assert.deepEqual(template.map((item) => item.label), ["File", "Edit", "View", "Window", "Help"]);
+  assert.deepEqual(template.map((item) => item.label), ["File", "Edit", "View", "Go", "Window", "Help"]);
   const items = flattenMenu(template);
-  const byLabel = (label) => items.find((item) => item.label === label);
-  assert.equal(byLabel("New Chat").accelerator, "CommandOrControl+N");
-  assert.equal(byLabel("Settings").accelerator, "CommandOrControl+,");
-  assert.equal(byLabel("Toggle Sidebar").accelerator, "CommandOrControl+\\");
-  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) byLabel(label).click();
-  assert.deepEqual(sent, ["new-chat", "settings", "toggle-sidebar"]);
-  // Tombol ditangani registry UI; menu hanya menampilkannya, supaya satu penekanan tidak menjalankan perintah dua kali.
-  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) assert.equal(byLabel(label).registerAccelerator, false);
-  assert.ok(sent.every((command) => MENU_COMMANDS.includes(command)));
+  const flagged = APP_COMMANDS.filter((entry) => entry.menu);
+  assert.deepEqual([...MENU_COMMANDS], flagged.map((entry) => entry.command));
+  assert.ok(flagged.length >= 8);
+  for (const entry of flagged) {
+    const item = items.find((candidate) => candidate.label === entry.label);
+    assert.ok(item, `menu tanpa ${entry.command}`);
+    assert.equal(item.accelerator, toAccelerator(entry.combo));
+    // Tombol ditangani registry UI; menu hanya menampilkannya, supaya satu penekanan tidak menjalankan perintah dua kali.
+    assert.equal(item.registerAccelerator, false);
+    item.click();
+  }
+  assert.deepEqual(sent, flagged.map((entry) => entry.command));
+  assert.equal(toAccelerator("mod+\\"), "CommandOrControl+\\");
+  assert.equal(toAccelerator("mod+k"), "CommandOrControl+K");
 });
 
 test("menu aplikasi: Help hanya memuat About dan Check for Updates bila penangannya ada", () => {
@@ -648,4 +716,99 @@ test("hitungan waiting dari respons backend dan tooltip tray", () => {
   assert.equal(trayTooltip({ waitingCount: 2 }), "Works - 2 waiting for you");
   assert.equal(trayTooltip({ remoteOn: true }), "Works (remote access on)");
   assert.equal(trayTooltip({ remoteOn: true, waitingCount: 1 }), "Works (remote access on) - 1 waiting for you");
+});
+
+// --- 3.9: IPC jalur ---------------------------------------------------------------------------------------------------------------
+test("path-ipc: validatePath menolak non-string, relatif, UNC, NUL, tidak ada, dan berkas untuk folder", () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const file = join(dir, "a.txt");
+  writeFileSync(file, "x");
+  assert.equal(validatePath(dir), dir);
+  assert.equal(validatePath(file, "file"), file);
+  for (const bad of [undefined, null, 5, {}, [], "", "rel/dir", "..", "\\server\share", "//host/x", "\\?\C:\\", dir + " ", join(dir, "nope"), "x".repeat(5000)]) assert.throws(() => validatePath(bad), undefined, JSON.stringify(bad));
+  assert.throws(() => validatePath(file), /bukan folder/);
+  assert.throws(() => validatePath(dir, "file"), /bukan berkas/);
+});
+
+test("path-ipc: openFolder memvalidasi lalu memanggil shell.openPath dengan jalur itu saja", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const calls = [];
+  const deps = { shell: { openPath: async (p) => (calls.push(p), "") } };
+  assert.equal(await openFolder(deps, dir), "");
+  assert.deepEqual(calls, [dir]);
+  assert.throws(() => openFolder(deps, "relatif"), /absolut/);
+  assert.equal(calls.length, 1);
+});
+
+test("path-ipc: openTerminal tidak pernah menaruh jalur di argumen; jalur ' ; $ & spasi lewat cwd/env sebagai data", () => {
+  if (process.platform !== "win32") return;
+  const base = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  for (const name of ["a'b", "a;b", "a$env_x", "a&b", "a b", "a`b", "a(b)"]) {
+    const dir = join(base, name);
+    mkdirSync(dir);
+    let seen;
+    const deps = { platform: "win32", spawn: (cmd, args, opts) => ((seen = { cmd, args, opts }), { pid: 1, on() {}, unref() {} }) };
+    assert.deepEqual(openTerminal(deps, dir), { pid: 1 });
+    assert.equal(seen.cmd, "powershell.exe");
+    assert.deepEqual(seen.args, TERMINAL_ARGS);
+    assert.ok(!seen.args.join(" ").includes(name), "jalur tidak boleh ada di argumen");
+    assert.equal(seen.opts.cwd, dir);
+    assert.equal(seen.opts.env.WORKS_CWD, dir);
+    assert.equal(seen.opts.shell, false);
+    assert.equal(seen.opts.windowsHide, false);
+  }
+  assert.throws(() => openTerminal({ platform: "win32", spawn: () => assert.fail("tidak boleh spawn") }, "relatif"), /absolut/);
+  assert.throws(() => openTerminal({ platform: "linux", spawn: () => assert.fail("tidak boleh spawn") }, base), /Windows/);
+});
+
+test("path-ipc: PowerShell nyata menerima jalur berbahaya sebagai data (tanpa perintah lain jalan)", () => {
+  if (process.platform !== "win32") return;
+  const base = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const marker = join(base, "PWNED");
+  for (const name of ["a'; New-Item -ItemType File -Path PWNED; '", "a;New-Item PWNED", "a$(New-Item PWNED)", "a&New-Item PWNED"]) {
+    const dir = join(base, name.replace(/[<>:"|?*]/g, "_"));
+    mkdirSync(dir, { recursive: true });
+    const out = execFileSync("powershell.exe", ["-NoProfile", "-Command", "Set-Location -LiteralPath $env:WORKS_CWD; (Get-Location).Path"], { cwd: dir, env: { ...process.env, WORKS_CWD: dir } }).toString().trim();
+    assert.equal(out, dir);
+  }
+  assert.ok(!existsSync(marker) && !existsSync(join(base, "a'; New-Item -ItemType File -Path PWNED; '", "PWNED")), "tidak ada perintah tambahan yang jalan");
+});
+
+test("path-ipc: pickFolder/pickFile memakai opsi tetap, filter hanya kunci dikenal, hasil batal = null", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const seen = [];
+  const dialog = { showOpenDialog: async (_w, opts) => (seen.push(opts), seen.length === 3 ? { canceled: true, filePaths: [] } : { canceled: false, filePaths: ["D:\dipilih"] }) };
+  assert.equal(await pickFolder({ dialog }, dir), "D:\dipilih");
+  assert.deepEqual(seen[0], { properties: ["openDirectory"], defaultPath: dir });
+  assert.equal(await pickFolder({ dialog }, { evil: true }), "D:\dipilih");
+  assert.equal(seen[1].defaultPath, undefined);
+  assert.equal(await pickFile({ dialog }, "documents"), null);
+  assert.deepEqual(seen[2].properties, ["openFile"]);
+  assert.deepEqual(seen[2].filters, FILE_FILTERS.documents);
+  await assert.rejects(() => pickFile({ dialog }, { name: "x", extensions: ["*"] }), /filter/);
+  await assert.rejects(() => pickFile({ dialog }, "__proto__"), /filter/);
+  assert.equal(seen.length, 3);
+});
+
+test("jam tenang: dalam rentang, melewati tengah malam, di luar rentang, mati, from == to", () => {
+  const at = (h, m = 0) => new Date(2026, 10, 12, h, m);
+  const day = { enabled: true, from: "09:00", to: "17:00" };
+  assert.equal(isQuietNow(day, at(9, 0)), true, "batas awal termasuk");
+  assert.equal(isQuietNow(day, at(12)), true);
+  assert.equal(isQuietNow(day, at(17, 0)), false, "batas akhir tidak termasuk");
+  assert.equal(isQuietNow(day, at(8, 59)), false);
+  const night = { enabled: true, from: "22:00", to: "07:00" };
+  for (const [h, m] of [[22, 0], [23, 59], [0, 0], [3, 30], [6, 59]]) assert.equal(isQuietNow(night, at(h, m)), true, `${h}:${m}`);
+  for (const [h, m] of [[7, 0], [12, 0], [21, 59]]) assert.equal(isQuietNow(night, at(h, m)), false, `${h}:${m}`);
+  assert.equal(isQuietNow({ ...night, enabled: false }, at(23)), false);
+  assert.equal(isQuietNow({ enabled: true, from: "08:00", to: "08:00" }, at(8)), false);
+  assert.equal(isQuietNow(undefined, at(23)), false);
+});
+
+test("shouldShowNotification: jam tenang membisukan notifikasi OS, kategori dan fokus tetap berlaku", () => {
+  const settings = { ...DEFAULT_SETTINGS, notifyOnlyUnfocused: false, quietHours: { enabled: true, from: "22:00", to: "07:00" } };
+  assert.equal(shouldShowNotification(settings, "response_done", false, new Date(2026, 10, 12, 23)), false);
+  assert.equal(shouldShowNotification(settings, "response_done", false, new Date(2026, 10, 12, 12)), true);
+  assert.equal(shouldShowNotification({ ...settings, quietHours: { ...settings.quietHours, enabled: false } }, "response_done", false, new Date(2026, 10, 12, 23)), true);
+  assert.equal(shouldShowNotification(settings, "inbox", false, new Date(2026, 10, 12, 12)), false, "inbox mati bawaan");
 });

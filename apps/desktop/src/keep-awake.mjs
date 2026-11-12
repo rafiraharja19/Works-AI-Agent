@@ -3,7 +3,8 @@
 /**
  * @param {{ enabled?: boolean, listener?: { running?: boolean } } | null | undefined} remote  hasil `GET /api/remote`
  * @param {{ enabled?: boolean, running?: boolean } | null | undefined} telegram  hasil `GET /api/telegram`
+ * @param {boolean} [manual]  pengguna menyalakan "Keep computer awake" (pengaturan `keepAwake`)
  */
-export function needsKeepAwake(remote, telegram) {
-  return Boolean((remote?.enabled && remote?.listener?.running) || (telegram?.enabled && telegram?.running));
+export function needsKeepAwake(remote, telegram, manual = false) {
+  return Boolean(manual || (remote?.enabled && remote?.listener?.running) || (telegram?.enabled && telegram?.running));
 }

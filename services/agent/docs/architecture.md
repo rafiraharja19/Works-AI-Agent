@@ -88,7 +88,7 @@ flowchart TD
     S -- v1 --> V1["ArtifactStreamFilter -> token/artifacts/done"]
     V2 --> P["persist dual-write: segments + response_protocol_version"]
     V1 --> P
-    P --> T["terminal tepat sekali -> follow_ups + explain_notes best-effort (paralel)"]
+    P --> T["terminal tepat sekali -> explain_notes best-effort"]
 ```
 
 Jalur resume meneruskan negosiasi header ke generator. Saat normal stream berhenti untuk `ask_user_question`, ia menaruh kontrak
@@ -119,7 +119,7 @@ Di generator SSE, setiap pembacaan/penulisan status, riwayat, preferensi, RAG, l
 pesan, jeda pending, memori akun, gambar, touch percakapan, dan auto-title memakai
 `await asyncio.to_thread`. Kohort ditetapkan oleh `begin_rollout_request` di event loop
 sebelum offload; `to_thread` mewarisi konteks permintaan. Pembaruan summary tetap memakai
-thread yang sudah dimilikinya, dan mekanisme offload/timeout chip follow-up tetap sama.
+thread yang sudah dimilikinya, dan mekanisme offload/timeout explain_notes tetap sama.
 
 `stream_runtime.aiter_in_thread` membuat dan mengiterasi `gated_agentic_stream`, termasuk
 stream Gemini dan eksekusi tool, dalam **satu thread daemon khusus per stream**. Factory,
@@ -462,7 +462,7 @@ per kohort lewat `rollout.py` (`rollout-runbook.md`); default deploy = perilaku 
 
 ## 💾 Persistensi Percakapan
 
-`conversations`/`messages` (Supabase, lihat `conversations.py`) -- **bukan** localStorage seperti versi lama dokumen ini. Tiap turn di jalur streaming (non-incognito) disimpan lewat `insert_message()`, termasuk kolom `artifacts` (array JSON, lihat migrasi `rename_messages_artifact_to_artifacts`), `stages`, `sources`, `model`, `route`. Judul percakapan di-generate otomatis (`gemini-3.5-flash-lite`, temperature 0.3) setelah turn pertama jika belum ada judul.
+`conversations`/`messages` (Supabase, lihat `conversations.py`) -- **bukan** localStorage seperti versi lama dokumen ini. Tiap turn di jalur streaming (non-incognito) disimpan lewat `insert_message()`, termasuk kolom `artifacts` (array JSON, lihat migrasi `rename_messages_artifact_to_artifacts`), `stages`, `sources`, `model`, `route`. Judul percakapan di-generate otomatis (peran `light`, bawaan `gemini-3.5-flash-lite`, temperature 0.3; judul cadangan bila gagal, lihat [conversation.md](conversation.md)) setelah turn pertama jika belum ada judul.
 
 ## 🔐 Autentikasi & Otorisasi
 
@@ -503,7 +503,7 @@ flowchart TD
 
 ## 📄 Ekspor dokumen dan tabel (Phase 243, 269)
 
-**Render PDF di subproses (Phase 269).** Render PDF itu CPU-bound murni Python (dokumen ±157 KB ≈ 30 detik CPU). Endpoint memanggil `pdf_isolation.render_pdf_isolated`, yang menjalankan `pdf_worker.py` lewat `subprocess.run`: tidak berebut GIL dengan event loop, dihentikan paksa setelah `PDF_RENDER_TIMEOUT_SECONDS` (default 20 → HTTP 504 dengan pesan ramah), maksimal `PDF_RENDER_MAX_CONCURRENCY` render bersamaan (default 2; slot penuh lebih dari 2 detik → HTTP 503 + `Retry-After`), dan konten PDF dibatasi `PDF_MAX_CONTENT_CHARS` (default 100.000 → HTTP 413; DOCX tetap sampai 200.000 sesuai skema). Pekerja hanya menerima variabel lingkungan aman (PATH/TEMP dsb.), tanpa kunci Supabase/Gemini, dan log hanya memuat kode keluar + nama tipe exception.
+**Render PDF di subproses (Phase 269).** Render PDF itu CPU-bound murni Python (dokumen ±157 KB ≈ 30 detik CPU). Endpoint memanggil `pdf_isolation.render_pdf_isolated`, yang menjalankan `pdf_worker.py` lewat `subprocess.run`: tidak berebut GIL dengan event loop, dihentikan paksa setelah `PDF_RENDER_TIMEOUT_SECONDS` (default 20 → HTTP 504 dengan pesan ramah), maksimal `PDF_RENDER_MAX_CONCURRENCY` render bersamaan (default 2; slot penuh lebih dari 2 detik → HTTP 503 + `Retry-After`), dan konten PDF dibatasi `PDF_MAX_CONTENT_CHARS` (default 100.000 → HTTP 413; DOCX tetap sampai 200.000 sesuai skema, dan sejak 21.7-4b ikut batas waktu serta slot yang sama lewat `render_docx_guarded`). Pekerja hanya menerima variabel lingkungan aman (PATH/TEMP dsb.), tanpa kunci Supabase/Gemini, dan log hanya memuat kode keluar + nama tipe exception.
 
 `POST /api/export/document` menghasilkan PDF/DOCX dan `POST /api/export/table` menghasilkan XLSX. Hasil tetap ephemeral: dikirim dalam response tanpa disimpan ke Storage/DB. Kedua handler menggunakan `def`, sehingga FastAPI menjalankan konversi sinkron di threadpool dan bukan di event loop.
 

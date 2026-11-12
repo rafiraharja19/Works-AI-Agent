@@ -122,7 +122,7 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
         if name == "memory_search":
             query = str(args.get("query") or "").strip()
             if not query:
-                return _error("invalid_arguments", "query kosong."), None
+                return _error("invalid_arguments", "query is empty."), None
             results = agent_memory.search(query, int(args.get("k") or 5))
             _audit("memory_search", "read", "allowed", f"{len(results)} hasil")
             items = [{"id": r["id"], "kind": r["kind"], "content": r["content"], "importance": r["importance"], "created_at": r["created_at"]} for r in results]
@@ -138,12 +138,15 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             sessions = session_search.search(query, limit, exclude_conversation_id=exclude)
             _audit("session_search", "read", "allowed", f"{len(sessions)} percakapan")
             return untrusted.mark({"sessions": sessions}, "sessions"), None
+        if name in ("about_me_update", "memory_save") and run_context.current_origin() != run_context.ORIGIN_OWNER:
+            _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01
+            return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot save facts about the user."), None
         if name == "about_me_update":
             import personal
 
             context = run_context.current()
             if _about_edits.get(context.task_id or "", 0) >= MAX_ABOUT_ME_EDITS_PER_TASK:
-                _audit("about_me_update", "write", "blocked", "batas ubah per tugas")
+                _audit("about_me_update", "write", "blocked", "per-task edit limit")
                 return _error("limit_reached", f"At most {MAX_ABOUT_ME_EDITS_PER_TASK} About me edits per task."), None
             try:
                 document = personal.agent_update(str(args.get("action") or ""), str(args.get("content") or ""), conversation_id=context.conversation_id)
@@ -154,13 +157,13 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             _about_edits[key] = _about_edits.get(key, 0) + 1
             while len(_about_edits) > 500:
                 _about_edits.popitem(last=False)
-            _audit("about_me_update", "write", "executed", "dokumen Tentang pengguna diubah", {"chars": len(document["content"])})
+            _audit("about_me_update", "write", "executed", "About me document updated", {"chars": len(document["content"])})
             return {"ok": True, "chars": len(document["content"])}, None
         if name == "memory_save":
             context = run_context.current()
             if _saved_in_task(context.task_id) >= MAX_SAVES_PER_TASK:
-                _audit("memory_save", "write", "blocked", "batas simpan per tugas")
-                return _error("limit_reached", f"Maksimal {MAX_SAVES_PER_TASK} memori per tugas."), None
+                _audit("memory_save", "write", "blocked", "per-task save limit")
+                return _error("limit_reached", f"At most {MAX_SAVES_PER_TASK} memories per task."), None
             content = redact_secrets(str(args.get("content") or ""))
             memory = agent_memory.add(
                 content,
@@ -174,11 +177,11 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             _saves[key] = _saves.get(key, 0) + 1
             while len(_saves) > 500:
                 _saves.popitem(last=False)
-            _audit("memory_save", "write", "executed", "memori disimpan" if not memory["duplicate"] else "memori sudah ada", {"memory_id": memory["id"], "kind": memory["kind"]})
+            _audit("memory_save", "write", "executed", "memory saved" if not memory["duplicate"] else "memory already exists", {"memory_id": memory["id"], "kind": memory["kind"]})
             return {"ok": True, "id": memory["id"], "duplicate": memory["duplicate"]}, None
     except (agent_memory.MemoryError_, ValueError, TypeError) as exc:
         return _error("invalid_arguments", str(exc)), None
     except Exception as exc:  # noqa: BLE001 - memori tidak boleh menjatuhkan giliran chat
         logger.warning("tool memori gagal: %s", type(exc).__name__)
-        return _error("memory_unavailable", "Memori tidak tersedia."), None
-    return _error("unknown_tool", f"Tool memori tidak dikenal: {name}"), None
+        return _error("memory_unavailable", "Memory is not available."), None
+    return _error("unknown_tool", f"Unknown memory tool: {name}"), None

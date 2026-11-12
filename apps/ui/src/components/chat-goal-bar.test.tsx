@@ -28,11 +28,18 @@ const GOAL = (phase: string, steps = 2, extra: Record<string, unknown> = {}) => 
 });
 
 describe("Goal bar", () => {
-  it("shows the goal, its phase and the step count", async () => {
-    stubBackend({ "GET /api/conversations/c1/goal": GOAL("working") });
+  it("shows one line with the goal, a progress bar and the step count; the chevron opens the detail", async () => {
+    stubBackend({ "GET /api/conversations/c1/goal": GOAL("working", 3, { max_steps: 5 }) });
     renderWithApp(<ChatGoalBar conversationId="c1" streaming={false} onContinue={async () => true} />);
-    expect(await screen.findByText("Compare the three reports")).toBeTruthy();
-    expect(screen.getByText(/Working · step 2 of 30/)).toBeTruthy();
+    expect(await screen.findByText("Goal: Compare the three reports")).toBeTruthy();
+    expect(screen.getByText("3 of 5 steps")).toBeTruthy();
+    expect(screen.getByRole("progressbar").firstElementChild?.getAttribute("style")).toContain("width: 60%");
+    expect(screen.queryByText(/Working · step 3 of 5/)).toBeNull();
+    const chevron = screen.getByRole("button", { name: "Goal details" });
+    expect(chevron.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(chevron);
+    expect(screen.getByText(/Working · step 3 of 5/)).toBeTruthy();
+    expect(chevron.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("sends one follow-up turn when the judge says continue, and only once", async () => {
@@ -56,16 +63,30 @@ describe("Goal bar", () => {
       stubBackend({ "GET /api/conversations/c1/goal": GOAL(phase) });
       const onContinue = vi.fn(async () => true);
       renderWithApp(<ChatGoalBar conversationId="c1" streaming={streaming} onContinue={onContinue} />);
-      await screen.findByText("Compare the three reports");
+      await screen.findByText("Goal: Compare the three reports");
       await new Promise((resolve) => setTimeout(resolve, 30));
       expect(onContinue, `${phase}/${streaming}`).not.toHaveBeenCalled();
       cleanup();
     }
   });
 
+  it("keeps the in-stream goal divider in step with the polled phase after the stream closed (N14b-18)", async () => {
+    vi.resetModules();
+    const { __devSeedChatState, useChatStore } = await import("@/lib/chat-store");
+    const { ChatGoalBar: Bar } = await import("@/components/chat-goal-bar");
+    const { renderHook, act } = await import("@testing-library/react");
+    const hook = renderHook(() => useChatStore());
+    act(() => __devSeedChatState({ conversationId: "c1", messages: [{ id: "b1", role: "bot", text: "x", createdAt: 1, streamStatus: "final", goal: { phase: "judging", step: 2, maxSteps: 30, reason: "" } }] as never }));
+    stubBackend({ "GET /api/conversations/c1/goal": GOAL("done", 3) });
+    renderWithApp(<Bar conversationId="c1" streaming={false} onContinue={async () => true} />);
+    await waitFor(() => expect(hook.result.current.messages[0].goal?.phase).toBe("done"));
+    expect(hook.result.current.messages[0].goal?.step).toBe(3);
+  });
+
   it("stops the goal from the close button", async () => {
     const calls = stubBackend({ "GET /api/conversations/c1/goal": GOAL("waiting"), "DELETE /api/conversations/c1/goal": { removed: true } });
     renderWithApp(<ChatGoalBar conversationId="c1" streaming={false} onContinue={async () => true} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Goal details" }));
     fireEvent.click(await screen.findByRole("button", { name: "Stop goal" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/conversations/c1/goal")).toBe(true));
   });
@@ -73,6 +94,7 @@ describe("Goal bar", () => {
   it("offers Dismiss for a finished goal and shows the reason", async () => {
     stubBackend({ "GET /api/conversations/c1/goal": GOAL("stopped", 30, { reason: "Stopped after 30 steps without finishing." }) });
     renderWithApp(<ChatGoalBar conversationId="c1" streaming={false} onContinue={async () => true} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Goal details" }));
     expect(await screen.findByRole("button", { name: "Dismiss goal" })).toBeTruthy();
     expect(screen.getByText(/Stopped after 30 steps/)).toBeTruthy();
   });

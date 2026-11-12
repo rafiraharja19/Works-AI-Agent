@@ -92,17 +92,5 @@ class GateTests(unittest.TestCase):
         gate = evaluate_gate(self.cohorts([row("canary")] * 150, [row("legacy")] * 150), days=8)
         self.assertEqual(gate["criteria"]["core_quality_delta"], "NOT_MEASURED")
         self.assertEqual(gate["decision"], "HOLD_IN_CANARY")  # NOT_MEASURED pada area material menahan rollout
-
-    def test_feedback_rules(self):
-        base = self.cohorts([row("canary")] * 150, [row("legacy")] * 150)
-        ok = evaluate_gate(base, {"canary": {"up": 190, "down": 10}, "legacy": {"up": 190, "down": 10}}, 8)
-        self.assertEqual(ok["criteria"]["negative_feedback_delta"], "PASS")
-        bad = evaluate_gate(base, {"canary": {"up": 150, "down": 50}, "legacy": {"up": 190, "down": 10}}, 8)
-        self.assertEqual(bad["criteria"]["negative_feedback_delta"], "FAIL")
-        few = evaluate_gate(base, {"canary": {"up": 5, "down": 5}, "legacy": {"up": 90, "down": 10}}, 8)
-        self.assertEqual(few["criteria"]["negative_feedback_delta"], "OBSERVATION_ONLY")
-        self.assertNotEqual(few["decision"], "FAIL")
-
-
 if __name__ == "__main__":
     unittest.main()

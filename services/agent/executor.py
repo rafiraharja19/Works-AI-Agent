@@ -11,6 +11,7 @@ Tool yang tidak tepercaya dan seluruh pipeline pengembangan mandiri (Fase 9) waj
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
@@ -56,6 +57,8 @@ def clamp_timeout(seconds: Optional[float]) -> float:
         value = float(seconds) if seconds is not None else DEFAULT_TIMEOUT_SECONDS
     except (TypeError, ValueError):
         value = DEFAULT_TIMEOUT_SECONDS
+    if not math.isfinite(value):  # nan/inf lolos min/max dan menggantung atau gagal diam-diam (21.6-9, H-08)
+        value = DEFAULT_TIMEOUT_SECONDS
     return min(max(value, 1.0), MAX_TIMEOUT_SECONDS)
 
 
@@ -67,9 +70,13 @@ def minimal_env(extra: Optional[dict[str, str]] = None) -> dict[str, str]:
 
 
 def _cap(data: bytes, limit: int) -> tuple[str, bool]:
-    truncated = len(data) > limit
-    text = data[:limit].decode("utf-8", errors="replace")
-    return (text + TRUNCATION_MARKER if truncated else text), truncated
+    """Batasi keluaran dengan menyimpan kepala DAN ekor: baris ``HASIL:`` harness ada di ujung dan tidak boleh ikut terpotong (21.6-9, H-03)."""
+    if len(data) <= limit:
+        return data.decode("utf-8", errors="replace"), False
+    head = limit // 2
+    tail = max(limit - head - 1, 0)  # satu karakter untuk baris baru setelah penanda
+    ending = data[len(data) - tail:] if tail else b""
+    return data[:head].decode("utf-8", errors="replace") + TRUNCATION_MARKER + "\n" + ending.decode("utf-8", errors="replace"), True
 
 
 class Executor(ABC):
@@ -257,7 +264,10 @@ class DockerExecutor(Executor):
             try:
                 completed = self._runner(argv, limit)
             except subprocess.TimeoutExpired:
-                self._runner(["docker", "kill", container], 15)
+                try:
+                    self._runner(["docker", "kill", container], 15)
+                except (subprocess.SubprocessError, OSError):  # kill yang gagal tidak boleh menutupi laporan timeout (21.6-9, H-05)
+                    pass
                 return ExecResult(exit_code=None, stdout="", stderr="Timed out.", timed_out=True, backend=self.name)
             except FileNotFoundError as exc:
                 raise ExecutorError("Docker was not found.") from exc

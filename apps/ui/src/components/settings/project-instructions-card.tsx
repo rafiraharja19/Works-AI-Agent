@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { projectInstructionsApi, type InstructionFile } from "@/lib/settings-api";
 
 function FileStatus({ file }: { file: InstructionFile }) {
@@ -22,25 +23,25 @@ export function ProjectInstructionsCard() {
     >
       <QueryState query={query}>
         {folders.length === 0 ? (
-          <p className="text-sm text-muted-foreground">None of your allowed folders has an AGENTS.md or CLAUDE.md in its top level.</p>
+          <p className="text-body text-muted-foreground">None of your allowed folders has an AGENTS.md or CLAUDE.md in its top level.</p>
         ) : (
           <ul className="divide-y divide-border">
             {folders.map((folder) => {
               const usable = folder.files.some((file) => file.status === "ok");
               return (
                 <li key={folder.path} className="py-3 first:pt-0">
-                  <p className="break-all font-mono text-sm">{folder.path}</p>
+                  <p className="break-all font-mono text-body">{folder.path}</p>
                   <p className="mt-1 flex flex-wrap gap-2">
                     {folder.files.map((file) => (
                       <FileStatus key={file.name} file={file} />
                     ))}
                   </p>
                   <div className="mt-2">
-                    <Checkbox
+                    <SwitchRow
                       label="Add to the prompt"
                       checked={folder.enabled}
                       disabled={busy || (!usable && !folder.enabled)}
-                      onChange={async (enabled) => (await run(() => projectInstructionsApi.set(folder.path, enabled), enabled ? "Project instructions on" : "Project instructions off")) && (await queryClient.invalidateQueries({ queryKey: ["project-instructions"] }))}
+                      onCheckedChange={async (enabled) => (await run(() => projectInstructionsApi.set(folder.path, enabled), enabled ? "Project instructions on" : "Project instructions off")) && (await queryClient.invalidateQueries({ queryKey: ["project-instructions"] }))}
                     />
                   </div>
                 </li>
@@ -48,7 +49,7 @@ export function ProjectInstructionsCard() {
             })}
           </ul>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">Up to {query.data?.max_folders ?? 3} folders. They never override safety rules or approvals.</p>
+        <p className="mt-3 text-footnote text-muted-foreground">Up to {query.data?.max_folders ?? 3} folders. They never override safety rules or approvals.</p>
       </QueryState>
     </Card>
   );

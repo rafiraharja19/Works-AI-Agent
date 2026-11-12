@@ -1,6 +1,7 @@
 import { ApiError, apiFetch, apiJson } from "@/lib/api";
 import { listMessages, type MessageRow } from "@/lib/conversations";
 import { withExplainNotes } from "@/lib/explain-notes-api";
+import { parseLearned } from "../activity/learned";
 import { mapRow } from "./persistence";
 import { withLoadRetry } from "./load-retry";
 import { treePath, type ConversationTree, type TreeNode } from "./tree";
@@ -37,12 +38,12 @@ async function readConversationChatRaw(conversationId: string): Promise<LoadedCh
 
 async function readTreeChat(conversationId: string): Promise<LoadedChat> {
   const enc = encodeURIComponent(conversationId);
-  const { messages: path } = await apiJson<{ messages: Array<{ id: string }> }>(`/api/conversations/${enc}/active-path`);
+  const { messages: path } = await apiJson<{ messages: Array<{ id: string; learned?: unknown }> }>(`/api/conversations/${enc}/active-path`);
   const rows: MessageRow[] = await listMessages(conversationId);
   const nodes: TreeNode[] = rows.map((row) => {
     if (row.parent_id !== null && typeof row.parent_id !== "string")
       throw new Error("Missing tree metadata");
-    return { ...mapRow(row), conversationId: row.conversation_id, parentId: row.parent_id };
+    return { ...mapRow(row), learned: parseLearned(path.find((entry) => entry.id === row.id)?.learned), conversationId: row.conversation_id, parentId: row.parent_id };
   });
   const tree: ConversationTree = { conversationId, nodes, activeLeafId: path.at(-1)?.id ?? null };
   const messages = treePath(tree);

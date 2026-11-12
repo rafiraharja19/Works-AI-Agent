@@ -12,23 +12,10 @@ from typing import Any
 import mcp_manager
 import subagents
 import tool_authoring
+import tool_registry
 from store import audit, db
 
-BUILTIN_DESCRIPTIONS = {
-    "web_search": "Search the web and images.",
-    "calculate": "Exact arithmetic.",
-    "read_file": "Read a text file in an allowed folder.",
-    "list_dir": "List an allowed folder.",
-    "search_files": "Search files by name or content in allowed folders.",
-    "memory_search": "Search long-term memory.",
-    "session_search": "Search past conversations.",
-    "memory_save": "Save a memory (audited, at most 5 per task).",
-    "use_skill": "Load an approved skill's instructions.",
-    "write_file": "Write a file (always asks you first).",
-    "edit": "Replace text in a file (always asks you first).",
-    "apply_patch": "Apply several text replacements across files (always asks you first).",
-    "run_shell": "Run a shell command (always asks you first).",
-}
+BUILTIN_DESCRIPTIONS = tool_registry.BUILTIN_DESCRIPTIONS  # satu peta (B2e)
 FORM_FIELDS = ("name", "description", "code", "tests", "functions", "requirements", "network", "env", "mounts", "memory_mb", "timeout_seconds")
 
 

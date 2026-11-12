@@ -23,6 +23,8 @@ import { extractCalcFence, latexVariableIds, parseCalcModel, resolveValueId } fr
 import { hasCalcMarkup, type CalcStatus } from "@/lib/calc/tokens";
 import type { CalcInputs, CalcModel } from "@/lib/calc/types";
 import { cn } from "@/lib/utils";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
 
 /**
  * Rumus interaktif (Phase 309). `ChatCalcScope` memegang model + masukan satu jawaban; `InteractiveEquation` menampilkan
@@ -212,7 +214,7 @@ export function BoundValue({ id, fallback = "" }: { id: string; fallback?: strin
       data-calc-value={resolvedId}
       title={t("bot.calcBoundHint")}
       className={cn(
-        "rounded-sm bg-accent/10 px-1 font-medium tabular-nums",
+        "rounded-sm bg-accent/10 px-1 font-semibold tabular-nums",
         result.status !== "ok" && "text-muted-foreground",
       )}
     >
@@ -302,7 +304,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
   if (!calc) return null;
   if (!calc.model || !calc.compiled || equations.length === 0) {
     return calc.status === "pending" ? (
-      <div aria-hidden="true" className="my-3 h-14 animate-pulse rounded-xl bg-secondary/60" />
+      <div aria-hidden="true" className="my-3 h-14 animate-pulse rounded-xl bg-surface-2/60" />
     ) : null;
   }
   const currentModel = calc.model;
@@ -369,23 +371,23 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
             <li key={variable.id} style={{ listStyle: "none", margin: 0 }}>
               {isDerived ? (
                 // Hasil hitungan: hanya ditampilkan, tidak bisa diklik/diubah.
-                <span className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent/40 bg-accent/10 px-2.5 text-xs font-semibold">
+                <span className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent/40 bg-accent/10 px-2.5 text-footnote font-semibold">
                   {content}
                 </span>
               ) : (
-                <button
+                <UnstyledButton
                   type="button"
                   aria-pressed={selected === variable.id}
                   aria-controls={regionId}
                   onClick={() => setSelected((current) => (current === variable.id ? null : variable.id))}
                   className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded-lg border bg-card px-2.5 text-xs transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
+                    "inline-flex min-h-8 items-center gap-1 rounded-lg border bg-surface px-2.5 text-footnote transition-colors",
+                    " ",
                     selected === variable.id ? "border-accent/60 bg-accent/5" : "border-border",
                   )}
                 >
                   {content}
-                </button>
+                </UnstyledButton>
               )}
             </li>
           );
@@ -396,12 +398,12 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
       <div id={regionId} aria-live="polite">
         {selectedVariable && <VariableEditor key={`${selectedVariable.id}:${calc.activeScenario}`} variableId={selectedVariable.id} />}
         {variables.some((variable) => calc.results[variable.id]?.status === "error") && (
-          <p role="alert" className="mt-2 text-xs text-destructive-text">
+          <p role="alert" className="mt-2 text-footnote text-destructive-text">
             {t("bot.calcError")}
           </p>
         )}
         {variables.some((variable) => calc.results[variable.id]?.status === "missing") && !selectedVariable && (
-          <p className="mt-2 text-xs text-muted-foreground">{t("bot.calcFillHint")}</p>
+          <p className="mt-2 text-footnote text-muted-foreground">{t("bot.calcFillHint")}</p>
         )}
       </div>
     </section>
@@ -464,24 +466,20 @@ function SeriesEditor({ variableId }: { variableId: string }) {
             <RotateCcw aria-hidden="true" />
           </IconButton>
         )}
-        <span className="text-xs text-muted-foreground">
+        <span className="text-footnote text-muted-foreground">
           {variable.label || variable.id} ({variable.shape ? `${variable.shape[0]}×${variable.shape[1]}` : texts.length})
         </span>
         {choices.length > 1 && (
-          <select
+          <Select
+            size="sm"
             aria-label={t("bot.calcUnit")}
-            value={input.unit ?? choices[0]}
-            onChange={(event) => calc.setUnit(variableId, event.target.value)}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-quiet outline-none transition-colors focus:border-accent"
-          >
-            {choices.map((choice) => (
-              <option key={choice} value={choice}>
-                {choice}
-              </option>
-            ))}
-          </select>
+            value={input.unit ?? choices[0]!}
+            onValueChange={(next) => calc.setUnit(variableId, next)}
+            options={choices.map((choice) => ({ value: choice, label: choice }))}
+            className="min-w-16"
+          />
         )}
-        {choices.length <= 1 && variable.unit && <span className="text-sm text-muted-foreground">{variable.unit}</span>}
+        {choices.length <= 1 && variable.unit && <span className="text-body text-muted-foreground">{variable.unit}</span>}
       </div>
       <div
         className={variable.shape ? "grid gap-1.5" : "flex flex-wrap gap-1.5"}
@@ -502,8 +500,8 @@ function SeriesEditor({ variableId }: { variableId: string }) {
               aria-label={`${variable.label || variable.id} ${index + 1}`}
               onChange={(event) => commit(texts.map((current, i) => (i === index ? sanitizeCalcInput(event.target.value) : current)))}
               className={cn(
-                "min-h-9 w-full rounded-md border border-border bg-background px-2 text-sm tabular-nums text-foreground",
-                "focus-quiet outline-none transition-colors focus:border-accent",
+                "min-h-9 w-full rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground",
+                " outline-none transition-colors focus:border-accent",
                 invalidIndex === index && "border-destructive focus:border-destructive",
               )}
             />
@@ -513,26 +511,26 @@ function SeriesEditor({ variableId }: { variableId: string }) {
       <div className="flex items-center gap-2">
         {!variable.shape && (
         <>
-        <button
+        <UnstyledButton
           type="button"
           disabled={texts.length >= MAX_SERIES}
           onClick={() => commit([...texts, ""])}
-          className="rounded-md border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           {t("bot.calcSeriesAdd")}
-        </button>
-        <button
+        </UnstyledButton>
+        <UnstyledButton
           type="button"
           disabled={texts.length <= 1}
           onClick={() => commit(texts.slice(0, -1))}
-          className="rounded-md border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           {t("bot.calcSeriesRemove")}
-        </button>
+        </UnstyledButton>
         </>
         )}
         {invalidIndex !== null && (
-          <p role="alert" className="text-xs text-destructive-text">
+          <p role="alert" className="text-footnote text-destructive-text">
             {t("bot.calcInvalidNumber")}
           </p>
         )}
@@ -580,7 +578,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
           <RotateCcw aria-hidden="true" />
         </IconButton>
       )}
-      <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+      <label className="flex min-w-0 flex-1 flex-col gap-1 text-footnote text-muted-foreground">
         <span className="truncate">{variable.label || variable.id}</span>
         <input
           ref={inputRef}
@@ -602,37 +600,34 @@ function ScalarEditor({ variableId }: { variableId: string }) {
             if (parsed !== null) calc.setValue(variableId, parsed);
           }}
           className={cn(
-            "min-h-9 rounded-md border border-border bg-background px-2 text-sm tabular-nums text-foreground",
+            "min-h-9 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground",
             // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
-            "focus-quiet outline-none transition-colors focus:border-accent",
+            " outline-none transition-colors focus:border-accent",
             invalid && "border-destructive focus:border-destructive",
           )}
         />
       </label>
       {choices.length > 1 ? (
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex flex-col gap-1 text-footnote text-muted-foreground">
           <span>{t("bot.calcUnit")}</span>
-          <select
-            value={input.unit ?? choices[0]}
-            onChange={(event) => {
-              calc.setUnit(variableId, event.target.value);
+          <Select
+            size="sm"
+            aria-label={t("bot.calcUnit")}
+            value={input.unit ?? choices[0]!}
+            onValueChange={(next) => {
+              calc.setUnit(variableId, next);
               // Angka yang tampil dikonversi oleh engine; sinkronkan kolom teks dengan nilai baru.
               setInvalid(false);
             }}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-quiet outline-none transition-colors focus:border-accent"
-          >
-            {choices.map((choice) => (
-              <option key={choice} value={choice}>
-                {choice}
-              </option>
-            ))}
-          </select>
+            options={choices.map((choice) => ({ value: choice, label: choice }))}
+            className="min-w-16"
+          />
         </label>
       ) : (
-        variable.unit && <span className="pb-2 text-sm text-muted-foreground">{variable.unit}</span>
+        variable.unit && <span className="pb-2 text-body text-muted-foreground">{variable.unit}</span>
       )}
       {invalid && (
-        <p role="alert" className="basis-full text-xs text-destructive-text">
+        <p role="alert" className="basis-full text-footnote text-destructive-text">
           {t("bot.calcInvalidNumber")}
         </p>
       )}

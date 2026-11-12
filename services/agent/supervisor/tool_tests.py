@@ -18,19 +18,25 @@ import executor as host_executor
 from supervisor.gates import GateResult
 
 UNIT_COMMAND = "PYTHONPATH=/workspace:/mnt/deps python -B -m unittest discover -s /workspace/tests -q"
-HARNESS_COMMAND = "python -B /workspace/_supervisor/harness.py"
+HARNESS_COMMAND = "python -I -B /workspace/_supervisor/harness.py"  # -I: folder skrip dan PYTHONPATH tidak masuk sys.path (kandidat tak bisa menimpa modul harness)
 MAX_CASES = 10
 RESULT_MARK = "HASIL:"
 TIMEOUT_SECONDS = 120
 
 HARNESS = '''import importlib
 import json
+import os
 import sys
 
-sys.path.insert(0, "/workspace")
-sys.path.append("/mnt/deps")
 functions = json.load(open("/workspace/_supervisor/functions.json", encoding="utf-8"))
 cases = json.load(open("/workspace/_supervisor/cases.json", encoding="utf-8"))
+for leftover in ("functions.json", "cases.json"):
+    try:
+        os.remove("/workspace/_supervisor/" + leftover)
+    except OSError:
+        pass
+sys.path.insert(0, "/workspace")
+sys.path.append("/mnt/deps")
 out = []
 for index, case in enumerate(cases):
     entry = {"index": index, "name": str(case.get("name", ""))[:80], "status": "skipped", "detail": ""}
@@ -98,9 +104,9 @@ def run_independent_cases(candidate_dir: Path, manifest: dict[str, Any], cases: 
     functions = {f["name"]: f["callable"] for f in manifest.get("functions", []) if isinstance(f, dict) and "name" in f and "callable" in f}
     with tempfile.TemporaryDirectory(prefix="works-cases-") as scratch:
         copy = Path(scratch) / "kandidat"
-        shutil.copytree(candidate_dir, copy, symlinks=False, ignore=shutil.ignore_patterns(".git"))
+        shutil.copytree(candidate_dir, copy, symlinks=False, ignore=shutil.ignore_patterns(".git", "_supervisor"))  # folder milik supervisor tidak boleh dibawa kandidat
         extra = copy / "_supervisor"
-        extra.mkdir(exist_ok=True)
+        extra.mkdir()
         (extra / "harness.py").write_text(HARNESS, encoding="utf-8")
         (extra / "functions.json").write_text(json.dumps(functions), encoding="utf-8")
         (extra / "cases.json").write_text(json.dumps(selected, ensure_ascii=False), encoding="utf-8")
@@ -109,12 +115,14 @@ def run_independent_cases(candidate_dir: Path, manifest: dict[str, Any], cases: 
         except host_executor.ExecutorError as exc:
             return {"gate": GateResult("uji-independen", False, [f"unavailable: {exc}"]), "results": []}
     marked = [line for line in (result.stdout or "").splitlines() if line.startswith(RESULT_MARK)]
-    if result.timed_out or not marked:
+    if result.timed_out or not marked or result.exit_code != 0:
         return {"gate": GateResult("uji-independen", False, [f"harness gagal: {_detail(result)}"]), "results": []}
     try:
         results = json.loads(marked[-1][len(RESULT_MARK):])
     except ValueError:
         return {"gate": GateResult("uji-independen", False, ["keluaran harness tidak terbaca"]), "results": []}
+    if not isinstance(results, list) or len(results) != len(selected) or not all(isinstance(r, dict) for r in results):
+        return {"gate": GateResult("uji-independen", False, ["hasil harness tidak sesuai jumlah kasus"]), "results": []}
     executed = [r for r in results if r.get("status") in ("passed", "failed")]
     failed = [r for r in executed if r["status"] == "failed"]
     findings = [f"kasus {r.get('name') or r.get('index')}: {r.get('detail')}" for r in failed][:8]

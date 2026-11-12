@@ -37,9 +37,10 @@ def get_or_create_conversation(
         return found
 
     try:
-        created = db.insert("conversations", {})
+        import run_context
+
+        created = db.insert("conversations", {"origin_channel": run_context.current_origin_channel()})  # kanal yang membuka percakapan (14b.B1b)
         try:
-            import run_context
             import work_mode
 
             work_mode.inherit_for_new(created["id"], run_context.current().channel)  # mode terakhir (Fase 18.1); kanal jauh selalu manual
@@ -141,6 +142,9 @@ def get_owned_message(
     return message
 
 
+USAGE_COLUMNS = ("input_tokens", "output_tokens", "cost_usd", "fallback_from", "duration_ms", "final_status", "error_code")
+
+
 def insert_message(
     conversation_id: str,
     role: str,
@@ -156,8 +160,22 @@ def insert_message(
     segments: Optional[list] = None,
     response_protocol_version: Optional[int] = None,
     parent_id: Optional[str] = None,
+    origin: Optional[str] = None,
+    usage: Optional[dict] = None,
+    tool_activity: Optional[list] = None,
+    reasoning: Optional[str] = None,
+    reasoning_duration_ms: Optional[int] = None,
+    reasoning_text_offset: Optional[int] = None,
 ) -> dict:
     payload = {"conversation_id": conversation_id, "role": role, "content": content}
+    if usage:  # 14b.B3g: pemakaian dan hasil akhir giliran (input_tokens, output_tokens, cost_usd, fallback_from, duration_ms, final_status, error_code)
+        payload.update({key: value for key, value in usage.items() if key in USAGE_COLUMNS and value is not None})
+    if reasoning:  # 14b.B4c
+        payload["reasoning"] = db.pack_reasoning(reasoning, reasoning_duration_ms, reasoning_text_offset)  # R4a: durasi dan posisi ikut di kolom yang sama
+    if tool_activity:  # 14b.B4a
+        payload["tool_activity"] = tool_activity
+    if origin is not None:
+        payload["origin"] = origin
 
     if model is not None:
         payload["model"] = model

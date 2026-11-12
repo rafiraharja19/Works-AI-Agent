@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, SwitchCamera, X } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +13,7 @@ import { registerCameraHost, type CameraRequest } from "@/lib/files/camera/contr
 import { useCameraStream } from "@/lib/files/camera/use-camera-stream";
 import { FileSourceError, type FileErrorCode } from "@/lib/files/types";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 interface Shot {
   file: File;
@@ -64,7 +65,7 @@ function CameraView({
       const shot = { file, previewUrl: URL.createObjectURL(file) };
       setShots((previous) => [...previous, shot]);
     } catch {
-      toast.error(t("camera.captureFailed"));
+      notify.error(t("camera.captureFailed"));
     } finally {
       setCapturing(false);
     }
@@ -81,7 +82,7 @@ function CameraView({
       <DialogTitle>{t("camera.title")}</DialogTitle>
       <DialogDescription>{t("camera.description", { n: maxShots })}</DialogDescription>
 
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-scrim">
         <video
           ref={camera.videoRef}
           autoPlay
@@ -93,31 +94,31 @@ function CameraView({
         {camera.status === "requesting" && (
           <div
             role="status"
-            className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white"
+            className="absolute inset-0 flex items-center justify-center gap-2 text-body text-white"
           >
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
             {t("camera.starting")}
           </div>
         )}
         {camera.canSwitch && (
-          <button
+          <UnstyledButton
             type="button"
             onClick={camera.switchCamera}
             aria-label={t("camera.switch")}
-            className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white"
+            className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-scrim/50 text-white transition-colors hover:bg-scrim/70 "
           >
             <SwitchCamera className="size-4" aria-hidden />
-          </button>
+          </UnstyledButton>
         )}
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <p role="status" aria-live="polite" className="min-w-16 text-xs text-muted-foreground">
+        <p role="status" aria-live="polite" className="min-w-16 text-footnote text-muted-foreground">
           {full
             ? t("camera.limitReached")
             : t("camera.counter", { n: shots.length, max: maxShots })}
         </p>
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => void takePhoto()}
           disabled={shutterDisabled}
@@ -125,7 +126,7 @@ function CameraView({
           className="flex size-14 items-center justify-center rounded-full border-4 border-foreground/80 bg-foreground/10 text-foreground transition-colors hover:bg-foreground/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Camera className="size-6" aria-hidden />
-        </button>
+        </UnstyledButton>
         <span className="min-w-16" aria-hidden />
       </div>
 
@@ -138,35 +139,35 @@ function CameraView({
                 alt={t("camera.shotAlt", { n: index + 1 })}
                 className="size-16 rounded-lg object-cover"
               />
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={() => removeShot(index)}
                 aria-label={t("camera.removeShot", { n: index + 1 })}
                 className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-foreground text-background"
               >
-                <X className="size-3" aria-hidden />
-              </button>
+                <X className="icon-sm" aria-hidden />
+              </UnstyledButton>
             </li>
           ))}
         </ul>
       )}
 
       <DialogFooter className="gap-2 sm:gap-2">
-        <button
+        <UnstyledButton
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-border px-4 py-2 text-sm transition-colors hover:bg-secondary"
+          className="rounded-lg border border-border px-4 py-2 text-body transition-colors hover:bg-surface-2"
         >
           {t("camera.cancel")}
-        </button>
-        <button
+        </UnstyledButton>
+        <UnstyledButton
           type="button"
           onClick={() => onDone(shots.map((shot) => shot.file))}
           disabled={shots.length === 0}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-primary px-4 py-2 text-body font-semibold text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t("camera.done", { n: shots.length })}
-        </button>
+        </UnstyledButton>
       </DialogFooter>
     </>
   );

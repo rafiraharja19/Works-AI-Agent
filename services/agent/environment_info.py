@@ -60,5 +60,8 @@ def block(allowed_folders: Optional[list[str]] = None) -> str:
     lines += [f"- {label}: {path}" for label, path in folders().items()]
     if allowed_folders:
         lines.append("- Folder izin agent (akses tanpa kartu tambahan): " + "; ".join(allowed_folders))
-    lines.append("Jalur di luar folder izin tetap lewat kartu persetujuan; jangan meminta pengguna menulis jalur bila folder di atas sudah jelas.")
+    lines.append(
+        "Jalur di luar folder izin BOLEH dipakai: panggil tool-nya, pengguna menyetujui lewat kartu di chat. Jangan menyuruh pengguna memindahkan folder, "
+        "menambah folder di pengaturan, atau menjalankan sendiri; jangan meminta pengguna menulis jalur bila folder di atas sudah jelas."
+    )
     return "\n".join(lines)

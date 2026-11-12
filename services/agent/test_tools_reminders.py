@@ -45,12 +45,12 @@ class ReadToolTests(ReminderTestCase):
         result, staged = self.call("get_personal_reminder", reminder_id=row["id"])
         self.assertIsNone(staged)
         self.assertEqual((result["reminder"]["title"], result["reminder"]["tags"], result["reminder"]["priority"]), ("rapat", ["kuliah"], "medium"))
-        self.assertEqual(self.call("get_personal_reminder", reminder_id="tidak-ada")[0], {"error": "Reminder tidak ditemukan."})
+        self.assertEqual(self.call("get_personal_reminder", reminder_id="tidak-ada")[0], {"error": "Reminder not found."})
 
     def test_unknown_tool_and_internal_error_are_soft(self) -> None:
-        self.assertIn("Tool tidak dikenal", self.call("hapus_semua")[0]["error"])
+        self.assertIn("Unknown tool", self.call("hapus_semua")[0]["error"])
         with mock.patch.object(tr.db, "rows", side_effect=RuntimeError("db mati")):
-            self.assertIn("kendala", self.call("list_personal_reminders")[0]["error"])
+            self.assertIn("went wrong", self.call("list_personal_reminders")[0]["error"])
 
 
 class StagingTests(ReminderTestCase):
@@ -71,11 +71,11 @@ class StagingTests(ReminderTestCase):
         self.assertEqual(db.row("SELECT title, is_completed FROM personal_reminders")["title"], "rapat")
 
     def test_validation_errors(self) -> None:
-        self.assertEqual(self.call("create_personal_reminder", title="  ")[0], {"error": "title wajib diisi."})
+        self.assertEqual(self.call("create_personal_reminder", title="  ")[0], {"error": "title is required."})
         self.assertIn("ISO 8601", self.call("create_personal_reminder", title="x", due_at="besok")[0]["error"])
         for name in ("update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder"):
-            self.assertIn("tidak ditemukan", self.call(name, reminder_id="tidak-ada")[0]["error"])
-        self.assertIn("tidak ditemukan", self.call("delete_personal_reminder")[0]["error"])  # tanpa id
+            self.assertIn("not found", self.call(name, reminder_id="tidak-ada")[0]["error"])
+        self.assertIn("not found", self.call("delete_personal_reminder")[0]["error"])  # tanpa id
 
 
 class ApplyOperationTests(ReminderTestCase):
@@ -119,9 +119,9 @@ class ApplyOperationTests(ReminderTestCase):
 
     def test_unknown_kind_missing_id_and_unknown_reminder_fail(self) -> None:
         row = self.add("rapat")
-        self.assertIn("kind tidak dikenal", self.apply("bakar", {"reminder_id": row["id"]})["detail"])
-        self.assertEqual(self.apply("delete", {})["detail"], "reminder_id tidak ada.")
-        self.assertIn("tidak ditemukan", self.apply("delete", {"reminder_id": "tidak-ada"})["detail"])
+        self.assertIn("Unknown kind", self.apply("bakar", {"reminder_id": row["id"]})["detail"])
+        self.assertEqual(self.apply("delete", {})["detail"], "reminder_id is missing.")
+        self.assertIn("not found", self.apply("delete", {"reminder_id": "tidak-ada"})["detail"])
         self.assertEqual(db.scalar("SELECT count(*) FROM personal_reminders"), 1)
 
     def test_database_failure_is_reported_as_failed(self) -> None:

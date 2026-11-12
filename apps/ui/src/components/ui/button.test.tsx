@@ -25,12 +25,12 @@ describe("Button", () => {
     const button = screen.getByRole("button", { name: "Go" });
     expect(button.getAttribute("data-variant")).toBe("primary");
     expect(button.className).toContain("bg-primary");
-    expect(button.className).toContain("h-9");
+    expect(button.className).toContain("h-8");
   });
 
   it.each([
     ["primary", "bg-primary"],
-    ["secondary", "border-border-strong"],
+    ["secondary", "border-hairline-strong"],
     ["plain", "hover:bg-surface-2"],
     ["destructive", "bg-destructive"],
   ] as const)("variant %s uses its design tokens", (variant, marker) => {
@@ -69,8 +69,8 @@ describe("Button", () => {
         </Button>
       </>,
     );
-    expect(screen.getByRole("button", { name: "Small" }).className).toContain("h-8");
-    expect(screen.getByRole("button", { name: "Icon" }).className).toContain("size-9");
+    expect(screen.getByRole("button", { name: "Small" }).className).toContain("h-7");
+    expect(screen.getByRole("button", { name: "Icon" }).className).toContain("size-8");
   });
 
   it("renders the child element with asChild and does not force a button type on it", () => {

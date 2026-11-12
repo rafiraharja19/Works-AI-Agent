@@ -3,15 +3,18 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
 import { ApiError } from "@/lib/api";
+import { onBackgroundTurnDone } from "@/lib/chat-store";
 import { routeTree } from "./routeTree.gen";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
-import { applyTextSize } from "@/lib/text-size";
+import { applyAppearance } from "@/lib/appearance";
+import { applyUiSize } from "@/lib/ui-size";
 import { initTheme } from "@/lib/theme";
 
 initTheme();
-applyTextSize();
+applyAppearance();
+applyUiSize();
 
 // Gangguan sesaat (backend restart) tidak boleh membuat halaman macet sampai reload: coba ulang ringan, segarkan saat jendela kembali.
 // Token ditolak (401) tidak diulang: percuma sampai pengguna menyambung ulang.
@@ -25,6 +28,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Giliran chat yang dipindah ke latar selesai: kartu Background tasks / feed aktivitas dimuat ulang.
+onBackgroundTurnDone(() => void queryClient.invalidateQueries({ queryKey: ["background"] }));
 
 // Hash history: berjalan sama dari server dev, file build, maupun protokol app:// di Electron.
 const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: "intent" });

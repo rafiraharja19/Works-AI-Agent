@@ -3,13 +3,14 @@ import { useEffect } from "react";
 import { useShortcuts } from "@/hooks/use-shortcut";
 import { isRemoteBrowser } from "@/lib/api";
 import { startNewConversation } from "@/lib/chat-store";
+import appCommands from "../../../desktop/src/app-commands.json";
 
-export type AppCommand = "new-chat" | "settings" | "toggle-sidebar" | "go-chat" | "go-inbox" | "go-knowledge" | "go-tasks";
+export type AppCommand = "new-chat" | "settings" | "toggle-sidebar" | "search" | "go-chat" | "go-inbox" | "go-knowledge" | "go-tasks";
 
 type Navigate = ReturnType<typeof useNavigate>;
 
 /** Satu pelaksana untuk menu Electron (apps/desktop/src/app-menu.mjs) dan shortcut keyboard global. */
-export function runAppCommand(command: string, navigate: Navigate, toggleSidebar: () => void) {
+export function runAppCommand(command: string, navigate: Navigate, toggleSidebar: () => void, openSearch: () => void = () => undefined) {
   switch (command as AppCommand) {
     case "new-chat":
       void navigate({ to: "/chat" });
@@ -19,7 +20,10 @@ export function runAppCommand(command: string, navigate: Navigate, toggleSidebar
       void navigate({ to: "/settings", search: { section: "models" } });
       break;
     case "toggle-sidebar":
-      toggleSidebar();
+      toggleSidebar(); // memutar expanded → rail → hidden (14b.2)
+      break;
+    case "search":
+      openSearch();
       break;
     case "go-chat":
       void navigate({ to: "/chat" });
@@ -37,29 +41,21 @@ export function runAppCommand(command: string, navigate: Navigate, toggleSidebar
 }
 
 /** Perintah dari menu aplikasi Electron. Di browser biasa jembatan tidak ada dan tidak terjadi apa-apa. */
-export function useDesktopCommands(toggleSidebar: () => void) {
+export function useDesktopCommands(toggleSidebar: () => void, openSearch?: () => void) {
   const navigate = useNavigate();
   useEffect(() => {
-    return window.works?.desktop?.onCommand?.((command) => runAppCommand(command, navigate, toggleSidebar));
-  }, [navigate, toggleSidebar]);
+    return window.works?.desktop?.onCommand?.((command) => runAppCommand(command, navigate, toggleSidebar, openSearch));
+  }, [navigate, toggleSidebar, openSearch]);
 }
 
-/** Kombinasi shortcut global dan perintahnya (sumber tunggal; menu Electron memakai accelerator yang sama). */
-export const GLOBAL_SHORTCUTS: ReadonlyArray<readonly [combo: string, command: AppCommand]> = [
-  ["mod+n", "new-chat"],
-  ["mod+,", "settings"],
-  ["mod+\\", "toggle-sidebar"],
-  ["mod+1", "go-chat"],
-  ["mod+2", "go-inbox"],
-  ["mod+3", "go-knowledge"],
-  ["mod+4", "go-tasks"],
-];
+/** Kombinasi shortcut global dan perintahnya. Sumber tunggal: apps/desktop/src/app-commands.json (menu Electron membangun akselerator dari berkas yang sama). */
+export const GLOBAL_SHORTCUTS: ReadonlyArray<readonly [combo: string, command: AppCommand]> = appCommands.map((entry) => [entry.combo, entry.command as AppCommand]);
 
 /** Rute alur masuk: shortcut global tidak boleh melewatinya (wizard awal dan pairing perangkat). */
 const ENTRY_ROUTES = ["/setup", "/pair"];
 
-/** Shortcut global (cakupan `global`, juga di kolom isian): Ctrl+N, Ctrl+, Ctrl+\, Ctrl+1…4. Mati di alur masuk; Settings mati di akses remote. */
-export function useGlobalShortcuts(toggleSidebar: () => void, descriptions: Record<AppCommand, string>) {
+/** Shortcut global (cakupan `global`, juga di kolom isian): Ctrl+N, Ctrl+, Ctrl+\ (memutar sidebar), Ctrl+K (Search), Ctrl+1…4. Mati di alur masuk; Settings mati di akses remote. */
+export function useGlobalShortcuts(toggleSidebar: () => void, descriptions: Record<AppCommand, string>, openSearch?: () => void) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inEntryFlow = ENTRY_ROUTES.some((route) => pathname.startsWith(route));
@@ -70,7 +66,7 @@ export function useGlobalShortcuts(toggleSidebar: () => void, descriptions: Reco
       enabled: !inEntryFlow && !(command === "settings" && isRemoteBrowser()),
       allowInInput: true,
       description: descriptions[command],
-      handler: () => runAppCommand(command, navigate, toggleSidebar),
+      handler: () => runAppCommand(command, navigate, toggleSidebar, openSearch),
     })),
   );
 }

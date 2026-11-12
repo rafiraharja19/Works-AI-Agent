@@ -113,6 +113,11 @@ export const foldersApi = {
   remove: (path: string) => apiJson(`/api/permissions/folders?path=${enc(path)}`, { method: "DELETE" }),
 };
 
+export const outsideApi = {
+  get: () => apiJson<{ enabled: boolean }>("/api/outside-access"),
+  set: (enabled: boolean) => apiJson<{ enabled: boolean }>("/api/outside-access", { method: "PUT", json: { enabled } }),
+};
+
 // --- MCP ----------------------------------------------------------------------------------------------------------------
 
 /** Yang akan terjadi bila server disetujui (15.9-c). Tidak pernah memuat nilai rahasia. */
@@ -222,7 +227,12 @@ export type SubagentProfile = {
   max_seconds: number;
   max_steps: number;
   max_result_chars: number;
+  /** Ikon dan warna avatar (kartu subagen di rail); profil lama bisa tanpa keduanya. */
+  icon?: string;
+  tint?: string;
   builtin: boolean;
+  /** Sakelar per profil (20.3): profil mati tidak ditawarkan ke model dan tidak bisa dipanggil. */
+  enabled: boolean;
   warnings?: ToolWarning[];
   availability_warnings?: { code: string; message: string }[];
 };
@@ -238,7 +248,20 @@ export type SubagentTool = {
   available_to_parent: boolean;
 };
 
-export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars">;
+export type SubagentProposal = {
+  id: string;
+  profile_id: string;
+  fields: { name: string; description?: string; instruction: string; tools?: string[]; skills?: string[]; max_seconds?: number; max_steps?: number; max_result_chars?: number };
+  /** Alasan dari model utama (teks buatan model: tampilkan sebagai teks polos). */
+  reason: string;
+  similar_to: string | null;
+  status: "pending" | "created" | "dismissed";
+  created_at: string;
+  warnings?: ToolWarning[];
+  availability_warnings?: { code: string; message: string }[];
+};
+
+export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars"> & { enabled?: boolean };
 
 export const subagentsApi = {
   settings: () => apiJson<SubagentSettings>("/api/subagents/settings"),
@@ -251,13 +274,21 @@ export const subagentsApi = {
   remove: (id: string) => apiJson(`/api/subagents/profiles/${enc(id)}`, { method: "DELETE" }),
   duplicate: (id: string, newId: string) => apiJson(`/api/subagents/profiles/${enc(id)}/duplicate`, { method: "POST", json: { new_id: newId } }),
   resetDefaults: () => apiJson("/api/subagents/profiles-reset-defaults", { method: "POST" }),
+  proposals: () => apiJson<{ proposals: SubagentProposal[]; max_open: number }>("/api/subagents/proposals"),
+  /** Pemilik membuat profil dari usulan; field yang dikirim menggantikan isi usulan. Profil selalu mulai mati. */
+  createFromProposal: (id: string, input: Partial<ProfileInput> & { id?: string }) => apiJson(`/api/subagents/proposals/${enc(id)}/create`, { method: "POST", json: input }),
+  dismissProposal: (id: string) => apiJson(`/api/subagents/proposals/${enc(id)}/dismiss`, { method: "POST" }),
+  resetDismissed: () => apiJson<{ cleared: number }>("/api/subagents/proposals-reset-dismissed", { method: "POST" }),
 };
 
 // --- anggaran token dan backup -------------------------------------------------------------------------------------------
 
+/** `max_usd_per_month` null = tanpa batas; belum ditegakkan (hanya ditampilkan). */
+export type BudgetSettings = { max_tokens_per_task: number; max_usd_per_month: number | null };
+
 export const budgetApi = {
-  get: () => apiJson<{ max_tokens_per_task: number }>("/api/settings/budget"),
-  save: (max_tokens_per_task: number) => apiJson<{ max_tokens_per_task: number }>("/api/settings/budget", { method: "PUT", json: { max_tokens_per_task } }),
+  get: () => apiJson<BudgetSettings>("/api/settings/budget"),
+  save: (changes: Partial<BudgetSettings>) => apiJson<BudgetSettings>("/api/settings/budget", { method: "PUT", json: changes }),
 };
 
 export type RetentionSettings = { log_days: number; audit_days: number; backups_keep: number; tool_versions_keep: number };
@@ -349,14 +380,20 @@ export type LearningProposal = {
   trigger_kind: string;
   status: "pending" | "approved" | "rejected";
   payload: { content?: string; kind?: string; importance?: number; name?: string; description?: string; instructions?: string };
+  result?: { memory_id?: string; request_id?: number; auto?: boolean; duplicate?: boolean } | null;
+  decided_at?: string | null;
 };
 
-export type LearningOverview = { enabled: boolean; quota: { day: string; used: number; limit: number }; pending: number };
+/** `standar` menyimpan hanya yang jelas stabil; `agresif` lebih sering menyimpan dan memakai riwayat untuk recall (21.5). */
+export type LearningMode = "off" | "standar" | "agresif";
+
+export type LearningOverview = { enabled: boolean; mode?: LearningMode; quota: { day: string; used: number; limit: number; unlimited: boolean }; pending: number };
 
 export const learningApi = {
   get: () => apiJson<LearningOverview>("/api/learning"),
-  save: (changes: { enabled?: boolean; daily_limit?: number }) => apiJson<LearningOverview>("/api/learning/settings", { method: "PUT", json: changes }),
+  save: (changes: { enabled?: boolean; mode?: LearningMode; daily_limit?: number }) => apiJson<LearningOverview>("/api/learning/settings", { method: "PUT", json: changes }),
   proposals: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals")).proposals,
+  recent: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals?status=approved")).proposals,
   approve: (id: number) => apiJson(`/api/learning/proposals/${id}/approve`, { method: "POST" }),
   reject: (id: number) => apiJson(`/api/learning/proposals/${id}/reject`, { method: "POST" }),
 };

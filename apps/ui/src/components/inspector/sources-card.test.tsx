@@ -1,0 +1,112 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CitationChip } from "@/components/citation-chip";
+import { SourcesCard } from "@/components/inspector/sources-card";
+import type { ChatMessage } from "@/lib/chat-store";
+import type { WebSource } from "@/lib/chat-sse";
+import { setHighlightedSource } from "@/lib/source-highlight";
+import { setSelectedAnswer } from "@/lib/source-answer";
+
+afterEach(() => {
+  cleanup();
+  setHighlightedSource(null);
+  setSelectedAnswer(null);
+});
+
+const source = (n: number, extra: Partial<WebSource> = {}): WebSource => ({
+  title: `Judul ${n}`,
+  url: `https://s${n}.example/a`,
+  domain: `s${n}.example`,
+  snippet: "",
+  favicon: "",
+  n,
+  ...extra,
+});
+const bot = (id: string, webSources?: WebSource[]) => ({ id, role: "bot", text: "jawaban", webSources }) as unknown as ChatMessage;
+
+describe("SourcesCard (14b.5f)", () => {
+  it("memakai jawaban terbaru secara bawaan; tautan aman", () => {
+    render(<SourcesCard messages={[bot("a", [source(1)]), bot("b", [source(2), source(3)])]} />);
+    expect(screen.getByText("For latest answer")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Sources" })).toBeTruthy();
+    expect(screen.queryByText("Judul 1")).toBeNull();
+    const link = screen.getByText("Judul 2").closest("a");
+    expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
+
+  it("disembunyikan tanpa jawaban; jawaban tanpa sumber menampilkan keadaan kosong", () => {
+    const { unmount } = render(<SourcesCard messages={[]} />);
+    expect(screen.queryByRole("region", { name: "Sources" })).toBeNull();
+    unmount();
+    render(<SourcesCard messages={[bot("a", [source(1)]), bot("c")]} />);
+    expect(screen.getByText("No sources for this answer")).toBeTruthy();
+  });
+
+  it("memilih jawaban lama mengganti isi kartu dan subjudul", () => {
+    render(<SourcesCard messages={[bot("a", [source(1)]), bot("b", [source(2), source(3)])]} />);
+    act(() => setSelectedAnswer("a"));
+    expect(screen.getByText("Answer 1 of 2")).toBeTruthy();
+    expect(screen.getByText("Judul 1")).toBeTruthy();
+    expect(screen.queryByText("Judul 2")).toBeNull();
+    act(() => setSelectedAnswer("b"));
+    expect(screen.getByText("For latest answer")).toBeTruthy();
+  });
+
+  it("pill Official hanya untuk tier official; fallback favicon huruf", () => {
+    render(<SourcesCard messages={[bot("a", [source(1, { source_tier: "official" }), source(2, { source_tier: "credible", favicon: "x.png" })])]} />);
+    expect(screen.getAllByText("Official")).toHaveLength(1);
+    expect(screen.getByText("s")).toBeTruthy();
+  });
+
+  it("sorotan dua arah: chip menyorot baris kartu dan sebaliknya", () => {
+    const s = source(2);
+    render(
+      <>
+        <CitationChip source={s} num={2} />
+        <SourcesCard messages={[bot("b", [s])]} />
+      </>,
+    );
+    const chip = document.querySelector("[data-cite]") as HTMLElement;
+    const row = document.querySelector("[data-source]") as HTMLElement;
+    fireEvent.mouseEnter(chip);
+    expect(row.hasAttribute("data-active")).toBe(true);
+    fireEvent.mouseLeave(chip);
+    expect(row.hasAttribute("data-active")).toBe(false);
+    fireEvent.focus(row);
+    expect(chip.hasAttribute("data-active")).toBe(true);
+  });
+
+  it("klik sitasi: kartu tertutup terbuka, jawaban pemilik sumber dipilih, sorotan hilang setelah 1,5 detik", () => {
+    vi.useFakeTimers();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const a = source(1);
+    const b = source(2);
+    render(
+      <>
+        <CitationChip source={a} num={1} />
+        <SourcesCard messages={[bot("a", [a]), bot("b", [b])]} />
+      </>,
+    );
+    fireEvent.click(screen.getByText("Sources"));
+    expect(screen.getByRole("region", { name: "Sources" }).getAttribute("data-state")).toBe("closed");
+    fireEvent.click(document.querySelector("[data-cite]") as HTMLElement);
+    expect(screen.getByRole("region", { name: "Sources" }).getAttribute("data-state")).toBe("open");
+    expect(screen.getByText("Answer 1 of 2")).toBeTruthy();
+    expect((document.querySelector("[data-source]") as HTMLElement).hasAttribute("data-active")).toBe(true);
+    act(() => vi.advanceTimersByTime(100));
+    expect(scroll).toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1400));
+    expect((document.querySelector("[data-source]") as HTMLElement).hasAttribute("data-active")).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("accordion sumber di bawah jawaban dihapus", () => {
+    const item = readFileSync(new NodeURL("../chat-message-item.tsx", import.meta.url), "utf8");
+    expect(item.includes("ChatWebSourcePanel")).toBe(false);
+  });
+});

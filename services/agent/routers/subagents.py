@@ -12,6 +12,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import subagents
+from store import subagent_proposals as proposals
 from store import subagents as store
 
 router = APIRouter()
@@ -43,6 +44,9 @@ class ProfileCreate(BaseModel):
     max_seconds: int = 120
     max_steps: int = 6
     max_result_chars: int = 2000
+    enabled: bool = True
+    icon: str = Field(default=store.DEFAULT_ICON, max_length=20)
+    tint: str = Field(default=store.DEFAULT_TINT, max_length=20)
 
 
 class ProfileUpdate(BaseModel):
@@ -57,7 +61,26 @@ class ProfileUpdate(BaseModel):
     max_seconds: Optional[int] = None
     max_steps: Optional[int] = None
     max_result_chars: Optional[int] = None
+    enabled: Optional[bool] = None  # sakelar per profil; profil default tidak bisa dimatikan (409)
+    icon: Optional[str] = Field(default=None, max_length=20)
+    tint: Optional[str] = Field(default=None, max_length=20)
 
+
+class ProposalCreate(BaseModel):
+    """Pemilik membuat profil dari usulan; setiap field yang dikirim menggantikan isi usulan ("Edit then create"). Profil selalu mulai mati."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: Optional[str] = Field(default=None, min_length=1, max_length=32)
+    name: Optional[str] = Field(default=None, max_length=80)
+    description: Optional[str] = Field(default=None, max_length=300)
+    instruction: Optional[str] = Field(default=None, max_length=4000)
+    model: Optional[str] = Field(default=None, max_length=100)
+    tools: Optional[list[str]] = None
+    skills: Optional[list[str]] = None
+    max_seconds: Optional[int] = None
+    max_steps: Optional[int] = None
+    max_result_chars: Optional[int] = None
 
 class DuplicateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -141,6 +164,8 @@ async def create_profile(body: ProfileCreate) -> dict:
 
     try:
         return _annotated(await asyncio.to_thread(create))
+    except store.ProfileInUseError as exc:
+        raise api_error(409, "default_profile_in_use", str(exc)) from None
     except store.SubagentConfigError as exc:
         raise _bad(exc) from None
 
@@ -162,8 +187,13 @@ async def update_profile(profile_id: str, body: ProfileUpdate) -> dict:
     def save() -> Optional[dict[str, Any]]:
         return store.update_profile(profile_id, changes, subagents.selectable_tool_names())
 
+    if changes.get("enabled") is None:
+        changes.pop("enabled", None)  # null = tidak diubah
+
     try:
         profile = await asyncio.to_thread(save)
+    except store.ProfileInUseError as exc:
+        raise api_error(409, "default_profile_in_use", str(exc)) from None
     except store.SubagentConfigError as exc:
         raise _bad(exc) from None
     if profile is None:
@@ -190,6 +220,89 @@ async def duplicate_profile(profile_id: str, body: DuplicateRequest) -> dict:
 async def reset_defaults() -> dict:
     """Kembalikan profil bawaan (Peneliti, Peringkas) ke nilai aslinya; profil buatan pengguna tidak disentuh."""
     return {"profiles": [_annotated(p) for p in await asyncio.to_thread(store.reset_defaults)]}
+
+def _proposal_view(proposal: dict[str, Any]) -> dict[str, Any]:
+    """Usulan + peringatan yang sama dengan profil biasa (campuran tool berisiko, skill/tool tidak tersedia) supaya pemilik menimbang sebelum membuat."""
+    fields = proposal["fields"]
+    preview = {"id": proposal["profile_id"], "tools": fields.get("tools", []), "skills": fields.get("skills", [])}
+    return {**proposal, "warnings": subagents.tool_warnings(preview["tools"]), "availability_warnings": subagents.profile_warnings(preview)}
+
+
+def _owner_audit(decision: str, summary: str, detail: dict[str, Any]) -> None:
+    """Keputusan pemilik atas usulan tercatat dengan pelaku ``user`` (usulan oleh agent tercatat dengan pelaku ``agent`` di tool)."""
+    from store import audit
+
+    try:
+        audit.record("propose_subagent_profile", "write", decision, summary=summary[:200], detail=detail, channel="desktop", actor="user")
+    except Exception:  # noqa: BLE001 - audit gagal tidak boleh menggagalkan keputusan pemilik
+        pass
+
+
+def _proposal_error(exc: proposals.ProposalError) -> HTTPException:
+    status = 404 if exc.code == "not_found" else 409 if exc.code == "already_decided" else 400
+    return api_error(status, exc.code, exc.message)
+
+
+@router.get("/api/subagents/proposals")
+async def list_proposals() -> dict:
+    """Usulan profil dari model utama yang menunggu keputusan pemilik (``?status=`` tidak ada: hanya yang terbuka)."""
+    rows = await asyncio.to_thread(proposals.list_proposals, "pending")
+    return {"proposals": [_proposal_view(row) for row in rows], "max_open": proposals.MAX_OPEN}
+
+
+@router.post("/api/subagents/proposals/{proposal_id}/create", status_code=201)
+async def create_from_proposal(proposal_id: str, body: ProposalCreate) -> dict:
+    """Pemilik membuat profil dari usulan. Selalu mulai MATI; pemilik menyalakannya sendiri. Tidak ada jalur lain dari usulan ke profil."""
+    changes = {key: value for key, value in body.model_dump(exclude_unset=True).items() if value is not None}
+    new_id = changes.pop("id", None)
+
+    def create() -> dict[str, Any]:
+        _ready()
+        return proposals.create(proposal_id, subagents.selectable_tool_names(), changes, new_id)
+
+    try:
+        profile = await asyncio.to_thread(create)
+    except proposals.ProposalError as exc:
+        raise _proposal_error(exc) from None
+    _owner_audit("approved", f"created profile {profile['id']} from a suggestion", {"proposal": proposal_id, "enabled": False})
+    return _annotated(profile)
+
+
+@router.post("/api/subagents/proposals/{proposal_id}/dismiss")
+async def dismiss_proposal(proposal_id: str) -> dict:
+    try:
+        row = await asyncio.to_thread(proposals.dismiss, proposal_id)
+    except proposals.ProposalError as exc:
+        raise _proposal_error(exc) from None
+    if row is None:
+        raise api_error(404, "not_found", "Suggestion not found.")
+    _owner_audit("denied", f"dismissed suggestion for profile {row['profile_id']}", {"proposal": proposal_id})
+    return {"dismissed": True, "id": proposal_id}
+
+
+@router.post("/api/subagents/proposals-reset-dismissed")
+async def reset_dismissed_proposals() -> dict:
+    """Lupakan penolakan: id yang pernah ditolak boleh diusulkan lagi."""
+    return {"cleared": await asyncio.to_thread(proposals.reset_dismissed)}
+
+
+@router.get("/api/subagents/runs/{run_id}/events")
+async def run_events(run_id: str, after: int = Query(default=0, ge=0), limit: int = Query(default=200, ge=1, le=400)) -> dict:
+    run = await asyncio.to_thread(store.get_run, run_id)
+    if run is None:
+        raise api_error(404, "run_not_found", "Subagent run not found.")
+    return {"run_id": run_id, "status": run["status"], "events": await asyncio.to_thread(store.list_events, run_id, after, limit)}
+
+
+@router.post("/api/subagents/runs/{run_id}/stop")
+async def stop_run(run_id: str) -> dict:
+    """Hentikan satu run subagen; run lain (dan induknya) tidak terpengaruh (14b.B4b)."""
+    run = await asyncio.to_thread(store.get_run, run_id)
+    if run is None:
+        raise api_error(404, "run_not_found", "Subagent run not found.")
+    if run["status"] != "running" or not subagents.request_stop(run_id):
+        raise api_error(409, "run_not_running", "This subagent is not running.")
+    return {"stopping": True}
 
 
 @router.get("/api/subagents/runs")

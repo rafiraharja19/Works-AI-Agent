@@ -364,16 +364,23 @@ DISCLOSURE_SINGLE_SOURCE_RE = re.compile(
     r"sumber (?:independen|lain|kedua) (?:belum|tidak)|(?:belum|tidak) (?:ditemukan|menemukan|ada) sumber (?:independen|lain|kedua)|"
     r"tidak dapat (?:dikonfirmasi|diverifikasi) (?:silang|dari sumber lain)|"
     r"(?:belum|tidak) (?:ada |ditemukan |menemukan )?(?:sumber|konfirmasi|rujukan) (?:resmi|primer|otoritatif)|"
-    r"sumber resmi (?:belum|tidak)|tanpa (?:sumber|konfirmasi) resmi|bukan (?:dari )?sumber resmi|belum (?:dapat )?(?:diverifikasi|terverifikasi))",
+    r"sumber resmi (?:belum|tidak)|tanpa (?:sumber|konfirmasi) resmi|bukan (?:dari )?sumber resmi|belum (?:dapat )?(?:diverifikasi|terverifikasi)|"
+    # AB-03-01: padanan Inggris.
+    r"only (?:one|a single) source|\bunconfirmed\b|(?:has|have|is|are|was|were)? ?not (?:yet )?(?:been )?(?:confirmed|verified) by|"
+    r"not (?:yet )?(?:confirmed|verified)|no (?:official|independent|second|additional) (?:source|confirmation)|"
+    r"(?:could not|couldn'?t|cannot|can'?t|did not) (?:find|confirm|verify)[^.\n]{0,40}(?:official|independent|second|another) (?:source|confirmation)|"
+    r"not (?:from )?(?:an )?official source|without (?:an )?official (?:source|confirmation))",
     re.IGNORECASE,
 )
 DISCLOSURE_STALE_RE = re.compile(
     r"(per \d|per (?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)|as of|"
     r"mungkin (?:sudah )?(?:usang|berubah|tidak (?:lagi )?(?:terkini|berlaku))|belum tentu terkini|tidak (?:lagi )?terkini|"
-    r"data (?:terbaru )?(?:yang terlihat|yang ditemukan)|tanggal terbaru)",
+    r"data (?:terbaru )?(?:yang terlihat|yang ditemukan)|tanggal terbaru|"
+    r"(?:may|might)(?: have)? (?:already )?(?:be )?(?:out ?of ?date|outdated|changed)|(?:may|might) no longer be (?:current|valid|accurate)|"
+    r"(?:no longer|not) (?:current|up[- ]to[- ]date)|(?:newest|latest) (?:visible |dated )?(?:date|source)|(?:as|per) (?:of )?(?:january|february|march|april|may|june|july|august|september|october|november|december))",
     re.IGNORECASE,
 )
 DISCLOSURE_CONFLICT_RE = re.compile(
-    r"(berbeda|perbedaan|bertentangan|konflik|selisih|tidak konsisten|tidak sama|berselisih|discrepan|differ)",
+    r"(berbeda|perbedaan|bertentangan|konflik|selisih|tidak konsisten|tidak sama|berselisih|discrepan|differ|disagree|conflict|inconsisten|contradict)",
     re.IGNORECASE,
 )

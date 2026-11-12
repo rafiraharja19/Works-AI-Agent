@@ -27,6 +27,7 @@ from typing import Any, Callable, Optional
 import run_context
 import tool_registry
 import untrusted
+from tool_activity import ActivityTracker
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
 from store import subagents as store
@@ -44,19 +45,19 @@ SAFETY_SUFFIX = (
 
 # Katalog tool yang boleh dipilih untuk subagent. ``approval`` = tidak pernah otomatis (hasilnya needs_approval ke induk).
 STATIC_TOOLS: dict[str, dict[str, Any]] = {
-    "web_search": {"tier": "read", "approval": False, "description": "Cari web dan gambar (Tavily)."},
-    "calculate": {"tier": "read", "approval": False, "description": "Hitung ekspresi aritmetika dengan tepat."},
-    "read_file": {"tier": "read", "approval": False, "description": "Baca file teks di folder yang diizinkan."},
-    "list_dir": {"tier": "read", "approval": False, "description": "Daftar isi folder yang diizinkan."},
-    "search_files": {"tier": "read", "approval": False, "description": "Cari berkas menurut nama atau isi di folder yang diizinkan."},
-    "memory_search": {"tier": "read", "approval": False, "description": "Cari memori jangka panjang."},
-    "session_search": {"tier": "read", "approval": False, "description": "Cari di percakapan lama (pesan dan ringkasan)."},
-    "memory_save": {"tier": "write", "approval": False, "description": "Simpan memori (maks 5 per tugas, diaudit)."},
-    "use_skill": {"tier": "read", "approval": False, "description": "Muat instruksi skill yang sudah disetujui (tidak menambah izin)."},
-    "write_file": {"tier": "write", "approval": True, "description": "Tulis file (selalu butuh persetujuan Anda)."},
-    "edit": {"tier": "write", "approval": True, "description": "Ganti teks di file (selalu butuh persetujuan Anda)."},
-    "apply_patch": {"tier": "write", "approval": True, "description": "Terapkan beberapa penggantian teks di banyak file (selalu butuh persetujuan Anda)."},
-    "run_shell": {"tier": "exec", "approval": True, "description": "Jalankan perintah shell (selalu butuh persetujuan Anda)."},
+    "web_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["web_search"]},
+    "calculate": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["calculate"]},
+    "read_file": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["read_file"]},
+    "list_dir": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["list_dir"]},
+    "search_files": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["search_files"]},
+    "memory_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["memory_search"]},
+    "session_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["session_search"]},
+    "memory_save": {"tier": "write", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["memory_save"]},
+    "use_skill": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["use_skill"]},
+    "write_file": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["write_file"]},
+    "edit": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["edit"]},
+    "apply_patch": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["apply_patch"]},
+    "run_shell": {"tier": "exec", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["run_shell"]},
 }
 NOT_SELECTABLE: dict[str, str] = tool_registry.locked_reasons()  # satu sumber: tool_registry
 
@@ -85,8 +86,10 @@ def catalog() -> list[dict[str, Any]]:
 
     items = [{"name": name, "selectable": True, "source": "builtin", **meta} for name, meta in STATIC_TOOLS.items()]
     for declared in sorted(mcp_manager.manager.tool_names()):
+        if declared in mcp_manager.META_TOOL_NAMES:
+            continue  # katalog tool malas (> 40 tool MCP): tiga tool perantara ini terkunci di tool_registry; tanpa ini mereka muncul ganda sebagai tool MCP yang "dapat dipilih"
         info = mcp_manager.manager.classify(declared) or {}
-        items.append({"name": declared, "selectable": True, "source": "mcp", "tier": "read" if info.get("auto") else "exec", "approval": not info.get("auto"), "description": f"Tool MCP dari server {info.get('server', '?')}."})
+        items.append({"name": declared, "selectable": True, "source": "mcp", "tier": "read" if info.get("auto") else "exec", "approval": not info.get("auto"), "description": tool_registry.mcp_description(info.get("server"))})
     items += [{"name": name, "selectable": False, "source": "locked", "tier": None, "approval": None, "description": reason} for name, reason in NOT_SELECTABLE.items()]
     return items
 
@@ -144,12 +147,16 @@ def effective_tools(profile: dict[str, Any]) -> list[str]:
 
 
 def resolve_profile(profile_id: Optional[str]) -> Optional[dict[str, Any]]:
-    """Profil yang diminta; kosong/tak dikenal -> profil bawaan pengaturan; bila itu pun hilang, profil pertama yang ada."""
+    """Profil yang diminta (hanya bila menyala); kosong -> profil bawaan pengaturan; bila itu hilang/mati, profil menyala pertama yang ada.
+    Profil yang dimatikan tidak bisa dipanggil walau disebut namanya (20.3)."""
     store.ensure_defaults()
     if profile_id:
-        return store.get_profile(profile_id)
+        profile = store.get_profile(profile_id)
+        return profile if profile and profile["enabled"] else None
     default = store.get_profile(store.get_settings()["default_profile"])
-    return default or next(iter(store.list_profiles()), None)
+    if default and default["enabled"]:
+        return default
+    return next(iter(store.list_enabled_profiles()), None)
 
 
 def choose_models(profile: dict[str, Any]) -> tuple[str, Optional[str]]:
@@ -198,7 +205,7 @@ DELEGATE_DECL_BASE = FunctionDeclaration(
 def delegate_enabled() -> bool:
     try:
         store.ensure_defaults()
-        return bool(store.get_settings()["enabled"]) and bool(store.list_profiles())
+        return bool(store.get_settings()["enabled"]) and bool(store.list_enabled_profiles())
     except Exception:  # noqa: BLE001 - DB tidak boleh menjatuhkan chat
         return False
 
@@ -208,7 +215,7 @@ def delegate_tool() -> Optional[Tool]:
     if run_context.current().subagent or not delegate_enabled():
         return None
     settings = store.get_settings()
-    profiles = "; ".join(f"{p['id']} ({p['description'] or p['name']})" for p in store.list_profiles())
+    profiles = "; ".join(f"{p['id']} ({p['description'] or p['name']})" for p in store.list_enabled_profiles())
     description = (
         "Delegasikan sub-tugas ringan dan independen (mencari, membaca, meringkas, menghitung) ke subagent yang bekerja PARALEL dengan model murah, "
         f"maks {settings['max_items_per_call']} per panggilan. Gunakan untuk riset berstruktur: pecah topik, delegasikan, lalu gabungkan hasilnya sendiri. "
@@ -255,7 +262,7 @@ def dispatch_delegate_tool_call(name: str, args: dict[str, Any], runner: Optiona
             continue
         profile = resolve_profile(item.get("profile") if isinstance(item.get("profile"), str) else None)
         if profile is None:
-            results[index] = {"status": "failed", "error": "profil subagent tidak ditemukan."}
+            results[index] = {"status": "failed", "error": "profil subagent tidak ditemukan atau dimatikan."}
             continue
         prepared.append((index, profile, instruction))
 
@@ -404,6 +411,31 @@ def _default_runner(**kwargs: Any):
     return generate_agentic_stream(**kwargs)
 
 
+def _profile_guard(dispatch: Callable[[str, dict], Any], allowed: list[str]) -> Callable[[str, dict], Any]:
+    """Tolak panggilan tool di luar daftar profil (C19-21). Model hanya diberi deklarasi tool profil, tetapi nama di luar daftar tetap bisa dicoba;
+    penjaga ini memastikan panggilan itu tidak pernah sampai ke dispatcher."""
+    permitted = frozenset(allowed)
+
+    def guarded(name: str, args: dict):
+        if name not in permitted:
+            return {"error": "tool_not_in_profile", "message": f"The tool {name} is not part of this subagent's profile."}, None
+        return dispatch(name, args)
+
+    return guarded
+
+
+_STOPS: dict[str, threading.Event] = {}
+
+
+def request_stop(run_id: str) -> bool:
+    """Hentikan satu run subagen yang sedang berjalan tanpa menyentuh yang lain (14b.B4b). False bila run itu tidak sedang berjalan."""
+    event = _STOPS.get(run_id)
+    if event is None:
+        return False
+    event.set()
+    return True
+
+
 def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.RunContext, runner: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     """Jalankan satu subagent sampai selesai. Tidak melempar; mengembalikan {profile, status, result?, error?, request?}."""
     tool_names = effective_tools(profile)
@@ -413,7 +445,9 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
     context = run_context.RunContext(
         channel=parent.channel, task_id=parent.task_id, conversation_id=parent.conversation_id, max_steps=profile["max_steps"], cancel_event=parent.cancel_event, subagent=True
     )
-    outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed"}
+    outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"]}
+    stop_event = _STOPS[row["id"]] = threading.Event()
+    activity_log = ActivityTracker()
     from response_telemetry import ResponseTelemetry
 
     telemetry = ResponseTelemetry(enabled=True)
@@ -428,7 +462,7 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         stream = (runner or _default_runner)(
             contents=contents,
             model=model,
-            tool_dispatcher=_make_agentic_dispatcher(user_message=instruction),
+            tool_dispatcher=_profile_guard(_make_agentic_dispatcher(user_message=instruction), tool_names),
             system_instruction=profile["instruction"] + SAFETY_SUFFIX + skill_instructions(profile),
             tools=tools,
             temperature=0.3,
@@ -441,9 +475,10 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         status = "completed"
         try:
             for item in stream:
-                if parent.cancel_event is not None and parent.cancel_event.is_set():
+                if (parent.cancel_event is not None and parent.cancel_event.is_set()) or stop_event.is_set():
                     status = "cancelled"
                     break
+                _record_step(row["id"], activity_log, item)
                 if time.monotonic() > deadline:
                     status = "budget_exceeded"
                     break
@@ -482,4 +517,22 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         logger.warning("subagent %s gagal: %s", profile["id"], type(exc).__name__)
         outcome.update(status="failed", error=type(exc).__name__)
         store.finish_run(row["id"], "failed", None, type(exc).__name__)
+    finally:
+        _STOPS.pop(row["id"], None)
     return outcome
+
+
+def _record_step(run_id: str, tracker: ActivityTracker, item: Any) -> None:
+    """Catat panggilan tool subagen sebagai frame yang sama dengan chat utama (14b.B4b). Tidak pernah melempar."""
+    try:
+        frame = None
+        if isinstance(item, tuple) and len(item) >= 4 and item[0] == "__tool_call__":
+            frame = tracker.call(item[1], item[2], item[3])
+        elif isinstance(item, tuple) and len(item) >= 5 and item[0] == "__tool_result__":
+            frame = tracker.result(item[3], item[2], item[4])
+        elif isinstance(item, tuple) and len(item) >= 3 and item[0] == "__tool_waiting__":
+            frame = tracker.waiting(item[2])
+        if frame:
+            store.add_event(run_id, {key: value for key, value in frame.items() if key != "type"} | {"type": "tool_activity"})
+    except Exception as exc:  # noqa: BLE001 - log langkah hanya tambahan
+        logger.warning("langkah subagen tidak dicatat: %s", type(exc).__name__)

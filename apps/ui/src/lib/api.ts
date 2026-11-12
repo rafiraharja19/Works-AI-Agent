@@ -7,7 +7,9 @@
 
 export type ConnectionConfig = { apiBase: string; token: string | null };
 
-export type NotifyEvent = "completed" | "failed" | "needs_approval" | "missed";
+export type NotifyEvent = "completed" | "failed" | "needs_approval" | "missed" | "response_done" | "needs_answer" | "background_done" | "reminder" | "inbox" | "update";
+
+export type QuietHours = { enabled: boolean; from: string; to: string };
 
 /** Pengaturan aplikasi desktop (lihat apps/desktop/src/settings.mjs). */
 export type DesktopSettings = {
@@ -17,9 +19,15 @@ export type DesktopSettings = {
   notifications: boolean;
   notifyEvents: Record<NotifyEvent, boolean>;
   allowRemoteImages: boolean;
+  notifyOnlyUnfocused: boolean;
+  notifySound: boolean;
+  /** Jam tenang (jam lokal "HH:MM"): notifikasi OS dibisukan, item tetap masuk Inbox. */
+  quietHours: QuietHours;
+  /** Cegah komputer tidur selama Works terbuka (menu ⋯ percakapan). */
+  keepAwake: boolean;
 };
 
-export type DesktopSettingsPatch = Partial<Omit<DesktopSettings, "notifyEvents">> & { notifyEvents?: Partial<Record<NotifyEvent, boolean>> };
+export type DesktopSettingsPatch = Partial<Omit<DesktopSettings, "notifyEvents" | "quietHours">> & { notifyEvents?: Partial<Record<NotifyEvent, boolean>>; quietHours?: Partial<QuietHours> };
 
 /** `startup` dibaca dari Windows, bukan dari saklar: "blocked" = dimatikan pengguna di Task Manager. */
 export type DesktopSettingsView = {
@@ -39,8 +47,17 @@ export type DesktopBridge = {
   getTheme(): Promise<"system" | "light" | "dark">;
   setTheme(choice: "system" | "light" | "dark"): Promise<"system" | "light" | "dark">;
   quit(): Promise<void>;
+  /** Notifikasi OS kejadian chat; `true` bila ditampilkan. Argumen divalidasi proses utama (daftar putih kategori dan rute). */
+  notify(request: { title: string; body: string; category: "response_done" | "needs_answer" | "needs_approval" | "background_done"; route?: string }): Promise<boolean>;
   testNotification(): Promise<void>;
-  openFolder(which: "data" | "logs"): Promise<string>;
+  /** "data"/"logs" membuka folder aplikasi; jalur absolut membuka folder itu di File Explorer ("" bila berhasil, selain itu teks galat). */
+  openFolder(which: string): Promise<string>;
+  /** Terminal PowerShell di folder (jalur tidak pernah masuk string perintah). */
+  openTerminal(path: string): Promise<{ pid: number | null }>;
+  /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
+  pickFolder(defaultPath?: string): Promise<string | null>;
+  /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
+  pickFile(filter?: "all" | "documents" | "images", defaultPath?: string): Promise<string | null>;
   restartBackend(): Promise<void>;
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;
@@ -181,3 +198,6 @@ export async function apiJson<T>(path: string, init: RequestInit & { json?: unkn
   const response = await apiFetch(path, { ...rest, headers, body: json !== undefined ? JSON.stringify(json) : rest.body });
   return (await response.json()) as T;
 }
+
+/** Tombol globe di toolbar chat (3.8): memunculkan jendela browser Works. Galat 409 `browser_disabled`/`browser_personal_mode` tidak menyalakan apa pun. */
+export const showBrowser = () => apiJson<{ started: boolean; mode: string }>("/api/browser/show", { method: "POST" });

@@ -16,8 +16,11 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_DATA_DIR` | `%APPDATA%\Works` | Folder data aplikasi: `works.db` dan `files/` |
 | `WORKS_DB_PATH` | `<WORKS_DATA_DIR>/works.db` | Path file SQLite (mode WAL), atau `:memory:` (dipakai test) |
 | `WORKS_UPDATE_FEED` | (diteruskan aplikasi desktop; kosong atau `off` = mati) | Alamat https sumber pembaruan pemilik. Backend memakainya HANYA untuk mengambil daftar rekomendasi bertanda tangan (`<sumber>/catalog/manifest.json`, lihat catalog_manifest.py); installer tetap diperbarui oleh aplikasi desktop |
+| `WORKS_CATALOG_FEED_DIR` | `%USERPROFILE%\Works\catalog` | Folder manifes katalog milik pemilik (1.9.0); pelari tes mengarahkannya ke folder sementara. Folder yang dipilih di Catalog tersimpan di DB dan menang atas bawaan ini |
+| `WORKS_REASONING` | `1` | Minta ringkasan pikiran model (frame `reasoning`) dari model Gemini 2.5/3; `0` mematikan (14b.B4c) |
 | `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |
 | `WORKS_FILES_DIR` | `<WORKS_DATA_DIR>/files` | Folder lampiran chat (`chat-uploads/`) dan gambar AI (`ai-generated/`) |
+| `WORKS_UTC_OFFSET_HOURS` | `7` | Offset zona waktu (jam, -12..14) untuk baris tanggal/jam di prompt; bawaan 7 berlabel WIB, nilai tak valid kembali ke 7 |
 
 ## Opsional — layanan & CORS
 `AI_RESPONSE_OUTLINE=false` (default): Phase 281C-BE. Nilai `1/true/yes/on` mengaktifkan metadata outline publik dan hint heading kondisional untuk plan rich eligible. Flag ini terpisah dari planner/segmen; cohort legacy, routing legacy, plan tanpa heading/ringkas/batas eksplisit/klarifikasi awal/output non-chat tetap melewati outline. Produksi belum diaktifkan; tidak wajib untuk startup. Checkpoint resume hanya dipakai bila flag hidup dan katalog valid.
@@ -48,7 +51,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AGENT_MEMORY_TOOLS` | `on` | `off` mencabut tool `memory_search`/`memory_save` dari agent |
 | `AGENT_MEMORY_EXTRACT` | mati | `on` mengaktifkan ekstraksi memori setelah tiap giliran (satu panggilan model tambahan) |
 | `AGENT_MEMORY_EXTRACT_MODEL` | `gemini-3.1-flash-lite` | Model ekstraksi memori |
-| `AGENT_LEARNING_REVIEW` | mati | `on` menyalakan tinjauan belajar latar (15.4-b) bila sakelar di Settings > Approvals & safety belum pernah diubah; sakelar itu menang atas variabel ini |
+| `AGENT_LEARNING_REVIEW` | menyala | `off` mematikan tinjauan belajar latar (15.4-b, menyala bawaan sejak 1.9.0) bila sakelar di Settings > Approvals & safety belum pernah diubah; sakelar itu menang atas variabel ini |
 | `WORKS_EMBED_MODEL` | `gemini-embedding-001` | Model embedding memori (768 dimensi); dapat berupa model terdaftar di `provider_models` |
 | `WORKS_MEMORY_AUTOINJECT` | `on` | Sisipkan memori yang relevan ke prompt tiap giliran (`off` mematikan; lihat memory.md) |
 | `WORKS_MEMORY_MAX_DISTANCE` | `0.5` | Batas jarak vektor memori (dikalibrasi untuk `gemini-embedding-001`); `off`/kosong = tetangga terdekat selalu ikut. Ubah bila model embedding diganti |
@@ -87,7 +90,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `ACCOUNT_MEMORY_CACHE_TTL_SECONDS` | `60` | TTL cache blok preferensi akun per pengguna; `0` mematikan; penulisan preferensi membuang cache seketika (Phase 268) |
 | `PDF_RENDER_TIMEOUT_SECONDS` | `20` | Batas waktu render PDF di subproses (dijepit 1–120 detik); lewat batas → HTTP 504 (Phase 269) |
 | `PDF_RENDER_MAX_CONCURRENCY` | `2` | Jumlah render PDF bersamaan (1–8); penuh > 2 detik → HTTP 503 (Phase 269) |
-| `PDF_MAX_CONTENT_CHARS` | `100000` | Panjang maksimum konten untuk ekspor PDF (1.000–200.000); lebih → HTTP 413, DOCX tidak terpengaruh (Phase 269) |
+| `PDF_MAX_CONTENT_CHARS` | `100000` | Panjang maksimum konten untuk ekspor PDF (1.000–200.000); lebih → HTTP 413; DOCX tidak memakai variabel ini tetapi ikut `PDF_RENDER_TIMEOUT_SECONDS` dan `PDF_RENDER_MAX_CONCURRENCY` (Phase 269, 21.7-4b) |
 
 ## Berkas & penyimpanan
 | Variabel | Default | Arti |
@@ -119,7 +122,6 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AI_CONVERSATION_SUMMARY` | `on` (default); `off` mematikan ringkasan berjalan |
 | `AI_FILE_EXTRACTION` | `on` (default); `off` mematikan ekstraksi isi berkas lampiran |
 | `AI_ACCOUNT_MEMORY` | `on` (default); `off` mematikan memori preferensi akun |
-| `AI_FOLLOW_UP_CHIPS` | `on` (default); `off` mematikan saran lanjutan |
 | `AI_GEMINI_HTTP_TIMEOUT_MS` | `120000`. Batas waktu HTTP klien Gemini per panggilan |
 | `CHAT_FILE_STORE_MAX_MB` | `2`. Berkas lampiran lebih besar tidak disimpan (tetap diproses AI) |
 | `CHAT_FILES_QUOTA_MB` | `50`. Kuota total berkas lampiran tersimpan |

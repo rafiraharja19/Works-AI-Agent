@@ -23,6 +23,7 @@ import {
   findZeroCrossings,
   type SafeExpressionResult,
 } from "@/lib/safe-math";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type ParametricSeriesData = { name: string; expression: string };
 type ParametricParamData = {
@@ -80,7 +81,7 @@ export function ChatArtifactParametricChart({
   const valid = isParametricChartArtifact(artifact);
   const series = valid ? artifact.series : [];
   const chartKind = valid ? (artifact.chart_kind ?? "line") : "line";
-  const params = valid ? (artifact.params ?? []) : [];
+  const params = useMemo(() => (valid ? (artifact.params ?? []) : []), [valid, artifact]);
   const xMin = valid ? (parseNumericCell(artifact.x_min ?? -10) ?? -10) : -10;
   const xMax = valid ? (parseNumericCell(artifact.x_max ?? 10) ?? 10) : 10;
   const categories = valid ? (artifact.categories ?? []) : [];
@@ -232,11 +233,11 @@ export function ChatArtifactParametricChart({
   }, [chartKind, compiledSeries, firstError, JSON.stringify(categories), JSON.stringify(paramValues)]);
 
   if (!valid) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
   if (firstError) {
     return (
-      <p className="text-xs text-destructive-text">
+      <p className="text-footnote text-destructive-text">
         {firstError.name}: {firstError.compiled.reason}
       </p>
     );
@@ -265,17 +266,17 @@ export function ChatArtifactParametricChart({
     <div className="space-y-4">
       {chartKind === "line" && (
         <div className="flex justify-end">
-          <button
+          <UnstyledButton
             type="button"
             onClick={() => setShowAnalysis((prev) => !prev)}
-            className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-md border px-2.5 py-1 text-footnote font-semibold transition-colors ${
               showAnalysis
                 ? "border-accent bg-accent/10 text-accent-link"
                 : "border-border text-muted-foreground hover:border-accent hover:text-foreground"
             }`}
           >
             {t("bot.artifactParametricToggleAnalysis")}
-          </button>
+          </UnstyledButton>
         </div>
       )}
       <div className="h-64 w-full">
@@ -395,7 +396,7 @@ export function ChatArtifactParametricChart({
         <div className="grid gap-3 sm:grid-cols-2">
           {params.map((param) => (
             <div key={param.name}>
-              <div className="mb-1 flex items-center justify-between text-xs">
+              <div className="mb-1 flex items-center justify-between text-footnote">
                 <span className="text-foreground">{param.label ?? param.name}</span>
                 <span className="font-mono text-muted-foreground">
                   {paramValues[param.name]?.toFixed(2) ?? (parseNumericCell(param.default) ?? 0).toFixed(2)}
@@ -421,7 +422,7 @@ export function ChatArtifactParametricChart({
         </div>
       )}
       {showAnalysis && seriesAnalysis.length > 0 && (
-        <div className="space-y-2 border-t border-border pt-3 text-xs">
+        <div className="space-y-2 border-t border-border pt-3 text-footnote">
           {seriesAnalysis.map((analysis) => (
             <div key={analysis.name}>
               <p className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">

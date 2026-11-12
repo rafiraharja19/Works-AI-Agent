@@ -8,7 +8,7 @@ Subset format plugin Claude Code (dari dokumentasi publik; belum diverifikasi ul
 
 | Berkas | Dipakai |
 |---|---|
-| `.claude-plugin/plugin.json` | `name` (huruf kecil/angka/`-`, maks 15 karakter), `version`, `description`, `license`, `mcpServers` inline |
+| `.claude-plugin/plugin.json` | `name` (huruf kecil/angka/`-`, maks 32 karakter; id server "<plugin>-<server>" tetap maks 32), `version`, `description`, `license`, `mcpServers` inline |
 | `skills/<nama>/SKILL.md` | tiap skill divalidasi `skill_format` (format agentskills.io) dan dipasang lewat `skills_store` |
 | `.mcp.json` | `{"mcpServers": {id: {command, args, env, cwd} \| {type: "http", url}}}` |
 

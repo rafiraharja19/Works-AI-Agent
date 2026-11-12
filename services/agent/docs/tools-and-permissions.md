@@ -7,7 +7,7 @@ Dokumen ini tumbuh bersama Fase 4; bagian yang belum dikerjakan ditandai.
 |---|---|---|
 | `read` | otomatis | otomatis |
 | `write` | konfirmasi | konfirmasi lewat tombol |
-| `exec` (shell, hapus, kirim) | konfirmasi | konfirmasi, atau ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
+| `exec` (shell, hapus, kirim) | konfirmasi | konfirmasi, atau ditolak kecuali `WORKS_TELEGRAM_EXEC=on`; WhatsApp: konfirmasi per aksi (21.8); Email: ditolak |
 
 Jalur file harus berada di folder yang diizinkan (`allowed_folders`, akses `read` atau `readwrite`). `..`, symlink yang keluar folder,
 akar drive, dan path kosong/ber-NUL ditolak. Tanpa folder terdaftar, semua jalur ditolak.
@@ -68,12 +68,12 @@ UTF-8, bukan biner, dan tidak lebih dari 1 MB; total teks `old_text`+`new_text` 
 
 ### Kebijakan persetujuan (15.1-f, `approval_policy.py`)
 Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mcp_call`, dari yang paling kuat:
-1. **Kebijakan kanal** (`permissions.decide`): mis. shell di Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on`.
+1. **Kebijakan kanal** (`permissions.decide`): mis. shell di Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on`. Di WhatsApp tool tingkat `exec` (shell, `mcp_call`, `execute_code`, dst.) SELALU lewat kartu per aksi: aturan izinkan, izin sesi, dan persetujuan pintar diabaikan (21.9-1, R-01); blocklist keras dan aturan tolak tetap menang.
 2. **Blocklist keras** (🔒 di kode, tidak bisa dimatikan, menang atas aturan izinkan dan izin sesi): hasilnya `blocked_by_policy`, audit `blocked`, tidak ada kartu. Diperiksa lagi saat eksekusi kartu yang sudah disetujui.
 3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
 4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
 5. **Smart approval** (15.1-g, `smart_approval.py`, mati bawaan; `smart_approval` di `PUT /api/approval-policy/settings`): hanya untuk `run_shell`, `write_file`, `edit`, `apply_patch`. Perintah dengan kata kerja berisiko (`rm`, `del`, `curl`, `git push`, `sudo`, `npm install`, dst.) langsung ke kartu; selain itu model peran `light` menerima tindakan sebagai data tak tepercaya dan harus menjawab persis `{"risk":"low"}`. Jawaban lain, galat, atau tidak ada model `light` = kartu. Lolos = audit `approved` (aktor `system`, `detail.source` = `smart`). Tidak pernah melonggarkan blocklist atau aturan tolak, dan `mcp_call` tidak pernah otomatis.
-6. Selain itu **kartu persetujuan** dengan tiga pilihan: Setujui, Setujui sesi ini, Tolak.
+6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); jawaban hanya berupa `id` atau label Inggris itu (label Indonesia lama tidak lagi dikenali; dibersihkan setelah audit B2, 2026-11-04).
 
 * **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
   `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem
@@ -81,9 +81,9 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
   `shutdown`, `Restart-Computer`, `Stop-Computer`, `reboot`, `poweroff`, `halt`. Pencocokan hanya pada posisi perintah, jadi teks seperti `echo format C:` atau `git format-patch` tidak ikut terblokir.
 * **Aturan regex** (`approval_rules`; pane Settings > Approvals & safety): `tool` = `run_shell` (dicocokkan ke perintah), `file` (path tiap berkas; aturan izinkan butuh SEMUA path cocok, aturan tolak cukup SATU),
   atau `mcp_call` (`server:tool`). Pola dicari (`re.search`) tanpa membedakan huruf besar/kecil, maks 300 karakter, divalidasi saat dibuat. Hanya pengguna yang bisa mengubah aturan (agent tidak punya tool untuk itu).
-* **Izin sesi** ("Setujui sesi ini", disimpan di memori proses, hilang saat aplikasi ditutup atau lewat `DELETE /api/approval-session`): per percakapan. Tool berkas (`write_file`/`edit`/`apply_patch`) satu keluarga;
+* **Izin sesi** ("Allow for this chat", disimpan di memori proses, hilang saat aplikasi ditutup atau lewat `DELETE /api/approval-session`): per percakapan. Tool berkas (`write_file`/`edit`/`apply_patch`) satu keluarga;
   `run_shell` = folder kerja dan perintah yang sama persis; `mcp_call` = `server:tool`. Tidak pernah melewati blocklist atau aturan tolak.
-* **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
+* **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban setuju yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
 
 ### Melihat gambar (15.2-b)
@@ -105,7 +105,7 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 
 ### Output shell panjang (15.1-j, `shell_output.py`)
 * Bila stdout + stderr `run_shell` lebih dari 8.000 karakter (PLAN 3.4), hasil ke model berisi `summarized: true`, `summary` (model peran `light`, output diperlakukan sebagai data tak tepercaya; cadangan bila tanpa model atau gagal: 2.000 karakter awal + 2.000 akhir), `output_id`, `full_output_chars`, dan `exit_code`; `stdout`/`stderr` tidak ikut.
-* Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
+* Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Berkas pendamping `<id>.owner` mencatat percakapan asalnya; tool `read_shell_output` hanya membuka output dari percakapan yang sama (output lama tanpa catatan itu hanya terbaca dari desktop; 21.9-1, R-07). Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
 * Gagal menyimpan = output dikembalikan apa adanya (tidak kehilangan data). Output proses latar tidak diringkas (punya `process_manage output`).
 
 
@@ -178,9 +178,9 @@ Agent dapat mengirim kabar kemajuan, berkas, atau suara ke tempat percakapan itu
 
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
-   `ask_user_question` ("Persetujuan": opsi `Setujui` / `Tolak`). Panggilan lain di giliran yang sama dijawab `deferred`.
+   `ask_user_question` (`kind: approval`, header "Approval"; jenis kartu dikenali dari `kind`, bukan header: opsi `approve` / `approve_session` / `deny`). Panggilan lain di giliran yang sama dijawab `deferred`.
 2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, slot kosong).
-3. Jawaban `Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
+3. Jawaban `approve` atau label `Allow once`/`Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.
 4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval` (Telegram memakai tombol inline di Fase 10).
 
@@ -245,6 +245,8 @@ dengan `--cdp-endpoint`. Argumen yang di-pin pada server tidak berubah; argumen 
 * **Status ekstensi** (`unknown`/`connected`/`missing`) dibaca dari hasil tool terakhir; `missing` menampilkan langkah pemasangan.
 
 **Server MCP dari katalog tidak mempercayai anotasi sendiri (20.2).** Untuk server yang cocok PERSIS dengan item `kind=mcp` di `catalog/curated.json` (id, perintah, argumen, url), tool hanya jalan tanpa kartu bila ada di `read_tools` (daftar baca yang ditinjau, ikut dalam hash item) DAN pemilik menandai server `trust=read`; anotasi `readOnlyHint` dari server diabaikan (`curated_catalog.reviewed_read_tools`, dipakai `mcp_manager._rebuild_registry`). Item katalog tanpa `read_tools` berarti semua tool lewat kartu. Server buatan sendiri, atau yang perintahnya berbeda dari manifes, tetap mengikuti aturan lama (keputusan pemilik). `read_tools` Google dijaga sama dengan `approval_policy.GOOGLE_READ_TOOLS` oleh tes.
+
+**Kemampuan diri: `capabilities_overview` (hanya baca, hanya model utama).** Agar pengguna bisa bertanya langsung kepada model "pekerjaan ini butuh subagen/tool/skill seperti apa, dan apa yang belum ada?", tool ini mengembalikan gambaran terstruktur saat ini: `tools` (tool yang butuh kartu, tingkat izin, tool yang boleh dipakai subagen beserta fungsinya, dan yang terkunci beserta alasannya), `skills` (terpasang, aktif/tidak, prasyarat kurang), `mcp` (id, status, tersambung, jumlah tool; tanpa perintah, url, atau env), `plugins`, `subagents` (batas paralel, per tugas, per panggilan, batas token, dan profil beserta tool, skill, batas waktu, peringatannya), `catalog` (item rekomendasi yang BELUM terpasang, dibingkai sebagai saran karena hanya pengguna yang bisa memasang), dan `rules` (ringkasan aturan izin). Parameter `section` memilih satu bagian. Teks dari pihak ketiga dipotong 140 karakter dan hasilnya ditandai tidak tepercaya; tidak menulis apa pun; subagen ditolak (`not_available`); tool ini dikunci untuk subagen di `tool_registry`. Model tetap tidak bisa memasang atau menyetujui apa pun.
 
 **Google Workspace MCP (19.7).** Item katalog `google-workspace` (`workspace-mcp==2.2.1`, tier `core`, stdio, dipin ke commit `0801afb`) dipasang lewat Knowledge > Catalog > Recommended dan menunggu persetujuan seperti MCP lain. Klien OAuth Google milik pemilik masuk sebagai rahasia server (`GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET`, `env_refs`), tidak pernah ke model atau log. **Aturan kartu di kode** (`approval_policy.is_google_write`, `GOOGLE_READ_TOOLS`): hanya daftar baca eksplisit yang mengikuti perilaku MCP biasa; semua tool lain di server `google-workspace` (kirim email atau draf, tulis kalender, bagikan atau ubah Drive, ubah dokumen, `manage_*`/`batch_*`, dan tool yang belum dikenal) SELALU kartu: anotasi `readOnlyHint` server tidak dipercaya, aturan allow dan izin sesi tidak berlaku (kartu tanpa opsi "Setujui sesi ini"), dan Auto, amplop jadwal, serta smart approval memang tidak mencakup `mcp_call`. Aturan tolak dan blocklist tetap menang. Token Google yang dikelola `workspace-mcp` disimpan sebagai berkas JSON teks polos di folder kredensial bawaannya (`~/.google_workspace_mcp/credentials`); ini risiko yang diterima ADR-19.6a. Folder itu belum dialihkan ke data Works (pengalihan membutuhkan env non-rahasia per mesin; dicatat sebagai pekerjaan lanjutan).
 
@@ -366,3 +368,7 @@ Job terjadwal boleh memakai `write_file`, `edit`, `apply_patch`, `move_files`, d
   pilihan "How it works unattended" (mode job) serta bagian **Permissions** (amplop izin: folder baca/tulis, tool, pola perintah, batas aksi, templat "Sort files", Review lalu Approve permissions).
 * **Telegram:** `/mode` menampilkan mode percakapan, `/mode plan` dan `/mode manual` menggantinya (percakapan dibuat bila belum ada); `/mode auto` (18.9, keputusan pemilik 2026-10-29) menampilkan peringatan dengan tombol "Turn on Auto" / "Cancel"; Auto baru berlaku untuk percakapan itu setelah tombol ditekan (tombol basi, pengirim di luar daftar putih, atau tugas yang sedang berjalan tidak mengubah apa pun). Auto tidak diwarisi percakapan Telegram baru, tidak menjadi mode terakhir desktop, dan batasnya sama dengan desktop (folder izin, tanpa jaringan, tanpa `secrets`/MCP/`send_message`). Balasan Telegram memuat "Ran automatically (Auto mode)." bila ada aksi yang jalan tanpa kartu. Web-remote dan webhook tetap tidak bisa Auto.
 * **Baris "dijalankan otomatis" (18.8):** hasil tool yang jalan tanpa kartu karena Auto atau amplop membawa `auto_source` (`mode_auto` / `envelope`); finalizer mengirim tahap `auto_run` sekali per jawaban dan strip aktivitas menampilkan "Ran automatically (Auto mode)". Detail per aksi tetap di audit (Settings > Diagnostics) dan Rollback.
+
+**Penjaga profil subagen (20.3).** Selain hanya memberi model deklarasi tool profilnya, `subagents._profile_guard` membungkus dispatcher tiap subagen dan menolak nama tool di luar `effective_tools` dengan galat `tool_not_in_profile` sebelum sampai ke dispatcher mana pun. Profil dapat diekspor-impor dari UI (Settings > Subagents > Import profiles; Settings > Diagnostics > Export capabilities); impor hanya membuat atau memperbarui lewat rute profil yang sama, tidak menghapus, dan tidak ada tool agent untuk itu.
+
+**Usulan profil subagen (20.3 tahap C).** `propose_subagent_profile` hanya mengantrekan usulan (audit pelaku `agent`, keputusan `asked`); tidak pernah membuat atau menyalakan profil. Pembuatan hanya lewat rute pemilik (`POST /api/subagents/proposals/{id}/create`) dan profilnya selalu mulai mati. Tool ini dikunci untuk subagen, tidak tersedia di kanal selain desktop, run jadwal, incognito, dan mode Plan.

@@ -19,11 +19,13 @@ import work_mode
 
 # Tool yang punya efek samping (menulis, menjalankan, mengirim, mengubah data atau konfigurasi).
 BLOCKED_NAMES = frozenset({
-    "write_file", "edit", "apply_patch", "move_files", "run_shell", "execute_code", "coding_agent", "send_message", "vault_fill",
-    "memory_save", "propose_skill", "create_skill", "update_skill", "delete_skill", "report_skill_outcome", "run_skill_script",
+    "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "execute_code", "coding_agent", "send_message", "vault_fill",
+    "memory_save", "propose_skill", "propose_subagent_profile", "create_skill", "update_skill", "delete_skill", "report_skill_outcome", "run_skill_script",
     "create_tool", "update_tool", "delete_tool", "run_tool", "text_to_speech", "generate_image", "outside_access",
     "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
+    "about_me_update", "todo",  # 21.6-1 (B-F3): menulis profil pengguna / daftar tugas bukan penelitian
 })
+PROCESS_WRITE_ACTIONS = frozenset({"stop"})
 SCHEDULE_WRITE_ACTIONS = frozenset({"pause", "resume", "run_now", "delete"})
 BROWSER_WRITE_ACTIONS = frozenset({"enable", "disable", "set_mode", "allow_site", "forget_site"})
 MCP_META = frozenset({"tool_search", "tool_describe", "dispatch_action"})
@@ -61,6 +63,8 @@ def blocked(name: str, args: Optional[dict[str, Any]] = None, conversation_id: O
     args = args if isinstance(args, dict) else {}
     if name in BLOCKED_NAMES:
         return _error(name)
+    if name == "process_manage" and args.get("action") in PROCESS_WRITE_ACTIONS:
+        return _error(f"process_manage {args.get('action')}")
     if name == "schedule_manage" and args.get("action") in SCHEDULE_WRITE_ACTIONS:
         return _error(f"schedule_manage {args.get('action')}")
     if name == "browser_manage" and args.get("action") in BROWSER_WRITE_ACTIONS:

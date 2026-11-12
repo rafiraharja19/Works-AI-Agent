@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from types import SimpleNamespace
 from typing import Any, Iterator, Optional
 
@@ -125,8 +126,19 @@ def parse_structured(schema: Any, text: str) -> Any:
     return data
 
 
+_shared_clients: dict[float, httpx.Client] = {}
+_shared_lock = threading.Lock()
+
+
 def build_client(client: Optional[httpx.Client], timeout: float) -> httpx.Client:
-    return client or httpx.Client(timeout=timeout)
+    """Klien yang disuntikkan, atau SATU klien bersama per nilai timeout (koneksi dipakai ulang, tidak bocor satu per panggilan; 21.7-3b, AB-04-05)."""
+    if client is not None:
+        return client
+    with _shared_lock:
+        shared = _shared_clients.get(timeout)
+        if shared is None or shared.is_closed:
+            shared = _shared_clients[timeout] = httpx.Client(timeout=timeout)
+        return shared
 
 
 def call_id_for(counter: list[int]) -> str:
@@ -138,6 +150,7 @@ def pair_tool_ids(messages: list[Message]) -> list[Message]:
     """Salinan pesan dengan ``id`` terisi di tiap tool_call/tool_result (FIFO per nama) agar format ber-ID bisa dibentuk."""
     counter = [0]
     pending: dict[str, list[str]] = {}
+    answered: set[str] = set()
     out: list[Message] = []
     for msg in messages:
         parts = []
@@ -149,6 +162,29 @@ def pair_tool_ids(messages: list[Message]) -> list[Message]:
             elif part.get("type") == "tool_result":
                 queue = pending.get(part["name"])
                 part["id"] = part.get("id") or (queue.pop(0) if queue else call_id_for(counter))
+                answered.add(part["id"])
             parts.append(part)
         out.append({"role": msg.get("role"), "parts": parts})
+    return _close_orphan_calls(out, answered)
+
+
+def _close_orphan_calls(messages: list[Message], answered: set[str]) -> list[Message]:
+    """AB-04-02: tool_call tanpa tool_result (giliran terputus) membuat API OpenAI/Anthropic menolak seluruh permintaan.
+    Tambalkan hasil sintetis tepat setelah pesan pemanggilnya (digabung ke pesan hasil berikutnya bila ada)."""
+    out: list[Message] = []
+    index = 0
+    while index < len(messages):
+        msg = messages[index]
+        out.append(msg)
+        orphans = [p for p in msg.get("parts", []) if p.get("type") == "tool_call" and p.get("id") not in answered]
+        index += 1
+        if not orphans:
+            continue
+        patches = [{"type": "tool_result", "name": p["name"], "response": {"error": "no result was recorded for this call"}, "id": p["id"]} for p in orphans]
+        following = messages[index] if index < len(messages) else None
+        if following is not None and any(p.get("type") == "tool_result" for p in following.get("parts", [])):
+            out.append({"role": following.get("role"), "parts": [*patches, *following["parts"]]})
+            index += 1
+        else:
+            out.append({"role": "user", "parts": patches})
     return out

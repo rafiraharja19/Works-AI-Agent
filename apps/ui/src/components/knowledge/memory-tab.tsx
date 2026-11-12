@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Brain } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { memoryApi, type Memory, type MemoryKind } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
+import { Select } from "@/components/ui/select";
 
 const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
   { id: "preference", label: "Preference", hint: "How you like things done" },
@@ -14,6 +15,8 @@ const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
   { id: "procedure", label: "Procedure", hint: "A way of doing something" },
   { id: "episode", label: "Episode", hint: "Something that happened" },
 ];
+const KIND_OPTIONS = KINDS.map((item) => ({ value: item.id, label: item.label, description: item.hint }));
+const IMPORTANCE_OPTIONS = [1, 2, 3, 4, 5].map((value) => ({ value: String(value), label: String(value) }));
 
 function EditMemory({ memory, busy, onSave, onCancel }: { memory: Memory; busy: boolean; onSave: (changes: { content: string; kind: MemoryKind; importance: number }) => void; onCancel: () => void }) {
   const [content, setContent] = useState(memory.content);
@@ -31,22 +34,10 @@ function EditMemory({ memory, busy, onSave, onCancel }: { memory: Memory; busy: 
         <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} />
       </Field>
       <Field label="Type">
-        <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
-          {KINDS.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <Select aria-label="Type" value={kind} onValueChange={(next) => setKind(next as MemoryKind)} options={KIND_OPTIONS} />
       </Field>
       <Field label="Importance">
-        <select className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
-          {[1, 2, 3, 4, 5].map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
+        <Select aria-label="Importance" value={importance} onValueChange={setImportance} options={IMPORTANCE_OPTIONS} />
       </Field>
       <div className="flex justify-end gap-2 sm:col-span-2">
         <Button type="button" variant="plain" disabled={busy} onClick={onCancel}>
@@ -78,8 +69,8 @@ function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memo
   }
   return (
     <li className="py-3 first:pt-0">
-      <p className="whitespace-pre-wrap break-words text-sm">{memory.content}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <p className="whitespace-pre-wrap break-words text-body">{memory.content}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-footnote text-muted-foreground">
         <Badge>{KINDS.find((kind) => kind.id === memory.kind)?.label ?? memory.kind}</Badge>
         {memory.state === "stale" ? <Badge tone="warn">Not used for a while</Badge> : null}
         {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from the agent</Badge> : null}
@@ -106,7 +97,7 @@ function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memo
 
 function AddMemory() {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [content, setContent] = useState("");
   const [kind, setKind] = useState<MemoryKind>("preference");
   const [importance, setImportance] = useState("3");
@@ -116,12 +107,10 @@ function AddMemory() {
       className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
       onSubmit={async (event) => {
         event.preventDefault();
-        let duplicate = false;
         const ok = await run(async () => {
-          duplicate = (await memoryApi.add(content.trim(), kind, Number(importance))).duplicate;
+          await memoryApi.add(content.trim(), kind, Number(importance));
         });
         if (ok) {
-          toast.success(duplicate ? "Already remembered" : "Memory saved");
           setContent("");
           await queryClient.invalidateQueries({ queryKey: ["memories"] });
         }
@@ -131,22 +120,10 @@ function AddMemory() {
         <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} placeholder="I prefer short answers in Indonesian." />
       </Field>
       <Field label="Type" hint={KINDS.find((item) => item.id === kind)?.hint}>
-        <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
-          {KINDS.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <Select aria-label="Type" value={kind} onValueChange={(next) => setKind(next as MemoryKind)} options={KIND_OPTIONS} />
       </Field>
       <Field label="Importance">
-        <select className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
-          {[1, 2, 3, 4, 5].map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
+        <Select aria-label="Importance" value={importance} onValueChange={setImportance} options={IMPORTANCE_OPTIONS} />
       </Field>
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" disabled={busy || !content.trim()}>
@@ -159,7 +136,7 @@ function AddMemory() {
 
 export function MemoryTab() {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [kind, setKind] = useState<MemoryKind | "">("");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
@@ -214,14 +191,7 @@ export function MemoryTab() {
           <input className={inputClass} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Describe it in your own words" />
         </Field>
         <Field label="Type">
-          <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind | "")} disabled={Boolean(query)}>
-            <option value="">All</option>
-            {KINDS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+          <Select aria-label="Type" value={kind} onValueChange={(next) => setKind(next as MemoryKind | "")} disabled={Boolean(query)} options={[{ value: "", label: "All" }, ...KIND_OPTIONS]} />
         </Field>
         <Button type="submit" variant="secondary">Search</Button>
         {query ? (

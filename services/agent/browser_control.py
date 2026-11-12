@@ -24,10 +24,11 @@ import re
 import shutil
 import subprocess
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 import run_context
 import vault
@@ -58,9 +59,26 @@ NAVIGATE_TOOLS = frozenset({"browser_navigate"})
 READ_ONLY_TOOLS = frozenset({"browser_snapshot", "browser_take_screenshot", "browser_console_messages", "browser_network_requests", "browser_wait_for", "browser_resize"})
 PROBE_EXEMPT = frozenset({"browser_tabs", "browser_close", "browser_resize", "browser_console_messages", "browser_network_requests", "browser_network_request"})
 BLANK = "about:blank"
+# Batas sesi browser (14b 10.2 / 15.7d). Satu tempat, berlaku di semua mode termasuk ``personal``. Tanpa setelan UI.
+MAX_TABS = 5
+ACTION_TIMEOUT_SECONDS = 30.0
+MAX_ACTIONS = 100
+SESSION_SECONDS = 600.0
+TAB_LINE_RE = re.compile(r"^\s*-\s*\d+:", re.MULTILINE)
 PAGE_URL_RE = re.compile(r"Page URL:\s*(\S+)")
 TAB_URL_RE = re.compile(r"\(current\)[^\n]*?\(((?:https?://|about:)[^)\s]*)\)")
 PASSWORD_RE = re.compile(r"password|passwd|kata\s*sandi|\bsandi\b", re.IGNORECASE)
+# 14b 10.3 (15.7e): unduhan dan submit form selalu kartu, di semua mode dan situs. Deteksi konservatif dari argumen aksi (isi halaman tidak dibaca).
+SENSITIVE_RE = re.compile(r"password|passwd|kata\s*sandi|\bsandi\b|token|secret|\botp\b|\bpin\b|cvv|cvc|card|kartu|api[\s_-]*key|credential", re.IGNORECASE)
+MASK = "••••••"
+DOWNLOAD_EXTS = "zip|rar|7z|tar|gz|tgz|exe|msi|dmg|pkg|apk|bat|cmd|ps1|iso|jar|pdf|docx?|xlsx?|pptx?|csv|js|vbs|lnk|scr|hta|dll|sh|py|msix|reg"
+DOWNLOAD_EXT_RE = re.compile(rf"\.({DOWNLOAD_EXTS})$", re.IGNORECASE)
+# shortcut: path tanpa ekstensi dianggap unduhan hanya bila ada kata unduhan; naikkan bila ada unduhan sah yang lolos (14b 10.5b)
+DOWNLOAD_PATH_RE = re.compile(r"(^|/)(dl|download|downloads|get|file|files|attachment|attachments|export|unduh)(/|$)", re.IGNORECASE)
+DOWNLOAD_WORD_RE = re.compile(r"download|unduh|\.(zip|rar|7z|exe|msi|dmg|pkg|apk|iso|pdf|docx?|xlsx?|pptx?|csv)\b", re.IGNORECASE)
+# Tombol bernama netral; hanya dihitung di giliran tainted (14b 10.5b).
+NEUTRAL_WORD_RE = re.compile(r"\b(continue|next|ok|go|proceed|finish|done|yes|accept|agree|allow|authorize|approve|grant|transfer|delete|remove|install|export|upload|enable|connect|lanjut|selanjutnya|hapus|izinkan|setuju)\b", re.IGNORECASE)
+SUBMIT_WORD_RE = re.compile(r"submit|send|kirim|post\b|pay\b|payment|bayar|checkout|place order|pesan|purchase|buy\b|beli|register|daftar|sign\s*up|apply|confirm|konfirmasi|log\s*in|login|\bmasuk\b|simpan|save", re.IGNORECASE)
 EDGE_PATHS = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -159,13 +177,185 @@ def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]
 
 def reset_session() -> None:
     """Halaman terakhir dan izin situs per percakapan dilupakan (browser dimatikan atau dimulai ulang)."""
-    global _current_url, _extension_state
+    global _current_url, _extension_state, _session_started, _actions, _session_ended, _stopped_by_user, _tabs
     with _lock:
         _current_url = None
         _extension_state = "unknown"
+        _session_started, _actions, _session_ended, _stopped_by_user, _tabs = None, 0, False, False, None
     import approval_policy
 
     approval_policy.clear_browser_grants()
+
+
+# --- batas sesi ------------------------------------------------------------------------------------------------------
+
+_clock = time.monotonic  # diganti jam palsu di tes
+_session_started: Optional[float] = None
+_actions = 0
+_session_ended = False
+_stopped_by_user = False  # tombol Stop di banner (14b 10.4); ditolak dengan kode sendiri, bukan "batas"
+_tabs: Optional[int] = None  # jumlah tab dari daftar tab terakhir; None = belum diketahui
+
+
+def _limit_audit(code: str, tool: str, detail: Optional[dict] = None) -> None:
+    import tools_local
+
+    tools_local.audit_event("mcp_call", "blocked", f"{SERVER_ID}:{tool}", {"reason": code, **(detail or {})})
+
+
+def _limit_error(code: str, message: str, tool: str, detail: Optional[dict] = None) -> dict[str, Any]:
+    _limit_audit(code, tool, detail)
+    return {"error": code, "message": message}
+
+
+def admit(tool: str, arguments: dict[str, Any], tab_count: Any = None) -> Optional[dict[str, Any]]:
+    """Periksa batas sebelum aksi browser jalan: ``None`` = boleh (dan dihitung), selain itu hasil galat untuk agen.
+    Batas waktu atau jumlah aksi mengakhiri sesi: browser dihentikan dan aksi berikutnya ditolak sampai browser dinyalakan lagi.
+    ``tab_count`` = fungsi tanpa argumen yang mengembalikan jumlah tab terbuka (dipanggil hanya sebelum membuka tab baru)."""
+    global _session_started, _actions, _session_ended
+    now = _clock()
+    code = ""
+    with _lock:
+        if _stopped_by_user:
+            code = "browser_session_stopped"
+        elif _session_ended:
+            code = "browser_session_ended"
+        else:
+            if _session_started is None:
+                _session_started = now
+            if now - _session_started > SESSION_SECONDS:
+                code = "browser_session_time_limit"
+            elif _actions >= MAX_ACTIONS:
+                code = "browser_action_limit"
+    if code:
+        if code not in ("browser_session_ended", "browser_session_stopped"):
+            stop()  # juga mengosongkan keadaan sesi; tandai berakhir sesudahnya
+            with _lock:
+                _session_ended = True
+        messages = {
+            "browser_session_stopped": "The user pressed Stop and took back control of the browser. Do not use the browser again in this task; tell the user where you stopped.",
+            "browser_session_ended": "The browser session already ended after reaching its limit. Tell the user; they can turn the browser off and on again to start a new session.",
+            "browser_session_time_limit": f"The browser session reached its {int(SESSION_SECONDS // 60)}-minute limit and was stopped. Tell the user what you got done.",
+            "browser_action_limit": f"The browser session reached its limit of {MAX_ACTIONS} actions and was stopped. Tell the user what you got done.",
+        }
+        return _limit_error(code, messages[code], tool)
+    if tool == "browser_tabs" and arguments.get("action") == "new" and tab_count is not None:
+        try:
+            open_tabs = int(tab_count())
+        except Exception:  # noqa: BLE001 - jumlah tab tidak terbaca: jangan menolak aksi yang sah
+            open_tabs = 0
+        if open_tabs >= MAX_TABS:
+            return _limit_error("browser_tab_limit", f"At most {MAX_TABS} tabs can be open. Close one before opening another.", tool, {"tabs": open_tabs})
+    with _lock:
+        _actions += 1
+    return None
+
+
+# --- banner dan jejak aksi (14b 10.4 / 15.7g) ----------------------------------------------------------------------------
+
+TRAIL_LABELS = {
+    "browser_navigate": "Opened page",
+    "browser_navigate_back": "Went back",
+    "browser_click": "Clicked",
+    "browser_type": "Typed in",
+    "browser_fill_form": "Filled in a form",
+    "browser_select_option": "Chose an option in",
+    "browser_press_key": "Pressed",
+    "browser_drag": "Dragged",
+    "browser_hover": "Hovered over",
+    "browser_snapshot": "Read the page",
+    "browser_take_screenshot": "Took a screenshot",
+    "browser_wait_for": "Waited for the page",
+    "browser_close": "Closed the page",
+    "browser_file_upload": "Uploaded a file",
+    "browser_handle_dialog": "Answered a dialog",
+    "browser_evaluate": "Ran a script in the page",
+    "browser_run_code_unsafe": "Ran code in the page",
+}
+TRAIL_TABS = {"new": "Opened a tab", "close": "Closed a tab", "select": "Switched tab", "list": "Listed tabs"}
+TRAIL_LABEL_CLIP = 60
+
+
+def trail_label(tool: str, arguments: dict[str, Any]) -> str:
+    """Satu baris jejak aksi. Hanya nama sasaran dari model (``element``) dan nama tombol; TIDAK PERNAH ``text``, ``values``, ``fields``, atau isi ``url``."""
+    arguments = arguments if isinstance(arguments, dict) else {}
+    if tool == "browser_tabs":
+        return TRAIL_TABS.get(str(arguments.get("action")), "Managed tabs")
+    base = TRAIL_LABELS.get(tool) or ("Used the browser" if not tool.startswith("browser_") else tool[len("browser_"):].replace("_", " ").capitalize())
+    if tool == "browser_press_key":
+        key = str(arguments.get("key") or "")
+        return f"{base} {key}" if len(key) > 1 and len(key) <= 20 else f"{base} a key"  # satu karakter bisa bagian dari kata sandi
+    element = str(arguments.get("element") or "").strip()
+    if tool in ("browser_click", "browser_hover", "browser_type", "browser_select_option", "browser_drag") and element and not SENSITIVE_RE.search(element):
+        element = element[:TRAIL_LABEL_CLIP]
+        return f"{base} “{element}” field" if tool in ("browser_type", "browser_select_option") else f"{base} “{element}”"
+    return base
+
+
+def action_detail(tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Origin dan label untuk baris audit aksi browser (detail JSON, tanpa migrasi). Origin = situs tujuan (navigasi) atau halaman terbuka."""
+    arguments = arguments if isinstance(arguments, dict) else {}
+    origin = host_of(str(arguments.get("url") or "")) if _is_navigation(tool, arguments) else ""
+    return {"origin": origin or host_of(current_url() or ""), "label": trail_label(tool, arguments)}
+
+
+def note_tabs(tool: str, arguments: dict[str, Any], result: dict[str, Any]) -> None:
+    global _tabs
+    if tool == "browser_tabs" and arguments.get("action") == "list" and "error" not in result:
+        with _lock:
+            _tabs = count_tabs(result)
+
+
+def session_view() -> dict[str, Any]:
+    """Keadaan untuk banner: sesi agen aktif = sudah ada aksi dan belum berakhir (batas atau Stop)."""
+    with _lock:
+        active = _session_started is not None and not _session_ended
+        return {"active": active, "origin": host_of(_current_url or "") if active else "", "tabs": _tabs if active else None, "actions": _actions}
+
+
+def trail(conversation_id: Optional[str], limit: int = MAX_ACTIONS) -> list[dict[str, Any]]:
+    """Jejak aksi dari ``audit_log`` (urut lama ke baru): hanya aksi browser yang jalan atau diminta izin; yang ditolak tidak ikut."""
+    where, params = "tool = 'mcp_call' AND summary LIKE ? AND decision IN ('allowed', 'executed', 'failed', 'asked')", [f"{SERVER_ID}:%"]
+    if conversation_id:
+        where += " AND conversation_id = ?"
+        params.append(conversation_id)
+    found = db.rows(f"SELECT created_at, decision, summary, detail FROM audit_log WHERE {where} ORDER BY id DESC LIMIT ?", (*params, limit))
+    items = []
+    for row in reversed(found):
+        try:
+            detail = json.loads(row["detail"]) if row["detail"] else {}
+        except ValueError:
+            detail = {}
+        if not isinstance(detail, dict):
+            detail = {}
+        label = detail.get("label") or TRAIL_LABELS.get(str(row["summary"]).split(":", 1)[-1]) or "Used the browser"
+        items.append({"time": row["created_at"], "origin": detail.get("origin") or detail.get("site") or "", "action": label})
+    return items
+
+
+def stop_control() -> None:
+    """Tombol Stop di banner: tutup browser, putus server MCP (aksi yang berjalan gagal), tolak aksi berikutnya. Mulai lagi = matikan lalu nyalakan browser."""
+    global _session_ended, _stopped_by_user
+    stop()  # juga mengosongkan keadaan sesi; tandai berakhir sesudahnya
+    with _lock:
+        _session_ended, _stopped_by_user = True, True
+    from mcp_manager import manager
+
+    manager.disconnect(SERVER_ID)
+    import tools_local
+
+    tools_local.audit_event("mcp_call", "executed", f"{SERVER_ID}:stop", {"label": "Stopped by you", "origin": ""}, actor="user")
+
+
+def count_tabs(result: dict[str, Any]) -> int:
+    return len(TAB_LINE_RE.findall(_text_of(result)))
+
+
+def timeout_error(tool: str, result: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Galat jelas bila aksi melewati ``ACTION_TIMEOUT_SECONDS`` (hasil galat generik manajer MCP menyebut TimeoutError)."""
+    if result.get("error") == "mcp_call_failed" and "TimeoutError" in str(result.get("message")):
+        return _limit_error("browser_action_timeout", f"The browser action took longer than {int(ACTION_TIMEOUT_SECONDS)} seconds and was stopped. Try a simpler step or a different page.", tool)
+    return None
 
 
 # --- situs ---------------------------------------------------------------------------------------------------------
@@ -222,6 +412,62 @@ def _password_target(tool: str, arguments: dict[str, Any]) -> bool:
     return False
 
 
+def _masked(name: Any, value: Any) -> str:
+    return MASK if SENSITIVE_RE.search(str(name or "")) else _clip(value)
+
+
+def _download_url(url: str) -> bool:
+    """URL mengarah ke unduhan: ekstensi berisiko di path (di-decode, tanpa slash/``;param`` akhir), nilai query berekstensi berisiko, atau path bertanda unduhan tanpa ekstensi."""
+    parts = urlsplit(url)
+    path = unquote(unquote(parts.path)).split(";")[0].rstrip("/")
+    if DOWNLOAD_EXT_RE.search(path):
+        return True
+    if any(DOWNLOAD_EXT_RE.search(unquote(value).split(";")[0].rstrip("/")) for _, value in parse_qsl(parts.query, keep_blank_values=True)):
+        return True
+    return not path.rsplit("/", 1)[-1].count(".") and bool(DOWNLOAD_PATH_RE.search(path))
+
+
+def risk_of(tool: str, arguments: dict[str, Any]) -> str:
+    """"download" atau "submit" bila aksi ini mengunduh berkas atau mengirim form (butuh kartu di semua mode); "" bila bukan. Konservatif: ragu = kartu."""
+    element = str(arguments.get("element") or "")
+    if tool in NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url")):
+        return "download" if _download_url(str(arguments.get("url") or "")) else ""
+    if tool == "browser_click":
+        if DOWNLOAD_WORD_RE.search(element):
+            return "download"
+        if SUBMIT_WORD_RE.search(element) or (run_context.tainted_by() and NEUTRAL_WORD_RE.search(element)):
+            return "submit"
+        return ""
+    if tool == "browser_type" and arguments.get("submit"):
+        return "submit"
+    if tool == "browser_press_key" and str(arguments.get("key") or "").strip().lower() in ("enter", "return", "numpadenter"):
+        return "submit"
+    return ""
+
+
+def risk_card(kind: str, tool: str, arguments: dict[str, Any]) -> tuple[str, str]:
+    """(judul, isi) kartu unduhan/submit: sumber + nama berkas (ukuran tidak diketahui sebelum diunduh), atau tujuan + nama kolom; nilai sensitif disamarkan."""
+    page = current_url() or ""
+    host = host_of(page)
+    if kind == "download":
+        url = str(arguments.get("url") or "")
+        source = url or page or "the open page"
+        name = Path(urlsplit(url).path).name if url else ""
+        name = name or _clip(arguments.get("element") or "unknown (chosen by the site)")
+        lines = [f"Source: {_clip(source)}", f"File name: {name}", "Size: unknown until it downloads"]
+        return f"Download a file from {host_of(url) or host or 'the open page'}", "\n".join(lines)
+    lines = [f"Destination: {_clip(page or 'the open page')}"]
+    names = [str(arguments.get("element") or "")] if arguments.get("element") else []
+    fields = arguments.get("fields")
+    if isinstance(fields, list):
+        names += [str(f.get("name") or f.get("element") or "?") for f in fields[:8] if isinstance(f, dict)]
+    if names:
+        lines.append("Fields: " + ", ".join(_clip(n) for n in names))
+    if arguments.get("text") is not None:
+        lines.append(f"Text to type: {_masked(arguments.get('element'), arguments.get('text'))}")
+    return f"Submit a form on {host or 'the open page'}", "\n".join(lines)
+
+
 def describe(tool: str, arguments: dict[str, Any], host: str, mode: str) -> str:
     """Isi kartu browser: mode, situs, aksi, sasaran, dan teks yang akan diketik. Satu-satunya tempat pemilik melihat apa yang akan terjadi."""
     action = VERBS.get(tool) or ("Use the browser" if not tool.startswith("browser_") else tool[len("browser_"):].replace("_", " ").capitalize())
@@ -232,7 +478,7 @@ def describe(tool: str, arguments: dict[str, Any], host: str, mode: str) -> str:
     if target:
         lines.append(f"Target: {_clip(target)}")
     if arguments.get("text") is not None:
-        lines.append(f"Text to type: {_clip(arguments.get('text'))}" + (" (then Enter)" if arguments.get("submit") else ""))
+        lines.append(f"Text to type: {_masked(arguments.get('element'), arguments.get('text'))}" + (" (then Enter)" if arguments.get("submit") else ""))
     if arguments.get("key"):
         lines.append(f"Key: {_clip(arguments.get('key'))}")
     if arguments.get("values"):
@@ -241,7 +487,7 @@ def describe(tool: str, arguments: dict[str, Any], host: str, mode: str) -> str:
     if isinstance(fields, list):
         for field in fields[:8]:
             if isinstance(field, dict):
-                lines.append(f"Field {_clip(field.get('name') or field.get('element') or '?')}: {_clip(field.get('value'))}")
+                lines.append(f"Field {_clip(field.get('name') or field.get('element') or '?')}: {_masked(field.get('name') or field.get('element'), field.get('value'))}")
     return "\n".join(lines)
 
 
@@ -259,6 +505,10 @@ def plan(tool: str, arguments: dict[str, Any]) -> Decision:
         return Decision("ask", summary=f"Run browser tool {tool}", message="This tool can read or change anything on the page, so it always asks.")
     if _password_target(tool, arguments):
         return Decision("deny", code="use_vault", message="Typing into a password field is not allowed through the browser tool. Ask the user to save the login in the vault and use vault_fill, or let the user type it.")
+    kind = risk_of(tool, arguments)
+    if kind:  # unduhan dan submit form (14b 10.3): selalu kartu, juga di situs yang diizinkan, mode Auto, dan mode personal; tanpa izin sesi (grant_host_for kosong)
+        title, body = risk_card(kind, tool, arguments)
+        return Decision("ask", host=host_of(str(arguments.get("url") or "")) or host_of(current_url() or ""), code=kind, summary=title, message=body + "\n" + describe(tool, arguments, host_of(current_url() or ""), mode))
     if _is_navigation(tool, arguments):
         url = str(arguments.get("url") or "")
         parts = urlsplit(url)
@@ -292,7 +542,7 @@ def grant_host_for(tool: str, arguments: dict[str, Any]) -> str:
     (tool berbahaya, atau aksi yang mengubah di mode ``personal``). Dihitung ulang saat kartu dibuat dan saat dijawab."""
     settings = get_settings()
     arguments = arguments if isinstance(arguments, dict) else {}
-    if not settings["enabled"] or tool in ALWAYS_ASK:
+    if not settings["enabled"] or tool in ALWAYS_ASK or risk_of(tool, arguments):
         return ""
     if _is_navigation(tool, arguments):
         host = host_of(str(arguments.get("url") or ""))
@@ -628,6 +878,45 @@ def _reconnect(enabled: bool) -> bool:
     if not enabled:
         return True
     return bool(manager.connect(SERVER_ID))
+
+
+def _activate_page() -> None:
+    """Bawa tab pertama ke depan lewat HTTP CDP (``/json/activate`` = Target.activateTarget); jendela yang diminimalkan ikut dipulihkan oleh browser."""
+    import urllib.request
+
+    with urllib.request.urlopen(endpoint() + "/json/list", timeout=3) as response:  # noqa: S310 - hanya 127.0.0.1
+        targets = json.loads(response.read())
+    pages = [item for item in targets if item.get("type") == "page" and item.get("id")]
+    if not pages:
+        raise BrowserError(502, "browser_show_failed", "The Works browser has no open tab to show.")
+    with urllib.request.urlopen(f"{endpoint()}/json/activate/{pages[0]['id']}", timeout=3):  # noqa: S310
+        pass
+
+
+def show() -> dict[str, Any]:
+    """Munculkan jendela browser Works (tombol globe). Sesi belum ada = dijalankan dulu (``started`` true). Melempar ``BrowserError``.
+
+    Hanya mengikuti pengaturan yang ada: browser harus sudah dinyalakan dan mode ``works`` (mode ``personal`` memakai browser harian, tidak ada jendela Works)."""
+    settings = get_settings()
+    if not settings["enabled"]:
+        raise BrowserError(409, "browser_disabled", "The browser is turned off. Turn it on in Settings first.")
+    if settings["mode"] != "works":
+        raise BrowserError(409, "browser_personal_mode", "The daily-profile mode uses your own browser; there is no Works window to show.")
+    started = not running()
+    if started:
+        if find_browser() is None:
+            raise BrowserError(409, "browser_not_found", "Microsoft Edge or Google Chrome was not found on this computer.")
+        if not start() or not wait_ready():
+            stop()
+            raise BrowserError(409, "browser_start_failed", "The browser could not be started. Close other windows that use the same profile and try again.")
+        _reconnect(True)  # port CDP baru: server MCP harus menyambung ulang
+    try:
+        _activate_page()
+    except BrowserError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - galat jaringan/CDP/JSON jadi respons galat terstruktur
+        raise BrowserError(502, "browser_show_failed", "The Works browser did not respond.") from exc
+    return {"started": started, "mode": settings["mode"]}
 
 
 def _audit(summary: str, detail: dict, actor: str = "user") -> None:

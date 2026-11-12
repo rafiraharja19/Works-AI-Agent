@@ -277,7 +277,6 @@ class LegacyHttpStreamTests(unittest.TestCase):
 
     def request(self, *, disable_fallback: bool = False) -> tuple[int, list[dict[str, Any]], str, FakeModels]:
         import main
-        import follow_up_chips
         import router as router_module
         from fastapi.testclient import TestClient
 
@@ -299,7 +298,6 @@ class LegacyHttpStreamTests(unittest.TestCase):
                     patches.enter_context(patch_main("set_ai_status", return_value=False))
                     patches.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
                     patches.enter_context(patch_main("_make_agentic_dispatcher", return_value=unexpected_tool))
-                    patches.enter_context(mock.patch.object(follow_up_chips, "generate_follow_ups", return_value=[]))
                     if disable_fallback:
                         patches.enter_context(patch_main("classify_message", forced))
                     # Windows membuat socket loopback saat event loop TestClient dibuka.

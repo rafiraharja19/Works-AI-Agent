@@ -1,79 +1,100 @@
 import { canUseSectionFollowup } from "@/lib/chat/sections";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
+import { GoalDivider } from "@/components/activity/goal-divider";
 import { ChatActionBar } from "@/components/chat-actions";
-import { ChatActivityStrip } from "@/components/chat-activity-strip";
+import { ActivityGroup } from "@/components/activity/activity-group";
+import { ReasoningRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
+import { DelegationRows } from "@/components/activity/delegation-rows";
+import { ApprovalRow } from "@/components/activity/approval-row";
+import { TurnSummary } from "@/components/activity/turn-summary";
+import { LearningRows } from "@/components/activity/learning-rows";
+import { ChatFileChanges } from "@/components/chat-file-changes";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
-import { ChatReadingMode, type ReadingMessage } from "@/components/chat-reading-mode";
-import { ChatFollowUpChips } from "@/components/chat-follow-up-chips";
 import { ChatSuggestionChips } from "@/components/chat-suggestions";
 import { ChatUserMessage } from "@/components/chat-user-message";
 import { ChatBranchControls, ChatForkButton } from "./chat-branch-controls";
 import { forkPlacement } from "@/lib/chat/fork-placement";
 import { useChatStore, selectConversationBranch, forkConversationAt } from "@/lib/chat-store";
-import { ChatWebSourcePanel } from "@/components/chat-web-source-panel";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import type { ChatMessage } from "@/lib/chat-store";
+import { splitByTextOffset } from "@/lib/activity/model";
+import type { SegmentInsert } from "@/components/chat-segment-list";
+import { isSelectableAnswer, setSelectedAnswer, useSelectedAnswer } from "@/lib/source-answer";
+import { cn } from "@/lib/utils";
 import { isFinalMessage, type ResponseVersion } from "@/lib/stream-status";
 
-const EMPTY_USED_PROMPTS = new Set<string>();
 
 export function ChatMessageItem({
   message: m,
   pending,
   lastRequestMessageId,
   isLast,
+  turnStartedAt,
   reduceMotion,
-  usedPrompts = EMPTY_USED_PROMPTS,
   onRetry,
   onRepairDiagram,
   onSend,
-  onCancel,
   onOpenPanel,
   onRespondToAction,
-  onOpenSideChat,
 }: {
   message: ChatMessage;
   pending: boolean;
   lastRequestMessageId?: string;
   /** Pesan terakhir di percakapan: hanya jawaban ini yang boleh diregenerasi di tempat. */
   isLast?: boolean;
+  /** Waktu pesan pengguna yang memulai giliran ini; footer perubahan hanya memuat checkpoint sesudahnya (14b.9e). */
+  turnStartedAt?: number;
   reduceMotion?: boolean | null;
-  usedPrompts?: Set<string>;
   onRetry: (id: string) => Promise<boolean>;
   onRepairDiagram?: (messageId: string, failedCode: string, error?: string) => Promise<boolean>;
   onSend: (text: string) => void;
-  onCancel: () => void;
   onOpenPanel: (artifact: Record<string, unknown>) => void;
-  /** Phase 308: tombol /btw di action bar; hanya muncul pada jawaban terakhir. */
-  onOpenSideChat?: (messageId: string) => void;
   onRespondToAction: (
     messageId: string,
     decisions: ActionDecisionInput[],
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
 }) {
-  const { tree, treeBusy, treeStale, activeQuestion } = useChatStore();
+  const { tree, treeBusy, treeStale, activeQuestion, conversationId, incognito } = useChatStore();
   const [displayedBotText, setDisplayedBotText] = useState(m.text);
-  const [displayedVersion, setDisplayedVersion] = useState<ResponseVersion | null>(null);
-  // Mode baca: ikon di baris aksi jawaban (dilaporkan ChatBotResponse hanya untuk jawaban panjang yang final).
-  const [readingMessage, setReadingMessage] = useState<ReadingMessage | null>(null);
   const handleDisplayedVersionChange = useCallback((version: ResponseVersion) => {
     setDisplayedBotText(version.text);
-    setDisplayedVersion(version);
   }, []);
-  const showingLatest =
-    !displayedVersion ||
-    displayedVersion.version === (m.versionNumber ?? (m.versions?.length ?? 0) + 1);
-  const chipMessage: ChatMessage = showingLatest
-    ? m
-    : {
-        ...m,
-        text: displayedBotText,
-        segments: displayedVersion?.segments,
-        artifacts: displayedVersion?.artifacts,
-        webSources: undefined,
-      };
   const final = m.role === "bot" && isFinalMessage(m);
+  // N14b-80: narasi memutus grup. Grup di posisi 0 (atau riwayat tanpa posisi) tampil di atas teks; sisanya disisipkan di tengah teks.
+  const activityBlocks = useMemo(() => (m.role === "bot" ? splitByTextOffset(m.toolActivity ?? []) : []), [m.role, m.toolActivity]);
+  const streaming = Boolean(m.streaming);
+  const topBlocks = activityBlocks.filter((block) => block.offset <= 0);
+  // G4c: baris jawaban izin per tool call yang benar-benar dijawab (data dari backend), di depan grup yang memuatnya.
+  const withApproval = (block: (typeof activityBlocks)[number], node: React.ReactNode) => {
+    const answered = block.items.filter((item) => item.approval);
+    return answered.length === 0 ? (
+      node
+    ) : (
+      <>
+        {answered.map((item) => (
+          <ApprovalRow key={`approval-${item.id}`} item={item} />
+        ))}
+        {node}
+      </>
+    );
+  };
+  // R4c: baris reasoning ditaruh di posisinya (offset teks); sama dengan grup aktivitas, offset <= 0 tampil di atas teks.
+  const reasoning = m.role === "bot" ? m.reasoning : undefined;
+  const reasoningOffset = reasoning ? (reasoning.offset ?? 0) : 0;
+  const reasoningTop = Boolean(reasoning) && reasoningOffset <= 0;
+  const activityInserts = useMemo<SegmentInsert[]>(
+    () => [
+      ...(reasoning && reasoningOffset > 0 ? [{ key: "reasoning", offset: reasoningOffset, node: <ReasoningRow reasoning={reasoning} streaming={streaming} /> }] : []),
+      ...activityBlocks
+        .filter((block) => block.offset > 0)
+        .map((block) => ({ key: `activity-${block.items[0]!.id}`, offset: block.offset, node: withApproval(block, <ActivityGroup items={block.items} streaming={streaming} />) })),
+    ],
+    [activityBlocks, streaming, reasoning, reasoningOffset], // eslint-disable-line react-hooks/exhaustive-deps -- withApproval hanya bergantung pada activityBlocks
+  );
+  // "Thinking…" hanya sebelum konten pertama giliran (token, aktivitas, atau reasoning); header "Working…" menyingkir selama itu.
+  const preContent = m.role === "bot" && streaming && m.text.trim().length === 0 && !(m.toolActivity && m.toolActivity.length > 0);
+  const plainWait = preContent && !m.reconnecting && m.streamStatus !== "awaiting_input" && m.stages?.at(-1) !== "retrying";
   const treeMessage = tree?.nodes.find((node) => node.id === m.id);
   const botActionBarVisible = m.role === "bot" && final && !m.suggestions;
   const placement = forkPlacement({
@@ -95,36 +116,46 @@ export function ChatMessageItem({
     (tree
       ? treeMessage?.role === "bot" && Boolean(treeMessage.parentId)
       : lastRequestMessageId === m.id);
+  // 14b 6.5 (mockup `.msel`): klik atau Enter/Space pada jawaban memilihnya; isi kartu Sources mengikuti.
+  const selectable = isSelectableAnswer(m);
+  const answerSelected = useSelectedAnswer() === m.id;
+  const selectProps = selectable
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-pressed": answerSelected,
+        onClick: () => setSelectedAnswer(m.id),
+        onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+          if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) {
+            event.preventDefault();
+            setSelectedAnswer(m.id);
+          }
+        },
+      }
+    : {};
   const canRepairDiagram = Boolean(onRepairDiagram) && Boolean(isLast) && final && !pending;
-  const showFollowUps =
-    final &&
-    Boolean(isLast) &&
-    m.role === "bot" &&
-    !m.suggestions &&
-    !m.source &&
-    !m.error &&
-    m.streamStatus !== "failed" &&
-    m.streamStatus !== "interrupted" &&
-    m.streamStatus !== "cancelled";
   return (
-    <div id={`msg-${m.id}`} className="group scroll-mt-4 space-y-2">
+    <div
+      id={`msg-${m.id}`}
+      data-answer-select={selectable ? "" : undefined}
+      {...selectProps}
+      className={cn(
+        "group group/message scroll-mt-4 space-y-2",
+        selectable && "border-hairline -mx-1.5 cursor-pointer rounded-lg px-1.5 py-0.5 transition-colors duration-(--duration-fast)",
+        selectable && (answerSelected ? "border-border-strong bg-surface" : "border-transparent hover:bg-surface/55"),
+      )}
+    >
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
-      {m.role === "bot" && (m.streaming || (m.stages?.length ?? 0) > 0) && (
-        <ChatActivityStrip
-          status={m.streamStatus}
-          stages={m.stages ?? []}
-          streaming={Boolean(m.streaming)}
-          cancelled={m.cancelled}
-          durationMs={m.durationMs}
-          startedAt={m.createdAt}
-          onCancel={onCancel}
-        />
-      )}
+      {plainWait && !reasoning && <ThinkingIndicator />}
+      {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
+      {m.role === "bot" && topBlocks.map((block) => <Fragment key={`activity-${block.items[0]!.id}`}>{withApproval(block, <ActivityGroup items={block.items} streaming={streaming} />)}</Fragment>)}
+      {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
       {m.role === "bot" && (
         <ChatBotResponse
           message={m}
+          activityInserts={activityInserts}
           pending={pending}
           canRetry={canRetry}
           allowSectionActions={!m.source}
@@ -146,7 +177,6 @@ export function ChatMessageItem({
           onOpenPanel={onOpenPanel}
           onRespondToAction={(decisions) => onRespondToAction(m.id, decisions)}
           onDisplayedVersionChange={handleDisplayedVersionChange}
-          onReadingMessageChange={setReadingMessage}
         />
       )}
       {m.role === "user" && userHasText && (
@@ -166,10 +196,12 @@ export function ChatMessageItem({
           onSelect={selectConversationBranch}
         />
       )}
+      {m.role === "bot" && (final || m.streamStatus === "cancelled") && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
+      {m.role === "bot" && <LearningRows preferences={m.savedPreferences} learned={m.learned} />}
+      {m.role === "bot" && final && isLast && !incognito && turnStartedAt !== undefined && (
+        <ChatFileChanges variant="footer" conversationId={conversationId} pending={pending} turnStartedAt={turnStartedAt} />
+      )}
       {placement === "standalone" && <div className="flex pl-1">{forkButton}</div>}
-      {m.role === "bot" && m.webSources?.length ? (
-        <ChatWebSourcePanel sources={m.webSources} />
-      ) : null}
       {botActionBarVisible && (
         <ChatActionBar
           messageId={m.id}
@@ -177,19 +209,9 @@ export function ChatMessageItem({
           text={displayedBotText}
           canRetry={canRetry}
           onRetry={() => onRetry(m.id)}
-          forkAction={placement === "action-bar" ? forkButton : undefined}
-          readingAction={readingMessage ? <ChatReadingMode message={readingMessage} /> : undefined}
-          onSideChat={isLast && onOpenSideChat ? () => onOpenSideChat(m.id) : undefined}
-        />
-      )}
-      {showFollowUps && (
-        <ChatFollowUpChips
-          disabled={pending}
-          message={chipMessage}
-          displayedText={showingLatest ? m.text : displayedBotText}
-          usedPrompts={usedPrompts}
-          showingLatest={showingLatest}
-          onPick={onSend}
+          onFork={placement === "action-bar" ? () => void forkConversationAt(m.id) : undefined}
+          forkDisabled={forkDisabled}
+          alwaysVisible={isLast}
         />
       )}
       {m.suggestions && (
@@ -201,6 +223,7 @@ export function ChatMessageItem({
           onPick={onSend}
         />
       )}
+      {m.role === "bot" && <GoalDivider goal={m.goal} />}
     </div>
   );
 }

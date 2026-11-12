@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseSseChunks, stopTask, streamAskUserResponse } from "./chat-sse";
+import { fetchTtsAudioInfo, findLiveChatTask, parseSseChunks, stopTask, streamAskUserResponse, streamChat, streamTaskEvents } from "./chat-sse";
 
 describe("parseSseChunks", () => {
   it("membaca frame yang diawali baris id (Last-Event-ID) dari backend", () => {
@@ -108,5 +108,130 @@ describe("sambung ulang SSE dan stop", () => {
       throw new TypeError("offline");
     });
     await expect(stopTask("t")).resolves.toBeUndefined();
+  });
+
+  it("putus → reconnecting=true sebelum percobaan ulang, lalu false begitu frame berikutnya tiba (14b.9a)", async () => {
+    let calls = 0;
+    vi.stubGlobal("fetch", async () => {
+      calls += 1;
+      if (calls === 1) return response(sse('id: 1\ndata: {"type": "token", "text": "Ha"}\n\n'));
+      return response(sse('id: 2\ndata: {"type": "done", "message": "Ha"}\n\n'));
+    });
+    const states: boolean[] = [];
+    const frames = await collect(streamAskUserResponse({ pendingId: "p", answers: [], onReconnecting: (value) => states.push(value) }));
+    expect(frames).toHaveLength(2);
+    expect(states).toEqual([true, false]);
+  });
+
+  it("tanpa putus tidak pernah melaporkan reconnecting", async () => {
+    vi.stubGlobal("fetch", async () => response(sse('id: 1\ndata: {"type": "done", "message": "x"}\n\n')));
+    const states: boolean[] = [];
+    await collect(streamAskUserResponse({ pendingId: "p", answers: [], onReconnecting: (value) => states.push(value) }));
+    expect(states).toEqual([]);
+  });
+
+  it("penyambungan yang menyerah mengembalikan reconnecting ke false", async () => {
+    vi.stubGlobal("fetch", async () => response(sse(": keepalive\n\n")));
+    const states: boolean[] = [];
+    const done = collect(streamAskUserResponse({ pendingId: "p", answers: [], onReconnecting: (value) => states.push(value) }));
+    await vi.advanceTimersByTimeAsync(30_000);
+    await done;
+    expect(states[0]).toBe(true);
+    expect(states.at(-1)).toBe(false);
+  });
+
+  it("task_status dan frame keadaan giliran lewat apa adanya dan menutup giliran", async () => {
+    const fetchMock = vi.fn(async () =>
+      response(
+        sse(
+          'id: 1\ndata: {"type": "todo_update", "items": [{"content": "a", "status": "pending"}]}\n\n',
+          'id: 2\ndata: {"type": "goal_update", "phase": "active", "step": 1, "max_steps": 5, "reason": ""}\n\n',
+          'id: 3\ndata: {"type": "background_update", "id": "b1", "title": "x", "status": "running"}\n\n',
+          'id: 4\ndata: {"type": "task_status", "status": "budget_exceeded", "message": "limit"}\n\n',
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const frames = await collect(streamAskUserResponse({ pendingId: "p", answers: [] }));
+    expect(frames.map((f) => (f as { type: string }).type)).toEqual(["todo_update", "goal_update", "background_update", "task_status"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("muat ulang: findLiveChatTask memilih run chat yang berjalan dan streamTaskEvents memutar ulang dari after=0", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      calls.push(url);
+      if (url.includes("/api/tasks?")) {
+        return new Response(
+          JSON.stringify({
+            tasks: [
+              { id: "old", kind: "chat", status: "completed", conversation_id: "c1" },
+              { id: "bg", kind: "background", status: "running", conversation_id: "c1" },
+              { id: "live", kind: "chat", status: "running", conversation_id: "c1" },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return response(sse('id: 1\ndata: {"type": "token", "text": "a"}\n\n', 'id: 2\ndata: {"type": "done", "message": "a"}\n\n'), "live");
+    });
+    const live = await findLiveChatTask("c1");
+    expect(live).toEqual({ id: "live", conversation_id: "c1" });
+    expect(calls[0]).toBe("http://127.0.0.1:8000/api/tasks?conversation_id=c1&limit=10");
+    const frames = await collect(streamTaskEvents({ taskId: "live" }));
+    expect(frames).toHaveLength(2);
+    expect(calls[1]).toBe("http://127.0.0.1:8000/api/tasks/live/events?after=0");
+  });
+
+  it("findLiveChatTask: tanpa run hidup atau galat jaringan menghasilkan null", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ tasks: [{ id: "x", kind: "chat", status: "completed" }] }), { status: 200 }));
+    await expect(findLiveChatTask("c1")).resolves.toBeNull();
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("offline");
+    });
+    await expect(findLiveChatTask("c1")).resolves.toBeNull();
+  });
+});
+
+describe("fetchTtsAudioInfo", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", { localStorage: { getItem: () => JSON.stringify({ apiBase: "http://127.0.0.1:8000", token: "tok" }), setItem: () => {}, removeItem: () => {} } });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("menandai audio yang hanya membacakan bagian awal", async () => {
+    vi.stubGlobal("fetch", async () => new Response("RIFF", { status: 200, headers: { "X-TTS-Truncated": "1" } }));
+    expect((await fetchTtsAudioInfo("teks panjang")).truncated).toBe(true);
+  });
+
+  it("tanpa header berarti seluruh teks dibacakan", async () => {
+    vi.stubGlobal("fetch", async () => new Response("RIFF", { status: 200 }));
+    expect((await fetchTtsAudioInfo("teks pendek")).truncated).toBe(false);
+  });
+});
+
+describe("streamChat model awal (14b.10a-R)", () => {
+  const run = async (extra: Record<string, unknown>) => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(["id: 1", 'data: {"type": "done", "message": "x"}', "", ""].join("\n")));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(body, { status: 200, headers: { "X-Task-Id": "t-1" } }));
+    vi.stubGlobal("window", { localStorage: { getItem: () => JSON.stringify({ apiBase: "http://127.0.0.1:8000", token: "tok" }), setItem: () => {}, removeItem: () => {} } });
+    vi.stubGlobal("fetch", fetchMock);
+    const frames: unknown[] = [];
+    for await (const frame of streamChat({ message: "halo", conversationId: null, incognito: false, userName: "u", ...extra })) frames.push(frame);
+    return fetchMock.mock.calls[0]![1]!.body as FormData;
+  };
+
+  it("mengirim field model hanya bila diberikan", async () => {
+    expect((await run({ model: "claude-x" })).get("model")).toBe("claude-x");
+    expect((await run({})).get("model")).toBeNull();
   });
 });

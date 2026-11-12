@@ -1,48 +1,15 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { backupsApi, budgetApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
+import { backupsApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
 import { Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { DatabaseBackup } from "lucide-react";
+import { Archive, DatabaseBackup } from "lucide-react";
+import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
 import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
 import { confirmAction } from "@/lib/confirm";
-
-function BudgetCard() {
-  const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["budget"], queryFn: budgetApi.get });
-  const { busy, run } = useAction();
-  const [value, setValue] = useState<string | null>(null);
-  const shown = value ?? String(query.data?.max_tokens_per_task ?? 0);
-  const parsed = Number(shown);
-  const invalid = !Number.isInteger(parsed) || parsed < 0 || parsed > 50_000_000;
-
-  return (
-    <Card title="Token budget" description="Stops a task between tool steps once the tokens reported by the provider reach this number. It protects you from a task that loops and burns paid quota.">
-      <QueryState query={query}>
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (await run(() => budgetApi.save(parsed), parsed === 0 ? "Token budget removed" : "Token budget saved")) {
-              setValue(null);
-              await queryClient.invalidateQueries({ queryKey: ["budget"] });
-            }
-          }}
-        >
-          <Field label="Tokens per task" hint="0 = no limit. Providers that do not report token usage are not counted." className="flex-1 basis-56">
-            <input className={inputClass} value={shown} onChange={(e) => setValue(e.target.value)} inputMode="numeric" />
-          </Field>
-          <Button type="submit" variant="secondary" disabled={busy || invalid || value === null}>
-            Save
-          </Button>
-        </form>
-      </QueryState>
-    </Card>
-  );
-}
 
 const RETENTION_FIELDS: { key: keyof RetentionSettings; label: string; hint: string; min: number; max: number }[] = [
   { key: "log_days", label: "Keep history for (days)", hint: "Notifications, job runs, subagent runs and usage records older than this are deleted.", min: 7, max: 3650 },
@@ -104,7 +71,7 @@ function RetentionCard() {
               Clean up now
             </Button>
           </div>
-          {report ? <p role="status" className="text-sm text-muted-foreground sm:col-span-2">{report}</p> : null}
+          {report ? <p role="status" className="text-body text-muted-foreground sm:col-span-2">{report}</p> : null}
         </form>
       </QueryState>
     </Card>
@@ -149,8 +116,8 @@ function BackupCard() {
             {query.data.backups.map((backup) => (
               <li key={backup.name} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className="break-all font-mono text-sm">{backup.name}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="break-all font-mono text-body">{backup.name}</p>
+                  <p className="text-footnote text-muted-foreground">
                     {new Date(backup.created_at).toLocaleString()} · {formatSize(backup.size)}
                   </p>
                 </div>
@@ -174,12 +141,26 @@ function BackupCard() {
           <EmptyState icon={DatabaseBackup}>No backups yet.</EmptyState>
         )}
         {restored ? (
-          <p role="status" className="mt-3 rounded-md border border-success/40 bg-success-bg p-2 text-sm">
+          <p role="status" className="mt-3 rounded-md border border-success/40 bg-success-bg p-2 text-body">
             Restored {restored.conversations} conversations and {restored.messages} messages. Your previous data was saved as {restored.safety_copy}. Please restart Works so every part of the app picks up the restored data.
           </p>
         ) : null}
-        {query.data ? <p className="mt-3 break-all text-xs text-muted-foreground">Saved in: {query.data.folder}</p> : null}
+        {query.data ? <p className="mt-3 break-all text-footnote text-muted-foreground">Saved in: {query.data.folder}</p> : null}
       </QueryState>
+    </Card>
+  );
+}
+
+/** "Archived chats" (pindah dari menu New chat di sidebar, G1): daftar, pulihkan, dan hapus percakapan terarsip. */
+function ArchivedChatsCard() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card title="Archived chats" description="Restore or permanently delete conversations you archived.">
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+        <Archive className="icon-md" aria-hidden="true" />
+        Open archived chats
+      </Button>
+      <ChatArchiveDialog open={open} onOpenChange={setOpen} />
     </Card>
   );
 }
@@ -187,9 +168,9 @@ function BackupCard() {
 export function DataSection() {
   return (
     <div className="flex flex-col gap-4">
-      <BudgetCard />
       <RetentionCard />
       <MemoryUpkeepCard />
+      <ArchivedChatsCard />
       <BackupCard />
     </div>
   );

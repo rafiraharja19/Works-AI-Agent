@@ -50,6 +50,11 @@ Electron ── menyalakan ──► FastAPI (services/agent)
 - **Run Manager:** tugas berjalan sebagai baris `agent_tasks` yang tahan restart (pola lease/checkpoint/cancel dari `services/agent/research/`), menulis `agent_events`. Klien hanya berlangganan event (SSE dengan `Last-Event-ID`); klien putus tidak menghentikan tugas.
 - **Channel layer:** `receive_message(principal, text, files)`, `send_event(event)`, `request_approval(action)`. Kanal: `desktop`, `web-remote`, `telegram`. Persetujuan memakai ulang `pending_tool_calls` dan `ActionArtifact`.
 - **Remote:** pairing perangkat lewat QR sekali pakai → token perangkat (disimpan hash, kedaluwarsa, bisa dicabut). Header identitas Tailscale hanya lapisan kedua. Telegram: allowlist ID pemilik, perintah `/stop` `/status` `/tasks` `/new`, persetujuan lewat tombol inline, isi file sensitif tidak dikirim. Laptop perlu autostart, tray, keep-awake.
+- **Run di latar (5.7c):** giliran chat yang sedang berjalan bisa dipindah ke latar tanpa dihentikan. `POST /api/background/adopt` (`routers/background.py` → `background.adopt()` di `services/agent/background.py`) hanya mendaftarkan Run yang sudah hidup sebagai baris `background_runs` kind `bg` (tanpa migrasi), dengan `source_conversation_id` = `conversation_id`. Eksekusi tidak berpindah. Giliran terpindah dikenali dari `conversation_id === source_conversation_id`. Incognito dan side chat ditolak (422 `not_adoptable`).
+- **Penjaga percakapan sibuk:** `POST /api/chat/stream` menolak giliran kedua dengan 409 `conversation_busy` selagi Run hidup di percakapan tersimpan (`routers/chat_stream.py`). Incognito dan side chat tidak dijaga. Resume (`routers/chat_resume.py`) sengaja tidak dijaga.
+- **Sambung ulang:** membuka ulang percakapan yang gilirannya masih di latar menyambung otomatis ke Run hidup (`findLiveChatTask` / `reattachLiveTask` di `apps/ui/src/lib/chat-store.ts`). Keputusan pemilik; tidak ada dialog.
+- **Kuota:** `MAX_ACTIVE` = 3 (`services/agent/background.py`) dibagi antara `/bg`, delegasi, dan giliran yang dipindah.
+- **UI:** item menu ⋯ "Run in background" (`apps/ui/src/components/conversation-menu.tsx`) memanggil `moveTurnToBackground()` (`apps/ui/src/lib/chat-store.ts`) langsung tanpa dialog, dinonaktifkan bila tidak ada giliran berjalan. Hasilnya berupa toast undo di kanan bawah (`notify.undo`, `Toaster` di `apps/ui/src/routes/__root.tsx`). Kartu "Moved turn" di inspektur tugas latar (`apps/ui/src/components/inspector/background-tasks-card.tsx`) menandai giliran terpindah.
 
 ## 5. Izin
 | Kanal | Baca | Tulis file | Shell / hapus / kirim |
@@ -58,6 +63,13 @@ Electron ── menyalakan ──► FastAPI (services/agent)
 | telegram | otomatis | konfirmasi (tombol) | konfirmasi (tombol) atau nonaktif |
 
 - Setiap persetujuan dicatat di `audit_log` beserta kanalnya. Skill, plugin, dan subagent tidak pernah menambah izin.
+- **Jalur file (`permissions.resolve_path`, 14b 3.2, K11)**, urutan mengikat:
+  1. Validasi string; `audit.normalize` (symlink/junction diselesaikan, `..` hilang, huruf besar/kecil diabaikan di Windows).
+  2. Di dalam folder izin dengan akses cukup: lolos (tulis ke jalur terlindungi = `PermissionDenied`).
+  3. Di dalam folder kerja percakapan (`get_work_folder`, `conversation_id` dari `run_context`): lolos, kecuali `forbidden_reason` atau tulis ke jalur terlindungi (`PermissionDenied`). Jalur terlarang tetap terlarang walau di dalam folder kerja. Switch 4d tidak memengaruhi folder kerja.
+  4. Switch "akses luar folder" (4d) mati: `PermissionDenied`, tanpa kartu. Bawaannya nyala hanya bila kunci belum pernah disimpan.
+  5. Jalur terlarang/terlindungi ditolak; sudah di-grant (sekali / "Allow for this chat", di memori, hilang saat restart): lolos; selain itu `OutsideFolder` dan dispatcher menampilkan kartu.
+  - `inside_allowed` (dipakai mode Auto dan `touches_outside`) menghitung folder kerja sebagai "dalam", jadi di sana Auto berjalan tanpa kartu; di luar tetap kartu. Tanpa `conversation_id` atau tanpa folder kerja, hanya folder izin yang berlaku (folder kerja NULL jatuh ke folder izin readwrite pertama).
 - Semua keluaran tool, hasil web search, dan teks file disisipkan ke prompt sebagai data tidak tepercaya.
 - **`Executor`**: satu antarmuka, dua implementasi:
   - host (dengan izin);
@@ -144,7 +156,7 @@ Konteks dan urutan kerja: [PLAN.md](PLAN.md) §7.5. Setiap ADR memuat konteks, o
 **Keputusan yang diusulkan.** Opsi 1.
 * `neonize==0.5.2` dipin dengan hash wheel; dipasang ke folder terpisah `whatsapp_sidecar/` (venv/site-packages sendiri) bukan ke venv agent, dijalankan sebagai proses anak yang diawasi dan ikut mati saat aplikasi ditutup. Komunikasi JSON-lines lewat stdin/stdout (pesan masuk, kirim, QR, status); tanpa port jaringan.
 * Sesi (berkas SQLite whatsmeow) dienkripsi di `secret_store` / folder data, dibuka hanya oleh proses anak. QR ditampilkan di Settings > Remote.
-* Pemisahan jaminan: hanya nomor E.164 di allowlist, hanya DM (grup diabaikan), persetujuan lewat balasan bernomor yang terikat `pending_id` + JID + nonce, tanpa Auto, exec ditolak, konten masuk ditandai untrusted (invarian 7 dan 8).
+* Pemisahan jaminan: hanya nomor E.164 di allowlist, hanya DM (grup diabaikan), persetujuan lewat balasan angka (1 setuju, 2 tolak) yang terikat `pending_id` + JID dan berlaku 2 menit (21.8), tanpa Auto, exec hanya lewat kartu persetujuan per aksi, konten masuk ditandai untrusted (invarian 7 dan 8).
 * Sebelum 19.9: salin teks lisensi neonize (Apache-2.0) dan whatsmeow (MPL-2.0, DLL dibundel sebagai pustaka tanpa modifikasi) ke `THIRD_PARTY_NOTICES.md`, tambahkan ke `docs/PROVENANCE.md`.
 
 **Konsekuensi.** Bundel installer bertambah sekitar 7 MB plus dependensi Python sidecar. Risiko pemblokiran nomor tetap ada. Jika neonize berhenti dirawat atau wheel hilang, jalan keluarnya Baileys sebagai ADR baru. **[uji pemilik]**: pairing QR dengan nomor kedua pada 19.9.

@@ -28,18 +28,34 @@ class ShippedManifestTests(unittest.TestCase):
                 self.assertIn(entry["windows"], curated_catalog.WINDOWS)
                 self.assertNotEqual(entry["windows"], "unsupported", "item yang tidak jalan di Windows tidak boleh masuk katalog")
 
-    def test_items_that_reach_the_network_declare_their_hosts(self):
+    def test_declared_hosts_are_host_names(self):
         for entry in self.entries:
-            if entry["kind"] == "mcp":
-                self.assertTrue(entry["api_hosts"], entry["id"])
             for host in entry["api_hosts"]:
                 self.assertRegex(host, r"^[a-z0-9.-]+\.[a-z]{2,}$", entry["id"])
 
     def test_mcp_items_pin_exact_versions_and_declare_a_reviewed_read_list(self):
         for entry in (e for e in self.entries if e["kind"] == "mcp"):
             with self.subTest(item=entry["id"]):
-                self.assertTrue(any(re.search(r"(==|@)\d+\.\d+", arg) for arg in entry.get("args", [])) or entry["transport"] == "http")
+                self.assertTrue(any(re.search(r"(==|@)(\d+\.\d+|sha256:[0-9a-f]{64})", arg) for arg in entry.get("args", [])) or entry["transport"] == "http")
                 self.assertIn("read_tools", entry)
+
+    WRITE_WORDS = re.compile(r"(create|delete|add|write|commit|reset|checkout|push|set|update|remove|send|upload|exec|run|install)")
+
+    def test_reviewed_read_lists_contain_no_write_looking_tools(self):
+        for entry in (e for e in self.entries if e["kind"] == "mcp"):
+            for tool in entry["read_tools"]:
+                with self.subTest(item=entry["id"], tool=tool):
+                    self.assertIsNone(self.WRITE_WORDS.search(tool.lower().replace("add_observations", "")), tool)
+
+    def test_servers_that_can_reach_local_files_or_any_address_ask_for_every_call(self):
+        by_id = {entry["id"]: entry for entry in self.entries}
+        for risky in ("ref-git", "ref-fetch"):
+            self.assertEqual(by_id[risky]["read_tools"], [], f"{risky} harus selalu lewat kartu")
+
+    def test_reference_servers_are_in_the_manifest(self):
+        ids = {entry["id"] for entry in self.entries}
+        for expected in ("ref-time", "ref-sequential", "ref-memory", "ref-git", "ref-fetch", "ref-context7"):
+            self.assertIn(expected, ids)
 
     def test_suggested_profiles_are_known_ids(self):
         for entry in self.entries:

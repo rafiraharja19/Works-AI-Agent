@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Radar } from "lucide-react";
+import { Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Switch } from "@/components/ui/switch";
+import { PaneCard, PaneRow } from "@/components/settings/usage-section";
 import { proactiveApi } from "@/lib/settings-api";
 
 const RESULT_TEXT: Record<string, string> = {
@@ -13,6 +16,8 @@ const RESULT_TEXT: Record<string, string> = {
   model_unavailable: "could not reach the model",
   error: "hit an error",
 };
+
+const hh = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
 /** Proactive check (15.5-d): mati bawaan; hanya di jam aktif dan saat idle; hasilnya hanya satu notifikasi. */
 export function ProactiveCard() {
@@ -34,18 +39,22 @@ export function ProactiveCard() {
   const valid = Number.isInteger(Number(interval)) && Number(interval) >= 15 && Number(interval) <= 480 && Number(start) >= 0 && Number(end) <= 24 && Number(start) < Number(end);
 
   return (
-    <Card
-      title="Proactive check"
-      description="Every so often, while you are away from the app, Works glances at your reminders and scheduled tasks and sends one notification only if something needs attention. It never takes any action by itself."
-    >
+    <PaneCard title="Proactive checks" note="moved from Subagents">
       <QueryState query={query}>
-        <Checkbox
+        <PaneRow
           label="Check in the background"
-          checked={data?.enabled ?? false}
-          disabled={busy}
-          onChange={async (enabled) => (await run(() => proactiveApi.save({ enabled }), enabled ? "Proactive check on" : "Proactive check off")) && (await refresh())}
-        />
-        <p className="mt-1 text-xs text-muted-foreground">Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</p>
+          hint={data ? `every ${data.interval_minutes} min · ${hh(data.start_hour)}–${hh(data.end_hour)}` : undefined}
+          icon={<Radar aria-hidden="true" className="icon-md text-muted-foreground" />}
+        >
+          <Switch
+            aria-label="Check in the background"
+            checked={data?.enabled ?? false}
+            disabled={busy}
+            onCheckedChange={async (enabled) => (await run(() => proactiveApi.save({ enabled }), enabled ? "Proactive check on" : "Proactive check off")) && (await refresh())}
+          />
+        </PaneRow>
+        <div className="border-t border-border px-3.5 py-3">
+        <p className="text-footnote text-muted-foreground">Every so often, while you are away from the app, Works glances at your reminders and scheduled tasks and sends one notification only if something needs attention. It never takes any action by itself. Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Field label="Check every (minutes)" hint="15 to 480">
             <input className={inputClass} inputMode="numeric" value={interval} onChange={(event) => setInterval(event.target.value)} />
@@ -69,10 +78,11 @@ export function ProactiveCard() {
             Check now
           </Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-footnote text-muted-foreground">
           {data?.last_check ? `Last check ${new Date(data.last_check).toLocaleString()}: ${RESULT_TEXT[data.last_result ?? ""] ?? "done"}.` : "It has not checked yet."}
         </p>
+        </div>
       </QueryState>
-    </Card>
+    </PaneCard>
   );
 }

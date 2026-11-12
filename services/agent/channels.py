@@ -118,12 +118,14 @@ class ChannelLayer:
     async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
         from chat_pipeline.resume_response import _stream_ask_user_response
 
+        inherited = (pending.get("state") or {}).get("task_id")  # penghitung per tugas (memory_save, skill) berlanjut sesudah kartu (21.7-7, AB-07-14)
         return await self.runs.start(
             "resume",
             _stream_ask_user_response(pending=pending, answers=answers, protocol_version=protocol_version),
             conversation_id=pending.get("conversation_id"),
             channel=principal.channel,
             route=principal.id,
+            task_id=inherited if isinstance(inherited, str) and 0 < len(inherited) <= 64 else None,
         )
 
     # --- mengikuti dan menghentikan --------------------------------------------------------------------------------

@@ -75,6 +75,8 @@ def ensure_egress(runner: Optional[Runner] = None, proxy_dir: Path = PROXY_DIR) 
             started = run(argv, 120)
         except FileNotFoundError as exc:
             raise EgressError("Docker was not found.") from exc
+        except subprocess.TimeoutExpired as exc:  # pull image pertama bisa > 120 dtk: sementara, bukan kegagalan permanen (21.6-4, D1-07)
+            raise EgressError("Docker did not start the proxy in time.") from exc
         if started.returncode != 0:
             raise EgressError("Proxy keluar gagal dijalankan: " + (started.stderr or b"").decode("utf-8", errors="replace").strip()[:200])
         _docker(run, "network", "connect", INTERNAL_NETWORK, PROXY_NAME)

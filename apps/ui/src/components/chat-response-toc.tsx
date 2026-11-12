@@ -3,6 +3,8 @@ import { Check, ChevronDown, ChevronUp, ListTree } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { scrollElementWithinContainer } from "@/lib/scroll-within";
 import { outlineEntries, type OutlineEntry, type ResponseOutline } from "@/lib/chat/outline";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { prefersReducedMotion } from "@/lib/appearance";
 
 /** Minimal jumlah heading H2 agar daftar isi berguna; jawaban pendek tidak mendapat TOC. */
 export const TOC_MIN_H2 = 3;
@@ -66,7 +68,7 @@ export function ChatResponseToc({
   const jump = (id: string) => {
     const target = document.getElementById(id);
     if (!target) return;
-    const reduce = reduceMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduce = reduceMotion || prefersReducedMotion();
     // Hanya menggeser area scroll chat; scrollIntoView ikut menggeser pembungkus overflow-hidden (halaman terangkat).
     // Daftar isi menutup sendiri setelah navigasi sampai di heading tujuan (bukan di awal gulir, agar tinggi daftar tak berubah di tengah jalan).
     scrollElementWithinContainer(target, {
@@ -82,27 +84,27 @@ export function ChatResponseToc({
   return (
     <nav
       aria-label={t(outline ? "bot.outline.navLabel" : "bot.toc.navLabel")}
-      className="rounded-xl border border-border bg-card text-sm md:sticky md:top-0 md:z-10"
+      className="rounded-xl border border-border bg-surface text-body md:sticky md:top-0 md:z-(--z-raised)"
       data-chat-toc=""
       data-chat-outline={outline ? "" : undefined}
     >
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls={listId}
-        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground "
       >
         <ListTree className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1">{t(outline ? "bot.outline.title" : "bot.toc.title")}</span>
         {/* Kurung agar accessible name pembaca layar tidak menyatukan label dengan angka ("Daftar isi4"). */}
-        <span className="text-xs">&nbsp;({items.length})</span>
+        <span className="text-footnote">&nbsp;({items.length})</span>
         {expanded ? (
           <ChevronUp className="size-4" aria-hidden="true" />
         ) : (
           <ChevronDown className="size-4" aria-hidden="true" />
         )}
-      </button>
+      </UnstyledButton>
       <ol
         id={listId}
         hidden={!expanded}
@@ -118,11 +120,11 @@ export function ChatResponseToc({
                   event.preventDefault();
                   jump(entry.targetId!);
                 }}
-                className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-foreground underline-offset-2 hover:bg-secondary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-foreground underline-offset-2 hover:bg-surface-2 hover:underline "
               >
                 {outline &&
                   (entry.state === "done" ? (
-                    <Check className="size-3 shrink-0" aria-hidden="true" />
+                    <Check className="icon-sm shrink-0" aria-hidden="true" />
                   ) : (
                     <span
                       aria-hidden="true"

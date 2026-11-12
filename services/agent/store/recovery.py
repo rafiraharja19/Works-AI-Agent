@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import shutil
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -38,11 +39,35 @@ def backups_folder() -> Path:
     return db.data_dir() / "backups"
 
 
+def _extract_zip_db(path: Path, dest_dir: Path) -> Path | None:
+    """AB-11-03: backup bundel ``.zip`` memuat ``works.db``; ekstrak ke ``dest_dir`` (tanpa menyentuh data). None bila bukan bundel Works."""
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as archive:
+            if "works.db" not in archive.namelist():
+                return None
+            target = dest_dir / "works.db"
+            with archive.open("works.db") as source, target.open("wb") as out:
+                shutil.copyfileobj(source, out)
+            return target
+    except (OSError, zipfile.BadZipFile):
+        return None
+
+
 def _healthy(path: Path) -> bool:
+    if path.suffix.lower() == ".zip":
+        import tempfile
+
+        if not path.is_file():
+            return False
+        with tempfile.TemporaryDirectory(prefix="works-restore-") as scratch:
+            extracted = _extract_zip_db(path, Path(scratch))
+            return extracted is not None and _healthy(extracted)
     if not path.is_file() or path.stat().st_size == 0:
         return False
     try:
-        connection = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+        connection = sqlite3.connect(db.readonly_uri(path), uri=True)
         try:
             return connection.execute("PRAGMA quick_check").fetchone()[0] == "ok"
         finally:
@@ -56,7 +81,7 @@ def usable_backups(folder: Path | None = None) -> list[Path]:
     folder = folder or backups_folder()
     if not folder.is_dir():
         return []
-    names = sorted((p for p in folder.glob("works-*.db") if p.is_file()), key=lambda p: p.name, reverse=True)
+    names = sorted((p for p in [*folder.glob("works-*.db"), *folder.glob("works-*.zip")] if p.is_file()), key=lambda p: p.name, reverse=True)
     return [p for p in names if _healthy(p)]
 
 
@@ -106,8 +131,22 @@ def _quarantine(path: Path, stamp: str) -> Path | None:
     return target
 
 
+_restore_lock = threading.Lock()
+
+
 def restore_latest() -> dict[str, Any]:
-    """Pulihkan dari backup sehat terbaru. Berkas rusak dipindah (bukan dihapus); proses harus dimulai ulang sesudahnya."""
+    """Pulihkan dari backup sehat terbaru. Berkas rusak dipindah (bukan dihapus); proses harus dimulai ulang sesudahnya.
+
+    Hanya satu pemulihan pada satu waktu: yang kedua ditolak, sebab dua pemulihan serentak bisa menghilangkan rahasia yang diselamatkan (21.7-2b, G-14)."""
+    if not _restore_lock.acquire(blocking=False):
+        raise RecoveryError("A restore is already running.")
+    try:
+        return _restore_latest_locked()
+    finally:
+        _restore_lock.release()
+
+
+def _restore_latest_locked() -> dict[str, Any]:
     backups = usable_backups()
     if not backups:
         raise RecoveryError("There is no healthy backup to restore from.")
@@ -117,7 +156,16 @@ def restore_latest() -> dict[str, Any]:
     salvaged = salvage_secrets([target, target.with_name(target.name + "-wal")])
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
     moved = [m for m in (_quarantine(target, stamp), _quarantine(target.with_name(target.name + "-wal"), stamp), _quarantine(target.with_name(target.name + "-shm"), stamp)) if m]
-    shutil.copy2(source, target)
+    if source.suffix.lower() == ".zip":
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="works-restore-") as scratch:
+            extracted = _extract_zip_db(source, Path(scratch))
+            if extracted is None:
+                raise RecoveryError("The backup bundle does not contain a database.")
+            shutil.copy2(extracted, target)
+    else:
+        shutil.copy2(source, target)
     restored: list[str] = []
     connection = sqlite3.connect(target)
     try:

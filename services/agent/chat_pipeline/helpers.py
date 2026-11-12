@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+import re
+import time
 from chat_file_memory import OPEN_FILE_TOOL_NAMES, dispatch_open_file_tool_call
 from conversations import set_conversation_title
 from gemini_client import generate
@@ -13,7 +15,7 @@ from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
 import mcp_manager
 import run_context
 import subagents
-from store import audit
+from store import audit, db
 import tool_hooks
 import tools_local
 from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
@@ -21,7 +23,9 @@ from tools_schedule import SCHEDULE_TOOL_NAMES, dispatch_schedule_tool_call
 from tools_coding_agent import CODING_AGENT_TOOL_NAMES, dispatch_coding_agent_tool_call
 from tools_send import SEND_TOOL_NAMES, dispatch_send_tool_call
 from tools_browser import BROWSER_TOOL_NAMES, dispatch_browser_tool_call
+from tools_capabilities import CAPABILITIES_TOOL_NAMES, dispatch_capabilities_tool_call
 from tools_plugins import PLUGINS_TOOL_NAMES, dispatch_plugins_tool_call
+from tools_subagent_profiles import PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES, dispatch_propose_subagent_profile_call
 from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_tool_call
 from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
 from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
@@ -76,8 +80,8 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
 def tool_has_own_approval(name: str, args: dict) -> bool:
     """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini."""
-    if name in ("write_file", "edit", "apply_patch", "move_files", "run_shell", "propose_plan"):
-        return True
+    if name in ("write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "propose_plan", "execute_code", "send_message", "coding_agent", "vault_fill", "outside_access"):
+        return True  # 21.6-1 (B-F9): semua tool yang memang meminta kartu sendiri, supaya hook "ask" tidak mematikannya
     if name == "schedule_manage":
         return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")
     if name == "browser_manage":
@@ -101,7 +105,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
     if name in CALCULATOR_TOOL_NAMES:
         return dispatch_calculator_tool_call(name, args)
     if name in WEB_SEARCH_TOOL_NAMES:
-        return dispatch_web_search_tool_call(name, args)
+        response, staged = dispatch_web_search_tool_call(name, args)  # B-F20: jalur ini dipakai subagen; hasil web wajib bertanda tidak tepercaya
+        return (response if untrusted.is_marked(response) else untrusted.mark(response, "web_search")), staged
     if name in OPEN_FILE_TOOL_NAMES:
         return dispatch_open_file_tool_call(args)
     if name in SKILL_TOOL_NAMES:
@@ -124,6 +129,10 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_execute_code_tool_call(name, args)
     if name in PLUGINS_TOOL_NAMES:
         return dispatch_plugins_tool_call(name, args)
+    if name in PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES:
+        return dispatch_propose_subagent_profile_call(name, args)
+    if name in CAPABILITIES_TOOL_NAMES:
+        return dispatch_capabilities_tool_call(name, args)
     if name in BROWSER_TOOL_NAMES:
         return dispatch_browser_tool_call(name, args)
     if name in PLAN_TOOL_NAMES:
@@ -158,42 +167,108 @@ async def wait_briefly(job: "asyncio.Future", seconds: float) -> bool:
         return False
 
 
+TITLE_MAX_WORDS = 6
+TITLE_MAX_CHARS = 80  # judul yang lebih panjang dianggap bukan judul (model menjawab, bukan menamai)
+TITLE_DEFAULT_MODEL = "gemini-3.5-flash-lite"
+_CHANNEL_LABELS = {
+    "desktop": "Desktop", "web-remote": "Remote", "telegram": "Telegram", "whatsapp": "WhatsApp",
+    "email": "Email", "scheduler": "Scheduled", "webhook": "Webhook",
+}
+# Awal kalimat yang menandakan model menolak/meminta maaf, bukan menamai percakapan (Indonesia dan Inggris).
+_APOLOGY_START = re.compile(r"^(sorry|apolog|i('m| am)? (sorry|unable)|i (can't|cannot|can not)|as an ai|maaf|mohon maaf|saya (tidak|belum) (dapat|bisa))", re.IGNORECASE)
+
+
+def title_models() -> list[str]:
+    """14b.B1d: model judul = peran ``light`` di registry (urutan = cadangan); bawaan bila registry kosong atau galat."""
+    import provider_router
+
+    try:
+        models = [m for m in provider_router.models_for_role("light") if isinstance(m, str) and m]
+    except Exception:  # noqa: BLE001 - judul best-effort
+        models = []
+    return models or [TITLE_DEFAULT_MODEL]
+
+
+def clean_title(raw: object) -> Optional[str]:
+    """Judul bersih dari keluaran model, atau ``None`` bila kosong, berupa permintaan maaf, atau terlalu panjang."""
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    text = text.splitlines()[0].strip().strip("\"'`*#").strip().rstrip(".:;")
+    if not text or len(text) > TITLE_MAX_CHARS or _APOLOGY_START.match(text):
+        return None
+    return text
+
+
+def fallback_title(channel: str, user_message: str, sender: Optional[str] = None, today: Optional[str] = None) -> str:
+    """Judul cadangan tanpa model: kanal jauh = ``{Kanal} · {pengirim} · {tanggal}``; desktop = enam kata pertama pesan."""
+    if channel != "desktop":
+        parts = [_CHANNEL_LABELS.get(channel, channel.title())]
+        if sender and sender != run_context.LOCAL_SENDER:
+            parts.append(sender)
+        parts.append(today or time.strftime("%Y-%m-%d"))
+        return " · ".join(parts)[:TITLE_MAX_CHARS]
+    words = redact_secrets(user_message or "").split()
+    return (" ".join(words[:TITLE_MAX_WORDS]) or "New chat")[:TITLE_MAX_CHARS]
+
+
+def _conversation_channel(conversation_id: str) -> str:
+    try:
+        return run_context.origin_channel_for(db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (conversation_id,)))
+    except Exception:  # noqa: BLE001
+        return "desktop"
+
+
+def _has_title(conversation_id: str) -> bool:
+    try:
+        return bool(db.scalar("SELECT title FROM conversations WHERE id = ?", (conversation_id,)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _maybe_generate_title(
     conversation_id: str,
     user_message: str,
     assistant_message: str,
 ) -> None:
-    """Best-effort: buat judul singkat dari giliran pertama percakapan.
-    Kegagalan di sini TIDAK BOLEH mengganggu response chat -- sudah
+    """Best-effort: buat judul singkat dari giliran pertama percakapan. Gagal, kosong, atau berupa permintaan maaf = judul cadangan,
+    jadi percakapan baru tidak pernah tanpa judul (14b.B1d). Kegagalan di sini TIDAK BOLEH mengganggu response chat -- sudah
     dipanggil setelah frame `done` terkirim."""
 
+    title: Optional[str] = None
     try:
         with provider_call_purpose("title"):
-            title = _generate_title_text(user_message, assistant_message)
-        title = title.strip().strip('"').strip("'")
-        if title:
-            set_conversation_title(conversation_id, title[:200])
+            title = clean_title(_generate_title_text(user_message, assistant_message))
+    except Exception as exc:
+        logger.warning(f"AUTO-TITLE WARNING: {type(exc).__name__}")
+    try:
+        if _has_title(conversation_id):
+            return  # pengguna sudah mengganti nama selagi menunggu
+        if title is None:
+            title = fallback_title(_conversation_channel(conversation_id), user_message, run_context.current().route)
+        set_conversation_title(conversation_id, title[:200])
     except Exception as exc:
         logger.warning(f"AUTO-TITLE WARNING: {type(exc).__name__}")
 
 
 def _generate_title_text(user_message: str, assistant_message: str) -> str:
+    models = title_models()
     return generate(
             contents=[
                 {
                     "role": "user",
                     "text": (
-                        "Buat judul singkat (maksimal 6 kata, tanpa tanda "
-                        "kutip) untuk percakapan berikut, dalam Bahasa "
-                        "Indonesia jika percakapannya berbahasa Indonesia:\n\n"
+                        f"Write a short title (at most {TITLE_MAX_WORDS} words, no quotation marks, no trailing punctuation) "
+                        "for the conversation below. Write the title in the same language as the user's message. "
+                        "Reply with the title only.\n\n"
                         f"User: {redact_secrets(user_message)}\n"
-                        f"Asisten: {redact_secrets(assistant_message)}"
+                        f"Assistant: {redact_secrets(assistant_message)}"
                     ),
                 }
             ],
-            model="gemini-3.5-flash-lite",
+            model=models[0],
             temperature=0.3,
-            # Phase 260: tanpa model di luar registry dan tanpa teks maaf sebagai judul.
-            fallback_models=[],
+            # Phase 260: tanpa model di luar registry dan tanpa teks maaf sebagai judul; cadangan = sisa urutan peran ``light``.
+            fallback_models=models[1:],
             raise_on_failure=True,
         )

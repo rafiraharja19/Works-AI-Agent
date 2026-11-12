@@ -31,7 +31,7 @@ const STATUS_STYLE: Record<StatusValue, { dot: string; labelKey: TranslationKey 
 export function ChatArtifactStatus({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
   if (!isStatusArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   return (
@@ -48,12 +48,12 @@ export function ChatArtifactStatus({ artifact }: { artifact: Record<string, unkn
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm text-foreground">{item.label}</p>
+              <p className="truncate text-body text-foreground">{item.label}</p>
               {item.detail && (
-                <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
+                <p className="truncate text-footnote text-muted-foreground">{item.detail}</p>
               )}
             </div>
-            <span className="shrink-0 font-mono text-xs uppercase tracking-wide text-muted-foreground">
+            <span className="shrink-0 text-footnote text-muted-foreground">
               {t(style.labelKey)}
             </span>
           </div>
