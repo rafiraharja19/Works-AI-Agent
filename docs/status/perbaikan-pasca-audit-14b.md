@@ -3,7 +3,7 @@
 - Diperbarui: 2026-11-11 (main chat, Opus, akun baru; 9.7, 10.7, 3.6b merge)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: PR 417 (9.7), 418 (10.7), 419 (3.6b), 421 (9.8), 422 (9.8a) merge
-- Langkah berikutnya: P9 (PR 417–434), batch 5D Inbox (PR 435–437), dan 7.9b (PR 439–441) selesai; menunggu penilaian pemilik atas laporan 9.15 (toast OS); 10.8 (PR 127) menunggu kunci publik pemilik; lalu P11
+- Langkah berikutnya: P9 (PR 417–434), batch 5D Inbox (PR 435–437), dan 7.9b (PR 439–441) selesai; menunggu penilaian pemilik atas laporan 9.15 (toast OS); 10.8 (PR 127) selesai, manifes bertanda belum diunggah; lalu P11
 - Menunggu: aba-aba pemilik untuk lanjut (serah-terima akun: [serah-terima-2026-11-11.md](serah-terima-2026-11-11.md)); R1 terbuka sampai pemilik melapor lagi
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
@@ -146,7 +146,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 10.5b | Tutup celah deteksi unduhan/submit | ☑ | [#415](https://github.com/rafiraharja19/Works-AI-Agent/pull/415) | 68e1bf7c | backend 4959 0 gagal; test_browser_attack 20/20 | keputusan pemilik 2026-11-11 |
 | 10.6 | Bersih berkas sementara (21.7) | ☑ | [#403](https://github.com/rafiraharja19/Works-AI-Agent/pull/403) | 8ff0ec49 | backend offline 0 gagal |  |
 | 10.7 | Tes 20.3 profil subagen | ☑ | [#418](https://github.com/rafiraharja19/Works-AI-Agent/pull/418) | 4c11e206 | 13 tes backend (C19-20, C19-22..25) + 1 vitest (C19-27); offline 4972, 0 gagal | C19-26/C19-28 manual pemilik: docs/status/uji-14b/p10-7/uji-manual.md; C19-27 tanpa pemilih profil (keputusan pemilik); CI hijau setelah rerun (`test_chat_file_content` goyah) |
-| 10.8 | Katalog bertanda (PR 127) | ☐ | [#127](https://github.com/rafiraharja19/Works-AI-Agent/pull/127) |  | diperbarui ke main; CI hijau | berhenti di kunci publik pemilik; belum merge |
+| 10.8 | Katalog bertanda (PR 127) | ☑ | [#127](https://github.com/rafiraharja19/Works-AI-Agent/pull/127) | 22eea2d1 | CI hijau; test_catalog_manifest lulus | kunci Ed25519 dibuat agent atas izin pemilik; kunci pribadi di luar repo; manifes bertanda belum diunggah; belum diuji di Electron nyata |
 | 11.1–11.3 | Gerbang akhir | ☐ | | | | |
 
 ## Catatan
