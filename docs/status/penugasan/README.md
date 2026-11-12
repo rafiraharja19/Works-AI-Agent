@@ -177,7 +177,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-12 | [p9-11-pane-appearance](p9-11-pane-appearance.md) | 14b 9.11 Pane Appearance sesuai mockup | claude-sonnet-5-5 | medium | #429 | merge |
 | 2026-11-12 | [p9-14-pane-notifikasi](p9-14-pane-notifikasi.md) | 14b 9.14 Pane Notifications + jam tenang | claude-sonnet-5-5 | medium | #430 | merge |
 | 2026-11-12 | [p9-15-uji-manual](p9-15-uji-manual.md) | 14b 9.15 Uji manual Electron notifikasi | claude-sonnet-5-5 | medium | #431 | merge |
-| 2026-11-12 | [p9-16-nomor-baris-semua](p9-16-nomor-baris-semua.md) | 14b 9.16 Nomor baris untuk semua blok kode | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-12 | [p9-16-nomor-baris-semua](p9-16-nomor-baris-semua.md) | 14b 9.16 Nomor baris untuk semua blok kode | claude-sonnet-5-5 | medium | #433 | merge |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
