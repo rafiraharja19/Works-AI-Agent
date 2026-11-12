@@ -249,7 +249,62 @@ def explain_notes(message_ids: list[str]) -> dict[str, Any]:
         return {}
     marks = ", ".join("?" for _ in unique)
     rows = db.rows(f"SELECT message_id, notes FROM message_explain_notes WHERE message_id IN ({marks})", unique)
-    return {row["message_id"]: row["notes"] for row in rows}
+    from explain_notes import normalize_note
+
+    return {row["message_id"]: [normalize_note(n) for n in row["notes"]] for row in rows}
+
+
+def explain_message(message_id: str) -> Optional[dict[str, Any]]:
+    """Isi pesan untuk Explain + model aktif percakapan (pilihan /model, lalu model jawaban ini, lalu model catatan otomatis)."""
+    from explain_notes import MODEL
+
+    row = db.row(
+        "SELECT m.role, m.content, m.model, c.model_override FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE m.id = ?",
+        (message_id,),
+    )
+    if row is None:
+        return None
+    return {"role": row["role"], "content": row["content"], "model_to_use": row["model_override"] or row["model"] or MODEL}
+
+
+def explain_note_list(message_id: str) -> list[dict[str, Any]]:
+    from explain_notes import normalize_note
+
+    row = db.row("SELECT notes FROM message_explain_notes WHERE message_id = ?", (message_id,))
+    return [normalize_note(n) for n in (row or {}).get("notes") or []]
+
+
+def _write_explain_notes(message_id: str, notes: list[dict[str, Any]]) -> None:
+    db.execute(
+        "INSERT INTO message_explain_notes (message_id, notes, created_at) VALUES (?, ?, ?) ON CONFLICT (message_id) DO UPDATE SET notes = excluded.notes",
+        (message_id, db.dumps(notes), db.now_iso()),
+    )
+
+
+def add_explain_note(message_id: str, note: dict[str, Any], limit: int) -> Optional[dict[str, Any]]:
+    """Tambah catatan (id baru); None bila sudah `limit`. Baca-tulis ulang tepat sebelum menyimpan (model dipanggil di luar)."""
+    notes = explain_note_list(message_id)
+    if len(notes) >= limit:
+        return None
+    used = [int(n["id"][1:]) for n in notes if isinstance(n.get("id"), str) and n["id"][1:].isdigit()]
+    saved = {**note, "id": f"n{max(used, default=0) + 1}"}
+    _write_explain_notes(message_id, [*notes, saved])
+    return saved
+
+
+def append_explain_version(message_id: str, note_id: str, version: dict[str, Any], max_versions: int) -> Optional[dict[str, Any]]:
+    """Tambah versi ke catatan dan jadikan aktif; versi tertua digeser bila melebihi `max_versions`. None bila catatan tidak ada."""
+    from explain_notes import normalize_note
+
+    notes = explain_note_list(message_id)
+    for index, note in enumerate(notes):
+        if note.get("id") == note_id:
+            versions = [*note["versions"], version][-max_versions:]
+            saved = normalize_note({**note, "versions": versions, "current": len(versions) - 1})
+            notes[index] = saved
+            _write_explain_notes(message_id, notes)
+            return saved
+    return None
 
 
 def delete_explain_note(message_id: str, note_id: str) -> bool:

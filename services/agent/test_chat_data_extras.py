@@ -1,6 +1,7 @@
 """REST pendukung UI (Fase 8-API-1, bagian 2): pertanyaan tertunda, catatan penjelasan, keputusan aksi, umpan balik, pengingat."""
 
 import unittest
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
@@ -54,7 +55,7 @@ class ExplainNotesTests(ApiCase):
         db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1", "title": "Catatan"}]})
         body = self.client.get("/api/messages/explain-notes", params={"ids": f"{self.mid},{other},tidak-ada,"}).json()["notes"]
         self.assertEqual(list(body), [self.mid])
-        self.assertEqual(body[self.mid], [{"id": "n1", "title": "Catatan"}])
+        self.assertEqual((body[self.mid][0]["id"], body[self.mid][0]["title"], body[self.mid][0]["origin"]), ("n1", "Catatan", "auto"))
 
     def test_requires_ids_and_caps_their_number(self):
         self.assertEqual(self.client.get("/api/messages/explain-notes").status_code, 422)
@@ -66,7 +67,7 @@ class ExplainNotesTests(ApiCase):
         db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1"}, {"id": "n2"}]})
         url = f"/api/messages/{self.mid}/explain-notes"
         self.assertEqual(self.client.delete(f"{url}/n1").json(), {"deleted": True})
-        self.assertEqual(self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid], [{"id": "n2"}])
+        self.assertEqual(self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid][0]["id"], "n2")
         self.assertEqual(self.client.delete(f"{url}/n1").status_code, 404)
         self.assertEqual(self.client.delete(f"{url}/n2").json(), {"deleted": True})
         self.assertEqual(db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
@@ -149,3 +150,83 @@ class ReminderTests(ApiCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExplainSelectionApiTests(ApiCase):
+    """7.9b-1: Explain dari seleksi + Explain again (model dipalsukan; tanpa jaringan)."""
+
+    TEXT = "Rumus kecepatan rata-rata dihitung dari total jarak dibagi total waktu tempuh."
+    GOOD = '{"kind": "context", "title": "Judul %d", "body": "Penjelasan tambahan nomor %d yang cukup panjang untuk lolos validasi."}'
+
+    def setUp(self):
+        super().setUp()
+        db.execute("UPDATE messages SET content = ? WHERE id = ?", (self.TEXT + "\n\nParagraf kedua.", self.mid))
+        self.calls = []
+        self.fail = False
+
+        def fake(**kwargs):
+            self.calls.append(kwargs["model"])
+            if self.fail:
+                raise RuntimeError("boom")
+            n = len(self.calls)
+            return mock.Mock(text=self.GOOD % (n, n))
+
+        patcher = mock.patch("gemini_client.generate_once", fake)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.url = f"/api/messages/{self.mid}/explain-notes"
+
+    def create(self, quote="total jarak dibagi"):
+        return self.client.post(self.url, json={"quote": quote})
+
+    def test_create_uses_active_model_and_old_note_stays_readable(self):
+        db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1", "kind": "reason", "title": "Lama", "body": "Isi lama"}]})
+        db.execute("UPDATE conversations SET model_override = 'gemini-pilihan' WHERE id = ?", (self.cid,))
+        response = self.create()
+        self.assertEqual(response.status_code, 200)
+        note = response.json()["note"]
+        self.assertEqual((note["id"], note["origin"], note["current"], len(note["versions"]), note["quote"]), ("n2", "selection", 0, 1, "total jarak dibagi"))
+        self.assertEqual(self.calls, ["gemini-pilihan"])
+        listed = self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid]
+        self.assertEqual([n["id"] for n in listed], ["n1", "n2"])
+        self.assertEqual((listed[0]["origin"], listed[0]["current"], listed[0]["versions"][0]["body"]), ("auto", 0, "Isi lama"))
+
+    def test_quote_must_exist_and_message_must_be_an_answer(self):
+        self.assertEqual(self.create("tidak ada di sini").json()["detail"]["code"], "quote_not_in_message")
+        self.assertEqual(self.create("ab").json()["detail"]["code"], "invalid_quote")
+        self.assertEqual(self.client.post("/api/messages/tidak-ada/explain-notes", json={"quote": "abcdef"}).status_code, 404)  # incognito/side chat tidak punya baris pesan
+        user = db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "pertanyaan saya"})["id"]
+        self.assertEqual(self.client.post(f"/api/messages/{user}/explain-notes", json={"quote": "pertanyaan"}).status_code, 422)
+        self.assertEqual(self.calls, [])
+
+    def test_model_failure_is_502_and_changes_nothing(self):
+        self.fail = True
+        response = self.create()
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (502, "explain_model_failed"))
+        self.assertEqual(db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
+
+    def test_total_limit_is_20(self):
+        for _ in range(20):
+            self.assertEqual(self.create().status_code, 200)
+        response = self.create()
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (409, "explain_limit_reached"))
+        self.assertEqual(len(self.calls), 20)
+
+    def test_again_keeps_max_5_versions_and_drops_oldest(self):
+        note_id = self.create().json()["note"]["id"]
+        again = f"{self.url}/{note_id}/again"
+        for _ in range(5):
+            note = self.client.post(again).json()["note"]
+        self.assertEqual((len(note["versions"]), note["current"]), (5, 4))
+        self.assertEqual([v["title"] for v in note["versions"]], ["Judul 2", "Judul 3", "Judul 4", "Judul 5", "Judul 6"])
+        self.assertEqual(note["title"], "Judul 6")
+        self.assertEqual(self.client.post(f"{self.url}/n99/again").status_code, 404)
+        self.fail = True
+        self.assertEqual(self.client.post(again).status_code, 502)
+        stored = self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid][0]
+        self.assertEqual(len(stored["versions"]), 5)
+
+    def test_again_on_old_note_without_versions(self):
+        db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1", "anchor_quote": "Rumus kecepatan", "kind": "reason", "title": "Lama", "body": "Isi lama"}]})
+        note = self.client.post(f"{self.url}/n1/again").json()["note"]
+        self.assertEqual(([v["title"] for v in note["versions"]], note["current"]), (["Lama", "Judul 1"], 1))
