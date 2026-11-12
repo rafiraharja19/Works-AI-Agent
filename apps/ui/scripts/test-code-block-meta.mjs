@@ -21,7 +21,6 @@ const {
   downloadNameFor,
   downloadBlobText,
   MENU_MIN_LINES,
-  LINE_NUMBER_MIN_LINES,
   SEARCH_MIN_LINES,
   SEARCH_MAX_MATCHES,
   findMatches,
@@ -344,7 +343,6 @@ assert.deepEqual(
 
 // Phase 199: ambang menu dan izin tampilan tidak bergantung pada DOM atau penyimpanan.
 assert.equal(MENU_MIN_LINES, 4);
-assert.equal(LINE_NUMBER_MIN_LINES, 10);
 for (const count of [1, 2, 3, 4, 9, 10, 20, 41]) {
   const code = lines(count);
   const options = codeBlockMenuFor(describeCodeBlock("python", code), code);
@@ -353,7 +351,7 @@ for (const count of [1, 2, 3, 4, 9, 10, 20, 41]) {
     {
       showMenu: count >= 4,
       canWrap: true,
-      canLineNumbers: count >= 10,
+      canLineNumbers: true,
       canSearch: count >= 30,
     },
     `ambang kode ${count} baris`,
