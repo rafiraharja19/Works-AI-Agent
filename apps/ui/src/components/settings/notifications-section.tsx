@@ -43,7 +43,7 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   return { value, label: value };
 });
 
-const CardHeading = ({ children }: { children: string }) => <h2 className="px-3.5 py-2 text-footnote font-medium text-muted-foreground">{children}</h2>;
+const CardHeading = ({ children }: { children: string }) => <h2 className="px-3.5 py-2.5 text-callout font-medium text-foreground">{children}</h2>;
 
 function PaneGroup({ title, dependent, children }: { title: string; dependent?: boolean; children: React.ReactNode }) {
   return (
@@ -92,7 +92,7 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
                     <span className="text-foreground">{field === "from" ? "From" : "To"}</span>
                     <Select
                       aria-label={field === "from" ? "Quiet hours from" : "Quiet hours to"}
-                      className="w-[84px] text-footnote tabular-nums"
+                      className="w-[88px] text-footnote tabular-nums"
                       selectorIcon
                       disabled={busy}
                       value={query.data.settings.quietHours[field]}
