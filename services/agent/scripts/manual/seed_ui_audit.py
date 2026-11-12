@@ -31,6 +31,7 @@ TITLE_EXPLAIN = "I9 · Explain tanpa kartu"  # catatan Explain tanpa kartu tertu
 TITLE_LONG = "Perf · 300 pesan"
 TITLE_ACTIVITY = "Activity · 12 tool campuran"
 TITLE_SIDECHAT = "Side chat · 3 tab"
+PREFIX_GERBANG = "Gerbang · "  # data tambahan gerbang mockup (11.1c)
 
 
 def refuse_real_data_dir(path: Path) -> None:
@@ -561,13 +562,146 @@ def seed_demo_running(data_dir: Path) -> dict[str, int]:
     return {"running": 1}
 
 
+GERBANG_CHOICE = PREFIX_GERBANG + "pilihan dua langkah"  # dasar keadaan Answered dan Cancelled (jawaban/Stop dilakukan di UI oleh gerbang)
+GERBANG_CANCEL = PREFIX_GERBANG + "pilihan dua langkah (Stop)"
+GERBANG_EMAIL = PREFIX_GERBANG + "dari email"  # satu-satunya percakapan kanal email: tombol filter Email di sidebar-kanal
+GERBANG_PLAN = PREFIX_GERBANG + "kartu Plan"  # kartu Rencana mode Plan (kind=plan, 7.6c)
+GERBANG_DIFF = PREFIX_GERBANG + "diff di chat"
+GERBANG_SUBAGENT = PREFIX_GERBANG + "subagen warna violet"
+GERBANG_SOURCES = PREFIX_GERBANG + "sumber 2 jawaban"  # jawaban 1 (3 sumber), 2 (5 sumber): keadaan terbaru/lama/hover/fokus/sorotan
+GERBANG_SOURCES_NONE = PREFIX_GERBANG + "sumber 3 jawaban"  # sama + jawaban 3 tanpa sumber: keadaan "tanpa sumber"
+GERBANG_EXPLAIN = PREFIX_GERBANG + "Explain 3 giliran"  # pemeriksa crash #185 (ChatExplainGutter): area gulir cukup tinggi agar gutter tampil
+GERBANG_DIFF_TEXT = "\n".join(["--- a/src/reports/date.ts", "+++ b/src/reports/date.ts", "@@ -20,4 +20,6 @@", "   if (!value) return null", " ", "-  return parseISO(value)", "+  return parseISO(value, {", '+    in: tz("UTC"),', "+  })", " }"])
+
+
+def seed_gerbang(data_dir: Path, reset_cards: bool = False) -> dict[str, int]:
+    """Tambahan untuk gerbang mockup (11.1c), di atas ``seed`` dan ``seed_demo``: dasar kartu Answered/Cancelled, chat dengan diff, dan chat Explain 3 giliran.
+
+    Wajib ``WORKS_DATA_DIR`` = ``--data-dir``. Kartu Expired sudah ada di ``seed_demo`` (``DEMO_EXPIRED``). ``reset_cards``: buat ulang percakapan keadaan Answered dan Cancelled
+    (jawaban/Stop menghabiskan kartu tertunda, jadi gerbang membuat yang baru sebelum tiap foto)."""
+    data_dir = Path(data_dir)
+    refuse_real_data_dir(data_dir)
+    env = os.environ.get("WORKS_DATA_DIR")
+    if not env or Path(env).resolve() != data_dir.resolve():
+        raise SystemExit("menolak: WORKS_DATA_DIR wajib sama dengan --data-dir")
+    if str(_AGENT_DIR) not in sys.path:
+        sys.path.insert(0, str(_AGENT_DIR))
+    from pending_tool_calls import save_pending_tool_call
+    from store import db
+
+    db.reset()
+    if Path(db.db_path()).resolve().parent != data_dir.resolve():
+        raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
+    made = {"choice": 0, "diff": 0, "explain": 0, "sources": 0, "subagent": 0, "email": 0, "plan": 0}  # sources: 2 percakapan
+    exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
+
+    if not exists(GERBANG_SOURCES):
+        def src(n, domain, title, tier, date):
+            return {"title": title, "url": f"https://{domain}/a{n}", "domain": domain, "snippet": "", "favicon": "", "n": n, "source_tier": tier, "date_hint": date}
+
+        first = [src(1, "bps.go.id", "Penjualan eceran September 2026", "official", "2026-09-30"), src(2, "kontan.co.id", "Konsumsi rumah tangga jelang akhir tahun", "credible", "2026-09-22"), src(3, "katadata.co.id", "Indeks keyakinan konsumen Q3", "credible", "2026-09-25")]
+        second = [src(1, "gso.gov.vn", "Vietnam retail sales Q3 2026", "official", "2026-09-27"), src(2, "bot.or.th", "Thailand private consumption index", "official", "2026-09-24"), src(3, "bps.go.id", "Penjualan eceran September 2026", "official", "2026-09-30"), src(4, "reuters.com", "Food prices pressure ASEAN shoppers", "credible", "2026-09-28"), src(5, "worldbank.org", "East Asia Pacific economic update", "other", "2026-09-17")]
+        turns = [
+            ("Bagaimana pertumbuhan ritel Indonesia Q3 2026?", "Penjualan ritel tumbuh 4,8% YoY [1], ditopang belanja rumah tangga menjelang akhir tahun [2].", first),
+            ("Bandingkan dengan Vietnam dan Thailand.", "Vietnam tumbuh lebih cepat, sekitar 8,1% [1], sementara Thailand melambat ke 2,3% [2]. Indonesia berada di tengah [3], dengan risiko dari harga pangan [4][5].", second),
+        ]
+        for title, chain_turns in ((GERBANG_SOURCES, turns), (GERBANG_SOURCES_NONE, turns + [("Ringkas dalam satu kalimat.", "Indonesia tumbuh stabil di kisaran 4-5%, di antara Vietnam dan Thailand.", None)])):
+            conv = db.insert("conversations", {"title": title})
+            parent = None
+            for question, answer, web in chain_turns:
+                user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": question, **({"parent_id": parent} if parent else {})})
+                row = {"conversation_id": conv["id"], "role": "assistant", "content": answer, "parent_id": user["id"], **({"web_sources": json.dumps(web)} if web else {})}
+                parent = db.insert("messages", row)["id"]
+            db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (parent, conv["id"]))
+            made["sources"] += 1
+
+    if not exists(GERBANG_PLAN):
+        text = "\n".join(["Goal: Arsipkan backup lama", "", "Steps:", "1. Buat checkpoint untuk D:\\Backup dan D:\\Arsip.", "   path: D:\\Backup", "2. Pindahkan 126 berkas berumur > 90 hari ke D:\\Arsip\\2026.", "   run: move_files", "3. Hapus 9 duplikat yang hash-nya sama.", "4. Tampilkan ringkasan dan ukuran yang dibebaskan.", "", "Risks:", "- Medium: deletes 9 files", "", "Rollback: Restore checkpoint from Changes"])
+        options = [{"id": "run_manual", "label": "Run in Manual", "tone": "primary"}, {"id": "run_auto", "label": "Run in Auto", "tone": "neutral"}, {"id": "revise", "label": "Revise", "tone": "neutral"}, {"id": "cancel", "label": "Cancel", "tone": "neutral"}]
+        plan_questions = [{"question": "Review this plan. Nothing has been changed yet.\n\n" + text, "multiSelect": False, "options": options, "kind": "plan", "header": "Plan", "detail": {"type": "text", "text": text}}]
+        conv = db.insert("conversations", {"title": GERBANG_PLAN})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Rapikan folder backup"})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (user["id"], conv["id"]))
+        save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], "Rapikan folder backup", plan_questions), questions=plan_questions)
+        made["plan"] += 1
+
+    if not exists(GERBANG_EMAIL):
+        conv = db.insert("conversations", {"title": GERBANG_EMAIL, "origin_channel": "email"})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "email: ringkas laporan"})
+        asst = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": "Berikut ringkasannya.", "parent_id": user["id"]})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (asst["id"], conv["id"]))
+        made["email"] += 1
+
+    if not exists(GERBANG_SUBAGENT):
+        from store import subagents as subagent_store
+
+        # Profil kustom ikon code + warna violet (mockup `.av.cod`, keadaan "a-violet") dan satu run selesai.
+        if subagent_store.get_profile("coder") is None:
+            subagent_store.create_profile("coder", {"name": "Coder", "instruction": "Tulis dan perbaiki kode sesuai instruksi.", "icon": "code", "tint": "violet", "tools": []})
+        conv = db.insert("conversations", {"title": GERBANG_SUBAGENT})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Perbaiki parser tanggal dan ringkas hasilnya"})
+        asst = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": "Dua subagen sudah selesai.", "parent_id": user["id"]})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (asst["id"], conv["id"]))
+        for profile_id, name, instruction, result in (("coder", "Coder", "Perbaiki parseISO agar memakai UTC", "Parser kini memakai UTC; 1 berkas diubah."), ("peringkas", "Summarizer", "Ringkas hasil perbaikan", "Perbaikan zona waktu parser; tes lulus.")):
+            run = subagent_store.create_run(None, conv["id"], {"id": profile_id, "name": name}, instruction, "demo", [])
+            subagent_store.add_event(run["id"], {"id": "s1", "name": "read_file", "kind": "read", "summary": "Read src/parser.ts", "target": "src/parser.ts", "status": "ok"})
+            subagent_store.finish_run(run["id"], "completed", result, tokens=900)
+        made["subagent"] += 1
+
+    questions = [
+        {"question": "How should I restructure the reports module?", "header": "Approach", "multiSelect": False, "options": [{"label": "Split by report type", "description": "One file per report; smallest diff per file"}, {"label": "Shared base class", "description": "Less duplication, bigger diff"}]},
+        {"question": "Include the CSV exporter?", "header": "Scope", "multiSelect": False, "options": [{"label": "Yes", "description": "Same PR"}, {"label": "No, later", "description": "Separate PR"}]},
+    ]
+    if reset_cards:
+        for old in db.rows("SELECT id FROM conversations WHERE title IN (?, ?)", (GERBANG_CHOICE, GERBANG_CANCEL)):
+            db.execute("UPDATE conversations SET active_leaf_id = NULL WHERE id = ?", (old["id"],))
+            db.execute("DELETE FROM pending_tool_calls WHERE conversation_id = ?", (old["id"],))
+            db.execute("DELETE FROM messages WHERE conversation_id = ?", (old["id"],))
+            db.execute("DELETE FROM conversations WHERE id = ?", (old["id"],))
+    for title in (GERBANG_CHOICE, GERBANG_CANCEL):  # dua percakapan: Stop menghabiskan kartu, jadi tidak dipakai bersama keadaan Answered
+        if exists(title):
+            continue
+        conv = db.insert("conversations", {"title": title})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Rapikan modul laporan"})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (user["id"], conv["id"]))
+        save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], "Rapikan modul laporan", questions), questions=questions)
+        made["choice"] += 1
+
+    if not exists(GERBANG_DIFF):
+        conv = db.insert("conversations", {"title": GERBANG_DIFF})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": "Perbaiki zona waktu parser tanggal"})
+        activity = [_activity("e1", "edit", "edit", "Edit src/reports/date.ts", "src/reports/date.ts", stats={"lines_added": 3, "lines_removed": 1}, result_preview=GERBANG_DIFF_TEXT)]
+        asst = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": "Done. Dates in `src/reports/date.ts` are now parsed as UTC.", "parent_id": user["id"], "tool_activity": activity})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (asst["id"], conv["id"]))
+        made["diff"] += 1
+
+    if not exists(GERBANG_EXPLAIN):
+        conv = db.insert("conversations", {"title": GERBANG_EXPLAIN})
+        parent, last = None, None
+        turns = (
+            ("Apa itu os.walk?", "os.walk menelusuri folder secara rekursif.\n\n" + "Ia mengembalikan tiga nilai per folder. " * 8),
+            ("Beri contoh singkat", "Contoh:\n\n```python\nfor root, dirs, files in os.walk('.'):\n    print(root)\n```\n\n" + "Setiap iterasi satu folder. " * 10),
+            ("Bagaimana membaca semua file txt di folder Catatan?", I9_ANSWER),
+        )
+        for question, answer in turns:
+            user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": question, **({"parent_id": parent} if parent else {})})
+            last = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": answer, "parent_id": user["id"]})
+            parent = last["id"]
+        db.insert("message_explain_notes", {"message_id": last["id"], "notes": json.dumps(I9_NOTES)})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (parent, conv["id"]))
+        made["explain"] += 1
+    return made
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", required=True, help="folder data SEMENTARA (wajib; folder data nyata ditolak)")
     parser.add_argument("--demo", action="store_true", help="isi data demo '[Demo] ...' (butuh WORKS_DATA_DIR = --data-dir; dipakai npm run demo:semua)")
     parser.add_argument("--demo-running", action="store_true", help="tambah run subagen 'running' (setelah backend menyala; butuh WORKS_DATA_DIR = --data-dir)")
+    parser.add_argument("--gerbang", action="store_true", help="tambahan gerbang mockup 11.1c (setelah seed dan --demo; butuh WORKS_DATA_DIR = --data-dir)")
+    parser.add_argument("--reset-kartu", action="store_true", help="dengan --gerbang: buat ulang percakapan keadaan Answered dan Cancelled")
     arguments = parser.parse_args()
-    run = seed_demo_running if arguments.demo_running else seed_demo if arguments.demo else seed
+    run = (lambda d: seed_gerbang(d, reset_cards=arguments.reset_kartu)) if arguments.gerbang else seed_demo_running if arguments.demo_running else seed_demo if arguments.demo else seed
     print(json.dumps(run(Path(arguments.data_dir)), ensure_ascii=False))
 
 

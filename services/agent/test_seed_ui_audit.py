@@ -62,6 +62,27 @@ class SeedUiAuditCase(unittest.TestCase):
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND tool_activity IS NOT NULL", (galeri,)), 10)
         self.assertEqual(sum(self.seed.seed_demo(self.data).values()), 0)
 
+    def test_gerbang_seed_adds_cards_diff_sources_and_explain_idempotently(self):
+        os.environ["WORKS_DATA_DIR"] = str(self.data)
+        self.seed.seed(self.data)
+        made = self.seed.seed_gerbang(self.data)
+        self.assertEqual(made, {"choice": 2, "diff": 1, "explain": 1, "sources": 2, "subagent": 1, "email": 1, "plan": 1})
+        self.assertEqual(self.count("title LIKE 'Gerbang · %'"), 9)
+        self.assertEqual(self.count("origin_channel = 'email'"), 1)
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_calls WHERE status = 'pending' AND conversation_id IN (SELECT id FROM conversations WHERE title LIKE 'Gerbang · pilihan%')"), 2)
+        explain = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.GERBANG_EXPLAIN,))
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND role = 'assistant'", (explain,)), 3)
+        self.assertEqual(db.row("SELECT tint FROM subagent_profiles WHERE id = 'coder'")["tint"], "violet")
+        self.assertEqual(sum(self.seed.seed_gerbang(self.data).values()), 0)
+        # reset_cards: kartu dibuat ulang (percakapan baru), jumlah percakapan tetap
+        before = db.scalar("SELECT COUNT(*) FROM conversations")
+        self.assertEqual(self.seed.seed_gerbang(self.data, reset_cards=True)["choice"], 2)
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversations"), before)
+
+    def test_gerbang_seed_refuses_mismatched_data_dir(self):
+        with self.assertRaises(SystemExit):  # WORKS_DATA_DIR (tmp) berbeda dari --data-dir
+            self.seed.seed_gerbang(Path(self.tmp.name) / "lain")
+
     def test_demo_seed_refuses_unsafe_targets(self):
         with mock.patch.dict(os.environ, {"WORKS_DATA_DIR": ""}):
             with self.assertRaises(SystemExit):
