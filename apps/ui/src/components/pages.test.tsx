@@ -82,8 +82,8 @@ describe("InboxPage and badge", () => {
     renderWithApp(<InboxPage />);
     expect(await screen.findByText("Question in: Plan trip")).toBeTruthy();
     expect(screen.getByText("Waiting for you (2)")).toBeTruthy();
-    const links = screen.getAllByRole("link", { name: "Review" }).map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/chat?c=c-1", "/knowledge?tab=skills"]);
+    expect(screen.getByRole("link", { name: "Review" }).getAttribute("href")).toBe("/chat?c=c-1");
+    expect(screen.getByRole("link", { name: "Review and install" }).getAttribute("href")).toBe("/knowledge?tab=skills");
     expect(screen.getByRole("link", { name: "Details" }).getAttribute("href")).toBe("/knowledge?tab=skills");
     expect(screen.getByText("Recent agent requests that were not accepted")).toBeTruthy();
   });
