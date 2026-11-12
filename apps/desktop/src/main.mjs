@@ -14,7 +14,7 @@ import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
-import { normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
+import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
 import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
@@ -377,6 +377,7 @@ function startNotifier() {
       // Id selalu dimajukan (tidak ada ledakan notifikasi lama saat dinyalakan lagi); yang ditampilkan mengikuti pengaturan.
       if (!state.settings.notifications) return;
       if (state.settings.notifyEvents[item.event] === false) return;
+      if (isQuietNow(state.settings.quietHours)) return; // jam tenang: item tetap ada di Inbox
       osNotify(item.title, item.body);
     },
   });

@@ -1,7 +1,7 @@
 import { Fragment, useRef, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bot, Code2, Cpu, Database, Globe, FolderLock, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { AutomationsSection } from "@/components/settings/automations-section";
@@ -13,6 +13,7 @@ import { BrowserSection } from "@/components/settings/browser-section";
 import { DeveloperSection } from "@/components/settings/developer-section";
 import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
 import { KeysSection } from "@/components/settings/keys-section";
+import { NotificationsSection } from "@/components/settings/notifications-section";
 import { PluginsSection } from "@/components/settings/plugins-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
@@ -33,14 +34,15 @@ function ModelsAndKeys() {
 }
 
 type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
-type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean };
+type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean; isNew?: boolean };
 
 /**
  * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
- * tetap jalan. Item tanpa pane di Works (Notifications) belum ada; Developer tampil hanya saat Developer mode nyala (Diagnostics).
+ * tetap jalan. Notifications (14b.21k) hanya di aplikasi desktop; Developer tampil hanya saat Developer mode nyala (Diagnostics).
  */
 const PANES = [
   { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
+  { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, isNew: true },
   { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },
   { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys },
   { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection },
@@ -107,7 +109,7 @@ function SettingsPage() {
           <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
             <DialogPrimitive.Title className="m-0 hidden px-2.5 pb-3 pt-0.5 text-headline font-semibold md:block">Settings</DialogPrimitive.Title>
             <ul className="flex gap-1 md:flex-col">
-              {panes.map(({ id, label, group, icon: Icon }, index) => (
+              {panes.map(({ id, label, group, icon: Icon, ...rest }, index) => (
                 <Fragment key={id}>
                   {group !== panes[index - 1]?.group && <li className="hidden px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground md:block">{group}</li>}
                   <li className="shrink-0">
@@ -123,6 +125,7 @@ function SettingsPage() {
                     >
                       <Icon aria-hidden="true" />
                       {label}
+                      {"isNew" in rest && rest.isNew ? <span className="ml-auto rounded-full bg-accent/12 px-1.5 text-caption text-accent-link">New</span> : null}
                     </Link>
                   </li>
                 </Fragment>
