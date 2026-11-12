@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from seed_ui_audit import _pending_state, refuse_real_data_dir  # noqa: E402
 
-OPTS = [{"id": "approve", "label": "Allow once", "tone": "primary"}, {"id": "approve_chat", "label": "Allow for this chat"}, {"id": "deny", "label": "Deny", "tone": "danger"}]
+OPTS = [{"id": "approve", "label": "Allow once", "tone": "primary"}, {"id": "approve_session", "label": "Allow for this chat"}, {"id": "deny", "label": "Deny", "tone": "danger"}]
 
 
 def main() -> None:
@@ -50,6 +50,16 @@ def main() -> None:
     base = {"header": "Permission", "multiSelect": False, "options": OPTS, "kind": "approval", "expires_at": expires}
     job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
     card("Nightly backup run", "Back up", {**base, "question": 'Scheduled job "Nightly backup" tried run_shell robocopy D:\Backup E:\. E:\ is not in the job\'s approved folders.', "tool": "run_shell", "target": "robocopy D:\Backup E:\\"}, job=job)
+    # Job beramplop (write_folders + shell): usulan "Add to job permissions" tampil (job_envelope.propose_grant).
+    import job_envelope
+
+    enveloped = job_store.create_job("Archive backups", "Archive", "interval", {"every_minutes": 60})
+    backup = Path(__file__).resolve().parents[4] / "docs"  # folder tulis amplop harus ada dan tidak terlindungi (folder Temp ditolak); tidak ada yang ditulis ke sana
+    job_envelope.set_envelope(enveloped["id"], {"read_folders": [], "write_folders": [str(backup)], "tools": ["run_shell"], "shell_patterns": ["^npm test$"]})
+    job_envelope.approve(enveloped["id"], job_envelope.status(enveloped["id"])["hash"])
+    cmd = "npm run build"  # pola amplop dibatasi 200 karakter: perintah tanpa jalur panjang
+    question = f"Scheduled job \"Archive backups\" tried run_shell {cmd}. The command is not in the job's approved commands."
+    card("Archive backups run", "Archive", {**base, "question": question, "tool": "run_shell", "target": cmd, "detail": {"type": "command", "text": cmd}}, job=enveloped)
     card("Tidy the docs folder", "Tidy", {**base, "question": "Allow the agent to edit a file?", "tool": "edit_file", "target": "docs/notes/very/long/path/to/a/file/that/keeps/going/on/and/on/readme.md"})
 
     done = card("Weekly report", "Report", {**base, "question": "Allow the agent to write the report?", "tool": "write_file", "target": "report.md"})
