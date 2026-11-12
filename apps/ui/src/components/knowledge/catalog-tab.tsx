@@ -405,7 +405,7 @@ function RecommendedView() {
       }
     >
       <QueryState query={recommended}>
-        {manifest ? <p className="mb-2 text-xs text-muted-foreground">{manifest.source === "remote" ? `List #${manifest.sequence}, updated from the web and checked against your signing key.` : "List shipped with this version of Works."}</p> : null}
+        {manifest ? <p className="mb-2 text-footnote text-muted-foreground">{manifest.source === "remote" ? `List #${manifest.sequence}, updated from the web and checked against your signing key.` : "List shipped with this version of Works."}</p> : null}
         {items.length > 0 ? (
           <ul className="divide-y divide-border">{items.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />)}</ul>
         ) : (
