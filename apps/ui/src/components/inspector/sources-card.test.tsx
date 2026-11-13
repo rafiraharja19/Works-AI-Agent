@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CitationChip } from "@/components/citation-chip";
-import { SourcesCard } from "@/components/inspector/sources-card";
+import { SourcesCard, sourceAge } from "@/components/inspector/sources-card";
 import type { ChatMessage } from "@/lib/chat-store";
 import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource } from "@/lib/source-highlight";
@@ -108,5 +108,15 @@ describe("SourcesCard (14b.5f)", () => {
   it("accordion sumber di bawah jawaban dihapus", () => {
     const item = readFileSync(new NodeURL("../chat-message-item.tsx", import.meta.url), "utf8");
     expect(item.includes("ChatWebSourcePanel")).toBe(false);
+  });
+});
+
+describe("sourceAge (11.1i SR2)", () => {
+  const now = Date.parse("2026-11-13T00:00:00Z");
+  it("tanggal ISO menjadi waktu relatif", () => {
+    expect(sourceAge("2026-11-09", now)).toBe("4 days ago");
+    expect(sourceAge("2026-11-06", now)).toBe("1 week ago");
+    expect(sourceAge("2026-09-13", now)).toBe("2 months ago");
+    expect(sourceAge("kemarin", now)).toBe("kemarin");
   });
 });

@@ -110,7 +110,7 @@ describe("Session rail (14b.5c)", () => {
 
   it("kartu: ikon depan opsional dan chevron paling akhir (4.6)", () => {
     render(
-      <InspectorCard title="Context" summary="81%" icon={Gauge}>
+      <InspectorCard title="Context" summary="81%" icon={Gauge} defaultOpen>
         x
       </InspectorCard>,
     );

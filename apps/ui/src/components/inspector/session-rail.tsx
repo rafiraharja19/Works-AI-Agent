@@ -131,8 +131,8 @@ export function SessionRail({ open, docked = true, onDismiss, resetKey, children
   );
 }
 
-/** Kartu sesi (4.6, mockup `.card`): ikon depan, judul, ringkasan abu, chevron paling akhir (berputar 90° saat terbuka). */
-export function InspectorCard({ title, summary, icon: Icon, defaultOpen = true, action, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; action?: ReactNode; children: ReactNode }) {
+/** Kartu sesi (4.6, mockup `.card`; 11.1i SR1: tertutup bawaan, hanya Sources yang terbuka): ikon depan, judul, ringkasan abu, chevron paling akhir (berputar 90° saat terbuka). */
+export function InspectorCard({ title, summary, icon: Icon, defaultOpen = false, action, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; action?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-xl border-hairline bg-background">
