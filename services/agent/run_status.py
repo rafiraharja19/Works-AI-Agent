@@ -24,7 +24,7 @@ SUMMARY_CHARS = 160
 # status sumber -> (status baku, alasan)
 _TASK = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None), "interrupted": ("failed", "interrupted"), "budget_exceeded": ("failed", "budget")}
 _JOB_RUN = {**_TASK, "needs_approval": ("waiting", "approval"), "skipped": ("done", "skipped")}
-_SUBAGENT = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None), "budget_exceeded": ("failed", "budget"), "needs_approval": ("waiting", "approval")}
+_SUBAGENT = {"running": ("running", None), "waiting": ("running", "dependency"), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None), "budget_exceeded": ("failed", "budget"), "needs_approval": ("waiting", "approval")}
 _BACKGROUND = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "needs_approval": ("waiting", "approval"), "cancelled": ("cancelled", None)}
 _WORKFLOW = {"running": ("running", None), "waiting": ("waiting", "approval"), "paused": ("paused", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None)}
 _GOAL = {"working": ("running", None), "judging": ("running", None), "continue": ("running", None), "waiting": ("waiting", "question"), "paused": ("paused", None), "done": ("done", None), "stopped": ("cancelled", "limit")}

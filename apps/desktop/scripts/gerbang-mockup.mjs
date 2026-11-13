@@ -180,6 +180,7 @@ export const SECTIONS = {
     mockShot: "body", // 11.1e: tanpa padanan elemen: mockup hanya memuat kartu subagen (`.ins` 330x192), rail Works memuat semua kartu
     states: {
       awal: { mock: null, works: rail(DEMO_SUBAGENT, "") },
+      menunggu: { mock: "#a2", works: { ...rail(DEMO_SUBAGENT, ""), shot: '[data-subagent-card][data-status="waiting"]' } }, // 11.1l: kartu "Waiting for <profil>" (writer menunggu researcher)
       "a-violet": { mock: "#vA", works: rail(GERBANG_SUBAGENT, `document.querySelector("[data-subagent-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500));`) }, // buka grup agar baris berikon profil (violet) terlihat
       "browser-kontrol": { mock: "#vB", works: null }, // 10.4: butuh browser dikendalikan agent (kartu Browser activity); tidak ada di seed
       "browser-jejak-kosong": { mock: "#vB0", works: null },

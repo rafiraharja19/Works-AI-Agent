@@ -182,12 +182,16 @@ DELEGATE_DECL_BASE = FunctionDeclaration(
         "properties": {
             "tasks": {
                 "type": "ARRAY",
-                "description": "Sub-tugas yang INDEPENDEN satu sama lain (dikerjakan paralel).",
+                "description": "Sub-tugas. Yang tanpa 'after' INDEPENDEN satu sama lain (dikerjakan paralel).",
                 "items": {
                     "type": "OBJECT",
                     "properties": {
                         "instruction": {"type": "STRING", "description": "Instruksi lengkap dan mandiri untuk subagent (ia tidak melihat percakapan ini)."},
                         "profile": {"type": "STRING", "description": "Id profil subagent (opsional; default dari pengaturan)."},
+                        "after": {
+                            "type": "INTEGER",
+                            "description": "Opsional: indeks (mulai 0) sub-tugas LAIN di panggilan ini yang harus selesai dulu. Hasilnya otomatis ditambahkan ke instruksi sub-tugas ini. Satu ketergantungan, tanpa siklus.",
+                        },
                     },
                     "required": ["instruction"],
                 },
@@ -266,11 +270,18 @@ def dispatch_delegate_tool_call(name: str, args: dict[str, Any], runner: Optiona
             continue
         prepared.append((index, profile, instruction))
 
+    try:
+        afters = _position_afters(prepared, _parse_after(tasks, {index for index, _p, _i in prepared}))
+    except ValueError as exc:
+        return _error("invalid_after", str(exc)), None
+
     if prepared and (args or {}).get("background") is True:
         import background
 
         try:
-            row = background.start_delegate([(profile, instruction) for _index, profile, instruction in prepared], context, max_parallel=settings["max_parallel"], runner=runner)
+            row = background.start_delegate(
+                [(profile, instruction) for _index, profile, instruction in prepared], context, max_parallel=settings["max_parallel"], runner=runner, afters=afters
+            )
         except background.BackgroundError as exc:
             return _error(exc.code, exc.message), None
         background.audit_started("delegate", row, context.channel)
@@ -284,17 +295,9 @@ def dispatch_delegate_tool_call(name: str, args: dict[str, Any], runner: Optiona
         }, None
 
     if prepared:
-        workers = min(len(prepared), settings["max_parallel"])
-        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="subagent") as pool:
-            futures = {
-                index: pool.submit(contextvars.copy_context().run, run_subagent, profile, instruction, context, runner)
-                for index, profile, instruction in prepared
-            }
-            for index, future in futures.items():
-                try:
-                    results[index] = future.result()
-                except Exception as exc:  # noqa: BLE001 - satu subagent rusak tidak menjatuhkan yang lain
-                    results[index] = {"status": "failed", "error": type(exc).__name__}
+        batch = [(profile, instruction, after) for (_index, profile, instruction), after in zip(prepared, afters)]
+        for (index, _profile, _instruction), outcome in zip(prepared, run_batch(batch, context, runner, settings["max_parallel"])):
+            results[index] = outcome
     try:
         audit.record("delegate", "read", "allowed", summary=f"{len(tasks)} subagent", channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id)
     except Exception:  # noqa: BLE001
@@ -305,6 +308,114 @@ def dispatch_delegate_tool_call(name: str, args: dict[str, Any], runner: Optiona
 # --- eksekusi satu subagent ----------------------------------------------------------------------------------------
 
 TRUNCATION_MARK = "[truncated: skill budget]"
+
+
+def _parse_after(tasks: list[Any], valid: set[int]) -> dict[int, int]:
+    """Baca ``after`` tiap sub-tugas (indeks di daftar asli). Galat bila bukan integer, di luar daftar, diri sendiri, menunjuk sub-tugas yang ditolak, atau siklus."""
+    afters: dict[int, int] = {}
+    for index, item in enumerate(tasks):
+        value = item.get("after") if isinstance(item, dict) else None
+        if value is None or index not in valid:
+            continue
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < len(tasks):
+            raise ValueError(f"tasks[{index}].after harus indeks sub-tugas lain (0-{len(tasks) - 1}).")
+        if value == index:
+            raise ValueError(f"tasks[{index}].after tidak boleh menunjuk dirinya sendiri.")
+        if value not in valid:
+            raise ValueError(f"tasks[{index}].after menunjuk sub-tugas {value} yang tidak valid.")
+        afters[index] = value
+    for start in afters:
+        seen, node = {start}, afters.get(start)
+        while node is not None:
+            if node in seen:
+                raise ValueError("'after' membentuk siklus; sub-tugas tidak boleh saling menunggu.")
+            seen.add(node)
+            node = afters.get(node)
+    return afters
+
+
+def _position_afters(prepared: list[tuple[int, dict[str, Any], str]], afters: dict[int, int]) -> list[Optional[int]]:
+    """Ubah indeks daftar asli menjadi posisi di ``prepared`` (sub-tugas yang ditolak sudah tidak ada)."""
+    position = {index: pos for pos, (index, _p, _i) in enumerate(prepared)}
+    return [position[afters[index]] if index in afters else None for index, _p, _i in prepared]
+
+
+# --- eksekusi satu panggilan delegate (dengan ketergantungan) -------------------------------------------------------
+
+
+def _with_dependency_result(instruction: str, source_profile: str, result: str) -> str:
+    """Tambahkan hasil subagen sumber ke instruksi dependen sebagai data tidak tepercaya (sudah dibatasi ``max_result_chars`` sumber)."""
+    block = untrusted.escape_data_tags(result)
+    return f'{instruction}\n\n<subagent_result profile="{source_profile}">\n{untrusted.NOTICE}\n{block}\n</subagent_result>'
+
+
+def run_batch(
+    items: list[tuple[dict[str, Any], str, Optional[int]]],
+    parent: run_context.RunContext,
+    runner: Optional[Callable[..., Any]],
+    max_parallel: int,
+    base_context: Optional[contextvars.Context] = None,
+) -> list[dict[str, Any]]:
+    """Jalankan ``items`` = [(profil, instruksi, after)] (``after`` = posisi item lain). Semua baris dibuat dulu: yang punya ``after`` berstatus
+    ``waiting`` sampai sumbernya ``completed``; bila sumber gagal/batal/butuh persetujuan, dependen ``failed`` (``dependency_failed``)."""
+    rows: dict[int, dict[str, Any]] = {}
+    while len(rows) < len(items):  # sumber dibuat lebih dulu supaya id-nya ada untuk waiting_for_run_id
+        for index, (profile, instruction, after) in enumerate(items):
+            if index not in rows and (after is None or after in rows):
+                rows[index] = prepare_run(profile, instruction, parent, waiting_for=rows[after]["id"] if after is not None else None)
+    dependents: dict[int, list[int]] = {}
+    for index, (_profile, _instruction, after) in enumerate(items):
+        if after is not None:
+            dependents.setdefault(after, []).append(index)
+    outcomes: list[Optional[dict[str, Any]]] = [None] * len(items)
+    lock = threading.Lock()
+    remaining = [len(items)]
+    all_done = threading.Event()
+    pool = ThreadPoolExecutor(max_workers=max(1, min(len(items), max_parallel)), thread_name_prefix="subagent")
+
+    def submit(fn: Callable[..., Any], *args: Any) -> None:
+        pool.submit((base_context or contextvars.copy_context()).copy().run, fn, *args)
+
+    def settle(index: int, outcome: dict[str, Any]) -> None:
+        outcomes[index] = outcome
+        for child in dependents.get(index, []):
+            submit(launch, child)
+        with lock:
+            remaining[0] -= 1
+            if remaining[0] == 0:
+                all_done.set()
+
+    def launch(index: int) -> None:
+        profile, instruction, after = items[index]
+        row = rows[index]
+        try:
+            if after is not None:
+                source = outcomes[after] or {}
+                if source.get("status") != "completed":
+                    cancelled = parent.cancel_event is not None and parent.cancel_event.is_set()
+                    status, error = ("cancelled", None) if cancelled else ("failed", "dependency_failed")
+                    store.finish_waiting_run(row["id"], status, error)
+                    _STOPS.pop(row["id"], None)
+                    settle(index, {"profile": profile["id"], "status": status, "run_id": row["id"], **({"error": error} if error else {})})
+                    return
+                if not store.claim_waiting_run(row["id"]):  # pengguna menekan Stop saat menunggu
+                    _STOPS.pop(row["id"], None)
+                    settle(index, {"profile": profile["id"], "status": "cancelled", "run_id": row["id"]})
+                    return
+                instruction = _with_dependency_result(instruction, str(source.get("profile") or "subagent"), str(source.get("result") or ""))
+            outcome = run_subagent(profile, instruction, parent, runner, run_row=row)
+        except Exception as exc:  # noqa: BLE001 - satu subagent rusak tidak menjatuhkan yang lain
+            outcome = {"profile": profile["id"], "status": "failed", "error": type(exc).__name__, "run_id": row["id"]}
+        settle(index, outcome)
+
+    try:
+        for index, (_profile, _instruction, after) in enumerate(items):
+            if after is None:
+                submit(launch, index)
+        all_done.wait()
+    finally:
+        pool.shutdown(wait=True)
+    return [outcome or {"status": "failed", "error": "not_run"} for outcome in outcomes]
 
 
 def skill_instructions(profile: dict[str, Any]) -> str:
@@ -428,25 +539,36 @@ _STOPS: dict[str, threading.Event] = {}
 
 
 def request_stop(run_id: str) -> bool:
-    """Hentikan satu run subagen yang sedang berjalan tanpa menyentuh yang lain (14b.B4b). False bila run itu tidak sedang berjalan."""
+    """Hentikan satu run subagen tanpa menyentuh yang lain (14b.B4b). Run ``waiting`` langsung ``cancelled`` (11.1l). False bila run itu tidak aktif."""
     event = _STOPS.get(run_id)
     if event is None:
         return False
     event.set()
+    store.finish_waiting_run(run_id, "cancelled")  # no-op bila sudah berjalan: thread-nya yang membaca event
     return True
 
 
-def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.RunContext, runner: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
+def prepare_run(profile: dict[str, Any], instruction: str, parent: run_context.RunContext, waiting_for: Optional[str] = None) -> dict[str, Any]:
+    """Buat baris run dan daftarkan event Stop-nya. Dengan ``waiting_for`` baris berstatus ``waiting`` (menunggu run lain selesai)."""
+    model, _fallback = choose_models(profile)
+    row = store.create_run(parent.task_id, parent.conversation_id, profile, instruction, model, effective_tools(profile), waiting_for_run_id=waiting_for)
+    _STOPS[row["id"]] = threading.Event()
+    return row
+
+
+def run_subagent(
+    profile: dict[str, Any], instruction: str, parent: run_context.RunContext, runner: Optional[Callable[..., Any]] = None, run_row: Optional[dict[str, Any]] = None
+) -> dict[str, Any]:
     """Jalankan satu subagent sampai selesai. Tidak melempar; mengembalikan {profile, status, result?, error?, request?}."""
     tool_names = effective_tools(profile)
     model, fallback = choose_models(profile)
-    row = store.create_run(parent.task_id, parent.conversation_id, profile, instruction, model, tool_names)
+    row = run_row or prepare_run(profile, instruction, parent)
     deadline = time.monotonic() + profile["max_seconds"]
     context = run_context.RunContext(
         channel=parent.channel, task_id=parent.task_id, conversation_id=parent.conversation_id, max_steps=profile["max_steps"], cancel_event=parent.cancel_event, subagent=True
     )
     outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"]}
-    stop_event = _STOPS[row["id"]] = threading.Event()
+    stop_event = _STOPS.setdefault(row["id"], threading.Event())
     activity_log = ActivityTracker()
     from response_telemetry import ResponseTelemetry
 

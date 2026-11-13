@@ -140,6 +140,9 @@ export type SubagentRun = {
   tokens?: number | null;
   created_at: string;
   finished_at: string | null;
+  /** 11.1l: id dan nama profil run yang ditunggu (status `waiting`); null bila tidak menunggu. */
+  waiting_for_run_id?: string | null;
+  waiting_for_profile?: string | null;
 };
 
 export type AuditEntry = {

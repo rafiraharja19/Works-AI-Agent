@@ -297,11 +297,35 @@ def reset_defaults() -> list[dict[str, Any]]:
 # --- riwayat -------------------------------------------------------------------------------------------------------
 
 
-def create_run(parent_task_id: Optional[str], conversation_id: Optional[str], profile: dict[str, Any], instruction: str, model: Optional[str], tools: list[str]) -> dict[str, Any]:
-    return db.insert(
-        "subagent_runs",
-        {"parent_task_id": parent_task_id, "conversation_id": conversation_id, "profile_id": profile["id"], "profile_name": profile["name"], "instruction": instruction[:8000], "model": model, "tools": json.dumps(tools)},
-    )
+def create_run(
+    parent_task_id: Optional[str],
+    conversation_id: Optional[str],
+    profile: dict[str, Any],
+    instruction: str,
+    model: Optional[str],
+    tools: list[str],
+    waiting_for_run_id: Optional[str] = None,
+) -> dict[str, Any]:
+    """Buat baris run. Dengan ``waiting_for_run_id`` run berstatus ``waiting`` sampai run yang ditunggu selesai (11.1l)."""
+    values: dict[str, Any] = {
+        "parent_task_id": parent_task_id, "conversation_id": conversation_id, "profile_id": profile["id"], "profile_name": profile["name"],
+        "instruction": instruction[:8000], "model": model, "tools": json.dumps(tools),
+    }
+    if waiting_for_run_id:
+        values.update(status="waiting", waiting_for_run_id=waiting_for_run_id)
+    return db.insert("subagent_runs", values)
+
+
+def claim_waiting_run(run_id: str) -> bool:
+    """``waiting`` -> ``running`` secara atomik. False bila run sudah tidak menunggu (mis. dihentikan pengguna)."""
+    return db.execute("UPDATE subagent_runs SET status = 'running' WHERE id = ? AND status = 'waiting'", (run_id,)).rowcount == 1
+
+
+def finish_waiting_run(run_id: str, status: str, error: Optional[str] = None) -> bool:
+    """Akhiri run yang masih ``waiting`` (Stop, induk batal, atau ``dependency_failed``). False bila statusnya sudah berubah."""
+    return db.execute(
+        "UPDATE subagent_runs SET status = ?, error = ?, finished_at = ? WHERE id = ? AND status = 'waiting'", (status, error, db.now_iso(), run_id)
+    ).rowcount == 1
 
 
 def finish_run(run_id: str, status: str, result_text: Optional[str] = None, error: Optional[str] = None, tokens: Optional[int] = None) -> None:
@@ -338,10 +362,11 @@ def task_tokens(parent_task_id: Optional[str]) -> int:
 
 
 def list_runs(parent_task_id: Optional[str] = None, limit: int = 100) -> list[dict[str, Any]]:
+    select = "SELECT r.*, w.profile_name AS waiting_for_profile FROM subagent_runs r LEFT JOIN subagent_runs w ON w.id = r.waiting_for_run_id"
     if parent_task_id:
-        rows = db.rows("SELECT * FROM subagent_runs WHERE parent_task_id = ? ORDER BY created_at, id LIMIT ?", (parent_task_id, limit))
+        rows = db.rows(f"{select} WHERE r.parent_task_id = ? ORDER BY r.created_at, r.id LIMIT ?", (parent_task_id, limit))
     else:
-        rows = db.rows("SELECT * FROM subagent_runs ORDER BY created_at DESC, id DESC LIMIT ?", (limit,))
+        rows = db.rows(f"{select} ORDER BY r.created_at DESC, r.id DESC LIMIT ?", (limit,))
     for row in rows:
         if isinstance(row.get("tools"), str):
             row["tools"] = json.loads(row["tools"])
@@ -355,4 +380,4 @@ def count_runs(parent_task_id: Optional[str]) -> int:
 
 
 def mark_interrupted_runs() -> int:
-    return db.execute("UPDATE subagent_runs SET status = 'cancelled', error = 'backend_restarted', finished_at = ? WHERE status = 'running'", (db.now_iso(),)).rowcount
+    return db.execute("UPDATE subagent_runs SET status = 'cancelled', error = 'backend_restarted', finished_at = ? WHERE status IN ('running', 'waiting')", (db.now_iso(),)).rowcount

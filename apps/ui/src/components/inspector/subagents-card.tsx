@@ -44,10 +44,15 @@ function Avatar({ profile }: { profile?: SubagentProfile }) {
   );
 }
 
-function statusLabel(status: string, t: ReturnType<typeof useI18n>["t"]): string {
-  switch (status) {
+/** Run aktif = masih punya tombol Stop: berjalan, atau menunggu hasil subagen lain (11.1l). */
+export const isActiveRun = (run: Pick<SubagentRun, "status">): boolean => run.status === "running" || run.status === "waiting";
+
+function statusLabel(run: Pick<SubagentRun, "status" | "waiting_for_profile">, t: ReturnType<typeof useI18n>["t"]): string {
+  switch (run.status) {
     case "running":
       return t("subagent.running");
+    case "waiting":
+      return run.waiting_for_profile ? t("subagent.waitingFor", { name: run.waiting_for_profile.toLowerCase() }) : t("subagent.waiting");
     case "completed":
       return t("subagent.done");
     case "cancelled":
@@ -66,7 +71,7 @@ const LINK_BUTTON = "cursor-pointer rounded-md border-hairline-strong px-2 py-0.
 /** Tugas, langkah/progres, dan log satu run. Log hanya diambil dari backend selama kartu terbuka. */
 function RunBody({ run, profile }: { run: SubagentRun; profile?: SubagentProfile }) {
   const { t } = useI18n();
-  const running = run.status === "running";
+  const running = isActiveRun(run);
   const query = useQuery({ queryKey: ["subagent-events", run.id], queryFn: () => historyApi.subagentEvents(run.id), refetchInterval: running ? 1500 : false });
   const steps = stepsOf(query.data ?? []);
   const max = Math.max(profile?.max_steps ?? steps.length, steps.length, 1);
@@ -110,7 +115,7 @@ function RunBody({ run, profile }: { run: SubagentRun; profile?: SubagentProfile
           </div>
         ))}
       </div>
-      {run.error && run.status !== "completed" ? <p className="ml-[30px] mt-1 text-caption text-destructive-text">{run.error}</p> : null}
+      {run.error && run.status !== "completed" ? <p className="ml-[30px] mt-1 text-caption text-destructive-text">{run.error === "dependency_failed" ? t("subagent.dependencyFailed") : run.error}</p> : null}
       <div className="ml-[30px] mt-2 flex gap-1.5">
         <UnstyledButton type="button" onClick={() => (window.location.hash = "#/tasks")} className={LINK_BUTTON}>
           {t("subagent.openInTasks")}
@@ -130,7 +135,7 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
   const highlighted = useHighlightedSubagent() === run.id;
   const ref = useRef<HTMLElement>(null);
   const name = run.profile_name ?? profile?.name ?? "Subagent";
-  const running = run.status === "running";
+  const running = isActiveRun(run);
   useEffect(() => {
     if (!highlighted) return;
     setOpen(true);
@@ -152,7 +157,7 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
           <span className="min-w-0 truncate" style={NAME_STYLE}>{name}</span>
           <ChevronRight className={cn("icon-sm shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
           <span className="ml-auto shrink-0 whitespace-nowrap text-footnote tabular-nums text-muted-foreground">
-            {statusLabel(run.status, t)} · {formatElapsed(run, now)}
+            {statusLabel(run, t)} · {formatElapsed(run, now)}
           </span>
         </UnstyledButton>
         {running ? (
@@ -184,7 +189,7 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
     queryKey: ["subagent-runs", conversationId],
     queryFn: () => historyApi.subagentRuns(),
     enabled: Boolean(conversationId),
-    refetchInterval: (state) => (pending || state.state.data?.some((run) => run.conversation_id === conversationId && run.status === "running") ? 2000 : false),
+    refetchInterval: (state) => (pending || state.state.data?.some((run) => run.conversation_id === conversationId && isActiveRun(run)) ? 2000 : false),
   });
   const profilesQuery = useQuery({ queryKey: ["subagent-profiles"], queryFn: () => subagentsApi.profiles(), enabled: Boolean(conversationId), staleTime: 60_000 });
   const { refetch } = runsQuery;
@@ -197,7 +202,7 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
     onError: () => notify.error(t("subagent.stopFailed")),
   });
   const runs = (runsQuery.data ?? []).filter((run) => run.conversation_id === conversationId).sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const runningCount = runs.filter((run) => run.status === "running").length;
+  const runningCount = runs.filter(isActiveRun).length;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (runningCount === 0) return;
@@ -208,7 +213,7 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
   const [groupOpen, setGroupOpen] = useState(false);
   const highlighted = useHighlightedSubagent();
   // Klik baris Agent di chat untuk run yang sudah selesai membuka grup dan menampilkan kartunya lagi (mockup: baris Finished membuka kartu).
-  const finishedHighlight = highlighted && runs.some((run) => run.id === highlighted && run.status !== "running") ? highlighted : null;
+  const finishedHighlight = highlighted && runs.some((run) => run.id === highlighted && !isActiveRun(run)) ? highlighted : null;
   useEffect(() => {
     if (!finishedHighlight) return;
     setReopened((prev) => new Set(prev).add(finishedHighlight));
@@ -216,8 +221,8 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
   }, [finishedHighlight]);
   if (!conversationId || runs.length === 0) return null;
   const profileOf = (run: SubagentRun) => profilesQuery.data?.find((profile) => profile.id === run.profile_id);
-  const finished = runs.filter((run) => run.status !== "running");
-  const cards = runs.filter((run) => run.status === "running" || reopened.has(run.id));
+  const finished = runs.filter((run) => !isActiveRun(run));
+  const cards = runs.filter((run) => isActiveRun(run) || reopened.has(run.id));
   return (
     <div className="flex flex-col gap-2" data-subagents="">
       {cards.map((run) => (
@@ -249,7 +254,7 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
                     >
                       <Avatar profile={profile} />
                       <span className="min-w-0 truncate text-foreground" style={NAME_STYLE}>{name}</span>
-                      <span>{statusLabel(run.status, t)}</span>
+                      <span>{statusLabel(run, t)}</span>
                       <span className="ml-auto tabular-nums">{formatElapsed(run, now)}</span>
                     </UnstyledButton>
                   </li>

@@ -300,7 +300,7 @@ async def stop_run(run_id: str) -> dict:
     run = await asyncio.to_thread(store.get_run, run_id)
     if run is None:
         raise api_error(404, "run_not_found", "Subagent run not found.")
-    if run["status"] != "running" or not subagents.request_stop(run_id):
+    if run["status"] not in ("running", "waiting") or not subagents.request_stop(run_id):
         raise api_error(409, "run_not_running", "This subagent is not running.")
     return {"stopping": True}
 
