@@ -26,6 +26,9 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Diagnostics / Developer Diagnostics penuh (`data-st="diag-penuh"`)
 - Diagnostics / Developer Developer nyala (`data-st="dev-nyala"`)
 - Diagnostics / Developer Developer penuh (`data-st="dev-penuh"`)
+- Diagnostics / Developer Kompresi mati (`data-st="dev-kompresi-mati"`)
+- Diagnostics / Developer Kompresi bayangan (`data-st="dev-kompresi-bayangan"`)
+- Diagnostics / Developer Kompresi aktif (`data-st="dev-kompresi-aktif"`)
 
 ## CSS
 
@@ -260,7 +263,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 
 <div class="pane" id="p-diag">
 <div class="card"><div class="ch">Status</div>
-<div class="r"><span class="dot" style="background:var(--text-success)"></span>Works is running<span class="s">version 1.7.0</span></div>
+<div class="r"><span class="dot" style="background:var(--text-success)"></span>Works is running<span class="s">version 1.9.8</span></div>
 <div class="r"><span class="dot" style="background:var(--text-success)"></span>3 providers reachable</div></div>
 <div class="card"><div class="ch">Developer mode<span class="tg" id="devTg" style="margin-left:auto"></span></div>
 <div class="note">Shows tools for building Works itself: tool authoring, MCP server token, audit log, compression preview, and build details. Off by default.</div></div>
@@ -281,8 +284,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="r">Status<span class="rt"><span class="bd g">Running</span></span></div>
 <div class="r">Address<span class="s mono" style="word-break:break-all">http://127.0.0.1:8766/mcp</span></div>
 <div class="r">Token<span class="s mono">••••••••3f9a</span><span class="rt"><span class="bd g">Created</span><button>Copy</button><button>Replace token</button><button>Delete token</button></span></div></div>
-<div class="card"><div class="ch">Tool result compression<small>· preview</small></div><div class="r">Saved 18% of input tokens this week</div></div>
-<div class="card"><div class="ch">Build</div><div class="r"><span class="s" style="font-family:var(--font-mono)">commit ab55a05 · electron 33</span></div></div>
+<div class="card"><div class="ch">Tool result compression<small>· preview</small></div><div class="r" id="cmpTxt">Saved 18% of input tokens this week</div></div>
+<div class="card"><div class="ch">Build</div><div class="r"><span class="s" style="font-family:var(--font-mono)">commit ab55a05 · v1.9.8</span></div></div>
 <div class="card" id="toolsCard"><div class="ch">Tools<span class="rt" style="margin-left:auto;display:flex;gap:6px"><button>Add MCP server</button><button>Create tool</button></span></div>
 <div class="note" style="padding-top:0">Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first.</div>
 <div class="r" style="border-top:0"><span class="s">Show</span><span class="sel" role="button" tabindex="0" style="min-width:140px"><span class="v">All tools</span><i class="ti ti-selector" aria-hidden="true"></i></span><span class="s">42 built-in · 6 from MCP servers · 1 created</span></div>
@@ -350,7 +353,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="toast" id="toast">Forgot preference<span class="u" id="undo">Undo</span></div>
 </div>
 <div class="ctl" role="group" aria-label="Keadaan pane Diagnostics dan Developer"><span class="meta">Diagnostics / Developer</span>
-<button type="button" data-st="diag-awal">Diagnostics awal</button><button type="button" data-st="diag-penuh">Diagnostics penuh</button><button type="button" data-st="dev-nyala">Developer nyala</button><button type="button" data-st="dev-penuh">Developer penuh</button></div>
+<button type="button" data-st="diag-awal">Diagnostics awal</button><button type="button" data-st="diag-penuh">Diagnostics penuh</button><button type="button" data-st="dev-nyala">Developer nyala</button><button type="button" data-st="dev-penuh">Developer penuh</button><button type="button" data-st="dev-kompresi-mati">Kompresi mati</button><button type="button" data-st="dev-kompresi-bayangan">Kompresi bayangan</button><button type="button" data-st="dev-kompresi-aktif">Kompresi aktif</button></div>
 </div></div>
 ```
 
@@ -383,7 +386,8 @@ function nav(p){document.querySelector('.it[data-p="'+p+'"]').click();closePops(
 function at(id){document.querySelector('.pb').scrollTop=id?$(id).offsetTop-12:0}
 function full(on){document.body.classList.toggle('full',on);document.querySelector('.pb').scrollTop=0;fit()}
 function hl(){document.body.classList.add('hlon');at('hlWrap')}
-function reset(){if($('devTg').classList.contains('on'))$('devTg').click();document.body.classList.remove('hlon');full(false);$('cf').value='';$('cf').dispatchEvent(new Event('input'));if(!$('nMaster').classList.contains('on'))$('nMaster').click();if($('qhTg').classList.contains('on'))$('qhTg').click();clearTimeout(t2);$('toast2').classList.remove('on')}
+const CMP={mati:'Measuring is off. Turn it on in Usage & budget.',bayangan:'Would save 18% of input tokens this week',aktif:'Saved 18% of input tokens this week'};function cmp(k){$('cmpTxt').textContent=CMP[k]}
+function reset(){cmp('aktif');if($('devTg').classList.contains('on'))$('devTg').click();document.body.classList.remove('hlon');full(false);$('cf').value='';$('cf').dispatchEvent(new Event('input'));if(!$('nMaster').classList.contains('on'))$('nMaster').click();if($('qhTg').classList.contains('on'))$('qhTg').click();clearTimeout(t2);$('toast2').classList.remove('on')}
 const ST={'appearance-awal':()=>{nav('appearance');at()},'appearance-kode':()=>{nav('appearance');at('codeCard')},
 'appearance-tema-terang':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pTL').classList.add('on')},'appearance-tema-gelap':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pTD').classList.add('on')},
 'appearance-font-interfaz':()=>{nav('appearance');at();$('pUF').classList.add('on')},'appearance-font-respons':()=>{nav('appearance');at();$('pRF').classList.add('on')},'appearance-font-ukuran-kode':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pCS').classList.add('on')},
@@ -393,7 +397,7 @@ const ST={'appearance-awal':()=>{nav('appearance');at()},'appearance-kode':()=>{
 'notif-jam-tenang':()=>{nav('notifications');at();$('qhTg').click();$('toast2').classList.remove('on')},
 'notif-tersimpan':()=>{nav('notifications');at();saved()},
 'appearance-sorotan':()=>{nav('appearance');hl()},
-'diag-awal':()=>{nav('diag');at()},'diag-penuh':()=>{nav('diag');full(true)},'dev-nyala':()=>{$('devTg').click();nav('dev');at()},'dev-penuh':()=>{$('devTg').click();nav('dev');full(true)},
+'diag-awal':()=>{nav('diag');at()},'diag-penuh':()=>{nav('diag');full(true)},'dev-nyala':()=>{$('devTg').click();nav('dev');at()},'dev-kompresi-mati':()=>{$('devTg').click();nav('dev');cmp('mati');at()},'dev-kompresi-bayangan':()=>{$('devTg').click();nav('dev');cmp('bayangan');at()},'dev-kompresi-aktif':()=>{$('devTg').click();nav('dev');cmp('aktif');at()},'dev-penuh':()=>{$('devTg').click();nav('dev');full(true)},
 'appearance-penuh':()=>{nav('appearance');full(true)},'notif-penuh':()=>{nav('notifications');full(true)},
 'notif-mati-penuh':()=>{nav('notifications');$('nMaster').click();$('toast2').classList.remove('on');full(true)},
 'notif-jam-tenang-penuh':()=>{nav('notifications');$('qhTg').click();$('toast2').classList.remove('on');full(true)}};
