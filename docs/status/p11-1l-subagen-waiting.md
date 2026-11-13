@@ -1,9 +1,9 @@
 # 14b 11.1l Status Waiting subagen
-- Status: berjalan
+- Status: menunggu pemilik
 - Diperbarui: 2026-11-13 (sesi p11-1l, Sonnet 5.5)
 - Branch / worktree: fase-14b-p11-1l-subagen-waiting (PR 462) di .claude/worktrees/fase-14b-p11-1l-subagen-waiting-1331e9
-- Langkah terakhir selesai: tahap 1 (usulan disetujui pemilik 2026-11-13: Opsi A); tahap 2 backend + migrasi 0072 + tes + UI + vitest selesai
-- Langkah berikutnya: gerbang Electron seksi `subagen` (1280/1712 terang+gelap), laporan, PR siap (jangan merge)
+- Langkah terakhir selesai: tahap 1 (usulan disetujui pemilik 2026-11-13: Opsi A); tahap 2 selesai (backend, migrasi 0072, tes 5061 OK, UI, vitest, gerbang Electron, laporan)
+- Langkah berikutnya: main chat memeriksa PR 462 dan merge dengan izin pemilik
 - Menunggu: main chat (pemeriksaan dan merge dengan izin pemilik)
 - Rencana disetujui: [usulan.md](uji-14b/p11-1l/usulan.md), brief [p11-1l-subagen-waiting.md](penugasan/p11-1l-subagen-waiting.md)
 - Bahan: docs/status/uji-14b/p11-1l/

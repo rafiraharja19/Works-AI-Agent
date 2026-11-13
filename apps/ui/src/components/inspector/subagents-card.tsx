@@ -154,9 +154,9 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
       <div className="relative">
         <UnstyledButton type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface", running && "pr-11")}>
           <Avatar profile={profile} />
-          <span className="min-w-0 truncate" style={NAME_STYLE}>{name}</span>
+          <span className="max-w-[45%] shrink-0 truncate" style={NAME_STYLE}>{name}</span>
           <ChevronRight className={cn("icon-sm shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
-          <span className="ml-auto shrink-0 whitespace-nowrap text-footnote tabular-nums text-muted-foreground">
+          <span title={statusLabel(run, t)} className="ml-auto min-w-0 truncate whitespace-nowrap text-footnote tabular-nums text-muted-foreground">
             {statusLabel(run, t)} · {formatElapsed(run, now)}
           </span>
         </UnstyledButton>
