@@ -17,5 +17,12 @@ Dampak 280 px: `APP_SIDEBAR_PX` 240→280 di `routes/chat.tsx`; breakpoint wide 
 - Electron `p2-5`: 30/30 lulus (sidebar nyata 280, 1488→medium, 1712→wide).
 - Electron `p5-1`: assert 280 dan animasi lulus; **2 gagal bawaan**: "toggle toolbar: rail → expanded" dan "kolom chat kembali ke posisi awal". Penyebab: toolbar chat `bare` (5.6, commit 4d2a3d22) tidak punya tombol "Toggle sidebar"; tidak terkait lebar.
 - Electron `g1`: 26/28; **2 gagal bawaan** "label grup 11 px" (kode 12 px sesuai mockup `.grp`; tes/dokumen sebut 11). Tidak terkait 280.
-- Tidak diuji: 1920 di Electron (hanya 1280/1712 di gerbang; logika 1920 = wide, sama dengan 1712); baseline kedua kegagalan tidak dijalankan ulang di `main`.
+- **Baseline `origin/main` (452a82d5, worktree sementara, build sendiri, `WORKS_DATA_DIR` sementara):** kegagalan yang sama persis.
+  - `p5-1`: 48/56 lulus. Gagal 2 kasus × 4 kombinasi tema/lebar: "toggle toolbar: rail -> expanded" dan "kolom chat kembali ke posisi awal" (mis. `388.8->296.8`, `604.8->512.8`).
+  - `g1`: 26/28. Gagal "light expanded: label grup 11 px" dan "dark expanded: label grup 11 px" (terukur `12px`).
+  - Jadi keempat kasus **bawaan, bukan regresi PR ini**; tidak diperbaiki di sini (usul sub-phase T-n: perbarui tes ke toolbar chat tanpa tombol toggle dan ke label grup 12 px mockup). Di branch ini p5-1 dan g1 gagal pada kasus yang sama dan tidak ada kasus lain.
+- Tidak diuji: 1920 di Electron (hanya 1280/1712 di gerbang; logika 1920 = wide, sama dengan 1712); 
 - PNG berdampingan terang+gelap 1280+1712: `sidebar-kanal-all-*` dan `sidebar-expanded-*` di folder ini (mockup vs Works).
+
+## Kenapa `docs/design/apple-design.md` diubah
+Aturannya (§Sumber kebenaran langkah 4 dan §3.2 "Ukuran baku") menulis lebar sidebar 240 px sebagai ukuran baku dan mewajibkan keputusan baru dicatat di §11. Karena 11.1f mengganti 240 → 280 (keputusan pemilik), dokumen diperbarui agar tidak bertentangan dengan kode: satu frasa di §3.2 dan satu baris di §11.
