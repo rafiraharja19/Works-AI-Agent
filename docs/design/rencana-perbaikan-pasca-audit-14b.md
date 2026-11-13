@@ -1,7 +1,7 @@
 # Rencana perbaikan pasca-audit demo 14b (gabungan Perintah 1 + 2 + 3)
 
 ## Context
-Pemilik menguji demo gerbang §3.6 (main 1e0c0e9) dan mengirim 11 revisi bernomor (nomor N = foto N) serta 4 temuan pribadi. Temuannya:
+Pemilik menguji demo gerbang §3.6 (main 1e0c0e9) dan mengirim 11 revisi bernomor (nomor N = foto N) serta 3 temuan pribadi (semula ditulis 4; koreksi pemilik 2026-11-14). Temuannya:
 - Banyak fitur mockup belum terpasang.
 - Kartu pertanyaan dan kartu izin terlalu besar, tanpa separator, dan hierarkinya kurang pas.
 - Beberapa PR dan rencana di luar Plan belum dikerjakan.
@@ -875,7 +875,7 @@ Jalan setelah 3.3.
 
 ### 11.2 Demo dari main terbaru
 - Jalankan `npm run demo:semua -- --reset`.
-- Pemilik menguji ulang 11 revisi (nomor = foto) dan 4 temuan.
+- Pemilik menguji ulang 11 revisi (nomor = foto) dan 3 temuan.
 
 ### 11.3 Laporan akhir
 - Tulis di `docs/status/perbaikan-pasca-audit-14b.md`. Bila bersih, lanjut ke gerbang §3.6.
