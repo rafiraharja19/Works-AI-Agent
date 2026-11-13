@@ -164,3 +164,32 @@ describe("Add to job permissions (8.4b)", () => {
     expect(screen.queryByRole("button", { name: "Add to job permissions" })).toBeNull();
   });
 });
+
+describe("Inbox mengikuti mockup (11.1j)", () => {
+  it("memberi kartu pertanyaan tombol Open chat dan Updates tanpa tombol Details", async () => {
+    const waiting = { id: "question:c-1", kind: "question", title: "Question in: Plan", detail: "A plan is ready to approve.", created_at: "2026-11-12T01:00:00+00:00", actionable: true, link: { route: "chat", conversation: "c-1" } };
+    const update = { id: "request:r1", kind: "request", title: "Agent skill request rejected: bad-skill", detail: "", created_at: "2026-11-12T01:00:00+00:00", actionable: false, link: { route: "knowledge", tab: "skills" } };
+    stubBackend({ "GET /api/inbox": { count: 1, items: [waiting, update] } });
+    renderWithApp(<InboxPage />);
+    expect(await screen.findByRole("link", { name: "Open chat" })).toBeTruthy();
+    expect(screen.getByText("Updates · merged from Tasks › Notifications")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
+  });
+});
+
+describe("Not now pada kartu skill (11.1j)", () => {
+  const skill = { id: "skill:invoice-extract", kind: "skill", title: "Skill: invoice-extract", detail: "", created_at: "2026-11-12T01:00:00+00:00", actionable: true, link: { route: "knowledge", tab: "skills" } };
+  afterEach(() => localStorage.clear());
+
+  it("menyembunyikan kartu, tetap tersembunyi setelah muat ulang, tanpa memanggil backend", async () => {
+    const calls = stubBackend({ "GET /api/inbox": { count: 1, items: [skill] } });
+    renderWithApp(<InboxPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(document.querySelector('[data-inbox-item="skill:invoice-extract"]')).toBeNull());
+    expect(calls.some((c) => c.key.startsWith("POST"))).toBe(false);
+    cleanup();
+    renderWithApp(<InboxPage />);
+    await screen.findByText(/Needs your decision/);
+    expect(document.querySelector('[data-inbox-item="skill:invoice-extract"]')).toBeNull();
+  });
+});
