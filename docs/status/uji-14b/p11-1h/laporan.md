@@ -27,4 +27,8 @@ Penyebab **data (seed)**, bukan UI. Footer (`ChatFileChanges variant="footer"`) 
 ## Uji
 - vitest penuh: 177 file, 1335 lulus. `typecheck` dan `lint` @works/ui: 0 galat.
 - Tes yang disesuaikan (kartu hanya sesudah giliran selesai): `activity-group.test.tsx`, `activity-gate.test.tsx`; baru: baris ringkas, chevron/galat terbuka, list_dir, peralihan tanpa animasi.
-- Tidak dijalankan: tes Electron interaksi (`activity-interaksi`, `chat-16-lanjut`) yang mungkin mengasumsikan kartu/grup saat stream; main chat/CI perlu menjalankannya. Pemeriksaan a11y: baris ringkas memakai `button aria-expanded` dan `ul aria-live=polite`; tidak diuji dengan pembaca layar.
+- Electron (`WORKS_DATA_DIR` sementara, terang+gelap oleh skripnya sendiri):
+  - `chat-16-lanjut-interaksi`: 20/20 lulus tanpa perubahan.
+  - `activity-interaksi`: sebelum perubahan tes **19/30 gagal** (regresi nyata dari CS1: tes memeriksa grup/kartu selama giliran masih berjalan, padahal pemilik memutuskan selama stream hanya baris ringkas). Setelah tes diselaraskan: **96/96 lulus**. Baseline `origin/main` tidak dijalankan karena penyebab kegagalan jelas dan disengaja (keputusan CS1), bukan bawaan.
+  - Perubahan tes (`apps/desktop/test/activity-interaksi.mjs`): dua assert "grup berjalan..." dan "kartu shell terlihat" saat stream diganti assert baris ringkas (`[data-activity-compact]`, tanpa grup/kartu, baris galat terbuka dengan kode galat); frame `done` kini dikirim sebelum assert grup/kartu (label lampau, galat terbuka, kartu bertepi merah, Show all, narasi memutus grup TGTG, baris galat terbuka). Assert grup/kartu itu sendiri tidak dilonggarkan, hanya dipindah ke keadaan selesai; dua assert baru ditambah untuk keadaan stream. Dalam skenario narasi, token "Selesai." di akhir dihapus agar urutan akhir tetap TGTG.
+- Pemeriksaan a11y: baris ringkas memakai `button aria-expanded` dan `ul aria-live=polite`; tidak diuji dengan pembaca layar.
