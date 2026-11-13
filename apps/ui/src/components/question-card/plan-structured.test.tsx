@@ -46,6 +46,14 @@ describe("N14b-32: kartu rencana terstruktur", () => {
     expect(screen.getByText("git restore")).toBeTruthy();
   });
 
+  it("tag Revision N di pojok kanan hanya bila field revision ada", () => {
+    const { unmount } = render(<QuestionCard questions={[plan(TEXT)]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByText(/Revision/)).toBeNull();
+    unmount();
+    render(<QuestionCard questions={[{ ...plan(TEXT), revision: 2 }]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Revision 2")).toBeTruthy();
+  });
+
   it("tombol: label mockup, jawaban tetap Run in Manual, tanpa Skip/Next (7.6c)", async () => {
     const onSubmit = vi.fn();
     render(<QuestionCard questions={[plan(TEXT)]} onSubmit={onSubmit} onClose={vi.fn()} />);

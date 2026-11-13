@@ -118,12 +118,13 @@ function ApprovalDetail({ question }: { question: AskUserQuestionItem }) {
 
 const DIFF_TOOLS = new Set(["write_file", "edit_file"]);
 
-function PlanBody({ id, text }: { id: string; text: string }) {
+function PlanBody({ id, text, revision }: { id: string; text: string; revision?: number }) {
   const plan = parsePlan(text);
   const title = (label: string) => (
     <h4 id={id} className="mb-2 flex items-center gap-2 text-body font-medium text-foreground">
       <ListOrdered className="icon-md shrink-0" aria-hidden="true" />
       {label}
+      {revision ? <span className="ml-auto text-caption font-normal text-muted-foreground">Revision {revision}</span> : null}
     </h4>
   );
   if (!plan) {
@@ -319,7 +320,7 @@ export function QuestionCard({
       </>
     ) : kind === "plan" ? (
       <div data-testid="plan-card">
-        <PlanBody id={questionId} text={question.detail?.text ?? headline(question)} />
+        <PlanBody id={questionId} text={question.detail?.text ?? headline(question)} revision={question.revision} />
       </div>
     ) : kind === "approval" ? (
       <div className="max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] overflow-auto rounded-lg border border-border bg-surface-2 p-3" data-detail="">
