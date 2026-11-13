@@ -129,7 +129,7 @@ export const SECTIONS = {
         works: {
           route: "#/settings?section=diagnostics",
           shot: "[role=dialog]",
-          click: `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('[role=dialog] [role=switch][aria-label="Developer mode"]')?.click(); await wait(500); [...document.querySelectorAll('[role=dialog] nav a')].find((a) => a.textContent.trim() === "Developer")?.click(); await wait(800); return true; })()`,
+          click: `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const dm = document.querySelector('[role=dialog] [role=switch][aria-label="Developer mode"]'); if (dm?.getAttribute("aria-checked") !== "true") dm?.click(); await wait(500); [...document.querySelectorAll('[role=dialog] nav a')].find((a) => a.textContent.trim() === "Developer")?.click(); await wait(800); const mk = (t) => [...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === t); mk("Create token")?.click(); await wait(800); mk("I have copied it")?.click(); await wait(500); return true; })()`, // 11.1o: token dibuat supaya baris Token memperlihatkan 4 karakter akhir
         },
       },
       // 8.2c: pane Usage & budget (klik item nav; pembanding Works = screenshot Electron di docs/status/uji-14b/p8-2c/)

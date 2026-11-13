@@ -36,6 +36,17 @@ describe("Developer pane: MCP server", () => {
     await waitFor(() => expect(screen.queryByText("wmcp_abc123")).toBeNull());
   });
 
+  it("masks the token with its last 4 characters, or only the mask when unknown", async () => {
+    const base = { "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "GET /api/tools-catalog": { items: [], counts: {} } };
+    stubBackend({ ...base, "GET /api/mcp-serve": status({ token_set: true, token_last4: "3f9a" }) });
+    const first = renderWithApp(<DeveloperSection />);
+    expect(await screen.findByText("••••••••3f9a")).toBeTruthy();
+    first.unmount();
+    stubBackend({ ...base, "GET /api/mcp-serve": status({ token_set: true, token_last4: null }) });
+    renderWithApp(<DeveloperSection />);
+    expect(await screen.findByText("••••••••")).toBeTruthy();
+  });
+
   it("turns the server on once a token exists", async () => {
     const calls = stubBackend({ "GET /api/mcp-serve": status({ token_set: true }), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "GET /api/tools-catalog": { items: [], counts: {} }, "PUT /api/mcp-serve": status({ token_set: true, enabled: true, running: true }) });
     renderWithApp(<DeveloperSection />);

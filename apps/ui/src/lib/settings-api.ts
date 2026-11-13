@@ -560,7 +560,7 @@ export const vaultApi = {
 
 // --- server MCP read-only (15.8-a) -----------------------------------------------------------------------------------------
 
-export type McpServeStatus = { enabled: boolean; token_set: boolean; running: boolean; port: number; url: string; error: string | null };
+export type McpServeStatus = { enabled: boolean; token_set: boolean; token_last4?: string | null; running: boolean; port: number; url: string; error: string | null };
 
 export const mcpServeApi = {
   get: () => apiJson<McpServeStatus>("/api/mcp-serve"),

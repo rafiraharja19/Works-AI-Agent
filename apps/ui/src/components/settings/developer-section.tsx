@@ -39,7 +39,7 @@ function McpServeCard() {
         </SRow>
         <SRow sub={<span className="break-all font-mono">{data?.url}</span>}>Address</SRow>
         <SRow
-          sub={<span className="font-mono">••••••••</span>}
+          sub={<span className="font-mono">••••••••{data?.token_last4 ?? ""}</span>}
           trailing={
             <>
               {data?.token_set ? <Badge tone="good">Created</Badge> : <Badge tone="warn">Not created</Badge>}
