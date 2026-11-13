@@ -153,7 +153,7 @@ try {
   if (label === "sesudah") {
     for (const theme of ["light", "dark"]) {
       const e = await suite(theme, "expanded");
-      check(`${theme} expanded: lebar 240`, e?.width === 240, String(e?.width));
+      check(`${theme} expanded: lebar 280`, e?.width === 280, String(e?.width));
       check(`${theme} expanded: baris navigasi 34 px`, Boolean(e?.navH?.length) && e.navH.includes(34), JSON.stringify(e?.navH));
       check(`${theme} expanded: baris riwayat 30 px teks 13 px`, e?.rowH === 30 && e?.rowFont === "13px", `${e?.rowH}/${e?.rowFont}`);
       check(`${theme} expanded: label grup 11 px`, e?.grpFont === "11px" || e?.dayFont === "11px", `${e?.grpFont}/${e?.dayFont}`);

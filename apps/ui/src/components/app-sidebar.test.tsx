@@ -57,6 +57,17 @@ describe("AppSidebar (docked)", () => {
     expect(await screen.findByLabelText("3 waiting")).toBeTruthy();
   });
 
+  it("expanded badge is a tinted pill; rail badge stays a solid circle", async () => {
+    const { unmount } = renderWithApp(<AppSidebar {...base} pending={3} />, "/chat");
+    const pill = await screen.findByLabelText("3 waiting");
+    expect(pill.className).toContain("bg-accent/12");
+    expect(pill.className).toContain("text-accent");
+    expect(pill.className).not.toContain("bg-primary");
+    unmount();
+    renderWithApp(<AppSidebar {...base} pending={3} mode="rail" />, "/chat");
+    expect((await screen.findByLabelText("3 waiting")).className).toContain("bg-primary");
+  });
+
   it("caps the badge at 99+", async () => {
     renderWithApp(<AppSidebar {...base} pending={250} />, "/chat");
     expect(await screen.findByText("99+")).toBeTruthy();
@@ -129,11 +140,11 @@ describe("AppSidebar (rail)", () => {
 });
 
 describe("AppSidebar container (5.1)", () => {
-  it("expanded: 240px column with a collapse button that switches to rail", async () => {
+  it("expanded: 280px column with a collapse button that switches to rail", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const aside = nav.closest("aside")!;
-    expect(aside.className).toContain("w-60");
+    expect(aside.className).toContain("w-70");
     expect(aside.className).toContain("bg-surface");
     expect(aside.className).toContain("ease-(--ease-standard)");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();

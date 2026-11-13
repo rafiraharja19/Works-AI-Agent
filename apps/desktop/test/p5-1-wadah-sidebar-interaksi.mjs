@@ -77,7 +77,7 @@ async function suite(theme, width) {
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
   await sleep(1200);
-  check("expanded 240px", (await asideW()) === 240 && (await mode()) === "expanded", String(await asideW()));
+  check("expanded 280px", (await asideW()) === 280 && (await mode()) === "expanded", String(await asideW()));
   const tag = `${theme}-${width}`;
   await shot(`${tag}-1-expanded`);
   const before = await ev(compCenter);
@@ -90,7 +90,7 @@ async function suite(theme, width) {
   const rels = samples.map((s) => s.rel);
   console.log("  lebar sampel:", ws.join(","));
   check("rail 56px", (await asideW()) === 56 && (await mode()) === "rail", String(await asideW()));
-  check("lebar beranimasi (nilai antara ada)", ws.some((w) => w > 56 && w < 240), ws.length + " nilai");
+  check("lebar beranimasi (nilai antara ada)", ws.some((w) => w > 56 && w < 280), ws.length + " nilai");
   check("kolom chat tidak melompat (posisi relatif ke main konstan)", Math.max(...rels) - Math.min(...rels) <= 1.5, `rentang ${(Math.max(...rels) - Math.min(...rels)).toFixed(2)}px`);
   const railInfo = await ev(`(() => { const a = ${aside}; const links = [...a.querySelectorAll("nav a, nav button")]; return { rows: links.map((l) => { const r = l.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }), labelsVisible: [...a.querySelectorAll(".nav-label")].some((l) => l.getBoundingClientRect().width > 2), recents: !!a.querySelector("[data-sidebar-recents]"), badge: (() => { const b = a.querySelector('[aria-label$="waiting"]'); if (!b) return null; const br = b.getBoundingClientRect(); const pr = b.parentElement.getBoundingClientRect(); return { top: Math.round(br.top - pr.top), right: Math.round(pr.right - br.right) }; })() }; })()`);
   console.log("  rail:", JSON.stringify(railInfo));
@@ -108,7 +108,7 @@ async function suite(theme, width) {
   // toggle toolbar: rail -> expanded
   await click(`document.querySelector('button[aria-label="Toggle sidebar"]')`);
   await sleep(600);
-  check("toggle toolbar: rail -> expanded", (await mode()) === "expanded" && (await asideW()) === 240);
+  check("toggle toolbar: rail -> expanded", (await mode()) === "expanded" && (await asideW()) === 280);
   const after = await ev(compCenter);
   check("kolom chat kembali ke posisi awal", Math.abs(after.rel - before.rel) <= 1.5 && Math.abs(after.x - before.x) <= 1.5, `${before.x}->${after.x}`);
   await click(`document.querySelector('button[aria-label="Toggle sidebar"]')`);
