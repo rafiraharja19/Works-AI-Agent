@@ -651,7 +651,6 @@ function BotPage() {
     },
   );
   const tocWide = areaWidth - railInset >= TOC_WIDE_MIN_PX;
-  const tocAsButton = chaptersApi.chapters.length > 0 && !tocWide;
   const goToChapter = (messageId: string) =>
     document.querySelector(`[data-chapter-id="${CSS.escape(messageId)}"]`)?.scrollIntoView({ block: "start", behavior: shouldReduceMotion ? "auto" : "smooth" });
   const focusComposer = () => {
@@ -716,11 +715,12 @@ function BotPage() {
       )}
       {!isLanding && (
         <>
+          <ChapterToc wide={tocWide} onNavigate={goToChapter} />
           <div
             ref={scrollRef}
             data-page-scroll
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pl-4 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none sm:pl-6"
-            style={{ paddingRight: "calc(var(--insw) + 24px)", paddingTop: tocAsButton ? 44 : undefined }}
+            style={{ paddingRight: "calc(var(--insw) + 24px)" }}
             onScroll={handleScroll}
           >
             <div
@@ -819,7 +819,6 @@ function BotPage() {
           </div>
         </>
       )}
-      {!isLanding && <ChapterToc wide={tocWide} onNavigate={goToChapter} />}
     </div>
     </ChaptersProvider>
   );

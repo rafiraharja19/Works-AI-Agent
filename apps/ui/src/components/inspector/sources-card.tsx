@@ -17,6 +17,19 @@ const TINTS = [
   "bg-status-info-bg text-status-info-text",
 ] as const;
 
+/** `date_hint` ISO (YYYY-MM-DD) -> "4 days ago" (mockup 6.5); nilai yang bukan tanggal ditampilkan apa adanya. */
+export function sourceAge(dateHint: string, now = Date.now()): string {
+  const time = Date.parse(dateHint);
+  if (!Number.isFinite(time)) return dateHint;
+  const days = Math.max(0, Math.floor((now - time) / 86_400_000));
+  const unit = (n: number, name: string) => `${n} ${name}${n === 1 ? "" : "s"} ago`;
+  if (days < 1) return "today";
+  if (days < 7) return unit(days, "day");
+  if (days < 30) return unit(Math.floor(days / 7), "week");
+  if (days < 365) return unit(Math.floor(days / 30), "month");
+  return unit(Math.floor(days / 365), "year");
+}
+
 function Favicon({ item }: { item: WebSource }) {
   const [failed, setFailed] = useState(false);
   if (item.favicon && !failed) {
@@ -66,7 +79,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
   const sources = answers[current]!.webSources ?? [];
   const subtitle = current === answers.length - 1 ? t("sources.forLatest") : t("sources.answerOf", { n: String(current + 1), total: String(answers.length) });
   return (
-    <InspectorCard title="Sources" icon={Globe} summary={String(sources.length)} key={seq}>
+    <InspectorCard title="Sources" icon={Globe} summary={String(sources.length)} defaultOpen key={seq}>
       <p data-sources-for="" className="pb-1.5 text-caption text-muted-foreground">
         {subtitle}
       </p>
@@ -93,7 +106,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
                   <span className="block truncate text-foreground">{item.title}</span>
                   <span className="block truncate text-caption text-muted-foreground">
                     [{item.n ?? position + 1}] {item.domain}
-                    {item.date_hint ? ` · ${item.date_hint}` : ""}
+                    {item.date_hint ? ` · ${sourceAge(item.date_hint)}` : ""}
                   </span>
                 </span>
                 {item.source_tier === "official" ? <span className="self-center rounded-full bg-status-success-bg px-[5px] text-caption text-status-success-text">{t("sources.officialPill")}</span> : null}

@@ -148,7 +148,13 @@ export function ChapterToc({ wide, onNavigate }: { wide: boolean; onNavigate: (m
     setTocOpen(false);
   };
   return (
-    <div data-chapter-toc="" data-wide={wide} className="absolute top-2.5 z-(--z-raised) flex flex-col items-end" style={{ right: "calc(var(--insw) + 16px)" }}>
+    <div
+      data-chapter-toc=""
+      data-wide={wide}
+      // 11.1i SC1: bentuk tombol = baris sendiri di atas kolom (aliran normal, tidak menimpa teks saat digulir); lebar = daftar melayang.
+      className={wide ? "absolute top-2.5 z-(--z-raised) flex flex-col items-end" : "relative z-(--z-raised) flex h-11 shrink-0 items-center justify-end"}
+      style={{ right: wide ? "calc(var(--insw) + 16px)" : undefined, paddingRight: wide ? undefined : "calc(var(--insw) + 16px)" }}
+    >
       {!wide && (
         <UnstyledButton
           type="button"
@@ -164,7 +170,7 @@ export function ChapterToc({ wide, onNavigate }: { wide: boolean; onNavigate: (m
       {(wide || tocOpen) && (
         <nav
           aria-label={t("chapters.title")}
-          className={wide ? "w-[200px] p-1" : "mt-1 w-[200px] rounded-card border-[0.5px] border-border-strong bg-background p-1"}
+          className={wide ? "w-[200px] p-1" : "absolute top-full mt-0.5 w-[200px] rounded-card border-[0.5px] border-border-strong bg-background p-1"}
         >
           {chapters.map((c) => (
             <a
