@@ -22,6 +22,13 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Notifications Pane penuh (`data-st="notif-penuh"`)
 - Notifications Desktop mati, penuh (`data-st="notif-mati-penuh"`)
 - Notifications Jam tenang, penuh (`data-st="notif-jam-tenang-penuh"`)
+- Diagnostics / Developer Diagnostics awal (`data-st="diag-awal"`)
+- Diagnostics / Developer Diagnostics penuh (`data-st="diag-penuh"`)
+- Diagnostics / Developer Developer nyala (`data-st="dev-nyala"`)
+- Diagnostics / Developer Developer penuh (`data-st="dev-penuh"`)
+- Diagnostics / Developer Kompresi mati (`data-st="dev-kompresi-mati"`)
+- Diagnostics / Developer Kompresi bayangan (`data-st="dev-kompresi-bayangan"`)
+- Diagnostics / Developer Kompresi aktif (`data-st="dev-kompresi-aktif"`)
 
 ## CSS
 
@@ -87,7 +94,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .r .s{color:var(--text-secondary);font-size:12px}
 .r .rt{margin-left:auto;display:flex;gap:6px;align-items:center}
 .r button,.ch button{font-size:12px;padding:3px 10px}
-.tg{width:32px;height:18px;border-radius:99px;background:var(--border-strong);position:relative;cursor:pointer;flex-shrink:0;transition:background .15s}
+.bd{font-size:11px;padding:1px 8px;border-radius:99px;background:var(--surface-1);color:var(--text-secondary);border:0.5px solid var(--border)}.bd.g{background:var(--bg-success);color:var(--text-success);border-color:transparent}.bd.w{background:var(--bg-warning);color:var(--text-warning);border-color:transparent}.bd.b{background:var(--bg-danger);color:var(--text-danger);border-color:transparent}.r.wrap{flex-wrap:wrap}.r.wrap .ds{flex-basis:100%;font-size:12px;color:var(--text-secondary)}.r .mono{font-family:var(--font-mono)}.tg{width:32px;height:18px;border-radius:99px;background:var(--border-strong);position:relative;cursor:pointer;flex-shrink:0;transition:background .15s}
 .tg::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
 .tg.on{background:var(--fill-accent)}.tg.on::after{left:16px}
 .chip{font-size:11px;padding:1px 8px;border-radius:99px;background:var(--surface-1);color:var(--text-secondary);border:0.5px solid var(--border);cursor:pointer}
@@ -256,16 +263,37 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 
 <div class="pane" id="p-diag">
 <div class="card"><div class="ch">Status</div>
-<div class="r"><span class="dot" style="background:var(--text-success)"></span>Works is running<span class="s">version 1.7.0</span></div>
+<div class="r"><span class="dot" style="background:var(--text-success)"></span>Works is running<span class="s">version 1.9.8</span></div>
 <div class="r"><span class="dot" style="background:var(--text-success)"></span>3 providers reachable</div></div>
 <div class="card"><div class="ch">Developer mode<span class="tg" id="devTg" style="margin-left:auto"></span></div>
 <div class="note">Shows tools for building Works itself: tool authoring, MCP server token, audit log, compression preview, and build details. Off by default.</div></div>
+<div class="card" id="bkCard"><div class="ch">Backend status</div>
+<div class="r"><span class="s" style="min-width:96px">Backend</span>online</div>
+<div class="r"><span class="s" style="min-width:96px">Address</span><span style="word-break:break-all">http://127.0.0.1:57661</span></div>
+<div class="r"><span class="s" style="min-width:96px">Session token</span>accepted</div>
+<div class="r"><span class="s" style="min-width:96px">Build</span>ab55a05</div></div>
+<div class="card" id="capCard"><div class="ch">Capabilities</div>
+<div class="note" style="padding-top:0">Save a list of your skills, MCP servers and their tools, plugins, tools and subagent profiles to a JSON file, for example to review them or to build subagent profiles. No secret values are included.</div>
+<div class="r"><button>Export capabilities…</button></div></div>
+<div class="note" style="padding:0 2px">Connection is provided by the desktop app.</div>
 </div>
 
 <div class="pane" id="p-dev">
-<div class="card"><div class="ch">Works as an MCP server</div><div class="r">Token<span class="s" style="font-family:var(--font-mono)">••••••••3f9a</span><span class="rt"><button>Copy</button></span></div></div>
-<div class="card"><div class="ch">Tool result compression<small>· preview</small></div><div class="r">Saved 18% of input tokens this week</div></div>
-<div class="card"><div class="ch">Build</div><div class="r"><span class="s" style="font-family:var(--font-mono)">commit ab55a05 · electron 33</span></div></div>
+<div class="card" id="mcpCard"><div class="ch">Works as an MCP server</div>
+<div class="r"><div class="lb">Turn on the MCP server<span class="s">Lets another app (Claude Code, Hermes, and others) search your Works memory and past conversations. Read-only, off by default, and it only listens on this computer.</span></div><span class="rt"><span class="tg on" role="switch" tabindex="0" aria-checked="true" aria-label="Turn on the MCP server"></span></span></div>
+<div class="r">Status<span class="rt"><span class="bd g">Running</span></span></div>
+<div class="r">Address<span class="s mono" style="word-break:break-all">http://127.0.0.1:8766/mcp</span></div>
+<div class="r">Token<span class="s mono">••••••••3f9a</span><span class="rt"><span class="bd g">Created</span><button>Copy</button><button>Replace token</button><button>Delete token</button></span></div></div>
+<div class="card"><div class="ch">Tool result compression<small>· preview</small></div><div class="r" id="cmpTxt">Saved 18% of input tokens this week</div></div>
+<div class="card"><div class="ch">Build</div><div class="r"><span class="s" style="font-family:var(--font-mono)">commit ab55a05 · v1.9.8</span></div></div>
+<div class="card" id="toolsCard"><div class="ch">Tools<span class="rt" style="margin-left:auto;display:flex;gap:6px"><button>Add MCP server</button><button>Create tool</button></span></div>
+<div class="note" style="padding-top:0">Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first.</div>
+<div class="r" style="border-top:0"><span class="s">Show</span><span class="sel" role="button" tabindex="0" style="min-width:140px"><span class="v">All tools</span><i class="ti ti-selector" aria-hidden="true"></i></span><span class="s">42 built-in · 6 from MCP servers · 1 created</span></div>
+<div class="r wrap"><span class="mono">read_file</span><span class="rt"><span class="bd">Built-in</span><span class="bd g">read</span><span class="bd g">Available</span></span></div>
+<div class="r wrap"><span class="mono">write_file</span><span class="rt"><span class="bd">Built-in</span><span class="bd w">write · asks first</span><span class="bd g">Available</span></span></div>
+<div class="r wrap"><span class="mono">run_command</span><span class="rt"><span class="bd">Built-in</span><span class="bd b">exec · asks first</span><span class="bd g">Available</span></span></div>
+<div class="r wrap"><span class="mono">search_memory</span><span class="rt"><span class="bd">MCP server</span><span class="bd g">read</span><span class="bd g">Active</span></span></div>
+<div class="r wrap"><span class="mono">csv_summary</span><span class="rt"><span class="bd">Created</span><span class="bd g">read</span><span class="bd g">Active</span><button>Withdraw</button></span><span class="ds">Summarises a CSV file: columns, row count, and basic statistics.</span></div></div>
 </div>
 
 <div class="pane" id="p-appearance">
@@ -323,6 +351,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 </div></div>
 <div class="toast" id="toast2"><i class="ti ti-check" aria-hidden="true"></i>Saved</div>
 <div class="toast" id="toast">Forgot preference<span class="u" id="undo">Undo</span></div>
+</div>
+<div class="ctl" role="group" aria-label="Keadaan pane Diagnostics dan Developer"><span class="meta">Diagnostics / Developer</span>
+<button type="button" data-st="diag-awal">Diagnostics awal</button><button type="button" data-st="diag-penuh">Diagnostics penuh</button><button type="button" data-st="dev-nyala">Developer nyala</button><button type="button" data-st="dev-penuh">Developer penuh</button><button type="button" data-st="dev-kompresi-mati">Kompresi mati</button><button type="button" data-st="dev-kompresi-bayangan">Kompresi bayangan</button><button type="button" data-st="dev-kompresi-aktif">Kompresi aktif</button></div>
 </div></div>
 ```
 
@@ -355,7 +386,8 @@ function nav(p){document.querySelector('.it[data-p="'+p+'"]').click();closePops(
 function at(id){document.querySelector('.pb').scrollTop=id?$(id).offsetTop-12:0}
 function full(on){document.body.classList.toggle('full',on);document.querySelector('.pb').scrollTop=0;fit()}
 function hl(){document.body.classList.add('hlon');at('hlWrap')}
-function reset(){document.body.classList.remove('hlon');full(false);$('cf').value='';$('cf').dispatchEvent(new Event('input'));if(!$('nMaster').classList.contains('on'))$('nMaster').click();if($('qhTg').classList.contains('on'))$('qhTg').click();clearTimeout(t2);$('toast2').classList.remove('on')}
+const CMP={mati:'Measuring is off. Turn it on in Usage & budget.',bayangan:'Would save 18% of input tokens this week',aktif:'Saved 18% of input tokens this week'};function cmp(k){$('cmpTxt').textContent=CMP[k]}
+function reset(){cmp('aktif');if($('devTg').classList.contains('on'))$('devTg').click();document.body.classList.remove('hlon');full(false);$('cf').value='';$('cf').dispatchEvent(new Event('input'));if(!$('nMaster').classList.contains('on'))$('nMaster').click();if($('qhTg').classList.contains('on'))$('qhTg').click();clearTimeout(t2);$('toast2').classList.remove('on')}
 const ST={'appearance-awal':()=>{nav('appearance');at()},'appearance-kode':()=>{nav('appearance');at('codeCard')},
 'appearance-tema-terang':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pTL').classList.add('on')},'appearance-tema-gelap':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pTD').classList.add('on')},
 'appearance-font-interfaz':()=>{nav('appearance');at();$('pUF').classList.add('on')},'appearance-font-respons':()=>{nav('appearance');at();$('pRF').classList.add('on')},'appearance-font-ukuran-kode':()=>{nav('appearance');at('codeCard');document.querySelector('.pb').scrollTop+=100;$('pCS').classList.add('on')},
@@ -365,6 +397,7 @@ const ST={'appearance-awal':()=>{nav('appearance');at()},'appearance-kode':()=>{
 'notif-jam-tenang':()=>{nav('notifications');at();$('qhTg').click();$('toast2').classList.remove('on')},
 'notif-tersimpan':()=>{nav('notifications');at();saved()},
 'appearance-sorotan':()=>{nav('appearance');hl()},
+'diag-awal':()=>{nav('diag');at()},'diag-penuh':()=>{nav('diag');full(true)},'dev-nyala':()=>{$('devTg').click();nav('dev');at()},'dev-kompresi-mati':()=>{$('devTg').click();nav('dev');cmp('mati');at()},'dev-kompresi-bayangan':()=>{$('devTg').click();nav('dev');cmp('bayangan');at()},'dev-kompresi-aktif':()=>{$('devTg').click();nav('dev');cmp('aktif');at()},'dev-penuh':()=>{$('devTg').click();nav('dev');full(true)},
 'appearance-penuh':()=>{nav('appearance');full(true)},'notif-penuh':()=>{nav('notifications');full(true)},
 'notif-mati-penuh':()=>{nav('notifications');$('nMaster').click();$('toast2').classList.remove('on');full(true)},
 'notif-jam-tenang-penuh':()=>{nav('notifications');$('qhTg').click();$('toast2').classList.remove('on');full(true)}};
