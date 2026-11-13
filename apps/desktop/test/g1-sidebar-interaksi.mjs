@@ -156,7 +156,7 @@ try {
       check(`${theme} expanded: lebar 280`, e?.width === 280, String(e?.width));
       check(`${theme} expanded: baris navigasi 34 px`, Boolean(e?.navH?.length) && e.navH.includes(34), JSON.stringify(e?.navH));
       check(`${theme} expanded: baris riwayat 30 px teks 13 px`, e?.rowH === 30 && e?.rowFont === "13px", `${e?.rowH}/${e?.rowFont}`);
-      check(`${theme} expanded: label grup 11 px`, e?.grpFont === "11px" || e?.dayFont === "11px", `${e?.grpFont}/${e?.dayFont}`);
+      check(`${theme} expanded: label grup 12 px`, e?.grpFont === "12px" || e?.dayFont === "12px", `${e?.grpFont}/${e?.dayFont}`);
       check(`${theme} expanded: logo W, ikon +, tanpa SquarePen`, Boolean(e?.logo) && e.logoText === "W" && e.plus && !e.pen);
       check(`${theme} expanded: ikon kanal 14 px icon-sm`, e?.chan.filter((c) => c.w).every((c) => c.w === 14 && c.cls.includes("icon-sm")), JSON.stringify(e?.chan));
       const r = await suite(theme, "rail");
