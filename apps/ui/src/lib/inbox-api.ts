@@ -71,10 +71,20 @@ export const KIND_LABEL: Record<InboxItem["kind"], string> = {
   background: "Background task",
 };
 
-/** Jumlah yang menunggu keputusan (badge di navigasi). Gagal/offline = 0 supaya navigasi tidak berisik. */
+/** "Not now" pada kartu skill: hanya sembunyi di UI (localStorage per usulan); usulan tetap ada di Skills dan muncul lagi di perangkat lain. */
+const hiddenKey = (id: string) => `works.inbox.hidden:${id}`;
+export const isInboxHidden = (id: string): boolean => {
+  try { return localStorage.getItem(hiddenKey(id)) === "1"; } catch { return false; }
+};
+export const hideInboxItem = (id: string): void => {
+  try { localStorage.setItem(hiddenKey(id), "1"); } catch { /* penyimpanan tidak tersedia: sembunyi hanya sampai muat ulang */ }
+};
+
+/** Jumlah yang menunggu keputusan (badge di navigasi), tanpa kartu skill yang disembunyikan. Gagal/offline = 0 supaya navigasi tidak berisik. */
 export function useInboxCount(): number {
   const query = useQuery({ queryKey: ["inbox"], queryFn: inboxApi.get, refetchInterval: 15000, retry: false });
-  return query.data?.count ?? 0;
+  const hidden = (query.data?.items ?? []).filter((item) => item.kind === "skill" && item.actionable && isInboxHidden(item.id)).length;
+  return Math.max(0, (query.data?.count ?? 0) - hidden);
 }
 
 export function useSetupStatus() {

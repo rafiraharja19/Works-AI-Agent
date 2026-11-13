@@ -176,3 +176,20 @@ describe("Inbox mengikuti mockup (11.1j)", () => {
     expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
   });
 });
+
+describe("Not now pada kartu skill (11.1j)", () => {
+  const skill = { id: "skill:invoice-extract", kind: "skill", title: "Skill: invoice-extract", detail: "", created_at: "2026-11-12T01:00:00+00:00", actionable: true, link: { route: "knowledge", tab: "skills" } };
+  afterEach(() => localStorage.clear());
+
+  it("menyembunyikan kartu, tetap tersembunyi setelah muat ulang, tanpa memanggil backend", async () => {
+    const calls = stubBackend({ "GET /api/inbox": { count: 1, items: [skill] } });
+    renderWithApp(<InboxPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(document.querySelector('[data-inbox-item="skill:invoice-extract"]')).toBeNull());
+    expect(calls.some((c) => c.key.startsWith("POST"))).toBe(false);
+    cleanup();
+    renderWithApp(<InboxPage />);
+    await screen.findByText(/Needs your decision/);
+    expect(document.querySelector('[data-inbox-item="skill:invoice-extract"]')).toBeNull();
+  });
+});

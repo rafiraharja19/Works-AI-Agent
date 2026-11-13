@@ -6,7 +6,7 @@ import { Badge, QueryState, useAction } from "@/components/kit";
 import { Bell, CalendarClock, CircleCheck, Hand, Loader2, MessageCircleQuestion, Plug, Puzzle, Sparkles, Users, Wrench, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppToolbar } from "@/components/app-toolbar";
-import { inboxApi, type InboxItem, type InboxLink } from "@/lib/inbox-api";
+import { hideInboxItem, inboxApi, isInboxHidden, type InboxItem, type InboxLink } from "@/lib/inbox-api";
 import { mcpApi } from "@/lib/settings-api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { toolsApi } from "@/lib/tools-api";
@@ -66,7 +66,7 @@ function verdicts(item: InboxItem): Verdict[] {
   return [];
 }
 
-function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem) => void }) {
+function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: InboxItem) => void; onHide: () => void }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const done = Boolean(item.done);
@@ -110,6 +110,11 @@ function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem
             </Button>
           ) : null}
           {done ? null : <ReviewLink item={item} />}
+          {item.kind === "skill" && item.actionable && !done ? (
+            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+              Not now
+            </Button>
+          ) : null}
         </div>
       </div>
     </li>
@@ -137,7 +142,10 @@ export function InboxPage() {
   const query = useQuery({ queryKey: ["inbox"], queryFn: inboxApi.get, refetchInterval: 15000 });
   // Item yang baru diputuskan di sini tetap tampil sampai backend ikut mengirimnya sebagai Done (struk 24 jam, hanya kartu izin).
   const [decided, setDecided] = useState<InboxItem[]>([]);
-  const items = query.data?.items ?? [];
+  const [, setTick] = useState(0);
+  const rerender = () => setTick((n) => n + 1);
+  // "Not now" (skill): sembunyi di UI; sumbernya localStorage, `rerender` hanya memicu gambar ulang.
+  const items = (query.data?.items ?? []).filter((item) => !(item.kind === "skill" && item.actionable && isInboxHidden(item.id)));
   const known = new Set(items.filter((item) => item.done || item.actionable).map((item) => item.id));
   const doneHere = decided.filter((item) => !known.has(item.id)).map((item): InboxItem => ({ ...item, actionable: false, done: true, decision: undefined }));
   const waiting = items.filter((item) => item.actionable);
@@ -158,7 +166,7 @@ export function InboxPage() {
           {waiting.length || finished.length ? (
             <ul>
               {[...waiting, ...finished].map((item) => (
-                <Row key={item.id} item={item} onDecided={onDecided} />
+                <Row key={item.id} item={item} onDecided={onDecided} onHide={rerender} />
               ))}
             </ul>
           ) : (
@@ -173,7 +181,7 @@ export function InboxPage() {
             </h2>
             <ul>
               {running.map((item) => (
-                <Row key={item.id} item={item} onDecided={onDecided} />
+                <Row key={item.id} item={item} onDecided={onDecided} onHide={rerender} />
               ))}
             </ul>
           </section>
