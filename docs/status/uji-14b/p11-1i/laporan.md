@@ -14,7 +14,7 @@ Dasar `origin/main` 6ccc0a2a. Gerbang: `npm run gerbang:mockup -- --section sour
 Gerbang `--section subagen --state all` 1280/1712 terang+gelap (PNG `subagen-awal-*`, `subagen-a-violet-*`). Hasil: **tidak ada perubahan kode**.
 - `subagents-card.tsx` sudah sama dengan mockup: satu kartu per run berjalan (avatar profil, nama, "Running · Ns", tombol Stop kotak, tugas, "Step N of M" + bar, log mono, Open in Tasks/Copy log); run selesai masuk grup "Subagents · N finished". Stop memakai endpoint yang sudah ada (`stopSubagentRun`), tanpa endpoint baru.
 - Beda yang tampak murni **data seed**: percakapan seed hanya punya 1 run berjalan + 1 selesai, mockup memutar 3 subagen paralel.
-- Beda UI nyata satu-satunya: status **"Waiting for researcher"** (writer menunggu hasil researcher). Backend tidak punya status `waiting` atau relasi ketergantungan antar run (status: running/completed/cancelled/budget_exceeded/needs_approval/failed), jadi butuh perubahan backend + skema. **Berhenti dan lapor ke main chat** untuk keputusan.
+- Beda UI nyata satu-satunya: status **"Waiting for researcher"** (writer menunggu hasil researcher). Backend tidak punya status `waiting` atau relasi ketergantungan antar run (status: running/completed/cancelled/budget_exceeded/needs_approval/failed), jadi butuh perubahan backend + skema. Keputusan pemilik 2026-11-13: **dipindah ke sub-phase backend baru 11.1l**, bukan di PR ini.
 
 ## Beda tersisa / pertanyaan ke main chat
 - **Lencana mode**: mockup "Ask", Works "Manual" (nama mode Fase 18). **Beda sengaja** (keputusan pemilik 2026-11-13): tetap "Manual".
