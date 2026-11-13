@@ -105,15 +105,17 @@ async function suite(theme, width) {
   check("tombol buka: rail -> expanded", (await mode()) === "expanded");
   await click(`document.querySelector('button[aria-label="Collapse sidebar"]')`);
   await sleep(600);
-  // toggle toolbar: rail -> expanded
-  await click(`document.querySelector('button[aria-label="Toggle sidebar"]')`);
-  await sleep(600);
-  check("toggle toolbar: rail -> expanded", (await mode()) === "expanded" && (await asideW()) === 280);
+  // toolbar chat 'bare' (5.6) tanpa tombol toggle: pakai Ctrl+Backslash (rail -> hidden -> expanded)
+  for (let i = 0; i < 2; i++) {
+    await key("\\", { code: "Backslash", vk: 220, ctrl: true });
+    await sleep(500);
+  }
+  check("pintasan: rail -> expanded", (await mode()) === "expanded" && (await asideW()) === 280);
   const after = await ev(compCenter);
   check("kolom chat kembali ke posisi awal", Math.abs(after.rel - before.rel) <= 1.5 && Math.abs(after.x - before.x) <= 1.5, `${before.x}->${after.x}`);
-  await click(`document.querySelector('button[aria-label="Toggle sidebar"]')`);
+  await click(`document.querySelector('button[aria-label="Collapse sidebar"]')`);
   await sleep(600);
-  check("toggle toolbar: expanded -> rail", (await mode()) === "rail");
+  check("tombol lipat: expanded -> rail", (await mode()) === "rail");
   // persist
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
