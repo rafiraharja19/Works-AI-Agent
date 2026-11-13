@@ -78,7 +78,7 @@ export function Row({ label, description, htmlFor, children }: { label: string; 
 }
 
 export const PaneCard = ({ children, id }: { children: ReactNode; id?: string }) => (
-  <div id={id} className="mb-3 overflow-hidden rounded-xl border-[0.5px] border-border bg-card">
+  <div id={id} className="mb-3 overflow-hidden rounded-xl border-[0.5px] border-border bg-background">
     {children}
   </div>
 );

@@ -63,6 +63,7 @@ const src = (title, click) => ({ ...rail(title, click), ready: '[data-session-ra
 export const SECTIONS = {
   "kartu-inline": {
     mockShot: "#tabs + div", // 11.1e: panel abu-abu (kolom chat + composer), bukan seluruh body (tombol keadaan ikut)
+    skipTop: "header.app-toolbar", // 11.1m (G6): foto Works dimulai di bawah toolbar (mockup tanpa toolbar)
     cropW: 800, // kolom mockup 620 px, kolom Works maks 768 px: keduanya dipotong di tengah ke 800 px (lebar CSS sama)
     states: {
       choice: { mock: `.st[onclick="go('choice')"]`, works: ask("AskUser · multi-langkah") },
@@ -156,8 +157,9 @@ export const SECTIONS = {
       expanded: { mock: "#bExp", shot: "#sb", works: { route: "#/chat", ready: "aside[data-sidebar-mode]", shot: "aside[data-sidebar-mode]" } },
       rail: { mock: "#bRB", shot: "#sb", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]", shot: "aside[data-sidebar-mode]" } },
       "rail-12": { mock: "#bRB12", shot: "#sb", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]", shot: "aside[data-sidebar-mode]" } }, // badge angka 12 bergantung jumlah item Inbox seed
-      "folder-b": { mock: "#fvB", shot: "body", works: { title: DEMO_GIT, rail: true, ready: "[data-session-rail]", shot: "[data-session-rail]" } },
-      "folder-b-hover": { mock: "#fvBh", shot: "body", works: { ...rail(DEMO_GIT), shot: "[data-session-rail]", hover: '[data-session-rail] section .group' } },
+      // 11.1m (SB3): kartu Environment dibuka dulu (tertutup bawaan sejak 11.1i), supaya baris folder/Git terlihat seperti mockup.
+      "folder-b": { mock: "#fvB", shot: "body", works: { ...rail(DEMO_GIT, `document.querySelector('[data-session-rail] section[aria-label="Environment"] button')?.click(); await new Promise((r) => setTimeout(r, 500));`), shot: "[data-session-rail]" } },
+      "folder-b-hover": { mock: "#fvBh", shot: "body", works: { ...rail(DEMO_GIT, `document.querySelector('[data-session-rail] section[aria-label="Environment"] button')?.click(); await new Promise((r) => setTimeout(r, 500));`), shot: "[data-session-rail]", hover: '[data-session-rail] section[aria-label="Environment"] .group' } },
       "files-c": { mock: "#flC", shot: "body", works: { ...rail(FILE_CHAT), ready: '[data-session-rail] section[aria-label="Files"] .group', shot: "[data-session-rail]" } },
       "files-c-hover": { mock: "#flCh", shot: "body", works: { ...rail(FILE_CHAT), ready: '[data-session-rail] section[aria-label="Files"] .group', shot: "[data-session-rail]", hover: '[data-session-rail] section[aria-label="Files"] .group' } },
       "files-c-menu": { mock: "#flCm", shot: "body", works: { ...rail(FILE_CHAT, `const r = document.querySelector('[data-session-rail] section[aria-label="Files"] .group'); r.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 1100, clientY: r.getBoundingClientRect().top + 8 }));`), ready: '[data-session-rail] section[aria-label="Files"] .group', shot: "body" } },
@@ -220,9 +222,9 @@ export const SECTIONS = {
     mockShot: "#app .main", // 11.1e: panel utama Inbox (toolbar + daftar) <-> `main#main`; sidebar tidak ikut (beda sidebar ada di seksi `sidebar`)
     states: {
       awal: { mock: null, works: { route: "#/inbox", shot: "#main" } },
-      // Sisi mockup = keadaan awal (mockup tidak punya tombol untuk menggulir); Works digulir ke item Done / seksi Updates.
-      done: { mock: null, works: { route: "#/inbox", shot: "#main", click: `(async () => { document.querySelector("[data-inbox-item][data-done]")?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
-      updates: { mock: null, works: { route: "#/inbox", shot: "#main", click: `(async () => { document.querySelector("#recent-title")?.scrollIntoView({ block: "start" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
+      // 11.1m (G7): done = keputusan pertama diputuskan (mockup: `.item.dec .act` -> "Done · Allow once"; Works: "Allow once" pada kartu izin job -> lencana Done); updates = panel digulir ke seksi Updates di kedua sisi.
+      done: { mock: ".item.dec .act", works: { route: "#/inbox", shot: "#main", click: `(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); await w(800); [...document.querySelectorAll("[data-inbox-item] [role=group] button")].find((b) => b.textContent === "Allow once")?.click(); await w(1500); document.querySelector("[data-inbox-item][data-done]")?.scrollIntoView({ block: "center" }); await w(300); return true; })()` } },
+      updates: { mock: "js:[...document.querySelectorAll('.sec')].find((x) => x.textContent.startsWith('Updates')).scrollIntoView({ block: 'start' })", works: { route: "#/inbox", shot: "#main", click: `(async () => { document.querySelector("#recent-title")?.scrollIntoView({ block: "start" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
     },
   }, // 8.5: seksi Inbox (halaman Inbox; Knowledge/Tasks ada di sub-phase lain)
   // 7.1: lima keadaan stream aktivitas. done/stop = riwayat demo (giliran selesai dan giliran dihentikan); run/wait/rec = giliran hidup lewat stream tiruan.
@@ -294,8 +296,9 @@ async function waitFor(check, { timeout = 90_000, interval = 300, label = "kondi
  * 11.1e (G3): ukuran foto = ukuran CSS elemen (offsetWidth), jadi elemen mockup yang diskalakan transform (`.app` di seksi jendela penuh)
  * difoto pada ukuran aslinya, setara elemen Works. `cropW`: elemen lebih lebar dipotong di tengah ke lebar itu di kedua sisi (kolom chat 620 px vs kolom Works).
  */
-async function shoot(page, selector, path, cropW) {
-  const rect = selector ? await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); const k = e.offsetWidth && r.width ? e.offsetWidth / r.width : 1; let x = r.x + scrollX, w = r.width; const crop = ${Number(cropW) || 0} / k; if (crop && w > crop) { x += (w - crop) / 2; w = crop; } return { x, y: r.y + scrollY, width: Math.ceil(w), height: Math.ceil(r.height), k }; })()`) : null;
+async function shoot(page, selector, path, cropW, skipTop) {
+  // 11.1m (G6): `skipTop` = selector toolbar di dalam elemen; foto dimulai di bawahnya, jadi pemotongan tengah `cropW` tidak memenggal judul toolbar (mockup tidak punya toolbar).
+  const rect = selector ? await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); const k = e.offsetWidth && r.width ? e.offsetWidth / r.width : 1; let x = r.x + scrollX, w = r.width; const hd = ${JSON.stringify(skipTop || "")} ? e.querySelector(${JSON.stringify(skipTop || "")}) : null; const cut = hd ? Math.max(0, hd.getBoundingClientRect().bottom - r.y) : 0; const crop = ${Number(cropW) || 0} / k; if (crop && w > crop) { x += (w - crop) / 2; w = crop; } return { x, y: r.y + scrollY + cut, width: Math.ceil(w), height: Math.ceil(r.height - cut), k }; })()`) : null;
   const params = rect && rect.width > 0 && rect.height > 0 ? { format: "png", clip: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, scale: rect.k }, captureBeyondViewport: true } : { format: "png" };
   const { data } = await page.send("Page.captureScreenshot", params);
   writeFileSync(join(outDir, path), Buffer.from(data, "base64"));
@@ -333,7 +336,8 @@ async function runMockup() {
           const row = rowFor(name, theme, width);
           // `mock` boleh berupa daftar selector yang diklik berurutan (mis. buka pane lalu nyalakan saklar).
           for (const selector of [st.mock].flat().filter(Boolean)) {
-            const ok = await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}); if (!b) return false; b.click(); return true; })()`);
+            // 11.1m (G7): `js:<ekspresi>` = langkah skrip (mis. menggulir panel mockup); selain itu klik selector.
+            const ok = selector.startsWith("js:") ? await page.evaluate(`(() => { ${selector.slice(3)}; return true; })()`) : await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}); if (!b) return false; b.click(); return true; })()`);
             if (!ok) {
               row.note = `tombol mockup tidak ditemukan: ${selector}`;
               break;
@@ -500,7 +504,7 @@ async function runWorks() {
             else row.note = `${row.note ? `${row.note}; ` : ""}selector hover tidak ditemukan: ${w.hover}`;
             await sleep(400);
           }
-          const found = await shoot(page, w.shot, file(name, theme, width, "works"), section.cropW);
+          const found = await shoot(page, w.shot, file(name, theme, width, "works"), section.cropW, w.skipTop ?? section.skipTop);
           row.works = file(name, theme, width, "works");
           if (!found) row.note = `${row.note ? `${row.note}; ` : ""}selector Works tidak ditemukan (${w.shot}); foto = viewport penuh`;
           } catch (error) {
