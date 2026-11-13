@@ -10,6 +10,12 @@ Dasar `origin/main` 6ccc0a2a. Gerbang: `npm run gerbang:mockup -- --section sour
 | SC1 | Pil "Chapters · N" jadi baris sendiri di aliran normal di atas kolom (`chat-chapters.tsx`, `routes/chat.tsx`; padding 44 px dan `tocAsButton` dihapus), tidak lagi menimpa teks saat digulir. Daftar terbuka sebagai dropdown. Lencana mode: **tidak diubah** (lihat di bawah). | `side-chat-1280-expand-*` |
 | SC2 | Panel overlay 1024 jadi pendek lewat SR1 (ukuran 274 px sudah sama dengan mockup). "Tombol aksi di atas kolom": mockup overlay tidak punya padanan jelas, tidak ditebak. | `side-chat-1024-side-overlay-light-1280-*` |
 
+## SG1 (dipindah dari 11.1h): kartu subagen paralel
+Gerbang `--section subagen --state all` 1280/1712 terang+gelap (PNG `subagen-awal-*`, `subagen-a-violet-*`). Hasil: **tidak ada perubahan kode**.
+- `subagents-card.tsx` sudah sama dengan mockup: satu kartu per run berjalan (avatar profil, nama, "Running · Ns", tombol Stop kotak, tugas, "Step N of M" + bar, log mono, Open in Tasks/Copy log); run selesai masuk grup "Subagents · N finished". Stop memakai endpoint yang sudah ada (`stopSubagentRun`), tanpa endpoint baru.
+- Beda yang tampak murni **data seed**: percakapan seed hanya punya 1 run berjalan + 1 selesai, mockup memutar 3 subagen paralel.
+- Beda UI nyata satu-satunya: status **"Waiting for researcher"** (writer menunggu hasil researcher). Backend tidak punya status `waiting` atau relasi ketergantungan antar run (status: running/completed/cancelled/budget_exceeded/needs_approval/failed), jadi butuh perubahan backend + skema. **Berhenti dan lapor ke main chat** untuk keputusan.
+
 ## Beda tersisa / pertanyaan ke main chat
 - **Lencana mode**: mockup "Ask", Works "Manual" (nama mode Fase 18). Dibiarkan; menunggu keputusan.
 - **Konflik mockup**: `sources` menutup semua kartu rail kecuali Sources; `side-chat` membuka Environment. Diikuti `sources`.
