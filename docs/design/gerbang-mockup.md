@@ -87,3 +87,19 @@ Status skrip Works: ✅ ada (dipakai langsung), ➕ ditambah oleh sub-phase terk
 | 8.5 Visual Inbox | `inbox` | `all`, `wait`, `chat`, `code`, `job` | ➕ |
 
 Tombol keadaan seksi lain yang sudah dipetakan dari mockup: `activity-stream` dan `chat-changes` memakai `data-t`/`data-f` di atas; `inbox` memakai `data-f`. Seksi tanpa kontrol keadaan (mis. `sources`, `settings`) difoto pada keadaan awal; sub-phase menambahkan langkah klik lewat `mock`.
+
+## Elemen foto sama di kedua sisi (11.1e, G3)
+
+Foto = elemen, bukan jendela. Ukuran foto = ukuran CSS elemen (`offsetWidth`; elemen mockup di dalam `.app` yang diskalakan transform difoto pada ukuran aslinya). `cropW` pada seksi memotong elemen yang lebih lebar di tengah ke lebar itu di kedua sisi. Tinggi mengikuti isi/viewport masing-masing.
+
+| Seksi | Mockup | Works | Catatan |
+|---|---|---|---|
+| `kartu-inline` | `#tabs + div` (panel kolom chat + composer) | `#main` (toolbar + kolom + pil + composer) | `cropW` 800. `[data-chat-column]` saja tidak memuat pil dan composer (menutup B4) |
+| `sidebar-kanal` | `#sbMulti` (280 px) | `aside[data-sidebar-mode]` (240 px) | selisih lebar = beda desain N1, bukan metode |
+| `sidebar` (`expanded`, `rail`, `rail-12`) | `#sb` | `aside[data-sidebar-mode]` | keadaan `folder-b`/`files-c*` tetap seperti semula (kartu rail) |
+| `settings` | `.mod` (900×600) | `[role=dialog]` | keadaan tanpa `shot` di Works (popover tema kode, toast): `#vp` ↔ viewport penuh |
+| `inbox` | `#app .main` | `#main` | sidebar tidak ikut; seed `--compact` memberi 4 kartu |
+| `chat-changes` | `.main` | `#main` | |
+| `subagen`, `sources`, `side-chat`, `chat-stream`, `activity-stream`, `sidebar` (`folder-b*`, `files-c*`) | tetap: `body`/`#vp`/`#shot`/`#as` | tetap: viewport penuh atau rail | tanpa padanan elemen. `subagen`: mockup hanya memuat satu kartu (`.ins` 330×192), rail Works memuat semua kartu. `side-chat`, `chat-stream`: yang dibandingkan adalah tata letak jendela (rail, overlay). `activity-stream`: `#as` widget terpisah, di Works stream hidup berada di kolom chat. `sources`: mockup memuat tombol keadaan + keterangan |
+
+Seed tambahan (`seed_ui_audit.py --gerbang`): `Gerbang · confirm 2 opsi` (kartu 2 opsi, bentuk `confirmPair`), `Gerbang · status generating` (`ai_status` generating, `ai_status_at` sekarang) dan `Gerbang · status unread` (`unread=1`). Sapuan `generating` basi (15 menit) tidak menyentuhnya, tetapi lampu hilang bila satu proses gerbang lebih lama dari itu. `seed_p8_5.py --compact` (otomatis untuk `--section inbox`): hanya 4 kartu keputusan (izin job, skill, MCP, chat menunggu), tanpa item Done, Recents hanya 2 percakapan.

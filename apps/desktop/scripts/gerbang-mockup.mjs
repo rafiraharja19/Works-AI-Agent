@@ -34,6 +34,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const GERBANG = "Gerbang · "; // = PREFIX_GERBANG di seed_ui_audit.py
 const GERBANG_CHOICE = GERBANG + "pilihan dua langkah";
 const GERBANG_CANCEL = GERBANG + "pilihan dua langkah (Stop)";
+const GERBANG_CONFIRM = GERBANG + "confirm 2 opsi"; // = GERBANG_CONFIRM di seed_ui_audit.py
 const GERBANG_PLAN = GERBANG + "kartu Plan";
 const GERBANG_DIFF =GERBANG + "diff di chat";
 const GERBANG_EXPLAIN = GERBANG + "Explain 3 giliran";
@@ -48,7 +49,8 @@ const DEMO_GALERI = "[Demo] Galeri activity";
 // Radix DropdownMenu membuka lewat pointerdown, bukan click.
 const MORE_MENU = `(async () => { await new Promise((r) => setTimeout(r, 800)); document.querySelector('header.app-toolbar [aria-label="More actions"]')?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })); await new Promise((r) => setTimeout(r, 500)); return true; })()`;
 const DEMO_GIT ="[Demo] Folder git (2 branch, 1 worktree)";
-const ask = (title) => ({ title, shot: "[data-question-card]" });
+const CHAT_COL = "#main"; // 11.1e: panel chat Works (toolbar + kolom + pil + composer); `[data-chat-column]` saja tidak memuat pil dan composer (B4). Padanan: panel kolom chat mockup (`#tabs + div`)
+const ask = (title) => ({ title, ready: "[data-question-card]", shot: CHAT_COL });
 const channel = (label) => ({
   route: "#/chat",
   ready: '[aria-label="Filter by channel"] button', // 11.1c: tunggu Recents termuat sebelum klik
@@ -60,23 +62,24 @@ const rail = (title, click = "") => ({ title, rail: true, ready: "[data-session-
 const src = (title, click) => ({ ...rail(title, click), ready: '[data-session-rail] [data-source]' });
 export const SECTIONS = {
   "kartu-inline": {
-    mockShot: "body",
+    mockShot: "#tabs + div", // 11.1e: panel abu-abu (kolom chat + composer), bukan seluruh body (tombol keadaan ikut)
+    cropW: 800, // kolom mockup 620 px, kolom Works maks 768 px: keduanya dipotong di tengah ke 800 px (lebar CSS sama)
     states: {
       choice: { mock: `.st[onclick="go('choice')"]`, works: ask("AskUser · multi-langkah") },
-      confirm: { mock: `.st[onclick="go('confirm')"]`, works: ask("AskUser · pilihan tunggal") },
+      confirm: { mock: `.st[onclick="go('confirm')"]`, works: ask(GERBANG_CONFIRM) }, // 11.1e (B3): kartu 2 opsi (confirmPair), bukan "pilihan tunggal" 3 opsi
       approval: { mock: `.st[onclick="go('approval')"]`, works: ask("AskUser · persetujuan kode") },
       approvalLong: { mock: `.st[onclick="go('approvalLong')"]`, works: ask("AskUser · persetujuan shell panjang") },
       approvalFile: { mock: `.st[onclick="go('approvalFile')"]`, works: ask("AskUser · persetujuan diff") },
-      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: { title: GERBANG_DIFF, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector("[data-activity-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } }, // diff di chat (9.9a): buka grup aktivitas (baris edit terbuka sendiri; mengkliknya lagi menutupnya)
+      chatDiff: { mock: `.st[onclick="go('chatDiff')"]`, works: { title: GERBANG_DIFF, shot: CHAT_COL, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); document.querySelector("[data-activity-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } }, // diff di chat (9.9a): buka grup aktivitas (baris edit terbuka sendiri; mengkliknya lagi menutupnya)
       // Answered: jawaban dicegat dan dijawab SSE yang tetap terbuka (model tidak dipanggil, kartu di DB tidak dihabiskan).
-      answered: { mock: `.st[onclick="go('answered')"]`, works: { title: GERBANG_CHOICE, reseed: true, ready: "[data-question-card]", click: `(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const f = window.fetch; window.fetch = (input, init) => { const body = typeof init?.body === "string" ? init.body : ""; if (body.includes('"selected"')) { const u = new URL(String(input.url ?? input)); f(u.origin + "/api/pending-tool-calls/" + JSON.parse(body).pending_id, { method: "DELETE", headers: init.headers }); const nl = String.fromCharCode(10, 10); const cid = new URLSearchParams(location.hash.split("?")[1]).get("c"); return Promise.resolve(new Response("data: " + JSON.stringify({ type: "token", text: "Oke." }) + nl + "data: " + JSON.stringify({ type: "done", conversation_id: cid, message_id: null, model: "uji", route: null, sources: null, web_sources: null, images: null, message: "Oke." }) + nl, { status: 200, headers: { "Content-Type": "text/event-stream" } })); } return f(input, init); }; const card = () => document.querySelector("[data-question-card]"); const btn = (t) => [...card().querySelectorAll("button")].find((b) => b.innerText.trim().startsWith(t)); card().querySelectorAll("[data-option]")[0].click(); await w(300); btn("Next").click(); await w(300); card().querySelectorAll("[data-option]")[1].click(); await w(300); btn("Submit").click(); await w(2000); return true; })()`, shot: "[data-chat-column]" } },
+      answered: { mock: `.st[onclick="go('answered')"]`, works: { title: GERBANG_CHOICE, reseed: true, ready: "[data-question-card]", click: `(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const f = window.fetch; window.fetch = (input, init) => { const body = typeof init?.body === "string" ? init.body : ""; if (body.includes('"selected"')) { const u = new URL(String(input.url ?? input)); f(u.origin + "/api/pending-tool-calls/" + JSON.parse(body).pending_id, { method: "DELETE", headers: init.headers }); const nl = String.fromCharCode(10, 10); const cid = new URLSearchParams(location.hash.split("?")[1]).get("c"); return Promise.resolve(new Response("data: " + JSON.stringify({ type: "token", text: "Oke." }) + nl + "data: " + JSON.stringify({ type: "done", conversation_id: cid, message_id: null, model: "uji", route: null, sources: null, web_sources: null, images: null, message: "Oke." }) + nl, { status: 200, headers: { "Content-Type": "text/event-stream" } })); } return f(input, init); }; const card = () => document.querySelector("[data-question-card]"); const btn = (t) => [...card().querySelectorAll("button")].find((b) => b.innerText.trim().startsWith(t)); card().querySelectorAll("[data-option]")[0].click(); await w(300); btn("Next").click(); await w(300); card().querySelectorAll("[data-option]")[1].click(); await w(300); btn("Submit").click(); await w(2000); return true; })()`, shot: CHAT_COL } },
       expired: { mock: `.st[onclick="go('expired')"]`, works: ask(DEMO_EXPIRED) },
       cancelled: { mock: `.st[onclick="go('cancelled')"]`, works: { title: GERBANG_CANCEL, reseed: true, ready: "[data-question-card]", click: `(async () => { document.querySelector('[aria-label="Stop answer"]')?.click(); await new Promise((r) => setTimeout(r, 1500)); return true; })()`, shot: "[data-chat-column]" } },
     },
   },
   // P0.4: pane Appearance dan Notifications (mockup saja; sisi Works menunggu 5.x/6.x/7.x)
   settings: {
-    mockShot: "#vp",
+    mockShot: ".mod", // 11.1e: modal Settings (mockup 900x600) <-> `[role=dialog]` Works; keadaan tanpa `shot` di Works (popover tema kode, toast) tetap jendela penuh: `shot: "#vp"` di sisi mockup
     states: {
       ...Object.fromEntries(
       ["models-awal", "appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-interfaz", "appearance-font-respons", "appearance-font-ukuran-kode", "appearance-font-salah", "appearance-sorotan", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan", "appearance-penuh", "notif-penuh", "notif-mati-penuh", "notif-jam-tenang-penuh"].map((k) => [k, { mock: k === "models-awal" ? `.it[data-p="models"]` : `button[data-st="${k}"]`, works: k === "appearance-awal" ? { route: "#/settings?section=appearance", shot: "[role=dialog]" } : null }]), // 8.2b: pane Models & keys dipilih lewat nav mockup
@@ -96,6 +99,7 @@ export const SECTIONS = {
           key,
           {
             mock: `button[data-st="${key}"]`,
+            ...(withToast ? { shot: "#vp" } : {}),
             works: {
               route: "#/settings?section=notifications",
               ...(withToast ? {} : { shot: "[role=dialog]" }),
@@ -111,8 +115,8 @@ export const SECTIONS = {
       "appearance-font-respons": { mock: 'button[data-st="appearance-font-respons"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Response font"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } },
       "appearance-motion-reduced": { mock: 'button[data-st="appearance-awal"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="Motion"]'); g.scrollIntoView({ block: 'center' }); [...g.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Reduced").click(); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
       "appearance-kode": { mock: 'button[data-st="appearance-kode"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { document.querySelector('[role=dialog] input[aria-label="Code font"]').scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } }, // 9.6: kartu Code font + Code font size (kartu tema kode menyusul 9.7)
-      "appearance-tema-terang": { mock: 'button[data-st="appearance-tema-terang"]', works: { route: "#/settings?section=appearance", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Light code theme"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } }, // 9.10: pemilih tema kode terbuka
-      "appearance-tema-gelap": { mock: 'button[data-st="appearance-tema-gelap"]', works: { route: "#/settings?section=appearance", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Dark code theme"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } }, // 9.10: pemilih tema kode terbuka
+      "appearance-tema-terang": { mock: 'button[data-st="appearance-tema-terang"]', shot: "#vp", works: { route: "#/settings?section=appearance", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Light code theme"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } }, // 9.10: pemilih tema kode terbuka
+      "appearance-tema-gelap": { mock: 'button[data-st="appearance-tema-gelap"]', shot: "#vp", works: { route: "#/settings?section=appearance", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Dark code theme"]'); c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()` } }, // 9.10: pemilih tema kode terbuka
       "appearance-font-ukuran-kode": { mock: 'button[data-st="appearance-font-ukuran-kode"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Code font size"]'); c.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 500)); return true; })()` } },
       "appearance-font-salah": { mock: 'button[data-st="appearance-font-salah"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const i = document.querySelector('[role=dialog] input[aria-label="Code font"]'); i.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Fira Code!!'); i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
       "appearance-penuh": { mock: 'button[data-st="appearance-penuh"]', works: { route: "#/settings?section=appearance", shot: "[role=dialog]", click: `(async () => { const d = document.querySelector('[role=dialog]'); d.style.height = 'auto'; d.style.maxHeight = 'none'; d.style.top = '16px'; d.style.translate = '-50% 0'; const pane = d.querySelector('.overflow-y-auto'); pane.style.overflow = 'visible'; await new Promise((r) => setTimeout(r, 400)); return true; })()` } }, // 9.11: pane penuh tanpa gulir (hanya untuk foto)
@@ -137,7 +141,7 @@ export const SECTIONS = {
     },
   },
   "sidebar-kanal": {
-    mockShot: "body",
+    mockShot: "#sbMulti", // 11.1e: sidebar (280 px) <-> `aside[data-sidebar-mode]` (240 px); selisih lebar = beda desain N1, bukan metode foto
     states: {
       ...Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
       // 5.3a: Recents satu kanal tanpa judul kanal (varian A dipilih pemilik) (mockup saja; urutan terakhir karena menyembunyikan #seg)
@@ -148,9 +152,10 @@ export const SECTIONS = {
   sidebar: {
     mockShot: "#vp",
     states: {
-      expanded: { mock: "#bExp", works: { route: "#/chat", ready: "aside[data-sidebar-mode]" } },
-      rail: { mock: "#bRB", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]" } },
-      "rail-12": { mock: "#bRB12", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]" } }, // badge angka 12 bergantung jumlah item Inbox seed
+      // 11.1e: foto elemen sidebar (`#sb` <-> `aside[data-sidebar-mode]`), bukan jendela penuh.
+      expanded: { mock: "#bExp", shot: "#sb", works: { route: "#/chat", ready: "aside[data-sidebar-mode]", shot: "aside[data-sidebar-mode]" } },
+      rail: { mock: "#bRB", shot: "#sb", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]", shot: "aside[data-sidebar-mode]" } },
+      "rail-12": { mock: "#bRB12", shot: "#sb", works: { route: "#/chat", sidebar: "rail", ready: "aside[data-sidebar-mode]", shot: "aside[data-sidebar-mode]" } }, // badge angka 12 bergantung jumlah item Inbox seed
       "folder-b": { mock: "#fvB", shot: "body", works: { title: DEMO_GIT, rail: true, ready: "[data-session-rail]", shot: "[data-session-rail]" } },
       "folder-b-hover": { mock: "#fvBh", shot: "body", works: { ...rail(DEMO_GIT), shot: "[data-session-rail]", hover: '[data-session-rail] section .group' } },
       "files-c": { mock: "#flC", shot: "body", works: { ...rail(FILE_CHAT), ready: '[data-session-rail] section[aria-label="Files"] .group', shot: "[data-session-rail]" } },
@@ -172,7 +177,7 @@ export const SECTIONS = {
   },
   // 6.6/6.6a: kartu subagen di Session rail. "awal" = run berjalan + selesai (data demo); a-violet = profil kustom ikon code violet. Browser dikendalikan/jejak kosong: kartu Browser activity tersembunyi bila browser mati (seed tidak menyalakannya).
   subagen: {
-    mockShot: "body",
+    mockShot: "body", // 11.1e: tanpa padanan elemen: mockup hanya memuat kartu subagen (`.ins` 330x192), rail Works memuat semua kartu
     states: {
       awal: { mock: null, works: rail(DEMO_SUBAGENT, "") },
       "a-violet": { mock: "#vA", works: rail(GERBANG_SUBAGENT, `document.querySelector("[data-subagent-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500));`) }, // buka grup agar baris berikon profil (violet) terlihat
@@ -194,10 +199,10 @@ export const SECTIONS = {
   },
   // 7.1/7.6: ringkasan perubahan + footer perubahan (giliran selesai) dan kartu Plan.
   "chat-changes": {
-    mockShot: "body",
+    mockShot: ".main", // 11.1e: panel utama (toolbar + kolom chat + composer) <-> `main#main`; sidebar dan rail tidak ikut
     states: {
-      done: { mock: null, works: { title: DEMO_GALERI, ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); (document.querySelector("[data-turn-changes]") ?? document.querySelector('[data-activity-row="edit"]'))?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
-      plan: { mock: '.ctl button[data-s="plan"]', works: { title: GERBANG_PLAN, ready: "[data-question-card]" } },
+      done: { mock: null, works: { title: DEMO_GALERI, shot: "#main", ready: "[data-activity-group]", click: `(async () => { await new Promise((r) => setTimeout(r, 600)); (document.querySelector("[data-turn-changes]") ?? document.querySelector('[data-activity-row="edit"]'))?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true; })()` } },
+      plan: { mock: '.ctl button[data-s="plan"]', works: { title: GERBANG_PLAN, shot: "#main", ready: "[data-question-card]" } },
     },
   },
   // 7.1/4.2: halaman chat penuh dengan giliran berjalan (Working…, daftar tool, memuat skill).
@@ -211,12 +216,12 @@ export const SECTIONS = {
     },
   },
   inbox: {
-    mockShot: "#vp",
+    mockShot: "#app .main", // 11.1e: panel utama Inbox (toolbar + daftar) <-> `main#main`; sidebar tidak ikut (beda sidebar ada di seksi `sidebar`)
     states: {
-      awal: { mock: null, works: { route: "#/inbox" } },
+      awal: { mock: null, works: { route: "#/inbox", shot: "#main" } },
       // Sisi mockup = keadaan awal (mockup tidak punya tombol untuk menggulir); Works digulir ke item Done / seksi Updates.
-      done: { mock: null, works: { route: "#/inbox", click: `(async () => { document.querySelector("[data-inbox-item][data-done]")?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
-      updates: { mock: null, works: { route: "#/inbox", click: `(async () => { document.querySelector("#recent-title")?.scrollIntoView({ block: "start" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
+      done: { mock: null, works: { route: "#/inbox", shot: "#main", click: `(async () => { document.querySelector("[data-inbox-item][data-done]")?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
+      updates: { mock: null, works: { route: "#/inbox", shot: "#main", click: `(async () => { document.querySelector("#recent-title")?.scrollIntoView({ block: "start" }); await new Promise((r) => setTimeout(r, 300)); return true; })()` } },
     },
   }, // 8.5: seksi Inbox (halaman Inbox; Knowledge/Tasks ada di sub-phase lain)
   // 7.1: lima keadaan stream aktivitas. done/stop = riwayat demo (giliran selesai dan giliran dihentikan); run/wait/rec = giliran hidup lewat stream tiruan.
@@ -283,10 +288,14 @@ async function waitFor(check, { timeout = 90_000, interval = 300, label = "kondi
   throw new Error(`timeout menunggu ${label}`);
 }
 
-/** Foto elemen `selector` (atau viewport penuh bila null/tidak ada). Mengembalikan false bila selector tidak ditemukan. */
-async function shoot(page, selector, path) {
-  const rect = selector ? await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()`) : null;
-  const params = rect && rect.width > 0 && rect.height > 0 ? { format: "png", clip: { ...rect, scale: 1 }, captureBeyondViewport: true } : { format: "png" };
+/**
+ * Foto elemen `selector` (atau viewport penuh bila null/tidak ada). Mengembalikan false bila selector tidak ditemukan.
+ * 11.1e (G3): ukuran foto = ukuran CSS elemen (offsetWidth), jadi elemen mockup yang diskalakan transform (`.app` di seksi jendela penuh)
+ * difoto pada ukuran aslinya, setara elemen Works. `cropW`: elemen lebih lebar dipotong di tengah ke lebar itu di kedua sisi (kolom chat 620 px vs kolom Works).
+ */
+async function shoot(page, selector, path, cropW) {
+  const rect = selector ? await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); const k = e.offsetWidth && r.width ? e.offsetWidth / r.width : 1; let x = r.x + scrollX, w = r.width; const crop = ${Number(cropW) || 0} / k; if (crop && w > crop) { x += (w - crop) / 2; w = crop; } return { x, y: r.y + scrollY, width: Math.ceil(w), height: Math.ceil(r.height), k }; })()`) : null;
+  const params = rect && rect.width > 0 && rect.height > 0 ? { format: "png", clip: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, scale: rect.k }, captureBeyondViewport: true } : { format: "png" };
   const { data } = await page.send("Page.captureScreenshot", params);
   writeFileSync(join(outDir, path), Buffer.from(data, "base64"));
   return Boolean(rect) || !selector;
@@ -328,10 +337,10 @@ async function runMockup() {
               row.note = `tombol mockup tidak ditemukan: ${selector}`;
               break;
             }
-            await sleep(250);
+            await sleep(600); // transisi lebar sidebar mockup (rail) selesai
           }
           if (row.note?.startsWith("tombol mockup tidak ditemukan")) continue;
-          await shoot(page, st.shot ?? section.mockShot, file(name, theme, width, "mockup"));
+          await shoot(page, st.shot ?? section.mockShot, file(name, theme, width, "mockup"), section.cropW);
           row.mockup = file(name, theme, width, "mockup");
         }
       }
@@ -421,7 +430,7 @@ async function runWorks() {
   const seedEnv = { ...process.env, WORKS_DATA_DIR: dataDir };
   for (const mode of ["--demo", "--gerbang"]) execFileSync(python, ["-I", join(manual, "seed_ui_audit.py"), "--data-dir", dataDir, mode], { stdio: "pipe", env: seedEnv });
   // 8.5: Inbox perlu satu item tiap jenis (izin ber-decision, skill, MCP, Done, Updates); seed_ui_audit saja hanya memberi kartu tanpa decision.
-  if (process.argv.join(" ").includes("--section inbox")) execFileSync(python, ["-I", join(manual, "seed_p8_5.py"), "--data-dir", dataDir], { stdio: "pipe" });
+  if (process.argv.join(" ").includes("--section inbox")) execFileSync(python, ["-I", join(manual, "seed_p8_5.py"), "--data-dir", dataDir, "--compact"], { stdio: "pipe" }); // 11.1e (I2/I3): 4 kartu keputusan seperti mockup
   const port = 19000 + Math.floor(Math.random() * 900);
   const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -490,7 +499,7 @@ async function runWorks() {
             else row.note = `${row.note ? `${row.note}; ` : ""}selector hover tidak ditemukan: ${w.hover}`;
             await sleep(400);
           }
-          const found = await shoot(page, w.shot, file(name, theme, width, "works"));
+          const found = await shoot(page, w.shot, file(name, theme, width, "works"), section.cropW);
           row.works = file(name, theme, width, "works");
           if (!found) row.note = `${row.note ? `${row.note}; ` : ""}selector Works tidak ditemukan (${w.shot}); foto = viewport penuh`;
           } catch (error) {
