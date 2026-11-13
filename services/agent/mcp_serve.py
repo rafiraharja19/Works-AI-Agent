@@ -71,7 +71,7 @@ def _write(data: dict[str, Any]) -> None:
 
 def get_settings() -> dict[str, Any]:
     data = _read()
-    return {"enabled": data.get("enabled") is True, "token_set": bool(data.get("token_hash"))}
+    return {"enabled": data.get("enabled") is True, "token_set": bool(data.get("token_hash")), "token_last4": (data.get("token_last4") if data.get("token_hash") else None)}
 
 
 def set_enabled(enabled: bool) -> dict[str, Any]:
@@ -90,6 +90,7 @@ def rotate_token() -> str:
     token = "wmcp_" + secrets.token_urlsafe(32)
     data = _read()
     data["token_hash"] = _hash(token)
+    data["token_last4"] = token[-4:]  # 11.1o: hanya 4 karakter akhir untuk topeng di UI
     _write(data)
     return token
 
@@ -97,6 +98,7 @@ def rotate_token() -> str:
 def clear_token() -> None:
     data = _read()
     data.pop("token_hash", None)
+    data.pop("token_last4", None)
     _write(data)
 
 

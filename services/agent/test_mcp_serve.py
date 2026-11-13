@@ -30,13 +30,26 @@ class ServeCase(unittest.TestCase):
 
 class TokenTests(ServeCase):
     def test_off_by_default_and_the_token_is_only_stored_as_a_hash(self):
-        self.assertEqual(mcp_serve.get_settings(), {"enabled": False, "token_set": False})
+        self.assertEqual(mcp_serve.get_settings(), {"enabled": False, "token_set": False, "token_last4": None})
         token = mcp_serve.rotate_token()
         self.assertTrue(token.startswith("wmcp_"))
         self.assertNotIn(token, json.dumps(db.rows("SELECT * FROM app_settings")))
         self.assertTrue(mcp_serve.verify(token))
         self.assertFalse(mcp_serve.verify(token + "x"))
         self.assertFalse(mcp_serve.verify(""))
+
+    def test_last4_follows_rotate_and_clear_and_legacy_tokens_have_none(self):
+        token = mcp_serve.rotate_token()
+        self.assertEqual(mcp_serve.get_settings()["token_last4"], token[-4:])
+        self.assertNotIn(token, json.dumps(db.rows("SELECT * FROM app_settings")))
+        mcp_serve.clear_token()
+        self.assertIsNone(mcp_serve.get_settings()["token_last4"])
+        mcp_serve.rotate_token()
+        data = mcp_serve._read()
+        data.pop("token_last4")  # token lama sebelum 11.1o
+        mcp_serve._write(data)
+        self.assertTrue(mcp_serve.get_settings()["token_set"])
+        self.assertIsNone(mcp_serve.get_settings()["token_last4"])
 
     def test_rotating_invalidates_the_old_token_and_clearing_removes_access(self):
         first = mcp_serve.rotate_token()
@@ -126,6 +139,7 @@ class RouterTests(ServeCase):
         status = asyncio.run(router.get_mcp_serve(self.request))
         self.assertNotIn("token", status)
         self.assertNotIn(created["token"], json.dumps(status))
+        self.assertEqual(status["token_last4"], created["token"][-4:])
         self.assertTrue(status["token_set"])
         self.assertFalse(status["running"])  # token ada tetapi belum dinyalakan
 
