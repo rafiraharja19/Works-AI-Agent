@@ -52,7 +52,7 @@ describe("activity gate R4b", () => {
   });
 
   it("satu item ber-aria-expanded per aksi (selain header grup)", async () => {
-    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running", result_preview: "x" }), item("b", { kind: "search", name: "web_search", summary: "Search b", target: "b", status: "running", result_preview: "1. b" })]} streaming />);
+    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running", result_preview: "x" }), item("b", { kind: "search", name: "web_search", summary: "Search b", target: "b", status: "running", result_preview: "1. b" })]} streaming={false} />);
     await screen.findByRole("button", { name: /Searching/ });
     const rows = container.querySelectorAll("[data-activity-row]");
     expect(rows).toHaveLength(2);
@@ -66,7 +66,7 @@ describe("activity gate R4b", () => {
   });
 
   it("ukuran teks baris dan header memakai token jawaban, bukan text-caption/text-footnote", async () => {
-    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running", duration_ms: 3000 })]} streaming />);
+    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running", duration_ms: 3000 })]} streaming={false} />);
     await screen.findByRole("button", { name: /Running/ });
     const section = container.querySelector("[data-activity-group]")!;
     const rowTextClasses = [...section.querySelectorAll("button")].map((button) => button.className).join(" ");
@@ -128,7 +128,7 @@ describe("activity gate R4c", () => {
 
   it("'Thinking…' tidak tampil bila aktivitas pertama sudah ada, atau giliran tidak streaming", async () => {
     const withTool = renderItem(bot({ streaming: true, toolActivity: [item("a", { status: "running" })] }));
-    await screen.findByRole("button", { name: /Running/ });
+    await screen.findByText(/Running a command/);
     expect(withTool.container.querySelector("[data-thinking]")).toBeNull();
     withTool.unmount();
     const idle = renderItem(bot({ streaming: false, text: NARRATION }));

@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { AppWindow, Brain, Check, ChevronRight, Copy, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Square, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
+import { CompactActivity } from "@/components/activity/activity-compact";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
-import { groupLabelParts, mcpTitle } from "@/lib/activity/label";
+import { groupLabelParts, listedCount, mcpTitle } from "@/lib/activity/label";
 import { AUTO_CLOSE_MS, collapseRepeats, formatStepDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
 
 const ICONS: Record<ToolKind, LucideIcon> = {
@@ -99,6 +100,11 @@ function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }
     <span data-activity-summary="" className="min-w-0 truncate">
       {item.kind === "shell" ? (
         <span className={`font-mono ${item.status === "cancelled" ? "" : "text-foreground"}`}>$ {target}</span>
+      ) : item.name === "list_dir" ? (
+        <>
+          {t("act.title.listed")} <span className={accent}>{target}</span>
+          {listedCount(item) ? ` · ${t(listedCount(item) === 1 ? "act.items.one" : "act.items.many", { n: listedCount(item) ?? 0 })}` : ""}
+        </>
       ) : item.kind === "read" ? (
         <>
           {t("act.title.read")} <span className={accent}>{target}</span>
@@ -238,22 +244,26 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
 export function ActivityGroup({ items: all, streaming }: { items: readonly ToolActivityItem[]; streaming: boolean }) {
   // Izin yang menunggu dijawab hanya tampil sebagai kartu izin (mockup G4b), bukan grup "Waiting for your approval…".
   const items = all.filter((item) => item.status !== "waiting_approval");
+  const wasCompact = useRef(false);
   if (items.length === 0) return null;
   const recalled = items.filter((item) => item.name === "memory_search");
-  if (recalled.length === 0) return <ToolGroup items={items} streaming={streaming} />;
   const rest = items.filter((item) => item.name !== "memory_search");
+  // Baris ringkas hanya selama giliran berjalan; saat selesai grup masuk tanpa animasi agar peralihan tidak berkedip.
+  if (streaming) wasCompact.current = true;
+  const enter = !wasCompact.current;
+  const body = streaming ? <CompactActivity items={rest} /> : <ToolGroup items={rest} streaming={false} enter={enter} />;
   return (
     <>
       {recalled.map((item) => (
         <RecalledRow key={item.id} item={item} />
       ))}
-      {rest.length > 0 ? <ToolGroup items={rest} streaming={streaming} /> : null}
+      {rest.length > 0 ? body : null}
     </>
   );
 }
 
 /** Satu grup tool call berurutan (K12): header chevron + label kerja + durasi; terbuka selama berjalan, menutup sendiri bila selesai tanpa galat. */
-function ToolGroup({ items, streaming }: { items: readonly ToolActivityItem[]; streaming: boolean }) {
+function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolActivityItem[]; streaming: boolean; enter?: boolean }) {
   const { t } = useI18n();
   const summary = summarizeGroup(items);
   const live = summary.status !== "done";
@@ -276,7 +286,7 @@ function ToolGroup({ items, streaming }: { items: readonly ToolActivityItem[]; s
   if (items.length === 0) return null;
   const rows = collapseRepeats(items);
   return (
-    <section aria-label={t("act.groupLabel")} data-activity-group={summary.status} className="activity-enter">
+    <section aria-label={t("act.groupLabel")} data-activity-group={summary.status} className={enter ? "activity-enter" : undefined}>
       <UnstyledButton
         type="button"
         onClick={() => setManual(!open)}

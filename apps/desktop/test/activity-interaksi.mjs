@@ -238,14 +238,20 @@ async function suite(theme) {
   await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "running" });
   await sleep(500);
   check("saat grup tampil, header Working… tetap satu dan di toolbar", await ev(`document.querySelectorAll("[data-activity-header]").length === 1 && !!document.querySelector(".app-toolbar [data-activity-header]")`));
-  check("grup berjalan tampil dengan label progresif", (await groupState()) === "running" && /Running a command/.test(String(await headerText())), String(await headerText()));
-  check("baris berjalan terbuka (kartu shell terlihat)", await ev(`!!document.querySelector('[data-activity-card="shell"]')`));
+  // Keputusan pemilik 2026-11-13 (11.1h, CS1): selama giliran berjalan activity = baris ringkas tanpa grup/kartu; grup + kartu 7.1 muncul sesudah selesai.
+  check("saat berjalan: baris ringkas 'Running a command…' tanpa grup dan kartu", await ev(`!!document.querySelector('[data-activity-compact] [data-compact-row="shell"]') && /Running a command/.test(document.querySelector("[data-activity-compact]").innerText) && !document.querySelector("[data-activity-group]") && !document.querySelector("[data-activity-card]")`));
   await shot(`${theme}-1-berjalan`);
 
   const out = Array.from({ length: 20 }, (_, i) => `file-${i + 1}.txt`).join(NL);
   await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "ok", duration_ms: 1800, exit_code: 0, result_preview: out });
   await push({ type: "tool_activity", id: "c2", name: "read_file", kind: "read", summary: "Read a.txt", target: "a.txt", status: "ok", duration_ms: 20 });
   await push({ type: "tool_activity", id: "c3", name: "edit", kind: "edit", summary: "Edit b.txt", target: "b.txt", status: "error", error_code: "E_LOCKED", result_preview: ["--- a/b.txt", "+++ b/b.txt", "@@ -1 +1 @@", "-a", "+b"].join(NL), duration_ms: 40 });
+  await sleep(800);
+  check("saat berjalan: tiga baris ringkas, baris galat terbuka dengan kode galat, tanpa kartu", await ev(`document.querySelectorAll("[data-compact-row]").length === 3 && /E_LOCKED/.test(document.querySelector('[data-compact-row="edit"]').innerText) && !document.querySelector("[data-activity-card]")`));
+  await shot(`${theme}-1b-berjalan-ringkas`);
+  await push({ type: "token", text: "Selesai." });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai.", duration_ms: 4300 });
+  await ev(`window.__close()`);
   await sleep(2500);
   check("selesai: label kalimat lampau dengan '1 failed'", /Ran 1 command.*Read 1 file.*Edited 1 file.*1 failed/.test(String(await headerText())), String(await headerText()));
   check("grup tetap terbuka karena ada galat", (await expanded()) === "true");
@@ -260,10 +266,6 @@ async function suite(theme) {
   check("kartu shell memotong 12 baris dan menawarkan Show all", await ev(`(() => { const card = document.querySelector('[data-activity-card="shell"]'); return !!card && /Show all 20 lines/.test(card.innerText) && card.querySelector("pre").innerText.split(String.fromCharCode(10)).length <= 12; })()`));
   await shot(`${theme}-3-shell`);
 
-  await push({ type: "token", text: "Selesai." });
-  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai.", duration_ms: 4300 });
-  await ev(`window.__close()`);
-  await sleep(800);
   check("setelah giliran selesai grup tetap ada dengan durasi tersimpan", Boolean(await groupState()) && /1\.8s|1\.9s|\d+s/.test(String(await headerText())), String(await headerText()));
   check("ringkasan giliran 'Worked for 4.3s' memakai duration_ms backend (R4d), bukan jam klien", await ev(`/Worked for 4\.3s · edited 1 file/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
   check("footer 'Changed 2 files · View changes · Roll back' tampil di jawaban terakhir", await ev(`/Changed 2 files/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /View changes/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /Roll back/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-changes]")?.innerText ?? null`)));
@@ -412,6 +414,11 @@ async function suite(theme) {
   await push({ type: "tool_activity", id: "n3", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls", status: "running" });
   await sleep(500);
   const order = () => ev(`(() => [...document.querySelectorAll("[data-chat-column] [data-activity-group], [data-chat-column] .chat-prose")].map((n) => (n.hasAttribute("data-activity-group") ? "G" : "T")).join(""))()`);
+  check("saat berjalan: baris ringkas (tanpa grup) di antara narasi", await ev(`document.querySelectorAll("[data-chat-column] [data-activity-compact]").length >= 1 && !document.querySelector("[data-activity-group]")`));
+  await push({ type: "tool_activity", id: "n3", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls", status: "ok", duration_ms: 900, exit_code: 0 });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Saya mulai dari sini. Lalu saya ubah berkasnya. " });
+  await ev(`window.__close()`);
+  await sleep(800);
   await waitFor(async () => (await order()) === "TGTG" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card] [id]')`)), 15_000);
   check("narasi memutus grup: teks, grup, teks, grup", (await order()) === "TGTG", String(await order()));
   check("dua grup terpisah (Read a file / Edited a file...)", await ev(`document.querySelectorAll("[data-activity-group]").length === 2`));
@@ -429,11 +436,6 @@ async function suite(theme) {
   check("klik lagi membuka kartu galat (kode dan rincian)", await ev(`/E_LOCKED/.test(document.querySelector('[data-activity-row="edit"] [data-activity-card]')?.innerText ?? "")`));
   check("ukuran teks baris = 13px (callout, mockup 7.1)", await ev(`(() => { const row = document.querySelector("[data-activity-row] button"); const answer = document.querySelector("[data-chat-column] .chat-prose"); return !!row && getComputedStyle(row).fontSize === "13px"; })()`), String(await ev(`getComputedStyle(document.querySelector("[data-activity-row] button")).fontSize + " vs " + getComputedStyle(document.querySelector("[data-chat-column] .chat-prose")).fontSize`)));
   await shot(`${theme}-4d-narasi-grup`);
-  await push({ type: "tool_activity", id: "n3", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls", status: "ok", duration_ms: 900, exit_code: 0 });
-  await push({ type: "token", text: "Selesai." });
-  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Saya mulai dari sini. Lalu saya ubah berkasnya. Selesai." });
-  await ev(`window.__close()`);
-  await sleep(800);
   check("setelah selesai urutan narasi dan grup tetap", /^TG/.test(String(await order())), String(await order()));
 
   // Thinking…, baris reasoning, dan kursor (R4c, N14b-44/81)

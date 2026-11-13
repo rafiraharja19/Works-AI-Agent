@@ -11,6 +11,12 @@ export function mcpTitle(item: ToolActivityItem): string {
   return item.server && !target.includes(" · ") ? `${item.server} · ${target}` : target;
 }
 
+/** Jumlah entri hasil `list_dir` untuk baris "Listed D:/Docs · 14 items" (mockup chat-stream); null bila tak ada pratinjau. */
+export function listedCount(item: ToolActivityItem): number | null {
+  const lines = (item.result_preview ?? "").split(/\r?\n/).filter((line) => line.trim().length > 0).length;
+  return lines > 0 ? lines : null;
+}
+
 /**
  * Label grup (mockup G4a): bagian per jenis "hitungan + jenis" + statistik + catatan, mis. "Edited 1 file" +4 −1, "Searched the web" · 2 results.
  * Berjalan: kalimat progresif ("Running a command…"). Satu tool MCP: "GitHub · create_pull_request".

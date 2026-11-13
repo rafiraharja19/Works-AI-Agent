@@ -18,12 +18,44 @@ afterEach(() => {
 });
 
 describe("ActivityGroup (14b.9b)", () => {
-  it("berjalan: grup terbuka, label progresif, header punya aria-expanded dan kartu shell terlihat", async () => {
-    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running" })]} streaming />);
-    const header = await screen.findByRole("button", { name: /Running a command/ });
-    expect(header.getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector('[data-activity-group="running"]')).toBeTruthy();
-    expect(container.querySelector('[data-activity-card="shell"]')).toBeTruthy();
+  it("saat giliran berjalan: baris ringkas satu per tool tanpa grup/kartu; selesai OK tetap baris", async () => {
+    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running" }), item("b", { kind: "read", name: "read_file", target: "D:/Docs", result_preview: "" })]} streaming />);
+    await screen.findByText("Running a command…");
+    expect(container.querySelectorAll("[data-compact-row]")).toHaveLength(2);
+    expect(container.querySelector("[data-activity-group]")).toBeNull();
+    expect(container.querySelector("[data-activity-card]")).toBeNull();
+    expect(container.querySelector('[data-compact-row="read"]')?.textContent).toContain("D:/Docs");
+  });
+
+  it("baris ringkas list_dir: 'Listed <folder> · N items' (CC1)", async () => {
+    const { container } = renderWithApp(<ActivityGroup items={[item("l", { name: "list_dir", kind: "read", target: "D:/Backup", result_preview: "a\nb\nc" })]} streaming />);
+    await waitFor(() => expect(container.querySelector('[data-compact-row="read"]')?.textContent).toBe("Listed D:/Backup · 3 items"));
+  });
+
+  it("baris ringkas: shell dengan keluaran bisa dibuka (chevron, aria-expanded); galat terbuka sendiri", async () => {
+    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "ok", result_preview: "out-a" }), item("b", { status: "error", error_code: "E", result_preview: "boom" })]} streaming />);
+    const buttons = await screen.findAllByRole("button");
+    expect(buttons[0]!.getAttribute("aria-expanded")).toBe("false");
+    expect(buttons[1]!.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(buttons[0]!);
+    expect(buttons[0]!.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelector("[data-activity-card]")).toBeNull();
+  });
+
+  it("peralihan stream → selesai: grup masuk tanpa animasi activity-enter (tanpa berkedip)", async () => {
+    let finish: () => void = () => undefined;
+    function Harness() {
+      const [done, setDone] = useState(false);
+      finish = () => setDone(true);
+      return <ActivityGroup items={[item("a", { status: "ok" })]} streaming={!done} />;
+    }
+    const view = renderWithApp(<Harness />);
+    await waitFor(() => expect(view.container.querySelector("[data-activity-compact]")).toBeTruthy());
+    act(() => finish());
+    const group = view.container.querySelector("[data-activity-group]")!;
+    expect(group).toBeTruthy();
+    expect(group.className).not.toContain("activity-enter");
+    expect(view.container.querySelector("[data-activity-compact]")).toBeNull();
   });
 
   it("selesai OK menutup sendiri ±600 ms kemudian; label menjadi kalimat lampau", async () => {
@@ -34,15 +66,14 @@ describe("ActivityGroup (14b.9b)", () => {
       return <ActivityGroup items={[done ? item("a", { status: "ok", duration_ms: 2500 }) : item("a", { status: "running" })]} streaming={!done} />;
     }
     const view = renderWithApp(<Harness />);
-    await screen.findByRole("button", { name: /Running a command/ });
+    await screen.findByText("Running a command…");
     vi.useFakeTimers();
     act(() => finish());
-    const header = screen.getByRole("button", { name: /Ran 1 command/ });
-    expect(header.getAttribute("aria-expanded")).toBe("true");
+    // Baris ringkas diganti grup yang langsung tertutup (peralihan satu langkah, tanpa kartu yang menutup belakangan).
+    expect(screen.getByRole("button", { name: /Ran 1 command/ }).getAttribute("aria-expanded")).toBe("false");
     await act(async () => {
       vi.advanceTimersByTime(700);
     });
-    expect(screen.getByRole("button", { name: /Ran 1 command/ }).getAttribute("aria-expanded")).toBe("false");
     expect(view.container.querySelector("[data-activity-row]")).toBeNull();
     expect(view.container.textContent).toContain("2.5s");
   });
@@ -87,12 +118,12 @@ describe("ActivityGroup (14b.9b)", () => {
   });
 
   it("grup yang berjalan ikut menutup bila diperintah, dan grup baru sesudah perintah memakai aturan biasa (N14b-28)", async () => {
-    const first = renderWithApp(<ActivityGroup items={[item("a", { status: "running" })]} streaming />);
+    const first = renderWithApp(<ActivityGroup items={[item("a", { status: "running" })]} streaming={false} />);
     const running = await first.findByRole("button", { name: /Running a command/ });
     act(() => issueActivityCommand("collapse"));
     expect(running.getAttribute("aria-expanded")).toBe("false");
     cleanup();
-    renderWithApp(<ActivityGroup items={[item("b", { status: "running" })]} streaming />);
+    renderWithApp(<ActivityGroup items={[item("b", { status: "running" })]} streaming={false} />);
     expect((await screen.findByRole("button", { name: /Running a command/ })).getAttribute("aria-expanded")).toBe("true");
   });
 
@@ -100,7 +131,7 @@ describe("ActivityGroup (14b.9b)", () => {
     const lines = Array.from({ length: 20 }, (_, i) => `baris ${i + 1}`).join("\n");
     stubBackend({ "GET /api/shell-output/o1": { id: "o1", text: `${lines}\nbaris 21`, offset: 0, next_offset: null, total_chars: 100 } });
     const running = item("a", { status: "running", result_preview: lines, shell_output_id: "o1" });
-    renderWithApp(<ActivityGroup items={[running]} streaming />);
+    renderWithApp(<ActivityGroup items={[running]} streaming={false} />);
     fireEvent.click(await screen.findByRole("button", { name: /Show all/ }));
     await waitFor(() => expect(screen.getByText(/baris 21/)).toBeTruthy());
   });
