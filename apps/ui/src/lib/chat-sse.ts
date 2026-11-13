@@ -175,6 +175,8 @@ export type AskUserQuestionItem = {
   /** ISO UTC kapan kartu izin kedaluwarsa. */
   expires_at?: string | null;
   detail?: AskUserQuestionDetail;
+  /** Kartu Rencana: urutan revisi (1 = pertama, naik tiap Revise). */
+  revision?: number;
   options: AskUserQuestionOption[];
 };
 
@@ -688,6 +690,7 @@ export function sanitizeAskUserQuestions(raw: unknown): AskUserQuestionItem[] {
       ...(text(q.target, 500) ? { target: text(q.target, 500) } : {}),
       ...(text(q.reason, 300) ? { reason: text(q.reason, 300) } : {}),
       ...(typeof q.expires_at === "string" ? { expires_at: q.expires_at } : {}),
+      ...(typeof q.revision === "number" && Number.isInteger(q.revision) && q.revision > 0 ? { revision: q.revision } : {}),
       ...(detailType && detail ? { detail: { type: detailType, text: String(detail.text), ...(typeof detail.language === "string" ? { language: detail.language.slice(0, 20) } : {}) } } : {}),
       question: q.question.trim(),
       header: typeof q.header === "string" ? q.header.slice(0, 12) : "",

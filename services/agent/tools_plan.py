@@ -114,7 +114,7 @@ def render(plan: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def question(plan: dict[str, Any]) -> dict[str, Any]:
+def question(plan: dict[str, Any], revision: int = 1) -> dict[str, Any]:
     return {
         "questions": [
             {
@@ -131,9 +131,14 @@ def question(plan: dict[str, Any]) -> dict[str, Any]:
                 "summary": f"Plan: {plan['goal'][:150]}",
                 "tool": TOOL_NAME,
                 "detail": {"type": "text", "text": render(plan)},
+                "revision": revision,
             }
         ]
     }
+
+
+# shortcut: hitungan di memori, hilang saat backend restart; naikkan ke DB bila revisi perlu bertahan.
+_revisions: dict[str, int] = {}
 
 
 def dispatch(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
@@ -146,7 +151,7 @@ def dispatch(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     if error or plan is None:
         return error or _error("invalid_arguments", "Invalid plan."), None
     audit.record(TOOL_NAME, "read", "asked", summary=f"rencana {len(plan['steps'])} langkah", detail={"steps": len(plan["steps"]), "risks": len(plan["risks"])}, channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id)
-    approval = {"tool": TOOL_NAME, "args": plan, "tier": "read", "summary": f"Plan: {plan['goal'][:150]}", "preview": render(plan), "asked_at": time.time(), "question": question(plan)}
+    approval = {"tool": TOOL_NAME, "args": plan, "tier": "read", "summary": f"Plan: {plan['goal'][:150]}", "preview": render(plan), "asked_at": time.time(), "question": question(plan, _revisions.get(context.conversation_id or "", 0) + 1)}
     return {"__approval__": approval}, None
 
 
@@ -164,6 +169,8 @@ def resolve(approval: dict[str, Any], answers: Any) -> dict[str, Any]:
     def record(decision: str, mode: Optional[str] = None) -> None:
         audit.record(TOOL_NAME, "read", "approved" if decision == "approved" else "denied", summary=f"keputusan rencana: {decision}", detail={"mode": mode}, channel=context.channel, task_id=context.task_id, conversation_id=conversation_id, actor="user")
 
+    if selected not in (REVISE_LABEL,) and not (selected is None and other):
+        _revisions.pop(conversation_id or "", None)
     if selected in (MANUAL_LABEL, AUTO_LABEL) and conversation_id:
         target = "manual" if selected == MANUAL_LABEL else "auto"
         try:
@@ -175,6 +182,8 @@ def resolve(approval: dict[str, Any], answers: Any) -> dict[str, Any]:
         return {"decision": "approved", "mode": target, "message": f"The user approved the plan and the conversation is now in {target.capitalize()} mode. Execute the steps in order; risky actions still ask the user. Do not do anything outside the plan without asking."}
     if selected == REVISE_LABEL or (selected is None and other):
         record("revise")
+        if conversation_id:
+            _revisions[conversation_id] = _revisions.get(conversation_id, 0) + 1
         return {"decision": "revise", "mode": "plan", "notes": other, "message": "The user wants changes. Revise the plan according to the notes and call propose_plan again. Stay in Plan mode."}
     record("cancelled")
     return {"decision": "cancelled", "mode": "plan", "message": "The user did not approve the plan. Nothing was run. Stay in Plan mode and ask what to change."}

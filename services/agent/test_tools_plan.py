@@ -125,6 +125,17 @@ class ResolveTests(PlanToolCase):
         self.assertEqual((result["decision"], result["mode"], result["notes"]), ("revise", "plan", "Jangan sentuh folder Arsip"))
         self.assertEqual(work_mode.get(self.conversation), "plan")
 
+    def test_revision_rises_after_revise_and_resets_after_a_decision(self):
+        self.plan_mode_on()
+        revision = lambda: tools_plan.dispatch("propose_plan", PLAN)[0]["__approval__"]["question"]["questions"][0]["revision"]
+        self.assertEqual(revision(), 1)
+        tools_plan.resolve(self.approval, self.answer("Revise", other="lebih pendek"))
+        self.assertEqual(revision(), 2)
+        tools_plan.resolve(self.approval, self.answer("Revise", other="lagi"))
+        self.assertEqual(revision(), 3)
+        tools_plan.resolve(self.approval, self.answer("Cancel"))
+        self.assertEqual(revision(), 1)
+
     def test_cancel_and_unknown_answers_do_nothing(self):
         for answers in (self.answer("Cancel"), self.answer("Bebas"), self.answer(None), [], None, "setuju", [{"selected": ["Run in Manual", "Run in Auto"]}]):
             with self.subTest(answers=answers):
