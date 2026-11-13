@@ -30,6 +30,7 @@ Bila mockup diam atau bertentangan dengan keputusan pemilik yang tercatat di [st
 | 11.1k | Sweep ulang penuh 11 seksi + laporan; daftar beda tersisa untuk 11.2 | semua | laporan saja | 3 |
 | 11.1m | Beda Kecil sisa dari 11.1k: T1, T5, SB5, SR4, N3, ST6, SB3 + gerbang G6/G7 | T1, T5, SB5, SR4, N3, ST6, SB3, G6, G7 | Settings, sidebar, rail, Inbox, `gerbang-mockup.mjs` | 4 (keputusan pemilik 2026-11-13) |
 | 11.1n | Mockup Settings: kartu tambahan Diagnostics/Developer dipertahankan, mockup ditambah (dokumen) | T2, T3 | `docs/design/mockup-14b.html` | 4 (paralel 11.1m) |
+| 11.1o | Token MCP di Developer menampilkan 4 karakter akhir (ikut mockup, keputusan pemilik 11.1n) | T3 (sisa) | `mcp_serve.py`, `developer-section.tsx` | 5 |
 
 - Gelombang 1 berjalan paralel (berkas terpisah, maks 3 sesi Electron). Gelombang 2 dimulai setelah gelombang 1 merge. 11.1k berjalan terakhir.
 - Tiap sub-phase UI:
