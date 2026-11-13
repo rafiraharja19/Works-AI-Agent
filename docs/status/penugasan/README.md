@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (186)
+## Penugasan (188)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -197,6 +197,8 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-13 | [t10-tes-sidebar-bawaan](t10-tes-sidebar-bawaan.md) | 14b T10 Tes sidebar bawaan p5-1 dan g1 | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-1l-subagen-waiting](p11-1l-subagen-waiting.md) | 14b 11.1l Status Waiting subagen (backend + UI) | claude-sonnet-5-5 | high | — | — |
 | 2026-11-13 | [p11-1k-sweep-ulang-penuh](p11-1k-sweep-ulang-penuh.md) | 14b 11.1k Sweep ulang penuh gerbang (audit saja) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1m-beda-kecil](p11-1m-beda-kecil.md) | 14b 11.1m Beda Kecil sisa ikut mockup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1n-mockup-settings-tambahan](p11-1n-mockup-settings-tambahan.md) | 14b 11.1n Mockup Settings: kartu tambahan Diagnostics/Developer | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

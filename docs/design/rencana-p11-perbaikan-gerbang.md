@@ -28,6 +28,8 @@ Bila mockup diam atau bertentangan dengan keputusan pemilik yang tercatat di [st
 | T10 | Tes Electron basi p5-1 (toggle toolbar) dan g1 (label grup 12 px); bawaan sejak sebelum 11.1f | — | `apps/desktop/test/p5-1-*`, `g1-*` | 2 (sesudah satu sesi gelombang 2 selesai; maks 3 Electron) |
 | 11.1l | Status Waiting subagen: usulan skema dulu (pemilik memutuskan), lalu backend + UI rail | SG1 (sisa) | `subagents.py`, `run_manager.py`, migrasi, `inspector/subagents-card.tsx` | 2 (keputusan pemilik 2026-11-13) |
 | 11.1k | Sweep ulang penuh 11 seksi + laporan; daftar beda tersisa untuk 11.2 | semua | laporan saja | 3 |
+| 11.1m | Beda Kecil sisa dari 11.1k: T1, T5, SB5, SR4, N3, ST6, SB3 + gerbang G6/G7 | T1, T5, SB5, SR4, N3, ST6, SB3, G6, G7 | Settings, sidebar, rail, Inbox, `gerbang-mockup.mjs` | 4 (keputusan pemilik 2026-11-13) |
+| 11.1n | Mockup Settings: kartu tambahan Diagnostics/Developer dipertahankan, mockup ditambah (dokumen) | T2, T3 | `docs/design/mockup-14b.html` | 4 (paralel 11.1m) |
 
 - Gelombang 1 berjalan paralel (berkas terpisah, maks 3 sesi Electron). Gelombang 2 dimulai setelah gelombang 1 merge. 11.1k berjalan terakhir.
 - Tiap sub-phase UI:
