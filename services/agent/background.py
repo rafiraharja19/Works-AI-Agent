@@ -186,6 +186,8 @@ def _format_results(title: str, items: list[tuple[str, dict[str, Any]]]) -> str:
             parts.append(f"_The helper wanted to do something that needs your approval, so it did not run:_ {outcome.get('request') or ''}".strip())
             if outcome.get("result"):
                 parts.append(str(outcome["result"]))
+        elif outcome.get("error") == "dependency_failed":
+            parts.append("_Skipped: the helper it was waiting for did not finish._")
         else:
             parts.append(f"_No result ({status or 'failed'}{': ' + str(outcome['error']) if outcome.get('error') else ''})._")
         parts.append("")
@@ -199,8 +201,9 @@ def start_delegate(
     max_parallel: int,
     runner: Optional[Callable[..., Any]] = None,
     wait: bool = False,
+    afters: Optional[list[Optional[int]]] = None,
 ) -> dict[str, Any]:
-    """Mulai subagent di latar (dipanggil dari thread tool). ``tasks`` = [(profil, instruksi)]. Mengembalikan baris tugas latar."""
+    """Mulai subagent di latar (dipanggil dari thread tool). ``tasks`` = [(profil, instruksi)]; ``afters`` (opsional, sejajar) = posisi tugas yang ditunggu. Mengembalikan baris tugas latar."""
     summary = "; ".join(instruction for _profile, instruction in tasks)
     row = _create("delegate", summary, getattr(parent, "conversation_id", None))
     cancel = threading.Event()
@@ -214,14 +217,9 @@ def start_delegate(
 
         outcomes: list[tuple[str, dict[str, Any]]] = []
         try:
-            workers = max(1, min(len(tasks), max_parallel))
-            with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="bg-subagent") as pool:
-                futures = [(instruction, pool.submit(snapshot.run, subagents.run_subagent, profile, instruction, context, runner)) for profile, instruction in tasks]
-                for instruction, future in futures:
-                    try:
-                        outcomes.append((instruction, future.result()))
-                    except Exception as exc:  # noqa: BLE001
-                        outcomes.append((instruction, {"status": "failed", "error": type(exc).__name__}))
+            batch = [(profile, instruction, (afters or [None] * len(tasks))[position]) for position, (profile, instruction) in enumerate(tasks)]
+            results = subagents.run_batch(batch, context, runner, max_parallel, base_context=snapshot)
+            outcomes = [(instruction, result) for (_profile, instruction), result in zip(tasks, results)]
             if cancel.is_set():
                 _finish(row["id"], "cancelled")
                 return

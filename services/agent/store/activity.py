@@ -94,7 +94,7 @@ def mark_seen(refs: list[dict[str, str]]) -> int:
 _MARK_SQL = {
     "agent_tasks": "UPDATE agent_tasks SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running')",
     "job_runs": "UPDATE job_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'needs_approval')",
-    "subagent_runs": "UPDATE subagent_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'needs_approval')",
+    "subagent_runs": "UPDATE subagent_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'waiting', 'needs_approval')",
     "background_runs": "UPDATE background_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'needs_approval')",
     "agent_runs": "UPDATE agent_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running')",
     "workflow_runs": "UPDATE workflow_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'waiting', 'paused')",

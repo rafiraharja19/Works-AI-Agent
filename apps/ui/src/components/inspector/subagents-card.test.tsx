@@ -58,6 +58,35 @@ describe("SubagentsCard (14b 6.6)", () => {
     await waitFor(() => expect(calls.some((c) => c.key === "POST /api/subagents/runs/r1/stop")).toBe(true));
   });
 
+  it("run waiting (11.1l): 'Waiting for researcher', Stop tetap ada dan memanggil API, tetap kartu aktif", async () => {
+    const calls = stubBackend({
+      "GET /api/subagents/runs": {
+        runs: [run("r1"), run("r2", { status: "waiting", profile_id: "p-wri", profile_name: "Writer", waiting_for_run_id: "r1", waiting_for_profile: "Researcher" })],
+      },
+      "GET /api/subagents/profiles": profiles,
+      "GET /api/subagents/runs/r1/events": { events: [] },
+      "GET /api/subagents/runs/r2/events": { events: [] },
+      "POST /api/subagents/runs/r2/stop": { stopping: true },
+    });
+    renderWithApp(<SubagentsCard conversationId="c1" pending={false} />, "/chat");
+    expect(await screen.findByText(/Waiting for researcher · \d+s/)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Writer" }).getAttribute("data-status")).toBe("waiting");
+    expect(screen.queryByText(/\d+ finished/)).toBeNull(); // waiting bukan "finished"
+    fireEvent.click(screen.getByRole("button", { name: "Stop Writer" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/subagents/runs/r2/stop")).toBe(true));
+  });
+
+  it("run waiting tanpa nama profil sumber memakai label umum; dependency_failed dijelaskan", async () => {
+    stubBackend({
+      "GET /api/subagents/runs": { runs: [run("r1", { status: "waiting" }), run("r2", { status: "failed", error: "dependency_failed", finished_at: new Date().toISOString() })] },
+      "GET /api/subagents/profiles": profiles,
+      "GET /api/subagents/runs/r1/events": { events: [] },
+      "GET /api/subagents/runs/r2/events": { events: [] },
+    });
+    renderWithApp(<SubagentsCard conversationId="c1" pending={false} />, "/chat");
+    expect(await screen.findByText(/^Waiting · \d+s/)).toBeTruthy();
+  });
+
   it("log bertambah saat polling berikutnya; baris baru beranimasi, baris lama tidak", async () => {
     let events = [ev(1, "a", "ok", "Satu")];
     stubBackend({ "GET /api/subagents/runs": { runs: [run("r1")] }, "GET /api/subagents/profiles": profiles, "GET /api/subagents/runs/r1/events": () => ({ events }) });

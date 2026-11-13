@@ -35,7 +35,7 @@ def mark(response: Any, source: str) -> Any:
     return {"data": response, "untrusted_notice": NOTICE, "source": source}
 
 
-_DATA_TAGS = ("webhook_payload", "workflow_input", "step_output")
+_DATA_TAGS = ("webhook_payload", "workflow_input", "step_output", "subagent_result")
 _DATA_TAG_RE = re.compile(r"<(\s*/?\s*(?:" + "|".join(_DATA_TAGS) + r")\b)", re.IGNORECASE)
 
 

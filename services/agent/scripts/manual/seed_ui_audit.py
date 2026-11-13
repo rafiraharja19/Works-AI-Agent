@@ -366,6 +366,7 @@ DEMO_ASK = DEMO + "Pertanyaan tertunda"
 DEMO_PERMISSION = DEMO + "Izin tertunda"
 DEMO_EXPIRED = DEMO + "Izin kedaluwarsa"
 DEMO_RUNNING_MARK = "[Demo] Telusuri changelog date-fns"  # instruksi run subagen yang berjalan (disisipkan setelah backend menyala)
+DEMO_WAITING_MARK = "[Demo] Tulis ringkasan dari temuan peneliti"  # 11.1l: run subagen ``waiting`` yang menunggu run di atas
 DEMO_WEB = (  # (judul, domain, tier, cuplikan)
     ("Handling UTC in date-fns", "date-fns.org", "official", "parseISO membaca offset dari string; gunakan opsi in untuk memaksa zona."),
     ("parseISO ignores local offset", "github.com", "credible", "Isu terbuka: parseISO mengabaikan offset lokal pada tanggal tanpa zona."),
@@ -559,10 +560,11 @@ def seed_demo_running(data_dir: Path) -> dict[str, int]:
     conv = db.rows("SELECT id FROM conversations WHERE title = ?", (DEMO_SUBAGENT,))
     if not conv or db.rows("SELECT id FROM subagent_runs WHERE instruction = ? AND status = 'running'", (DEMO_RUNNING_MARK,)):
         return {"running": 0}
-    db.execute("DELETE FROM subagent_runs WHERE instruction = ?", (DEMO_RUNNING_MARK,))  # sisa yang ditandai batal oleh start backend
+    db.execute("DELETE FROM subagent_runs WHERE instruction IN (?, ?)", (DEMO_RUNNING_MARK, DEMO_WAITING_MARK))  # sisa yang ditandai batal oleh start backend
     run = subagent_store.create_run(None, conv[0]["id"], {"id": "peneliti", "name": "Peneliti"}, DEMO_RUNNING_MARK, "demo", ["web_search"])
     subagent_store.add_event(run["id"], {"id": "s1", "name": "web_search", "kind": "search", "summary": "Search the web", "target": "date-fns changelog", "status": "ok"})
-    return {"running": 1}
+    subagent_store.create_run(None, conv[0]["id"], {"id": "penulis", "name": "Penulis"}, DEMO_WAITING_MARK, "demo", [], waiting_for_run_id=run["id"])
+    return {"running": 1, "waiting": 1}
 
 
 GERBANG_CHOICE = PREFIX_GERBANG + "pilihan dua langkah"  # dasar keadaan Answered dan Cancelled (jawaban/Stop dilakukan di UI oleh gerbang)
