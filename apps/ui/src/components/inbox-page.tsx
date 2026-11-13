@@ -13,14 +13,13 @@ import { toolsApi } from "@/lib/tools-api";
 import { cn } from "@/lib/utils";
 
 const btnClass = "inline-flex h-8 items-center rounded-control border-hairline-strong bg-transparent px-[11px] py-1 text-footnote hover:bg-surface";
-const priClass = "border-transparent bg-primary text-primary-foreground hover:bg-primary/90";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
   const { link } = item;
-  const label = item.actionable ? (item.kind === "skill" ? "Review and install" : "Review") : "Details";
-  // Mockup: "Review and install" adalah satu-satunya tombol skill, jadi berwarna utama; tautan lain sekunder.
-  const linkClass = cn(btnClass, item.kind === "skill" && item.actionable && priClass);
+  // Mockup: kartu pertanyaan chat memakai "Open chat"; semua tombol Inbox netral (tanpa isi biru).
+  const label = item.actionable ? (item.kind === "skill" ? "Review and install" : item.kind === "question" ? "Open chat" : "Review") : "Details";
+  const linkClass = btnClass;
   if (link.route === "chat") return <Link to="/chat" search={{ c: link.conversation }} className={linkClass}>{label}</Link>;
   if (link.route === "knowledge") return <Link to="/knowledge" search={{ tab: (link.tab ?? "skills") as "skills" }} className={linkClass}>{label}</Link>;
   if (link.route === "tasks") return <Link to="/tasks" search={{ tab: (link.tab ?? "scheduled") as "scheduled" }} className={linkClass}>{label}</Link>;
@@ -92,8 +91,8 @@ function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem
           {choices.map((choice) => (
             <Button
               key={choice.label}
-              variant={choice.primary ? "primary" : "secondary"}
-              className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface data-[variant=primary]:bg-primary data-[variant=primary]:hover:bg-primary/90"
+              variant="secondary"
+              className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface"
               disabled={busy}
               onClick={async () => {
                 if (await run(choice.run)) {
@@ -106,7 +105,7 @@ function Row({ item, onDecided }: { item: InboxItem; onDecided: (item: InboxItem
             </Button>
           ))}
           {item.kind === "background" && item.actionable && item.background_id ? (
-            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface data-[variant=primary]:bg-primary data-[variant=primary]:hover:bg-primary/90" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Mark as read
             </Button>
           ) : null}
@@ -129,7 +128,6 @@ function UpdateRow({ item }: { item: InboxItem }) {
       {item.detail ? <span className="min-w-0 break-words text-footnote text-muted-foreground">{item.detail}</span> : null}
       <span className="ml-auto flex shrink-0 items-center gap-1.5 text-footnote tabular-nums text-muted-foreground">
         {item.created_at ? ago(item.created_at) : null}
-        <ReviewLink item={item} />
       </span>
     </li>
   );
@@ -184,7 +182,7 @@ export function InboxPage() {
           <section aria-labelledby="recent-title">
             <h2 id="recent-title" className={SEC}>
               <Bell className="icon-sm" aria-hidden="true" />
-              Updates · agent requests that were not accepted
+              Updates · merged from Tasks › Notifications
             </h2>
             <ul className="overflow-hidden rounded-xl border-hairline">
               {recent.map((item) => (

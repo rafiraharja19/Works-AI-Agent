@@ -164,3 +164,15 @@ describe("Add to job permissions (8.4b)", () => {
     expect(screen.queryByRole("button", { name: "Add to job permissions" })).toBeNull();
   });
 });
+
+describe("Inbox mengikuti mockup (11.1j)", () => {
+  it("memberi kartu pertanyaan tombol Open chat dan Updates tanpa tombol Details", async () => {
+    const waiting = { id: "question:c-1", kind: "question", title: "Question in: Plan", detail: "A plan is ready to approve.", created_at: "2026-11-12T01:00:00+00:00", actionable: true, link: { route: "chat", conversation: "c-1" } };
+    const update = { id: "request:r1", kind: "request", title: "Agent skill request rejected: bad-skill", detail: "", created_at: "2026-11-12T01:00:00+00:00", actionable: false, link: { route: "knowledge", tab: "skills" } };
+    stubBackend({ "GET /api/inbox": { count: 1, items: [waiting, update] } });
+    renderWithApp(<InboxPage />);
+    expect(await screen.findByRole("link", { name: "Open chat" })).toBeTruthy();
+    expect(screen.getByText("Updates · merged from Tasks › Notifications")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
+  });
+});
