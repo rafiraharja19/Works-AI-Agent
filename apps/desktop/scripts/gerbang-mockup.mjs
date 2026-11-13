@@ -49,7 +49,7 @@ const DEMO_GALERI = "[Demo] Galeri activity";
 // Radix DropdownMenu membuka lewat pointerdown, bukan click.
 const MORE_MENU = `(async () => { await new Promise((r) => setTimeout(r, 800)); document.querySelector('header.app-toolbar [aria-label="More actions"]')?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })); await new Promise((r) => setTimeout(r, 500)); return true; })()`;
 const DEMO_GIT ="[Demo] Folder git (2 branch, 1 worktree)";
-const CHAT_COL = "[data-chat-column]"; // 11.1e: kolom chat (pesan + kartu + composer) = padanan panel kolom chat mockup (`#tabs + div`)
+const CHAT_COL = "#main"; // 11.1e: panel chat Works (toolbar + kolom + pil + composer); `[data-chat-column]` saja tidak memuat pil dan composer (B4). Padanan: panel kolom chat mockup (`#tabs + div`)
 const ask = (title) => ({ title, ready: "[data-question-card]", shot: CHAT_COL });
 const channel = (label) => ({
   route: "#/chat",
@@ -63,7 +63,7 @@ const src = (title, click) => ({ ...rail(title, click), ready: '[data-session-ra
 export const SECTIONS = {
   "kartu-inline": {
     mockShot: "#tabs + div", // 11.1e: panel abu-abu (kolom chat + composer), bukan seluruh body (tombol keadaan ikut)
-    cropW: 720, // kolom mockup 620 px + padding; kolom Works maks 768 px: keduanya dipotong di tengah ke 720 px
+    cropW: 800, // kolom mockup 620 px, kolom Works maks 768 px: keduanya dipotong di tengah ke 800 px (lebar CSS sama)
     states: {
       choice: { mock: `.st[onclick="go('choice')"]`, works: ask("AskUser · multi-langkah") },
       confirm: { mock: `.st[onclick="go('confirm')"]`, works: ask(GERBANG_CONFIRM) }, // 11.1e (B3): kartu 2 opsi (confirmPair), bukan "pilihan tunggal" 3 opsi
@@ -177,10 +177,10 @@ export const SECTIONS = {
   },
   // 6.6/6.6a: kartu subagen di Session rail. "awal" = run berjalan + selesai (data demo); a-violet = profil kustom ikon code violet. Browser dikendalikan/jejak kosong: kartu Browser activity tersembunyi bila browser mati (seed tidak menyalakannya).
   subagen: {
-    mockShot: ".ins", // 11.1e: Session rail (`.ins`) <-> `[data-session-rail]`
+    mockShot: "body", // 11.1e: tanpa padanan elemen: mockup hanya memuat kartu subagen (`.ins` 330x192), rail Works memuat semua kartu
     states: {
-      awal: { mock: null, works: { ...rail(DEMO_SUBAGENT, ""), shot: "[data-session-rail]" } },
-      "a-violet": { mock: "#vA", works: { ...rail(GERBANG_SUBAGENT, `document.querySelector("[data-subagent-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500));`), shot: "[data-session-rail]" } }, // buka grup agar baris berikon profil (violet) terlihat
+      awal: { mock: null, works: rail(DEMO_SUBAGENT, "") },
+      "a-violet": { mock: "#vA", works: rail(GERBANG_SUBAGENT, `document.querySelector("[data-subagent-group] > button")?.click(); await new Promise((r) => setTimeout(r, 500));`) }, // buka grup agar baris berikon profil (violet) terlihat
       "browser-kontrol": { mock: "#vB", works: null }, // 10.4: butuh browser dikendalikan agent (kartu Browser activity); tidak ada di seed
       "browser-jejak-kosong": { mock: "#vB0", works: null },
     },
@@ -337,7 +337,7 @@ async function runMockup() {
               row.note = `tombol mockup tidak ditemukan: ${selector}`;
               break;
             }
-            await sleep(250);
+            await sleep(600); // transisi lebar sidebar mockup (rail) selesai
           }
           if (row.note?.startsWith("tombol mockup tidak ditemukan")) continue;
           await shoot(page, st.shot ?? section.mockShot, file(name, theme, width, "mockup"), section.cropW);
