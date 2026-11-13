@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (190)
+## Penugasan (191)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -201,6 +201,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-13 | [p11-1n-mockup-settings-tambahan](p11-1n-mockup-settings-tambahan.md) | 14b 11.1n Mockup Settings: kartu tambahan Diagnostics/Developer | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-1o-token-4-akhir](p11-1o-token-4-akhir.md) | 14b 11.1o Token MCP menampilkan 4 karakter akhir | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-2-demo](p11-2-demo.md) | 14b 11.2 Demo dari main terbaru + daftar uji pemilik | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2a-audit-masukan](p11-2a-audit-masukan.md) | 14b 11.2a Audit masukan demo pemilik (audit saja) | claude-sonnet-5-5 | high | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
