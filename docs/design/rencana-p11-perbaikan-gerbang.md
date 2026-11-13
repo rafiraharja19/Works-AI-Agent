@@ -25,6 +25,7 @@ Bila mockup diam atau bertentangan dengan keputusan pemilik yang tercatat di [st
 | 11.1h | Activity chat: grup activity ringkas saat stream, kartu subagen paralel, diff di chat tanpa pembungkus "Edited 1 file", footer "Changed N files" | CS1, SG1, K3, G5 | komponen activity/subagen/diff chat | 2 |
 | 11.1i | Rail dan side chat: kartu rail ringkas satu baris, waktu relatif sumber, pil Chapters di baris sendiri, tombol aksi overlay | SR1, SR2, SC1, SC2 | `inspector/session-rail.tsx`, `chat-chapters.tsx`, side chat | 2 |
 | 11.1j | Inbox: tombol "Allow once" netral, "Not now" di kartu skill, "Open chat" di kartu pertanyaan, judul Updates/Details | I4 (Inbox), N2, I2 (UI) | `inbox-page.tsx` | 2 |
+| T10 | Tes Electron basi p5-1 (toggle toolbar) dan g1 (label grup 12 px); bawaan sejak sebelum 11.1f | — | `apps/desktop/test/p5-1-*`, `g1-*` | 2 (sesudah satu sesi gelombang 2 selesai; maks 3 Electron) |
 | 11.1k | Sweep ulang penuh 11 seksi + laporan; daftar beda tersisa untuk 11.2 | semua | laporan saja | 3 |
 
 - Gelombang 1 berjalan paralel (berkas terpisah, maks 3 sesi Electron). Gelombang 2 dimulai setelah gelombang 1 merge. 11.1k berjalan terakhir.

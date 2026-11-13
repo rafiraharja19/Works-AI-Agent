@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (180)
+## Penugasan (184)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -191,6 +191,10 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-13 | [p11-1e-gerbang-elemen-seed](p11-1e-gerbang-elemen-seed.md) | 14b 11.1e Gerbang elemen foto sama + seed sisa | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-1f-sidebar-mockup](p11-1f-sidebar-mockup.md) | 14b 11.1f Sidebar ikut mockup | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-1g-kartu-izin-rencana](p11-1g-kartu-izin-rencana.md) | 14b 11.1g Kartu izin dan Rencana ikut mockup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1h-activity-chat](p11-1h-activity-chat.md) | 14b 11.1h Activity chat ikut mockup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1i-rail-side-chat](p11-1i-rail-side-chat.md) | 14b 11.1i Rail dan side chat ikut mockup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [p11-1j-inbox-mockup](p11-1j-inbox-mockup.md) | 14b 11.1j Inbox ikut mockup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-13 | [t10-tes-sidebar-bawaan](t10-tes-sidebar-bawaan.md) | 14b T10 Tes sidebar bawaan p5-1 dan g1 | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
