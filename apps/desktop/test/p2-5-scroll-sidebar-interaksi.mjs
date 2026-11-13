@@ -1,5 +1,5 @@
 /**
- * Uji interaksi 2.5 (scroll jawaban terakhir) dan 2.6 (lebar sidebar 240) di Electron nyata lewat CDP, terang dan gelap.
+ * Uji interaksi 2.5 (scroll jawaban terakhir) dan 2.6 (lebar sidebar 280) di Electron nyata lewat CDP, terang dan gelap.
  * Data seed SEMENTARA (WORKS_DATA_DIR). Hanya `POST /api/chat/stream` diganti stream terkendali; sisanya backend sungguhan.
  *
  *   node test/p2-5-scroll-sidebar-interaksi.mjs   (butuh `npm run build` di apps/ui; P25_OUT = folder screenshot)
@@ -173,10 +173,10 @@ async function sidebarSuite(theme) {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.querySelector("aside[data-sidebar-mode]") && document.readyState === "complete"`));
     await sleep(1000);
-    const m = await ev(`(() => { const a = document.querySelector("aside[data-sidebar-mode]").getBoundingClientRect().width; return { aside: a, area: window.innerWidth - a, wide: matchMedia("(min-width: 1520px)").matches, medium: matchMedia("(min-width: 1008px)").matches }; })()`);
+    const m = await ev(`(() => { const a = document.querySelector("aside[data-sidebar-mode]").getBoundingClientRect().width; return { aside: a, area: window.innerWidth - a, wide: matchMedia("(min-width: 1560px)").matches, medium: matchMedia("(min-width: 1048px)").matches }; })()`);
     const real = m.area >= 1280 ? "wide" : m.area >= 768 ? "medium" : "mobile";
-    check(`${theme}/${width}: lebar sidebar nyata = 240`, m.aside === 240, JSON.stringify(m));
-    check(`${theme}/${width}: mode dari area chat nyata (${real}) = ${expected} = query kode (240)`, real === expected && (expected === "wide" ? m.wide : !m.wide && m.medium), JSON.stringify(m));
+    check(`${theme}/${width}: lebar sidebar nyata = 280`, m.aside === 280, JSON.stringify(m));
+    check(`${theme}/${width}: mode dari area chat nyata (${real}) = ${expected} = query kode (280)`, real === expected && (expected === "wide" ? m.wide : !m.wide && m.medium), JSON.stringify(m));
     await shot(`${theme}-sidebar-${width}`);
   }
 }

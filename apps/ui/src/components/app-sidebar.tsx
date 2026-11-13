@@ -42,7 +42,7 @@ function SidebarLogo({ wordmark = true }: { wordmark?: boolean }) {
       <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-md bg-primary text-callout font-semibold text-primary-foreground">
         W
       </span>
-      {wordmark ? <span className="text-headline">Works</span> : <span className="sr-only">Works</span>}
+      {wordmark ? <span className="text-body font-semibold">Works</span> : <span className="sr-only">Works</span>}
     </span>
   );
 }
@@ -54,8 +54,10 @@ function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean
     <span
       aria-label={`${pending} waiting`}
       className={cn(
-        "inline-flex items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground",
-        rail ? "absolute right-0 top-0.5 h-4 min-w-4 px-1 text-caption" : "ml-auto min-w-5 px-1.5 text-caption",
+        "inline-flex items-center justify-center rounded-full text-caption",
+        rail
+          ? "absolute right-0 top-0.5 h-4 min-w-4 bg-primary px-1 font-semibold text-primary-foreground"
+          : "ml-auto min-w-[18px] bg-accent/12 px-1.5 py-px text-accent",
       )}
     >
       {pending > 99 ? "99+" : pending}
@@ -161,7 +163,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
         data-sidebar-mode={collapsed ? "hidden" : mode}
         className={cn(
           "hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-surface px-2 py-2.5 transition-[width] duration-(--duration-base) ease-(--ease-standard)",
-          rail ? "w-14" : "w-60",
+          rail ? "w-14" : "w-70",
           !collapsed && "min-[900px]:flex",
         )}
       >

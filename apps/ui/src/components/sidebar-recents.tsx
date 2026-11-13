@@ -423,7 +423,7 @@ export function SidebarRecents() {
                       entry.id === "all" ||
                       channels.some((channel) => channel.id === entry.id),
                   ).map((entry) => ({ value: entry.id, label: entry.label }))}
-                  className="mx-1.5 mb-1.5 mt-0.5 flex"
+                  className="mx-1.5 mb-1.5 mt-0.5 flex [&_button]:flex-auto"
                 />
               </div>
             )}

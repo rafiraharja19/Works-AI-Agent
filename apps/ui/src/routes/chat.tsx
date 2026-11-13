@@ -95,10 +95,10 @@ const CHAT_CONTENT_WIDTH = "48rem";
 type ViewportMode = "mobile" | "medium" | "wide";
 
 /**
- * Sidebar aplikasi (w-60 = 240 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
+ * Sidebar aplikasi (w-70 = 280 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
  * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 900 px sidebar berupa overlay dan chat memakai seluruh lebar.
  */
-const APP_SIDEBAR_PX = 240;
+const APP_SIDEBAR_PX = 280;
 const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
