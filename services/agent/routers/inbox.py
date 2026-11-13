@@ -45,7 +45,7 @@ DONE_WINDOW_HOURS = 24  # 8.4: keputusan yang sudah diambil tetap tampil redup "
 
 
 def _question_title(job_name: Any, title: Any) -> str:
-    return f"Scheduled job needs approval: {job_name}" if job_name else f"Question in: {title or 'Untitled conversation'}"
+    return f"Scheduled job needs approval: {job_name}" if job_name else f"Chat is waiting for you: {title or 'Untitled conversation'}"
 
 
 def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, Any] | None:
@@ -143,7 +143,7 @@ def _background() -> list[dict[str, Any]]:
 def collect() -> dict[str, Any]:
     items: list[dict[str, Any]] = []
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
-        items.append(_item("skill", proposal["name"], f"Skill: {proposal['name']}", str(proposal.get("description") or ""), created_at=proposal.get("created_at") or "", route="knowledge", tab="skills"))
+        items.append(_item("skill", proposal["name"], f"Supervisor suggests a new skill: {proposal['name']}", str(proposal.get("description") or ""), created_at=proposal.get("created_at") or "", route="knowledge", tab="skills"))
     items += _tool_waiting()
     for proposal in subagent_proposals.list_proposals("pending")[:MAX_PER_KIND]:  # 20.3 tahap C: usulan profil subagen dari model utama
         items.append(_item("profile", proposal["id"], f"Suggested subagent profile: {proposal['fields'].get('name') or proposal['profile_id']}", str(proposal.get("reason") or ""), created_at=proposal.get("created_at") or "", route="settings", section="subagents"))

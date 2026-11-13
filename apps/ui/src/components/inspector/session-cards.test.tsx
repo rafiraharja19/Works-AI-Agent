@@ -80,7 +80,7 @@ describe("EnvironmentCard", () => {
   it("menampilkan model · provider, folder, tanpa baris Mode", async () => {
     const calls = stubBackend({ ...base, "GET /api/conversations/c1/mode": { mode: "plan", last_mode: "manual", modes: [] } });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
-    expect(await screen.findByText("gemini-pro")).toBeTruthy();
+    expect(await screen.findAllByText("gemini-pro")).toHaveLength(2);
     expect(screen.getByText("· google")).toBeTruthy();
     expect(await screen.findByText("demo")).toBeTruthy();
     expect(screen.getByText("D:/proj")).toBeTruthy();
@@ -91,7 +91,7 @@ describe("EnvironmentCard", () => {
   it("model kosong tampil sebagai Auto", async () => {
     stubBackend({ ...base, "GET /api/conversations/c1/model": { model: null, available: [] } });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
-    expect(await screen.findByText("Auto")).toBeTruthy();
+    expect(await screen.findAllByText("Auto")).toHaveLength(2);
   });
 
   it("Change… memanggil pickFolder → PUT work-folder → memuat ulang folder", async () => {

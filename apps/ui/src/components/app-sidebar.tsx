@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
-import { sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -31,8 +30,8 @@ type AppSidebarProps = {
 const navRowBase = "flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors";
 const rowClass = cn(
   navRowBase,
-  sidebarRowQuiet,
-  "[&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-[18px] [&_svg]:shrink-0",
+  "text-foreground hover:bg-surface-2",
+  "[&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground [&_svg]:shrink-0",
 );
 
 /** Logo "W" (mockup 14b `#sidebar-kanal`): kotak aksen 24 px; kata "Works" menyertainya hanya saat sidebar lebar. */

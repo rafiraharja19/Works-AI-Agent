@@ -53,6 +53,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
     <InspectorCard
       title="Environment"
       icon={Laptop}
+      summary={model.data.model ?? "Auto"}
       action={
         <IconButton label="Open settings" size="sm" onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
           <Settings aria-hidden="true" />
@@ -66,7 +67,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
         </RailRow>
         {folder ? (
           <RailRow icon={Folder} className="group -mx-1.5 rounded-control px-1.5 hover:bg-surface focus-within:bg-surface">
-            <span className="min-w-0 truncate text-foreground" title={folder}>
+            <span className="max-w-[60%] shrink-0 truncate text-foreground" title={folder}>
               {baseName(folder)}
             </span>
             <span className="min-w-0 truncate">{parentPath(folder)}</span>

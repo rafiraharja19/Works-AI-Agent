@@ -57,7 +57,7 @@ class InboxTests(InboxCase):
         questions = [{"question": "Write file notes.txt?", "options": [{"label": "Allow"}, {"label": "Deny"}]}]
         db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p1', ?, 'write_file', '{}', ?)", (conversation["id"], json.dumps(questions)))
         item = self.inbox()["items"][0]
-        self.assertEqual((item["kind"], item["title"], item["detail"]), ("question", "Question in: Plan trip", "Write file notes.txt?"))
+        self.assertEqual((item["kind"], item["title"], item["detail"]), ("question", "Chat is waiting for you: Plan trip", "Write file notes.txt?"))
         self.assertEqual(item["link"], {"route": "chat", "conversation": conversation["id"]})
 
     def test_a_scheduled_job_waiting_for_approval_is_named_after_the_job(self):
@@ -121,7 +121,7 @@ class InboxTests(InboxCase):
         conversation = create_conversation()
         message = db.insert("messages", {"conversation_id": conversation["id"], "role": "assistant", "content": "ok"})
         db.execute("INSERT INTO pending_tool_call_receipts (pending_id, attempt_id, conversation_id, message_id, response) VALUES ('p7', 'a1', ?, ?, '{}')", (conversation["id"], message["id"]))
-        self.assertTrue(self.inbox()["items"][0]["title"].startswith("Question in:"))
+        self.assertTrue(self.inbox()["items"][0]["title"].startswith("Chat is waiting for you:"))
 
     def test_recently_answered_card_is_listed_as_done_and_not_counted(self):
         conversation = create_conversation()
