@@ -17,8 +17,8 @@ Gerbang `--section subagen --state all` 1280/1712 terang+gelap (PNG `subagen-awa
 - Beda UI nyata satu-satunya: status **"Waiting for researcher"** (writer menunggu hasil researcher). Backend tidak punya status `waiting` atau relasi ketergantungan antar run (status: running/completed/cancelled/budget_exceeded/needs_approval/failed), jadi butuh perubahan backend + skema. **Berhenti dan lapor ke main chat** untuk keputusan.
 
 ## Beda tersisa / pertanyaan ke main chat
-- **Lencana mode**: mockup "Ask", Works "Manual" (nama mode Fase 18). Dibiarkan; menunggu keputusan.
-- **Konflik mockup**: `sources` menutup semua kartu rail kecuali Sources; `side-chat` membuka Environment. Diikuti `sources`.
+- **Lencana mode**: mockup "Ask", Works "Manual" (nama mode Fase 18). **Beda sengaja** (keputusan pemilik 2026-11-13): tetap "Manual".
+- **Konflik mockup**: `sources` menutup semua kartu rail kecuali Sources; `side-chat` membuka Environment. Keputusan pemilik 2026-11-13: ikut `sources` (semua tertutup kecuali Sources); konflik dengan `side-chat` dicatat di PR.
 - Kartu Environment Works menampilkan ikon gear tanpa ringkasan model (mockup: "Gemini 2.5 Pro"); kartu Changes/Background tasks tidak ada pada data seed.
 - Perilaku menu tata letak side chat tidak diubah (L2).
 
