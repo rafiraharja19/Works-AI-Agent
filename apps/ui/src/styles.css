@@ -899,10 +899,15 @@ button:not(:disabled):active {
   --chat-column-width: 56rem;
 }
 
-/* Ukuran modal Settings: Small 760x520 / Medium 900x600 (bawaan) / Big 1100x760; settings.tsx menyusutkannya bila jendela lebih kecil. */
+/* Ukuran modal Settings: Small 760x520 / Medium 900x600 (bawaan) / Big 1100x760; settings.tsx menyusutkannya bila jendela lebih kecil.
+   Big saja: tepi atas 8 px di bawah strip tombol jendela (tingginya = TOOLBAR_HEIGHT di apps/desktop/src/theme.mjs), tinggi menyusut di jendela pendek. */
 :root {
+  --window-controls-h: 48px;
   --settings-w: 900px;
   --settings-h: 600px;
+  --settings-top: 50%;
+  --settings-shift: -50%;
+  --settings-room: 32px;
 }
 :root[data-settings-size="small"] {
   --settings-w: 760px;
@@ -911,6 +916,9 @@ button:not(:disabled):active {
 :root[data-settings-size="large"] {
   --settings-w: 1100px;
   --settings-h: 760px;
+  --settings-top: calc(var(--window-controls-h) + 8px);
+  --settings-shift: 0px;
+  --settings-room: calc(var(--window-controls-h) + 16px);
 }
 
 /* Font antarmuka dan font jawaban (data-ui-font, data-response-font). */
