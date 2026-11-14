@@ -95,8 +95,9 @@ export function createUpdateController({ updater, feedUrl, currentVersion, ask, 
     try {
       const result = await updater.checkForUpdates();
       const version = result?.updateInfo?.version;
-      setStatus({ phase: "idle" }); // dialog di bawah menunggu jawaban: jangan tampil "Checking…"
-      if (!version || !isNewer(version, currentVersion)) {
+      const current = !version || !isNewer(version, currentVersion);
+      setStatus(current ? { phase: "idle", upToDate: true } : { phase: "idle" }); // dialog di bawah menunggu jawaban: jangan tampil "Checking…"
+      if (current) {
         if (manual) await inform({ message: "Works is up to date", detail: `You have version ${currentVersion}.` });
         return "current";
       }

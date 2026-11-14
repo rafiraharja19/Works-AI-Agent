@@ -12,7 +12,7 @@ Keputusan pemilik P8 di [rencana-p11-2-perbaikan.md](../../../design/rencana-p11
 
 ## Teks (usulan di luar P8: tanya main chat)
 - Sesuai P8: `Checking…`, `Downloading <versi> · N% · X of Y MB`, `Ready to install`, `Installing…`, tombol `Check for updates` / `Restart and install`.
-- **Usulan saya**, tidak ada di P8: keadaan idle menampilkan `Works <versi> is installed.`; label baris `Updates`. Bila total byte belum diketahui, bagian `X of Y MB` dihilangkan.
+- **Keputusan pemilik (via main chat) untuk teks diam:** cek terakhir tanpa versi baru → `Works <versi> is up to date`; belum pernah dicek pada sesi itu → `Works <versi>`. Diimplementasikan lewat penanda `upToDate` pada status `idle` (hanya diset saat cek menyatakan tidak ada versi baru). Label baris `Updates` dan penghilangan `X of Y MB` bila total belum diketahui tetap. Teks literal di `desktop-section.tsx` disetujui karena repo tanpa `i18n.tsx`.
 - Tidak ada `i18n.tsx` di repo (seluruh UI memakai teks literal), jadi teks ada di `desktop-section.tsx` (fungsi `updateText`).
 - Dialog OS yang ada tidak diubah (sesuai brief).
 
@@ -25,7 +25,7 @@ Keputusan pemilik P8 di [rencana-p11-2-perbaikan.md](../../../design/rencana-p11
 ## Uji manual untuk pemilik (unduhan nyata)
 Otomasi memakai feed tiruan; unduhan dari R2 sebenarnya tidak diuji (sesuai brief). Langkah:
 1. Terbitkan rilis uji dengan versi lebih tinggi seperti biasa (R2 diterbitkan pemilik/agen sesuai izin tetap), jalankan Works terpasang versi lama.
-2. Settings › Desktop: baris Updates menampilkan "Works X is installed." Klik **Check for updates**: "Checking…" lalu dialog "Works Y is available" → **Download**.
+2. Settings › Desktop: baris Updates menampilkan "Works X" Klik **Check for updates**: "Checking…" lalu dialog "Works Y is available" → **Download**.
 3. Selama unduhan: teks `Downloading Y · N% · X of Z MB` dan bar bergerak; tombol nonaktif. Bar tugas Windows dan tooltip tray ikut bergerak (sudah ada sebelumnya).
 4. Selesai: "Ready to install" dan dialog "Works Y is ready". Pilih **Install when I quit**: baris tetap "Ready to install", tombol berubah "Restart and install". Klik tombol itu: "Installing…", Works tertutup dan terpasang ulang.
 

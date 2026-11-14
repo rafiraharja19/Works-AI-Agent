@@ -31,7 +31,7 @@ export function updateText(status: UpdateStatus, installed: string): string {
     case "installing":
       return "Installing…";
     default:
-      return `Works ${installed} is installed.`;
+      return status.upToDate ? `Works ${installed} is up to date` : `Works ${installed}`;
   }
 }
 

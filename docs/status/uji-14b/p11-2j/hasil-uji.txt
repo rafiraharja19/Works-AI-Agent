@@ -1,9 +1,9 @@
   OK   jembatan preload memuat getUpdateStatus/onUpdateStatus/installUpdate
-  OK   idle: baris Updates menampilkan versi terpasang dan tombol Check for updates aktif — UpdatesWorks 1.9.8 is installed.
+  OK   idle: baris Updates menampilkan Works <versi> (belum dicek) dan tombol Check for updates aktif — UpdatesWorks 1.9.8
   OK   idle: tanpa bar progres
   OK   checking: status 'Checking…' dan tombol nonaktif — UpdatesChecking…
   OK   dialog OS 'Download' diklik
-  OK   downloading: 'Downloading 99.0.0 · N% · X of Y MB' + bar tipis determinate — UpdatesDownloading 99.0.0 · 31% · 3.8 of 12.0 MB bar={"now":"31","h":4}
+  OK   downloading: 'Downloading 99.0.0 · N% · X of Y MB' + bar tipis determinate — UpdatesDownloading 99.0.0 · 31% · 3.7 of 12.0 MB bar={"now":"31","h":4}
   OK   downloading: tombol nonaktif (tidak ada pemeriksaan ganda)
   OK   ready: 'Ready to install' + tombol Restart and install (nonaktif selama dialog OS terbuka) — UpdatesReady to install
   OK   dialog OS 'Install when I quit' diklik (status tetap ready)

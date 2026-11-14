@@ -174,7 +174,7 @@ check("jembatan preload memuat getUpdateStatus/onUpdateStatus/installUpdate", br
 
 // 1. idle
 let text = await rowText();
-check("idle: baris Updates menampilkan versi terpasang dan tombol Check for updates aktif", /is installed/.test(text) && (await buttonLabel()) === "Check for updates" && (await buttonDisabled()) === false, text);
+check("idle: baris Updates menampilkan Works <versi> (belum dicek) dan tombol Check for updates aktif", /Works 1\.9\.8$/.test(text.replace("Updates", "")) && (await buttonLabel()) === "Check for updates" && (await buttonDisabled()) === false, text);
 check("idle: tanpa bar progres", (await bar()) === null);
 await shots("1-idle");
 

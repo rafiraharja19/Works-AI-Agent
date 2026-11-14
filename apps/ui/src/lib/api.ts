@@ -39,7 +39,7 @@ export type DesktopSettingsView = {
 };
 
 /** Status pembaruan dari proses utama (`updates.mjs`); `transferred`/`total` dalam byte. */
-export type UpdateStatus = { phase: "idle" | "checking" | "downloading" | "ready" | "installing"; version?: string; percent?: number; transferred?: number; total?: number };
+export type UpdateStatus = { upToDate?: boolean; phase: "idle" | "checking" | "downloading" | "ready" | "installing"; version?: string; percent?: number; transferred?: number; total?: number };
 
 /** Jembatan Electron (apps/desktop/src/preload.cjs); tidak ada di browser biasa. */
 export type DesktopBridge = {

@@ -862,7 +862,7 @@ test("pembaruan: installReady ditolak bila belum ready; dibatalkan = kembali rea
   assert.equal(await idle.api.installReady(), false);
   assert.deepEqual(idle.quits, []);
   await idle.api.check();
-  assert.equal(idle.api.getStatus().phase, "idle");
+  assert.deepEqual(idle.api.getStatus(), { phase: "idle", upToDate: true }); // cek terakhir: tidak ada versi baru
   const failed = controller({ updater: fakeUpdater({ fail: true }) });
   assert.equal(await failed.api.check(), "error");
   assert.equal(failed.api.getStatus().phase, "idle");

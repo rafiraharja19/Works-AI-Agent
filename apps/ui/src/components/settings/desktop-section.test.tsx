@@ -42,6 +42,8 @@ describe("updateText", () => {
     expect(updateText({ phase: "downloading", version: "1.10.0", percent: 0 }, "1")).toBe("Downloading 1.10.0 · 0%");
     expect(updateText({ phase: "ready" }, "1")).toBe("Ready to install");
     expect(updateText({ phase: "installing" }, "1")).toBe("Installing…");
+    expect(updateText({ phase: "idle" }, "1")).toBe("Works 1");
+    expect(updateText({ phase: "idle", upToDate: true }, "1")).toBe("Works 1 is up to date");
   });
 });
 
