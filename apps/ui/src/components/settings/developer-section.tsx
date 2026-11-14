@@ -282,10 +282,10 @@ function CreateToolForm({ onDone }: { onDone: () => void }) {
         <input id="tool-env" className={paneInput} value={form.env} onChange={(event) => set("env", event.target.value)} placeholder="EXAMPLE_TOKEN" spellCheck={false} />
       </FormRow>
       <PaneBlock className="flex items-end justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" variant="secondary" disabled={busy}>
+        <Button size="sm" type="submit" variant="secondary" disabled={busy}>
           Submit for review
         </Button>
       </PaneBlock>

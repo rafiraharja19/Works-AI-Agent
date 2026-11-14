@@ -57,7 +57,7 @@ export function EmailCard() {
                   <input id="email-client-secret" className={paneInput} type="password" value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} autoComplete="off" />
                 </FormRow>
                 <PaneBlock className="flex justify-end">
-                  <Button type="submit" variant="secondary" disabled={busy || clientId.trim().length < 10 || clientSecret.trim().length < 6}>
+                  <Button size="sm" type="submit" variant="secondary" disabled={busy || clientId.trim().length < 10 || clientSecret.trim().length < 6}>
                     Save client
                   </Button>
                 </PaneBlock>
@@ -125,7 +125,7 @@ export function EmailCard() {
             </PaneNote>
             <PaneBlock className="flex flex-col gap-2">
               <div>
-                <Button
+                <Button size="sm"
                   variant="secondary"
                   disabled={busy || !data.running}
                   onClick={async () => {

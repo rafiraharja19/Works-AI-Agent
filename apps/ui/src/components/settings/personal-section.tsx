@@ -74,10 +74,10 @@ function DocumentCard({ docKey, document }: { docKey: PersonalKey; document: Per
           <textarea id={`personal-${docKey}`} className={textareaClass} rows={6} value={draft} placeholder={copy.placeholder} onChange={(event) => setDraft(event.target.value)} />
         </FormRow>
         <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
-          <Button variant="secondary" disabled={busy || !dirty || tooLong} onClick={async () => (await run(() => personalApi.save(docKey, draft), `${copy.title} saved`)) && (await refresh())}>
+          <Button size="sm" variant="secondary" disabled={busy || !dirty || tooLong} onClick={async () => (await run(() => personalApi.save(docKey, draft), `${copy.title} saved`)) && (await refresh())}>
             Save
           </Button>
-          <Button variant="secondary" disabled={busy || !dirty} onClick={() => setDraft(document.content)}>
+          <Button size="sm" variant="secondary" disabled={busy || !dirty} onClick={() => setDraft(document.content)}>
             Discard changes
           </Button>
           <span className={tooLong ? "ml-auto text-footnote text-destructive-text" : "ml-auto text-footnote text-muted-foreground"}>

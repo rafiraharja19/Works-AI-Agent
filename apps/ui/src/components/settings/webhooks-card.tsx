@@ -147,7 +147,7 @@ export function WebhooksCard() {
             <textarea id="webhook-instruction" className={paneTextarea} rows={3} maxLength={4000} value={instruction} onChange={(event) => setInstruction(event.target.value)} />
           </FormRow>
           <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
-            <Button type="submit" variant="secondary" disabled={busy || !name.trim() || !instruction.trim()}>
+            <Button size="sm" type="submit" variant="secondary" disabled={busy || !name.trim() || !instruction.trim()}>
               Create webhook
             </Button>
           </div>

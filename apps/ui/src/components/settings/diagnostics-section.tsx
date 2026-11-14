@@ -80,7 +80,7 @@ function CapabilitiesCard() {
     <PaneCard title="Capabilities">
       <PaneNote>Save a list of your skills, MCP servers and their tools, plugins, tools and subagent profiles to a JSON file, for example to review them or to build subagent profiles. No secret values are included.</PaneNote>
       <PaneBlock className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => run(async () => setLast(await saveCapabilitiesExport()), "Capabilities exported")}>
+        <Button size="sm" type="button" variant="secondary" disabled={busy} onClick={() => run(async () => setLast(await saveCapabilitiesExport()), "Capabilities exported")}>
           Export capabilities…
         </Button>
         {last ? (
@@ -202,10 +202,10 @@ export function DiagnosticsSection() {
               <input id="diag-token" className={paneInput} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
             </FormRow>
             <PaneBlock className="flex gap-2">
-              <Button type="submit" variant="secondary">
+              <Button size="sm" type="submit" variant="secondary">
                 Connect
               </Button>
-              <Button
+              <Button size="sm"
                 type="button"
                 variant="secondary"
                 onClick={() => {

@@ -89,7 +89,7 @@ function FoldersCard() {
               />
             </Row>
             <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-              <Button type="submit" disabled={busy || !path.trim()}>
+              <Button size="sm" type="submit" disabled={busy || !path.trim()}>
                 Allow folder
               </Button>
             </div>
@@ -221,10 +221,10 @@ export function McpForm({ onDone }: { onDone: () => void }) {
         />
       </Field>
       <div className="flex items-end justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" variant="secondary" disabled={busy || Boolean(env.error)}>
+        <Button size="sm" type="submit" variant="secondary" disabled={busy || Boolean(env.error)}>
           Register
         </Button>
       </div>

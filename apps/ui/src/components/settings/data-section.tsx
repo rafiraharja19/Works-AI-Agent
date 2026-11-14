@@ -54,10 +54,10 @@ function RetentionCard() {
             </Row>
           ))}
           <PaneBlock className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="secondary" disabled={busy || invalid || !changed}>
+            <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid || !changed}>
               Save
             </Button>
-            <Button
+            <Button size="sm"
               type="button"
               variant="secondary"
               disabled={busy}
@@ -153,7 +153,7 @@ function ArchivedChatsCard() {
   return (
     <PaneCard title="Archived chats">
       <Row label="Archived chats" description="Restore or permanently delete conversations you archived.">
-        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+        <Button size="sm" type="button" variant="secondary" onClick={() => setOpen(true)}>
           <Archive className="icon-md" aria-hidden="true" />
           Open archived chats
         </Button>

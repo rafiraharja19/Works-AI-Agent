@@ -106,10 +106,10 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
         <Switch aria-label="Enabled" checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} />
       </Row>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" variant="secondary" disabled={busy || Number.isNaN(limit)}>
+        <Button size="sm" type="submit" variant="secondary" disabled={busy || Number.isNaN(limit)}>
           {editing ? "Save changes" : "Add provider"}
         </Button>
       </div>
@@ -275,10 +275,10 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
         </FormRow>
       </>
       <div className="flex justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" variant="secondary" disabled={busy || invalid}>
+        <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save changes" : "Add model"}
         </Button>
       </div>
@@ -433,7 +433,7 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
             options={registered.filter((model) => !draft.includes(model)).map((model) => ({ value: model, label: model }))}
           />
         </div>
-        <Button
+        <Button size="sm"
           type="button"
           variant="secondary"
           disabled={!adding}
@@ -444,10 +444,10 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
         >
           Add
         </Button>
-        <Button type="button" variant="secondary" disabled={!entries || draft.length < 2 || orderByCost(draft, entries).join("|") === draft.join("|")} title="Cheapest first. Nothing changes until you save." onClick={() => entries && setDraft((current) => orderByCost(current, entries))}>
+        <Button size="sm" type="button" variant="secondary" disabled={!entries || draft.length < 2 || orderByCost(draft, entries).join("|") === draft.join("|")} title="Cheapest first. Nothing changes until you save." onClick={() => entries && setDraft((current) => orderByCost(current, entries))}>
           Order by cost
         </Button>
-        <Button
+        <Button size="sm"
           type="button"
           variant="secondary"
           disabled={busy || !dirty}

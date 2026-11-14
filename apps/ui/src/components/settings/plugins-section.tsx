@@ -135,7 +135,7 @@ export function PluginsSection() {
             <input id="plugin-location" className={paneInput} value={location} onChange={(event) => setLocation(event.target.value)} placeholder={source === "git" ? "https://github.com/owner/plugin" : "C:\\plugins\\my-plugin"} autoCapitalize="none" spellCheck={false} required />
           </FormRow>
           <PaneBlock>
-            <Button type="submit" disabled={busy || !location.trim()}>
+            <Button size="sm" type="submit" disabled={busy || !location.trim()}>
               Review plugin
             </Button>
           </PaneBlock>
@@ -164,10 +164,10 @@ export function PluginsSection() {
                     {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
                     <Components components={plugin.components} />
                     <div className="mt-3 flex gap-2">
-                      <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
+                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
                         Approve and install
                       </Button>
-                      <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
+                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
                         Reject
                       </Button>
                     </div>
@@ -192,7 +192,7 @@ export function PluginsSection() {
                     <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
                     <Components components={plugin.components} />
                     <div className="mt-3">
-                      <Button
+                      <Button size="sm"
                         variant="secondary"
                         disabled={busy}
                         onClick={async () => {

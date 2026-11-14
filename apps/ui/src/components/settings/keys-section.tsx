@@ -59,14 +59,14 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
           onChange={(event) => setValue(event.target.value)}
         />
         <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary" disabled={busy || !value.trim()}>
+        <Button size="sm" type="submit" variant="secondary" disabled={busy || !value.trim()}>
           Save
         </Button>
-        <Button type="button" variant="secondary" disabled={test.isPending || secret.source === "none"} onClick={() => test.mutate()}>
+        <Button size="sm" type="button" variant="secondary" disabled={test.isPending || secret.source === "none"} onClick={() => test.mutate()}>
           {test.isPending ? "Testing…" : "Test"}
         </Button>
         {secret.stored ? (
-          <Button
+          <Button size="sm"
             type="button"
             variant="secondary"
             disabled={busy}
@@ -137,7 +137,7 @@ function AddSecretForm() {
             <input id="new-key-value" className={inputClass} type="password" autoComplete="off" placeholder="Paste the API key" aria-label="New key value" value={value} onChange={(event) => setValue(event.target.value)} />
           </FormRow>
           <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-            <Button type="submit" variant="secondary" disabled={busy || !nameValid || !value.trim()}>
+            <Button size="sm" type="submit" variant="secondary" disabled={busy || !nameValid || !value.trim()}>
               Add key
             </Button>
           </div>
