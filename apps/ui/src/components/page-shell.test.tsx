@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { PageShell } from "@/components/page-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { PaneCard, Row, pageInput } from "@/components/kit";
+import { paneInput } from "@/components/settings/pane-form";
+
+afterEach(cleanup);
+const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+
+describe("skala halaman Tasks/Knowledge (11.2t0)", () => {
+  it("pembungkus memakai .page-scale, lebar 768", () => {
+    render(<PageShell><p>isi</p></PageShell>);
+    const box = screen.getByText("isi").parentElement!;
+    expect(box.className).toContain("page-scale");
+    expect(box.className).toContain("max-w-3xl");
+  });
+
+  it("tombol halaman 30 px/13 px; Settings tetap sm 28 px/12 px", () => {
+    expect(buttonVariants({ size: "page" })).toContain("h-[30px]");
+    expect(buttonVariants({ size: "page" })).toContain("text-footnote");
+    expect(buttonVariants({ size: "sm" })).toContain("h-7");
+  });
+
+  it("input halaman 32 px/14 px; input Settings tidak berubah", () => {
+    expect(pageInput).toContain("h-8");
+    expect(pageInput).toContain("text-body");
+    expect(paneInput).toContain("text-callout");
+  });
+
+  it("peta skala hanya di .page-scale: baris 14, meta 13, badge 12", () => {
+    expect(css).toMatch(/\.page-scale\s*\{[^}]*--text-callout:\s*var\(--page-text-row\)[^}]*--text-footnote:\s*var\(--page-text-meta\)[^}]*--text-caption:\s*var\(--page-text-badge\)/);
+    expect(css).toMatch(/--page-text-row:\s*var\(--text-body\)/);
+  });
+
+  it("PaneCard/Row tidak membawa kelas halaman (dipakai Settings apa adanya)", () => {
+    const { container } = render(<PaneCard title="T"><Row label="L" /></PaneCard>);
+    expect(container.innerHTML).not.toContain("page-scale");
+  });
+});

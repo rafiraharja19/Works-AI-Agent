@@ -891,6 +891,19 @@ button:not(:disabled):active {
   --text-toolbar-title: 0.9825rem;
 }
 
+/* Skala teks halaman Tasks/Knowledge (P12, 11.2t0): satu tingkat di atas Settings. Alias dihitung di :root (mengikuti Interface text size),
+   lalu `.page-scale` memetakan ulang callout/footnote/caption di dalam halaman: baris 14, deskripsi/tombol/tab 13, badge 12. Settings tidak memakai kelas ini. */
+:root {
+  --page-text-row: var(--text-body);
+  --page-text-meta: var(--text-callout);
+  --page-text-badge: var(--text-footnote);
+}
+.page-scale {
+  --text-callout: var(--page-text-row);
+  --text-footnote: var(--page-text-meta);
+  --text-caption: var(--page-text-badge);
+}
+
 /* Lebar transkrip: Narrow 672 / Medium 768 (bawaan) / Wide 896. */
 :root[data-chat-width="narrow"] {
   --chat-column-width: 42rem;

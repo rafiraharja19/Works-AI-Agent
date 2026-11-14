@@ -1,0 +1,446 @@
+{
+ "reminders-1280-terang": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "tasks-scheduled-1280-terang": {
+  "buttonH": [
+   28
+  ],
+  "buttonFont": [
+   12
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "knowledge-memory-1280-terang": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "settings-appearance-1280-terang": {
+  "buttonH": [
+   24,
+   34
+  ],
+  "buttonFont": [
+   13,
+   14
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   11,
+   12,
+   13,
+   14,
+   16,
+   20
+  ],
+  "minText": 11,
+  "tabFont": [],
+  "tabH": [],
+  "contentW": 0,
+  "overflowX": false
+ },
+ "reminders-1712-terang": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "tasks-scheduled-1712-terang": {
+  "buttonH": [
+   28
+  ],
+  "buttonFont": [
+   12
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "knowledge-memory-1712-terang": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "settings-appearance-1712-terang": {
+  "buttonH": [
+   24,
+   34
+  ],
+  "buttonFont": [
+   13,
+   14
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   11,
+   12,
+   13,
+   14,
+   16,
+   20
+  ],
+  "minText": 11,
+  "tabFont": [],
+  "tabH": [],
+  "contentW": 0,
+  "overflowX": false
+ },
+ "reminders-1280-gelap": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "tasks-scheduled-1280-gelap": {
+  "buttonH": [
+   28
+  ],
+  "buttonFont": [
+   12
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "knowledge-memory-1280-gelap": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "settings-appearance-1280-gelap": {
+  "buttonH": [
+   24,
+   34
+  ],
+  "buttonFont": [
+   13,
+   14
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   11,
+   12,
+   13,
+   14,
+   16,
+   20
+  ],
+  "minText": 11,
+  "tabFont": [],
+  "tabH": [],
+  "contentW": 0,
+  "overflowX": false
+ },
+ "reminders-1712-gelap": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "tasks-scheduled-1712-gelap": {
+  "buttonH": [
+   28
+  ],
+  "buttonFont": [
+   12
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "knowledge-memory-1712-gelap": {
+  "buttonH": [
+   28,
+   32
+  ],
+  "buttonFont": [
+   12,
+   14
+  ],
+  "inputH": [
+   32,
+   40
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   12,
+   14,
+   15
+  ],
+  "minText": 12,
+  "tabFont": [
+   11
+  ],
+  "tabH": [
+   22
+  ],
+  "contentW": 768,
+  "overflowX": false
+ },
+ "settings-appearance-1712-gelap": {
+  "buttonH": [
+   24,
+   34
+  ],
+  "buttonFont": [
+   13,
+   14
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   11,
+   12,
+   13,
+   14,
+   16,
+   20
+  ],
+  "minText": 11,
+  "tabFont": [],
+  "tabH": [],
+  "contentW": 0,
+  "overflowX": false
+ }
+}
