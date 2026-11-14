@@ -90,7 +90,7 @@ try {
     await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}), location.reload())`);
     await sleep(2500);
     await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
-    for (const [slug, title, button] of [["deny", `ZB deny ${theme}`, "Deny"], ["expired", `ZB expired ${theme}`, "Allow once"]]) {
+    for (const [slug, title, button] of [["deny", `ZB deny ${theme}`, "Deny"], ["expired", `ZB expired ${theme}`, "Allow once"]].filter(([slug]) => !process.env.P112ZB_ONLY || slug === process.env.P112ZB_ONLY)) {
       const tag = `${theme}-${slug}`;
       const opened = await open(title);
       check(`${tag}: percakapan kartu dibuka`, !!opened);
@@ -109,6 +109,7 @@ try {
       const n = await ev("window.__n");
       check(`${tag}: tepat 1 request jawaban`, n === 1, `request=${n}`);
       check(`${tag}: tanpa tombol Retry`, !(await hasButton("Retry")));
+      if (slug === "expired") check(`${tag}: judul baris "Expired", bukan "Allowed once"`, /Expired\s*echo hi/.test(body) && !body.includes("Allowed once"));
       console.log(`  teks halaman (potongan): ${body.replace(/\s+/g, " ").slice(-300)}`);
       await shot(`${tag}-2-sesudah`);
     }

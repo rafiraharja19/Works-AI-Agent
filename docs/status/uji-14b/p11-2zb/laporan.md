@@ -31,12 +31,14 @@ Jawaban kartu izin dengan pilihan **Deny** atau kartu **kedaluwarsa** (Allow pad
 - Foto: `light-deny-1-sebelum`, `light-deny-2-sesudah`, `light-expired-*`, `dark-deny-*`, `dark-expired-*` (`.png` di folder ini).
 - Banner "Works is not connected to an AI provider yet" di atas chat adalah status penyedia bawaan, bukan galat jawaban.
 
+## Revisi pemilik 2026-11-15: judul baris kartu kedaluwarsa
+Kartu kedaluwarsa yang dijawab Allow kini berjudul "Expired echo hi" (bukan "Allowed once ..."); hasil tetap `Failed (approval_expired)`. Sumber judul = klien: `apps/ui/src/components/activity/approval-row.tsx` memakai "Expired" bila `error_code === "approval_expired"` (satu tempat; backend tidak diubah). Tes vitest ditambah di `approval-row.test.tsx` (3/3 lulus). Electron diulang hanya skenario kedaluwarsa (`P112ZB_ONLY=expired`), terang + gelap, 16/16 cek lulus termasuk cek judul baru; PNG `light-expired-*` dan `dark-expired-*` diganti.
+
 ## Offline
 `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py`: modul=356, test=5088, **failure=0, error=0**, skip=8, koneksi non-loopback diblokir 0.
 Putaran pertama setelah perubahan menemukan 35 kegagalan karena `approval_choice` mengembalikan `deny` untuk jawaban non-izin (state tanpa `approval`); diperbaiki dengan syarat `approval.get("tool")` di `_local_approval_result`. `EXPECTED_CONTRACT_SHA256` tidak berubah (tidak ada perubahan API).
 
 ## Belum/Tidak dicek
-- Judul baris "Allowed once" pada kartu kedaluwarsa + Allow: itu keputusan pengguna yang tercatat (`adopt_answered`), sedangkan hasilnya `approval_expired`. Perilaku ini sudah ada sebelum perubahan; tidak diubah (keputusan teks/visual milik pemilik).
 - Catatan Deny dari pengguna ("what to do instead", `other_text`) masuk ke hasil tool pada baris aktivitas; model hanya melihatnya bila konteks giliran berikutnya memuat aktivitas. Tidak diuji dengan model sungguhan.
 - Penyedia AI sungguhan tidak diuji (tanpa kunci): "tanpa panggilan model" dibuktikan lewat model palsu (0 panggilan) dan ketiadaan teks galat penyedia di Electron.
 - Kartu `propose_plan` tidak berubah (jalur sendiri); Telegram/WhatsApp memakai endpoint yang sama, tidak diuji terpisah.
