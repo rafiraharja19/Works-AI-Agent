@@ -4,8 +4,8 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { SwitchRow } from "@/components/ui/switch";
+import { Badge, FormRow, PaneCard, QueryState, Row, inputClass, useAction } from "@/components/kit";
+import { Switch } from "@/components/ui/switch";
 import { confirmAction } from "@/lib/confirm";
 import { approvalsApi, type ApprovalRule } from "@/lib/settings-api";
 
@@ -27,12 +27,13 @@ function RulesCard() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["approval-policy"] });
 
   return (
-    <Card title="Rules" description="Allow rules run matching actions without asking. Deny rules always refuse them and win over allow rules. Patterns are regular expressions, case-insensitive.">
+    <PaneCard title="Rules">
       <QueryState query={query}>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Allow rules run matching actions without asking. Deny rules always refuse them and win over allow rules. Patterns are regular expressions, case-insensitive.</p>
         {query.data && query.data.rules.length > 0 ? (
-          <ul className="mb-4 divide-y divide-border">
+          <ul>
             {query.data.rules.map((rule) => (
-              <li key={rule.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
+              <li key={rule.id} className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="flex flex-wrap items-center gap-2 text-body">
                     <Badge tone={rule.action === "allow" ? "good" : "bad"}>{rule.action === "allow" ? "Allow" : "Deny"}</Badge>
@@ -41,7 +42,7 @@ function RulesCard() {
                   <p className="mt-1 break-all font-mono text-body">{rule.pattern}</p>
                   {rule.note ? <p className="text-footnote text-muted-foreground">{rule.note}</p> : null}
                 </div>
-                <SwitchRow label="Enabled" checked={rule.enabled} disabled={busy} onCheckedChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
+                <Switch aria-label="Enabled" checked={rule.enabled} disabled={busy} onCheckedChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
                 <Button
                   size="sm"
                   variant="secondary"
@@ -56,12 +57,11 @@ function RulesCard() {
             ))}
           </ul>
         ) : (
-          <div className="mb-4">
+          <div className="border-t-[0.5px] border-border px-3.5 py-3">
             <EmptyState icon={ShieldCheck}>No rules yet. Every shell command and file change asks first.</EmptyState>
           </div>
         )}
         <form
-          className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2"
           onSubmit={async (event) => {
             event.preventDefault();
             if (await run(() => approvalsApi.addRule({ action, tool, pattern: pattern.trim(), note: note.trim() }), "Rule added")) {
@@ -71,22 +71,26 @@ function RulesCard() {
             }
           }}
         >
-          <SegmentedControl label="Rule action" value={action} onChange={setAction} options={[{ value: "allow", label: "Allow" }, { value: "deny", label: "Deny" }]} />
-          <SegmentedControl label="Rule applies to" value={tool} onChange={setTool} options={[{ value: "run_shell", label: "Shell command" }, { value: "file", label: "File change" }, { value: "mcp_call", label: "MCP call" }]} />
-          <Field label="Pattern" hint={TOOL_HINT[tool]} className="sm:col-span-2">
-            <input className={`${inputClass} font-mono`} value={pattern} maxLength={300} onChange={(event) => setPattern(event.target.value)} placeholder="^git (status|diff)" />
-          </Field>
-          <Field label="Note (optional)" className="sm:col-span-2">
-            <input className={inputClass} value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
-          </Field>
-          <div className="sm:col-span-2">
+          <Row label="Rule action">
+            <SegmentedControl label="Rule action" value={action} onChange={setAction} options={[{ value: "allow", label: "Allow" }, { value: "deny", label: "Deny" }]} />
+          </Row>
+          <Row label="Rule applies to">
+            <SegmentedControl label="Rule applies to" value={tool} onChange={setTool} options={[{ value: "run_shell", label: "Shell command" }, { value: "file", label: "File change" }, { value: "mcp_call", label: "MCP call" }]} />
+          </Row>
+          <FormRow label="Pattern" description={TOOL_HINT[tool]} htmlFor="rule-pattern">
+            <input id="rule-pattern" className={`${inputClass} font-mono`} value={pattern} maxLength={300} onChange={(event) => setPattern(event.target.value)} placeholder="^git (status|diff)" />
+          </FormRow>
+          <FormRow label="Note (optional)" htmlFor="rule-note">
+            <input id="rule-note" className={inputClass} value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
+          </FormRow>
+          <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
             <Button type="submit" variant="secondary" disabled={busy || pattern.trim() === ""}>
               Add rule
             </Button>
           </div>
         </form>
       </QueryState>
-    </Card>
+    </PaneCard>
   );
 }
 
@@ -101,10 +105,10 @@ function BehaviourCard() {
   const count = query.data?.session_allowances ?? 0;
 
   return (
-    <Card title="Approval requests" description="An approval card that is answered after the time limit is refused and nothing runs.">
+    <PaneCard title="Approval requests">
       <QueryState query={query}>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">An approval card that is answered after the time limit is refused and nothing runs.</p>
         <form
-          className="flex flex-wrap items-end gap-2"
           onSubmit={async (event) => {
             event.preventDefault();
             if (await run(() => approvalsApi.saveTimeout(parsed), "Time limit saved")) {
@@ -113,28 +117,25 @@ function BehaviourCard() {
             }
           }}
         >
-          <Field label="Time limit (minutes)" hint={invalid ? "Enter a whole number from 1 to 1440." : "Default is 10."} className="flex-1 basis-56">
-            <input className={inputClass} value={shown} inputMode="numeric" onChange={(event) => setValue(event.target.value)} />
-          </Field>
-          <Button type="submit" variant="secondary" disabled={busy || invalid || value === null}>
-            Save
-          </Button>
+          <Row label="Time limit (minutes)" description={invalid ? "Enter a whole number from 1 to 1440." : "Default is 10."} htmlFor="approval-timeout">
+            <input id="approval-timeout" className={`${inputClass} w-24`} value={shown} inputMode="numeric" onChange={(event) => setValue(event.target.value)} />
+            <Button type="submit" variant="secondary" disabled={busy || invalid || value === null}>
+              Save
+            </Button>
+          </Row>
         </form>
-        <div className="mt-4 border-t border-border pt-4">
-          <SwitchRow
-            label="Smart approval"
+        <Row
+          label="Smart approval"
+          description="Off by default. When on, the Light model role judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log."
+        >
+          <Switch
+            aria-label="Smart approval"
             checked={query.data?.settings.smart_approval ?? false}
             disabled={busy}
             onCheckedChange={async (enabled) => (await run(() => approvalsApi.setSmart(enabled), enabled ? "Smart approval on" : "Smart approval off")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}
           />
-          <p className="text-footnote text-muted-foreground">
-            Off by default. When on, the Light model role judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log.
-          </p>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-          <p className="min-w-0 flex-1 basis-56 text-body text-muted-foreground">
-            {count === 1 ? "1 session approval" : `${count} session approvals`} active. They last until Works closes.
-          </p>
+        </Row>
+        <Row label="Session approvals" description={`${count === 1 ? "1 session approval" : `${count} session approvals`} active. They last until Works closes.`}>
           <Button
             variant="secondary"
             disabled={busy || count === 0}
@@ -142,33 +143,34 @@ function BehaviourCard() {
           >
             Clear session approvals
           </Button>
-        </div>
+        </Row>
       </QueryState>
-    </Card>
+    </PaneCard>
   );
 }
 
 function BlocklistCard() {
   const query = useQuery({ queryKey: ["approval-policy"], queryFn: approvalsApi.get });
   return (
-    <Card title="Always blocked" description="These actions are refused whatever you approve, and no rule can allow them.">
+    <PaneCard title="Always blocked">
       <QueryState query={query}>
-        <ul className="divide-y divide-border">
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">These actions are refused whatever you approve, and no rule can allow them.</p>
+        <ul>
           {(query.data?.blocklist ?? []).map((item) => (
-            <li key={item.id} className="flex items-start gap-2 py-2 text-body first:pt-0 last:pb-0">
+            <li key={item.id} className="flex items-start gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout">
               <Lock aria-hidden="true" className="icon-md mt-0.5 shrink-0 text-muted-foreground" />
               <span>{item.description}</span>
             </li>
           ))}
         </ul>
       </QueryState>
-    </Card>
+    </PaneCard>
   );
 }
 
 export function ApprovalsSection() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <BehaviourCard />
       <RulesCard />
       <BlocklistCard />

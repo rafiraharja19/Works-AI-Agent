@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { QueryState } from "@/components/kit";
+import { PaneCard, QueryState } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { PaneCard } from "@/components/settings/usage-section";
 import { memoryApi, type Memory } from "@/lib/knowledge-api";
 import { toast } from "sonner";
 
@@ -55,9 +54,9 @@ export function RemembersCard() {
         actions={query.data ? <small className="text-footnote text-muted-foreground">{items.length === 1 ? "1 preference" : `${items.length} preferences`}</small> : null}
       >
         <QueryState query={query}>
-          {items.length === 0 ? <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">Nothing remembered yet. Preferences you tell Works show up here.</p> : null}
+          {items.length === 0 ? <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-muted-foreground">Nothing remembered yet. Preferences you tell Works show up here.</p> : null}
           {items.map((memory) => (
-            <div key={memory.id} className="flex items-center gap-2.5 border-t border-border px-3.5 py-2 text-callout text-foreground">
+            <div key={memory.id} className="flex items-center gap-2.5 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout text-foreground">
               {memory.content}
               <span className="text-footnote text-muted-foreground">
                 {memory.source === "user" ? "added by you" : "from chat"} · {day.format(new Date(memory.created_at))}

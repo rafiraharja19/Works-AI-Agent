@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Card, QueryState, useAction } from "@/components/kit";
-import { Row } from "@/components/settings/appearance-section";
+import { PaneCard, QueryState, Row, useAction } from "@/components/kit";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { apiJson, type DesktopBridge, DesktopSettings, DesktopSettingsPatch, NotifyEvent } from "@/lib/api";
@@ -43,13 +42,11 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   return { value, label: value };
 });
 
-const CardHeading = ({ children }: { children: string }) => <h2 className="px-3.5 py-2.5 text-callout font-medium text-foreground">{children}</h2>;
-
+/** Kartu grup; yang bergantung pada saklar desktop meredup saat saklar itu mati (`group-data-[off=true]`). */
 function PaneGroup({ title, dependent, children }: { title: string; dependent?: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn("mb-3 overflow-hidden rounded-xl border-[0.5px] border-border bg-card transition-opacity duration-(--duration-fast) ease-(--ease-standard)", dependent && "group-data-[off=true]:pointer-events-none group-data-[off=true]:opacity-40")}>
-      <CardHeading>{title}</CardHeading>
-      {children}
+    <div className={cn("mb-3 transition-opacity duration-(--duration-fast) ease-(--ease-standard)", dependent && "group-data-[off=true]:pointer-events-none group-data-[off=true]:opacity-40")}>
+      <PaneCard title={title}>{children}</PaneCard>
     </div>
   );
 }
@@ -129,6 +126,6 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
 /** Pane Notifications (14b.21k): preferensi notifikasi OS dan Telegram; tiap perubahan tersimpan otomatis. Hanya ada di aplikasi desktop. */
 export function NotificationsSection() {
   const bridge = typeof window !== "undefined" ? window.works?.desktop : undefined;
-  if (!bridge) return <Card title="Notifications" description="Open Works from the desktop app to see these settings.">{null}</Card>;
+  if (!bridge) return <PaneCard title="Notifications" note="Open Works from the desktop app to see these settings.">{null}</PaneCard>;
   return <Pane bridge={bridge} />;
 }

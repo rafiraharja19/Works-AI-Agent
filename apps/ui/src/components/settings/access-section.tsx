@@ -2,14 +2,13 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, outsideApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
-import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Field, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Folder, FolderX, Plug } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
 import { Select } from "@/components/ui/select";
 import { Switch, SwitchRow } from "@/components/ui/switch";
-import { PaneCard, PaneRow } from "@/components/settings/usage-section";
 
 /** Jalur Windows -> nama + induk (mockup 14b: nama, lalu path induk redup). */
 function splitPath(path: string) {
@@ -37,7 +36,7 @@ function FoldersCard() {
       }
     >
       <QueryState query={query}>
-        <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">The only places the agent may read or write files and run commands in. Everything else is refused. Read-only folders can never be written.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-muted-foreground">The only places the agent may read or write files and run commands in. Everything else is refused. Read-only folders can never be written.</p>
         {query.data && query.data.length > 0 ? (
           query.data.map((folder) => {
             const { name, parent } = splitPath(folder.path);
@@ -59,13 +58,12 @@ function FoldersCard() {
             );
           })
         ) : (
-          <div className="border-t border-border px-3.5 py-3">
+          <div className="border-t-[0.5px] border-border px-3.5 py-3">
             <EmptyState icon={FolderX}>No folders allowed yet, so file and shell tools are unavailable.</EmptyState>
           </div>
         )}
         {adding ? (
           <form
-            className="flex flex-wrap items-end gap-2 border-t border-border px-3.5 py-3"
             onSubmit={async (event) => {
               event.preventDefault();
               if (await run(() => foldersApi.add(path.trim(), access), "Folder allowed")) {
@@ -75,10 +73,10 @@ function FoldersCard() {
               }
             }}
           >
-            <Field label="Folder path" className="flex-1 basis-64">
-              <input className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder={"D:\\Projects\\notes"} />
-            </Field>
-            <Field label="Access">
+            <FormRow label="Folder path" htmlFor="allowed-folder-path">
+              <input id="allowed-folder-path" className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder={"D:\\Projects\\notes"} />
+            </FormRow>
+            <Row label="Access">
               <Select
                 aria-label="Access"
                 className="min-w-40"
@@ -89,10 +87,12 @@ function FoldersCard() {
                   { value: "readwrite", label: "Read and write" },
                 ]}
               />
-            </Field>
-            <Button type="submit" disabled={busy || !path.trim()}>
-              Allow folder
-            </Button>
+            </Row>
+            <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
+              <Button type="submit" disabled={busy || !path.trim()}>
+                Allow folder
+              </Button>
+            </div>
           </form>
         ) : null}
       </QueryState>
@@ -123,8 +123,8 @@ function OutsideCard() {
       }
     >
       <QueryState query={query}>
-        <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">When on, Works can ask to read a file outside your folders. Every request shows a card first. Writing outside your folders is never allowed.</p>
-        {enabled ? <p className="border-t border-border px-3.5 py-2 text-footnote text-warning-text">On. Each outside read still needs your approval and is logged.</p> : null}
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-muted-foreground">When on, Works can ask to read a file outside your folders. Every request shows a card first. Writing outside your folders is never allowed.</p>
+        {enabled ? <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-warning-text">On. Each outside read still needs your approval and is logged.</p> : null}
       </QueryState>
     </PaneCard>
   );
@@ -309,19 +309,16 @@ function McpCard() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["mcp"] });
 
   return (
-    <Card
-      title="MCP servers"
-      description="External tool servers. A server never runs until you approve it, and approving it lets it run the command shown below on this computer."
-      actions={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}
-    >
+    <PaneCard title="MCP servers" actions={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}>
       <QueryState query={query}>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">External tool servers. A server never runs until you approve it, and approving it lets it run the command shown below on this computer.</p>
         {query.data && query.data.length > 0 ? (
-          <ul className="divide-y divide-border">
+          <ul>
             {query.data.map((server) => {
               const status = MCP_STATUS[server.status];
               const tools = server.runtime?.tools?.length;
               return (
-                <li key={server.id} className="py-3 first:pt-0">
+                <li key={server.id} className="border-t-[0.5px] border-border px-3.5 py-[9px]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{server.id}</span>
                     <Badge tone={status.tone}>{status.label}</Badge>
@@ -398,17 +395,23 @@ function McpCard() {
             })}
           </ul>
         ) : (
-          <EmptyState icon={Plug}>No MCP servers registered.</EmptyState>
+          <div className="border-t-[0.5px] border-border px-3.5 py-3">
+            <EmptyState icon={Plug}>No MCP servers registered.</EmptyState>
+          </div>
         )}
-        {adding ? <McpForm onDone={() => setAdding(false)} /> : null}
+        {adding ? (
+          <div className="border-t-[0.5px] border-border px-3.5 pb-3.5">
+            <McpForm onDone={() => setAdding(false)} />
+          </div>
+        ) : null}
       </QueryState>
-    </Card>
+    </PaneCard>
   );
 }
 
 export function AccessSection() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <FoldersCard />
       <OutsideCard />
       <ProjectInstructionsCard />

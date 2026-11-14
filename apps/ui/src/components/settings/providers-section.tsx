@@ -1,14 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { providersApi, type KeyStrategy, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
-import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
 import { Combobox, Select } from "@/components/ui/select";
-import { SwitchRow } from "@/components/ui/switch";
+import { Switch } from "@/components/ui/switch";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
@@ -41,7 +41,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
 
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      className="border-t-[0.5px] border-border"
       onSubmit={async (event) => {
         event.preventDefault();
         const ok = await run(
@@ -64,13 +64,13 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
         }
       }}
     >
-      <Field label="ID" hint="Lowercase letters, digits, - and _.">
-        <input className={inputClass} value={form.id} disabled={editing} onChange={(e) => set("id", e.target.value.toLowerCase())} required pattern="[a-z][a-z0-9_-]{0,31}" placeholder="groq" />
-      </Field>
-      <Field label="Name">
-        <input className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} required placeholder="Groq" />
-      </Field>
-      <Field label="Type">
+      <FormRow label="ID" description="Lowercase letters, digits, - and _.">
+        <input aria-label="ID" className={inputClass} value={form.id} disabled={editing} onChange={(e) => set("id", e.target.value.toLowerCase())} required pattern="[a-z][a-z0-9_-]{0,31}" placeholder="groq" />
+      </FormRow>
+      <FormRow label="Name">
+        <input aria-label="Name" className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} required placeholder="Groq" />
+      </FormRow>
+      <FormRow label="Type">
         <Select
           aria-label="Type"
           value={form.kind}
@@ -78,17 +78,17 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
           onValueChange={(value) => set("kind", value as ProviderKind)}
           options={KIND_OPTIONS}
         />
-      </Field>
-      <Field label="Base URL" hint={form.kind === "openai_compat" ? "Required, e.g. https://api.groq.com/openai/v1" : "Optional"}>
-        <input className={inputClass} value={form.base_url} onChange={(e) => set("base_url", e.target.value)} required={form.kind === "openai_compat"} inputMode="url" placeholder="https://api.groq.com/openai/v1" />
-      </Field>
-      <Field label="Key reference" hint="env:NAME reads the saved key (or .env); secret:name reads only the saved key. See the API keys tab.">
-        <input className={inputClass} value={form.api_key_ref} onChange={(e) => set("api_key_ref", e.target.value)} placeholder="env:GROQ_API_KEY" />
-      </Field>
-      <Field label="Extra keys (rotation)" hint="Optional, one reference per line (up to 7). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it." className="sm:col-span-2">
-        <textarea className={textareaClass} rows={3} value={form.extra_keys} onChange={(e) => set("extra_keys", e.target.value)} spellCheck={false} placeholder={"env:GROQ_API_KEY_2\nsecret:groq_key_3"} />
-      </Field>
-      <Field label="Key order" hint="Take turns spreads calls over all keys. Main key first uses the first key until it rests or is turned off, then falls back to the next, and returns once the first is ready again.">
+      </FormRow>
+      <FormRow label="Base URL" description={form.kind === "openai_compat" ? "Required, e.g. https://api.groq.com/openai/v1" : "Optional"}>
+        <input aria-label="Base URL" className={inputClass} value={form.base_url} onChange={(e) => set("base_url", e.target.value)} required={form.kind === "openai_compat"} inputMode="url" placeholder="https://api.groq.com/openai/v1" />
+      </FormRow>
+      <FormRow label="Key reference" description="env:NAME reads the saved key (or .env); secret:name reads only the saved key. See the API keys tab.">
+        <input aria-label="Key reference" className={inputClass} value={form.api_key_ref} onChange={(e) => set("api_key_ref", e.target.value)} placeholder="env:GROQ_API_KEY" />
+      </FormRow>
+      <FormRow label="Extra keys (rotation)" description="Optional, one reference per line (up to 7). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it.">
+        <textarea aria-label="Extra keys (rotation)" className={textareaClass} rows={3} value={form.extra_keys} onChange={(e) => set("extra_keys", e.target.value)} spellCheck={false} placeholder={"env:GROQ_API_KEY_2\nsecret:groq_key_3"} />
+      </FormRow>
+      <FormRow label="Key order" description="Take turns spreads calls over all keys. Main key first uses the first key until it rests or is turned off, then falls back to the next, and returns once the first is ready again.">
         <Select
           aria-label="Key order"
           value={form.key_strategy}
@@ -98,13 +98,14 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
             { value: "priority", label: "Main key first", description: "Fall back to the next key only when needed" },
           ]}
         />
-      </Field>
-      <Field label="Daily request limit" hint="Empty = unlimited.">
-        <input className={inputClass} value={form.daily_request_limit} onChange={(e) => set("daily_request_limit", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
-      </Field>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <SwitchRow checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} label="Enabled" />
-        <span className="flex-1" />
+      </FormRow>
+      <FormRow label="Daily request limit" description="Empty = unlimited.">
+        <input aria-label="Daily request limit" className={inputClass} value={form.daily_request_limit} onChange={(e) => set("daily_request_limit", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
+      </FormRow>
+      <Row label="Enabled">
+        <Switch aria-label="Enabled" checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} />
+      </Row>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
@@ -116,21 +117,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
   );
 }
 
-/** Kartu gaya mockup 14b (`.card`, `.ch`): hairline, radius 12, header 13/500 dengan keterangan kecil dan aksi di kanan. */
-function PaneCard({ title, hint, actions, children }: { title: string; hint?: string; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="mb-3 rounded-lg border-hairline">
-      <header className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
-        <h2 className="text-callout font-medium text-foreground">{title}</h2>
-        {hint ? <small className="text-footnote text-muted-foreground">· {hint}</small> : null}
-        {actions ? <span className="ml-auto flex items-center gap-2">{actions}</span> : null}
-      </header>
-      {children}
-    </section>
-  );
-}
-
-const ROW = "flex flex-wrap items-center gap-2.5 border-t-[0.5px] border-border px-3.5 py-2 text-callout";
+const ROW = "flex flex-wrap items-center gap-2.5 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0";
 
 function providerRejected(provider: Provider) {
   return provider.keys.length > 0 && provider.keys.every((key) => key.state === "disabled");
@@ -144,7 +131,7 @@ function ProvidersCard() {
   const connected = query.data?.filter((provider) => provider.enabled && provider.has_key && !providerRejected(provider)).length ?? 0;
 
   return (
-    <PaneCard title="Providers" hint={`${connected} connected`} actions={<Button size="sm" variant="secondary" onClick={() => setEditing("new")}>Add provider</Button>}>
+    <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size="sm" variant="secondary" onClick={() => setEditing("new")}>Add provider</Button>}>
       <QueryState query={query}>
         <ul>
           {query.data?.map((provider) => {
@@ -217,7 +204,7 @@ function ProvidersCard() {
           })}
         </ul>
         {editing ? (
-          <div className="px-3.5 pb-3.5">
+          <div>
             <ProviderForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
           </div>
         ) : null}
@@ -246,7 +233,7 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
 
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg border-hairline p-3 sm:grid-cols-2"
+      className="border-t-[0.5px] border-border"
       onSubmit={async (event) => {
         event.preventDefault();
         const { max_output_tokens: _previous, ...others } = initial?.capabilities ?? {};
@@ -267,27 +254,27 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
         }
       }}
     >
-      <Field label="Model ID" hint="The name used inside Works and in roles.">
-        <input className={inputClass} value={form.model_id} disabled={editing} onChange={(e) => set("model_id", e.target.value)} required placeholder="openai/gpt-oss-120b" />
-      </Field>
-      <Field label="Provider">
+      <FormRow label="Model ID" description="The name used inside Works and in roles.">
+        <input aria-label="Model ID" className={inputClass} value={form.model_id} disabled={editing} onChange={(e) => set("model_id", e.target.value)} required placeholder="openai/gpt-oss-120b" />
+      </FormRow>
+      <FormRow label="Provider">
         <Combobox aria-label="Provider" value={form.provider_id} onValueChange={(value) => set("provider_id", value)} options={providers.map((provider) => ({ value: provider.id, label: provider.name }))} />
-      </Field>
-      <Field label="Name at the provider" hint="Empty = same as the model ID.">
-        <input className={inputClass} value={form.remote_name} onChange={(e) => set("remote_name", e.target.value)} />
-      </Field>
-      <Field label="Max output tokens" hint="Empty = the provider default.">
-        <input className={inputClass} value={form.max_output} onChange={(e) => set("max_output", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
-      </Field>
-      <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-        <Field label="USD / M input tokens">
-          <input className={inputClass} value={form.input} onChange={(e) => set("input", e.target.value)} inputMode="decimal" />
-        </Field>
-        <Field label="USD / M output tokens">
-          <input className={inputClass} value={form.output} onChange={(e) => set("output", e.target.value)} inputMode="decimal" />
-        </Field>
-      </div>
-      <div className="flex justify-end gap-2 sm:col-span-2">
+      </FormRow>
+      <FormRow label="Name at the provider" description="Empty = same as the model ID.">
+        <input aria-label="Name at the provider" className={inputClass} value={form.remote_name} onChange={(e) => set("remote_name", e.target.value)} />
+      </FormRow>
+      <FormRow label="Max output tokens" description="Empty = the provider default.">
+        <input aria-label="Max output tokens" className={inputClass} value={form.max_output} onChange={(e) => set("max_output", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
+      </FormRow>
+      <>
+        <FormRow label="USD / M input tokens">
+          <input aria-label="USD / M input tokens" className={inputClass} value={form.input} onChange={(e) => set("input", e.target.value)} inputMode="decimal" />
+        </FormRow>
+        <FormRow label="USD / M output tokens">
+          <input aria-label="USD / M output tokens" className={inputClass} value={form.output} onChange={(e) => set("output", e.target.value)} inputMode="decimal" />
+        </FormRow>
+      </>
+      <div className="flex justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
@@ -307,7 +294,7 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
   return (
     <PaneCard
       title={model.model_id}
-      hint={providerName}
+      note={providerName}
       actions={
         <>
           <Button size="sm" variant="secondary" onClick={onEdit}>
@@ -330,13 +317,13 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
         </>
       }
     >
-      <p className="px-3.5 pb-3 text-footnote text-muted-foreground">
+      <p className="border-t-[0.5px] border-border px-3.5 pt-[9px] pb-2 text-footnote text-muted-foreground">
         What this model can do. Click to toggle.
         {model.remote_name !== model.model_id ? ` · ${model.remote_name}` : ""}
         {model.input_usd_per_mtok !== null || model.output_usd_per_mtok !== null ? ` · $${model.input_usd_per_mtok ?? "?"} / $${model.output_usd_per_mtok ?? "?"} per M tokens` : ""}{" "}
         {model.cost_label ? <Badge tone={COST_TEXT[model.cost_label].tone}>{COST_TEXT[model.cost_label].label}</Badge> : null}
       </p>
-      <div className="flex flex-wrap gap-1.5 px-3.5 pb-3">
+      <div className="flex flex-wrap gap-1.5 px-3.5 pb-[9px]">
         <Button
           size="sm"
           variant="plain"
@@ -372,14 +359,14 @@ function ModelsCards() {
 
   return (
     <QueryState query={query}>
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <p className="text-footnote text-muted-foreground">Gemini models that are not listed here still work through the built-in Gemini provider.</p>
         <Button size="sm" variant="secondary" disabled={!providers.data?.length} onClick={() => setEditing("new")}>
           Add model
         </Button>
       </div>
       {editing && providers.data ? (
-        <div className="mb-3">
+        <div>
           <ModelForm key={editing === "new" ? "new" : editing.model_id} providers={providers.data} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
         </div>
       ) : null}
@@ -523,7 +510,7 @@ function RolesCard() {
   const rows: Array<{ role: string; label: string; hint?: string }> = [...ROLE_ROWS, ...Object.keys(roles).filter((role) => !known.has(role)).map((role) => ({ role, label: role }))];
 
   return (
-    <PaneCard title="Roles" hint="which model does what">
+    <PaneCard title="Roles" note="which model does what">
       <QueryState query={query}>
         <ul>
           {rows.map((row) => (
@@ -538,7 +525,7 @@ function RolesCard() {
 
 export function ProvidersSection() {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-3">
       <ProvidersCard />
       <ModelsCards />
       <RolesCard />
