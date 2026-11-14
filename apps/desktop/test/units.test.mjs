@@ -17,6 +17,7 @@ import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, vali
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { buildCsp } from "../src/csp.mjs";
 import { normalizeNotifyRequest, notificationText, isQuietNow, parseSse, shouldShowNotification, watchNotifications } from "../src/notifications.mjs";
+import { permissionAllowed } from "../src/permissions.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
 
 const ORIGIN = "http://127.0.0.1:51234";
@@ -811,4 +812,13 @@ test("shouldShowNotification: jam tenang membisukan notifikasi OS, kategori dan 
   assert.equal(shouldShowNotification(settings, "response_done", false, new Date(2026, 10, 12, 12)), true);
   assert.equal(shouldShowNotification({ ...settings, quietHours: { ...settings.quietHours, enabled: false } }, "response_done", false, new Date(2026, 10, 12, 23)), true);
   assert.equal(shouldShowNotification(settings, "inbox", false, new Date(2026, 10, 12, 12)), false, "inbox mati bawaan");
+});
+
+test("izin: local-fonts hanya untuk origin tepercaya; izin lain tetap ditolak", () => {
+  const trusted = (url) => url.startsWith("app://works/");
+  assert.equal(permissionAllowed("local-fonts", "app://works/index.html", trusted), true);
+  assert.equal(permissionAllowed("local-fonts", "https://example.com/", trusted), false);
+  assert.equal(permissionAllowed("local-fonts", "", trusted), false);
+  assert.equal(permissionAllowed("geolocation", "app://works/", trusted), false);
+  assert.equal(permissionAllowed("fullscreen", "app://works/", trusted), true);
 });

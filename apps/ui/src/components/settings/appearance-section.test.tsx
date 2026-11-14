@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { APPEARANCE_STORAGE_KEY, applyAppearance } from "@/lib/appearance";
+import { resetLocalFontsCache } from "@/lib/local-fonts";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 function stubOs(dark: boolean) {
@@ -123,17 +124,37 @@ describe("fonts and motion", () => {
     html.removeAttribute("data-code-size");
   });
 
-  it("Code font: valid name sets --font-code-user; invalid shows the error and keeps the default", () => {
+  it("Code font: Combobox lists Default plus installed monospace fonts; picking one sets --font-code-user", async () => {
+    resetLocalFontsCache();
+    // Canvas tiruan: hanya nama berawalan "Mono" berlebar sama.
+    HTMLCanvasElement.prototype.getContext = (() => {
+      let font = "";
+      return {
+        set font(v: string) {
+          font = v;
+        },
+        measureText: (text: string) => ({ width: /"Mono/.test(font) ? text.length * 8 : text === "iiii" ? 20 : 40 }),
+      };
+    }) as never;
+    (window as unknown as { queryLocalFonts: () => Promise<{ family: string }[]> }).queryLocalFonts = async () => [{ family: "Mono One" }, { family: "Arial" }, { family: "Mono One" }, { family: "Mono Two" }];
     render(<AppearanceSection />);
-    const input = screen.getByRole("textbox", { name: "Code font" });
-    fireEvent.change(input, { target: { value: "Fira Code" } });
-    expect(html.style.getPropertyValue("--font-code-user")).toBe('"Fira Code"');
-    expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.change(input, { target: { value: "Fira Code!!" } });
-    expect(screen.getByRole("alert").textContent).toMatch(/Works keeps the default font/);
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(html.style.getPropertyValue("--font-code-user")).toBe("");
+    const box = screen.getByRole("combobox", { name: "Code font" });
+    await waitFor(() => fireEvent.click(box) ?? expect(screen.getAllByRole("option").length).toBe(3));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Mono One", "Mono Two"]);
+    fireEvent.click(screen.getByRole("option", { name: "Mono Two" }));
+    expect(html.style.getPropertyValue("--font-code-user")).toBe('"Mono Two"');
+    delete (window as unknown as { queryLocalFonts?: unknown }).queryLocalFonts;
     html.removeAttribute("data-code-font");
+  });
+
+  it("Code font: without queryLocalFonts only Default and a stored value are shown (no 'not installed' mark)", () => {
+    resetLocalFontsCache();
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code" }));
+    render(<AppearanceSection />);
+    const box = screen.getByRole("combobox", { name: "Code font" });
+    expect(box.textContent).toBe("Fira Code");
+    fireEvent.click(box);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Fira Code"]);
   });
 
   it("Motion defaults to System; Reduced and Full set data-motion, System removes it", () => {
