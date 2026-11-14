@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { CalendarClock } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -39,44 +40,48 @@ const STATUS: Record<ScheduleJob["status"], { label: string; tone: "good" | "war
   done: { label: "Done", tone: "neutral" },
 };
 
-function SchedulePicker({ value, onChange }: { value: ScheduleForm; onChange: (next: ScheduleForm) => void }) {
+const SMALL_NUMBER = `${pageInput} w-24 text-right`;
+
+function SchedulePicker({ value, onChange, uid }: { value: ScheduleForm; onChange: (next: ScheduleForm) => void; uid: string }) {
   const set = <K extends keyof ScheduleForm>(key: K, next: ScheduleForm[K]) => onChange({ ...value, [key]: next });
   return (
-    <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-      <Field label="Repeat">
-        <Select aria-label="Repeat" value={value.kind} onValueChange={(next) => set("kind", next as ScheduleKind)} options={Object.entries(KIND_LABEL).map(([kind, label]) => ({ value: kind, label }))} />
-      </Field>
+    <>
+      <Row label="Repeat">
+        <Select aria-label="Repeat" className="w-56" value={value.kind} onValueChange={(next) => set("kind", next as ScheduleKind)} options={Object.entries(KIND_LABEL).map(([kind, label]) => ({ value: kind, label }))} />
+      </Row>
       {value.kind === "once" ? (
-        <Field label="When">
-          <DateTimeField aria-label="When" value={value.at} onChange={(next) => set("at", next)} required />
-        </Field>
+        <Row label="When">
+          <DateTimeField aria-label="When" value={value.at} onChange={(next) => set("at", next)} required className="w-56" />
+        </Row>
       ) : null}
       {value.kind === "interval" ? (
-        <Field label="Every (minutes)">
-          <input className={inputClass} value={value.everyMinutes} onChange={(e) => set("everyMinutes", e.target.value)} inputMode="numeric" />
-        </Field>
+        <Row label="Every (minutes)" htmlFor={`${uid}-every`}>
+          <input id={`${uid}-every`} className={SMALL_NUMBER} value={value.everyMinutes} onChange={(e) => set("everyMinutes", e.target.value)} inputMode="numeric" />
+        </Row>
       ) : null}
       {value.kind === "daily" || value.kind === "weekly" ? (
-        <Field label="Time">
-          <TimeField aria-label="Time" value={value.time} onChange={(next) => set("time", next)} required />
-        </Field>
+        <Row label="Time">
+          <TimeField aria-label="Time" value={value.time} onChange={(next) => set("time", next)} required className="w-40" />
+        </Row>
       ) : null}
       {value.kind === "weekly" ? (
-        <fieldset className="sm:col-span-2">
-          <legend className="text-body font-semibold">Days</legend>
-          <div className="mt-1 flex flex-wrap gap-x-4">
-            {WEEKDAYS.map((day, index) => (
-              <Checkbox key={day} label={day.slice(0, 3)} checked={value.days.includes(index)} onChange={(checked) => set("days", checked ? [...value.days, index] : value.days.filter((d) => d !== index))} />
-            ))}
-          </div>
-        </fieldset>
+        <PaneBlock>
+          <fieldset>
+            <legend className="mb-1 text-callout text-foreground">Days</legend>
+            <div className="flex flex-wrap gap-x-4">
+              {WEEKDAYS.map((day, index) => (
+                <Checkbox key={day} label={day.slice(0, 3)} checked={value.days.includes(index)} onChange={(checked) => set("days", checked ? [...value.days, index] : value.days.filter((d) => d !== index))} />
+              ))}
+            </div>
+          </fieldset>
+        </PaneBlock>
       ) : null}
       {value.kind === "cron" ? (
-        <Field label="Cron expression" hint="Five fields: minute hour day month weekday.">
-          <input className={inputClass} value={value.cron} onChange={(e) => set("cron", e.target.value)} spellCheck={false} />
-        </Field>
+        <FormRow label="Cron expression" description="Five fields: minute hour day month weekday." htmlFor={`${uid}-cron`}>
+          <input id={`${uid}-cron`} className={pageInput} value={value.cron} onChange={(e) => set("cron", e.target.value)} spellCheck={false} />
+        </FormRow>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -104,17 +109,18 @@ function SchedulePreview({ form }: { form: ScheduleForm }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` mewakili form.kind + spec
   }, [key]);
 
-  if (!spec) return <p className="text-footnote text-muted-foreground sm:col-span-2">Fill in the schedule to preview the next runs.</p>;
-  if (!state) return <p className="text-footnote text-muted-foreground sm:col-span-2">Checking…</p>;
-  if (state.error) return <p role="alert" className="text-footnote text-destructive-text sm:col-span-2">{state.error}</p>;
+  if (!spec) return <PaneNote>Fill in the schedule to preview the next runs.</PaneNote>;
+  if (!state) return <PaneNote>Checking…</PaneNote>;
+  if (state.error) return <PaneNote role="alert" className="text-destructive-text">{state.error}</PaneNote>;
   return (
-    <p className="text-footnote text-muted-foreground sm:col-span-2">
+    <PaneNote>
       Next runs ({state.zone}): {state.times.map((time) => new Date(time).toLocaleString()).join(" · ")}
-    </p>
+    </PaneNote>
   );
 }
 
 function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => void }) {
+  const uid = useId();
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const channels = useQuery({ queryKey: ["notify-channels"], queryFn: scheduleApi.channels });
@@ -135,91 +141,91 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
   const toggle = <T extends string>(list: T[], item: T, on: boolean) => (on ? [...list, item] : list.filter((x) => x !== item));
 
   return (
-    <form
-      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!spec) return;
-        const input: JobInput = {
-          name: name.trim(),
-          instruction: instruction.trim(),
-          schedule_kind: schedule.kind,
-          schedule_spec: spec,
-          catch_up: catchUp,
-          max_seconds: seconds,
-          max_steps: steps,
-          notify: { channels: notifyChannels, on: notifyOn },
-          mode,
-        };
-        const ok = await run(() => (initial ? scheduleApi.update(initial.id, input) : scheduleApi.create(input)), editing ? "Scheduled task saved" : "Scheduled task created");
-        if (ok) {
-          await queryClient.invalidateQueries({ queryKey: ["jobs"] });
-          onDone();
-        }
-      }}
-    >
-      <Field label="Name">
-        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Morning summary" />
-      </Field>
-      <div className="hidden sm:block" />
-      <Field className="sm:col-span-2" label="What should the agent do?" hint="It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running.">
-        <textarea className={textareaClass} value={instruction} onChange={(e) => setInstruction(e.target.value)} required maxLength={8000} placeholder="Summarize the files in my notes folder and list anything due this week." />
-      </Field>
-      <SchedulePicker value={schedule} onChange={setSchedule} />
-      <SchedulePreview form={schedule} />
-      <Field className="sm:col-span-2" label="How it works unattended" hint={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
-        <Select aria-label="How it works unattended" value={mode} onValueChange={(next) => setMode(next as JobMode)} options={(Object.keys(MODE_LABEL) as JobMode[]).map((value) => ({ value, label: MODE_LABEL[value] }))} />
-      </Field>
-      <Field label="If the app was off at that time">
-        <Select
-          aria-label="If the app was off at that time"
-          value={catchUp}
-          onValueChange={(next) => setCatchUp(next as "skip" | "run_once")}
-          options={[
-            { value: "run_once", label: "Run once when the app starts" },
-            { value: "skip", label: "Skip it (only note it)" },
-          ]}
-        />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Time limit (seconds)">
-          <input className={inputClass} value={maxSeconds} onChange={(e) => setMaxSeconds(e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Max tool steps">
-          <input className={inputClass} value={maxSteps} onChange={(e) => setMaxSteps(e.target.value)} inputMode="numeric" />
-        </Field>
-      </div>
-      <fieldset>
-        <legend className="text-body font-semibold">Notify me through</legend>
-        {(channels.data?.available ?? ["history", "desktop"]).map((channel) => (
-          <Checkbox key={channel} label={CHANNEL_LABEL[channel] ?? channel} checked={notifyChannels.includes(channel)} onChange={(on) => setNotifyChannels((list) => toggle(list, channel, on))} />
-        ))}
-        {(channels.data?.planned ?? []).map((channel) => (
-          <Checkbox key={channel} label={`${CHANNEL_LABEL[channel] ?? channel} (coming later)`} checked={false} disabled onChange={() => undefined} />
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend className="text-body font-semibold">Notify me when it</legend>
-        {(channels.data?.events ?? (Object.keys(EVENT_LABEL) as NotifyEvent[])).map((event) => (
-          <Checkbox key={event} label={EVENT_LABEL[event]} checked={notifyOn.includes(event)} onChange={(on) => setNotifyOn((list) => toggle(list, event, on))} />
-        ))}
-      </fieldset>
-      <div className="flex justify-end gap-2 sm:col-span-2">
-        <Button type="button" variant="secondary" onClick={onDone}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={busy || invalid}>
-          {editing ? "Save changes" : "Create task"}
-        </Button>
-      </div>
-      {initial ? (
-        <div className="sm:col-span-2">
-          <JobPermissions job={initial} />
-        </div>
-      ) : (
-        <p className="text-footnote text-muted-foreground sm:col-span-2">After you create the task you can approve, in advance, which folders and actions it may use without asking.</p>
-      )}
-    </form>
+    <div>
+      <PaneHeading>{editing ? `Edit ${initial?.name}` : "New scheduled task"}</PaneHeading>
+      <PaneCard>
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!spec) return;
+            const input: JobInput = {
+              name: name.trim(),
+              instruction: instruction.trim(),
+              schedule_kind: schedule.kind,
+              schedule_spec: spec,
+              catch_up: catchUp,
+              max_seconds: seconds,
+              max_steps: steps,
+              notify: { channels: notifyChannels, on: notifyOn },
+              mode,
+            };
+            const ok = await run(() => (initial ? scheduleApi.update(initial.id, input) : scheduleApi.create(input)), editing ? "Scheduled task saved" : "Scheduled task created");
+            if (ok) {
+              await queryClient.invalidateQueries({ queryKey: ["jobs"] });
+              onDone();
+            }
+          }}
+        >
+          <FormRow label="Name" htmlFor={`${uid}-name`}>
+            <input id={`${uid}-name`} className={pageInput} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Morning summary" />
+          </FormRow>
+          <FormRow label="What should the agent do?" htmlFor={`${uid}-instruction`} description="It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running.">
+            <textarea id={`${uid}-instruction`} className={pageTextarea} value={instruction} onChange={(e) => setInstruction(e.target.value)} required maxLength={8000} placeholder="Summarize the files in my notes folder and list anything due this week." />
+          </FormRow>
+          <SchedulePicker value={schedule} onChange={setSchedule} uid={uid} />
+          <SchedulePreview form={schedule} />
+          <FormRow label="How it works unattended" description={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
+            <Select aria-label="How it works unattended" value={mode} onValueChange={(next) => setMode(next as JobMode)} options={(Object.keys(MODE_LABEL) as JobMode[]).map((value) => ({ value, label: MODE_LABEL[value] }))} />
+          </FormRow>
+          <Row label="If the app was off at that time">
+            <Select
+              aria-label="If the app was off at that time"
+              className="w-64"
+              value={catchUp}
+              onValueChange={(next) => setCatchUp(next as "skip" | "run_once")}
+              options={[
+                { value: "run_once", label: "Run once when the app starts" },
+                { value: "skip", label: "Skip it (only note it)" },
+              ]}
+            />
+          </Row>
+          <Row label="Time limit (seconds)" htmlFor={`${uid}-seconds`}>
+            <input id={`${uid}-seconds`} className={SMALL_NUMBER} value={maxSeconds} onChange={(e) => setMaxSeconds(e.target.value)} inputMode="numeric" />
+          </Row>
+          <Row label="Max tool steps" htmlFor={`${uid}-steps`}>
+            <input id={`${uid}-steps`} className={SMALL_NUMBER} value={maxSteps} onChange={(e) => setMaxSteps(e.target.value)} inputMode="numeric" />
+          </Row>
+          <PaneBlock>
+            <fieldset>
+              <legend className="mb-1 text-callout text-foreground">Notify me through</legend>
+              {(channels.data?.available ?? ["history", "desktop"]).map((channel) => (
+                <Checkbox key={channel} label={CHANNEL_LABEL[channel] ?? channel} checked={notifyChannels.includes(channel)} onChange={(on) => setNotifyChannels((list) => toggle(list, channel, on))} />
+              ))}
+              {(channels.data?.planned ?? []).map((channel) => (
+                <Checkbox key={channel} label={`${CHANNEL_LABEL[channel] ?? channel} (coming later)`} checked={false} disabled onChange={() => undefined} />
+              ))}
+            </fieldset>
+          </PaneBlock>
+          <PaneBlock>
+            <fieldset>
+              <legend className="mb-1 text-callout text-foreground">Notify me when it</legend>
+              {(channels.data?.events ?? (Object.keys(EVENT_LABEL) as NotifyEvent[])).map((event) => (
+                <Checkbox key={event} label={EVENT_LABEL[event]} checked={notifyOn.includes(event)} onChange={(on) => setNotifyOn((list) => toggle(list, event, on))} />
+              ))}
+            </fieldset>
+          </PaneBlock>
+          <PaneBlock className="flex flex-wrap justify-end gap-2">
+            <Button type="button" size="page" variant="secondary" onClick={onDone}>
+              Cancel
+            </Button>
+            <Button type="submit" size="page" disabled={busy || invalid}>
+              {editing ? "Save changes" : "Create task"}
+            </Button>
+          </PaneBlock>
+        </form>
+      </PaneCard>
+      {initial ? <JobPermissions job={initial} /> : <PaneNote className="px-1">After you create the task you can approve, in advance, which folders and actions it may use without asking.</PaneNote>}
+    </div>
   );
 }
 
@@ -228,38 +234,44 @@ function RunsList({ job }: { job: ScheduleJob }) {
   const query = useQuery({ queryKey: ["job-runs", job.id], queryFn: () => scheduleApi.runs(job.id), refetchInterval: (q) => (q.state.data?.some((run) => run.status === "running") ? 2500 : false) });
   const { busy, run } = useAction({ quiet: true });
   return (
-    <div className="mt-2 rounded-lg bg-surface-2/40 p-2">
-      <QueryState query={query}>
-        {query.data && query.data.length > 0 ? (
-          <ul className="space-y-2">
-            {query.data.map((item) => (
-              <li key={item.id} className="text-body">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={item.status === "completed" ? "good" : item.status === "running" ? "warn" : item.status === "failed" ? "bad" : "neutral"}>{item.status.replace("_", " ")}</Badge>
-                  <span className="text-footnote text-muted-foreground">
-                    {new Date(item.started_at ?? item.scheduled_for ?? Date.now()).toLocaleString()} · {item.trigger.replace("_", " ")}
-                  </span>
-                  {item.status === "running" ? (
-                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.stopRun(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["job-runs", job.id] }))}>
-                      Stop
-                    </Button>
-                  ) : null}
-                  {item.conversation_id ? (
-                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
-                      Open conversation
-                    </Link>
-                  ) : null}
-                </div>
-                {item.result_text ? <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-muted-foreground">{item.result_text}</p> : null}
-                {item.error ? <p className="mt-1 text-destructive-text">{item.error}</p> : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-body text-muted-foreground">No runs yet.</p>
-        )}
-      </QueryState>
-    </div>
+    <PaneQuery query={query}>
+      {query.data && query.data.length > 0 ? (
+        query.data.map((item) => (
+          <Row
+            key={item.id}
+            label={
+              <span className="flex flex-wrap items-center gap-2">
+                <Badge tone={item.status === "completed" ? "good" : item.status === "running" ? "warn" : item.status === "failed" ? "bad" : "neutral"}>{item.status.replace("_", " ")}</Badge>
+                <span className="text-footnote text-muted-foreground">
+                  {new Date(item.started_at ?? item.scheduled_for ?? Date.now()).toLocaleString()} · {item.trigger.replace("_", " ")}
+                </span>
+              </span>
+            }
+            description={
+              <>
+                {item.result_text ? <span className="line-clamp-4 block whitespace-pre-wrap break-words">{item.result_text}</span> : null}
+                {item.error ? <span className="block text-destructive-text">{item.error}</span> : null}
+              </>
+            }
+          >
+            {item.conversation_id ? (
+              <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
+                Open conversation
+              </Link>
+            ) : null}
+            {item.status === "running" ? (
+              <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.stopRun(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["job-runs", job.id] }))}>
+                Stop
+              </Button>
+            ) : null}
+          </Row>
+        ))
+      ) : (
+        <PaneBlock>
+          <span className="text-muted-foreground">No runs yet.</span>
+        </PaneBlock>
+      )}
+    </PaneQuery>
   );
 }
 
@@ -272,25 +284,36 @@ export function JobsTab() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["jobs"] });
 
   return (
-    <Card title="Scheduled tasks" description="The agent runs these on its own while the app is open and tells you how they went. You decide what, when, and how you are notified." actions={<Button size="sm" onClick={() => setEditing("new")}>New scheduled task</Button>}>
-      <QueryState query={query}>
-        {query.data && query.data.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {query.data.map((job) => (
-              <li key={job.id} className="py-3 first:pt-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{job.name}</span>
-                  <Badge tone={STATUS[job.status].tone}>{STATUS[job.status].label}</Badge>
-                </div>
-                <p className="mt-1 text-body text-muted-foreground">{describeSchedule(job.schedule_kind, job.schedule_spec)}</p>
-                <p className="text-footnote text-muted-foreground">
-                  {job.next_run_at && job.status === "active" ? `Next: ${new Date(job.next_run_at).toLocaleString()}` : "No upcoming run"}
-                  {job.last_run_at ? ` · Last: ${new Date(job.last_run_at).toLocaleString()}` : ""}
-                </p>
-                <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-body">{job.instruction}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
+    <div>
+      <PaneHeading>
+        Scheduled tasks <span className="font-normal">· The agent runs these on its own while the app is open and tells you how they went.</span>
+      </PaneHeading>
+      <PaneCard>
+        <PaneQuery query={query}>
+          {query.data && query.data.length > 0 ? (
+            query.data.map((job) => (
+              <div key={job.id} className="border-t-[0.5px] border-border first:border-t-0">
+                <Row
+                  label={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{job.name}</span>
+                      <Badge tone={STATUS[job.status].tone}>{STATUS[job.status].label}</Badge>
+                    </span>
+                  }
+                  description={
+                    <>
+                      <span className="block">{describeSchedule(job.schedule_kind, job.schedule_spec)}</span>
+                      <span className="block">
+                        {job.next_run_at && job.status === "active" ? `Next: ${new Date(job.next_run_at).toLocaleString()}` : "No upcoming run"}
+                        {job.last_run_at ? ` · Last: ${new Date(job.last_run_at).toLocaleString()}` : ""}
+                      </span>
+                      <span className="line-clamp-2 block whitespace-pre-wrap break-words text-foreground">{job.instruction}</span>
+                    </>
+                  }
+                />
+                <PaneBlock className="flex flex-wrap justify-end gap-2 border-t-0 pb-3 pt-0">
                   <Button
-                    size="sm"
+                    size="page"
                     disabled={busy}
                     onClick={async () => {
                       if (await run(() => scheduleApi.runNow(job.id), "Started")) {
@@ -303,23 +326,23 @@ export function JobsTab() {
                     Run now
                   </Button>
                   {job.status === "active" ? (
-                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.pause(job.id), "Paused")) && (await refresh())}>
+                    <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.pause(job.id), "Paused")) && (await refresh())}>
                       Pause
                     </Button>
                   ) : null}
                   {job.status === "paused" ? (
-                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.resume(job.id), "Resumed")) && (await refresh())}>
+                    <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.resume(job.id), "Resumed")) && (await refresh())}>
                       Resume
                     </Button>
                   ) : null}
-                  <Button size="sm" variant="secondary" onClick={() => setEditing(job)}>
+                  <Button size="page" variant="secondary" onClick={() => setEditing(job)}>
                     Edit
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => setOpenRuns(openRuns === job.id ? null : job.id)}>
+                  <Button size="page" variant="secondary" onClick={() => setOpenRuns(openRuns === job.id ? null : job.id)}>
                     {openRuns === job.id ? "Hide history" : "History"}
                   </Button>
                   <Button
-                    size="sm"
+                    size="page"
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -328,16 +351,23 @@ export function JobsTab() {
                   >
                     Delete
                   </Button>
-                </div>
+                </PaneBlock>
                 {openRuns === job.id ? <RunsList job={job} /> : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={CalendarClock}>No scheduled tasks yet. Create one to have the agent work on a schedule.</EmptyState>
-        )}
-        {editing ? <JobForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} /> : null}
-      </QueryState>
-    </Card>
+              </div>
+            ))
+          ) : (
+            <PaneBlock>
+              <EmptyState icon={CalendarClock}>No scheduled tasks yet. Create one to have the agent work on a schedule.</EmptyState>
+            </PaneBlock>
+          )}
+          <PaneBlock className="flex justify-end">
+            <Button size="page" onClick={() => setEditing("new")}>
+              New scheduled task
+            </Button>
+          </PaneBlock>
+        </PaneQuery>
+      </PaneCard>
+      {editing ? <JobForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} /> : null}
+    </div>
   );
 }

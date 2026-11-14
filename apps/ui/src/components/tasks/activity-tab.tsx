@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, QueryState, useAction } from "@/components/kit";
+import { Badge, PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { ListChecks } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { activityApi, tasksApi, type ActivityItem, type ActivityStatus } from "@/lib/tasks-api";
@@ -71,31 +72,36 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   const reason = item.reason ? REASON_LABEL[item.reason] ?? item.reason : null;
   const when = item.updated_at ? new Date(item.updated_at).toLocaleString() : "";
   return (
-    <li className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
-      <div className="min-w-0 flex-1 basis-56">
-        <div className="flex flex-wrap items-center gap-2">
+    <Row
+      label={
+        <span className="flex flex-wrap items-center gap-2">
           <Badge tone={TONE[item.status] ?? "neutral"}>{statusLabel(item.status)}</Badge>
           <span className="break-words font-semibold">{item.title}</span>
           {item.unread ? <Badge tone="good">New</Badge> : null}
-        </div>
-        <p className="mt-1 text-footnote text-muted-foreground">
-          {SOURCE_LABEL[item.source] ?? item.source}
-          {reason && item.status !== "done" ? ` · ${reason}` : ""}
-          {when ? ` · ${when}` : ""}
-        </p>
-        {item.summary ? <p className="mt-1 line-clamp-2 break-words text-body text-muted-foreground">{item.summary}</p> : null}
-      </div>
+        </span>
+      }
+      description={
+        <>
+          <span className="block">
+            {SOURCE_LABEL[item.source] ?? item.source}
+            {reason && item.status !== "done" ? ` · ${reason}` : ""}
+            {when ? ` · ${when}` : ""}
+          </span>
+          {item.summary ? <span className="line-clamp-2 block break-words">{item.summary}</span> : null}
+        </>
+      }
+    >
       {item.conversation_id ? (
         <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
           Open conversation
         </Link>
       ) : null}
       {(item.source === "task" || item.source === "agent_run") && item.status === "running" ? (
-        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => (item.source === "agent_run" ? agentRunsApi.stop(item.id) : tasksApi.stop(item.id)), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}>
+        <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => (item.source === "agent_run" ? agentRunsApi.stop(item.id) : tasksApi.stop(item.id)), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}>
           Stop
         </Button>
       ) : null}
-    </li>
+    </Row>
   );
 }
 
@@ -111,35 +117,40 @@ export function ActivityTab() {
   const items = (query.data?.items ?? []).filter((item) => filter === "all" || item.status === filter);
   const unread = (query.data?.items ?? []).filter((item) => item.unread && READABLE.has(item.source));
   return (
-    <Card title="Activity" description="Everything the agent is working on or finished, in one list: chat answers, scheduled runs, subagents, background tasks, and workflows. Anything waiting for you comes first.">
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter activity">
-        {FILTERS.map((entry) => (
-          <Button key={entry.id} size="sm" variant="secondary" aria-pressed={filter === entry.id} className={filter === entry.id ? "border-accent bg-accent/15" : undefined} onClick={() => setFilter(entry.id)}>
-            {entry.label}
-            {entry.id === "waiting" && query.data?.waiting_count ? ` (${query.data.waiting_count})` : ""}
+    <div>
+      <PaneHeading>
+        Activity <span className="font-normal">· Everything the agent is working on or finished, in one list. Anything waiting for you comes first.</span>
+      </PaneHeading>
+      <PaneCard>
+        <PaneBlock className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter activity">
+          {FILTERS.map((entry) => (
+            <Button key={entry.id} size="page" variant="secondary" aria-pressed={filter === entry.id} className={filter === entry.id ? "border-accent bg-accent/15" : undefined} onClick={() => setFilter(entry.id)}>
+              {entry.label}
+              {entry.id === "waiting" && query.data?.waiting_count ? ` (${query.data.waiting_count})` : ""}
+            </Button>
+          ))}
+          <Button
+            size="page"
+            variant="secondary"
+            className="ml-auto"
+            disabled={busy || unread.length === 0}
+            onClick={async () => (await run(() => activityApi.markRead(unread.map((item) => ({ source: item.source, id: item.id }))), "Marking as read…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}
+          >
+            Mark read
           </Button>
-        ))}
-        <Button
-          size="sm"
-          variant="secondary"
-          className="ml-auto"
-          disabled={busy || unread.length === 0}
-          onClick={async () => (await run(() => activityApi.markRead(unread.map((item) => ({ source: item.source, id: item.id }))), "Marking as read…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}
-        >
-          Mark read
-        </Button>
-      </div>
-      <QueryState query={query}>
-        {items.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {items.map((item) => (
-              <ActivityRow key={`${item.source}:${item.id}`} item={item} />
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={ListChecks}>{filter === "all" ? "Nothing has run yet." : "Nothing here right now."}</EmptyState>
-        )}
-      </QueryState>
-    </Card>
+        </PaneBlock>
+      </PaneCard>
+      <PaneCard>
+        <PaneQuery query={query}>
+          {items.length > 0 ? (
+            items.map((item) => <ActivityRow key={`${item.source}:${item.id}`} item={item} />)
+          ) : (
+            <PaneBlock>
+              <EmptyState icon={ListChecks}>{filter === "all" ? "Nothing has run yet." : "Nothing here right now."}</EmptyState>
+            </PaneBlock>
+          )}
+        </PaneQuery>
+      </PaneCard>
+    </div>
   );
 }

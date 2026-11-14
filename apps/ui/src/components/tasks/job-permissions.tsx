@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { envelopeApi, ENVELOPE_TOOLS, type EnvelopeInput, type EnvelopeTool, type ScheduleJob } from "@/lib/tasks-api";
 
 const TOOL_LABEL: Record<EnvelopeTool, string> = {
@@ -31,6 +32,7 @@ const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).f
  * di luarnya run berhenti dan menunggu Anda. Mengubah instruksi, jadwal, mode, atau amplop mencabut persetujuan.
  */
 export function JobPermissions({ job }: { job: ScheduleJob }) {
+  const uid = useId();
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const status = useQuery({ queryKey: ["job-envelope", job.id], queryFn: () => envelopeApi.get(job.id) });
@@ -42,63 +44,67 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
   const toggleTool = (tool: EnvelopeTool, on: boolean) => set("tools", on ? [...form.tools, tool] : form.tools.filter((item) => item !== tool));
 
   return (
-    <section aria-label="Permissions" className="mt-3 space-y-3 border-t border-border pt-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-body font-semibold">Permissions</h4>
+    <section aria-label="Permissions">
+      <PaneHeading>
+        Permissions{" "}
         {status.data?.approved ? <Badge tone="good">Approved</Badge> : saved ? <Badge tone="warn">Waiting for your approval</Badge> : <Badge tone="neutral">Not set</Badge>}
-      </div>
-      <p className="text-footnote text-muted-foreground">Approve once, in advance, what this task may do. Inside these limits it runs without asking; anything else stops the run and asks you.</p>
-      <QueryState query={status}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Folders it may read" hint="One folder per line.">
-            <textarea className={textareaClass} value={form.read_folders.join("\n")} onChange={(e) => set("read_folders", lines(e.target.value))} spellCheck={false} placeholder="D:\Downloads" />
-          </Field>
-          <Field label="Folders it may change" hint="One folder per line. Never a whole drive.">
-            <textarea className={textareaClass} value={form.write_folders.join("\n")} onChange={(e) => set("write_folders", lines(e.target.value))} spellCheck={false} placeholder="D:\Downloads&#10;D:\Sorted" />
-          </Field>
-          <fieldset className="sm:col-span-2">
-            <legend className="text-body font-semibold">What it may do</legend>
-            <div className="flex flex-wrap gap-x-4">
-              {ENVELOPE_TOOLS.map((tool) => (
-                <Checkbox key={tool} label={TOOL_LABEL[tool]} checked={form.tools.includes(tool)} onChange={(on) => toggleTool(tool, on)} />
-              ))}
-            </div>
-          </fieldset>
-          {form.tools.includes("run_shell") ? (
-            <Field className="sm:col-span-2" label="Commands it may run" hint="One pattern per line (regular expression). Every part of a command must match. No network, installers, or redirection.">
-              <textarea className={textareaClass} value={form.shell_patterns.join("\n")} onChange={(e) => set("shell_patterns", lines(e.target.value))} spellCheck={false} placeholder="^mkdir " />
-            </Field>
-          ) : null}
-          <Field label="Most actions per run">
-            <input className={inputClass} value={String(form.max_actions)} inputMode="numeric" onChange={(e) => set("max_actions", Math.max(1, Number.parseInt(e.target.value, 10) || 1))} />
-          </Field>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={() => setDraft({ ...SORT_TEMPLATE, read_folders: form.read_folders, write_folders: form.write_folders })}>
-            Use “Sort files” template
-          </Button>
-          {saved ? (
-            <Button type="button" variant="secondary" disabled={busy} onClick={async () => (await run(() => envelopeApi.clear(job.id), "Permissions removed")) && (setDraft(null), await refresh())}>
-              Remove permissions
-            </Button>
-          ) : null}
-          <Button type="button" variant="secondary" disabled={busy || form.tools.length === 0} onClick={async () => (await run(() => envelopeApi.put(job.id, form), "Permissions saved. Review and approve them below.")) && (setDraft(null), await refresh())}>
-            Review
-          </Button>
-        </div>
-        {saved && status.data?.summary ? (
-          <div className="rounded-lg bg-surface-2/40 p-3 text-body" data-testid="envelope-summary">
-            <p>{status.data.summary}</p>
-            {!status.data.approved ? (
-              <div className="mt-2 flex justify-end">
-                <Button type="button" variant="secondary" disabled={busy || draft !== null} onClick={async () => (await run(() => envelopeApi.approve(job.id, status.data!.hash as string), "Permissions approved")) && (await refresh())}>
-                  Approve permissions
-                </Button>
+      </PaneHeading>
+      <PaneCard>
+        <PaneNote>Approve once, in advance, what this task may do. Inside these limits it runs without asking; anything else stops the run and asks you.</PaneNote>
+        <PaneQuery query={status}>
+          <FormRow label="Folders it may read" description="One folder per line." htmlFor={`${uid}-read`}>
+            <textarea id={`${uid}-read`} className={pageTextarea} value={form.read_folders.join("\n")} onChange={(e) => set("read_folders", lines(e.target.value))} spellCheck={false} placeholder="D:\Downloads" />
+          </FormRow>
+          <FormRow label="Folders it may change" description="One folder per line. Never a whole drive." htmlFor={`${uid}-write`}>
+            <textarea id={`${uid}-write`} className={pageTextarea} value={form.write_folders.join("\n")} onChange={(e) => set("write_folders", lines(e.target.value))} spellCheck={false} placeholder="D:\Downloads&#10;D:\Sorted" />
+          </FormRow>
+          <PaneBlock>
+            <fieldset>
+              <legend className="mb-1 text-callout text-foreground">What it may do</legend>
+              <div className="flex flex-wrap gap-x-4">
+                {ENVELOPE_TOOLS.map((tool) => (
+                  <Checkbox key={tool} label={TOOL_LABEL[tool]} checked={form.tools.includes(tool)} onChange={(on) => toggleTool(tool, on)} />
+                ))}
               </div>
+            </fieldset>
+          </PaneBlock>
+          {form.tools.includes("run_shell") ? (
+            <FormRow label="Commands it may run" description="One pattern per line (regular expression). Every part of a command must match. No network, installers, or redirection." htmlFor={`${uid}-shell`}>
+              <textarea id={`${uid}-shell`} className={pageTextarea} value={form.shell_patterns.join("\n")} onChange={(e) => set("shell_patterns", lines(e.target.value))} spellCheck={false} placeholder="^mkdir " />
+            </FormRow>
+          ) : null}
+          <Row label="Most actions per run" htmlFor={`${uid}-max`}>
+            <input id={`${uid}-max`} className={`${pageInput} w-24 text-right`} value={String(form.max_actions)} inputMode="numeric" onChange={(e) => set("max_actions", Math.max(1, Number.parseInt(e.target.value, 10) || 1))} />
+          </Row>
+          <PaneBlock className="flex flex-wrap justify-end gap-2">
+            <Button type="button" size="page" variant="secondary" onClick={() => setDraft({ ...SORT_TEMPLATE, read_folders: form.read_folders, write_folders: form.write_folders })}>
+              Use “Sort files” template
+            </Button>
+            {saved ? (
+              <Button type="button" size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => envelopeApi.clear(job.id), "Permissions removed")) && (setDraft(null), await refresh())}>
+                Remove permissions
+              </Button>
             ) : null}
-          </div>
-        ) : null}
-      </QueryState>
+            <Button type="button" size="page" variant="secondary" disabled={busy || form.tools.length === 0} onClick={async () => (await run(() => envelopeApi.put(job.id, form), "Permissions saved. Review and approve them below.")) && (setDraft(null), await refresh())}>
+              Review
+            </Button>
+          </PaneBlock>
+          {saved && status.data?.summary ? (
+            <PaneBlock>
+              <div data-testid="envelope-summary" className="text-callout">
+                <p>{status.data.summary}</p>
+                {!status.data.approved ? (
+                  <div className="mt-2 flex justify-end">
+                    <Button type="button" size="page" variant="secondary" disabled={busy || draft !== null} onClick={async () => (await run(() => envelopeApi.approve(job.id, status.data!.hash as string), "Permissions approved")) && (await refresh())}>
+                      Approve permissions
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </PaneBlock>
+          ) : null}
+        </PaneQuery>
+      </PaneCard>
     </section>
   );
 }
