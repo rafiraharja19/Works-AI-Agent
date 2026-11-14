@@ -170,7 +170,7 @@ export function ChapterToc({ wide, onNavigate }: { wide: boolean; onNavigate: (m
       {(wide || tocOpen) && (
         <nav
           aria-label={t("chapters.title")}
-          className={wide ? "w-[200px] p-1" : "absolute top-full mt-0.5 w-[200px] rounded-card border-[0.5px] border-border-strong bg-background p-1"}
+          className={wide ? "w-[200px] p-1" : "absolute top-full mt-0.5 w-[200px] rounded-xl border-[0.5px] border-border-strong bg-background p-1"}
         >
           {chapters.map((c) => (
             <a

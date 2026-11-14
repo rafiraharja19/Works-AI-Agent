@@ -9,7 +9,7 @@ export type SegmentedOption<T extends string> = { value: T; label: string; /** V
  * Segmented control gaya macOS (docs/design/apple-design.md §4): 2–5 pilihan setara pada satu tampilan.
  * Dibangun di atas radio group Radix sehingga panah kiri/kanan dan pembaca layar bekerja tanpa kode tambahan.
  * `default` = `.seg` sidebar-kanal; `inbox` = `.seg` inbox (track lebih terang, teks lebih besar, aktif berhairline).
- * Label panjang tampil satu baris dengan ellipsis.
+ * Label tampil satu baris penuh (tidak dipotong); lebar kontrol mengikuti isi.
  */
 export function SegmentedControl<T extends string>({
   label,
@@ -49,12 +49,12 @@ export function SegmentedControl<T extends string>({
           aria-label={option.icon ? option.label : undefined}
           title={option.icon ? option.label : undefined}
           className={cn(
-            "min-w-0 cursor-pointer truncate whitespace-nowrap text-muted-foreground hover:text-foreground",
+            "cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground",
             pane
-              ? "flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent/12 data-[state=checked]:text-accent"
+              ? "min-w-0 truncate flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent/12 data-[state=checked]:text-accent"
               : inbox
-              ? "rounded-control border-[0.5px] border-transparent px-3 py-1 text-footnote data-[state=checked]:border-border data-[state=checked]:bg-background data-[state=checked]:text-foreground"
-              : "flex-1 rounded-sm px-0.5 py-1 text-caption data-[state=checked]:bg-background data-[state=checked]:text-foreground",
+              ? "min-w-0 truncate rounded-control border-[0.5px] border-transparent px-3 py-1 text-footnote data-[state=checked]:border-border data-[state=checked]:bg-background data-[state=checked]:text-foreground"
+              : "flex-1 shrink-0 rounded-sm px-2 py-1 text-caption data-[state=checked]:bg-background data-[state=checked]:text-foreground",
           )}
         >
           {option.icon ?? option.label}

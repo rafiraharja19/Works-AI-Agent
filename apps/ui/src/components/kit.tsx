@@ -13,6 +13,8 @@ export const inputClass =
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
 /**
+ * @deprecated untuk pane Settings (11.2d): pakai `PaneCard` + `Row`/`FormRow` di bawah (gaya acuan Appearance); 11.2e/11.2f memigrasikan pane.
+ * Tetap dipakai Knowledge, Tasks, setup, dan `ChatBlock` (bukan Settings), jadi gayanya tidak diubah di sini.
  * Satu-satunya permukaan kartu (docs/design/apple-design.md §4): radius 10 px, garis `border`, latar `card`. Tanpa `title`
  * tidak ada header. Jangan menumpuk kartu di dalam kartu; di dalam kartu, pisahkan bagian dengan jarak atau garis pemisah.
  */
@@ -51,6 +53,71 @@ export function Card({
       ) : null}
       {children}
     </Tag>
+  );
+}
+
+/** Judul kelompok di luar kartu (mockup `.sec`): 12/500, `muted-foreground`. */
+export const PaneHeading = ({ children }: { children: ReactNode }) => <h2 className="px-1 pb-1.5 pt-0.5 text-footnote font-medium text-muted-foreground">{children}</h2>;
+
+/**
+ * Kartu baris (mockup `.card`): tanpa latar, radius 12, 0,5 px. Tanpa `title` isinya hanya baris (`Row`/`PaneRow`/`FormRow`).
+ * Tanpa `title` kartu memberi jarak bawah 12 (urutan `PaneHeading` + kartu); dengan `title` jarak diatur induk. Dengan `title` ada header `.ch` 13/500 dengan `note`, `badge`, `actions` di kanan.
+ */
+export function PaneCard({ title, note, badge, actions, id, children }: { title?: string; note?: string; badge?: ReactNode; actions?: ReactNode; id?: string; children: ReactNode }) {
+  return (
+    <section id={id} className={cn("overflow-hidden rounded-xl border-[0.5px] border-border bg-background", !title && "mb-3")}>
+      {title ? (
+        <h2 className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
+          {title}
+          {note ? <small className="text-footnote font-normal text-muted-foreground">· {note}</small> : null}
+          {badge}
+          {actions ? <span className="ml-auto flex items-center gap-1.5 font-normal">{actions}</span> : null}
+        </h2>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+const ROW_CLASS = "border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0";
+
+/** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 0,5 px di atas kecuali baris pertama. */
+export function Row({ label, description, htmlFor, icon, children }: { label: ReactNode; description?: string; htmlFor?: string; icon?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>
+      {icon}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <label htmlFor={htmlFor} className="text-foreground">
+          {label}
+        </label>
+        {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
+      </div>
+      {children ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div> : null}
+    </div>
+  );
+}
+
+/** Alias `Row` dengan `hint` (nama lama pane Usage/Access/Hooks); `hint` kini tampil di bawah label. */
+export function PaneRow({ label, hint, icon, children }: { label: ReactNode; hint?: string; icon?: ReactNode; children?: ReactNode }) {
+  return (
+    <Row label={label} description={hint} icon={icon}>
+      {children}
+    </Row>
+  );
+}
+
+/** Baris form berat (P3): label + deskripsi di atas, lalu input/textarea di baris sendiri selebar kartu. */
+export function FormRow({ label, description, htmlFor, children }: { label: string; description?: string; htmlFor?: string; children: ReactNode }) {
+  return (
+    <div className={cn("flex flex-col gap-2", ROW_CLASS)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <label htmlFor={htmlFor} className="text-foreground">
+          {label}
+        </label>
+        {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
+      </div>
+      {children}
+    </div>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
-import { Badge, Card, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -116,31 +116,8 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
 
 const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-/** Kartu gaya mockup 14b (.card/.ch/.r): hairline, radius kartu, header 13/500, baris 13 dengan hairline atas. */
-export function PaneCard({ title, note, badge, actions, children }: { title: string; note?: string; badge?: ReactNode; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="rounded-card border-hairline">
-      <h2 className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
-        {title}
-        {note ? <small className="text-footnote font-normal text-muted-foreground">· {note}</small> : null}
-        {badge}
-        {actions ? <span className="ml-auto flex items-center gap-1.5 font-normal">{actions}</span> : null}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-export function PaneRow({ label, hint, icon, children }: { label: string; hint?: string; icon?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5 border-t border-border px-3.5 py-2 text-callout text-foreground">
-      {icon}
-      {label}
-      {hint ? <span className="text-footnote text-muted-foreground">{hint}</span> : null}
-      {children ? <span className="ml-auto flex items-center gap-1.5">{children}</span> : null}
-    </div>
-  );
-}
+/** PaneCard/PaneRow dipindah ke kit.tsx (11.2d); re-ekspor untuk pemakai lama (access, learning, remembers, proactive, tool-hooks). */
+export { PaneCard, PaneRow };
 
 type BudgetValueProps = {
   label: string;
