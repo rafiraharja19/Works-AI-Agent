@@ -48,7 +48,7 @@ export type DesktopBridge = {
   getSettings(): Promise<DesktopSettingsView>;
   setSettings(patch: DesktopSettingsPatch): Promise<DesktopSettingsView>;
   getTheme(): Promise<"system" | "light" | "dark">;
-  setTheme(choice: "system" | "light" | "dark"): Promise<"system" | "light" | "dark">;
+  setTheme(choice: "system" | "light" | "dark" | "tasku-light"): Promise<"system" | "light" | "dark" | "tasku-light">;
   /** Strip tombol jendela ikut redup selama ada lapisan redup (lihat `useDimLayer`). */
   setTitleBarDim(dim: boolean): Promise<void>;
   quit(): Promise<void>;
@@ -64,6 +64,16 @@ export type DesktopBridge = {
   /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
   pickFile(filter?: "all" | "documents" | "images", defaultPath?: string): Promise<string | null>;
   restartBackend(): Promise<void>;
+  /** Jendela OS side chat (L1.6). Argumen hanya id tab / boolean; proses utama memvalidasi ulang dan menolak pengirim tak tepercaya. */
+  openSideChatWindow?(tabId: string): Promise<boolean>;
+  /** Hanya dari jendela side chat itu sendiri. */
+  setSideChatOnTop?(onTop: boolean): Promise<boolean>;
+  /** Hanya dari jendela side chat: kembalikan tab ke panel jendela utama dan tutup jendela ini. */
+  sendSideChatToMain?(): Promise<boolean>;
+  /** Jendela utama: jendela OS sebuah tab ditutup → tab kembali ke panel. */
+  onSideChatWindowClosed?(listener: (tabId: string) => void): () => void;
+  /** Jendela utama: pengguna memilih "kembali ke chat utama" di jendela OS. */
+  onSideChatSentToMain?(listener: (tabId: string) => void): () => void;
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;
   getUpdateStatus(): Promise<UpdateStatus>;

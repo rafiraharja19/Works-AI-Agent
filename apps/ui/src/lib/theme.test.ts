@@ -46,6 +46,7 @@ describe("resolveTheme", () => {
   it("pilihan eksplisit mengabaikan OS", () => {
     expect(resolveTheme("light", true)).toBe("light");
     expect(resolveTheme("dark", false)).toBe("dark");
+    expect(resolveTheme("tasku-light", true)).toBe("tasku-light");
   });
   it("System mengikuti OS", () => {
     expect(resolveTheme("system", true)).toBe("dark");
@@ -79,6 +80,18 @@ describe("setThemeChoice / applyTheme", () => {
     installMatchMedia(true);
     applyTheme("system");
     expect(root().dataset.theme).toBe("dark");
+  });
+});
+
+describe("Tasku light", () => {
+  it("dipasang sebagai data-theme dengan color-scheme light; System tidak pernah memilihnya", () => {
+    installMatchMedia(true);
+    setThemeChoice("tasku-light");
+    expect(getThemeChoice()).toBe("tasku-light");
+    expect(root().dataset.theme).toBe("tasku-light");
+    expect(root().style.colorScheme).toBe("light");
+    expect(resolveTheme("system", true)).not.toBe("tasku-light");
+    expect(resolveTheme("system", false)).not.toBe("tasku-light");
   });
 });
 
@@ -150,7 +163,7 @@ describe("theme-init.js (skrip sebelum CSS, tanpa kilatan)", () => {
   const script = readFileSync(new NodeURL("../../public/theme-init.js", import.meta.url), "utf8");
   const run = () => new Function(script)();
 
-  const choices: ThemeChoice[] = ["system", "light", "dark"];
+  const choices: ThemeChoice[] = ["system", "light", "dark", "tasku-light"];
   for (const choice of choices) {
     for (const osDark of [false, true]) {
       it(`pilihan ${choice}, OS ${osDark ? "dark" : "light"}: sama dengan applyTheme`, () => {

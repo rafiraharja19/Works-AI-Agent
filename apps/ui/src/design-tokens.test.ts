@@ -19,6 +19,7 @@ function block(selector: RegExp): Record<string, string> {
 
 const dark = block(/:root,\s*:root\[data-theme="dark"\]\s*\{([^}]*)\}/);
 const light = block(/:root\[data-theme="light"\]\s*\{([^}]*)\}/);
+const taskuLight = block(/:root\[data-theme="tasku-light"\]\s*\{([^}]*)\}/);
 
 type Rgba = [number, number, number, number];
 
@@ -75,15 +76,17 @@ describe("token warna", () => {
     for (const name of REQUIRED) {
       expect(dark[name], `dark ${name}`).toBeTruthy();
       expect(light[name], `light ${name}`).toBeTruthy();
+      expect(taskuLight[name], `tasku-light ${name}`).toBeTruthy();
     }
   });
 
   it("light dan dark mendefinisikan himpunan token yang sama", () => {
     expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort());
+    expect(Object.keys(taskuLight).sort()).toEqual(Object.keys(light).sort());
   });
 
   it("nilai warna bisa diurai", () => {
-    for (const theme of [dark, light]) {
+    for (const theme of [dark, light, taskuLight]) {
       for (const name of REQUIRED) {
         const value = theme[name]!;
         if (value.startsWith("var(")) continue;
@@ -93,7 +96,9 @@ describe("token warna", () => {
   });
 
   it("tidak memakai aksen lama (hijau #10a37f atau terakota) dan Fraunces", () => {
-    expect(css).not.toMatch(/#10a37f|#c2410c|fraunces/i);
+    const withoutTasku = css.replace(/:root\[data-theme="tasku-light"\][^{]*\{[^}]*\}/g, ""); // terakota sah hanya di tema Tasku light
+    expect(withoutTasku).not.toMatch(/#10a37f|#c2410c|fraunces/i);
+    expect(css).not.toMatch(/#10a37f|fraunces/i);
   });
 });
 
@@ -134,7 +139,7 @@ const TINT_PAIRS: Array<[string, string, string]> = [
 ];
 
 describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
-  for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
+  for (const [themeName, theme] of [["dark", dark], ["light", light], ["tasku-light", taskuLight]] as const) {
     for (const [label, fg, tint] of TINT_PAIRS) {
       for (const base of ["--bg", "--bg-elev"]) {
         it(`${themeName}: ${label} di atas ${base}`, () => {
@@ -146,7 +151,7 @@ describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
 });
 
 describe("pil destruktif: text-destructive-text di atas bg-destructive/15 (WCAG 4.5:1)", () => {
-  for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
+  for (const [themeName, theme] of [["dark", dark], ["light", light], ["tasku-light", taskuLight]] as const) {
     for (const base of ["--bg", "--bg-elev"]) {
       it(`${themeName}: di atas ${base}`, () => {
         const [r, g, b] = parseColor(theme["--destructive"]!);
@@ -158,7 +163,7 @@ describe("pil destruktif: text-destructive-text di atas bg-destructive/15 (WCAG 
 });
 
 describe("kontras teks (WCAG 4.5:1)", () => {
-  for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
+  for (const [themeName, theme] of [["dark", dark], ["light", light], ["tasku-light", taskuLight]] as const) {
     for (const [label, fg, bg] of TEXT_PAIRS) {
       it(`${themeName}: ${label}`, () => {
         expect(contrast(theme, fg, bg)).toBeGreaterThanOrEqual(4.5);
@@ -167,11 +172,11 @@ describe("kontras teks (WCAG 4.5:1)", () => {
   }
 
   it("batas kontrol interaktif minimal 3:1 terhadap background", () => {
-    for (const theme of [dark, light]) expect(contrast(theme, "--border-emphasis", "--bg")).toBeGreaterThanOrEqual(3);
+    for (const theme of [dark, light, taskuLight]) expect(contrast(theme, "--border-emphasis", "--bg")).toBeGreaterThanOrEqual(3);
   });
 
   it("Switch: trek mati/nyala >= 3:1 terhadap background dan surface, bulatan putih >= 3:1 terhadap trek nyala (WCAG 1.4.11)", () => {
-    for (const theme of [dark, light]) {
+    for (const theme of [dark, light, taskuLight]) {
       const withWhite = { ...theme, "--white": "#ffffff" };
       for (const base of ["--bg", "--bg-elev"]) {
         expect(contrast(withWhite, "--switch-off", base), `off/${base}`).toBeGreaterThanOrEqual(3);
@@ -182,7 +187,7 @@ describe("kontras teks (WCAG 4.5:1)", () => {
   });
 
   it("isi tombol primary terlihat minimal 3:1 terhadap background", () => {
-    for (const theme of [dark, light]) expect(contrast(theme, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
+    for (const theme of [dark, light, taskuLight]) expect(contrast(theme, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -255,7 +260,7 @@ describe("pemeriksa token", () => {
 
   it("composer-muted terdefinisi dan terbaca (>= 4.5:1) di atas latar composer, terang dan gelap", () => {
     expect(css).toMatch(/--color-composer-muted:\s*var\(--muted\)/);
-    for (const theme of [dark, light]) expect(contrast(theme, "--muted", "--bg-elev")).toBeGreaterThanOrEqual(4.5);
+    for (const theme of [dark, light, taskuLight]) expect(contrast(theme, "--muted", "--bg-elev")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("daftar --text-* di styles.css sama dengan ukuran font di lib/utils.ts", () => {
@@ -318,7 +323,7 @@ describe("permukaan dan bayangan bertoken", () => {
   });
 
   it("latar putih dan hitam tetap punya token di kedua tema", () => {
-    for (const theme of [dark, light]) {
+    for (const theme of [dark, light, taskuLight]) {
       expect(theme["--paper"]).toBe("#ffffff");
       expect(theme["--scrim"]).toBe("#000000");
     }
@@ -354,5 +359,43 @@ describe("radius (11.2d)", () => {
     const root = fileURLToPath(new URL(".", import.meta.url));
     walk(root);
     expect(bad).toEqual([]);
+  });
+});
+
+/** P27: tema Tasku light (docs/design/tasku-light/laporan.md §2-§4). */
+describe("Tasku light", () => {
+  it("nilai kunci sesuai keputusan pemilik", () => {
+    expect(taskuLight["--bg"]).toBe("#f3ecdc");
+    expect(taskuLight["--bg-elev"]).toBe("#faf3e1");
+    expect(taskuLight["--grouped-card"]).toBe("#fffaee");
+    expect(taskuLight["--accent"]).toBe("#c2410c");
+    expect(taskuLight["--primary"]).toBe("#c2410c");
+    expect(taskuLight["--accent-link"]).toBe("#a8360a");
+  });
+  it("aksen tunggal: teal hanya untuk status info", () => {
+    for (const [name, value] of Object.entries(taskuLight)) {
+      if (value.toLowerCase() === "#0e7490") expect(name).toBe("--status-info");
+    }
+  });
+  it("tautan di atas card dan di atas tint 12% >= 4.5:1", () => {
+    expect(contrast(taskuLight, "--accent-link", "--card")).toBeGreaterThanOrEqual(4.5);
+    const tinted = { ...taskuLight, "--tmp-tint": "rgba(194, 65, 12, 0.12)" };
+    expect(contrastOnTint(tinted, "--accent-link", "--tmp-tint", "--bg")).toBeGreaterThanOrEqual(4.5);
+  });
+  it("batas kontrol >= 3:1 di atas card; disabled >= 4.5:1; teks tombol disabled", () => {
+    expect(contrast(taskuLight, "--border-emphasis", "--card")).toBeGreaterThanOrEqual(3);
+    expect(contrast(taskuLight, "--disabled-fg", "--disabled-bg")).toBeGreaterThanOrEqual(4.5);
+  });
+  it("kontras lebih: blok ada untuk atribut dan media query, nilai sama", () => {
+    const attr = block(/:root\[data-theme="tasku-light"\]\[data-contrast="more"\]\s*\{([^}]*)\}/);
+    const media = block(/@media \(prefers-contrast: more\)\s*\{[\s\S]*?:root\[data-theme="tasku-light"\]\s*\{([^}]*)\}/);
+    expect(media).toEqual(attr);
+    const high = { ...taskuLight, ...attr };
+    expect(high["--accent-link"]).toBe("#8f2f09");
+    expect(contrast(high, "--muted", "--bg")).toBeGreaterThanOrEqual(7);
+    expect(contrast(high, "--accent-link", "--bg")).toBeGreaterThanOrEqual(6.5);
+  });
+  it("selektor kontras gelap tidak menjangkau Tasku light", () => {
+    expect(css).not.toMatch(/:not\(\[data-theme="light"\]\)/);
   });
 });

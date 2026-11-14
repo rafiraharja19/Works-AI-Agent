@@ -140,7 +140,7 @@ try {
     apiBase = info.base;
     assert.match(info.base, /^http:\/\/127\.0\.0\.1:\d+$/);
     assert.ok(info.token >= 40);
-    assert.deepEqual(info.keys, ["checkUpdates", "getSettings", "getTheme", "onCommand", "openFolder", "openTerminal", "pickFile", "pickFolder", "platform", "quit", "restartBackend", "setSettings", "setTheme", "testNotification", "version"]);
+    assert.deepEqual(info.keys, ["checkUpdates", "getSettings", "getTheme", "getUpdateStatus", "installUpdate", "notify", "onCommand", "onSideChatSentToMain", "onSideChatWindowClosed", "onUpdateStatus", "openFolder", "openSideChatWindow", "openTerminal", "pickFile", "pickFolder", "platform", "quit", "restartBackend", "sendSideChatToMain", "setSettings", "setSideChatOnTop", "setTheme", "setTitleBarDim", "testNotification", "version"]);
     assert.deepEqual([info.require, info.process, info.module], ["undefined", "undefined", "undefined"]);
   });
 
@@ -282,6 +282,31 @@ try {
     assert.equal(await page.evaluate(`fetch(window.works.apiBase + '/api/remote/devices/x', { method: 'DELETE', headers: { Authorization: 'Bearer ' + window.works.token } }).then((r) => r.status)`), 404); // desktop tetap bisa mengelola
     await page.evaluate(`fetch(window.works.apiBase + '/api/remote', { method: 'PUT', headers: { Authorization: 'Bearer ' + window.works.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ remote_enabled: false }) })`);
     await waitFor(() => remoteRequest("GET", "/health").then(() => false, () => true), { timeout: 15_000, label: "listener remote mati" });
+  });
+
+  await step("side chat IPC: id tab divalidasi, jendela OS terbuka dengan rute side-chat-window, set-on-top hanya dari jendela itu, send-to-main mengembalikan tab", async () => {
+    await page.evaluate(`(() => { window.__sc = []; const d = window.works.desktop; d.onSideChatWindowClosed((id) => window.__sc.push(['closed', id])); d.onSideChatSentToMain((id) => window.__sc.push(['returned', id])); })()`);
+    const reject = (expr) => page.evaluate(`${expr}.then(() => 'diterima', (error) => String(error.message))`);
+    for (const bad of ["'../x'", "''", "'a b'", "42", "({})"]) assert.match(await reject(`window.works.desktop.openSideChatWindow(${bad})`), /id tab tidak valid/, bad);
+    assert.match(await reject("window.works.desktop.setSideChatOnTop(true)"), /bukan jendela side chat/); // jendela utama bukan jendela side chat
+    assert.match(await reject("window.works.desktop.sendSideChatToMain()"), /bukan jendela side chat/);
+    assert.equal(await page.evaluate("window.works.desktop.openSideChatWindow('e2e-tab-1')"), true);
+    await waitFor(async () => (await listTargets(debugPort)).some((target) => target.url.includes("#/side-chat-window?tab=e2e-tab-1")), { timeout: 20_000, label: "jendela side chat" });
+    const side = await connectPage(debugPort, { urlIncludes: "#/side-chat-window" });
+    try {
+      await waitFor(() => side.evaluate("document.querySelector('[data-side-chat-window]')?.dataset.sideChatWindow === 'e2e-tab-1'"), { timeout: 20_000, label: "rute side-chat-window" });
+      assert.equal(await side.evaluate("document.querySelector('aside, nav') === null"), true); // tanpa sidebar aplikasi
+      assert.match(await side.evaluate("window.works.desktop.openSideChatWindow('../x').then(() => 'diterima', (error) => String(error.message))"), /id tab tidak valid/);
+      assert.match(await side.evaluate("window.works.desktop.setSideChatOnTop('ya').then(() => 'diterima', (error) => String(error.message))"), /boolean/);
+      assert.equal(await side.evaluate("window.works.desktop.setSideChatOnTop(true)"), true);
+      assert.equal(await side.evaluate("window.works.desktop.setSideChatOnTop(false)"), false);
+      assert.equal(await side.evaluate("window.works.desktop.sendSideChatToMain()"), true);
+    } finally {
+      side.close?.();
+    }
+    await waitFor(async () => !(await listTargets(debugPort)).some((target) => target.url.includes("#/side-chat-window")), { timeout: 20_000, label: "jendela side chat tertutup" });
+    await waitFor(() => page.evaluate("window.__sc.length === 1"), { timeout: 10_000, label: "pemberitahuan ke jendela utama" });
+    assert.deepEqual(await page.evaluate("window.__sc"), [["returned", "e2e-tab-1"]]); // tepat satu: dikembalikan, bukan "closed" juga
   });
 
   await step("navigasi keluar diblokir dan window.open tidak membuka jendela baru", async () => {
