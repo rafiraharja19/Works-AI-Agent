@@ -5,8 +5,8 @@ import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge, Card, QueryState, useAction } from "@/components/kit";
-import { SwitchRow } from "@/components/ui/switch";
+import { Badge, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { confirmAction } from "@/lib/confirm";
 import { agentRunsApi, externalAgentsApi, type AgentRun, type AgentRunStatus } from "@/lib/settings-api";
 import { InlineCode } from "@/components/inline-code";
@@ -27,52 +27,53 @@ function AgentsCard() {
   const limits = data?.limits;
 
   return (
-    <Card
+    <PaneCard
       title="Coding agents"
-      description="Let the assistant hand a coding task to Claude Code. It works in a separate git worktree and you review the changes before anything is merged."
       actions={
         <Button size="sm" variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
           Check again
         </Button>
       }
     >
-      <QueryState query={query}>
-        <SwitchRow
+      <PaneNote>Let the assistant hand a coding task to Claude Code. It works in a separate git worktree and you review the changes before anything is merged.</PaneNote>
+      <PaneQuery query={query}>
+        <PaneSwitch
           label="Allow Claude Code to work on my code"
+          description="Off by default. Every task still asks for your approval first, and that approval is never remembered."
           checked={data?.enabled ?? false}
           disabled={busy}
           onCheckedChange={async (enabled) => (await run(() => externalAgentsApi.setEnabled(enabled), enabled ? "Coding agents on" : "Coding agents off")) && (await queryClient.invalidateQueries({ queryKey: ["external-agents"] }))}
         />
-        <p className="mb-4 text-footnote text-muted-foreground">Off by default. Every task still asks for your approval first, and that approval is never remembered.</p>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
-          <dt className="text-muted-foreground">Claude Code</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {claude?.installed ? <Badge tone="good">Installed</Badge> : <Badge tone="bad">Not found</Badge>}
-            <span className="text-muted-foreground">{claude?.installed ? `Version ${claude.version}` : "Install Claude Code and make sure the claude command works in a terminal."}</span>
-          </dd>
-          <dt className="text-muted-foreground">Subscription token</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {claude?.token ? <Badge tone="good">Saved</Badge> : <Badge tone="warn">Not saved</Badge>}
-            <span className="text-muted-foreground">
+        <Row label="Claude Code" description={claude?.installed ? `Version ${claude.version}` : "Install Claude Code and make sure the claude command works in a terminal."}>
+          {claude?.installed ? <Badge tone="good">Installed</Badge> : <Badge tone="bad">Not found</Badge>}
+        </Row>
+        <Row
+          label="Subscription token"
+          description={
+            <>
               Create one with <InlineCode className="font-mono">claude setup-token</InlineCode>, then save it as the Claude Code token in{" "}
               <Link to="/settings" search={{ section: "models" }} className="underline underline-offset-4">
                 Models &amp; keys
               </Link>
               .
-            </span>
-          </dd>
-          <dt className="text-muted-foreground">Limits</dt>
-          <dd className="text-muted-foreground">
-            {limits
+            </>
+          }
+        >
+          {claude?.token ? <Badge tone="good">Saved</Badge> : <Badge tone="warn">Not saved</Badge>}
+        </Row>
+        <Row
+          label="Limits"
+          description={
+            limits
               ? `${limits.max_concurrent} agent at a time · ${limits.timeout_minutes} minutes per task · budget $${limits.default_budget_usd.toFixed(2)} by default (at most $${limits.max_budget_usd.toFixed(2)}) · ${limits.max_worktrees} worktrees kept`
-              : ""}
-          </dd>
-        </dl>
-        <p className="mt-4 border-t border-border pt-4 text-footnote text-muted-foreground">
+              : undefined
+          }
+        />
+        <PaneNote>
           Claude Code is not sandboxed: it can run shell commands and use the network inside its worktree. Usage counts against your Claude subscription, and the token is the same one the reviewer uses, so keep this computer to yourself.
-        </p>
-      </QueryState>
-    </Card>
+        </PaneNote>
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
@@ -85,11 +86,11 @@ function RunRow({ run: row }: { run: AgentRun }) {
   const result = diff.data;
 
   return (
-    <li className="py-3 first:pt-0">
+    <PaneBlock>
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
         {row.merged_into ? <Badge tone="good">{`Merged into ${row.merged_into}`}</Badge> : null}
-        <span className="min-w-0 flex-1 basis-56 break-words font-semibold">{row.title || "Coding task"}</span>
+        <span className="min-w-0 flex-1 basis-56 break-words font-medium">{row.title || "Coding task"}</span>
         {row.status === "running" ? (
           <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentRunsApi.stop(row.id), "Agent stopped")) && (await refresh())}>
             Stop
@@ -121,10 +122,10 @@ function RunRow({ run: row }: { run: AgentRun }) {
         {`${row.agent === "claude" ? "Claude Code" : row.agent} · ${row.branch} · ${new Date(row.created_at).toLocaleString()}${money(row.cost_usd)}`}
         {row.worktree_exists ? "" : " · worktree removed"}
       </p>
-      {row.summary || row.error ? <p className={`mt-1 line-clamp-3 whitespace-pre-wrap break-words text-body ${row.error ? "text-destructive-text" : "text-muted-foreground"}`}>{row.error ?? row.summary}</p> : null}
+      {row.summary || row.error ? <p className={`mt-1 line-clamp-3 whitespace-pre-wrap break-words text-callout ${row.error ? "text-destructive-text" : "text-muted-foreground"}`}>{row.error ?? row.summary}</p> : null}
       {open ? (
         <div className="mt-2">
-          {diff.isPending ? <p className="text-body text-muted-foreground">Loading changes…</p> : null}
+          {diff.isPending ? <p className="text-callout text-muted-foreground">Loading changes…</p> : null}
           {diff.isError ? <p role="alert" className="text-body text-destructive-text">The changes could not be read.</p> : null}
           {result ? (
             <>
@@ -139,7 +140,7 @@ function RunRow({ run: row }: { run: AgentRun }) {
           ) : null}
         </div>
       ) : null}
-    </li>
+    </PaneBlock>
   );
 }
 
@@ -150,25 +151,24 @@ function RunsCard() {
     refetchInterval: (q) => (q.state.data?.some((item) => item.status === "running") ? 3000 : 15000),
   });
   return (
-    <Card title="Runs" description="Tasks handed to a coding agent, newest first. A running task can be stopped here or from Tasks > Activity.">
-      <QueryState query={query}>
+    <PaneCard title="Runs">
+      <PaneNote>Tasks handed to a coding agent, newest first. A running task can be stopped here or from Tasks &gt; Activity.</PaneNote>
+      <PaneQuery query={query}>
         {query.data && query.data.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {query.data.map((item) => (
-              <RunRow key={item.id} run={item} />
-            ))}
-          </ul>
+          query.data.map((item) => <RunRow key={item.id} run={item} />)
         ) : (
-          <EmptyState icon={Bot}>No coding agent runs yet.</EmptyState>
+          <PaneBlock>
+            <EmptyState icon={Bot}>No coding agent runs yet.</EmptyState>
+          </PaneBlock>
         )}
-      </QueryState>
-    </Card>
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
 export function ExternalAgentsSection() {
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       <AgentsCard />
       <RunsCard />
     </div>

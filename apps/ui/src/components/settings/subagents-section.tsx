@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
 import { skillsApi, type Skill } from "@/lib/knowledge-api";
 import { PROFILE_ID_RE, importPayload, parseProfileFile, planImport, type ImportPlanItem } from "@/lib/profile-import";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneNumber, paneTextarea } from "@/components/settings/pane-form";
 import { Bot } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
@@ -34,10 +35,16 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
   const numbers = [form.max_parallel, form.max_per_task, form.max_items_per_call, form.max_tokens_per_subagent, form.max_tokens_per_task, form.skill_char_budget].map(toInt);
   const invalid = numbers.some((n) => !Number.isInteger(n) || n < 0);
 
+  const num = (label: string, key: keyof typeof form, description?: string) => (
+    <Row label={label} description={description} htmlFor={`sub-${key}`}>
+      <input id={`sub-${key}`} className={paneNumber} value={form[key] as string} onChange={(e) => set(key, e.target.value)} inputMode="numeric" />
+    </Row>
+  );
+
   return (
-    <Card title="Subagents" description="Helpers the main agent can delegate sub-tasks to. They never get more permissions than the main agent, and risky actions come back to you for approval.">
+    <PaneCard title="Subagents">
+      <PaneNote>Helpers the main agent can delegate sub-tasks to. They never get more permissions than the main agent, and risky actions come back to you for approval.</PaneNote>
       <form
-        className="grid gap-3 sm:grid-cols-2"
         onSubmit={async (event) => {
           event.preventDefault();
           const ok = await run(
@@ -57,40 +64,30 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
           if (ok) await queryClient.invalidateQueries({ queryKey: ["subagent-settings"] });
         }}
       >
-        <SwitchRow className="sm:col-span-2" checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} label="Allow the agent to use subagents" />
-        <Field label="Run in parallel (max)" hint="How many subagents work at the same time (1–5).">
-          <input className={inputClass} value={form.max_parallel} onChange={(e) => set("max_parallel", e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Per task (max)" hint="Total subagents one task may start.">
-          <input className={inputClass} value={form.max_per_task} onChange={(e) => set("max_per_task", e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Items per call (max)">
-          <input className={inputClass} value={form.max_items_per_call} onChange={(e) => set("max_items_per_call", e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Default profile">
+        <PaneSwitch checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} label="Allow the agent to use subagents" />
+        {num("Run in parallel (max)", "max_parallel", "How many subagents work at the same time (1–5).")}
+        {num("Per task (max)", "max_per_task", "Total subagents one task may start.")}
+        {num("Items per call (max)", "max_items_per_call")}
+        <Row label="Default profile">
           <Select
             aria-label="Default profile"
+            className={PANE_SELECT}
+            selectorIcon
             value={form.default_profile}
             onValueChange={(value) => set("default_profile", value)}
             options={profiles.filter((profile) => profile.enabled || profile.id === form.default_profile).map((profile) => ({ value: profile.id, label: profile.name }))}
           />
-        </Field>
-        <Field label="Token limit per subagent" hint="0 = no limit. Counted from the tokens the provider reports.">
-          <input className={inputClass} value={form.max_tokens_per_subagent} onChange={(e) => set("max_tokens_per_subagent", e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Token limit for all subagents in one task" hint="0 = no limit.">
-          <input className={inputClass} value={form.max_tokens_per_task} onChange={(e) => set("max_tokens_per_task", e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Skill budget (characters)" hint="0 = no limit. Caps the skill text loaded into one subagent; about 4 characters per token. Skills cut by the cap end with a marker.">
-          <input className={inputClass} value={form.skill_char_budget} onChange={(e) => set("skill_char_budget", e.target.value)} inputMode="numeric" />
-        </Field>
-        <div className="flex justify-end sm:col-span-2">
+        </Row>
+        {num("Token limit per subagent", "max_tokens_per_subagent", "0 = no limit. Counted from the tokens the provider reports.")}
+        {num("Token limit for all subagents in one task", "max_tokens_per_task", "0 = no limit.")}
+        {num("Skill budget (characters)", "skill_char_budget", "0 = no limit. Caps the skill text loaded into one subagent; about 4 characters per token. Skills cut by the cap end with a marker.")}
+        <PaneBlock className="flex justify-end">
           <Button type="submit" variant="secondary" disabled={busy || invalid}>
             Save settings
           </Button>
-        </div>
+        </PaneBlock>
       </form>
-    </Card>
+    </PaneCard>
   );
 }
 
@@ -102,10 +99,11 @@ function SkillPicker({ selected, skills, onChange }: { selected: string[]; skill
   const missing = selected.filter((name) => !usable.some((skill) => skill.name === name));
   const toggle = (name: string, checked: boolean) => onChange(checked ? [...selected, name] : selected.filter((item) => item !== name));
   return (
-    <fieldset className="sm:col-span-2">
-      <legend className="text-body font-semibold">Skills</legend>
+    <PaneBlock>
+    <fieldset>
+      <legend className="text-callout font-medium">Skills</legend>
       <p className="text-footnote text-muted-foreground">Loaded into the subagent's instructions. Skills add knowledge, never permissions.</p>
-      {usable.length === 0 && missing.length === 0 ? <p className="mt-1 text-body text-muted-foreground">No skills installed yet.</p> : null}
+      {usable.length === 0 && missing.length === 0 ? <p className="mt-1 text-callout text-muted-foreground">No skills installed yet.</p> : null}
       <div className="mt-1 grid max-h-64 gap-x-4 overflow-y-auto sm:grid-cols-2">
         {usable.map((skill) => (
           <Checkbox
@@ -125,6 +123,7 @@ function SkillPicker({ selected, skills, onChange }: { selected: string[]; skill
         ))}
       </div>
     </fieldset>
+    </PaneBlock>
   );
 }
 
@@ -159,7 +158,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
 
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      className="border-t-[0.5px] border-border"
       onSubmit={async (event) => {
         event.preventDefault();
         const input = {
@@ -183,39 +182,40 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         }
       }}
     >
-      <Field label="ID" hint="Lowercase letters, digits and -.">
-        <input className={inputClass} value={form.id} disabled={editing} onChange={(e) => set("id", e.target.value.toLowerCase())} required />
-      </Field>
-      <Field label="Name">
-        <input className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} />
-      </Field>
-      <Field className="sm:col-span-2" label="Description">
-        <input className={inputClass} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={300} />
-      </Field>
-      <Field className="sm:col-span-2" label="Instruction" hint="What this helper is and how it should report back.">
-        <textarea className={textareaClass} value={form.instruction} onChange={(e) => set("instruction", e.target.value)} required maxLength={4000} />
-      </Field>
-      <Field label="Model" hint="Default = the “subagent” role, then “light”.">
+      <FormRow label="ID" description="Lowercase letters, digits and -." htmlFor="profile-id">
+        <input id="profile-id" className={paneInput} value={form.id} disabled={editing} onChange={(e) => set("id", e.target.value.toLowerCase())} required />
+      </FormRow>
+      <FormRow label="Name" htmlFor="profile-name">
+        <input id="profile-name" className={paneInput} value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} />
+      </FormRow>
+      <FormRow label="Description" htmlFor="profile-description">
+        <input id="profile-description" className={paneInput} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={300} />
+      </FormRow>
+      <FormRow label="Instruction" description="What this helper is and how it should report back." htmlFor="profile-instruction">
+        <textarea id="profile-instruction" className={paneTextarea} value={form.instruction} onChange={(e) => set("instruction", e.target.value)} required maxLength={4000} />
+      </FormRow>
+      <Row label="Model" description="Default = the “subagent” role, then “light”.">
         <Combobox
           aria-label="Model"
+          className={PANE_SELECT}
+          selectorIcon
           value={form.model}
           onValueChange={(value) => set("model", value)}
           options={[{ value: "", label: "Default" }, ...models.map((model) => ({ value: model, label: model }))]}
         />
-      </Field>
-      <div className="grid grid-cols-3 gap-2">
-        <Field label="Seconds">
-          <input className={inputClass} value={form.max_seconds} onChange={(e) => set("max_seconds", e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Steps">
-          <input className={inputClass} value={form.max_steps} onChange={(e) => set("max_steps", e.target.value)} inputMode="numeric" />
-        </Field>
-        <Field label="Result chars">
-          <input className={inputClass} value={form.max_result_chars} onChange={(e) => set("max_result_chars", e.target.value)} inputMode="numeric" />
-        </Field>
-      </div>
-      <fieldset className="sm:col-span-2">
-        <legend className="text-body font-semibold">Tools</legend>
+      </Row>
+      <Row label="Seconds" htmlFor="profile-seconds">
+        <input id="profile-seconds" className={paneNumber} value={form.max_seconds} onChange={(e) => set("max_seconds", e.target.value)} inputMode="numeric" />
+      </Row>
+      <Row label="Steps" htmlFor="profile-steps">
+        <input id="profile-steps" className={paneNumber} value={form.max_steps} onChange={(e) => set("max_steps", e.target.value)} inputMode="numeric" />
+      </Row>
+      <Row label="Result chars" htmlFor="profile-chars">
+        <input id="profile-chars" className={paneNumber} value={form.max_result_chars} onChange={(e) => set("max_result_chars", e.target.value)} inputMode="numeric" />
+      </Row>
+      <PaneBlock>
+      <fieldset>
+        <legend className="text-callout font-medium">Tools</legend>
         <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
           {selectable.map((tool) => (
             <Checkbox
@@ -237,20 +237,21 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
           </p>
         ) : null}
         {warnings.map((warning) => (
-          <p key={warning.code} role="alert" className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-body text-warning">
+          <p key={warning.code} role="alert" className="mt-2 text-callout text-warning-text">
             ⚠ {warning.message}
           </p>
         ))}
       </fieldset>
+      </PaneBlock>
       <SkillPicker selected={form.skills} skills={skills} onChange={(next) => set("skills", next)} />
-      <div className="flex justify-end gap-2 sm:col-span-2">
+      <PaneBlock className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save profile" : suggestion ? "Create turned-off profile" : "Create profile"}
         </Button>
-      </div>
+      </PaneBlock>
     </form>
   );
 }
@@ -268,9 +269,8 @@ function SuggestionsCard() {
   const proposals = query.data?.proposals ?? [];
 
   return (
-    <Card
+    <PaneCard
       title="Suggested profiles"
-      description={`The assistant can suggest a profile when it notices a repeated task (at most ${query.data?.max_open ?? 3} at a time). Nothing is created until you decide, and a profile you create starts turned off.`}
       actions={
         <Button
           size="sm"
@@ -284,26 +284,31 @@ function SuggestionsCard() {
         </Button>
       }
     >
-      {proposals.length === 0 ? <EmptyState icon={Bot}>No suggestions right now.</EmptyState> : null}
-      <ul className="divide-y divide-border">
+      <PaneNote>{`The assistant can suggest a profile when it notices a repeated task (at most ${query.data?.max_open ?? 3} at a time). Nothing is created until you decide, and a profile you create starts turned off.`}</PaneNote>
+      {proposals.length === 0 ? (
+        <PaneBlock>
+          <EmptyState icon={Bot}>No suggestions right now.</EmptyState>
+        </PaneBlock>
+      ) : null}
         {proposals.map((proposal) => (
-          <li key={proposal.id} className="py-3 first:pt-0">
+          <Fragment key={proposal.id}>
+          <PaneBlock>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{proposal.fields.name}</span>
+              <span className="text-callout font-medium">{proposal.fields.name}</span>
               <span className="font-mono text-footnote text-muted-foreground">{proposal.profile_id}</span>
               {proposal.similar_to ? <Badge tone="warn">Similar to {proposal.similar_to}</Badge> : null}
             </div>
-            <p className="mt-1 text-body">{proposal.reason}</p>
-            {proposal.fields.description ? <p className="mt-1 text-body text-muted-foreground">{proposal.fields.description}</p> : null}
+            <p className="mt-1 text-callout">{proposal.reason}</p>
+            {proposal.fields.description ? <p className="mt-1 text-footnote text-muted-foreground">{proposal.fields.description}</p> : null}
             <p className="mt-1 break-words font-mono text-footnote text-muted-foreground">{(proposal.fields.tools ?? []).join(", ") || "no tools"}</p>
             {proposal.fields.skills?.length ? <p className="mt-1 break-words text-footnote text-muted-foreground">Skills: {proposal.fields.skills.join(", ")}</p> : null}
             {proposal.warnings?.map((warning) => (
-              <p key={warning.code} role="alert" className="mt-1 text-body text-warning-text">
+              <p key={warning.code} role="alert" className="mt-1 text-callout text-warning-text">
                 ⚠ {warning.message}
               </p>
             ))}
             {proposal.availability_warnings?.map((warning) => (
-              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-body text-warning-text">
+              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-callout text-warning-text">
                 ⚠ {warning.message}
               </p>
             ))}
@@ -318,6 +323,7 @@ function SuggestionsCard() {
                 Dismiss
               </Button>
             </div>
+          </PaneBlock>
             {editing === proposal.id && toolsQuery.data ? (
               <ProfileForm
                 key={proposal.id}
@@ -342,10 +348,9 @@ function SuggestionsCard() {
                 onDone={() => setEditing(null)}
               />
             ) : null}
-          </li>
+          </Fragment>
         ))}
-      </ul>
-    </Card>
+    </PaneCard>
   );
 }
 
@@ -354,10 +359,11 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
   const { busy, run } = useAction();
   const updates = plan.filter((item) => item.action === "update");
   return (
-    <div className="mt-3 rounded-lg border border-border p-3" role="region" aria-label="Import preview">
-      <p className="text-body font-semibold">Import preview</p>
+    <PaneBlock>
+    <div role="region" aria-label="Import preview">
+      <p className="text-callout font-medium">Import preview</p>
       {errors.map((error) => (
-        <p key={error} role="alert" className="mt-1 text-body text-destructive-text">
+        <p key={error} role="alert" className="mt-1 text-callout text-destructive-text">
           {error}
         </p>
       ))}
@@ -365,13 +371,13 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
         {plan.map((item) => (
           <li key={item.profile.id} className="py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{item.profile.name}</span>
+              <span className="text-callout font-medium">{item.profile.name}</span>
               <span className="font-mono text-footnote text-muted-foreground">{item.profile.id}</span>
               <Badge tone={item.action === "create" ? "good" : "warn"}>{item.action === "create" ? "New" : "Replaces existing"}</Badge>
               {item.action === "create" && item.profile.enabled !== true ? <Badge>Starts turned off</Badge> : null}
             </div>
-            {item.unknownTools.length ? <p className="mt-1 text-body text-warning-text">Skipped tools (not available here): {item.unknownTools.join(", ")}</p> : null}
-            {item.unknownSkills.length ? <p className="mt-1 text-body text-warning-text">Skills not installed: {item.unknownSkills.join(", ")}</p> : null}
+            {item.unknownTools.length ? <p className="mt-1 text-callout text-warning-text">Skipped tools (not available here): {item.unknownTools.join(", ")}</p> : null}
+            {item.unknownSkills.length ? <p className="mt-1 text-callout text-warning-text">Skills not installed: {item.unknownSkills.join(", ")}</p> : null}
           </li>
         ))}
       </ul>
@@ -398,6 +404,7 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
         </Button>
       </div>
     </div>
+    </PaneBlock>
   );
 }
 
@@ -424,9 +431,9 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
   }
 
   return (
-    <Card
+    <PaneCard
       title="Subagent profiles"
-      description={`Each profile picks the tools and skills a helper may use. Turned-off profiles are not offered to the assistant. ${activeCount} of ${profiles.length} active.`}
+      note={`${activeCount} of ${profiles.length} active`}
       actions={
         <div className="flex gap-2">
           <Button
@@ -444,6 +451,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
         </div>
       }
     >
+      <PaneNote>Each profile picks the tools and skills a helper may use. Turned-off profiles are not offered to the assistant.</PaneNote>
       {importing ? (
         <ImportPreview
           plan={importing.plan}
@@ -456,22 +464,29 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
         />
       ) : null}
       {profiles.length > 0 ? (
-        <div className="mb-3 flex items-center gap-2" role="group" aria-label="Show profiles">
+        <PaneBlock className="flex items-center gap-2" role="group" aria-label="Show profiles">
           <Button size="sm" variant="secondary" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
             All
           </Button>
           <Button size="sm" variant="secondary" aria-pressed={filter === "active"} onClick={() => setFilter("active")}>
             Active
           </Button>
-        </div>
+        </PaneBlock>
       ) : null}
-      {profiles.length === 0 ? <EmptyState icon={Bot}>No profiles.</EmptyState> : null}
-      {profiles.length > 0 && shown.length === 0 ? <EmptyState icon={Bot}>No active profiles. Turn one on to offer it to the assistant.</EmptyState> : null}
-      <ul className="divide-y divide-border">
+      {profiles.length === 0 ? (
+        <PaneBlock>
+          <EmptyState icon={Bot}>No profiles.</EmptyState>
+        </PaneBlock>
+      ) : null}
+      {profiles.length > 0 && shown.length === 0 ? (
+        <PaneBlock>
+          <EmptyState icon={Bot}>No active profiles. Turn one on to offer it to the assistant.</EmptyState>
+        </PaneBlock>
+      ) : null}
         {shown.map((profile) => (
-          <li key={profile.id} className={`py-3 first:pt-0 ${profile.enabled ? "" : "opacity-70"}`}>
+          <PaneBlock key={profile.id} className={profile.enabled ? "" : "opacity-70"}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{profile.name}</span>
+              <span className="text-callout font-medium">{profile.name}</span>
               <span className="font-mono text-footnote text-muted-foreground">{profile.id}</span>
               {profile.builtin ? <Badge>Built-in</Badge> : null}
               {profile.enabled ? null : <Badge>Off</Badge>}
@@ -492,9 +507,9 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
               </span>
               {profile.warnings?.length ? <Badge tone="warn">⚠ risky tool mix</Badge> : null}
             </div>
-            <p className="mt-1 text-body text-muted-foreground">{profile.description}</p>
+            <p className="mt-1 text-footnote text-muted-foreground">{profile.description}</p>
             {profile.availability_warnings?.map((warning) => (
-              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-body text-warning-text">
+              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-callout text-warning-text">
                 ⚠ {warning.message}
               </p>
             ))}
@@ -523,9 +538,8 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
                 Delete
               </Button>
             </div>
-          </li>
+          </PaneBlock>
         ))}
-      </ul>
       {editing && toolsQuery.data ? (
         <ProfileForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} tools={toolsQuery.data} skills={skillsQuery.data ?? []} models={modelsQuery.data?.map((model) => model.model_id) ?? []} onDone={() => setEditing(null)} />
       ) : null}
@@ -542,7 +556,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
           if (source && (await run(() => subagentsApi.duplicate(source.id, newId), "Profile duplicated"))) await refresh();
         }}
       />
-    </Card>
+    </PaneCard>
   );
 }
 
@@ -550,10 +564,10 @@ export function SubagentsSection() {
   const settings = useQuery({ queryKey: ["subagent-settings"], queryFn: subagentsApi.settings });
   const profiles = useQuery({ queryKey: ["subagent-profiles"], queryFn: subagentsApi.profiles });
   return (
-    <div className="flex flex-col gap-4">
-      <QueryState query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</QueryState>
+    <div className="flex flex-col gap-3">
+      <PaneQuery query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</PaneQuery>
       <SuggestionsCard />
-      <QueryState query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} defaultProfile={settings.data?.default_profile} /> : null}</QueryState>
+      <PaneQuery query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} defaultProfile={settings.data?.default_profile} /> : null}</PaneQuery>
     </div>
   );
 }

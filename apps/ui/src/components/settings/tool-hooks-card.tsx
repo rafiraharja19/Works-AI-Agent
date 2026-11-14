@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CornerDownRight } from "lucide-react";
-import { Badge, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { confirmAction } from "@/lib/confirm";
 import { splitCommand, toolHooksApi, type HookTestResult, type ToolHook } from "@/lib/tool-hooks-api";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { PaneCard, PaneRow } from "@/components/settings/usage-section";
+import { PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
 
 const DECISION_TEXT: Record<HookTestResult["decision"], string> = { none: "No decision (the tool would run as usual)", block: "Would block the tool", ask: "Would ask you to approve the tool" };
 
@@ -30,8 +30,8 @@ If the script file changes later, the hook stops until you approve it again.`, {
   };
 
   return (
-    <div>
-      <PaneRow label={hook.name} hint={command} icon={<CornerDownRight aria-hidden="true" className="icon-md text-muted-foreground" />}>
+    <Fragment>
+      <Row label={hook.name} description={command} icon={<CornerDownRight aria-hidden="true" className="icon-md text-muted-foreground" />}>
         <Badge>{hook.event === "pre_tool" ? "Before a tool" : "After a tool"}</Badge>
         {hook.enabled ? (
           <Button size="sm" variant="secondary" disabled={busy} onClick={async () => { try { setResult(await toolHooksApi.test(hook.id)); } catch { toast.error("Could not test the hook."); } }}>
@@ -54,18 +54,18 @@ If the script file changes later, the hook stops until you approve it again.`, {
           disabled={busy}
           onCheckedChange={async (on) => (on ? await approve() : (await run(() => toolHooksApi.disable(hook.id), "Hook turned off")) && (await onChange()))}
         />
-      </PaneRow>
+      </Row>
       <p className="px-3.5 pb-2 text-footnote text-muted-foreground">
         tools: {hook.tools.join(", ")} · {hook.enabled ? "Approved" : "Not approved: turn it on to review and approve"}
       </p>
       {result ? (
-        <p className="px-3.5 pb-2 text-body" role="status">
+        <p className="px-3.5 pb-2 text-callout" role="status">
           {DECISION_TEXT[result.decision]}
           {result.reason ? `: ${result.reason}` : ""}
           {!result.ok && result.note ? ` (${result.note.replace(/_/g, " ")})` : ""}
         </p>
       ) : null}
-    </div>
+    </Fragment>
   );
 }
 
@@ -83,23 +83,22 @@ export function ToolHooksCard() {
 
   return (
     <PaneCard title="Tool hooks" note="moved from Approvals">
-      <QueryState query={query}>
-        <PaneRow label="Run tool hooks" hint="Off by default; each script needs your approval">
-          <Switch
-            aria-label="Run tool hooks"
-            checked={query.data?.enabled ?? false}
-            disabled={busy}
-            onCheckedChange={async (enabled) => (await run(() => toolHooksApi.setEnabled(enabled), enabled ? "Tool hooks on" : "Tool hooks off")) && (await refresh())}
-          />
-        </PaneRow>
-        <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">Run your own script before or after the agent uses a tool. A script can block a tool, make Works ask you first, or just log. It can never allow something that your approval rules, blocked actions, or approval cards would stop.</p>
+      <PaneQuery query={query}>
+        <PaneSwitch
+          label="Run tool hooks"
+          description="Off by default; each script needs your approval"
+          checked={query.data?.enabled ?? false}
+          disabled={busy}
+          onCheckedChange={async (enabled) => (await run(() => toolHooksApi.setEnabled(enabled), enabled ? "Tool hooks on" : "Tool hooks off")) && (await refresh())}
+        />
+        <PaneNote>Run your own script before or after the agent uses a tool. A script can block a tool, make Works ask you first, or just log. It can never allow something that your approval rules, blocked actions, or approval cards would stop.</PaneNote>
         {query.data && query.data.hooks.length > 0 ? (
           query.data.hooks.map((hook) => <HookRow key={hook.id} hook={hook} onChange={refresh} />)
         ) : (
-          <p className="border-t border-border px-3.5 py-2 text-callout text-muted-foreground">No hooks yet.</p>
+          <PaneNote>No hooks yet.</PaneNote>
         )}
         <form
-          className="grid gap-3 border-t border-border px-3.5 py-3"
+          className="border-t-[0.5px] border-border"
           onSubmit={async (submitEvent) => {
             submitEvent.preventDefault();
             const toolList = tools.split(",").map((item) => item.trim()).filter(Boolean);
@@ -110,13 +109,14 @@ export function ToolHooksCard() {
             }
           }}
         >
-          <Field label="Name">
-            <input className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="When">
+          <FormRow label="Name" htmlFor="hook-name">
+            <input id="hook-name" className={paneInput} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          </FormRow>
+          <Row label="When">
               <Select
                 aria-label="When"
+                className={PANE_SELECT}
+                selectorIcon
                 value={event}
                 onValueChange={(value) => setEvent(value as ToolHook["event"])}
                 options={[
@@ -124,21 +124,20 @@ export function ToolHooksCard() {
                   { value: "post_tool", label: "After a tool ran (log only)" },
                 ]}
               />
-            </Field>
-            <Field label="For tools" hint="Names or patterns, separated by commas, such as run_shell or mcp*. * means all.">
-              <input className={inputClass} value={tools} onChange={(e) => setTools(e.target.value)} />
-            </Field>
-          </div>
-          <Field label="Command" hint='The program and its arguments, for example: python "C:\Scripts\check.py". It is not run through a shell.'>
-            <input className={`${inputClass} font-mono`} value={command} onChange={(e) => setCommand(e.target.value)} />
-          </Field>
-          <div>
+          </Row>
+          <FormRow label="For tools" description="Names or patterns, separated by commas, such as run_shell or mcp*. * means all." htmlFor="hook-tools">
+            <input id="hook-tools" className={paneInput} value={tools} onChange={(e) => setTools(e.target.value)} />
+          </FormRow>
+          <FormRow label="Command" description='The program and its arguments, for example: python "C:\Scripts\check.py". It is not run through a shell.' htmlFor="hook-command">
+            <input id="hook-command" className={`${paneInput} font-mono`} value={command} onChange={(e) => setCommand(e.target.value)} />
+          </FormRow>
+          <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
             <Button type="submit" variant="secondary" disabled={busy || !name.trim() || argv.length === 0}>
               Add hook
             </Button>
           </div>
         </form>
-      </QueryState>
+      </PaneQuery>
     </PaneCard>
   );
 }

@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { backupsApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
-import { Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, paneNumber } from "@/components/settings/pane-form";
 import { Archive, DatabaseBackup } from "lucide-react";
 import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -33,10 +34,11 @@ function RetentionCard() {
   const invalid = values.some((item) => item.invalid);
 
   return (
-    <Card title="Data cleanup" description="Works removes old history automatically when it starts and once a day. Your conversations, memories and skills are never removed by this.">
-      <QueryState query={query}>
+    <PaneCard title="Data cleanup">
+      <PaneNote>Works removes old history automatically when it starts and once a day. Your conversations, memories and skills are never removed by this.</PaneNote>
+      <PaneQuery query={query}>
         <form
-          className="grid gap-3 sm:grid-cols-2"
+          
           onSubmit={async (event) => {
             event.preventDefault();
             const changes = Object.fromEntries(values.filter((item) => draft[item.field.key] !== undefined).map((item) => [item.field.key, item.number]));
@@ -47,11 +49,11 @@ function RetentionCard() {
           }}
         >
           {values.map((item) => (
-            <Field key={item.field.key} label={item.field.label} hint={item.invalid ? `Enter a whole number from ${item.field.min} to ${item.field.max}.` : item.field.hint}>
-              <input className={inputClass} value={item.text} inputMode="numeric" onChange={(event) => setDraft((current) => ({ ...current, [item.field.key]: event.target.value }))} />
-            </Field>
+            <Row key={item.field.key} label={item.field.label} htmlFor={`retention-${item.field.key}`} description={item.invalid ? `Enter a whole number from ${item.field.min} to ${item.field.max}.` : item.field.hint}>
+              <input id={`retention-${item.field.key}`} className={paneNumber} value={item.text} inputMode="numeric" onChange={(event) => setDraft((current) => ({ ...current, [item.field.key]: event.target.value }))} />
+            </Row>
           ))}
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+          <PaneBlock className="flex flex-wrap items-center gap-2">
             <Button type="submit" variant="secondary" disabled={busy || invalid || !changed}>
               Save
             </Button>
@@ -70,11 +72,11 @@ function RetentionCard() {
             >
               Clean up now
             </Button>
-          </div>
-          {report ? <p role="status" className="text-body text-muted-foreground sm:col-span-2">{report}</p> : null}
+          </PaneBlock>
+          {report ? <PaneNote role="status">{report}</PaneNote> : null}
         </form>
-      </QueryState>
-    </Card>
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
@@ -101,26 +103,20 @@ function BackupCard() {
   }
 
   return (
-    <Card
+    <PaneCard
       title="Backups"
-      description="A consistent copy of your conversations, memories, schedules, and settings. API keys are never included, so enter them again after restoring."
       actions={
         <Button size="sm" disabled={busy} onClick={async () => (await run(() => backupsApi.create(), "Backup created")) && (await refresh())}>
           {busy ? "Working…" : "Back up now"}
         </Button>
       }
     >
-      <QueryState query={query}>
+      <PaneNote>A consistent copy of your conversations, memories, schedules, and settings. API keys are never included, so enter them again after restoring.</PaneNote>
+      <PaneQuery query={query}>
         {query.data && query.data.backups.length > 0 ? (
-          <ul className="divide-y divide-border">
+          <>
             {query.data.backups.map((backup) => (
-              <li key={backup.name} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="break-all font-mono text-body">{backup.name}</p>
-                  <p className="text-footnote text-muted-foreground">
-                    {new Date(backup.created_at).toLocaleString()} · {formatSize(backup.size)}
-                  </p>
-                </div>
+              <Row key={backup.name} label={<span className="break-all font-mono">{backup.name}</span>} description={`${new Date(backup.created_at).toLocaleString()} · ${formatSize(backup.size)}`}>
                 <Button size="sm" variant="secondary" disabled={busy} onClick={() => void restore(backup.name)}>
                   Restore
                 </Button>
@@ -134,20 +130,20 @@ function BackupCard() {
                 >
                   Delete
                 </Button>
-              </li>
+              </Row>
             ))}
-          </ul>
+          </>
         ) : (
           <EmptyState icon={DatabaseBackup}>No backups yet.</EmptyState>
         )}
         {restored ? (
-          <p role="status" className="mt-3 rounded-md border border-success/40 bg-success-bg p-2 text-body">
+          <PaneNote role="status" className="text-success-text">
             Restored {restored.conversations} conversations and {restored.messages} messages. Your previous data was saved as {restored.safety_copy}. Please restart Works so every part of the app picks up the restored data.
-          </p>
+          </PaneNote>
         ) : null}
-        {query.data ? <p className="mt-3 break-all text-footnote text-muted-foreground">Saved in: {query.data.folder}</p> : null}
-      </QueryState>
-    </Card>
+        {query.data ? <PaneNote className="break-all">Saved in: {query.data.folder}</PaneNote> : null}
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
@@ -155,13 +151,15 @@ function BackupCard() {
 function ArchivedChatsCard() {
   const [open, setOpen] = useState(false);
   return (
-    <Card title="Archived chats" description="Restore or permanently delete conversations you archived.">
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-        <Archive className="icon-md" aria-hidden="true" />
-        Open archived chats
-      </Button>
+    <PaneCard title="Archived chats">
+      <Row label="Archived chats" description="Restore or permanently delete conversations you archived.">
+        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+          <Archive className="icon-md" aria-hidden="true" />
+          Open archived chats
+        </Button>
+      </Row>
       <ChatArchiveDialog open={open} onOpenChange={setOpen} />
-    </Card>
+    </PaneCard>
   );
 }
 

@@ -2,14 +2,14 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Inbox, Wrench } from "lucide-react";
-import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneTextarea } from "@/components/settings/pane-form";
 import { McpForm } from "@/components/settings/access-section";
 import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";
 import { agentImportApi, executeCodeApi, mcpServeApi, toolsCatalogApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
 import { Select } from "@/components/ui/select";
-import { SwitchRow } from "@/components/ui/switch";
 import { SCard, SRow, useHealth } from "@/components/settings/diagnostics-section";
 import { usageApi } from "@/lib/settings-api";
 import { InlineCode } from "@/components/inline-code";
@@ -24,16 +24,14 @@ function McpServeCard() {
 
   return (
     <SCard title="Works as an MCP server">
-      <QueryState query={query}>
-        <div className="border-t-[0.5px] border-border px-3.5 py-[9px] text-callout">
-          <SwitchRow
-            label="Turn on the MCP server"
-            description="Lets another app (Claude Code, Hermes, and others) search your Works memory and past conversations. Read-only, off by default, and it only listens on this computer."
-            checked={data?.enabled ?? false}
-            disabled={busy || (!data?.token_set && !data?.enabled)}
-            onCheckedChange={async (enabled) => (await run(() => mcpServeApi.setEnabled(enabled), enabled ? "MCP server on" : "MCP server off")) && (await refresh())}
-          />
-        </div>
+      <PaneQuery query={query}>
+        <PaneSwitch
+          label="Turn on the MCP server"
+          description="Lets another app (Claude Code, Hermes, and others) search your Works memory and past conversations. Read-only, off by default, and it only listens on this computer."
+          checked={data?.enabled ?? false}
+          disabled={busy || (!data?.token_set && !data?.enabled)}
+          onCheckedChange={async (enabled) => (await run(() => mcpServeApi.setEnabled(enabled), enabled ? "MCP server on" : "MCP server off")) && (await refresh())}
+        />
         <SRow sub={data?.error ? <span className="text-destructive-text">{data.error}</span> : undefined} trailing={data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Off</Badge>}>
           Status
         </SRow>
@@ -83,8 +81,9 @@ function McpServeCard() {
           Token
         </SRow>
         {token ? (
-          <div role="status" className="m-3.5 mt-0 rounded-xl border border-border bg-surface p-3 text-body">
-            <p className="mb-1 font-semibold">Copy this token now. It is shown only once.</p>
+          <PaneBlock role="status" className="text-callout">
+          <div>
+            <p className="mb-1 font-medium">Copy this token now. It is shown only once.</p>
             <InlineCode className="block break-all font-mono text-footnote">{token}</InlineCode>
             <p className="mt-2 text-footnote text-muted-foreground">
               In the other app, add an MCP server of type &quot;HTTP&quot; with the address above and the header <InlineCode className="font-mono">Authorization: Bearer &lt;token&gt;</InlineCode>.
@@ -93,8 +92,9 @@ function McpServeCard() {
               I have copied it
             </Button>
           </div>
+          </PaneBlock>
         ) : null}
-      </QueryState>
+      </PaneQuery>
     </SCard>
   );
 }
@@ -106,36 +106,30 @@ function ExecuteCodeCard() {
   const data = query.data;
 
   return (
-    <Card
+    <PaneCard
       title="Run code"
-      description="Let the assistant run short Python programs to calculate or process data. The code runs in an isolated Docker container, and you see the full code on a card before every run."
       actions={
         <Button size="sm" variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
           Check again
         </Button>
       }
     >
-      <QueryState query={query}>
-        <SwitchRow
+      <PaneNote>Let the assistant run short Python programs to calculate or process data. The code runs in an isolated Docker container, and you see the full code on a card before every run.</PaneNote>
+      <PaneQuery query={query}>
+        <PaneSwitch
           label="Allow the assistant to run code"
+          description="Off by default. Every run asks for your approval, and that approval is never remembered."
           checked={data?.enabled ?? false}
           disabled={busy}
           onCheckedChange={async (enabled) => (await run(() => executeCodeApi.setEnabled(enabled), enabled ? "Run code on" : "Run code off")) && (await queryClient.invalidateQueries({ queryKey: ["execute-code"] }))}
         />
-        <p className="mb-4 text-footnote text-muted-foreground">Off by default. Every run asks for your approval, and that approval is never remembered.</p>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
-          <dt className="text-muted-foreground">Docker</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {data?.docker_ready ? <Badge tone="good">Running</Badge> : <Badge tone="warn">Not running</Badge>}
-            {!data?.docker_ready ? <span className="text-muted-foreground">Start Docker Desktop. The tool is only offered while Docker answers.</span> : null}
-          </dd>
-          <dt className="text-muted-foreground">Limits</dt>
-          <dd className="text-muted-foreground">{data ? `No network · ${data.memory} memory · ${data.timeout_seconds} seconds per run · image ${data.image}` : ""}</dd>
-          <dt className="text-muted-foreground">Your files</dt>
-          <dd className="text-muted-foreground">{data ? `Not mounted. The code can only read files in folders you allowed, through ${data.rpc_tools.join(", ")}.` : ""}</dd>
-        </dl>
-      </QueryState>
-    </Card>
+        <Row label="Docker" description={!data?.docker_ready ? "Start Docker Desktop. The tool is only offered while Docker answers." : undefined}>
+          {data?.docker_ready ? <Badge tone="good">Running</Badge> : <Badge tone="warn">Not running</Badge>}
+        </Row>
+        <Row label="Limits" description={data ? `No network · ${data.memory} memory · ${data.timeout_seconds} seconds per run · image ${data.image}` : undefined} />
+        <Row label="Your files" description={data ? `Not mounted. The code can only read files in folders you allowed, through ${data.rpc_tools.join(", ")}.` : undefined} />
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
@@ -152,12 +146,9 @@ function ImportCard() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["agent-import"] });
 
   return (
-    <Card
-      title="Import from another agent"
-      description="Bring over what another assistant already knows about you: its profile, persona, memories, and skills. Nothing is applied until you approve each item."
-    >
+    <PaneCard title="Import from another agent">
+      <PaneNote>Bring over what another assistant already knows about you: its profile, persona, memories, and skills. Nothing is applied until you approve each item.</PaneNote>
       <form
-        className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           void (async () => {
@@ -170,23 +161,27 @@ function ImportCard() {
           })();
         }}
       >
-        <Field label="Assistant" className="w-44">
+        <Row label="Assistant">
           <Select
             aria-label="Assistant"
+            className={PANE_SELECT}
+            selectorIcon
             value={agent}
             onValueChange={(value) => setAgent(value as ImportAgent)}
             options={(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => ({ value: key, label: AGENT_LABEL[key] }))}
           />
-        </Field>
-        <Field label="Folder" hint="Leave empty to use its usual folder." className="min-w-56 flex-1">
-          <input className={inputClass} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
-        </Field>
-        <Button type="submit" size="sm" variant="secondary" disabled={busy}>
-          Scan
-        </Button>
+        </Row>
+        <FormRow label="Folder" description="Leave empty to use its usual folder." htmlFor="import-folder">
+          <input id="import-folder" className={paneInput} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
+        </FormRow>
+        <PaneBlock>
+          <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+            Scan
+          </Button>
+        </PaneBlock>
       </form>
       {last ? (
-        <div role="status" className="mt-3 text-body text-muted-foreground">
+        <PaneBlock role="status" className="text-footnote text-muted-foreground">
           <p>{`Found ${last.queued.length} text item${last.queued.length === 1 ? "" : "s"} and ${last.skills.queued.length} skill${last.skills.queued.length === 1 ? "" : "s"} in ${last.root}.`}</p>
           {last.skills.queued.length > 0 ? <p>Review the skills in Knowledge, Catalog.</p> : null}
           {last.skipped.length > 0 ? (
@@ -196,35 +191,33 @@ function ImportCard() {
               ))}
             </ul>
           ) : null}
-        </div>
+        </PaneBlock>
       ) : null}
-      <div className="mt-4 border-t border-border pt-4">
-        <QueryState query={query}>
-          {query.data && query.data.length > 0 ? (
-            <ul className="divide-y divide-border">
-              {query.data.map((item) => (
-                <li key={item.id} className="py-3 first:pt-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="neutral">{KIND_LABEL[item.kind]}</Badge>
-                    <span className="text-footnote text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
-                    <span className="flex-1" />
-                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
-                      Approve
-                    </Button>
-                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.reject(item.id), "Rejected")) && (await refresh())}>
-                      Reject
-                    </Button>
-                  </div>
-                  <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-body">{item.content}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
+      <PaneQuery query={query}>
+        {query.data && query.data.length > 0 ? (
+          query.data.map((item) => (
+            <PaneBlock key={item.id}>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="neutral">{KIND_LABEL[item.kind]}</Badge>
+                <span className="text-footnote text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
+                <span className="flex-1" />
+                <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
+                  Approve
+                </Button>
+                <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.reject(item.id), "Rejected")) && (await refresh())}>
+                  Reject
+                </Button>
+              </div>
+              <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-callout">{item.content}</p>
+            </PaneBlock>
+          ))
+        ) : (
+          <PaneBlock>
             <EmptyState icon={Inbox}>Nothing is waiting for review.</EmptyState>
-          )}
-        </QueryState>
-      </div>
-    </Card>
+          </PaneBlock>
+        )}
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
@@ -246,7 +239,7 @@ function CreateToolForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      className="border-t-[0.5px] border-border"
       onSubmit={(event) => {
         event.preventDefault();
         void (async () => {
@@ -267,35 +260,35 @@ function CreateToolForm({ onDone }: { onDone: () => void }) {
         })();
       }}
     >
-      <Field label="Name" hint="Lowercase letters, digits, and -.">
-        <input className={inputClass} value={form.name} onChange={(event) => set("name", event.target.value.toLowerCase())} required pattern="[a-z0-9][a-z0-9-]{0,63}" spellCheck={false} />
-      </Field>
-      <Field label="Functions" hint="Names from the code below that become tools, separated by commas.">
-        <input className={inputClass} value={form.functions} onChange={(event) => set("functions", event.target.value)} required placeholder="add, multiply" spellCheck={false} />
-      </Field>
-      <Field className="sm:col-span-2" label="What it does" hint="One or two sentences. This is what the reviewer checks the code against.">
-        <input className={inputClass} value={form.description} onChange={(event) => set("description", event.target.value)} required maxLength={500} />
-      </Field>
-      <Field className="sm:col-span-2" label="Code (server.py)" hint="Python standard library only. Functions take and return JSON values.">
-        <textarea className={textareaClass} value={form.code} onChange={(event) => set("code", event.target.value)} required spellCheck={false} />
-      </Field>
-      <Field className="sm:col-span-2" label="Tests (tests/test_tool.py)" hint="A unittest file that checks the functions. Required.">
-        <textarea className={textareaClass} value={form.tests} onChange={(event) => set("tests", event.target.value)} required spellCheck={false} />
-      </Field>
-      <Field label="Allowed websites" hint="Optional. Leave empty for no network access.">
-        <input className={inputClass} value={form.network} onChange={(event) => set("network", event.target.value)} placeholder="api.example.com" spellCheck={false} />
-      </Field>
-      <Field label="Environment names" hint="Optional. Names it reads, never values.">
-        <input className={inputClass} value={form.env} onChange={(event) => set("env", event.target.value)} placeholder="EXAMPLE_TOKEN" spellCheck={false} />
-      </Field>
-      <div className="flex items-end justify-end gap-2 sm:col-span-2">
+      <FormRow label="Name" description="Lowercase letters, digits, and -." htmlFor="tool-name">
+        <input id="tool-name" className={paneInput} value={form.name} onChange={(event) => set("name", event.target.value.toLowerCase())} required pattern="[a-z0-9][a-z0-9-]{0,63}" spellCheck={false} />
+      </FormRow>
+      <FormRow label="Functions" description="Names from the code below that become tools, separated by commas." htmlFor="tool-functions">
+        <input id="tool-functions" className={paneInput} value={form.functions} onChange={(event) => set("functions", event.target.value)} required placeholder="add, multiply" spellCheck={false} />
+      </FormRow>
+      <FormRow label="What it does" description="One or two sentences. This is what the reviewer checks the code against." htmlFor="tool-description">
+        <input id="tool-description" className={paneInput} value={form.description} onChange={(event) => set("description", event.target.value)} required maxLength={500} />
+      </FormRow>
+      <FormRow label="Code (server.py)" description="Python standard library only. Functions take and return JSON values." htmlFor="tool-code">
+        <textarea id="tool-code" className={paneTextarea} value={form.code} onChange={(event) => set("code", event.target.value)} required spellCheck={false} />
+      </FormRow>
+      <FormRow label="Tests (tests/test_tool.py)" description="A unittest file that checks the functions. Required." htmlFor="tool-tests">
+        <textarea id="tool-tests" className={paneTextarea} value={form.tests} onChange={(event) => set("tests", event.target.value)} required spellCheck={false} />
+      </FormRow>
+      <FormRow label="Allowed websites" description="Optional. Leave empty for no network access." htmlFor="tool-network">
+        <input id="tool-network" className={paneInput} value={form.network} onChange={(event) => set("network", event.target.value)} placeholder="api.example.com" spellCheck={false} />
+      </FormRow>
+      <FormRow label="Environment names" description="Optional. Names it reads, never values." htmlFor="tool-env">
+        <input id="tool-env" className={paneInput} value={form.env} onChange={(event) => set("env", event.target.value)} placeholder="EXAMPLE_TOKEN" spellCheck={false} />
+      </FormRow>
+      <PaneBlock className="flex items-end justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" variant="secondary" disabled={busy}>
           Submit for review
         </Button>
-      </div>
+      </PaneBlock>
     </form>
   );
 }
@@ -310,9 +303,8 @@ function ToolsCard() {
   const items = (query.data?.items ?? []).filter((item) => filter === "all" || item.source === filter);
 
   return (
-    <Card
+    <PaneCard
       title="Tools"
-      description="Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first."
       actions={
         <div className="flex gap-2">
           <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "mcp" ? "none" : "mcp")} aria-expanded={adding === "mcp"}>
@@ -324,59 +316,59 @@ function ToolsCard() {
         </div>
       }
     >
-      {adding === "mcp" ? <McpForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
+      <PaneNote>Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first.</PaneNote>
+      {adding === "mcp" ? <PaneBlock><McpForm onDone={() => { setAdding("none"); void refresh(); }} /></PaneBlock> : null}
       {adding === "tool" ? <CreateToolForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
-      <QueryState query={query}>
-        <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-body">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            Show
-            <Select
-              aria-label="Show"
-              className="w-40"
-              value={filter}
-              onValueChange={(value) => setFilter(value as typeof filter)}
-              options={[
-                { value: "all", label: "All tools" },
-                { value: "builtin", label: "Built-in" },
-                { value: "mcp", label: "MCP servers" },
-                { value: "authored", label: "Created" },
-              ]}
-            />
-          </div>
-          <span className="text-footnote text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
-        </div>
+      <PaneQuery query={query}>
+        <Row label="Show" description={`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}>
+          <Select
+            aria-label="Show"
+            className={PANE_SELECT}
+            selectorIcon
+            value={filter}
+            onValueChange={(value) => setFilter(value as typeof filter)}
+            options={[
+              { value: "all", label: "All tools" },
+              { value: "builtin", label: "Built-in" },
+              { value: "mcp", label: "MCP servers" },
+              { value: "authored", label: "Created" },
+            ]}
+          />
+        </Row>
         {items.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {items.map((item) => (
-              <li key={`${item.source}-${item.name}`} className="flex flex-wrap items-center gap-2 py-2 text-body">
-                <span className="min-w-0 flex-1 basis-48 break-all font-mono">{item.name}</span>
-                <Badge tone="neutral">{SOURCE_LABEL[item.source]}</Badge>
-                {item.tier ? <Badge tone={TIER_TONE[item.tier as keyof typeof TIER_TONE] ?? "neutral"}>{item.approval ? `${item.tier} · asks first` : item.tier}</Badge> : null}
-                <Badge tone={item.status === "active" || item.status === "available" ? "good" : item.status === "waiting" ? "warn" : "neutral"}>{STATUS_LABEL[item.status] ?? item.status}</Badge>
-                {item.source === "authored" && item.status === "active" ? (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy}
-                    aria-label={`Withdraw ${item.name}`}
-                    onClick={async () => {
-                      if (await confirmAction(`The tool "${item.name}" stops being available. An earlier version, if there is one, becomes active again.`, { title: "Withdraw this tool?", confirmLabel: "Withdraw", destructive: true })) {
-                        if (await run(() => toolsApi.withdraw(item.name), "Tool withdrawn")) await refresh();
-                      }
-                    }}
-                  >
-                    Withdraw
-                  </Button>
-                ) : null}
-                {item.description || item.detail ? <p className="basis-full text-footnote text-muted-foreground">{[item.description, item.detail].filter(Boolean).join(" · ")}</p> : null}
-              </li>
-            ))}
-          </ul>
+          items.map((item) => (
+            <Row
+              key={`${item.source}-${item.name}`}
+              label={<span className="break-all font-mono">{item.name}</span>}
+              description={[item.description, item.detail].filter(Boolean).join(" · ") || undefined}
+            >
+              <Badge tone="neutral">{SOURCE_LABEL[item.source]}</Badge>
+              {item.tier ? <Badge tone={TIER_TONE[item.tier as keyof typeof TIER_TONE] ?? "neutral"}>{item.approval ? `${item.tier} · asks first` : item.tier}</Badge> : null}
+              <Badge tone={item.status === "active" || item.status === "available" ? "good" : item.status === "waiting" ? "warn" : "neutral"}>{STATUS_LABEL[item.status] ?? item.status}</Badge>
+              {item.source === "authored" && item.status === "active" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  aria-label={`Withdraw ${item.name}`}
+                  onClick={async () => {
+                    if (await confirmAction(`The tool "${item.name}" stops being available. An earlier version, if there is one, becomes active again.`, { title: "Withdraw this tool?", confirmLabel: "Withdraw", destructive: true })) {
+                      if (await run(() => toolsApi.withdraw(item.name), "Tool withdrawn")) await refresh();
+                    }
+                  }}
+                >
+                  Withdraw
+                </Button>
+              ) : null}
+            </Row>
+          ))
         ) : (
-          <EmptyState icon={Wrench}>No tools match this filter.</EmptyState>
+          <PaneBlock>
+            <EmptyState icon={Wrench}>No tools match this filter.</EmptyState>
+          </PaneBlock>
         )}
-      </QueryState>
-    </Card>
+      </PaneQuery>
+    </PaneCard>
   );
 }
 

@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
-import { Badge, Card, QueryState, useAction } from "@/components/kit";
-import { SwitchRow } from "@/components/ui/switch";
+import { Badge, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
+import { Switch } from "@/components/ui/switch";
 import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -23,59 +24,43 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
   };
 
   return (
-    <Card title="Desktop app" description={`Works ${bridge.version} on ${bridge.platform}. These settings belong to this computer.`}>
-      <QueryState query={query}>
+    <PaneCard title="Desktop app" note={`Works ${bridge.version} on ${bridge.platform}`}>
+      <PaneQuery query={query}>
         {query.data ? (
-          <ul className="space-y-4">
-            <li>
-              <SwitchRow
-                checked={query.data.settings.keepRunningOnClose}
-                disabled={busy}
-                label="Keep Works running in the tray when I close the window"
-                description="Scheduled tasks and notifications keep working. When off, closing the window quits Works. Use Quit from the tray icon to stop it completely."
-                onCheckedChange={(value) => save({ keepRunningOnClose: value })}
-              />
-            </li>
-            <li>
-              <SwitchRow
-                checked={query.data.settings.autostart}
-                disabled={busy || !query.data.packaged}
-                label="Start Works when I sign in to Windows"
-                description={
-                  <>
-                    <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge> {STARTUP_TEXT[query.data.startup].text}
-                  </>
-                }
-                onCheckedChange={(value) => save({ autostart: value })}
-              />
-            </li>
-            <li>
-              <SwitchRow
-                checked={query.data.settings.startInTray}
-                disabled={busy || !query.data.settings.autostart}
-                label="Start in the tray without opening the window"
-                description="Only applies when Works starts with Windows."
-                onCheckedChange={(value) => save({ startInTray: value })}
-              />
-            </li>
-            <li>
-              <p className="text-footnote text-muted-foreground">
-                Notification preferences moved to <Link to="/settings" search={{ section: "notifications" }} replace className="text-accent-link underline">Settings › Notifications</Link>.
-              </p>
-            </li>
-            <li>
-              <SwitchRow
-                checked={query.data.settings.allowRemoteImages}
-                disabled={busy}
-                label="Show images from the web in answers"
-                description="Off by default: an answer can contain an image link that quietly sends data from your files to another server."
-                onCheckedChange={(value) => save({ allowRemoteImages: value })}
-              />
-            </li>
-          </ul>
+          <>
+            <PaneNote>These settings belong to this computer.</PaneNote>
+            <PaneSwitch
+              checked={query.data.settings.keepRunningOnClose}
+              disabled={busy}
+              label="Keep Works running in the tray when I close the window"
+              description="Scheduled tasks and notifications keep working. When off, closing the window quits Works. Use Quit from the tray icon to stop it completely."
+              onCheckedChange={(value) => save({ keepRunningOnClose: value })}
+            />
+            <Row label="Start Works when I sign in to Windows" htmlFor="desktop-autostart" description={STARTUP_TEXT[query.data.startup].text}>
+              <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge>
+              <Switch id="desktop-autostart" aria-label="Start Works when I sign in to Windows" checked={query.data.settings.autostart} disabled={busy || !query.data.packaged} onCheckedChange={(value) => save({ autostart: value })} />
+            </Row>
+            <PaneSwitch
+              checked={query.data.settings.startInTray}
+              disabled={busy || !query.data.settings.autostart}
+              label="Start in the tray without opening the window"
+              description="Only applies when Works starts with Windows."
+              onCheckedChange={(value) => save({ startInTray: value })}
+            />
+            <PaneNote>
+              Notification preferences moved to <Link to="/settings" search={{ section: "notifications" }} replace className="text-accent-link underline">Settings › Notifications</Link>.
+            </PaneNote>
+            <PaneSwitch
+              checked={query.data.settings.allowRemoteImages}
+              disabled={busy}
+              label="Show images from the web in answers"
+              description="Off by default: an answer can contain an image link that quietly sends data from your files to another server."
+              onCheckedChange={(value) => save({ allowRemoteImages: value })}
+            />
+          </>
         ) : null}
-      </QueryState>
-    </Card>
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
@@ -83,8 +68,9 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
   const { busy, run } = useAction();
   const [opened, setOpened] = useState(false);
   return (
-    <Card title="Maintenance" description="Where Works keeps its files, and quick fixes if something looks stuck.">
-      <div className="flex flex-wrap gap-2">
+    <PaneCard title="Maintenance">
+      <PaneNote>Where Works keeps its files, and quick fixes if something looks stuck.</PaneNote>
+      <PaneBlock className="flex flex-wrap gap-2">
         <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
           Send a test notification
         </Button>
@@ -115,21 +101,19 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         <Button variant="destructive" disabled={busy} onClick={() => run(() => bridge.quit())}>
           Quit Works
         </Button>
-      </div>
-      {opened ? <p className="mt-2 text-footnote text-muted-foreground">Backups are in the “backups” folder inside the data folder.</p> : null}
-      <p className="mt-3 text-footnote text-muted-foreground">
-        Quit Works stops the local agent and scheduled tasks. If tasks are running, you are asked first.
-      </p>
-      <p className="mt-3 text-footnote text-muted-foreground">
+      </PaneBlock>
+      {opened ? <PaneNote>Backups are in the “backups” folder inside the data folder.</PaneNote> : null}
+      <PaneNote>Quit Works stops the local agent and scheduled tasks. If tasks are running, you are asked first.</PaneNote>
+      <PaneNote>
         <Badge>Privacy</Badge> The app only talks to the local agent. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
-      </p>
-    </Card>
+      </PaneNote>
+    </PaneCard>
   );
 }
 
 export function DesktopSection() {
   const bridge = typeof window !== "undefined" ? window.works?.desktop : undefined;
-  if (!bridge) return <Card title="Desktop app" description="Open Works from the desktop app to see these settings.">{null}</Card>;
+  if (!bridge) return <PaneCard title="Desktop app"><PaneNote>Open Works from the desktop app to see these settings.</PaneNote></PaneCard>;
   return (
     <div className="flex flex-col gap-4">
       <Behaviour bridge={bridge} />

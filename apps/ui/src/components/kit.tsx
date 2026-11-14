@@ -82,7 +82,7 @@ export function PaneCard({ title, note, badge, actions, id, children }: { title?
 const ROW_CLASS = "border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0";
 
 /** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 0,5 px di atas kecuali baris pertama. */
-export function Row({ label, description, htmlFor, icon, children }: { label: ReactNode; description?: string; htmlFor?: string; icon?: ReactNode; children?: ReactNode }) {
+export function Row({ label, description, htmlFor, icon, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; children?: ReactNode }) {
   return (
     <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>
       {icon}
