@@ -1,0 +1,74 @@
+title: Works
+I9 rows: ["I9 · Explain tanpa kartu","I9 · repro crash"]
+card present: true failed text before click: false
+t+1s: "nkan kodenya\n22:23\nSupported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message.\nManual\nAuto"
+t+5s: " (attempt 2 of 3)…\nSupported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message.\nManual\nAuto"
+t+11s: "           })\n17\nprint(results)\n17 lines\nCopy\n1\nAllow once\n2\nAllow for this chat\n3\nDeny\nCouldn't send your answer.\nRetry"
+t+16s: "           })\n17\nprint(results)\n17 lines\nCopy\n1\nAllow once\n2\nAllow for this chat\n3\nDeny\nCouldn't send your answer.\nRetry"
+[
+ [
+  "REQ",
+  0,
+  "POST",
+  "http://127.0.0.1:52598/api/chat/ask-user-response",
+  "{\"pending_id\":\"9833c46f-a7f3-43b3-9178-2cba23cde92b\",\"answers\":[{\"question\":\"Run Python code in an isolated container\",\"selected\":[\"approve\"],\"other_text\":null}]}"
+ ],
+ [
+  "REQ",
+  0,
+  "OPTIONS",
+  "http://127.0.0.1:52598/api/chat/ask-user-response",
+  null
+ ],
+ [
+  "RES",
+  2,
+  200,
+  "http://127.0.0.1:52598/api/chat/ask-user-response"
+ ],
+ [
+  "RES",
+  45,
+  200,
+  "http://127.0.0.1:52598/api/chat/ask-user-response"
+ ],
+ [
+  "REQ",
+  4557,
+  "POST",
+  "http://127.0.0.1:52598/api/chat/ask-user-response",
+  "{\"pending_id\":\"9833c46f-a7f3-43b3-9178-2cba23cde92b\",\"answers\":[{\"question\":\"Run Python code in an isolated container\",\"selected\":[\"approve\"],\"other_text\":null}]}"
+ ],
+ [
+  "RES",
+  4562,
+  200,
+  "http://127.0.0.1:52598/api/chat/ask-user-response"
+ ],
+ [
+  "REQ",
+  7686,
+  "POST",
+  "http://127.0.0.1:52598/api/chat/ask-user-response",
+  "{\"pending_id\":\"9833c46f-a7f3-43b3-9178-2cba23cde92b\",\"answers\":[{\"question\":\"Run Python code in an isolated container\",\"selected\":[\"approve\"],\"other_text\":null}]}"
+ ],
+ [
+  "RES",
+  7692,
+  200,
+  "http://127.0.0.1:52598/api/chat/ask-user-response"
+ ],
+ [
+  "REQ",
+  10854,
+  "POST",
+  "http://127.0.0.1:52598/api/chat/ask-user-response",
+  "{\"pending_id\":\"9833c46f-a7f3-43b3-9178-2cba23cde92b\",\"answers\":[{\"question\":\"Run Python code in an isolated container\",\"selected\":[\"approve\"],\"other_text\":null}]}"
+ ],
+ [
+  "RES",
+  10858,
+  200,
+  "http://127.0.0.1:52598/api/chat/ask-user-response"
+ ]
+]
