@@ -51,9 +51,9 @@ export type DesktopBridge = {
   notify(request: { title: string; body: string; category: "response_done" | "needs_answer" | "needs_approval" | "background_done"; route?: string }): Promise<boolean>;
   testNotification(): Promise<void>;
   /** "data"/"logs" membuka folder aplikasi; jalur absolut membuka folder itu di File Explorer ("" bila berhasil, selain itu teks galat). */
-  openFolder(which: string): Promise<string>;
-  /** Terminal PowerShell di folder (jalur tidak pernah masuk string perintah). */
-  openTerminal(path: string): Promise<{ pid: number | null }>;
+  openFolder(which?: string): Promise<string>;
+  /** Terminal PowerShell di folder; tanpa argumen = folder home (jalur tidak pernah masuk string perintah). */
+  openTerminal(path?: string): Promise<{ pid: number | null }>;
   /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
   pickFolder(defaultPath?: string): Promise<string | null>;
   /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */

@@ -28,7 +28,7 @@ export function ChatModeBadge({ conversationId, enabled = true }: { conversation
 
 /**
  * Bilah ikon kanan header chat (5.6, mockup `.tb`): Globe · Folder · Terminal · menu ⋯ · toggle rail, urutan tetap.
- * Folder dan Terminal butuh jembatan Electron dan folder kerja; tanpa salah satunya tombolnya nonaktif (aria-disabled agar tooltip tetap muncul).
+ * Folder dan Terminal butuh jembatan Electron; tanpa folder kerja membuka folder home; tanpa jembatan tombolnya nonaktif (aria-disabled agar tooltip tetap muncul).
  * Side chat tidak punya tombol luar: lewat menu ⋯ dan Ctrl+;.
  */
 export function ChatToolbarActions({
@@ -54,11 +54,12 @@ export function ChatToolbarActions({
       enabled: Boolean(conversationId),
       retry: false,
     }).data?.work_folder ?? "";
-  const canOpen = Boolean(bridge && folder);
-  const guard = (failed: string, action: (path: string) => Promise<unknown>) => async () => {
+  // Selalu aktif bila ada jembatan; tanpa folder kerja, proses utama memakai folder home (argumen undefined).
+  const canOpen = Boolean(bridge);
+  const guard = (failed: string, action: (path?: string) => Promise<unknown>) => async () => {
     if (!canOpen) return;
     try {
-      const result = await action(folder);
+      const result = await action(folder || undefined);
       if (typeof result === "string" && result) notify.error(`${failed} ${result}`);
     } catch (error) {
       notify.error(describeError(error) || failed, { cause: error });
@@ -76,7 +77,7 @@ export function ChatToolbarActions({
       </IconButton>
       <IconButton
         label={t("bot.tbOpenFolder")}
-        tooltip={canOpen ? t("bot.tbOpenFolder") : t("bot.tbNoFolder")}
+        tooltip={folder ? t("bot.tbOpenFolder") : t("bot.tbOpenHome")}
         {...disabledProps(canOpen)}
         onClick={guard(t("bot.tbFolderFailed"), (path) => bridge!.openFolder(path))}
       >
@@ -84,7 +85,7 @@ export function ChatToolbarActions({
       </IconButton>
       <IconButton
         label={t("bot.tbOpenTerminal")}
-        tooltip={canOpen ? t("bot.tbOpenTerminal") : t("bot.tbNoFolder")}
+        tooltip={folder ? t("bot.tbOpenTerminal") : t("bot.tbOpenTerminalHome")}
         {...disabledProps(canOpen)}
         onClick={guard(t("bot.tbTerminalFailed"), (path) => bridge!.openTerminal(path))}
       >
