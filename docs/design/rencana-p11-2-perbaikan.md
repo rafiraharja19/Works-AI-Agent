@@ -48,3 +48,43 @@ Acuan visual Settings adalah foto 3 (Appearance › General), nilai terukur di l
 
 ## Setelah 11.2j dan 11.2l
 11.2k demo ulang 11.2 dengan daftar uji yang diperbarui ([brief](../status/penugasan/p11-2k-demo-ulang.md)), lalu 11.3 laporan akhir.
+
+## Masukan demo ulang (11.2m–11.2u)
+Sumber:
+- masukan pemilik kedua 2026-11-14: [foto + teks](foto-11-2-pemilik-b/masukan.md);
+- audit 11.2m: [laporan](../status/uji-14b/p11-2m/laporan.md), PR 494.
+
+### Keputusan pemilik (2026-11-14, kedua)
+| # | Topik | Keputusan |
+|---|---|---|
+| P10 | Kartu Sources (Q1) | Kartu tetap hanya memuat hasil pencarian web (`web_sources`). Tautan dalam teks jawaban tidak dihitung. Bila pencarian web tidak tersedia (kunci Tavily kosong), teks kosong menjelaskannya dan menunjuk ke Settings › Models & keys › API keys |
+| P11 | Kolom chat saat rail terbuka (Q3) | Kolom bergeser hanya sejauh perlu agar tidak menimpa rail, dengan jarak 24 px. Di 1280 sekitar 40 px; di ≥1488 tidak bergeser. Mencabut pemesanan penuh `--insw` 282 px mockup 5.8 untuk posisi kolom |
+| P12 | Ukuran teks Tasks/Knowledge (Q4a) | Skala sendiri, lebih besar dari Settings: label/isi baris 14, deskripsi dan metadata 13, tombol baris 13, label tab 13, badge 12, judul kelompok 13/500. Tidak ada teks di bawah 12 px. Settings tidak berubah |
+| P13 | Komponen Tasks/Knowledge (Q4b) | Semua `Card` jadi `PaneCard` + `Row`/`FormRow` (judul kelompok di luar kartu, kartu tanpa latar 0,5 px, form berat memakai `FormRow` selebar kartu seperti P3). Tab di toolbar memakai segmented varian `pane`. Lebar isi tetap 768 |
+| P14 | Tombol Settings (Q5) | Semua tombol di Settings memakai `size="sm"` (28 px, 12 px), termasuk aksi utama form |
+| P15 | Tombol jendela redup (Q6) | Strip minimize/maximize/close (`titleBarOverlay`) ikut redup selama ada lapisan redup: semua modal (Settings, dialog konfirmasi, dialog lain), pratinjau layar penuh, dan lightbox. Warna solid hasil campuran dengan alfa `--overlay`, terang dan gelap |
+| P16 | Toggle sidebar di toolbar (Q7) | Dihapus di semua halaman ber-toolbar (Inbox, Tasks, Knowledge, Set up, Pair) pada lebar ≥900 px; tetap tampil di <900 px (sidebar overlay). Sidebar `hidden` dibuka dengan `Ctrl+\`, sama seperti Chat |
+
+Butir 2 (terminal) adalah cacat fungsi tanpa keputusan baru: `spawn` dengan `stdio: "ignore"` membuat PowerShell keluar sendiri 1–3 detik setelah terbuka.
+
+### Sub-phase
+| Id | Isi | Berkas utama | Setelah | Model |
+|---|---|---|---|---|
+| 11.2o | Terminal: stdin PowerShell tidak NUL (varian `stdio: ["pipe","ignore","ignore"]` atau `cmd /c start`), cwd tetap lewat `cwd`/`WORKS_CWD`; tes Electron memeriksa proses hidup ≥8 detik | `apps/desktop/src/path-ipc.mjs`, tesnya, `apps/desktop/test/p11-2i-folder-terminal-interaksi.mjs` | – | Sonnet medium |
+| 11.2p | Kolom chat + rail (P11) | `chat.tsx`, `session-rail.tsx`, `chat-chapters.tsx`, tes `p5-8-area-chat-interaksi.mjs`, gerbang `side-chat`, mockup `.area`/`.scroll` | – | Sonnet medium |
+| 11.2s | Hapus toggle sidebar (P16) | `app-toolbar.tsx`, tes toolbar, uji Electron yang mengunci tombol | – | Sonnet medium |
+| 11.2n | Sources teks kosong (P10) | `sources-card.tsx`, `i18n.tsx`, `sources-card.test.tsx`, gerbang `sources` | – | Sonnet medium |
+| 11.2q | Tombol Settings `sm` (P14) | `keys-section.tsx`, `desktop-section.tsx`, `diagnostics-section.tsx`, `plugins-section.tsx`, `proactive-card.tsx`, `providers-section.tsx`, seluruh `components/settings` | – | Sonnet medium |
+| 11.2r | Tombol jendela redup (P15): IPC `desktop:set-title-bar-dim(boolean)` (`assertTrusted`), warna campuran dihitung di proses utama dan tetap benar saat tema berganti; penghitung lapisan redup di renderer | `main.mjs`, `preload.cjs`, `theme.mjs`, `lib/api.ts`, `ui/dialog.tsx`, `ui/alert-dialog.tsx`, pratinjau layar penuh + lightbox, tes `PrintWindow` | – | Sonnet high |
+| 11.2t0 | Fondasi halaman Tasks/Knowledge (P12, P13): pembungkus halaman, tab segmented `pane`, skala teks, contoh Reminders | `routes/tasks.tsx`, `routes/knowledge.tsx`, `app-toolbar.tsx`, `ui/segmented-control.tsx`, `kit.tsx`, `reminders-tab.tsx` | 11.2s | Sonnet high |
+| 11.2t1 | Tab Tasks | `components/tasks/*` | 11.2t0 | Sonnet high |
+| 11.2t2 | Tab Knowledge | `components/knowledge/*` | 11.2t0; paralel 11.2t1 | Sonnet high |
+| 11.2u | Demo ulang ketiga dengan daftar uji yang diperbarui | `docs/status/uji-14b/p11-2/daftar-uji.md` | semua di atas | Sonnet medium |
+
+- Gelombang 1: 11.2o ∥ 11.2p ∥ 11.2s (11.2o cacat fungsi; 11.2s membuka jalan 11.2t0).
+- Gelombang 2: 11.2n ∥ 11.2q ∥ 11.2r.
+- Gelombang 3: 11.2t0, lalu 11.2t1 ∥ 11.2t2.
+- 11.2o dan 11.2r sama-sama di `apps/desktop`, tetapi berjalan di gelombang berbeda.
+- Tiap sub-phase UI: PNG terang+gelap 1280/1712 (11.2p juga 1488), vitest, `test:ui-sweep` seksi terkait, gerbang mockup bila seksinya ada. Sub-phase yang menyentuh mockup berjalan berurutan.
+
+Setelah 11.2u: 11.3 laporan akhir.
