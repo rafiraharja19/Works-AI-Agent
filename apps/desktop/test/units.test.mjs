@@ -7,7 +7,7 @@ import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
-import { DIM_ALPHA, THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
+import { DIM_ALPHA, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
@@ -500,7 +500,7 @@ test("menu tray memuat 'Check for updates…' hanya bila disediakan", () => {
 });
 
 test("tema: pilihan valid, bawaan System, dan resolusi mengikuti OS hanya untuk System", () => {
-  assert.deepEqual(THEME_CHOICES, ["system", "light", "dark"]);
+  assert.deepEqual(THEME_CHOICES, ["system", "light", "dark", "tasku-light"]);
   assert.equal(normalizeThemeChoice("dark"), "dark");
   for (const bad of [undefined, null, "sepia", 3, {}]) assert.equal(normalizeThemeChoice(bad), "system");
   assert.equal(resolveTheme("system", true), "dark");
@@ -893,10 +893,21 @@ test("pembaruan: sesudah unduhan selesai, pemeriksaan berkala tidak menanyakan l
 test("jendela: overlay redup = campuran solid dengan hitam beralfa --overlay (terkunci ke styles.css)", () => {
   const css = readFileSync(new URL("../../ui/src/styles.css", import.meta.url), "utf8");
   const alphas = [...css.matchAll(/--overlay:\s*rgba\(0,\s*0,\s*0,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
-  assert.deepEqual(alphas, [DIM_ALPHA.dark, DIM_ALPHA.light]); // blok .dark lebih dulu di berkas
+  assert.deepEqual(alphas, [DIM_ALPHA.dark, DIM_ALPHA.light, DIM_ALPHA["tasku-light"]]); // urutan blok di berkas: dark, light, tasku-light
   assert.deepEqual(titleBarOverlay("light", true), { color: "#999999", symbolColor: "#000000", height: 48 });
   assert.deepEqual(titleBarOverlay("dark", true), { color: "#0b0b0c", symbolColor: "#666666", height: 48 });
   assert.deepEqual(titleBarOverlay("dark", false), titleBarOverlay("dark"));
+});
+
+test("tema Tasku light: dikenali, terang untuk nativeTheme, warna jendela krem dan simbol gelap", () => {
+  assert.ok(THEME_CHOICES.includes("tasku-light"));
+  assert.equal(normalizeThemeChoice("tasku-light"), "tasku-light");
+  assert.equal(resolveTheme("tasku-light", true), "tasku-light"); // OS gelap tidak memengaruhi pilihan manual
+  assert.equal(nativeThemeSource("tasku-light"), "light");
+  assert.equal(nativeThemeSource("dark"), "dark");
+  assert.equal(windowBackground("tasku-light", true), "#f3ecdc");
+  assert.deepEqual(titleBarOverlay("tasku-light"), { color: "#f3ecdc", symbolColor: "#1a1610", height: 48 });
+  assert.match(decodeURIComponent(splashHtml("x", "", "tasku-light")), /background:#f3ecdc/);
 });
 
 function fakeWindow() {

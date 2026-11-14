@@ -31,7 +31,7 @@
 
 /*
  * Design tokens Works: Apple HIG desktop (docs/design/apple-design.md §2).
- * Tema ditentukan atribut data-theme pada <html> (light / dark). Tanpa atribut = dark.
+ * Tema ditentukan atribut data-theme pada <html> (light / dark / tasku-light). Tanpa atribut = dark.
  * Komponen hanya memakai token ini; nilai mentah dilarang. Pasangan teks/latar dijaga design-tokens.test.ts.
  */
 
@@ -308,8 +308,71 @@
   --code-fg: #f2f2f7;
 }
 
+/* Tasku light (P27): terang, krem hangat + terakota; gaya Works tetap (docs/design/tasku-light/laporan.md §2, §4) */
+:root[data-theme="tasku-light"] {
+  --bg: #f3ecdc;
+  --bg-elev: #faf3e1;
+  --bg-elev-2: #fffaee;
+  --card: #fffaee;
+  --grouped-bg: var(--bg);
+  --grouped-card: #fffaee;
+  --fg: #1a1610;
+  --muted: #6b6358;
+  --tertiary: rgba(26, 22, 16, 0.3);
+  --border: rgba(26, 22, 16, 0.12);
+  --border-strong: rgba(26, 22, 16, 0.24);
+  --border-emphasis: #857e71;
+  --switch-on: var(--accent);
+  --switch-off: #86868b;
+  --switch-knob: #ffffff;
+  --accent: #c2410c;
+  --accent-link: #a8360a;
+  --accent-foreground: #ffffff;
+  --accent-rgb: 194, 65, 12;
+  --primary: #c2410c;
+  --primary-foreground: #ffffff;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --destructive-text: #ae1919; /* laporan §2: #b91c1c = 4,31:1 di pil bg-destructive/15; digelapkan minimal */
+  --status-success: #15803d;
+  --status-success-text: #166534;
+  --status-success-bg: rgba(21, 128, 61, 0.12);
+  --status-warning: #a16207;
+  --status-warning-text: #854d0e;
+  --status-warning-bg: rgba(161, 98, 7, 0.12);
+  --status-danger: #b91c1c;
+  --status-danger-text: #b91c1c;
+  --status-danger-bg: rgba(185, 28, 28, 0.12);
+  --status-info: #0e7490;
+  --status-info-text: #155e75;
+  --status-info-bg: rgba(14, 116, 144, 0.12);
+  --status-pro-bg: rgba(126, 34, 206, 0.12);
+  --status-pro-text: #7e22ce;
+  --status-pro-border: #7e22ce;
+  --success: var(--status-success-text);
+  --success-bg: var(--status-success-bg);
+  --warning: var(--status-warning-text);
+  --warning-bg: var(--status-warning-bg);
+  --info: var(--status-info-text);
+  --info-bg: var(--status-info-bg);
+  --overlay: rgba(0, 0, 0, 0.5);
+  --paper: #ffffff;
+  --scrim: #000000;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-axis: var(--muted);
+  --chart-grid: var(--border);
+  --disabled-fg: #6b6358;
+  --disabled-bg: #efe6d2;
+  --code-bg: #1a1610;
+  --code-fg: #f3ecdc;
+}
+
 /* Mode kontras lebih (OS atau fixture dev): menguatkan teks sekunder, aksen, dan seluruh batas kontrol. */
-:root[data-contrast="more"]:not([data-theme="light"]) {
+:root[data-contrast="more"]:not([data-theme="light"], [data-theme="tasku-light"]) {
   --muted: #d1d1d6;
   --accent: #409cff;
   --accent-link: #70b8ff;
@@ -318,6 +381,17 @@
   --border-strong: #b5b5ba;
   --border-emphasis: #e5e5ea;
   --disabled-fg: #d1d1d6;
+}
+
+:root[data-theme="tasku-light"][data-contrast="more"] {
+  --muted: #3d362b;
+  --accent: #8f2f09;
+  --accent-link: #8f2f09;
+  --accent-rgb: 143, 47, 9;
+  --border: #665e52;
+  --border-strong: #4e473c;
+  --border-emphasis: #2d281f;
+  --disabled-fg: #3d362b;
 }
 
 :root[data-theme="light"][data-contrast="more"] {
@@ -332,7 +406,7 @@
 }
 
 @media (prefers-contrast: more) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"], [data-theme="tasku-light"]) {
     --muted: #d1d1d6;
     --accent: #409cff;
     --accent-link: #70b8ff;
@@ -341,6 +415,17 @@
     --border-strong: #b5b5ba;
     --border-emphasis: #e5e5ea;
     --disabled-fg: #d1d1d6;
+  }
+
+  :root[data-theme="tasku-light"] {
+    --muted: #3d362b;
+    --accent: #8f2f09;
+    --accent-link: #8f2f09;
+    --accent-rgb: 143, 47, 9;
+    --border: #665e52;
+    --border-strong: #4e473c;
+    --border-emphasis: #2d281f;
+    --disabled-fg: #3d362b;
   }
 
   :root[data-theme="light"] {
