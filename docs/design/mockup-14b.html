@@ -2735,7 +2735,7 @@ window.addEventListener(&#x27;resize&#x27;,fit);fit();
 const ST={awal(){},pesan(){$(&#x27;stage&#x27;).classList.add(&#x27;after&#x27;);$(&#x27;cmp&#x27;).classList.add(&#x27;dn&#x27;)
 ;$(&#x27;ph&#x27;).textContent=&#x27;Reply to Works…&#x27;},
 &#x27;tanpa-kunci&#x27;(){$(&#x27;stage&#x27;).classList.add(&#x27;nokey&#x27;);$(&#x27;ph&#x27;).textContent=&#x27;Add a key to start chatting&#x27;},
-pair(){$(&#x27;sb&#x27;).style.display=&#x27;none&#x27;;$(&#x27;pgChat&#x27;).classList.remove(&#x27;on&#x27;);$(&#x27;pgPair&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;tbt&#x27;).textContent=&#x27;Pair this device&#x27;}};
+pair(){$(&#x27;pgChat&#x27;).classList.remove(&#x27;on&#x27;);$(&#x27;pgPair&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;tbt&#x27;).textContent=&#x27;Pair this device&#x27;}};
 function reset(){$(&#x27;stage&#x27;).classList.remove(&#x27;after&#x27;,&#x27;nokey&#x27;);$(&#x27;cmp&#x27;).classList.remove(&#x27;dn&#x27;);$(&#x27;ph&#x27;).textContent=&#x27;Remind me to pay the bill on Friday...&#x27;;$(&#x27;sb&#x27;).style.display=&#x27;&#x27;;$(&#x27;pgChat&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;pgPair&#x27;).classList.remove(&#x27;on&#x27;);$(&#x27;tbt&#x27;).textContent=&#x27;New chat&#x27;}
 function pick(k,animate){const was=document.querySelector(&#x27;.ctl [data-st].on&#x27;);if(!(animate&amp;&amp;k===&#x27;pesan&#x27;&amp;&amp;was&amp;&amp;was.dataset.st===&#x27;awal&#x27;))reset();ST[k]();document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.dataset.st===k))}
 document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(b=&gt;b.onclick=()=&gt;pick(b.dataset.st,true));
