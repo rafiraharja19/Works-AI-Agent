@@ -1,4 +1,4 @@
-- [Status kerja ada di repo](status-kerja-di-repo.md) — docs/status/*.md + scripts/status-kerja.sh (hook SessionStart); jangan simpan status di memori
+- [Status kerja ada di repo](status-kerja-di-repo.md) — serah-terima akun terbaru docs/status/serah-terima-2026-11-14.md; docs/status/*.md + scripts/status-kerja.sh (hook SessionStart); jangan simpan status di memori
 - [Simpan sambil jalan](simpan-sambil-jalan.md) — hasil kerja langsung ke repo/commit, bukan scratchpad; satu sesi satu worktree
 - [Opus plan, Sonnet implement](model-split-plan-vs-implement.md) — on Opus: plan/audit only, stop before implementing
 - [Fase 19 ekosistem](fase-19-ekosistem.md) — keputusan skill/MCP/plugin + kanal Gmail & WhatsApp; status terkini di tabel PLAN
@@ -19,4 +19,5 @@
 - [Berhenti setelah 14b.10c](berhenti-setelah-14b-10c.md) — jangan lanjut ke fase lain; tunggu koreksi Chat Komposer dari pemilik (2026-11-03)
 - [Alur main chat dan worktree](alur-main-chat-worktree.md) — Opus medium plan/orkestrasi; satu worktree = satu sub-fase (Sonnet medium/high, Haiku maks medium); autoCompactWindow 500000; hapus worktree selesai yang aman
 - [Mockup sumber kebenaran](mockup-sumber-kebenaran.md) — beda Works vs mockup: ikuti mockup; tanya hanya bila mockup diam/bertentangan
+- [Tanya tiap keputusan visual](tanya-tiap-keputusan-visual.md) — semua pilihan visual ke pemilik (pilihan ganda, rekomendasi pertama); merge hanya izin eksplisit per PR
 - [Masukan bernomor + foto](masukan-nomor-foto.md) — nomor N = foto ke-N (urutan lampiran); tanya bila jumlah beda
