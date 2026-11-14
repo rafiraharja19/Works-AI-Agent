@@ -115,3 +115,4 @@ Catatan audit main chat:
 |---|---|---|
 | P19 | Tombol di Tasks/Knowledge | Ukuran tombol baru khusus halaman: tinggi **30 px**, teks **13 px**, untuk semua tombol di Tasks/Knowledge (aksi baris dan aksi utama form). Settings tetap `sm` (P14) |
 | P20 | Input dan select di Tasks/Knowledge | Tinggi **32 px**, teks **14 px** (padat seperti Settings, teks mengikuti skala halaman P12) |
+| P21 | Pola form halaman (tinjauan PR 508) | Judul kelompok di **luar** kartu (P13 ditegaskan); aksi form rata kanan di baris bawah kartu, Batal di kiri aksi utama; field pendek (tanggal, prioritas, ulang) satu `Row` dengan kontrol rata kanan, field teks panjang `FormRow` selebar kartu |
