@@ -82,7 +82,7 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
         {num("Token limit for all subagents in one task", "max_tokens_per_task", "0 = no limit.")}
         {num("Skill budget (characters)", "skill_char_budget", "0 = no limit. Caps the skill text loaded into one subagent; about 4 characters per token. Skills cut by the cap end with a marker.")}
         <PaneBlock className="flex justify-end">
-          <Button type="submit" variant="secondary" disabled={busy || invalid}>
+          <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
             Save settings
           </Button>
         </PaneBlock>
@@ -245,10 +245,10 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
       </PaneBlock>
       <SkillPicker selected={form.skills} skills={skills} onChange={(next) => set("skills", next)} />
       <PaneBlock className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" variant="secondary" disabled={busy || invalid}>
+        <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save profile" : suggestion ? "Create turned-off profile" : "Create profile"}
         </Button>
       </PaneBlock>
@@ -382,10 +382,10 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
         ))}
       </ul>
       <div className="mt-3 flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onCancel}>
+        <Button size="sm" type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
-        <Button
+        <Button size="sm"
           type="button"
           variant="secondary"
           disabled={busy || plan.length === 0}

@@ -62,7 +62,7 @@ function UpdatesRow({ bridge, packaged }: { bridge: DesktopBridge; packaged: boo
         </>
       }
     >
-      <Button
+      <Button size="sm"
         variant="secondary"
         disabled={!packaged || busy || (ready ? status.phase === "installing" : status.phase !== "idle")}
         onClick={() => run(() => (ready ? bridge.installUpdate() : bridge.checkUpdates()))}
@@ -130,10 +130,10 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
     <PaneCard title="Maintenance">
       <PaneNote>Where Works keeps its files, and quick fixes if something looks stuck.</PaneNote>
       <PaneBlock className="flex flex-wrap gap-2">
-        <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
           Send a test notification
         </Button>
-        <Button
+        <Button size="sm"
           variant="secondary"
           disabled={busy}
           onClick={async () => {
@@ -142,10 +142,10 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         >
           Open data folder
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
           Open logs folder
         </Button>
-        <Button
+        <Button size="sm"
           variant="secondary"
           disabled={busy}
           onClick={async () => {
@@ -154,7 +154,7 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         >
           Restart the agent
         </Button>
-        <Button variant="destructive" disabled={busy} onClick={() => run(() => bridge.quit())}>
+        <Button size="sm" variant="destructive" disabled={busy} onClick={() => run(() => bridge.quit())}>
           Quit Works
         </Button>
       </PaneBlock>

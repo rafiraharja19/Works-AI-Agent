@@ -63,7 +63,7 @@ function RemoteAccess() {
               </FormRow>
               {shownHost.trim() !== data.hostname && !data.enabled ? (
                 <PaneBlock className="pt-0">
-                  <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim() } }), "Host name saved")) && (setHostname(null), await refresh())}>
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim() } }), "Host name saved")) && (setHostname(null), await refresh())}>
                     Save host name
                   </Button>
                 </PaneBlock>
@@ -91,7 +91,7 @@ function RemoteAccess() {
                     </Button>
                   </Row>
                   <Row label="Pair a device">
-                    <Button
+                    <Button size="sm"
                       disabled={busy}
                       onClick={async () => {
                         let created: { url: string; expires_at: string } | null = null;
@@ -163,7 +163,7 @@ function Telegram() {
               <FormRow label="Bot token" description={data.token_set ? "A token is stored (encrypted). Paste a new one to replace it." : "Create a bot with @BotFather and paste its token."} htmlFor="telegram-token">
                 <div className="flex gap-2">
                   <input id="telegram-token" className={paneInput} type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} placeholder={data.token_set ? "••••••••" : "123456:ABC…"} />
-                  <Button
+                  <Button size="sm"
                     variant="secondary"
                     disabled={busy || !token.trim()}
                     onClick={async () => {
@@ -205,7 +205,7 @@ function Telegram() {
                 />
               </Row>
               <Row label="Pair my Telegram account">
-                <Button
+                <Button size="sm"
                   variant="secondary"
                   disabled={busy || !data.enabled}
                   onClick={async () => {

@@ -84,7 +84,7 @@ function RulesCard() {
             <input id="rule-note" className={inputClass} value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
           </FormRow>
           <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-            <Button type="submit" variant="secondary" disabled={busy || pattern.trim() === ""}>
+            <Button size="sm" type="submit" variant="secondary" disabled={busy || pattern.trim() === ""}>
               Add rule
             </Button>
           </div>
@@ -119,7 +119,7 @@ function BehaviourCard() {
         >
           <Row label="Time limit (minutes)" description={invalid ? "Enter a whole number from 1 to 1440." : "Default is 10."} htmlFor="approval-timeout">
             <input id="approval-timeout" className={`${inputClass} w-24`} value={shown} inputMode="numeric" onChange={(event) => setValue(event.target.value)} />
-            <Button type="submit" variant="secondary" disabled={busy || invalid || value === null}>
+            <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid || value === null}>
               Save
             </Button>
           </Row>
@@ -136,7 +136,7 @@ function BehaviourCard() {
           />
         </Row>
         <Row label="Session approvals" description={`${count === 1 ? "1 session approval" : `${count} session approvals`} active. They last until Works closes.`}>
-          <Button
+          <Button size="sm"
             variant="secondary"
             disabled={busy || count === 0}
             onClick={async () => (await run(() => approvalsApi.clearSession(), "Session approvals cleared")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}

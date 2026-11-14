@@ -132,7 +132,7 @@ export function ToolHooksCard() {
             <input id="hook-command" className={`${paneInput} font-mono`} value={command} onChange={(e) => setCommand(e.target.value)} />
           </FormRow>
           <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
-            <Button type="submit" variant="secondary" disabled={busy || !name.trim() || argv.length === 0}>
+            <Button size="sm" type="submit" variant="secondary" disabled={busy || !name.trim() || argv.length === 0}>
               Add hook
             </Button>
           </div>

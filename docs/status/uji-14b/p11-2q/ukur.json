@@ -1,0 +1,335 @@
+{
+ "api-keys-light": {
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Add provider",
+   "Edit",
+   "Add model",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Add key"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/14px": [
+   "Built-in default",
+   "Built-in default",
+   "Built-in default",
+   "Built-in default"
+  ]
+ },
+ "desktop-light": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Check for updates",
+   "Send a test notification",
+   "Open data folder",
+   "Open logs folder",
+   "Restart the agent",
+   "Quit Works"
+  ],
+  "28px/16px": [
+   "Close"
+  ]
+ },
+ "diagnostics-light": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Export capabilities…"
+  ],
+  "28px/16px": [
+   "Close"
+  ]
+ },
+ "plugins-light": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Review plugin"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/12px": [
+   "Folder on this computer"
+  ]
+ },
+ "proactive-light": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Add webhook",
+   "Save",
+   "Check now",
+   "Add hook"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/12px": [
+   "Before a tool runs"
+  ]
+ },
+ "provider-dialog-light": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Add provider",
+   "Edit",
+   "Cancel",
+   "Add provider",
+   "Add model",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Add key"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/14px": [
+   "OpenAI-compatible (Groq,",
+   "Take turns",
+   "Built-in default",
+   "Built-in default",
+   "Built-in default",
+   "Built-in default"
+  ]
+ },
+ "api-keys-dark": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Add provider",
+   "Edit",
+   "Add model",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Add key"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/14px": [
+   "Built-in default",
+   "Built-in default",
+   "Built-in default",
+   "Built-in default"
+  ]
+ },
+ "desktop-dark": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Check for updates",
+   "Send a test notification",
+   "Open data folder",
+   "Open logs folder",
+   "Restart the agent",
+   "Quit Works"
+  ],
+  "28px/16px": [
+   "Close"
+  ]
+ },
+ "diagnostics-dark": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Export capabilities…"
+  ],
+  "28px/16px": [
+   "Close"
+  ]
+ },
+ "plugins-dark": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Review plugin"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/12px": [
+   "Folder on this computer"
+  ]
+ },
+ "proactive-dark": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Add webhook",
+   "Save",
+   "Check now",
+   "Add hook"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/12px": [
+   "Before a tool runs"
+  ]
+ },
+ "provider-dialog-dark": {
+  "16px/11px": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "28px/12px": [
+   "Manual",
+   "Auto",
+   "Add provider",
+   "Edit",
+   "Cancel",
+   "Add provider",
+   "Add model",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Fallbacks",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Save",
+   "Test",
+   "Add key"
+  ],
+  "28px/16px": [
+   "Close"
+  ],
+  "32px/14px": [
+   "OpenAI-compatible (Groq,",
+   "Take turns",
+   "Built-in default",
+   "Built-in default",
+   "Built-in default",
+   "Built-in default"
+  ]
+ }
+}
