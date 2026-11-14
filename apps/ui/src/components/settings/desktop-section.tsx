@@ -56,7 +56,7 @@ function UpdatesRow({ bridge, packaged }: { bridge: DesktopBridge; packaged: boo
           <span aria-live="polite">{updateText(status, bridge.version)}</span>
           {bar !== null ? (
             <span role="progressbar" aria-label="Update progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={bar} className="mt-1.5 block h-1 overflow-hidden rounded-full bg-border">
-              <span className="block h-full rounded-full bg-accent transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${bar}%` }} />
+              <span className="block h-full rounded-full bg-accent transition-[width] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ width: `${bar}%` }} />
             </span>
           ) : null}
         </>
