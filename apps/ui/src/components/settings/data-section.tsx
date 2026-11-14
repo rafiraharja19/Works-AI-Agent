@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { backupsApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
 import { PaneCard, Row, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { PaneBlock, PaneNote, PaneQuery, paneNumber } from "@/components/settings/pane-form";
 import { Archive, DatabaseBackup } from "lucide-react";
 import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -50,7 +50,7 @@ function RetentionCard() {
         >
           {values.map((item) => (
             <Row key={item.field.key} label={item.field.label} htmlFor={`retention-${item.field.key}`} description={item.invalid ? `Enter a whole number from ${item.field.min} to ${item.field.max}.` : item.field.hint}>
-              <input id={`retention-${item.field.key}`} className="h-8 w-24 rounded-md border border-border bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60" value={item.text} inputMode="numeric" onChange={(event) => setDraft((current) => ({ ...current, [item.field.key]: event.target.value }))} />
+              <input id={`retention-${item.field.key}`} className={paneNumber} value={item.text} inputMode="numeric" onChange={(event) => setDraft((current) => ({ ...current, [item.field.key]: event.target.value }))} />
             </Row>
           ))}
           <PaneBlock className="flex flex-wrap items-center gap-2">

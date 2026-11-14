@@ -22,13 +22,17 @@ export function PaneNote({ children, className, role }: { children: ReactNode; c
 }
 
 /** Blok bebas di dalam kartu (daftar, form, pratinjau) dengan garis 0,5 px di atas. */
-export function PaneBlock({ children, className, role }: { children: ReactNode; className?: string; role?: string }) {
+export function PaneBlock({ children, className, role, "aria-label": ariaLabel }: { children: ReactNode; className?: string; role?: string; "aria-label"?: string }) {
   return (
-    <div role={role} className={cn(ROW, "py-3", className)}>
+    <div role={role} aria-label={ariaLabel} className={cn(ROW, "py-3", className)}>
       {children}
     </div>
   );
 }
+
+/** Input angka pendek di baris (rata kanan, 96 px). */
+export const paneNumber =
+  "h-8 w-24 rounded-md border border-border bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60";
 
 /** Kelas `Select` di baris (sama dengan "Interface font" di Appearance). */
 export const PANE_SELECT = "min-w-40 text-footnote";
