@@ -1,0 +1,31 @@
+<!doctype html><html lang="en" data-theme="tasku-light"><meta charset="utf-8"><title>Tasku light, pratinjau</title>
+<style>
+:root{--bg:#f3ecdc;--bg-elev:#faf3e1;--bg-elev-2:#fffaee;--card:#fffaee;--grouped-bg:#f3ecdc;--grouped-card:#fffaee;--fg:#1a1610;--muted:#6b6358;--tertiary:rgba(26,22,16,.3);--border:rgba(26,22,16,.12);--border-strong:rgba(26,22,16,.24);--border-emphasis:#857e71;--accent:#c2410c;--accent-link:#a8360a;--primary:#c2410c;--primary-foreground:#fff;--destructive:#b91c1c;--ok:#166534;--ok-bg:rgba(21,128,61,.12);--warn:#854d0e;--warn-bg:rgba(161,98,7,.12);--bad:#b91c1c;--bad-bg:rgba(185,28,28,.12);--info:#155e75;--info-bg:rgba(14,116,144,.12);--code-bg:#1a1610;--code-fg:#f3ecdc;--switch-off:#86868b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif;padding:24px}
+h2{font-size:15px;margin:24px 0 8px}.sw{display:flex;flex-wrap:wrap;gap:8px}.s{width:132px;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;font-size:11px;background:#fff}.s i{display:block;height:34px}.s b{display:block;padding:4px 6px;font-weight:600}.s span{padding:0 6px 4px;display:block;color:#555;font-family:monospace}
+.app{display:grid;grid-template-columns:200px 1fr;border:1px solid var(--border-strong);border-radius:12px;overflow:hidden;height:340px}
+.side{background:var(--bg-elev);border-right:1px solid var(--border);padding:12px;display:flex;flex-direction:column;gap:2px}
+.row{padding:6px 10px;border-radius:8px;color:var(--muted)}.row.on{background:var(--bg-elev-2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--border)}.row.hl{background:rgba(194,65,12,.1);color:var(--fg)}
+.main{background:var(--bg);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.btn{font:inherit;border-radius:8px;padding:6px 14px;border:1px solid var(--border-emphasis);background:var(--card);color:var(--fg)}.btn.p{background:var(--primary);color:var(--primary-foreground);border-color:transparent}.btn.d{background:var(--destructive);color:#fff;border-color:transparent}
+.sw2{display:inline-block;width:38px;height:22px;border-radius:11px;background:var(--accent);position:relative;vertical-align:middle}.sw2:after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}.sw2.off{background:var(--switch-off)}.sw2.off:after{right:auto;left:2px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;margin-right:6px}
+.bub{align-self:flex-end;background:var(--bg-elev-2);border:1px solid var(--border);border-radius:16px;padding:8px 12px}.ans{font-family:"Source Serif 4",Georgia,serif;font-size:15px;line-height:1.65}
+.cmp{background:var(--bg-elev-2);border:1px solid var(--border-strong);border-radius:20px;padding:10px 14px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+code{background:var(--code-bg);color:var(--code-fg);padding:1px 6px;border-radius:4px;font-size:12px}a{color:var(--accent-link)}
+.set{background:var(--grouped-bg);border:1px solid var(--border);border-radius:12px;padding:16px}.set .card{display:flex;justify-content:space-between;align-items:center;gap:12px}
+</style>
+<h1 style="font-size:20px;margin:0">Tasku light: pratinjau token terpetakan</h1>
+<p style="color:var(--muted);margin:4px 0">Statis, bukan Electron. Aksen link = usulan #a8360a (asli Tasku #c2410c gagal AA di latar).</p>
+<h2>Swatch</h2><div class="sw" id="sw"></div>
+<script>
+const t=[['bg','#f3ecdc'],['bg-elev','#faf3e1'],['card / bg-elev-2','#fffaee'],['fg','#1a1610'],['muted','#6b6358'],['accent / primary','#c2410c'],['accent-link (usulan)','#a8360a'],['border-emphasis','#857e71'],['success-text','#166534'],['warning-text','#854d0e'],['danger-text','#b91c1c'],['info-text','#155e75'],['code-bg','#1a1610']];
+sw.innerHTML=t.map(([n,c])=>`<div class=s><i style="background:${c}"></i><b>${n}</b><span>${c}</span></div>`).join('')</script>
+<h2>Jendela: sidebar, chat, composer</h2>
+<div class="app"><div class="side"><div style="font-weight:600;padding:4px 10px 8px">Works</div><div class="row">New chat</div><div class="row">Inbox</div><div class="row">Knowledge</div><div class="row">Tasks</div><div style="margin-top:10px;padding:0 10px;font-size:12px;color:var(--muted)">Recents</div><div class="row hl">Audit palet</div><div class="row on">Rencana rilis</div><div class="row">Catatan rapat</div></div>
+<div class="main"><div class="bub">Buat ringkasan palet.</div><div class="ans">Palet <a href="#">Tasku light</a> memakai latar krem dan aksen terakota. Perintah: <code>npm run test</code></div>
+<div><span class="pill" style="background:var(--ok-bg);color:var(--ok)">Success</span><span class="pill" style="background:var(--warn-bg);color:var(--warn)">Warning</span><span class="pill" style="background:var(--bad-bg);color:var(--bad)">Danger</span><span class="pill" style="background:var(--info-bg);color:var(--info)">Info</span></div>
+<div style="flex:1"></div><div class="cmp"><span>Reply to Works…</span><button class="btn p">Send</button></div></div></div>
+<h2>Settings (grouped)</h2><div class="set"><div class="card"><div><b>Notifications</b><div style="color:var(--muted);font-size:13px">Tampilkan saat tugas selesai</div></div><span class="sw2"></span></div><div class="card" style="margin-top:8px"><div><b>Auto-archive</b><div style="color:var(--muted);font-size:13px">Arsipkan percakapan lama</div></div><span class="sw2 off"></span></div>
+<div style="margin-top:12px;display:flex;gap:8px"><button class="btn p">Save</button><button class="btn">Cancel</button><button class="btn d">Remove</button></div></div>
