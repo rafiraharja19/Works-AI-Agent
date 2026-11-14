@@ -1,0 +1,1414 @@
+{
+ "kosong-scheduled-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-workflows-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-activity-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-notifications-1280-terang": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-audit-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-scheduled-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-workflows-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-activity-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-notifications-1712-terang": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-audit-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-scheduled-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-workflows-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-activity-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-notifications-1280-gelap": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-audit-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-scheduled-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-workflows-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-activity-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-notifications-1712-gelap": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "kosong-audit-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-form-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-edit-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-history-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14,
+   16
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-edit-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-activity-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-notifications-1280-terang": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-audit-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-form-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-edit-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-history-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14,
+   16
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-edit-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-activity-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-notifications-1712-terang": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-audit-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-form-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-edit-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-history-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14,
+   16
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-edit-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-activity-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-notifications-1280-gelap": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-audit-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-form-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-edit-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-scheduled-history-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14,
+   16
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-workflows-edit-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-activity-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-notifications-1712-gelap": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ },
+ "berisi-audit-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "textFonts": [
+   13,
+   14
+  ],
+  "minText": 13,
+  "tabFont": [
+   13
+  ],
+  "tabH": [
+   28
+  ],
+  "contentW": 768,
+  "overflowX": false,
+  "headingOutside": true
+ }
+}

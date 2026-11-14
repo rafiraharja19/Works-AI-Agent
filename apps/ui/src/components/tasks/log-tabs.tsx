@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { CodeView } from "@/components/code-view";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
+import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { Bell, ScrollText } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { historyApi, scheduleApi, type AuditEntry } from "@/lib/tasks-api";
@@ -16,45 +17,57 @@ export function NotificationsTab() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
 
   return (
-    <Card
-      title="Notifications"
-      description="What your scheduled tasks reported."
-      actions={
-        <Button size="sm" variant="secondary" disabled={busy || unread === 0} onClick={async () => (await run(() => scheduleApi.markRead())) && (await refresh())}>
-          Mark all read
-        </Button>
-      }
-    >
-      <QueryState query={query}>
-        {query.data && query.data.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {query.data.map((item) => (
-              <li key={item.id} className="py-3 first:pt-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  {!item.read_at ? <Badge tone="warn">New</Badge> : null}
-                  <span className={item.read_at ? "text-muted-foreground" : "font-semibold"}>{item.title}</span>
-                  <Badge>{item.event.replace("_", " ")}</Badge>
-                  <span className="ml-auto text-footnote text-muted-foreground">{new Date(item.created_at).toLocaleString()}</span>
-                </div>
-                {item.body ? <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-body text-muted-foreground">{item.body}</p> : null}
-                {item.conversation_id ? (
-                  <Link to="/chat" search={{ c: item.conversation_id }} className="mt-1 mr-3 inline-block text-footnote underline underline-offset-4">
-                    Open conversation
-                  </Link>
-                ) : null}
-                {!item.read_at ? (
-                  <Button size="sm" variant="plain" className="mt-1" disabled={busy} onClick={async () => (await run(() => scheduleApi.markRead(item.id))) && (await refresh())}>
-                    Mark read
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={Bell}>No notifications yet.</EmptyState>
-        )}
-      </QueryState>
-    </Card>
+    <div>
+      <PaneHeading>
+        Notifications <span className="font-normal">· What your scheduled tasks reported.</span>
+      </PaneHeading>
+      <PaneCard>
+        <PaneQuery query={query}>
+          {query.data && query.data.length > 0 ? (
+            <>
+              <Row label={unread ? `${unread} unread` : "All read"}>
+                <Button size="page" variant="secondary" disabled={busy || unread === 0} onClick={async () => (await run(() => scheduleApi.markRead())) && (await refresh())}>
+                  Mark all read
+                </Button>
+              </Row>
+              {query.data.map((item) => (
+                <Row
+                  key={item.id}
+                  label={
+                    <span className="flex flex-wrap items-center gap-2">
+                      {!item.read_at ? <Badge tone="warn">New</Badge> : null}
+                      <span className={item.read_at ? "break-words text-muted-foreground" : "break-words font-semibold"}>{item.title}</span>
+                      <Badge>{item.event.replace("_", " ")}</Badge>
+                    </span>
+                  }
+                  description={
+                    <>
+                      {item.body ? <span className="line-clamp-3 block whitespace-pre-wrap break-words">{item.body}</span> : null}
+                      <span className="block">{new Date(item.created_at).toLocaleString()}</span>
+                    </>
+                  }
+                >
+                  {item.conversation_id ? (
+                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
+                      Open conversation
+                    </Link>
+                  ) : null}
+                  {!item.read_at ? (
+                    <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.markRead(item.id))) && (await refresh())}>
+                      Mark read
+                    </Button>
+                  ) : null}
+                </Row>
+              ))}
+            </>
+          ) : (
+            <PaneBlock>
+              <EmptyState icon={Bell}>No notifications yet.</EmptyState>
+            </PaneBlock>
+          )}
+        </PaneQuery>
+      </PaneCard>
+    </div>
   );
 }
 
@@ -77,51 +90,76 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
     // detail bukan JSON: tampilkan apa adanya
   }
   return (
-    <li className="py-2 first:pt-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={DECISION_TONE[entry.decision] ?? "neutral"}>{entry.decision}</Badge>
-        <span className="break-all font-mono text-body">{entry.tool}</span>
-        <Badge>{entry.tier}</Badge>
-        <span className="text-footnote text-muted-foreground">by {entry.actor} · {entry.channel}</span>
-        <span className="ml-auto text-footnote text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</span>
-      </div>
-      {entry.summary ? <p className="mt-1 break-words text-body text-muted-foreground">{entry.summary}</p> : null}
-      {detail ? (
-        <>
-          <Button size="sm" variant="plain" onClick={() => setOpen(!open)} aria-expanded={open}>
+    <>
+      <Row
+        label={
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge tone={DECISION_TONE[entry.decision] ?? "neutral"}>{entry.decision}</Badge>
+            <span className="break-all font-mono">{entry.tool}</span>
+            <Badge>{entry.tier}</Badge>
+          </span>
+        }
+        description={
+          <>
+            {entry.summary ? <span className="block break-words">{entry.summary}</span> : null}
+            <span className="block">
+              by {entry.actor} · {entry.channel} · {new Date(entry.created_at).toLocaleString()}
+            </span>
+          </>
+        }
+      >
+        {detail ? (
+          <Button size="page" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide details" : "Details"}
           </Button>
-          {open ? <CodeView code={detail} language={/^\s*[{[]/.test(detail) ? "json" : undefined} wrap variant="compact" maxHeight="15rem" label="Details" className="mt-1 rounded-md" /> : null}
-        </>
+        ) : null}
+      </Row>
+      {detail && open ? (
+        <PaneBlock>
+          <CodeView code={detail} language={/^\s*[{[]/.test(detail) ? "json" : undefined} wrap variant="compact" maxHeight="15rem" label="Details" className="rounded-md" />
+        </PaneBlock>
       ) : null}
-    </li>
+    </>
   );
 }
 
 export function AuditTab() {
+  const uid = useId();
   const [filter, setFilter] = useState("");
   const [applied, setApplied] = useState("");
   const query = useQuery({ queryKey: ["audit", applied], queryFn: () => historyApi.audit(applied || undefined), refetchInterval: 10_000 });
 
   return (
-    <Card title="Audit log" description="Every permission decision and sensitive action, including approvals you gave. Entries can only be added, never edited or removed.">
-      <form
-        className="mb-3 flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setApplied(filter.trim());
-        }}
-      >
-        <Field label="Filter by tool name" className="flex-1 basis-56">
-          <input className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="write_file or providers" />
-        </Field>
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-      </form>
-      <QueryState query={query}>
-        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((entry) => <AuditRow key={entry.id} entry={entry} />)}</ul> : <EmptyState icon={ScrollText}>No entries.</EmptyState>}
-      </QueryState>
-    </Card>
+    <div>
+      <PaneHeading>
+        Audit log <span className="font-normal">· Every permission decision and sensitive action, including approvals you gave. Entries can only be added, never edited or removed.</span>
+      </PaneHeading>
+      <PaneCard>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setApplied(filter.trim());
+          }}
+        >
+          <Row label="Filter by tool name" htmlFor={`${uid}-filter`}>
+            <input id={`${uid}-filter`} className={`${pageInput} w-56`} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="write_file or providers" />
+            <Button type="submit" size="page" variant="secondary">
+              Filter
+            </Button>
+          </Row>
+        </form>
+      </PaneCard>
+      <PaneCard>
+        <PaneQuery query={query}>
+          {query.data && query.data.length > 0 ? (
+            query.data.map((entry) => <AuditRow key={entry.id} entry={entry} />)
+          ) : (
+            <PaneBlock>
+              <EmptyState icon={ScrollText}>No entries.</EmptyState>
+            </PaneBlock>
+          )}
+        </PaneQuery>
+      </PaneCard>
+    </div>
   );
 }
