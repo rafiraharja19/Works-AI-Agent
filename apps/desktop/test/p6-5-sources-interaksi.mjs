@@ -112,6 +112,8 @@ async function suite(theme, width) {
   console.log(`\n== ${theme} · ${width} ==`);
   await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.setItem("works.sessionRail", "1"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  // 11.2n: teks kosong bergantung pada kunci Tavily; isi kunci palsu (DB sementara) agar teks bawaan tampil.
+  await ev(`fetch(window.works.apiBase + "/api/secrets/tavily_api_key", { method: "PUT", headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: JSON.stringify({ value: "tvly-test-value-demo" }) })`);
   await open(ids.two);
   check("bawaan: jawaban terbaru terpilih", (await curIndex()) === 1, String(await curIndex()));
   check("bawaan: subjudul 'For latest answer', 5 sumber", (await forText()) === "For latest answer" && (await count()) === 5, `${await forText()} / ${await count()}`);
