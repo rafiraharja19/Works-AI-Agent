@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { Card, useAction } from "@/components/kit";
+import { FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, paneInput } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { providersApi } from "@/lib/settings-api";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch, apiJson, clearConnection, getConnection, saveConnection, subscribeConnection } from "@/lib/api";
 import { saveCapabilitiesExport, type CapabilitiesExport } from "@/lib/capabilities-export";
-import { UnstyledButton } from "@/components/ui/unstyled";
 
 type Health = { status: string; build?: { commit?: string | null } };
 
@@ -77,18 +77,19 @@ function CapabilitiesCard() {
   const [last, setLast] = useState<CapabilitiesExport | null>(null);
   const failed = last ? Object.keys(last.errors) : [];
   return (
-    <Card title="Capabilities" description="Save a list of your skills, MCP servers and their tools, plugins, tools and subagent profiles to a JSON file, for example to review them or to build subagent profiles. No secret values are included.">
-      <div className="flex flex-wrap items-center gap-3">
+    <PaneCard title="Capabilities">
+      <PaneNote>Save a list of your skills, MCP servers and their tools, plugins, tools and subagent profiles to a JSON file, for example to review them or to build subagent profiles. No secret values are included.</PaneNote>
+      <PaneBlock className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="secondary" disabled={busy} onClick={() => run(async () => setLast(await saveCapabilitiesExport()), "Capabilities exported")}>
           Export capabilities…
         </Button>
         {last ? (
-          <p className="text-body text-muted-foreground" data-testid="capabilities-summary">
+          <p className="text-callout text-muted-foreground" data-testid="capabilities-summary">
             {failed.length ? `Saved without: ${failed.join(", ")}.` : "Saved with every section."}
           </p>
         ) : null}
-      </div>
-    </Card>
+      </PaneBlock>
+    </PaneCard>
   );
 }
 
@@ -168,46 +169,45 @@ export function DiagnosticsSection() {
           Shows tools for building Works itself: tool authoring, MCP server token, audit log, compression preview, and build details. Off by default.
         </p>
       </SCard>
-      <div className="flex flex-col gap-4">
-      <Card title="Backend status">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body">
-          <dt className="text-muted-foreground">Backend</dt>
-          <dd data-testid="backend-state">{backend}</dd>
-          <dt className="text-muted-foreground">Address</dt>
-          <dd className="break-all">{connection.apiBase}</dd>
-          <dt className="text-muted-foreground">Session token</dt>
-          <dd data-testid="token-state">{tokenState}</dd>
-          {health.data?.build?.commit ? (
-            <>
-              <dt className="text-muted-foreground">Build</dt>
-              <dd>{health.data.build.commit.slice(0, 7)}</dd>
-            </>
-          ) : null}
-        </dl>
-      </Card>
+      <div className="flex flex-col gap-3">
+      <PaneCard title="Backend status">
+        <Row label="Backend">
+          <span data-testid="backend-state" className="text-muted-foreground">{backend}</span>
+        </Row>
+        <Row label="Address">
+          <span className="break-all text-muted-foreground">{connection.apiBase}</span>
+        </Row>
+        <Row label="Session token">
+          <span data-testid="token-state" className="text-muted-foreground">{tokenState}</span>
+        </Row>
+        {health.data?.build?.commit ? (
+          <Row label="Build">
+            <span className="text-muted-foreground">{health.data.build.commit.slice(0, 7)}</span>
+          </Row>
+        ) : null}
+      </PaneCard>
 
       <CapabilitiesCard />
 
       {injected ? (
-        <p className="text-body text-muted-foreground">Connection is provided by the desktop app.</p>
+        <p className="px-1 text-callout text-muted-foreground">Connection is provided by the desktop app.</p>
       ) : (
-        <Card title="Connection" description="Used when the interface runs in a browser instead of the desktop app.">
-          <form onSubmit={onSubmit} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1 text-body">
-              Backend address
-              <input className="rounded border bg-transparent px-3 py-2" value={base} onChange={(e) => setBase(e.target.value)} inputMode="url" />
-            </label>
-            <label className="flex flex-col gap-1 text-body">
-              Session token (WORKS_API_TOKEN)
-              <input className="rounded border bg-transparent px-3 py-2" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
-            </label>
-            <div className="flex gap-2">
-              <UnstyledButton type="submit" className="rounded border px-3 py-2 text-body">
+        <PaneCard title="Connection">
+          <PaneNote>Used when the interface runs in a browser instead of the desktop app.</PaneNote>
+          <form onSubmit={onSubmit}>
+            <FormRow label="Backend address" htmlFor="diag-base">
+              <input id="diag-base" className={paneInput} value={base} onChange={(e) => setBase(e.target.value)} inputMode="url" />
+            </FormRow>
+            <FormRow label="Session token (WORKS_API_TOKEN)" htmlFor="diag-token">
+              <input id="diag-token" className={paneInput} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
+            </FormRow>
+            <PaneBlock className="flex gap-2">
+              <Button type="submit" variant="secondary">
                 Connect
-              </UnstyledButton>
-              <UnstyledButton
+              </Button>
+              <Button
                 type="button"
-                className="rounded border px-3 py-2 text-body"
+                variant="secondary"
                 onClick={() => {
                   clearConnection();
                   setToken("");
@@ -215,10 +215,10 @@ export function DiagnosticsSection() {
                 }}
               >
                 Forget
-              </UnstyledButton>
-            </div>
+              </Button>
+            </PaneBlock>
           </form>
-        </Card>
+        </PaneCard>
       )}
       </div>
     </div>

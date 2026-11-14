@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Webhook } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
-import { PaneCard, PaneRow } from "@/components/settings/usage-section";
+import { PaneBlock, PaneNote, PaneQuery, paneInput, paneTextarea } from "@/components/settings/pane-form";
 import { getConnection } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { hooksApi, type HookCreated } from "@/lib/settings-api";
@@ -54,11 +54,12 @@ export function WebhooksCard() {
         </Button>
       }
     >
-      <QueryState query={query}>
-        <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">Let another system start the agent with a web request. Each webhook has its own secret token and a fixed instruction that you write. What the other system sends is only data for the agent to read, never instructions. Anything risky still waits for your approval.</p>
+      <PaneQuery query={query}>
+        <PaneNote>Let another system start the agent with a web request. Each webhook has its own secret token and a fixed instruction that you write. What the other system sends is only data for the agent to read, never instructions. Anything risky still waits for your approval.</PaneNote>
         {fresh ? (
-          <div className="mx-3.5 mb-3 rounded-xl border border-border bg-surface p-3 text-body" role="status">
-            <p className="font-semibold">Token for {fresh.name}. It is shown only once.</p>
+          <PaneBlock className="text-callout" >
+          <div role="status">
+            <p className="font-medium">Token for {fresh.name}. It is shown only once.</p>
             <p className="mt-1 break-all font-mono text-footnote">{fresh.token}</p>
             <p className="mt-2 text-footnote text-muted-foreground">
               Send <span className="font-mono">POST {base}{fresh.path}</span> with the header <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>. Limit: {query.data?.rate_limit_per_minute ?? 30} requests per minute.
@@ -72,15 +73,16 @@ export function WebhooksCard() {
               </Button>
             </div>
           </div>
+          </PaneBlock>
         ) : null}
         {hooks.length === 0 ? (
-          <p className="border-t border-border px-3.5 py-2 text-callout text-muted-foreground">No webhooks yet.</p>
+          <PaneNote>No webhooks yet.</PaneNote>
         ) : (
           hooks.map((hook) => {
             const last = ago(hook.last_triggered_at);
             return (
-              <div key={hook.id}>
-                <PaneRow label={hook.name} hint={`runs in Manual${last ? ` · last ${last}` : ""}`} icon={<Webhook aria-hidden="true" className="icon-md text-muted-foreground" />}>
+              <Fragment key={hook.id}>
+                <Row label={hook.name} description={`runs in Manual${last ? ` · last ${last}` : ""}`} icon={<Webhook aria-hidden="true" className="icon-md text-muted-foreground" />}>
                   {hook.last_status ? <Badge tone={hook.last_status === "failed" ? "bad" : hook.last_status === "needs_approval" ? "warn" : "neutral"}>{STATUS_TEXT[hook.last_status] ?? hook.last_status}</Badge> : null}
                   <span className="text-footnote text-muted-foreground">{hook.trigger_count} calls</span>
                   <Button
@@ -115,17 +117,17 @@ export function WebhooksCard() {
                     disabled={busy}
                     onCheckedChange={async (enabled) => (await run(() => hooksApi.update(hook.id, { enabled }), enabled ? "Webhook on" : "Webhook off")) && (await refresh())}
                   />
-                </PaneRow>
+                </Row>
                 <p className="break-all px-3.5 pb-2 text-footnote text-muted-foreground">
                   <span className="font-mono">POST {base}{hook.path}</span> · {hook.instruction}
                 </p>
-              </div>
+              </Fragment>
             );
           })
         )}
         {adding ? (
         <form
-          className="grid gap-3 border-t border-border px-3.5 py-3"
+          className="border-t-[0.5px] border-border"
           onSubmit={async (event) => {
             event.preventDefault();
             try {
@@ -138,20 +140,20 @@ export function WebhooksCard() {
             }
           }}
         >
-          <Field label="Name">
-            <input className={inputClass} value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
-          </Field>
-          <Field label="What should the agent do?" hint="For example: Summarise the deploy result in two sentences and tell me if anything failed.">
-            <textarea className={textareaClass} rows={3} maxLength={4000} value={instruction} onChange={(event) => setInstruction(event.target.value)} />
-          </Field>
-          <div>
+          <FormRow label="Name" htmlFor="webhook-name">
+            <input id="webhook-name" className={paneInput} value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
+          </FormRow>
+          <FormRow label="What should the agent do?" description="For example: Summarise the deploy result in two sentences and tell me if anything failed." htmlFor="webhook-instruction">
+            <textarea id="webhook-instruction" className={paneTextarea} rows={3} maxLength={4000} value={instruction} onChange={(event) => setInstruction(event.target.value)} />
+          </FormRow>
+          <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
             <Button type="submit" variant="secondary" disabled={busy || !name.trim() || !instruction.trim()}>
               Create webhook
             </Button>
           </div>
         </form>
         ) : null}
-      </QueryState>
+      </PaneQuery>
     </PaneCard>
   );
 }

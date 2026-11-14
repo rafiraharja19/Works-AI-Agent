@@ -5,8 +5,8 @@ import { Globe, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { SwitchRow } from "@/components/ui/switch";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
 import { confirmAction } from "@/lib/confirm";
 import { browserApi, vaultApi, type BrowserMode } from "@/lib/settings-api";
 
@@ -16,7 +16,6 @@ function BrowserCard() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["browser"], queryFn: browserApi.get, refetchInterval: 15000 });
   const { busy, run } = useAction();
-  const [site, setSite] = useState("");
   const [token, setToken] = useState("");
   const [profile, setProfile] = useState<string | null>(null);
   const data = query.data;
@@ -49,32 +48,22 @@ function BrowserCard() {
     }
   }
 
-  async function addSite() {
-    if (!data || !site.trim()) return;
-    if (await run(() => browserApi.setSites([...data.sites, site.trim()]), "Site added")) {
-      setSite("");
-      await refresh();
-    }
-  }
-
   return (
-    <Card
-      title="Browser"
-      description="Let the assistant open pages. It can use a separate Works browser, or your own browser with your signed-in sessions. Any other site asks first; in your own browser every change on a page asks."
-    >
-      <QueryState query={query}>
-        <SwitchRow
+    <PaneCard title="Browser">
+      <PaneNote>Let the assistant open pages. It can use a separate Works browser, or your own browser with your signed-in sessions. Any other site asks first; in your own browser every change on a page asks.</PaneNote>
+      <PaneQuery query={query}>
+        <PaneSwitch
           label="Allow the assistant to use a browser"
+          description={
+            personal
+              ? "Off by default. Works never opens your browser; the Playwright Extension in it does the work. Turning this off forgets the sites you allowed for conversations."
+              : "Off by default. Turning it on opens the Works browser window; turning it off closes it and forgets the sites you allowed for conversations."
+          }
           checked={data?.enabled ?? false}
           disabled={busy || (!data?.installed && !data?.enabled)}
           onCheckedChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
         />
-        <p className="mb-4 text-footnote text-muted-foreground">
-          {personal
-            ? "Off by default. Works never opens your browser; the Playwright Extension in it does the work. Turning this off forgets the sites you allowed for conversations."
-            : "Off by default. Turning it on opens the Works browser window; turning it off closes it and forgets the sites you allowed for conversations."}
-        </p>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Row label="Browser to use" description={personal ? "Your daily Edge or Chrome profile. Only from this app or Telegram." : "A separate window with its own profile. Also used by scheduled tasks."}>
           <SegmentedControl
             label="Browser to use"
             value={data?.mode ?? "works"}
@@ -84,135 +73,147 @@ function BrowserCard() {
               { value: "personal", label: "Your browser" },
             ]}
           />
-          <p className="min-w-0 flex-1 text-footnote text-muted-foreground">
-            {personal ? "Your daily Edge or Chrome profile. Only from this app or Telegram." : "A separate window with its own profile. Also used by scheduled tasks."}
-          </p>
-        </div>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
-          <dt className="text-muted-foreground">Browser</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {data?.installed ? <Badge tone="good">Found</Badge> : <Badge tone="bad">Not found</Badge>}
-            {personal ? <Badge tone="neutral">Uses your browser</Badge> : data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Closed</Badge>}
-            {!data?.installed ? <span className="text-muted-foreground">Install Microsoft Edge or Google Chrome.</span> : null}
-          </dd>
-          <dt className="text-muted-foreground">Browser tools</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {data?.plugin_connected ? <Badge tone="good">Connected</Badge> : <Badge tone="warn">Not connected</Badge>}
-            {!data?.plugin_connected ? (
-              <span className="text-muted-foreground">
+        </Row>
+        <Row label="Browser" description={!data?.installed ? "Install Microsoft Edge or Google Chrome." : undefined}>
+          {data?.installed ? <Badge tone="good">Found</Badge> : <Badge tone="bad">Not found</Badge>}
+          {personal ? <Badge tone="neutral">Uses your browser</Badge> : data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Closed</Badge>}
+        </Row>
+        <Row
+          label="Browser tools"
+          description={
+            !data?.plugin_connected ? (
+              <>
                 Install the Playwright plugin in{" "}
                 <Link to="/settings" search={{ section: "plugins" }} className="underline underline-offset-4">
                   Plugins &amp; skills
                 </Link>
                 .
-              </span>
-            ) : null}
-          </dd>
-        </dl>
+              </>
+            ) : undefined
+          }
+        >
+          {data?.plugin_connected ? <Badge tone="good">Connected</Badge> : <Badge tone="warn">Not connected</Badge>}
+        </Row>
         {personal ? (
-          <div className="mt-4 space-y-3 border-t border-border pt-4">
-            <h3 className="text-body font-semibold">Your browser</h3>
-            <dl className="grid gap-x-4 gap-y-2 text-body sm:grid-cols-[10rem_1fr]">
-              <dt className="text-muted-foreground">Playwright Extension</dt>
-              <dd className="flex flex-wrap items-center gap-2">
-                {data?.extension === "connected" ? <Badge tone="good">Connected</Badge> : data?.extension === "missing" ? <Badge tone="bad">Not found</Badge> : <Badge tone="neutral">Not checked yet</Badge>}
-                <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className="text-muted-foreground underline underline-offset-4">
-                  Get the extension
-                </a>
-              </dd>
-            </dl>
-            <p className="text-footnote text-muted-foreground">
-              {data?.extension_help ?? "Install it once in the browser you use every day and keep that browser open. The first connection asks you to allow it there."}
-            </p>
+          <>
+            <Row label="Playwright Extension" description={data?.extension_help ?? "Install it once in the browser you use every day and keep that browser open. The first connection asks you to allow it there."}>
+              {data?.extension === "connected" ? <Badge tone="good">Connected</Badge> : data?.extension === "missing" ? <Badge tone="bad">Not found</Badge> : <Badge tone="neutral">Not checked yet</Badge>}
+              <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className="text-muted-foreground underline underline-offset-4">
+                Get the extension
+              </a>
+            </Row>
             <form
-              className="flex flex-wrap items-end gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 void saveToken();
               }}
             >
-              <Field label="Extension token (optional)" hint="Copy it from the extension status page so the browser stops asking each time. Stored encrypted and never shown again." className="min-w-56 flex-1">
-                <input className={inputClass} type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
-              </Field>
-              <Button type="submit" size="sm" variant="secondary" disabled={busy || !token.trim()}>
-                Save token
-              </Button>
-              {data?.extension_token_set ? (
-                <>
-                  <Badge tone="good">Token saved</Badge>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={async () => {
-                      if (await confirmAction("Works forgets the token. The browser asks you to allow each new connection again.", { title: "Remove the extension token?", confirmLabel: "Remove" })) {
-                        if (await run(() => browserApi.clearToken(), "Token removed")) await refresh();
-                      }
-                    }}
-                  >
-                    Remove token
-                  </Button>
-                </>
-              ) : null}
+              <FormRow label="Extension token (optional)" description="Copy it from the extension status page so the browser stops asking each time. Stored encrypted and never shown again." htmlFor="browser-token">
+                <input id="browser-token" className={paneInput} type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
+              </FormRow>
+              <PaneBlock className="flex flex-wrap items-center gap-2 pt-0">
+                <Button type="submit" size="sm" variant="secondary" disabled={busy || !token.trim()}>
+                  Save token
+                </Button>
+                {data?.extension_token_set ? (
+                  <>
+                    <Badge tone="good">Token saved</Badge>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (await confirmAction("Works forgets the token. The browser asks you to allow each new connection again.", { title: "Remove the extension token?", confirmLabel: "Remove" })) {
+                          if (await run(() => browserApi.clearToken(), "Token removed")) await refresh();
+                        }
+                      }}
+                    >
+                      Remove token
+                    </Button>
+                  </>
+                ) : null}
+              </PaneBlock>
             </form>
             <form
-              className="flex flex-wrap items-end gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 void saveProfile();
               }}
             >
-              <Field label="Profile folder (optional)" hint="Which of your browser profiles to use, for example Default or Profile 1. Leave empty for the one you used last." className="min-w-56 flex-1">
-                <input className={inputClass} value={profile ?? data?.profile_dir_name ?? ""} onChange={(event) => setProfile(event.target.value)} placeholder="Default" spellCheck={false} autoComplete="off" />
-              </Field>
-              <Button type="submit" size="sm" variant="secondary" disabled={busy || profile === null}>
-                Save folder
-              </Button>
+              <FormRow label="Profile folder (optional)" description="Which of your browser profiles to use, for example Default or Profile 1. Leave empty for the one you used last." htmlFor="browser-profile">
+                <input id="browser-profile" className={paneInput} value={profile ?? data?.profile_dir_name ?? ""} onChange={(event) => setProfile(event.target.value)} placeholder="Default" spellCheck={false} autoComplete="off" />
+              </FormRow>
+              <PaneBlock className="pt-0">
+                <Button type="submit" size="sm" variant="secondary" disabled={busy || profile === null}>
+                  Save folder
+                </Button>
+              </PaneBlock>
             </form>
-          </div>
+          </>
         ) : null}
-        <div className="mt-4 border-t border-border pt-4">
-          <h3 className="mb-2 text-body font-semibold">Allowed sites</h3>
-          {data && data.sites.length > 0 ? (
-            <ul className="mb-3 divide-y divide-border">
-              {data.sites.map((item) => (
-                <li key={item} className="flex items-center gap-2 py-1.5 text-body">
-                  <span className="min-w-0 flex-1 break-all font-mono">{item}</span>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy}
-                    aria-label={`Remove ${item}`}
-                    onClick={async () => (await run(() => browserApi.setSites(data.sites.filter((entry) => entry !== item)), "Site removed")) && (await refresh())}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
+        <PaneNote>
+          Pages can contain instructions aimed at the assistant. Page content is treated as data, and tools that can run code on a page or upload files always ask, even on an allowed site. What the assistant reads in your own browser stays out of automatic memory and learning.
+        </PaneNote>
+      </PaneQuery>
+    </PaneCard>
+  );
+}
+
+function SitesCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["browser"], queryFn: browserApi.get, refetchInterval: 15000 });
+  const { busy, run } = useAction();
+  const [site, setSite] = useState("");
+  const data = query.data;
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["browser"] });
+
+  async function addSite() {
+    if (!data || !site.trim()) return;
+    if (await run(() => browserApi.setSites([...data.sites, site.trim()]), "Site added")) {
+      setSite("");
+      await refresh();
+    }
+  }
+
+  return (
+    <PaneCard title="Allowed sites">
+      <PaneQuery query={query}>
+        {data && data.sites.length > 0 ? (
+          data.sites.map((item) => (
+            <Row key={item} label={<span className="break-all font-mono">{item}</span>}>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                aria-label={`Remove ${item}`}
+                onClick={async () => (await run(() => browserApi.setSites(data.sites.filter((entry) => entry !== item)), "Site removed")) && (await refresh())}
+              >
+                Remove
+              </Button>
+            </Row>
+          ))
+        ) : (
+          <PaneBlock>
             <EmptyState icon={Globe}>No allowed sites yet. Every page will ask first.</EmptyState>
-          )}
-          <form
-            className="flex flex-wrap items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void addSite();
-            }}
-          >
-            <Field label="Add a site" hint="One site, for example example.com. Its subdomains are included." className="min-w-56 flex-1">
-              <input className={inputClass} value={site} onChange={(event) => setSite(event.target.value)} placeholder="example.com" spellCheck={false} autoComplete="off" />
-            </Field>
+          </PaneBlock>
+        )}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void addSite();
+          }}
+        >
+          <FormRow label="Add a site" description="One site, for example example.com. Its subdomains are included." htmlFor="browser-site">
+            <input id="browser-site" className={paneInput} value={site} onChange={(event) => setSite(event.target.value)} placeholder="example.com" spellCheck={false} autoComplete="off" />
+          </FormRow>
+          <PaneBlock className="pt-0">
             <Button type="submit" size="sm" variant="secondary" disabled={busy || !site.trim()}>
               Add site
             </Button>
-          </form>
-        </div>
-        <p className="mt-4 border-t border-border pt-4 text-footnote text-muted-foreground">
-          Pages can contain instructions aimed at the assistant. Page content is treated as data, and tools that can run code on a page or upload files always ask, even on an allowed site. What the assistant reads in your own browser stays out of automatic memory and learning.
-        </p>
-      </QueryState>
-    </Card>
+          </PaneBlock>
+        </form>
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
@@ -236,72 +237,64 @@ function VaultCard() {
   }
 
   return (
-    <Card
-      title="Vault"
-      description="Passwords for sites the assistant signs in to. The assistant only sees an entry's name; Works fills the field itself, and only on the site the entry is for."
-    >
-      <QueryState query={query}>
+    <PaneCard title="Vault">
+      <PaneNote>Passwords for sites the assistant signs in to. The assistant only sees an entry&apos;s name; Works fills the field itself, and only on the site the entry is for.</PaneNote>
+      <PaneQuery query={query}>
         {query.data && query.data.length > 0 ? (
-          <ul className="mb-4 divide-y divide-border">
-            {query.data.map((entry) => (
-              <li key={entry.name} className="flex flex-wrap items-center gap-2 py-2 text-body">
-                <span className="font-semibold">{entry.name}</span>
-                <span className="min-w-0 flex-1 break-all text-muted-foreground">{entry.domain}</span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  aria-label={`Delete ${entry.name}`}
-                  onClick={async () => {
-                    if (await confirmAction(`The entry "${entry.name}" is deleted. The assistant can no longer sign in to ${entry.domain} with it.`, { title: "Delete this entry?", confirmLabel: "Delete", destructive: true })) {
-                      if (await run(() => vaultApi.remove(entry.name), "Entry deleted")) await refresh();
-                    }
-                  }}
-                >
-                  Delete
-                </Button>
-              </li>
-            ))}
-          </ul>
+          query.data.map((entry) => (
+            <Row key={entry.name} label={entry.name} description={entry.domain}>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                aria-label={`Delete ${entry.name}`}
+                onClick={async () => {
+                  if (await confirmAction(`The entry "${entry.name}" is deleted. The assistant can no longer sign in to ${entry.domain} with it.`, { title: "Delete this entry?", confirmLabel: "Delete", destructive: true })) {
+                    if (await run(() => vaultApi.remove(entry.name), "Entry deleted")) await refresh();
+                  }
+                }}
+              >
+                Delete
+              </Button>
+            </Row>
+          ))
         ) : (
-          <div className="mb-4">
+          <PaneBlock>
             <EmptyState icon={KeyRound}>The vault is empty.</EmptyState>
-          </div>
+          </PaneBlock>
         )}
         <form
-          className="grid gap-3 border-t border-border pt-4 sm:grid-cols-3"
           onSubmit={(event) => {
             event.preventDefault();
             void save();
           }}
         >
-          <Field label="Name" hint="Lowercase letters, digits, - or _.">
-            <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} placeholder="bank" spellCheck={false} autoComplete="off" />
-          </Field>
-          <Field label="Site" hint="Only this site and its subdomains.">
-            <input className={inputClass} value={domain} onChange={(event) => setDomain(event.target.value)} placeholder="example.com" spellCheck={false} autoComplete="off" />
-          </Field>
-          <Field label="Password" hint="Never shown again.">
-            <input className={inputClass} type="password" value={value} onChange={(event) => setValue(event.target.value)} autoComplete="new-password" />
-          </Field>
-          <div className="sm:col-span-3">
+          <FormRow label="Name" description="Lowercase letters, digits, - or _." htmlFor="vault-name">
+            <input id="vault-name" className={paneInput} value={name} onChange={(event) => setName(event.target.value)} placeholder="bank" spellCheck={false} autoComplete="off" />
+          </FormRow>
+          <FormRow label="Site" description="Only this site and its subdomains." htmlFor="vault-site">
+            <input id="vault-site" className={paneInput} value={domain} onChange={(event) => setDomain(event.target.value)} placeholder="example.com" spellCheck={false} autoComplete="off" />
+          </FormRow>
+          <FormRow label="Password" description="Never shown again." htmlFor="vault-password">
+            <input id="vault-password" className={paneInput} type="password" value={value} onChange={(event) => setValue(event.target.value)} autoComplete="new-password" />
+          </FormRow>
+          <PaneBlock>
             <Button type="submit" disabled={busy || !name.trim() || !domain.trim() || !value}>
               Save to vault
             </Button>
-          </div>
+          </PaneBlock>
         </form>
-        <p className="mt-4 border-t border-border pt-4 text-footnote text-muted-foreground">
-          Values are encrypted with a key kept in Windows Credential Manager. Every sign-in the assistant requests shows a card first, and the vault is not offered in private chats or to subagents.
-        </p>
-      </QueryState>
-    </Card>
+        <PaneNote>Values are encrypted with a key kept in Windows Credential Manager. Every sign-in the assistant requests shows a card first, and the vault is not offered in private chats or to subagents.</PaneNote>
+      </PaneQuery>
+    </PaneCard>
   );
 }
 
 export function BrowserSection() {
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       <BrowserCard />
+      <SitesCard />
       <VaultCard />
     </div>
   );

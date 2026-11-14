@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Radar } from "lucide-react";
-import { Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
-import { PaneCard, PaneRow } from "@/components/settings/usage-section";
+import { PaneBlock, PaneNote, PaneQuery, paneInput } from "@/components/settings/pane-form";
 import { proactiveApi } from "@/lib/settings-api";
 
 const RESULT_TEXT: Record<string, string> = {
@@ -40,10 +40,10 @@ export function ProactiveCard() {
 
   return (
     <PaneCard title="Proactive checks" note="moved from Subagents">
-      <QueryState query={query}>
-        <PaneRow
+      <PaneQuery query={query}>
+        <Row
           label="Check in the background"
-          hint={data ? `every ${data.interval_minutes} min · ${hh(data.start_hour)}–${hh(data.end_hour)}` : undefined}
+          description={data ? `every ${data.interval_minutes} min · ${hh(data.start_hour)}–${hh(data.end_hour)}` : undefined}
           icon={<Radar aria-hidden="true" className="icon-md text-muted-foreground" />}
         >
           <Switch
@@ -52,21 +52,18 @@ export function ProactiveCard() {
             disabled={busy}
             onCheckedChange={async (enabled) => (await run(() => proactiveApi.save({ enabled }), enabled ? "Proactive check on" : "Proactive check off")) && (await refresh())}
           />
-        </PaneRow>
-        <div className="border-t border-border px-3.5 py-3">
-        <p className="text-footnote text-muted-foreground">Every so often, while you are away from the app, Works glances at your reminders and scheduled tasks and sends one notification only if something needs attention. It never takes any action by itself. Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Field label="Check every (minutes)" hint="15 to 480">
-            <input className={inputClass} inputMode="numeric" value={interval} onChange={(event) => setInterval(event.target.value)} />
-          </Field>
-          <Field label="From hour" hint="0 to 23, local time">
-            <input className={inputClass} inputMode="numeric" value={start} onChange={(event) => setStart(event.target.value)} />
-          </Field>
-          <Field label="Until hour" hint="1 to 24, local time">
-            <input className={inputClass} inputMode="numeric" value={end} onChange={(event) => setEnd(event.target.value)} />
-          </Field>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        </Row>
+        <PaneNote>Every so often, while you are away from the app, Works glances at your reminders and scheduled tasks and sends one notification only if something needs attention. It never takes any action by itself. Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</PaneNote>
+          <FormRow label="Check every (minutes)" description="15 to 480" htmlFor="proactive-interval">
+            <input id="proactive-interval" className={paneInput} inputMode="numeric" value={interval} onChange={(event) => setInterval(event.target.value)} />
+          </FormRow>
+          <FormRow label="From hour" description="0 to 23, local time" htmlFor="proactive-start">
+            <input id="proactive-start" className={paneInput} inputMode="numeric" value={start} onChange={(event) => setStart(event.target.value)} />
+          </FormRow>
+          <FormRow label="Until hour" description="1 to 24, local time" htmlFor="proactive-end">
+            <input id="proactive-end" className={paneInput} inputMode="numeric" value={end} onChange={(event) => setEnd(event.target.value)} />
+          </FormRow>
+        <PaneBlock className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             disabled={busy || !changed || !valid}
@@ -77,12 +74,11 @@ export function ProactiveCard() {
           <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => proactiveApi.run(), "Check finished")) && (await refresh())}>
             Check now
           </Button>
-        </div>
-        <p className="mt-2 text-footnote text-muted-foreground">
+        </PaneBlock>
+        <PaneNote>
           {data?.last_check ? `Last check ${new Date(data.last_check).toLocaleString()}: ${RESULT_TEXT[data.last_result ?? ""] ?? "done"}.` : "It has not checked yet."}
-        </p>
-        </div>
-      </QueryState>
+        </PaneNote>
+      </PaneQuery>
     </PaneCard>
   );
 }
