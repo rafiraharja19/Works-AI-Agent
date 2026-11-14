@@ -7,7 +7,7 @@ import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
-import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
+import { DIM_ALPHA, THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
@@ -885,4 +885,13 @@ test("pembaruan: sesudah unduhan selesai, pemeriksaan berkala tidak menanyakan l
   assert.equal(asked.length, 2, "tidak ada dialog baru");
   assert.equal(updater.calls.length, callsBefore, "tidak menghubungi feed lagi");
   assert.equal(api.getStatus().phase, "ready");
+});
+
+test("jendela: overlay redup = campuran solid dengan hitam beralfa --overlay (terkunci ke styles.css)", () => {
+  const css = readFileSync(new URL("../../ui/src/styles.css", import.meta.url), "utf8");
+  const alphas = [...css.matchAll(/--overlay:\s*rgba\(0,\s*0,\s*0,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
+  assert.deepEqual(alphas, [DIM_ALPHA.dark, DIM_ALPHA.light]); // blok .dark lebih dulu di berkas
+  assert.deepEqual(titleBarOverlay("light", true), { color: "#999999", symbolColor: "#000000", height: 48 });
+  assert.deepEqual(titleBarOverlay("dark", true), { color: "#0b0b0c", symbolColor: "#666666", height: 48 });
+  assert.deepEqual(titleBarOverlay("dark", false), titleBarOverlay("dark"));
 });

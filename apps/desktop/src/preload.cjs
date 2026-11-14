@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("works", {
     setSettings: (patch) => ipcRenderer.invoke("desktop:set-settings", patch),
     getTheme: () => ipcRenderer.invoke("desktop:get-theme"),
     setTheme: (choice) => ipcRenderer.invoke("desktop:set-theme", choice),
+    setTitleBarDim: (dim) => ipcRenderer.invoke("desktop:set-title-bar-dim", dim),
     quit: () => ipcRenderer.invoke("desktop:quit"),
     notify: (request) => ipcRenderer.invoke("desktop:notify", request),
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),

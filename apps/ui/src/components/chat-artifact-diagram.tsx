@@ -16,6 +16,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useDimLayer } from "@/lib/title-bar-dim";
 /** Kode rincian peristiwa visual (tidak lagi dicatat; prop onEvent dipertahankan untuk pemanggil). */
 type VisualDetail = string;
 import { SaveMenu } from "@/components/files/save-menu";
@@ -262,6 +263,7 @@ export function ChatArtifactDiagram({
   const [zoom, setZoom] = useState(1);
   const [inlineFit, setInlineFit] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  useDimLayer(fullscreen);
   const diagramContainerRef = useRef<HTMLDivElement>(null);
   // Pembungkus selebar area tersedia (bukan kartu yang menyusut mengikuti diagram) untuk mengukur skala "muat".
   const measureRef = useRef<HTMLDivElement>(null);

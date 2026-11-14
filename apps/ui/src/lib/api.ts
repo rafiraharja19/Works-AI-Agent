@@ -49,6 +49,8 @@ export type DesktopBridge = {
   setSettings(patch: DesktopSettingsPatch): Promise<DesktopSettingsView>;
   getTheme(): Promise<"system" | "light" | "dark">;
   setTheme(choice: "system" | "light" | "dark"): Promise<"system" | "light" | "dark">;
+  /** Strip tombol jendela ikut redup selama ada lapisan redup (lihat `useDimLayer`). */
+  setTitleBarDim(dim: boolean): Promise<void>;
   quit(): Promise<void>;
   /** Notifikasi OS kejadian chat; `true` bila ditampilkan. Argumen divalidasi proses utama (daftar putih kategori dan rute). */
   notify(request: { title: string; body: string; category: "response_done" | "needs_answer" | "needs_approval" | "background_done"; route?: string }): Promise<boolean>;

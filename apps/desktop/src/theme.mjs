@@ -25,10 +25,21 @@ export function resolveTheme(choice, osPrefersDark) {
 /** Tinggi toolbar halaman (AppToolbar `min-h-12`) = tinggi wilayah tombol jendela asli. */
 export const TOOLBAR_HEIGHT = 48;
 
-/** Warna tombol jendela asli (minimize/maximize/close) di atas toolbar: latar = latar toolbar, simbol = warna teks. */
-export function titleBarOverlay(resolved) {
-  const { background, foreground } = THEME_COLORS[resolved === "light" ? "light" : "dark"];
-  return { color: background, symbolColor: foreground, height: TOOLBAR_HEIGHT };
+/** Alfa lapisan redup; sama dengan `--overlay` di styles.css (hitam 0,4 terang / 0,6 gelap), dikunci tes. */
+export const DIM_ALPHA = Object.freeze({ light: 0.4, dark: 0.6 });
+
+/** Campur warna "#rrggbb" dengan hitam beralfa `alpha`; hasilnya solid karena `titleBarOverlay.color` tidak dipakai berasalfa. */
+function dimColor(hex, alpha) {
+  const channel = (offset) => Math.round(parseInt(hex.slice(offset, offset + 2), 16) * (1 - alpha));
+  return "#" + [1, 3, 5].map((offset) => channel(offset).toString(16).padStart(2, "0")).join("");
+}
+
+/** Warna tombol jendela asli (minimize/maximize/close) di atas toolbar: latar = latar toolbar, simbol = warna teks; `dim` = ada lapisan redup. */
+export function titleBarOverlay(resolved, dim = false) {
+  const theme = resolved === "light" ? "light" : "dark";
+  const { background, foreground } = THEME_COLORS[theme];
+  if (!dim) return { color: background, symbolColor: foreground, height: TOOLBAR_HEIGHT };
+  return { color: dimColor(background, DIM_ALPHA[theme]), symbolColor: dimColor(foreground, DIM_ALPHA[theme]), height: TOOLBAR_HEIGHT };
 }
 
 /** Opsi BrowserWindow untuk krom jendela. Windows saja yang didukung; platform lain tetap memakai bilah judul bawaan. */
