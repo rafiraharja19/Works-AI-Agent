@@ -64,6 +64,9 @@ try {
     const cards = [...document.querySelectorAll("[role=dialog] section, [role=dialog] [class*='rounded-']")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 300 && r.height > 30; });
     out.cards = cards.slice(0, 40).map((e) => { const c = getComputedStyle(e); return { r: c.borderTopLeftRadius, bw: c.borderTopWidth, bg: c.backgroundColor, tag: e.tagName }; }).filter((c) => c.r !== "0px" || c.bw !== "0px");
     out.squareCards = [...document.querySelectorAll("[role=dialog] section")].filter((e) => getComputedStyle(e).borderTopWidth !== "0px" && getComputedStyle(e).borderTopLeftRadius === "0px").length;
+    const probe = document.createElement("div"); probe.style.backgroundColor = "var(--color-surface)"; document.body.appendChild(probe);
+    const surface = getComputedStyle(probe).backgroundColor; probe.remove();
+    out.surfaceCards = [...document.querySelectorAll("[role=dialog] section")].filter((e) => getComputedStyle(e).backgroundColor === surface).length;
     out.segClipped = [...document.querySelectorAll("[role=dialog] [role=radio]")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim());
     const row = document.querySelector("[role=dialog] section [class*='py-[9px]']");
     out.row = row ? (() => { const c = getComputedStyle(row); return { pad: c.paddingTop + " " + c.paddingLeft, bt: c.borderTopWidth }; })() : null;
@@ -79,7 +82,7 @@ try {
     await sleep(1500);
     for (const w of [1280, 1712]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
-      for (const pane of ["appearance", "usage", "personal"]) {
+      for (const pane of (process.env.P112D_PANES ?? "appearance,usage,personal,notifications,models,approvals,access").split(",")) {
         await ev(`location.hash = "#/chat"`); await sleep(500);
         await ev(`location.hash = "#/settings?section=${pane}"`);
         await waitFor(() => ev(`!!document.querySelector("[role=dialog] section, [role=dialog] h2")`), 10_000);
@@ -87,8 +90,11 @@ try {
         const m = await ev(measure);
         console.log(`  ${theme} ${w} ${pane}:`, JSON.stringify(m));
         check(`${theme} ${w} ${pane}: tak ada kartu radius 0`, m.squareCards === 0);
+        check(`${theme} ${w} ${pane}: tak ada kartu berlatar surface (11.2e)`, m.surfaceCards === 0, String(m.surfaceCards));
         check(`${theme} ${w} ${pane}: segmented tak terpotong`, m.segClipped.length === 0, m.segClipped.join(","));
         await shot(theme, `${pane}-${w}`);
+        const scrolled = await ev(`(() => { const d = document.querySelector("[role=dialog]"); const sc = [d, ...d.querySelectorAll("*")].filter((e) => e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)).pop(); if (!sc) return false; sc.scrollTop = sc.scrollHeight; return true; })()`);
+        if (scrolled) { await sleep(400); await shot(theme, `${pane}-${w}-bawah`); }
       }
     }
     await page.send("Emulation.clearDeviceMetricsOverride");
