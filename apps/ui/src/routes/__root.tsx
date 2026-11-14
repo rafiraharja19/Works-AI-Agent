@@ -9,6 +9,7 @@ import { useShortcut } from "@/hooks/use-shortcut";
 import { isRemoteBrowser } from "@/lib/api";
 import { AppShellProvider, useAppShell } from "@/lib/app-shell";
 import { ConfirmHost } from "@/lib/confirm";
+import { useSideChatWindowReturn } from "@/lib/side-chat/window-bridge";
 import { useDesktopCommands, useGlobalShortcuts } from "@/lib/desktop-commands";
 import { useI18n } from "@/lib/i18n";
 import { useInboxCount } from "@/lib/inbox-api";
@@ -68,6 +69,7 @@ function Shell() {
   const { collapsed, mode, overlayOpen, closeOverlay, cycleMode, searchOpen, setSearchOpen } = useAppShell();
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
   useDesktopCommands(cycleMode, openSearch);
+  useSideChatWindowReturn();
   const { t } = useI18n();
   useGlobalShortcuts(cycleMode, {
     "new-chat": t("shortcut.newChat"),
@@ -81,6 +83,8 @@ function Shell() {
   }, openSearch);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   useShortcut("mod+/", () => setShortcutHelpOpen(true), { scope: "global", allowInInput: true, description: t("bot.shortcutHelp") });
+  // Jendela OS side chat: tanpa sidebar dan toolbar aplikasi.
+  if (pathname === "/side-chat-window") return <Outlet />;
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-(--z-modal) focus:rounded-md focus:bg-background focus:px-3 focus:py-2 ">

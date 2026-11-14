@@ -16,6 +16,7 @@ import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
 import { permissionAllowed } from "./permissions.mjs";
+import { createSideChatWindows } from "./side-chat-window.mjs";
 import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
@@ -189,6 +190,36 @@ function createWindow() {
   state.window = window;
   return window;
 }
+
+/** Jendela OS side chat (L1.6): konfigurasi sama ketatnya dengan jendela utama; hanya memuat UI tepercaya dengan rute `side-chat-window`. */
+function createSideChatBrowserWindow(tabId) {
+  const window = new BrowserWindow({
+    width: 440,
+    height: 680,
+    minWidth: 320,
+    minHeight: 420,
+    backgroundColor: windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors),
+    title: "Works – Side chat",
+    icon: iconPath,
+    autoHideMenuBar: true,
+    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
+  });
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
+  window.webContents.on("will-navigate", (event, url) => {
+    if (!isTrustedUrl(url)) {
+      event.preventDefault();
+      if (/^https:\/\//i.test(url)) void shell.openExternal(url);
+    }
+  });
+  const base = devUiUrl ?? `${APP_ORIGIN}/index.html`;
+  void window.loadURL(`${base}#/side-chat-window?tab=${encodeURIComponent(tabId)}`);
+  return window;
+}
+
+const sideChatWindows = createSideChatWindows({ createWindow: createSideChatBrowserWindow, getMain: () => state.window });
 
 function showWindow(hash) {
   const window = state.window ?? createWindow();
@@ -645,6 +676,10 @@ function registerIpc() {
   ipcMain.handle("desktop:get-theme", (event) => (assertTrusted(event), state.persisted.theme));
   ipcMain.handle("desktop:set-theme", (event, choice) => (assertTrusted(event), setTheme(choice)));
   ipcMain.handle("desktop:set-title-bar-dim", (event, dim) => (assertTrusted(event), setTitleBarDim(dim)));
+  // Side chat (L1.6): argumen hanya id tab (open-window) atau boolean (set-on-top); jendela sasaran = jendela pengirim.
+  ipcMain.handle("side-chat:open-window", (event, tabId) => (assertTrusted(event), sideChatWindows.open(tabId)));
+  ipcMain.handle("side-chat:set-on-top", (event, onTop) => (assertTrusted(event), sideChatWindows.setOnTop(BrowserWindow.fromWebContents(event.sender), onTop)));
+  ipcMain.handle("side-chat:send-to-main", (event) => (assertTrusted(event), sideChatWindows.sendToMain(BrowserWindow.fromWebContents(event.sender))));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
@@ -687,6 +722,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", () => showWindow());
   app.on("before-quit", () => {
     state.quitting = true;
+    sideChatWindows.closeAll();
   });
   app.on("will-quit", (event) => {
     if (state.backend && !state.backend.exitInfo && !state.backendStopped) {
