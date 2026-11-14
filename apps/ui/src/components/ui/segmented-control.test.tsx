@@ -55,11 +55,11 @@ describe("SegmentedControl", () => {
     expect(beta.className).not.toContain("flex-1");
   });
 
-  it("label panjang dibatasi satu baris dengan ellipsis", () => {
+  it("varian default: label tampil penuh satu baris, tidak dipotong (11.2d)", () => {
     render(<SegmentedControl label="Mode" value="a" options={[{ value: "a", label: "A very long segment label" }]} onChange={() => {}} />);
     const item = screen.getByRole("radio", { name: "A very long segment label" });
-    expect(item.className).toContain("truncate");
+    expect(item.className).not.toContain("truncate");
     expect(item.className).toContain("whitespace-nowrap");
-    expect(item.className).toContain("min-w-0");
+    expect(item.className).toContain("shrink-0");
   });
 });

@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
+import { PaneCard, PaneHeading, Row } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -61,28 +62,6 @@ const UI_SIZE_OPTIONS = [
 ] as const satisfies readonly { value: UiSize; label: string }[];
 
 const SELECT_CLASS = "min-w-40 text-footnote";
-
-/** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis pemisah di atas kecuali baris pertama. */
-export function Row({ label, description, htmlFor, children }: { label: string; description?: string; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <label htmlFor={htmlFor} className="text-foreground">
-          {label}
-        </label>
-        {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
-      </div>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div>
-    </div>
-  );
-}
-
-export const PaneCard = ({ children, id }: { children: ReactNode; id?: string }) => (
-  <div id={id} className="mb-3 overflow-hidden rounded-xl border-[0.5px] border-border bg-background">
-    {children}
-  </div>
-);
-const PaneHeading = ({ children }: { children: ReactNode }) => <h2 className="px-1 pb-1.5 pt-0.5 text-footnote font-medium text-muted-foreground">{children}</h2>;
 
 /** Pane Appearance (14b.21g): urutan, label, dan deskripsi mengikuti mockup `appearance`; berdiri sendiri agar mudah dipindah ke daftar pane Settings. */
 export function AppearanceSection() {
@@ -251,3 +230,6 @@ export function AppearanceSection() {
     </div>
   );
 }
+
+/** Re-ekspor untuk pemakai lama (notifications-section); komponen aslinya di kit.tsx (11.2d). */
+export { PaneCard, Row };

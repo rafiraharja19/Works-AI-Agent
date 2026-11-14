@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -332,5 +334,25 @@ describe("placeholder", () => {
   it("tidak memakai awalan e.g. / for example", () => {
     const found = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/placeholder=(?:"([^"]*)"|\{"([^"]*)"\})/g)].filter((match) => /^\s*(e\.g\.?|eg\.?|for example)\b/i.test(match[1] ?? match[2] ?? "")).map((match) => `${file}: ${match[0]}`));
     expect(found).toEqual([]);
+  });
+});
+
+describe("radius (11.2d)", () => {
+  it("setiap kelas rounded-* di src memetakan ke token --radius-* yang terdefinisi", () => {
+    const tokens = new Set([...css.matchAll(/--radius-([\w-]+)\s*:/g)].map((m) => m[1]!));
+    const allowed = new Set([...tokens, "none"]);
+    const bad: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\./.test(entry.name))
+          for (const [, name] of readFileSync(path, "utf8").matchAll(/(?<![\w-])rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?-([a-z0-9]+)(?![\w-])/g))
+            if (!allowed.has(name!)) bad.push(`${path.replace(root, "")}: rounded-${name}`);
+      }
+    };
+    const root = fileURLToPath(new URL(".", import.meta.url));
+    walk(root);
+    expect(bad).toEqual([]);
   });
 });
