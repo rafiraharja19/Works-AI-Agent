@@ -154,3 +154,10 @@ Sumber: [laporan audit](../status/uji-14b/p11-2z/laporan.md) (PR 516, 2026-11-14
 | # | Topik | Keputusan |
 |---|---|---|
 | P27 | Mode light TasKU di Works | Tema baru di Settings > Appearance: Theme = System / Light / Dark / **Tasku light**; Light Apple tetap. Palet diambil dari `D:\VSCode\TaskuBuddyWebDevelopment` dengan izin **baca saja** (tanpa menulis, build, menjalankan apa pun, atau Supabase). Dikerjakan **setelah 11.2za dan 11.2zb** merge |
+
+### Keputusan pemilik setelah 11.2zb0 (2026-11-14)
+Sumber: [laporan 11.2zb0](../status/uji-14b/p11-2zb0/laporan.md) (PR 524).
+
+| # | Topik | Keputusan |
+|---|---|---|
+| P28 | Bentuk 11.2zb | Opsi 1 dulu: Deny dan kedaluwarsa diselesaikan lokal tanpa model, dengan penjaga penanda (`load_action_result`: tool yang sudah jalan tidak boleh diubah jadi "ditolak"). Lalu opsi 2 sebagai **11.2zc**: penanda write-ahead (migrasi) menutup celah eksekusi ganda saat simpan hasil gagal atau proses mati; keadaan "tidak pasti" ditanyakan ke pengguna, tidak dijalankan ulang |
