@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
 import { CircleCheck, Puzzle } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
@@ -28,10 +29,10 @@ function Components({ components }: { components: Components }) {
   const commands = components.commands ?? [];
   const hooks = components.hooks ?? [];
   return (
-    <div className="mt-2 space-y-3 text-body">
+    <div className="mt-2 space-y-3 text-callout">
       {skills.length ? (
         <div>
-          <p className="font-semibold">Skills ({skills.length})</p>
+          <p className="font-medium">Skills ({skills.length})</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
             {skills.map((skill) => (
               <li key={skill.name}>
@@ -44,10 +45,10 @@ function Components({ components }: { components: Components }) {
       ) : null}
       {servers.length ? (
         <div>
-          <p className="font-semibold">MCP servers ({servers.length}) — these programs will run on your computer</p>
+          <p className="font-medium">MCP servers ({servers.length}) — these programs will run on your computer</p>
           <ul className="mt-1 space-y-1.5">
             {servers.map((server) => (
-              <li key={server.id} className="rounded border border-border bg-surface-2/40 p-2">
+              <li key={server.id} className="border-t-[0.5px] border-border pt-1.5">
                 <span className="font-mono text-footnote font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
                 <InlineCode className="mt-1 block break-all text-footnote">{commandLine(server)}</InlineCode>
                 {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-footnote text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
@@ -58,7 +59,7 @@ function Components({ components }: { components: Components }) {
       ) : null}
       {commands.length ? (
         <div>
-          <p className="font-semibold">Slash commands ({commands.length})</p>
+          <p className="font-medium">Slash commands ({commands.length})</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
             {commands.map((command) => (
               <li key={command.name}>
@@ -72,10 +73,10 @@ function Components({ components }: { components: Components }) {
       ) : null}
       {hooks.length ? (
         <div>
-          <p className="font-semibold">Hooks ({hooks.length}) — added switched off; you approve each one in Approvals &amp; safety</p>
+          <p className="font-medium">Hooks ({hooks.length}) — added switched off; you approve each one in Approvals &amp; safety</p>
           <ul className="mt-1 space-y-1.5">
             {hooks.map((hook, index) => (
-              <li key={`${hook.name}-${index}`} className="rounded border border-border bg-surface-2/40 p-2">
+              <li key={`${hook.name}-${index}`} className="border-t-[0.5px] border-border pt-1.5">
                 <span className="text-footnote font-semibold">{hook.event === "pre_tool" ? "Before" : "After"}</span> <span className="font-mono text-footnote">{hook.tools.join(", ")}</span>
                 <InlineCode className="mt-1 block break-all text-footnote">{hook.argv.join(" ")}</InlineCode>
               </li>
@@ -104,10 +105,10 @@ export function PluginsSection() {
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["plugins"] }), queryClient.invalidateQueries({ queryKey: ["skills"] }), queryClient.invalidateQueries({ queryKey: ["mcp-servers"] })]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card title="Add a plugin" description="A plugin bundles skills and MCP servers. Nothing is activated until you approve it below.">
+    <div className="flex flex-col gap-3">
+      <PaneCard title="Add a plugin">
+        <PaneNote>A plugin bundles skills and MCP servers. Nothing is activated until you approve it below.</PaneNote>
         <form
-          className="flex flex-col gap-3"
           onSubmit={async (event) => {
             event.preventDefault();
             if (await run(() => apiJson("/api/plugins/install", { method: "POST", json: { source, location: location.trim() } }), "Plugin is waiting for your approval")) {
@@ -116,9 +117,11 @@ export function PluginsSection() {
             }
           }}
         >
-          <Field label="Source">
+          <Row label="Source">
             <Select
               aria-label="Source"
+              className={PANE_SELECT}
+              selectorIcon
               value={source}
               onValueChange={(value) => setSource(value as typeof source)}
               options={[
@@ -127,86 +130,87 @@ export function PluginsSection() {
                 { value: "git", label: "Git repository (https)" },
               ]}
             />
-          </Field>
-          <Field label={source === "git" ? "Repository URL" : "Path"} hint={source === "git" ? "Only https:// URLs; no hooks are run." : "Full path on this computer."}>
-            <input className={inputClass} value={location} onChange={(event) => setLocation(event.target.value)} placeholder={source === "git" ? "https://github.com/owner/plugin" : "C:\\plugins\\my-plugin"} autoCapitalize="none" spellCheck={false} required />
-          </Field>
-          <div>
+          </Row>
+          <FormRow label={source === "git" ? "Repository URL" : "Path"} description={source === "git" ? "Only https:// URLs; no hooks are run." : "Full path on this computer."} htmlFor="plugin-location">
+            <input id="plugin-location" className={paneInput} value={location} onChange={(event) => setLocation(event.target.value)} placeholder={source === "git" ? "https://github.com/owner/plugin" : "C:\\plugins\\my-plugin"} autoCapitalize="none" spellCheck={false} required />
+          </FormRow>
+          <PaneBlock>
             <Button type="submit" disabled={busy || !location.trim()}>
               Review plugin
             </Button>
-          </div>
+          </PaneBlock>
         </form>
-      </Card>
+      </PaneCard>
 
-      <QueryState query={query}>
+      <PaneQuery query={query}>
         {query.data ? (
           <>
-            <Card title="Waiting for approval" description="Read what each plugin will install. MCP servers start programs on your computer.">
+            <PaneCard title="Waiting for approval">
+              <PaneNote>Read what each plugin will install. MCP servers start programs on your computer.</PaneNote>
               {query.data.proposals.length === 0 ? (
-                <EmptyState icon={CircleCheck}>No plugins are waiting.</EmptyState>
+                <PaneBlock>
+                  <EmptyState icon={CircleCheck}>No plugins are waiting.</EmptyState>
+                </PaneBlock>
               ) : (
-                <ul className="space-y-4">
-                  {query.data.proposals.map((plugin) => (
-                    <li key={plugin.name} className="rounded-lg border border-border p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold">{plugin.name}</span>
-                        <Badge>{plugin.version}</Badge>
-                        <Badge tone={plugin.kind === "update" ? "warn" : "neutral"}>{plugin.kind === "update" ? "Update" : "New"}</Badge>
-                        {plugin.license ? <Badge>{plugin.license}</Badge> : null}
-                      </div>
-                      <p className="mt-1 text-body text-muted-foreground">{plugin.description}</p>
-                      {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
-                      <Components components={plugin.components} />
-                      <div className="mt-3 flex gap-2">
-                        <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
-                          Approve and install
-                        </Button>
-                        <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
-                          Reject
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                query.data.proposals.map((plugin) => (
+                  <PaneBlock key={plugin.name}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-callout font-medium">{plugin.name}</span>
+                      <Badge>{plugin.version}</Badge>
+                      <Badge tone={plugin.kind === "update" ? "warn" : "neutral"}>{plugin.kind === "update" ? "Update" : "New"}</Badge>
+                      {plugin.license ? <Badge>{plugin.license}</Badge> : null}
+                    </div>
+                    <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
+                    {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
+                    <Components components={plugin.components} />
+                    <div className="mt-3 flex gap-2">
+                      <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
+                        Approve and install
+                      </Button>
+                      <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
+                        Reject
+                      </Button>
+                    </div>
+                  </PaneBlock>
+                ))
               )}
-            </Card>
+            </PaneCard>
 
-            <Card title="Installed plugins">
+            <PaneCard title="Installed plugins">
               {query.data.installed.length === 0 ? (
-                <EmptyState icon={Puzzle}>No plugins installed.</EmptyState>
+                <PaneBlock>
+                  <EmptyState icon={Puzzle}>No plugins installed.</EmptyState>
+                </PaneBlock>
               ) : (
-                <ul className="space-y-4">
-                  {query.data.installed.map((plugin) => (
-                    <li key={plugin.name} className="rounded-lg border border-border p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold">{plugin.name}</span>
-                        <Badge>{plugin.version}</Badge>
-                        {plugin.license ? <Badge>{plugin.license}</Badge> : null}
-                      </div>
-                      <p className="mt-1 text-body text-muted-foreground">{plugin.description}</p>
-                      <Components components={plugin.components} />
-                      <div className="mt-3">
-                        <Button
-                          variant="secondary"
-                          disabled={busy}
-                          onClick={async () => {
-                            if ((await confirmAction(`${plugin.name} is removed along with its skills and MCP servers.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) {
-                              if (await run(() => pluginsApi.remove(plugin.name), "Plugin removed")) await refresh();
-                            }
-                          }}
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                query.data.installed.map((plugin) => (
+                  <PaneBlock key={plugin.name}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-callout font-medium">{plugin.name}</span>
+                      <Badge>{plugin.version}</Badge>
+                      {plugin.license ? <Badge>{plugin.license}</Badge> : null}
+                    </div>
+                    <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
+                    <Components components={plugin.components} />
+                    <div className="mt-3">
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={async () => {
+                          if ((await confirmAction(`${plugin.name} is removed along with its skills and MCP servers.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) {
+                            if (await run(() => pluginsApi.remove(plugin.name), "Plugin removed")) await refresh();
+                          }
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </PaneBlock>
+                ))
               )}
-            </Card>
+            </PaneCard>
           </>
         ) : null}
-      </QueryState>
+      </PaneQuery>
     </div>
   );
 }

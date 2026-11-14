@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { SwitchRow } from "@/components/ui/switch";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
@@ -33,16 +33,14 @@ export function EmailCard() {
   const data = query.data;
 
   return (
-    <Card
-      title="Email"
-      description="Chat with Works by email through your own Gmail account. Only senders you pair can talk to it, and the sender must pass Gmail's DKIM and DMARC checks; anyone else gets no reply."
-    >
-      <QueryState query={query}>
+    <div className="flex flex-col gap-3">
+    <PaneCard title="Email">
+      <PaneNote>Chat with Works by email through your own Gmail account. Only senders you pair can talk to it, and the sender must pass Gmail&apos;s DKIM and DMARC checks; anyone else gets no reply.</PaneNote>
+      <PaneQuery query={query}>
         {data ? (
-          <div className="space-y-4">
+          <>
             {!data.google.client_configured ? (
               <form
-                className="grid gap-3 sm:grid-cols-2"
                 onSubmit={async (event) => {
                   event.preventDefault();
                   if (await run(() => apiJson("/api/email/oauth-client", { method: "PUT", json: { client_id: clientId.trim(), client_secret: clientSecret.trim() } }), "Google client saved")) {
@@ -52,22 +50,21 @@ export function EmailCard() {
                   }
                 }}
               >
-                <Field label="Google client ID" hint="From your own Google Cloud project: an OAuth client of type Desktop app, with the consent screen published so the sign-in does not expire after 7 days.">
-                  <input className={inputClass} value={clientId} onChange={(event) => setClientId(event.target.value)} autoComplete="off" spellCheck={false} />
-                </Field>
-                <Field label="Google client secret" hint="Stored encrypted and never shown again.">
-                  <input className={inputClass} type="password" value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} autoComplete="off" />
-                </Field>
-                <div className="flex justify-end sm:col-span-2">
+                <FormRow label="Google client ID" description="From your own Google Cloud project: an OAuth client of type Desktop app, with the consent screen published so the sign-in does not expire after 7 days." htmlFor="email-client-id">
+                  <input id="email-client-id" className={paneInput} value={clientId} onChange={(event) => setClientId(event.target.value)} autoComplete="off" spellCheck={false} />
+                </FormRow>
+                <FormRow label="Google client secret" description="Stored encrypted and never shown again." htmlFor="email-client-secret">
+                  <input id="email-client-secret" className={paneInput} type="password" value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} autoComplete="off" />
+                </FormRow>
+                <PaneBlock className="flex justify-end">
                   <Button type="submit" variant="secondary" disabled={busy || clientId.trim().length < 10 || clientSecret.trim().length < 6}>
                     Save client
                   </Button>
-                </div>
+                </PaneBlock>
               </form>
             ) : (
-              <div className="flex flex-wrap items-center gap-2 text-body">
-                {data.google.connected ? <Badge tone="good">Gmail connected</Badge> : <Badge tone="neutral">Gmail not connected</Badge>}
-                {data.address ? <span className="text-muted-foreground">{data.address}</span> : null}
+              <Row label={data.google.connected ? "Gmail connected" : "Gmail not connected"} description={data.address || undefined}>
+                {data.google.connected ? <Badge tone="good">Connected</Badge> : <Badge tone="neutral">Not connected</Badge>}
                 {!data.google.connected ? (
                   <Button
                     size="sm"
@@ -109,68 +106,71 @@ export function EmailCard() {
                 >
                   Remove client
                 </Button>
-              </div>
+              </Row>
             )}
-            {data.google.error ? <p className="text-footnote text-warning-text">{data.google.error.message}</p> : null}
-            <SwitchRow
+            {data.google.error ? <PaneNote className="text-warning-text">{data.google.error.message}</PaneNote> : null}
+            <PaneSwitch
               checked={data.enabled}
               disabled={busy || (!data.enabled && !data.google.connected)}
               label="Enable the Email channel"
               onCheckedChange={async (value) => (await run(() => apiJson("/api/email", { method: "PUT", json: { email_enabled: value } }))) && (await refresh())}
             />
             {data.enabled ? (
-              <p className="text-body">
-                <Badge tone={data.running ? "good" : "warn"}>{data.running ? "Listening" : "Not running"}</Badge> {data.error ? <span className="text-muted-foreground">{data.error}</span> : null}
-              </p>
+              <Row label="Status" description={data.error ?? undefined}>
+                <Badge tone={data.running ? "good" : "warn"}>{data.running ? "Listening" : "Not running"}</Badge>
+              </Row>
             ) : null}
-            <p className="text-footnote text-muted-foreground">
+            <PaneNote>
               Approvals cannot be answered by email: when a task needs one, Works stops and tells you to use the desktop app or Telegram. Shell commands and Auto mode are off for email. Text quoted from earlier messages, forwarded text, and attachments are treated as untrusted data; attachment contents are not read.
-            </p>
-            <div className="space-y-2">
-              <Button
-                variant="secondary"
-                disabled={busy || !data.running}
-                onClick={async () => {
-                  let created: { code: string; expires_at: string; address: string } | null = null;
-                  if (await run(async () => (created = await apiJson("/api/email/pairing", { method: "POST" })))) setCode(created);
-                }}
-              >
-                Pair a sender
-              </Button>
+            </PaneNote>
+            <PaneBlock className="flex flex-col gap-2">
+              <div>
+                <Button
+                  variant="secondary"
+                  disabled={busy || !data.running}
+                  onClick={async () => {
+                    let created: { code: string; expires_at: string; address: string } | null = null;
+                    if (await run(async () => (created = await apiJson("/api/email/pairing", { method: "POST" })))) setCode(created);
+                  }}
+                >
+                  Pair a sender
+                </Button>
+              </div>
               {code ? (
-                <p className="text-body">
-                  From the address you want to pair, email <span className="font-semibold">{code.address || "your Gmail address"}</span> with the text <InlineCode className="font-semibold">/pair {code.code}</InlineCode>. It works once until{" "}
+                <p className="text-callout">
+                  From the address you want to pair, email <span className="font-medium">{code.address || "your Gmail address"}</span> with the text <InlineCode className="font-medium">/pair {code.code}</InlineCode>. It works once until{" "}
                   {new Date(code.expires_at).toLocaleTimeString()}.
                 </p>
               ) : null}
-            </div>
-            <div>
-              <h3 className="mb-2 text-body font-semibold">Paired senders</h3>
-              {data.allowed_senders.length === 0 ? (
-                <EmptyState icon={Mail}>No senders paired.</EmptyState>
-              ) : (
-                <ul className="divide-y divide-border rounded-lg border border-border">
-                  {data.allowed_senders.map((address) => (
-                    <li key={address} className="flex items-center justify-between gap-2 p-3 text-body">
-                      <span className="break-all">{address}</span>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={async () =>
-                          (await run(() => apiJson("/api/email", { method: "PUT", json: { email_allowed_senders: data.allowed_senders.filter((item) => item !== address) } }), "Sender removed")) && (await refresh())
-                        }
-                      >
-                        Remove
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
+            </PaneBlock>
+          </>
         ) : null}
-      </QueryState>
-    </Card>
+      </PaneQuery>
+    </PaneCard>
+    {data ? (
+      <PaneCard title="Paired senders">
+        {data.allowed_senders.length === 0 ? (
+          <PaneBlock>
+            <EmptyState icon={Mail}>No senders paired.</EmptyState>
+          </PaneBlock>
+        ) : (
+          data.allowed_senders.map((address) => (
+            <Row key={address} label={<span className="break-all">{address}</span>}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={async () =>
+                  (await run(() => apiJson("/api/email", { method: "PUT", json: { email_allowed_senders: data.allowed_senders.filter((item) => item !== address) } }), "Sender removed")) && (await refresh())
+                }
+              >
+                Remove
+              </Button>
+            </Row>
+          ))
+        )}
+      </PaneCard>
+    ) : null}
+    </div>
   );
 }
