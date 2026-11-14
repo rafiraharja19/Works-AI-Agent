@@ -20,11 +20,13 @@ Logo = ubin biru + huruf W persis dari `apps/desktop/assets/icon.svg` (path dan 
 3. Reduced motion: Works tidak punya loader; mockup mendefinisikan denyut saja.
 4. Fade splash → UI: Works langsung mengganti dokumen (`loadURL`); mockup menggambarkan fade 250 ms.
 
-## Pertanyaan untuk pemilik (pilihan ganda, rekomendasi pertama)
-1. Bentuk logo loader: **(A) ubin biru lengkap + W (seperti ikon aplikasi) (rekomendasi)**; (B) huruf W saja (putih/hitam sesuai tema, tanpa ubin).
-2. Gerak loader: **(A) putar 360° + lompat 14 px + bayangan, 1200 ms (rekomendasi, sesuai rencana)**; (B) hanya putar; (C) hanya denyut untuk semua pengguna.
-3. Fade splash → UI: **(A) 250 ms `--ease-standard` (rekomendasi)**; (B) tanpa fade (ganti langsung seperti sekarang).
-4. Teks splash: **(A) tetap "Starting Works…" + "Starting the local agent. This can take a few seconds." (rekomendasi)**; (B) tanpa rincian saat start normal, rincian hanya saat galat.
+## Keputusan pemilik (2026-11-15)
+1. Logo loader: **ubin biru + huruf W** (seperti ikon aplikasi).
+2. Gerak: **putar 360° + lompat 14 px + bayangan, siklus 1,2 dtk**.
+3. Transisi keluar: **fade 250 ms** (`--ease-standard`) ke UI.
+4. Teks splash tetap: "Starting Works…" + "Starting the local agent. This can take a few seconds.".
+
+Mockup sudah sesuai keputusan; tidak ada perubahan gambar.
 
 ## Belum/Tidak dicek
 - Animasi nyata di Electron (gerak, fade) tidak direkam; PNG statis. Fade dan 6 bingkai dihitung dari rumus, bukan rekaman.
