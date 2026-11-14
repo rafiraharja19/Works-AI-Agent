@@ -11,5 +11,5 @@ export const Route = createFileRoute("/side-chat-window")({
 /** Isi jendela OS side chat. Kerangka L1.6: hanya menampung id tab; isi (composer varian side) datang di L5.5. */
 function SideChatWindowPage() {
   const { tab } = Route.useSearch();
-  return <div className="flex h-dvh items-center justify-center bg-background p-6 text-sm text-muted-foreground" data-side-chat-window={tab ?? ""}>Side chat</div>;
+  return <div className="flex h-dvh items-center justify-center bg-background p-6 text-footnote text-muted-foreground" data-side-chat-window={tab ?? ""}>Side chat</div>;
 }
