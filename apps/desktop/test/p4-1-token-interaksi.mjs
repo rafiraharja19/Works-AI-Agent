@@ -84,7 +84,7 @@ async function suite(theme) {
   await sleep(500);
   const accent = await ev(`getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()`);
   // Klik mouse: tidak ada cincin
-  await click(`[...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Toggle sidebar")`);
+  await click(`[...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Collapse sidebar")`);
   await sleep(200);
   const clicked = await ev(FOCUS);
   check(`${theme}: klik mouse pada tombol tidak menampilkan cincin`, clicked.tag === "button" && !clicked.fv && clicked.st === "none", JSON.stringify(clicked));

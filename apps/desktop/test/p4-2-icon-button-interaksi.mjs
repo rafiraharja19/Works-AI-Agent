@@ -74,7 +74,7 @@ try {
     console.log("  ukuran/radius:", JSON.stringify(tally));
     check(`${theme}: ada tombol ikon polos di halaman chat`, info.length > 0, `${info.length}`);
     check(`${theme}: ukuran hanya 28 atau 30 px (bukan 32)`, tag === "sebelum" || info.every((i) => [28, 30].includes(Math.round(i.w))), JSON.stringify(tally));
-    const target = await ev(`(() => { const b = ${BUTTONS}.find((b) => b.getAttribute("aria-label") === "Toggle sidebar"); b.setAttribute("data-p42", ""); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, label: b.getAttribute("aria-label") }; })()`);
+    const target = await ev(`(() => { const b = ${BUTTONS}.find((b) => b.getAttribute("aria-label") === "Collapse sidebar"); b.setAttribute("data-p42", ""); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, label: b.getAttribute("aria-label") }; })()`);
     await move(5, 5);
     await sleep(300);
     const before = await ev(`(() => { const c = getComputedStyle(document.querySelector("[data-p42]")); return { bg: c.backgroundColor, color: c.color }; })()`);
