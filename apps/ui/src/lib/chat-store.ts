@@ -1,6 +1,6 @@
 import { ResponseOutlineGate } from "@/lib/chat/outline";
 import { getPendingTreeQuestion } from "./chat/pending-question";
-import { ANSWER_RETRY_DELAY_MS, ANSWER_RETRY_LIMIT, deliverAnswerWithRetry } from "./chat/answer-retry";
+import { ANSWER_RETRY_DELAY_MS, ANSWER_RETRY_LIMIT, answerErrorRetryable, deliverAnswerWithRetry } from "./chat/answer-retry";
 import { useSyncExternalStore } from "react";
 import { prepareScopedEdit } from "./chat-foundation/edit";
 import { publishArtifactDraft } from "./chat-foundation/artifact-draft";
@@ -38,6 +38,7 @@ import {
   ChatBusyError,
   ChatUploadError,
   streamChat,
+  AnswerRequestError,
   streamAskUserResponse,
   streamTaskEvents,
   findLiveChatTask,
@@ -2452,6 +2453,8 @@ async function runResumeStream(params: {
   source: StreamSource;
   botMessageId: string;
   errorText?: string;
+  /** Sebab kegagalan (kode frame `error`, kode penolakan pra-stream, atau "network"/"unknown"). */
+  onFailure?: (code: string) => void;
 }): Promise<boolean> {
   const startedAt = Date.now();
   const controller = new AbortController();
@@ -2588,6 +2591,7 @@ async function runResumeStream(params: {
           streaming: false,
         });
         applySlice(run, { pending: false });
+        params.onFailure?.(frame.code ?? "unknown");
         return false;
       } else if (frame.type === "done") {
         sawFinal = isValidFinalFrame(frame);
@@ -2635,6 +2639,7 @@ async function runResumeStream(params: {
             : "interrupted",
       });
       applySlice(run, { pending: false });
+      params.onFailure?.("network");
       return false;
     }
     if (!run.finalized) applySlice(run, { pending: false });
@@ -2654,6 +2659,7 @@ async function runResumeStream(params: {
         ...(running ? { toolActivity: cancelRunning(running) } : {}),
       });
     } else {
+      params.onFailure?.(err instanceof AnswerRequestError ? err.code : "network");
       patchRunMessage(run, params.botMessageId, {
         text: params.errorText ?? "Sorry, something went wrong while processing your answer.",
         error: true,
@@ -2708,12 +2714,17 @@ export async function respondToAskUserQuestion(
     pending: true,
   });
   patchMessage(question.botMessageId, { streaming: true });
+  let failureCode = "unknown";
   const result = await deliverAnswerWithRetry({
     run: () =>
       runResumeStream({
         botMessageId: question.botMessageId,
         source: (hooks) => streamAskUserResponse({ pendingId: question.pendingId, answers, ...hooks }),
+        onFailure: (code) => {
+          failureCode = code;
+        },
       }),
+    retryable: () => answerErrorRetryable(failureCode),
     shouldStop: () =>
       sessionEpoch !== epoch ||
       state.messages.find((message) => message.id === question.botMessageId)?.streamStatus === "cancelled",
@@ -2731,10 +2742,10 @@ export async function respondToAskUserQuestion(
       patchMessage(question.botMessageId, { ...before, streaming: true, errorMessage: undefined });
     },
   });
-  if (result === "exhausted") {
+  if (result === "exhausted" || result === "failed") {
     // Tetap gagal: kartu kembali dengan "Couldn't send your answer" + Retry; pesan kembali menunggu jawaban.
     patchMessage(question.botMessageId, { ...before, streaming: false, errorMessage: undefined, streamStatus: "awaiting_input" });
-    setState({ ...state, pending: false, activeQuestion: { ...question, sendFailed: true, failedAnswers: answers } });
+    setState({ ...state, pending: false, activeQuestion: { ...question, sendFailed: true, failedAnswers: answers, failedCode: failureCode } });
   }
   return result === "sent";
 }

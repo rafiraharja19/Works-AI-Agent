@@ -251,4 +251,15 @@ describe("QuestionAnswered dan helper", () => {
     expect(clean).toMatchObject({ kind: "approval", tool: "run_shell", target: "npm test", detail: { type: "command" } });
     expect(clean!.options[0]).toMatchObject({ id: "approve", tone: "primary" });
   });
+
+  it("kartu gagal menyebut sebab; kartu tak berlaku tanpa Retry", () => {
+    const { rerender } = render(<QuestionCard questions={[approval()]} onSubmit={submitter()} failed failedCode="provider_unconfigured" />);
+    expect(screen.getByRole("alert").textContent).toContain("Works isn't connected to an AI provider. Finish setup in Settings, then Retry.");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    rerender(<QuestionCard questions={[approval()]} onSubmit={submitter()} failed failedCode="http_404" />);
+    expect(screen.getByRole("alert").textContent).toContain("This request is no longer valid.");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    rerender(<QuestionCard questions={[approval()]} onSubmit={submitter()} failed />);
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't send your answer.");
+  });
 });

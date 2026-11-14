@@ -241,7 +241,8 @@ export type SseFrame =
   | { type: "subagent_activity"; run_id: string; profile?: string | null; status?: string | null; tokens?: number | null }
   /** Penutup giliran yang tidak selesai normal: cancelled | budget_exceeded | interrupted | failed. */
   | { type: "task_status"; status: string; message?: string }
-  | { type: "error"; message: string };
+  /** `code` (11.2za) hanya ada pada galat lanjutan jawaban kartu; lihat `answerErrorText`. */
+  | { type: "error"; message: string; code?: string };
 
 export type SseEvent = { id: number | null; frame: SseFrame };
 
@@ -636,6 +637,13 @@ export type AskUserQuestionAnswerInput = {
   other_text?: string | null;
 };
 
+/** Penolakan sebelum stream: `code` dari `detail.code` backend, atau `http_<status>` bila tidak ada. */
+export class AnswerRequestError extends Error {
+  constructor(readonly status: number, readonly code: string) {
+    super(`Ask-user-response request failed: ${status}`);
+  }
+}
+
 export async function* streamAskUserResponse(params: {
   pendingId: string;
   answers: AskUserQuestionAnswerInput[];
@@ -650,7 +658,11 @@ export async function* streamAskUserResponse(params: {
     body: JSON.stringify({ pending_id: params.pendingId, answers: params.answers }),
     signal: params.signal,
   });
-  if (!res.ok) throw new Error(`Ask-user-response request failed: ${res.status}`);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: { code?: unknown } } | null;
+    const code = body?.detail?.code;
+    throw new AnswerRequestError(res.status, typeof code === "string" ? code : `http_${res.status}`);
+  }
   const resumeTaskId = res.headers.get("X-Task-Id");
   if (resumeTaskId) params.onTaskId?.(resumeTaskId);
   for await (const frame of consumeSse(res, params.signal, params.onReconnecting)) yield normalizeV2Frame(frame);

@@ -763,6 +763,7 @@ function BotPage() {
                           disabled={pending}
                           composerAnswers={answerTarget !== null}
                           failed={activeQuestion.sendFailed}
+                          failedCode={activeQuestion.failedCode}
                           retryAnswers={activeQuestion.failedAnswers}
                           onOther={focusComposer}
                           onSubmit={submitAnswers}
