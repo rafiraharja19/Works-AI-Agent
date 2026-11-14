@@ -88,7 +88,8 @@ export function createUpdateController({ updater, feedUrl, currentVersion, ask, 
       if (manual) await inform({ message: "Updates are not set up", detail: "This copy of Works has no update source. Install new versions from the installer you were given." });
       return "unconfigured";
     }
-    if (busy) return "busy";
+    // Sudah diunduh (menunggu dipasang): pemeriksaan berkala tidak boleh menanyakan unduhan lagi atau menimpa status "ready".
+    if (busy || status.phase === "ready" || status.phase === "installing") return "busy";
     busy = true;
     setStatus({ phase: "checking" });
     try {

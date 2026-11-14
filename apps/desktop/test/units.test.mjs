@@ -873,3 +873,16 @@ test("pembaruan: installReady ditolak bila belum ready; dibatalkan = kembali rea
   assert.equal(await cancel.installReady(), false);
   assert.equal(cancel.getStatus().phase, "ready");
 });
+
+test("pembaruan: sesudah unduhan selesai, pemeriksaan berkala tidak menanyakan lagi dan tidak menimpa status ready", async () => {
+  const updater = fakeUpdater();
+  const { api, asked } = controller({ updater, answers: [0, 1] }); // Download, lalu "Install when I quit"
+  assert.equal(await api.check(), "downloaded");
+  assert.equal(api.getStatus().phase, "ready");
+  const callsBefore = updater.calls.length;
+  assert.equal(await api.check(), "busy"); // pemeriksaan otomatis 6 jam sekali
+  assert.equal(await api.check({ manual: true }), "busy");
+  assert.equal(asked.length, 2, "tidak ada dialog baru");
+  assert.equal(updater.calls.length, callsBefore, "tidak menghubungi feed lagi");
+  assert.equal(api.getStatus().phase, "ready");
+});

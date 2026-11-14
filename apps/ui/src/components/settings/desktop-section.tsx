@@ -36,8 +36,11 @@ export function updateText(status: UpdateStatus, installed: string): string {
 }
 
 /** Baris Updates (P8): status teks + bar tipis + satu tombol. Status datang dari proses utama (push), bukan dari renderer. */
+let lastStatus: UpdateStatus = { phase: "idle" }; // bertahan antar pasang-lepas baris (kartu dimuat ulang) agar tidak berkedip ke "idle"
+
 function UpdatesRow({ bridge, packaged }: { bridge: DesktopBridge; packaged: boolean }) {
-  const [status, setStatus] = useState<UpdateStatus>({ phase: "idle" });
+  const [status, setStatusState] = useState<UpdateStatus>(lastStatus);
+  const setStatus = (next: UpdateStatus) => setStatusState((lastStatus = next));
   const { busy, run } = useAction();
   useEffect(() => {
     void bridge.getUpdateStatus?.().then(setStatus, () => {});
