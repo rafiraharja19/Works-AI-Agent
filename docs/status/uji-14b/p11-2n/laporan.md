@@ -13,4 +13,4 @@ Keputusan pemilik P10: kartu tetap hanya memuat hasil web search; bila kunci Tav
 - PNG (folder ini): `{light,dark}-1-tavily-kosong`, `-2-aksi-buka-api-keys`, `-3-tavily-terisi-tanpa-sumber`, `-4-lima-sumber` (tak berubah).
 
 ## Catatan
-- `p6-5-sources-interaksi.mjs`: 2 cek (latar hover/terpilih pada pemilih jawaban) gagal; tidak terkait perubahan ini (kartu/teks kosong tak menyentuhnya), belum dibandingkan dengan `main`.
+- `p6-5-sources-interaksi.mjs`: 2 cek (latar hover/terpilih pada pemilih jawaban) gagal juga di `origin/main` (dijalankan dengan 3 berkas PR ini dikembalikan ke main: 4 kali gagal per cek, sama), jadi bukan akibat PR ini. Penyebab: tes basi sejak 11.2b (P1) yang menghapus semua kotak jawaban. Kedua cek diperbarui sesuai P1 (tanpa latar dan lebar garis tepi 0 pada keadaan hover dan terpilih; klik tetap memilih "Answer N of M", dicek terpisah). Tidak dilonggarkan. Hasil akhir p6-5: 0 gagal (terang+gelap, 1280+1712).
