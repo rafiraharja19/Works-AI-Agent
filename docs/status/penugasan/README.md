@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (228)
+## Penugasan (241)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -239,6 +239,19 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-14 | [p14bl-l0-4-keadaan](p14bl-l0-4-keadaan.md) | 14b-L L0.4 Mockup keadaan (peringatan, 404, skeleton, EmptyState) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2zc-write-ahead](p11-2zc-write-ahead.md) | 14b 11.2zc Penanda write-ahead eksekusi tool izin | claude-sonnet-5-5 | high | — | — |
 | 2026-11-14 | [p11-tasku-light](p11-tasku-light.md) | 14b Tema Tasku light di Appearance | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l0-5-splash](p14bl-l0-5-splash.md) | 14b-L L0.5 Mockup splash | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l0-6-side-chat](p14bl-l0-6-side-chat.md) | 14b-L L0.6 Mockup tata letak side chat | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l0-7-export](p14bl-l0-7-export.md) | 14b-L L0.7 Mockup dialog Export | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l1-1-identitas-subagen](p14bl-l1-1-identitas-subagen.md) | 14b-L L1.1 Identitas subagen (ikon + tint) | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l1-2-keadaan-sesi](p14bl-l1-2-keadaan-sesi.md) | 14b-L L1.2 Keadaan sesi dari server | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l1-3-task-subagen](p14bl-l1-3-task-subagen.md) | 14b-L L1.3 Field task di frame subagent_activity | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l1-5-notifikasi-os](p14bl-l1-5-notifikasi-os.md) | 14b-L L1.5 Notifikasi OS satu jalur | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l1-6-ipc-side-chat](p14bl-l1-6-ipc-side-chat.md) | 14b-L L1.6 IPC jendela side chat | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l2-1-list-toolbar](p14bl-l2-1-list-toolbar.md) | 14b-L L2.1 Komponen ListToolbar | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-4-simpan-otomatis](p14bl-l2-4-simpan-otomatis.md) | 14b-L L2.4 Simpan otomatis dan penjaga | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-5-kartu-peringatan](p14bl-l2-5-kartu-peringatan.md) | 14b-L L2.5 Kartu peringatan + DockHint | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-6-skeleton-empty](p14bl-l2-6-skeleton-empty.md) | 14b-L L2.6 Skeleton, Spinner, EmptyState, keadaan gagal | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-8-toaster](p14bl-l2-8-toaster.md) | 14b-L L2.8 Toaster | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

@@ -30,3 +30,6 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik.
 ## Catatan
 - Keputusan L1–L8 dan tabel keputusan R0 ada di rencana. Kata pemilik: "Saya juga mau mengaplikasikan aturan plan kita ini kedalam gerbang 3.6 dan plan seterusnya hingga rilis akhir … tetapi setelah itu kita tetap mengerjakan Rencana perbaikan pasca-audit demo 14b … dahulu."
 - Baris per sub-phase diuraikan saat tahapnya dimulai.
+
+## Keputusan pemilik 2026-11-15
+Sisa 14b-L paralel semaksimal mungkin; L1 dan L2 mulai sebelum gerbang P11 lulus; L0.5–L0.7 paralel. Rincian lajur dan batas berkas: [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md). L0.1–L0.4 merge (PR 521, 523, 526, 530).
