@@ -141,8 +141,7 @@ export function ChatMessageItem({
       {...selectProps}
       className={cn(
         "group group/message scroll-mt-4 space-y-2",
-        selectable && "border-hairline -mx-1.5 cursor-pointer rounded-lg px-1.5 py-0.5 transition-colors duration-(--duration-fast)",
-        selectable && (answerSelected ? "border-border-strong bg-surface" : "border-transparent hover:bg-surface/55"),
+        selectable && "cursor-pointer rounded-lg",
       )}
     >
       {m.role === "user" && (

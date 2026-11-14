@@ -1347,9 +1347,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .t1{color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .t2{color:var(--text-secondary);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .pill{font-size:10px;padding:0 5px;border-radius:999px;background:var(--bg-success);color:var(--text-success);align-self:center}
-.msel{cursor:pointer;border-radius:8px;padding:2px 6px;margin:0 -6px;transition:background 150ms}.msel.cur{background:var(--surface-1)}
-.msel.cur{box-shadow:inset 0 0 0 0.5px var(--border-strong)}
-.msel:hover:not(.cur),.msel.hv:not(.cur){background:color-mix(in srgb,var(--surface-1) 55%,transparent)}
+.msel{cursor:pointer;border-radius:8px}
 .msel:focus-visible,.msel.kf{outline:2px solid var(--border-accent);outline-offset:2px}
 .empty{padding:8px 10px;border-top:0.5px solid var(--border);color:var(--text-muted)}
 [hidden]{display:none!important}
@@ -1422,10 +1420,10 @@ function hl(n,on){list.querySelectorAll(&#x27;.src&#x27;).forEach(r=&gt;r.classL
 function openCard(){card.classList.add(&#x27;open&#x27;);document.getElementById(&#x27;srcHead&#x27;).setAttribute(&#x27;aria-expanded&#x27;,&#x27;true&#x27;);card.scrollIntoView({block:&#x27;nearest&#x27;,behavior:&#x27;smooth&#x27;})}
 document.querySelectorAll(&#x27;.cite&#x27;).forEach(c=&gt;{c.onmouseenter=()=&gt;{if(c.dataset.m!==cur)render(c.dataset.m);hl(c.dataset.n,true)};c.onmouseleave=()=&gt;hl(c.dataset.n,false);c.onclick=e=&gt;{e.stopPropagation();render(c.dataset.m);openCard();hl(c.dataset.n,true)}});
 document.querySelectorAll(&#x27;.msel&#x27;).forEach(m=&gt;{m.onclick=()=&gt;{render(m.dataset.m);openCard()};m.onkeydown=e=&gt;{if((e.key===&#x27;Enter&#x27;||e.key===&#x27; &#x27;)&amp;&amp;e.target===m){e.preventDefault();render(m.dataset.m);openCard()}}});
-const caps={latest:&#x27;Bawaan: jawaban terbaru terpilih (latar surface-1). Subjudul &quot;For latest answer&quot;; kartu memuat sumber jawaban itu.&#x27;,
+const caps={latest:&#x27;Bawaan: jawaban terbaru terpilih (tanpa kotak, keputusan P1). Subjudul &quot;For latest answer&quot;; kartu memuat sumber jawaban itu.&#x27;,
 old:&#x27;Jawaban lama terpilih lewat klik atau Enter/Space: subjudul &quot;Answer N of M&quot;, kartu memuat sumber jawaban itu.&#x27;,
 none:&#x27;Jawaban tanpa sumber terpilih: kartu kosong, hitungan 0, teks keadaan kosong &quot;No sources for this answer&quot; (usulan teks; mockup lama diam).&#x27;,
-hover:&#x27;Hover pada jawaban yang tidak terpilih: latar surface-1 setengah tebal tanpa garis tepi; jawaban terpilih tetap latar penuh + garis tepi 0.5px (usulan, agar beda dari hover tanpa mengandalkan warna), kursor pointer.&#x27;,
+hover:&#x27;Hover pada jawaban: tanpa kotak atau sorotan (keputusan P1), hanya kursor pointer; jawaban terpilih ditandai kartu Sources.&#x27;,
 focus:&#x27;Fokus keyboard: cincin 2px --border-accent offset 2px; Tab menuju jawaban, Enter atau Space memilihnya (role=button, aria-pressed).&#x27;,
 hl:&#x27;Sorotan sitasi dua arah tetap: mengarah ke sitasi 3 menyorot baris sumber 3 (bg-accent) dan sebaliknya.&#x27;};
 function st(k){document.getElementById(&#x27;cw&#x27;).hidden=k!==&#x27;none&#x27;;
