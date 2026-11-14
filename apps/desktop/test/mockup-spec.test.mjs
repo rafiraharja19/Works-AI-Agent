@@ -25,10 +25,10 @@ const hashDir = (dir) => {
   return h.digest("hex");
 };
 
-test("12 seksi menjadi 12 berkas plus _root.md", () => {
+test("19 seksi menjadi 19 berkas plus _root.md", () => {
   const { files, sectionCount } = buildSpec(html);
-  assert.equal(sectionCount, 12);
-  assert.equal(files.size, 13);
+  assert.equal(sectionCount, 19);
+  assert.equal(files.size, 20);
   assert.ok(files.has("_root.md"));
 });
 
