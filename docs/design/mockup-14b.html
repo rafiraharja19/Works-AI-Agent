@@ -60,7 +60,7 @@ iframe{width:100%;border:0.5px solid var(--border);border-radius:12px;background
 <p class="note">Rujukan visual rombakan GUI Works (rilis 1.10.0). Aturan yang berlaku tetap di <a href="apple-design.md">apple-design.md</a> dan rencana di <a href="rencana-14b.md">rencana-14b.md</a>; mockup ini hanya ilustrasi. Variabel warna dipetakan ke token Works (terang dan gelap). Ikon Tabler hanya untuk mockup; aplikasi memakai Lucide (apple-design §7). Mockup yang lebih tua dibuat sebelum keputusan visual D (serif jawaban, bubble abu, tombol kirim kotak); mockup baru sudah mengikutinya. Mockup 'tool activity stream' lama digantikan oleh 'Agentic activity stream'.</p>
 <div class="bar" role="group" aria-label="Tema"><span class="meta">Tema</span>
 <button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
-<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a> <a href="#landing">Landing: sapaan, composer tengah, tanpa kunci, #/pair</a></nav>
+<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a> <a href="#landing">Landing: sapaan, composer tengah, tanpa kunci, #/pair</a> <a href="#settings-lanjutan">Settings lanjutan: Search, ToolList, MCP, Configure, kunci, urutan model, aturan, belum disimpan, ikon subagen, Tool activity</a></nav>
 <section id="sidebar"><h2>Sidebar gabungan dan rail</h2><p class="meta">Sub-fase 14b.2 · sumber <code>works_chatbot_redesign_mockup_v2</code></p><p class="note">Logo W, New chat berlabel, Search, Inbox dengan badge, Knowledge, Tasks, Recents, Settings di bawah. Dibuat sebelum keputusan visual D; bubble pengguna, serif jawaban, dan tombol kirim 32 px mengikuti <a href="apple-design.md">apple-design.md</a> §2.5 dan §4.1.</p><iframe name="sidebar" title="Sidebar gabungan dan rail" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
 --text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
 --border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
@@ -2741,6 +2741,368 @@ function pick(k,animate){const was=document.querySelector(&#x27;.ctl [data-st].o
 document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(b=&gt;b.onclick=()=&gt;pick(b.dataset.st,true));
 $(&#x27;back&#x27;).onclick=()=&gt;pick(&#x27;awal&#x27;);
 pick(&#x27;awal&#x27;);
+&lt;/script&gt;
+&lt;script&gt;
+window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
+(function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},&#x27;*&#x27;)}
+if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener(&#x27;load&#x27;,function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(function(){window.dispatchEvent(new Event(&#x27;resize&#x27;));ph()},t)})});
+window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.data.theme;if(!t)return;if(t===&#x27;auto&#x27;)document.documentElement.removeAttribute(&#x27;data-theme&#x27;);else document.documentElement.setAttribute(&#x27;data-theme&#x27;,t)});})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" loading="eager" style="height:240px"></iframe></section><section id="settings-lanjutan"><h2>Settings lanjutan: Search, ToolList, MCP, Configure, kunci, urutan model, aturan, belum disimpan, ikon subagen, Tool activity</h2><p class="meta">14b-L L0.2 · gambar baru, belum ada sumber mockup lama</p><p class="note">Sepuluh permukaan tambahan di modal Settings: Search settings (hasil + sorotan target), ToolList, daftar MCP dengan filter status, dialog Configure, daftar kunci, urutan model + Combobox tambah, pembuat aturan, penanda belum disimpan + dialog &quot;Leave without saving?&quot;, pemilih ikon subagen, dan Settings › Chat &quot;Tool activity&quot;. Judul kelompok 14/600 di luar kartu, kartu grouped (P23, P24), aksi form rata kanan (P21). Pane yang panjang digambar penuh (tanpa gulir) agar terlihat utuh.</p><iframe name="settings-lanjutan" title="Settings lanjutan: Search, ToolList, MCP, Configure, kunci, urutan model, aturan, belum disimpan, ikon subagen, Tool activity" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
+--text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
+--text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
+--text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
+--text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--font-sans:&quot;Inter Variable&quot;,Inter,system-ui,&quot;Segoe UI&quot;,sans-serif;--font-voice:&quot;Source Serif 4&quot;,Georgia,&quot;Times New Roman&quot;,serif;
+--font-mono:&quot;JetBrains Mono&quot;,ui-monospace,&quot;Cascadia Code&quot;,Consolas,monospace;
+--radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}}
+:root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--text-primary);font:14px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;margin:0}
+p{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 12px;min-height:32px;cursor:pointer}
+button:hover{background:var(--surface-1)}
+button:active{transform:scale(.98)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;min-height:36px}
+:focus-visible{outline:2px solid var(--border-accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;h2 class=&quot;sr-only&quot;&gt;Mockup Settings lanjutan Works 14b L0.2: Search settings, ToolList, daftar MCP, dialog Configure, daftar kunci, urutan model, pembuat aturan, penanda belum disimpan, pemilih ikon subagen, Tool activity.&lt;/h2&gt;
+&lt;style&gt;
+:root{--fill-accent:var(--border-accent);--fill-success:var(--border-success);--fill-primary:var(--text-primary);--on-primary:var(--surface-2);--pg:var(--surface-1);--cd:var(--surface-2);--ease-standard:cubic-bezier(.2,0,0,1)}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--pg:var(--surface-2);--cd:var(--surface-1)}}
+:root[data-theme=dark]{--pg:var(--surface-2);--cd:var(--surface-1)}
+[hidden]{display:none!important}
+.vp{position:relative;width:100%;overflow:hidden;border-radius:12px;border:0.5px solid var(--border)}
+.app{position:absolute;top:0;left:0;width:1100px;transform-origin:top left;background:var(--surface-1);font-size:14px;color:var(--text-primary)}
+.dim{position:relative;background:rgba(0,0,0,.38);display:flex;align-items:flex-start;justify-content:center;padding:40px 0}
+.mod{position:relative;width:900px;min-height:600px;background:var(--pg);border-radius:16px;border:0.5px solid var(--border-strong);display:flex;overflow:hidden}
+.nav{width:220px;flex-shrink:0;background:var(--surface-1);border-right:0.5px solid var(--border);padding:14px 8px}
+.nav h3{font-size:15px;font-weight:500;margin:2px 10px 10px}
+.sq{display:flex;align-items:center;gap:6px;height:30px;margin:0 2px 6px;padding:0 8px;border-radius:8px;background:var(--surface-2);border:0.5px solid var(--border-strong);font-size:13px;color:var(--text-muted)}
+.sq i{font-size:15px}.sq .q{color:var(--text-primary);flex:1;min-width:0}.sq .kb{font-size:11px;border:0.5px solid var(--border);border-radius:4px;padding:0 4px}
+.sq.f{border-color:var(--border-accent);box-shadow:0 0 0 2px var(--bg-accent)}
+.grp{font-size:11px;color:var(--text-muted);padding:10px 10px 4px}
+.it{position:relative;display:flex;align-items:center;gap:9px;height:30px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--text-secondary);cursor:pointer}
+.it:hover{background:var(--surface-0)}.it.on{background:var(--surface-2);color:var(--text-primary);border:0.5px solid var(--border)}
+.it i{font-size:16px}.it .ud{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--fill-accent)}
+.it.rs{height:auto;min-height:44px;padding:5px 10px;align-items:flex-start}.it.rs i{margin-top:2px}.it.rs .t{display:flex;flex-direction:column;line-height:1.35;min-width:0}.it.rs .t small{font-size:11px;color:var(--text-muted)}
+.it.rs mark{background:none;color:var(--text-accent);font-weight:600}
+.rsl{display:none}.srch .rsl{display:block}.srch .navl{display:none}
+.pn{flex:1;display:flex;flex-direction:column;min-width:0}
+.ph{height:52px;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 20px;border-bottom:0.5px solid var(--border);font-weight:500}
+.ph .x{margin-left:auto;width:28px;height:28px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.ph .un{margin-left:auto;font-size:12px;font-weight:400;color:var(--text-secondary);display:none;align-items:center;gap:6px}.ph .un::before{content:&quot;&quot;;width:7px;height:7px;border-radius:50%;background:var(--fill-accent)}
+.dirty .ph .un{display:inline-flex}.dirty .ph .x{margin-left:8px}
+.pb{flex:1;padding:4px 20px 20px}
+.pane{display:none}.pane.on{display:block}
+.gh{font-size:14px;font-weight:600;margin:16px 0 8px;display:flex;align-items:center;gap:8px}.gh small{font-weight:400;font-size:12px;color:var(--text-muted)}.gh .rt{margin-left:auto}
+.card{position:relative;background:var(--cd);border:0.5px solid var(--border);border-radius:12px;margin-bottom:12px}
+.r{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:0.5px solid var(--border);font-size:13px;min-height:44px}
+.card&gt;.r:first-child{border-top:0}
+.r .s{color:var(--text-secondary);font-size:12px}.r .rt{margin-left:auto;display:flex;gap:6px;align-items:center}
+.lb{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.lb .s{line-height:1.45;font-size:12px;color:var(--text-secondary)}
+.r.hit,.hit{background:var(--bg-accent)}
+.r.hit{border-radius:0}.card&gt;.r.hit:first-child{border-radius:12px 12px 0 0}.card&gt;.r.hit:last-child{border-radius:0 0 12px 12px}.card&gt;.r.hit:only-child{border-radius:12px}
+@keyframes hl{from{background:var(--bg-accent)}to{background:transparent}}
+.hit.fade{animation:hl 1.5s var(--ease-standard) forwards}
+button{font-size:12px}
+.r button,.ft button,.dlg button{font-size:12px;padding:3px 10px;min-height:28px}
+button.pr{background:var(--fill-primary);color:var(--on-primary);border-color:transparent}button.pr:hover{background:var(--fill-primary);opacity:.88}
+button.dg{color:var(--text-danger)}
+button.ic{width:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;color:var(--text-secondary)}button.ic i{font-size:16px}
+.bd{font-size:11px;line-height:18px;padding:0 8px;border-radius:99px;background:var(--surface-1);color:var(--text-secondary);border:0.5px solid var(--border);white-space:nowrap}
+.bd.g{background:var(--bg-success);color:var(--text-success);border-color:transparent}.bd.w{background:var(--bg-warning);color:var(--text-warning);border-color:transparent}.bd.b{background:var(--bg-danger);color:var(--text-danger);border-color:transparent}.bd.a{background:var(--bg-accent);color:var(--text-accent);border-color:transparent}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--text-muted)}.dot.g{background:var(--border-success)}.dot.w{background:var(--border-warning)}.dot.b{background:var(--border-danger)}
+.chip{font-size:12px;line-height:20px;padding:0 10px;border-radius:99px;background:transparent;color:var(--text-secondary);border:0.5px solid var(--border-strong);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}.chip b{font-weight:400;color:var(--text-muted);margin-left:4px}.chip.on b{color:inherit}
+.sg{display:inline-flex;border:0.5px solid var(--border-strong);border-radius:8px;overflow:hidden;background:var(--surface-2);flex-shrink:0}
+.sg button{border:0;border-left:0.5px solid var(--border);border-radius:0;min-height:28px;padding:3px 11px;font-size:12px;color:var(--text-secondary)}.sg button:first-child{border-left:0}
+.sg button.on{background:var(--bg-accent);color:var(--text-accent)}
+.sg button.a-allow.on{background:var(--bg-success);color:var(--text-success)}.sg button.a-deny.on{background:var(--bg-danger);color:var(--text-danger)}.sg button.a-ask.on{background:var(--bg-warning);color:var(--text-warning)}
+.sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:150px;min-height:30px;padding:3px 8px 3px 10px;border:0.5px solid var(--border-strong);border-radius:8px;background:var(--surface-2);font-size:12px;cursor:pointer;white-space:nowrap}.sel i{font-size:14px;color:var(--text-muted)}
+.fld{display:flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border:0.5px solid var(--border-strong);border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--text-primary);min-width:0}
+.fld.mono,.mono{font-family:var(--font-mono)}.fld .ph2{color:var(--text-muted)}.fld.f{border-color:var(--border-accent);box-shadow:0 0 0 2px var(--bg-accent)}.fld i{font-size:14px;color:var(--text-muted)}.fld .gr{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbx{width:16px;height:16px;border-radius:4px;border:0.5px solid var(--border-stronger);background:var(--surface-2);flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:var(--on-primary)}
+.cbx.on{background:var(--fill-accent);border-color:var(--fill-accent);color:#fff}.cbx.mx{background:var(--fill-accent);border-color:var(--fill-accent);color:#fff}.cbx i{font-size:12px}
+.tg{position:relative;width:32px;height:18px;border-radius:99px;background:var(--border-strong);flex-shrink:0}.tg::after{content:&quot;&quot;;position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}.tg.on{background:var(--fill-accent)}.tg.on::after{left:16px}
+.note{font-size:12px;color:var(--text-secondary);line-height:1.6;padding:0 14px 12px}.cardn{font-size:12px;color:var(--text-secondary);line-height:1.6;padding:10px 14px 0}
+.ft{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:0.5px solid var(--border)}
+.menu{position:absolute;z-index:6;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;width:200px;font-size:12px}
+.menu .op{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:6px;cursor:pointer}.menu .op:hover,.menu .op.k{background:var(--surface-1)}.menu .op i{font-size:14px;color:var(--text-muted)}.menu .op.dg{color:var(--text-danger)}.menu .op.dg i{color:var(--text-danger)}.menu hr{border:0;border-top:0.5px solid var(--border);margin:4px 0}
+.tip{position:absolute;z-index:7;background:var(--fill-primary);color:var(--on-primary);font-size:12px;line-height:1.4;padding:5px 8px;border-radius:6px;max-width:300px}
+.toast{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:var(--fill-primary);color:var(--on-primary);font-size:12px;padding:8px 12px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:9}
+.ov{display:none;position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.28);align-items:flex-start;justify-content:center;padding-top:60px}.ov.on{display:flex}
+.dlg{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);width:480px;overflow:hidden}
+.dlg.sm{width:400px}
+.dlg h4{margin:0;font-size:15px;font-weight:600;padding:16px 16px 4px}.dlg .sub{font-size:12px;color:var(--text-secondary);padding:0 16px 12px;line-height:1.5}
+.dlg .bd2{padding:0 16px 12px}.dlg .ft{background:var(--surface-2);padding:12px 16px}
+.vr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:0.5px solid var(--border)}.vr:first-child{border-top:0}
+.vr .nm{width:150px;flex-shrink:0;display:flex;flex-direction:column;line-height:1.35;font-size:13px}.vr .nm code{font:11px var(--font-mono);color:var(--text-muted);background:none;padding:0}
+.vr .fld{flex:1}
+.adv{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);padding:8px 0 4px;cursor:pointer}.adv i{font-size:14px}
+.tl{margin:0 14px;border:0.5px solid var(--border);border-radius:8px;background:var(--surface-2);max-height:332px;overflow:hidden;position:relative}
+.tl .tg1{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;font-size:13px;font-weight:500;background:var(--surface-1);border-top:0.5px solid var(--border)}.tl .tg1:first-child{border-top:0}
+.tl .tg1 i.cv{font-size:14px;color:var(--text-muted)}.tl .tg1 .cn{font-weight:400;font-size:12px;color:var(--text-muted)}.tl .tg1 .rt{margin-left:auto;display:flex;gap:10px;font-size:12px;font-weight:400;color:var(--text-accent)}
+.tl .sgh{font-size:11px;color:var(--text-muted);padding:8px 10px 4px 32px;display:flex}.tl .sgh span{margin-left:auto;color:var(--text-accent)}
+.tl .tr{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px 0 32px;font-size:12px}.tl .tr .nm{font:12px var(--font-mono);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl .tr .ds{color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt{display:flex;align-items:center;gap:8px;padding:10px 14px}.lt .fld{flex:1}.lt .ct{font-size:12px;color:var(--text-muted);white-space:nowrap}
+.mc{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:40px;border-top:0.5px solid var(--border);font-size:13px}.mc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc .s{font-size:12px;color:var(--text-muted)}
+.ky{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:44px;border-top:0.5px solid var(--border);font-size:13px;position:relative}
+.ky .pv{width:28px;height:28px;border-radius:7px;background:var(--surface-1);display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary)}.ky .lb{gap:0}
+.ro{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px 0 6px;border-top:0.5px solid var(--border);font-size:13px;position:relative}.ro:first-child{border-top:0}
+.ro .gp{width:22px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-muted);cursor:grab;border-radius:6px}.ro .gp i{font-size:16px}.ro .n{width:16px;color:var(--text-muted);font-size:12px;text-align:right}
+.ro.gb{background:var(--surface-2);border:1.5px solid var(--border-accent);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:2;margin:2px -4px}.ro.gb .gp{background:var(--bg-accent);color:var(--text-accent)}
+.live{padding:8px 14px;font-size:12px;color:var(--text-secondary);border-top:0.5px solid var(--border);display:flex;gap:6px;align-items:center}.live i{font-size:14px}
+.cmb{position:absolute;left:14px;right:14px;z-index:6;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:8px}
+.cmb .fl{display:flex;gap:6px;margin:8px 0 6px;align-items:center}.cmb .op{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;font-size:12px}.cmb .op.k{background:var(--surface-1)}.cmb .op .bd{margin-left:auto}.cmb .op small{font-size:11px;color:var(--text-muted)}
+.ru{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:0.5px solid var(--border);font-size:12px}.ru:first-child{border-top:0}.ru code{font:12px var(--font-mono);background:none;padding:0}.ru .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary)}.ru .tx code{color:var(--text-primary)}
+.bld{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.bld .l{display:flex;gap:8px;align-items:center}
+.pvw{border:0.5px solid var(--border);border-radius:8px;background:var(--surface-1);font-size:12px}.pvw .t{padding:7px 10px;color:var(--text-secondary);border-bottom:0.5px solid var(--border);display:flex;gap:6px;align-items:center}
+.pvw .m{display:flex;align-items:center;gap:8px;padding:5px 10px;font:12px var(--font-mono)}.pvw .m i{font-size:14px}.pvw .m.y i{color:var(--text-success)}.pvw .m.n{color:var(--text-muted)}.pvw .m.n i{color:var(--text-muted)}
+.ig{display:grid;grid-template-columns:repeat(10,28px);gap:4px;justify-content:start}
+.ig span{width:28px;height:28px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;color:var(--text-secondary);cursor:pointer}.ig span:hover{background:var(--surface-1)}
+.ig span.on{background:var(--tint-bg);color:var(--tint);box-shadow:inset 0 0 0 1.5px var(--tint)}
+.tn{display:flex;gap:10px;align-items:center}.tn span{width:24px;height:24px;border-radius:50%;background:var(--tint);box-shadow:0 0 0 2px var(--surface-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff}.tn span.on{box-shadow:0 0 0 2px var(--surface-2),0 0 0 4px var(--tint)}.tn span i{font-size:14px}
+.tn small{font-size:11px;color:var(--text-muted);margin-left:4px}
+:root{--t-neutral:var(--text-secondary);--t-accent:var(--border-accent);--t-success:var(--border-success);--t-warning:var(--border-warning);--t-danger:var(--border-danger)}
+.pvc{display:flex;align-items:center;gap:10px;border:0.5px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface-1)}.pvc .ib2{width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;background:var(--tint-bg);color:var(--tint)}
+.act{margin:0 14px 12px;border:0.5px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:13px;overflow:hidden}.act .h{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;color:var(--text-secondary)}.act .h i{font-size:14px;color:var(--text-muted)}.act .h .du{margin-left:auto;font-size:12px;color:var(--text-muted)}
+.act .i{display:flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 30px;font-size:12px;color:var(--text-secondary);border-top:0.5px solid var(--border)}.act .i code{font:12px var(--font-mono);background:none;padding:0;color:var(--text-primary)}.act .i i{font-size:14px;color:var(--text-success)}
+.act .i .du{margin-left:auto;color:var(--text-muted)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.ctl button{font-size:12px;padding:4px 10px}
+.ctl button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.ctl .meta{font-size:12px;color:var(--text-secondary)}
+&lt;/style&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan Settings lanjutan&quot;&gt;&lt;span class=&quot;meta&quot;&gt;Settings lanjutan&lt;/span&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;search&quot;&gt;1 Search settings&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;search-fade&quot;&gt;1 Putar sorotan 1,5 dtk&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;toollist&quot;&gt;2 ToolList&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;mcp&quot;&gt;3 Daftar MCP&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;mcp-filter&quot;&gt;3 Filter Needs sign-in&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;configure&quot;&gt;4 Configure&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;configure-adv&quot;&gt;4 Configure › Advanced&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;keys&quot;&gt;5 Daftar kunci&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;order&quot;&gt;6 Urutan model (grab)&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;order-add&quot;&gt;6 Tambah model&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;rules&quot;&gt;7 Pembuat aturan&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;unsaved&quot;&gt;8 Belum disimpan&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;leave&quot;&gt;8 Leave without saving?&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;icon&quot;&gt;9 Ikon subagen&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;act-collapsed&quot;&gt;10 Tool activity: Collapsed&lt;/button&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;act-expanded&quot;&gt;10 Tool activity: Expanded&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;&lt;div class=&quot;dim&quot; id=&quot;dim&quot;&gt;&lt;div class=&quot;mod&quot; id=&quot;mod&quot;&gt;
+&lt;nav class=&quot;nav&quot; id=&quot;nav&quot;&gt;&lt;h3&gt;Settings&lt;/h3&gt;
+&lt;div class=&quot;sq&quot; id=&quot;sq&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;q&quot; id=&quot;sqt&quot;&gt;Search settings&lt;/span&gt;&lt;span class=&quot;kb&quot; id=&quot;sqk&quot;&gt;Ctrl K&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;rsl&quot; id=&quot;rsl&quot; role=&quot;listbox&quot; aria-label=&quot;Search results&quot;&gt;
+&lt;div class=&quot;grp&quot; id=&quot;rsh&quot;&gt;3 results&lt;/div&gt;
+&lt;div class=&quot;it rs on&quot; data-go=&quot;chat&quot; role=&quot;option&quot;&gt;&lt;i class=&quot;ti ti-message&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;t&quot;&gt;&lt;span&gt;&lt;mark&gt;Tool&lt;/mark&gt; activity&lt;/span&gt;&lt;small&gt;Chat&lt;/small&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;it rs&quot; role=&quot;option&quot;&gt;&lt;i class=&quot;ti ti-shield-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;t&quot;&gt;&lt;span&gt;&lt;mark&gt;Tool&lt;/mark&gt; permissions&lt;/span&gt;&lt;small&gt;Approvals &amp;amp; safety&lt;/small&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;it rs&quot; role=&quot;option&quot;&gt;&lt;i class=&quot;ti ti-users&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;t&quot;&gt;&lt;span&gt;Allowed &lt;mark&gt;tools&lt;/mark&gt; per profile&lt;/span&gt;&lt;small&gt;Subagents&lt;/small&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;navl&quot; id=&quot;navl&quot;&gt;
+&lt;div class=&quot;grp&quot;&gt;General&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;chat&quot;&gt;&lt;i class=&quot;ti ti-message&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Chat&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;personal&quot;&gt;&lt;i class=&quot;ti ti-user&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Personal&lt;span class=&quot;ud&quot; id=&quot;udot&quot; hidden&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-palette&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Appearance&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-bell&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Notifications&lt;/div&gt;
+&lt;div class=&quot;grp&quot;&gt;Models&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;models&quot;&gt;&lt;i class=&quot;ti ti-cpu&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Models &amp;amp; keys&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-chart-bar&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Usage &amp;amp; budget&lt;/div&gt;
+&lt;div class=&quot;grp&quot;&gt;Safety&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;approvals&quot;&gt;&lt;i class=&quot;ti ti-shield-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Approvals &amp;amp; safety&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-folder-cog&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Access&lt;/div&gt;
+&lt;div class=&quot;grp&quot;&gt;Work&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-bolt&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Automations&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;sub&quot;&gt;&lt;i class=&quot;ti ti-users&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Subagents&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-robot&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Coding agents&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;conn&quot;&gt;&lt;i class=&quot;ti ti-plug-connected&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Connectors&lt;/div&gt;
+&lt;div class=&quot;grp&quot;&gt;Devices&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-browser&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Browser &amp;amp; vault&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-device-mobile&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Remote&lt;/div&gt;
+&lt;div class=&quot;it&quot; data-p=&quot;other&quot;&gt;&lt;i class=&quot;ti ti-database&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Data &amp;amp; backups&lt;/div&gt;
+&lt;/div&gt;&lt;/nav&gt;
+&lt;div class=&quot;pn&quot;&gt;&lt;div class=&quot;ph&quot;&gt;&lt;span id=&quot;pht&quot;&gt;Chat&lt;/span&gt;&lt;span class=&quot;un&quot;&gt;Unsaved changes&lt;/span&gt;&lt;span class=&quot;x&quot;&gt;&lt;i class=&quot;ti ti-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;pb&quot;&gt;
+
+&lt;div class=&quot;pane&quot; id=&quot;p-chat&quot;&gt;
+&lt;div class=&quot;gh&quot;&gt;Messages&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Show timestamps&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Time under each message.&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;tg&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;r hit&quot; id=&quot;tgt&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Tool activity&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Whether the activity list under an answer starts open or closed.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;sg&quot; role=&quot;group&quot; aria-label=&quot;Tool activity&quot;&gt;&lt;button class=&quot;on&quot; id=&quot;aC&quot;&gt;Collapsed&lt;/button&gt;&lt;button id=&quot;aE&quot;&gt;Expanded&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Show reasoning&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;“Thought for Ns” above the answer.&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;tg on&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;actPv&quot; hidden&gt;&lt;div class=&quot;gh&quot;&gt;Preview &lt;small&gt;Under an answer, after a run&lt;/small&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot; style=&quot;padding-top:12px&quot;&gt;&lt;div class=&quot;act&quot; id=&quot;actBox&quot;&gt;&lt;div class=&quot;h&quot;&gt;&lt;i class=&quot;ti ti-chevron-right&quot; id=&quot;actCv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Ran 3 commands&lt;span class=&quot;du&quot;&gt;4 s&lt;/span&gt;&lt;/div&gt;
+&lt;div id=&quot;actIt&quot; hidden&gt;&lt;div class=&quot;i&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;code&gt;git status&lt;/code&gt;&lt;span class=&quot;du&quot;&gt;0.2 s&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;i&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;code&gt;pytest -q&lt;/code&gt;&lt;span class=&quot;du&quot;&gt;3.4 s&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;i&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;code&gt;git diff --stat&lt;/code&gt;&lt;span class=&quot;du&quot;&gt;0.3 s&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;note&quot; id=&quot;actNote&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; id=&quot;p-sub&quot;&gt;
+&lt;div class=&quot;gh&quot;&gt;Profile: Researcher &lt;small&gt;Edit&lt;/small&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Name&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;fld&quot; style=&quot;width:240px&quot;&gt;Researcher&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Icon&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;pvc&quot; style=&quot;--tint:var(--t-accent);--tint-bg:var(--bg-accent);padding:3px 8px 3px 4px&quot;&gt;&lt;span class=&quot;ib2&quot; style=&quot;width:26px;height:26px;font-size:16px&quot;&gt;&lt;i class=&quot;ti ti-microscope&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Change…&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;gh&quot;&gt;Tools&lt;/div&gt;
+&lt;div class=&quot;card&quot; style=&quot;padding-bottom:12px&quot;&gt;&lt;div class=&quot;lt&quot;&gt;&lt;div class=&quot;fld&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;gr ph2&quot;&gt;Search tools…&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;sel&quot; style=&quot;min-width:0&quot;&gt;All&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;sel&quot; style=&quot;min-width:0&quot;&gt;&lt;i class=&quot;ti ti-arrows-sort&quot; aria-hidden=&quot;true&quot; style=&quot;color:var(--text-secondary)&quot;&gt;&lt;/i&gt;Source&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tl&quot; id=&quot;tl&quot;&gt;
+&lt;div class=&quot;tg1&quot;&gt;&lt;i class=&quot;cv ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;cbx mx&quot;&gt;&lt;i class=&quot;ti ti-minus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;Built-in&lt;span class=&quot;cn&quot;&gt;24 tools&lt;/span&gt;&lt;span class=&quot;rt&quot;&gt;&lt;span&gt;Select all&lt;/span&gt;&lt;span style=&quot;color:var(--text-muted)&quot;&gt;Clear&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;sgh&quot;&gt;Read-only tools &lt;span&gt;Select all&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tr&quot;&gt;&lt;span class=&quot;cbx on&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;read_file&lt;/span&gt;&lt;span class=&quot;ds&quot;&gt;Read a text file from the workspace&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tr&quot;&gt;&lt;span class=&quot;cbx&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;list_directory&lt;/span&gt;&lt;span class=&quot;ds&quot;&gt;List files and folders in a path&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tr&quot;&gt;&lt;span class=&quot;cbx on&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;search_files&lt;/span&gt;&lt;span class=&quot;ds&quot;&gt;Find files by name or content&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tr&quot;&gt;&lt;span class=&quot;cbx&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot; id=&quot;lng&quot;&gt;fetch_url_and_extract_readable_article_text_with_metadata_and_links&lt;/span&gt;&lt;span class=&quot;ds&quot;&gt;Download a page and return its main text&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;sgh&quot;&gt;Write tools &lt;span&gt;Select all&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tr&quot;&gt;&lt;span class=&quot;cbx&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;write_file&lt;/span&gt;&lt;span class=&quot;ds&quot;&gt;Create or overwrite a file&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tr&quot;&gt;&lt;span class=&quot;cbx&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;run_shell&lt;/span&gt;&lt;span class=&quot;ds&quot;&gt;Run a command in the shell&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tg1&quot;&gt;&lt;i class=&quot;cv ti ti-chevron-right&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;cbx&quot;&gt;&lt;/span&gt;GitHub &lt;span class=&quot;bd&quot; style=&quot;margin-left:2px&quot;&gt;MCP&lt;/span&gt;&lt;span class=&quot;cn&quot;&gt;41 tools&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tg1&quot;&gt;&lt;i class=&quot;cv ti ti-chevron-right&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;cbx on&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;Filesystem &lt;span class=&quot;bd&quot; style=&quot;margin-left:2px&quot;&gt;MCP&lt;/span&gt;&lt;span class=&quot;cn&quot;&gt;14 tools&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;tg1&quot;&gt;&lt;i class=&quot;cv ti ti-chevron-right&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;cbx&quot;&gt;&lt;/span&gt;Browser &lt;span class=&quot;cn&quot;&gt;12 tools&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;tip&quot; id=&quot;tlTip&quot; style=&quot;left:238px;top:220px&quot;&gt;fetch_url_and_extract_readable_article_text_with_metadata_and_links&lt;/div&gt;
+&lt;div class=&quot;lt&quot; style=&quot;padding-bottom:0&quot;&gt;&lt;span class=&quot;ct&quot;&gt;3 of 113 selected&lt;/span&gt;&lt;span style=&quot;margin-left:auto;font-size:12px;color:var(--text-accent)&quot;&gt;Clear all&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; id=&quot;p-conn&quot;&gt;
+&lt;div class=&quot;gh&quot;&gt;MCP servers &lt;small&gt;9&lt;/small&gt;&lt;span class=&quot;rt&quot;&gt;&lt;button&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Add server…&lt;/button&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;lt&quot;&gt;&lt;div class=&quot;fld&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;gr ph2&quot;&gt;Search servers…&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;ct&quot; id=&quot;mcCt&quot;&gt;9 of 9&lt;/span&gt;&lt;/div&gt;
+&lt;div style=&quot;display:flex;gap:6px;padding:0 14px 10px;flex-wrap:wrap&quot; id=&quot;mcChips&quot;&gt;&lt;span class=&quot;chip on&quot; data-f=&quot;all&quot;&gt;All&lt;b&gt;9&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;chip&quot; data-f=&quot;g&quot;&gt;Connected&lt;b&gt;5&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;chip&quot; data-f=&quot;w&quot;&gt;Needs sign-in&lt;b&gt;2&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;chip&quot; data-f=&quot;b&quot;&gt;Error&lt;b&gt;1&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;chip&quot; data-f=&quot;p&quot;&gt;Pending&lt;b&gt;1&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div id=&quot;mcRows&quot;&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;g&quot;&gt;&lt;span class=&quot;dot g&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;Filesystem&lt;/span&gt;&lt;span class=&quot;bd g&quot;&gt;Connected&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Configure&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;g&quot;&gt;&lt;span class=&quot;dot g&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;GitHub&lt;/span&gt;&lt;span class=&quot;bd g&quot;&gt;Connected&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Configure&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;w&quot;&gt;&lt;span class=&quot;dot w&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot; style=&quot;display:flex;flex-direction:column;line-height:1.35;padding:6px 0&quot;&gt;Google Drive&lt;span class=&quot;s&quot;&gt;Sign in to let Works read your files.&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;bd w&quot;&gt;Needs sign-in&lt;/span&gt;&lt;button&gt;Sign in&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;g&quot;&gt;&lt;span class=&quot;dot g&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;Postgres (local)&lt;/span&gt;&lt;span class=&quot;bd g&quot;&gt;Connected&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Configure&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;b&quot;&gt;&lt;span class=&quot;dot b&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot; style=&quot;display:flex;flex-direction:column;line-height:1.35;padding:6px 0&quot;&gt;Brave Search&lt;span class=&quot;s&quot;&gt;Could not start: BRAVE_API_KEY is missing.&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;bd b&quot;&gt;Error&lt;/span&gt;&lt;button&gt;Configure&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;w&quot;&gt;&lt;span class=&quot;dot w&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot; style=&quot;display:flex;flex-direction:column;line-height:1.35;padding:6px 0&quot;&gt;Notion&lt;span class=&quot;s&quot;&gt;Sign in to connect your workspace.&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;bd w&quot;&gt;Needs sign-in&lt;/span&gt;&lt;button&gt;Sign in&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;p&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot; style=&quot;display:flex;flex-direction:column;line-height:1.35;padding:6px 0&quot;&gt;Sentry&lt;span class=&quot;s&quot;&gt;Starting the server…&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;bd&quot;&gt;Pending&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Configure&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;g&quot;&gt;&lt;span class=&quot;dot g&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;Memory&lt;/span&gt;&lt;span class=&quot;bd g&quot;&gt;Connected&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Configure&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;mc&quot; data-k=&quot;g&quot;&gt;&lt;span class=&quot;dot g&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;Time&lt;/span&gt;&lt;span class=&quot;bd g&quot;&gt;Connected&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Configure&quot;&gt;&lt;i class=&quot;ti ti-settings&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;note&quot; style=&quot;padding:0&quot;&gt;Rows that are not Connected show a short reason under the name. Connected rows stay one line.&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; id=&quot;p-models&quot;&gt;
+&lt;div class=&quot;gh&quot;&gt;API keys&lt;/div&gt;
+&lt;div class=&quot;card&quot; id=&quot;keysCard&quot;&gt;&lt;div class=&quot;ky&quot;&gt;&lt;span class=&quot;pv&quot;&gt;&lt;i class=&quot;ti ti-key&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;OpenRouter&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Added Nov 2&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;mono s&quot; style=&quot;font-size:12px;color:var(--text-secondary)&quot;&gt;…a3f9&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Key actions&quot; id=&quot;k1&quot;&gt;&lt;i class=&quot;ti ti-dots&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ky&quot;&gt;&lt;span class=&quot;pv&quot;&gt;&lt;i class=&quot;ti ti-key&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Gemini&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Added Oct 18&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;mono s&quot; style=&quot;font-size:12px;color:var(--text-secondary)&quot;&gt;…7c21&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Key actions&quot;&gt;&lt;i class=&quot;ti ti-dots&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ky&quot;&gt;&lt;span class=&quot;pv&quot;&gt;&lt;i class=&quot;ti ti-key&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Groq&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Added Oct 18&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;mono s&quot; style=&quot;font-size:12px;color:var(--text-secondary)&quot;&gt;…09be&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Key actions&quot;&gt;&lt;i class=&quot;ti ti-dots&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot; style=&quot;min-height:40px&quot;&gt;&lt;button&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Add key…&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;menu&quot; id=&quot;kMenu&quot; style=&quot;right:14px;top:50px&quot;&gt;&lt;div class=&quot;op k&quot;&gt;&lt;i class=&quot;ti ti-refresh&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Replace…&lt;/div&gt;&lt;hr&gt;&lt;div class=&quot;op dg&quot;&gt;&lt;i class=&quot;ti ti-trash&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Remove&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;note&quot; style=&quot;padding:0 0 12px&quot;&gt;Only the last four characters are shown. Keys are stored in the OS vault.&lt;/div&gt;
+&lt;div id=&quot;ordWrap&quot;&gt;
+&lt;div class=&quot;gh&quot;&gt;Model order &lt;small&gt;Works tries them top to bottom&lt;/small&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot; id=&quot;ordCard&quot;&gt;
+&lt;div class=&quot;ro&quot;&gt;&lt;span class=&quot;gp&quot;&gt;&lt;i class=&quot;ti ti-grip-vertical&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;1&lt;/span&gt;&lt;span style=&quot;flex:1&quot;&gt;Claude Sonnet 5.5&lt;/span&gt;&lt;span class=&quot;bd&quot;&gt;Vision&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Remove&quot;&gt;&lt;i class=&quot;ti ti-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ro&quot; id=&quot;roG&quot;&gt;&lt;span class=&quot;gp&quot;&gt;&lt;i class=&quot;ti ti-grip-vertical&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;2&lt;/span&gt;&lt;span style=&quot;flex:1&quot;&gt;Gemini 2.5 Pro&lt;/span&gt;&lt;span class=&quot;bd&quot;&gt;Vision&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Remove&quot;&gt;&lt;i class=&quot;ti ti-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ro&quot;&gt;&lt;span class=&quot;gp&quot;&gt;&lt;i class=&quot;ti ti-grip-vertical&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;3&lt;/span&gt;&lt;span style=&quot;flex:1&quot;&gt;Llama 3.3 70B&lt;/span&gt;&lt;span class=&quot;bd g&quot;&gt;Free&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Remove&quot;&gt;&lt;i class=&quot;ti ti-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ro&quot;&gt;&lt;span class=&quot;gp&quot;&gt;&lt;i class=&quot;ti ti-grip-vertical&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;4&lt;/span&gt;&lt;span style=&quot;flex:1&quot;&gt;DeepSeek V3&lt;/span&gt;&lt;span class=&quot;bd g&quot;&gt;Free&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Remove&quot;&gt;&lt;i class=&quot;ti ti-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;live&quot; id=&quot;live&quot;&gt;&lt;i class=&quot;ti ti-info-circle&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span id=&quot;liveT&quot;&gt;Drag the handle, or focus it and press Space to pick up.&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot; style=&quot;min-height:40px;position:relative&quot;&gt;&lt;span class=&quot;sel&quot; id=&quot;addM&quot; style=&quot;min-width:200px;color:var(--text-muted)&quot;&gt;&lt;span&gt;Add model…&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;cmb&quot; id=&quot;cmb&quot; style=&quot;top:248px&quot; hidden&gt;&lt;div class=&quot;fld f&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;gr&quot;&gt;gem&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;fl&quot;&gt;&lt;span class=&quot;chip&quot;&gt;Free&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;Paid&lt;/span&gt;&lt;span class=&quot;chip on&quot;&gt;Vision&lt;/span&gt;&lt;span style=&quot;margin-left:auto;font-size:11px;color:var(--text-muted)&quot;&gt;3 models&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;op k&quot;&gt;Gemini 2.5 Flash &lt;small&gt;OpenRouter&lt;/small&gt;&lt;span class=&quot;bd g&quot;&gt;Free&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;op&quot;&gt;Gemini 2.5 Pro &lt;small&gt;already added&lt;/small&gt;&lt;span class=&quot;bd&quot;&gt;Added&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;op&quot;&gt;Gemini 3 Pro Preview &lt;small&gt;Google&lt;/small&gt;&lt;span class=&quot;bd&quot;&gt;Paid&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;div id=&quot;cmbSp&quot; style=&quot;height:170px&quot; hidden&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; id=&quot;p-approvals&quot;&gt;
+&lt;div class=&quot;gh&quot;&gt;Command rules &lt;small&gt;Checked top to bottom; first match wins&lt;/small&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ru&quot;&gt;&lt;div class=&quot;sg&quot;&gt;&lt;button class=&quot;a-allow on&quot;&gt;Allow&lt;/button&gt;&lt;button class=&quot;a-ask&quot;&gt;Ask&lt;/button&gt;&lt;button class=&quot;a-deny&quot;&gt;Deny&lt;/button&gt;&lt;/div&gt;&lt;span class=&quot;tx&quot;&gt;Command starts with &lt;code&gt;git status&lt;/code&gt;&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Rule actions&quot;&gt;&lt;i class=&quot;ti ti-dots&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ru&quot;&gt;&lt;div class=&quot;sg&quot;&gt;&lt;button class=&quot;a-allow&quot;&gt;Allow&lt;/button&gt;&lt;button class=&quot;a-ask on&quot;&gt;Ask&lt;/button&gt;&lt;button class=&quot;a-deny&quot;&gt;Deny&lt;/button&gt;&lt;/div&gt;&lt;span class=&quot;tx&quot;&gt;Command starts with &lt;code&gt;git push&lt;/code&gt;&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Rule actions&quot;&gt;&lt;i class=&quot;ti ti-dots&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ru&quot;&gt;&lt;div class=&quot;sg&quot;&gt;&lt;button class=&quot;a-allow&quot;&gt;Allow&lt;/button&gt;&lt;button class=&quot;a-ask&quot;&gt;Ask&lt;/button&gt;&lt;button class=&quot;a-deny on&quot;&gt;Deny&lt;/button&gt;&lt;/div&gt;&lt;span class=&quot;tx&quot;&gt;Command contains &lt;code&gt;rm -rf /&lt;/code&gt;&lt;/span&gt;&lt;button class=&quot;ic&quot; aria-label=&quot;Rule actions&quot;&gt;&lt;i class=&quot;ti ti-dots&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;gh&quot;&gt;New rule&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;bld&quot;&gt;&lt;div class=&quot;l&quot;&gt;&lt;div class=&quot;sg&quot;&gt;&lt;button class=&quot;a-allow&quot;&gt;Allow&lt;/button&gt;&lt;button class=&quot;a-ask on&quot;&gt;Ask&lt;/button&gt;&lt;button class=&quot;a-deny&quot;&gt;Deny&lt;/button&gt;&lt;/div&gt;&lt;span class=&quot;sel&quot; style=&quot;min-width:170px&quot;&gt;Command starts with&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div class=&quot;fld mono f&quot; style=&quot;flex:1&quot;&gt;npm run&lt;span style=&quot;width:1px;height:14px;background:var(--text-primary)&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;pvw&quot;&gt;&lt;div class=&quot;t&quot;&gt;&lt;i class=&quot;ti ti-eye&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Would match 3 of your last 50 commands&lt;/div&gt;
+&lt;div class=&quot;m y&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;npm run build&lt;/div&gt;&lt;div class=&quot;m y&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;npm run test -- --watch&lt;/div&gt;&lt;div class=&quot;m y&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;npm run lint&lt;/div&gt;
+&lt;div class=&quot;m n&quot;&gt;&lt;i class=&quot;ti ti-minus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;npm install&lt;/div&gt;&lt;div class=&quot;m n&quot;&gt;&lt;i class=&quot;ti ti-minus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;pnpm run build&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;adv&quot; style=&quot;padding:0&quot;&gt;&lt;i class=&quot;ti ti-chevron-right&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Advanced&lt;span style=&quot;margin-left:auto;display:flex;gap:6px;align-items:center&quot;&gt;&lt;span style=&quot;color:var(--text-muted)&quot;&gt;Matches as a pattern instead&lt;/span&gt;&lt;button&gt;&lt;i class=&quot;ti ti-code&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Edit as regex&lt;/button&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ft&quot;&gt;&lt;button&gt;Cancel&lt;/button&gt;&lt;button class=&quot;pr&quot;&gt;Add rule&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; id=&quot;p-personal&quot;&gt;
+&lt;div class=&quot;gh&quot;&gt;About you&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Name&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Used in greetings.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;fld&quot; id=&quot;pName&quot; style=&quot;width:220px&quot;&gt;Rafi&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Response language&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;sel&quot;&gt;English&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot; style=&quot;align-items:flex-start;flex-direction:column&quot;&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span&gt;Instructions for Works&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Added to every chat.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;fld&quot; style=&quot;width:100%;min-height:64px;align-items:flex-start;padding-top:8px;line-height:1.5&quot;&gt;Keep answers short. Prefer Indonesian for notes and English for code.&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;ft&quot; id=&quot;pFt&quot;&gt;&lt;button&gt;Cancel&lt;/button&gt;&lt;button class=&quot;pr&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; id=&quot;p-other&quot;&gt;&lt;div class=&quot;note&quot; style=&quot;padding:12px 0&quot;&gt;This pane keeps its current content.&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;ov&quot; id=&quot;ovConf&quot;&gt;&lt;div class=&quot;dlg&quot;&gt;&lt;h4&gt;Configure GitHub&lt;/h4&gt;&lt;div class=&quot;sub&quot;&gt;Works passes these values to the server when it starts. Secrets are stored in the OS vault and never shown again.&lt;/div&gt;
+&lt;div class=&quot;bd2&quot;&gt;&lt;div class=&quot;vr&quot;&gt;&lt;span class=&quot;nm&quot;&gt;Access token&lt;code&gt;GITHUB_TOKEN&lt;/code&gt;&lt;/span&gt;&lt;div class=&quot;fld mono&quot;&gt;&lt;span class=&quot;gr&quot;&gt;••••••••••••••••&lt;/span&gt;&lt;i class=&quot;ti ti-eye-off&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;bd g&quot;&gt;Set&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;vr&quot;&gt;&lt;span class=&quot;nm&quot;&gt;Default owner&lt;code&gt;GITHUB_OWNER&lt;/code&gt;&lt;/span&gt;&lt;div class=&quot;fld&quot;&gt;&lt;span class=&quot;gr&quot;&gt;rafiraharja19&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;bd g&quot;&gt;Set&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;vr&quot;&gt;&lt;span class=&quot;nm&quot;&gt;API host&lt;code&gt;GITHUB_HOST&lt;/code&gt;&lt;/span&gt;&lt;div class=&quot;fld&quot;&gt;&lt;span class=&quot;gr ph2&quot;&gt;https://api.github.com&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;bd w&quot;&gt;Missing&lt;/span&gt;&lt;/div&gt;
+&lt;div id=&quot;advWrap&quot;&gt;&lt;div class=&quot;adv&quot; id=&quot;advT&quot;&gt;&lt;i class=&quot;ti ti-chevron-right&quot; id=&quot;advCv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Advanced&lt;/div&gt;
+&lt;div id=&quot;advB&quot; hidden&gt;&lt;div class=&quot;vr&quot;&gt;&lt;span class=&quot;nm&quot;&gt;Request timeout&lt;code&gt;GITHUB_TIMEOUT_MS&lt;/code&gt;&lt;/span&gt;&lt;div class=&quot;fld mono&quot;&gt;&lt;span class=&quot;gr&quot;&gt;30000&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;bd g&quot;&gt;Set&lt;/span&gt;&lt;button class=&quot;dg&quot;&gt;Remove&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;vr&quot;&gt;&lt;span class=&quot;nm&quot;&gt;Custom variable&lt;code&gt;HTTPS_PROXY&lt;/code&gt;&lt;/span&gt;&lt;div class=&quot;fld mono&quot;&gt;&lt;span class=&quot;gr&quot;&gt;••••••••&lt;/span&gt;&lt;i class=&quot;ti ti-eye-off&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;bd g&quot;&gt;Set&lt;/span&gt;&lt;button class=&quot;dg&quot;&gt;Remove&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;vr&quot; style=&quot;border-top:0&quot;&gt;&lt;button&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Add variable…&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;ft&quot;&gt;&lt;button&gt;Cancel&lt;/button&gt;&lt;button class=&quot;pr&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;ov&quot; id=&quot;ovLeave&quot;&gt;&lt;div class=&quot;dlg sm&quot;&gt;&lt;h4&gt;Leave without saving?&lt;/h4&gt;&lt;div class=&quot;sub&quot;&gt;You changed Personal. If you leave now, those changes are lost.&lt;/div&gt;&lt;div class=&quot;ft&quot;&gt;&lt;button&gt;Keep editing&lt;/button&gt;&lt;button class=&quot;pr dg&quot; style=&quot;color:#fff;background:var(--border-danger)&quot;&gt;Discard changes&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;ov&quot; id=&quot;ovIcon&quot;&gt;&lt;div class=&quot;dlg&quot; style=&quot;width:420px&quot;&gt;&lt;h4&gt;Choose icon&lt;/h4&gt;&lt;div class=&quot;sub&quot;&gt;Shown on the subagent card and in the profile list.&lt;/div&gt;
+&lt;div class=&quot;bd2&quot; id=&quot;icBody&quot; style=&quot;--tint:var(--t-accent);--tint-bg:var(--bg-accent)&quot;&gt;&lt;div class=&quot;ig&quot; id=&quot;ig&quot;&gt;&lt;/div&gt;
+&lt;div style=&quot;font-size:12px;color:var(--text-secondary);margin:14px 0 8px&quot;&gt;Tint&lt;/div&gt;
+&lt;div class=&quot;tn&quot; id=&quot;tn&quot;&gt;&lt;span data-bg=&quot;surface-1&quot; style=&quot;--tint:var(--t-neutral)&quot; data-bg=&quot;surface-1&quot; aria-label=&quot;Neutral&quot;&gt;&lt;/span&gt;&lt;span class=&quot;on&quot; style=&quot;--tint:var(--t-accent)&quot; data-bg=&quot;bg-accent&quot; aria-label=&quot;Blue&quot;&gt;&lt;/span&gt;&lt;span style=&quot;--tint:var(--t-success)&quot; data-bg=&quot;bg-success&quot; aria-label=&quot;Green&quot;&gt;&lt;/span&gt;&lt;span style=&quot;--tint:var(--t-warning)&quot; data-bg=&quot;bg-warning&quot; aria-label=&quot;Orange&quot;&gt;&lt;/span&gt;&lt;span style=&quot;--tint:var(--t-danger)&quot; data-bg=&quot;bg-danger&quot; aria-label=&quot;Red&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;pvc&quot; style=&quot;margin-top:14px&quot;&gt;&lt;span class=&quot;ib2&quot;&gt;&lt;i class=&quot;ti ti-microscope&quot; aria-hidden=&quot;true&quot; id=&quot;icPv&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div class=&quot;lb&quot;&gt;&lt;span style=&quot;font-size:13px&quot;&gt;Researcher&lt;/span&gt;&lt;span class=&quot;s&quot; style=&quot;font-size:12px;color:var(--text-secondary)&quot;&gt;Preview on the Session rail&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;ft&quot;&gt;&lt;button&gt;Cancel&lt;/button&gt;&lt;button class=&quot;pr&quot;&gt;Done&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;toast&quot; id=&quot;toast&quot; hidden&gt;Saved&lt;span style=&quot;text-decoration:underline&quot;&gt;Undo&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;script&gt;
+const $=id=&gt;document.getElementById(id);
+function fit(){const s=$(&#x27;vp&#x27;).clientWidth/1100;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;$(&#x27;vp&#x27;).style.height=Math.round($(&#x27;app&#x27;).offsetHeight*s)+&#x27;px&#x27;;}
+window.addEventListener(&#x27;resize&#x27;,fit);
+const IC=&#x27;robot brain bulb code terminal-2 bug search world file-text folder database chart-bar calendar mail message pencil shield-check lock key bolt flask microscope book palette photo music video map-pin compass rocket tool settings cpu cloud package git-branch checklist clock bell star heart flag bookmark user home writing language calculator receipt shopping-cart&#x27;.split(&#x27; &#x27;);
+$(&#x27;ig&#x27;).innerHTML=IC.map(n=&gt;&#x27;&lt;span&#x27;+(n===&#x27;microscope&#x27;?&#x27; class=&quot;on&quot;&#x27;:&#x27;&#x27;)+&#x27; data-i=&quot;&#x27;+n+&#x27;&quot; aria-label=&quot;&#x27;+n+&#x27;&quot;&gt;&lt;i class=&quot;ti ti-&#x27;+n+&#x27;&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&#x27;).join(&#x27;&#x27;);
+$(&#x27;ig&#x27;).onclick=e=&gt;{const s=e.target.closest(&#x27;span&#x27;);if(!s)return;document.querySelectorAll(&#x27;#ig .on&#x27;).forEach(x=&gt;x.classList.remove(&#x27;on&#x27;));s.classList.add(&#x27;on&#x27;);$(&#x27;icPv&#x27;).className=&#x27;ti ti-&#x27;+s.dataset.i};
+$(&#x27;tn&#x27;).onclick=e=&gt;{const s=e.target.closest(&#x27;span&#x27;);if(!s)return;document.querySelectorAll(&#x27;#tn .on&#x27;).forEach(x=&gt;x.classList.remove(&#x27;on&#x27;));s.classList.add(&#x27;on&#x27;);const b=$(&#x27;icBody&#x27;);b.style.setProperty(&#x27;--tint&#x27;,s.style.getPropertyValue(&#x27;--tint&#x27;));b.style.setProperty(&#x27;--tint-bg&#x27;,&#x27;var(--&#x27;+s.dataset.bg+&#x27;)&#x27;)};
+const PANE={chat:&#x27;Chat&#x27;,sub:&#x27;Subagents&#x27;,conn:&#x27;Connectors&#x27;,models:&#x27;Models &amp; keys&#x27;,approvals:&#x27;Approvals &amp; safety&#x27;,personal:&#x27;Personal&#x27;,other:&#x27;Appearance&#x27;};
+function nav(p){document.querySelectorAll(&#x27;.pane&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.id===&#x27;p-&#x27;+p));$(&#x27;pht&#x27;).textContent=PANE[p];document.querySelectorAll(&#x27;#navl .it&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.dataset.p===p&amp;&amp;!(p===&#x27;other&#x27;&amp;&amp;x.textContent.trim()!==&#x27;Appearance&#x27;)))}
+function reset(){[&#x27;ovConf&#x27;,&#x27;ovLeave&#x27;,&#x27;ovIcon&#x27;].forEach(i=&gt;$(i).classList.remove(&#x27;on&#x27;));$(&#x27;mod&#x27;).classList.remove(&#x27;srch&#x27;,&#x27;dirty&#x27;);$(&#x27;nav&#x27;).classList.remove(&#x27;srch&#x27;);$(&#x27;sq&#x27;).classList.remove(&#x27;f&#x27;);$(&#x27;sqt&#x27;).textContent=&#x27;Search settings&#x27;;$(&#x27;sqt&#x27;).style.color=&#x27;&#x27;;$(&#x27;sqk&#x27;).hidden=false;
+$(&#x27;tgt&#x27;).classList.remove(&#x27;hit&#x27;,&#x27;fade&#x27;);$(&#x27;tlTip&#x27;).hidden=true;$(&#x27;kMenu&#x27;).hidden=true;$(&#x27;cmb&#x27;).hidden=true;$(&#x27;cmbSp&#x27;).hidden=true;$(&#x27;live&#x27;).querySelector(&#x27;span&#x27;).textContent=&#x27;Drag the handle, or focus it and press Space to pick up.&#x27;;$(&#x27;roG&#x27;).classList.remove(&#x27;gb&#x27;);$(&#x27;actPv&#x27;).hidden=true;$(&#x27;toast&#x27;).hidden=true;$(&#x27;udot&#x27;).hidden=true;$(&#x27;pName&#x27;).textContent=&#x27;Rafi&#x27;;$(&#x27;advB&#x27;).hidden=true;$(&#x27;advCv&#x27;).className=&#x27;ti ti-chevron-right&#x27;;$(&#x27;pFt&#x27;).style.display=&#x27;&#x27;;$(&#x27;ovConf&#x27;).querySelector(&#x27;.dlg&#x27;).style.marginTop=&#x27;&#x27;}
+function act(ex){$(&#x27;aC&#x27;).classList.toggle(&#x27;on&#x27;,!ex);$(&#x27;aE&#x27;).classList.toggle(&#x27;on&#x27;,ex);$(&#x27;actPv&#x27;).hidden=false;$(&#x27;actIt&#x27;).hidden=!ex;$(&#x27;actCv&#x27;).className=&#x27;ti ti-chevron-&#x27;+(ex?&#x27;down&#x27;:&#x27;right&#x27;);$(&#x27;actNote&#x27;).textContent=ex?&#x27;Expanded: the list is open as soon as the run finishes.&#x27;:&#x27;Collapsed: only the summary line shows. Click it to open. Errors always stay open.&#x27;}
+function setMc(f){document.querySelectorAll(&#x27;#mcChips .chip&#x27;).forEach(c=&gt;c.classList.toggle(&#x27;on&#x27;,c.dataset.f===f));let n=0;document.querySelectorAll(&#x27;#mcRows .mc&#x27;).forEach(r=&gt;{const v=f===&#x27;all&#x27;||r.dataset.k===f;r.hidden=!v;if(v)n++});$(&#x27;mcCt&#x27;).textContent=n+&#x27; of 9&#x27;}
+$(&#x27;mcChips&#x27;).onclick=e=&gt;{const c=e.target.closest(&#x27;.chip&#x27;);if(c)setMc(c.dataset.f)};
+$(&#x27;advT&#x27;).onclick=()=&gt;{const o=$(&#x27;advB&#x27;).hidden;$(&#x27;advB&#x27;).hidden=!o;$(&#x27;advCv&#x27;).className=&#x27;ti ti-chevron-&#x27;+(o?&#x27;down&#x27;:&#x27;right&#x27;);fit()};
+const ST={
+search(){$(&#x27;nav&#x27;).classList.add(&#x27;srch&#x27;);$(&#x27;sq&#x27;).classList.add(&#x27;f&#x27;);$(&#x27;sqt&#x27;).textContent=&#x27;tool&#x27;;$(&#x27;sqk&#x27;).hidden=true;nav(&#x27;chat&#x27;);$(&#x27;tgt&#x27;).classList.add(&#x27;hit&#x27;)},
+&#x27;search-fade&#x27;(){ST.search();$(&#x27;tgt&#x27;).classList.add(&#x27;fade&#x27;);$(&#x27;tgt&#x27;).classList.remove(&#x27;hit&#x27;);void $(&#x27;tgt&#x27;).offsetWidth;$(&#x27;tgt&#x27;).classList.add(&#x27;hit&#x27;,&#x27;fade&#x27;)},
+toollist(){nav(&#x27;sub&#x27;);$(&#x27;tlTip&#x27;).hidden=false},
+mcp(){nav(&#x27;conn&#x27;);setMc(&#x27;all&#x27;)},
+&#x27;mcp-filter&#x27;(){nav(&#x27;conn&#x27;);setMc(&#x27;w&#x27;)},
+configure(){nav(&#x27;conn&#x27;);$(&#x27;ovConf&#x27;).classList.add(&#x27;on&#x27;)},
+&#x27;configure-adv&#x27;(){nav(&#x27;conn&#x27;);$(&#x27;ovConf&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;advB&#x27;).hidden=false;$(&#x27;advCv&#x27;).className=&#x27;ti ti-chevron-down&#x27;},
+keys(){nav(&#x27;models&#x27;);$(&#x27;kMenu&#x27;).hidden=false;$(&#x27;ordWrap&#x27;).hidden=false},
+order(){nav(&#x27;models&#x27;);$(&#x27;roG&#x27;).classList.add(&#x27;gb&#x27;);$(&#x27;live&#x27;).querySelector(&#x27;span&#x27;).textContent=&#x27;Picked up Gemini 2.5 Pro, position 2 of 4. Use ↑ ↓ to move, Space to drop, Esc to cancel.&#x27;;$(&#x27;kMenu&#x27;).hidden=true},
+&#x27;order-add&#x27;(){nav(&#x27;models&#x27;);$(&#x27;kMenu&#x27;).hidden=true;$(&#x27;cmb&#x27;).hidden=false;$(&#x27;cmbSp&#x27;).hidden=false},
+rules(){nav(&#x27;approvals&#x27;)},
+unsaved(){nav(&#x27;personal&#x27;);$(&#x27;mod&#x27;).classList.add(&#x27;dirty&#x27;);$(&#x27;udot&#x27;).hidden=false;$(&#x27;pName&#x27;).textContent=&#x27;Rafi Raharja&#x27;},
+leave(){ST.unsaved();$(&#x27;ovLeave&#x27;).classList.add(&#x27;on&#x27;)},
+icon(){nav(&#x27;sub&#x27;);$(&#x27;ovIcon&#x27;).classList.add(&#x27;on&#x27;)},
+&#x27;act-collapsed&#x27;(){nav(&#x27;chat&#x27;);act(false)},
+&#x27;act-expanded&#x27;(){nav(&#x27;chat&#x27;);act(true)}};
+function pick(k){reset();ST[k]();document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.dataset.st===k));fit();setTimeout(fit,60)}
+document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(b=&gt;b.onclick=()=&gt;pick(b.dataset.st));
+document.querySelectorAll(&#x27;#navl .it&#x27;).forEach(i=&gt;i.onclick=()=&gt;{if($(&#x27;mod&#x27;).classList.contains(&#x27;dirty&#x27;)&amp;&amp;i.dataset.p!==&#x27;personal&#x27;){$(&#x27;ovLeave&#x27;).classList.add(&#x27;on&#x27;);return}nav(i.dataset.p)});
+$(&#x27;aC&#x27;).onclick=()=&gt;act(false);$(&#x27;aE&#x27;).onclick=()=&gt;act(true);
+pick(&#x27;search&#x27;);
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
