@@ -22,6 +22,8 @@ const buttonVariants = cva(
       size: {
         md: "h-8 px-3.5",
         sm: "h-7 px-2.5 text-footnote",
+        /** Halaman Tasks/Knowledge (P19): 30 px, teks 13 (`text-footnote` di dalam `.page-scale`). Settings tetap `sm`. */
+        page: "h-[30px] px-3 text-footnote",
         icon: "size-8 p-0",
       },
     },

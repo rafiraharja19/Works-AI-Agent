@@ -10,6 +10,9 @@ import { Spinner } from "@/components/ui/spinner";
 
 export const inputClass =
   "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-body text-foreground placeholder:text-muted-foreground    disabled:opacity-60";
+/** Input halaman Tasks/Knowledge (P20): 32 px, teks 14 (`text-body`), garis 0,5-px-gaya Settings. Select/DateTimeField sudah 32/14. */
+export const pageInput = "h-8 w-full min-w-0 rounded-md border border-border bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground disabled:opacity-60";
+export const pageTextarea = cn(pageInput, "h-auto min-h-20 py-1.5 leading-relaxed");
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
 /**

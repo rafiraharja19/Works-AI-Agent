@@ -3,6 +3,7 @@ import { MemoryTab } from "@/components/knowledge/memory-tab";
 import { SearchTab } from "@/components/knowledge/search-tab";
 import { CatalogTab } from "@/components/knowledge/catalog-tab";
 import { SkillsTab } from "@/components/knowledge/skills-tab";
+import { PageShell } from "@/components/page-shell";
 import { AppToolbar } from "@/components/app-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
@@ -40,15 +41,14 @@ function KnowledgePage() {
             value={active.id}
             options={TABS.map(({ id, label }) => ({ value: id, label }))}
             onChange={(id) => void navigate({ search: { tab: id }, replace: true })}
-            className="min-w-max"
+            variant="pane"
+            className="page-scale min-w-max"
           />
         }
       />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-3 py-4 sm:px-4 sm:py-6">
-          <Active />
-        </div>
-      </div>
+      <PageShell>
+        <Active />
+      </PageShell>
     </div>
   );
 }
