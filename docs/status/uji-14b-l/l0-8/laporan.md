@@ -9,7 +9,7 @@ Branch `fase-14b-l0-8-spec`, dari `origin/main` (d6fb86d6). Tanpa kode aplikasi,
 4. **Spec:** `node scripts/mockup-spec.mjs` dijalankan ulang. Keluaran: 19 seksi, 20 berkas. Berkas baru: `export`, `halaman`, `keadaan`, `landing`, `settings-lanjutan`, `side-chat-tata-letak`, `splash`. Berkas berubah: `side-chat` (tata letak `--push`). `scripts/mockup-spec.mjs` tidak diubah.
 
 ## Belum/Tidak dicek
-- **Tes `apps/desktop/test/mockup-spec.test.mjs` GAGAL (sudah gagal sebelum L0.8):** tes memakai `assert.equal(sectionCount, 12)` dan `files.size, 13`, sedangkan `origin/main` sudah berisi 19 seksi (`grep -c '<section id='` pada HEAD = 19). Keluaran skrip sendiri tidak galat. Tes tidak diubah karena berkasnya di luar batas brief; perlu keputusan main chat: perbarui angka tes atau ubah tes agar tidak bergantung pada jumlah seksi.
+- Tes `apps/desktop/test/mockup-spec.test.mjs` (sebelumnya gagal: assert 12 seksi) kini diubah ke 19 seksi / 20 berkas, sesuai keluaran `scripts/mockup-spec.mjs`. Keempat tes lulus, termasuk cek spec tidak basi.
 - Dark mode dicek hanya dari PNG; interaksi nyata di Electron tidak dicek.
 - Render memakai CDN Tabler (jsDelivr); ikon tampil hanya bila jaringan tersedia saat render.
 - Cara render L0.2 tidak tersimpan di repo; render ulang ini memakai cara di atas.
