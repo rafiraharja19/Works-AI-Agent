@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (243)
+## Penugasan (248)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -254,6 +254,11 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-15 | [p14bl-l2-8-toaster](p14bl-l2-8-toaster.md) | 14b-L L2.8 Toaster | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l0-8-spec](p14bl-l0-8-spec.md) | 14b-L L0.8 Tint ungu + lembar spesifikasi mockup | claude-haiku-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l2-10-logo-loader](p14bl-l2-10-logo-loader.md) | 14b-L L2.10 Logo loader | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l1-4-kode-galat](p14bl-l1-4-kode-galat.md) | 14b-L L1.4 Kode galat terstruktur | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l1-7-webapp-frame](p14bl-l1-7-webapp-frame.md) | 14b-L L1.7 WebAppFrame Electron | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l2-2-tool-list](p14bl-l2-2-tool-list.md) | 14b-L L2.2 ToolList | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-3-reorder-list](p14bl-l2-3-reorder-list.md) | 14b-L L2.3 ReorderList | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-9-subagent-avatar](p14bl-l2-9-subagent-avatar.md) | 14b-L L2.9 SubagentAvatar | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
