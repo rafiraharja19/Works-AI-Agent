@@ -130,6 +130,8 @@ export type ActiveQuestion = {
   /** Jawaban gagal terkirim setelah percobaan ulang otomatis: kartu kembali dengan tombol Retry. */
   sendFailed?: boolean;
   failedAnswers?: AskUserQuestionAnswerInput[];
+  /** Sebab gagal (`answerErrorText`); kosong = tidak diketahui. */
+  failedCode?: string;
   /** Safe branch binding only for questions restored from the authenticated tree endpoint. */
   treeParentId?: string;
   treeExpectedLeafId?: string;

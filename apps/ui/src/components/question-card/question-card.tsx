@@ -10,6 +10,7 @@ import { CommandBlock, DiffBlock } from "@/components/question-card/approval-blo
 import { cn } from "@/lib/utils";
 import { approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, type CardKind } from "@/components/question-card/card-utils";
 import { InlineCode } from "@/components/inline-code";
+import { answerErrorStale, answerErrorText } from "@/lib/chat/answer-retry";
 
 /**
  * Kartu pertanyaan/izin/rencana (K2, 14b.16b). Dirender INLINE di giliran asisten pemiliknya, bukan di atas composer: tanpa batas tinggi
@@ -183,6 +184,7 @@ export function QuestionCard({
   composerAnswers = false,
   onOther,
   failed = false,
+  failedCode,
   retryAnswers,
   onExpired,
 }: {
@@ -193,6 +195,8 @@ export function QuestionCard({
   onOther?: () => void;
   /** Jawaban sudah dicoba ulang otomatis dan tetap gagal: tampilkan "Couldn't send your answer" + Retry sejak awal. */
   failed?: boolean;
+  /** Sebab gagal (kode galat jawaban) untuk teks di bawah kartu. */
+  failedCode?: string;
   retryAnswers?: AskUserQuestionAnswerInput[];
   onSubmit: (answers: AskUserQuestionAnswerInput[]) => void | boolean | Promise<void | boolean>;
   /** Tidak dipakai lagi sejak 7.2 (× di header dihapus; melewati pertanyaan lewat composer). Dipertahankan agar pemanggil tidak berubah. */
@@ -437,10 +441,12 @@ export function QuestionCard({
       </div>
       {sendFailed && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-body text-destructive-text">
-          <span>Couldn&apos;t send your answer.</span>
-          <Button variant="secondary" size="sm" data-hit onClick={() => lastPayload.current && void send(lastPayload.current)}>
-            Retry
-          </Button>
+          <span>{answerErrorText(failedCode)}</span>
+          {answerErrorStale(failedCode) ? null : (
+            <Button variant="secondary" size="sm" data-hit onClick={() => lastPayload.current && void send(lastPayload.current)}>
+              Retry
+            </Button>
+          )}
         </div>
       )}
       {submitting && (

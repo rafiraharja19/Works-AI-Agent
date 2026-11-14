@@ -57,6 +57,23 @@ def with_reason(message: str, exc: BaseException) -> str:
     return f"{message} Reason: {reason}." if reason else message
 
 
+def answer_error_code(exc: BaseException, configured: bool = True) -> str:
+    """Kode galat stabil untuk frame SSE lanjutan jawaban kartu (11.2za); UI memilih teks dan boleh/tidaknya mengulang dari kode ini."""
+    if not configured:
+        return "provider_unconfigured"
+    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    text = str(exc).lower()
+    if status in (401, 403) or (status == 400 and "api key" in text):
+        return "provider_rejected"
+    if status in QUOTA_STATUS or getattr(exc, "kind", None) == "quota" or "resource_exhausted" in text:
+        return "rate_limited"
+    if isinstance(status, int) and status >= 500:
+        return "provider_unavailable"
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)) or getattr(exc, "kind", None) == "transient" or "timeout" in type(exc).__name__.lower() or "connect" in type(exc).__name__.lower():
+        return "network"
+    return "unknown"
+
+
 def classify_error(exc: BaseException) -> str:
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     text = str(exc).lower()

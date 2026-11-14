@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchTtsAudioInfo, findLiveChatTask, parseSseChunks, stopTask, streamAskUserResponse, streamChat, streamTaskEvents } from "./chat-sse";
+import { AnswerRequestError, fetchTtsAudioInfo, findLiveChatTask, parseSseChunks, stopTask, streamAskUserResponse, streamChat, streamTaskEvents } from "./chat-sse";
 
 describe("parseSseChunks", () => {
   it("membaca frame yang diawali baris id (Last-Event-ID) dari backend", () => {
@@ -69,6 +69,15 @@ describe("sambung ulang SSE dan stop", () => {
     expect(frames.map((f) => (f as { type: string }).type)).toEqual(["status", "token", "token", "done"]);
     expect(seen).toEqual(["t-1"]);
     expect(calls[1]).toBe("http://127.0.0.1:8000/api/tasks/t-1/events?after=2");
+  });
+
+  it("penolakan sebelum stream membawa code backend, atau http_<status>", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: { code: "pending_branch_changed" } }), { status: 409 }));
+    await expect(collect(streamAskUserResponse({ pendingId: "p", answers: [] }))).rejects.toMatchObject({ status: 409, code: "pending_branch_changed" });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: "no" }), { status: 404 }));
+    const err = await collect(streamAskUserResponse({ pendingId: "p", answers: [] })).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AnswerRequestError);
+    expect((err as AnswerRequestError).code).toBe("http_404");
   });
 
   it("tidak menyambung ulang bila frame penutup sudah diterima", async () => {

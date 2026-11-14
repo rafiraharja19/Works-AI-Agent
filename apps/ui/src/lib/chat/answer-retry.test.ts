@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ANSWER_RETRY_DELAY_MS, ANSWER_RETRY_LIMIT, deliverAnswerWithRetry } from "@/lib/chat/answer-retry";
+import { ANSWER_RETRY_DELAY_MS, ANSWER_RETRY_LIMIT, answerErrorRetryable, answerErrorStale, answerErrorText, deliverAnswerWithRetry } from "@/lib/chat/answer-retry";
 
 function hooks(results: boolean[], stopAfterRuns = Infinity) {
   let runs = 0;
@@ -49,5 +49,43 @@ describe("deliverAnswerWithRetry", () => {
     expect(await deliverAnswerWithRetry(t.h)).toBe("stopped");
     expect(t.runs()).toBe(1);
     expect(t.sleep).not.toHaveBeenCalled();
+  });
+
+  it("galat permanen: tidak diulang sama sekali", async () => {
+    const t = hooks([false]);
+    expect(await deliverAnswerWithRetry({ ...t.h, retryable: () => false })).toBe("failed");
+    expect(t.runs()).toBe(1);
+    expect(t.sleep).not.toHaveBeenCalled();
+  });
+
+  it("galat sementara: tetap diulang 3 kali", async () => {
+    const t = hooks([false]);
+    expect(await deliverAnswerWithRetry({ ...t.h, retryable: () => true })).toBe("exhausted");
+    expect(t.runs()).toBe(1 + ANSWER_RETRY_LIMIT);
+  });
+});
+
+describe("answerError*", () => {
+  const cases: Array<[string | undefined, string, boolean]> = [
+    ["provider_unconfigured", "Works isn't connected to an AI provider. Finish setup in Settings, then Retry.", false],
+    ["provider_rejected", "Your AI provider rejected the API key. Check it in Settings, then Retry.", false],
+    ["rate_limited", "Your AI provider is rate limiting requests. Wait a moment, then Retry.", true],
+    ["provider_unavailable", "Couldn't reach your AI provider. Check your connection, then Retry.", true],
+    ["network", "Couldn't reach your AI provider. Check your connection, then Retry.", true],
+    ["unknown", "Couldn't send your answer.", true],
+    ["resume_in_progress", "Couldn't send your answer.", true],
+    ["http_503", "Couldn't send your answer.", true],
+    ["pending_branch_changed", "This request is no longer valid.", false],
+    ["http_404", "This request is no longer valid.", false],
+    [undefined, "Couldn't send your answer.", true],
+  ];
+  it.each(cases)("%s: teks dan ulang otomatis", (code, text, retryable) => {
+    expect(answerErrorText(code)).toBe(text);
+    expect(answerErrorRetryable(code ?? "unknown")).toBe(retryable);
+  });
+
+  it("hanya kartu tak berlaku yang menyembunyikan Retry", () => {
+    expect(answerErrorStale("http_409")).toBe(true);
+    expect(answerErrorStale("provider_rejected")).toBe(false);
   });
 });
