@@ -29,21 +29,15 @@ Seksi baru `halaman` di [docs/design/mockup-14b.html](../../../design/mockup-14b
 7. **Activity:** Works punya filter berupa tombol; mockup memakai ListToolbar + chip dan hitungan.
 8. Skala/ukuran, judul kelompok, kartu, dan tombol/input sama dengan Works (P12–P24).
 
-## Pertanyaan untuk pemilik (pilihan ganda, rekomendasi pertama)
-1. **Letak Skills & tools.**
-   (a) Segmen kedua di Knowledge (Memory | Skills & tools) dengan tab dalam Installed/Catalog/Waiting/Sources, seperti rencana dan seperti gambar. (b) Halaman sendiri di sidebar (item baru "Skills & tools"), Knowledge hanya Memory.
-2. **Notifications di Tasks.**
-   (a) Dihapus dari Tasks; hasil job masuk Inbox › Updates (rencana). (b) Tetap sebagai segmen kelima di Tasks (seperti Works sekarang), Audit log tetap hanya Developer mode.
-3. **Search di Knowledge.**
-   (a) Tab Search dihapus; dipakai dialog Search di sidebar (rencana). (b) Tetap sebagai segmen ketiga Knowledge.
-4. **Baris Catalog.**
-   (a) Satu baris (ikon, nama, jenis, deskripsi, status, Install, chevron); semua detail saat dibuka (gambar). (b) Dua baris (nama + pill; deskripsi di bawah), detail tetap saat dibuka.
-5. **Folder manifest dan auto-approve.**
-   (a) Di tab Sources (gambar). (b) Tetap di atas tab Catalog.
-6. **Editor langkah workflow.**
-   (a) Kolom per langkah (gambar; butuh L4 mengubah penyimpanan). (b) Tetap JSON, hanya ditata ulang (tanpa perubahan model).
-7. **Menu filter ListToolbar Installed.**
-   (a) Filter dan urut terpisah (gambar: tombol Kind, tombol Sort). (b) Satu tombol "Filter & sort" berisi keduanya.
+## Keputusan pemilik (2026-11-15)
+Semua jawaban = opsi (a)/rekomendasi. Gambar tidak berubah.
+1. Skills & tools = segmen kedua di Knowledge (Memory | Skills & tools), tab dalam Installed/Catalog/Waiting/Sources.
+2. Notifications dihapus dari Tasks; hasil job masuk Inbox › Updates. Audit log tetap hanya di Developer mode.
+3. Tab Search Knowledge dihapus; pakai dialog Search.
+4. Baris Catalog satu baris; detail saat dibuka.
+5. Folder manifest + auto-approve di tab Sources.
+6. Editor langkah Workflows berbentuk kolom. **Catatan L4:** butuh perubahan penyimpanan (model data/serialisasi langkah, bukan JSON mentah).
+7. Filter (Kind) dan urut (Sort) tombol terpisah.
 
 ## Belum/Tidak dicek
 - Interaksi nyata di Electron; ukuran jendela selain 1100 px (lebar 1280/1712 tidak digambar); kontras diukur hanya secara visual.
