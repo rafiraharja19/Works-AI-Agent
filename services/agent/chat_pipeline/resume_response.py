@@ -33,6 +33,7 @@ from pending_tool_calls import (
     claim_pending_tool_call,
     finalize_pending_tool_call,
     load_pending_tool_call,
+    action_started,
     load_action_result,
     load_pending_receipt,
     validate_answers,
@@ -92,6 +93,8 @@ def _local_approval_result(approval: dict, answers: list, pending_id: Optional[s
     stored = load_action_result(pending_id)
     if stored is not None and stored.get("error") != "approval_expired":
         return None
+    if stored is None and action_started(pending_id):  # 11.2zc: tool mungkin sudah jalan tanpa hasil tersimpan; jangan jalankan ulang
+        return {"error": "execution_uncertain", "message": "This action may already have run before the app could save its result. Check before trying again."}
     choice = tools_local.approval_choice(answers)
     if choice != "deny" and not tools_local._approval_expired(approval):
         return None
