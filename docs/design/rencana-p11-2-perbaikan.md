@@ -88,3 +88,24 @@ Butir 2 (terminal) adalah cacat fungsi tanpa keputusan baru: `spawn` dengan `std
 - Tiap sub-phase UI: PNG terang+gelap 1280/1712 (11.2p juga 1488), vitest, `test:ui-sweep` seksi terkait, gerbang mockup bila seksinya ada. Sub-phase yang menyentuh mockup berjalan berurutan.
 
 Setelah 11.2u: 11.3 laporan akhir.
+
+## Masukan demo akun baru (11.2v–11.2w)
+Sumber: [foto + teks](foto-11-2-pemilik-c/masukan.md) (2026-11-14, demo dari `d14e33c7`).
+
+### Keputusan pemilik (2026-11-14, ketiga)
+| # | Topik | Keputusan |
+|---|---|---|
+| P17 | Settings Big dan strip tombol jendela | Hanya ukuran **Big**: tepi atas modal Settings dimulai **8 px di bawah** strip minimize/maximize/close (`titleBarOverlay`), sehingga tidak pernah tertutup strip. Bila jendela terlalu pendek, tinggi modal menyusut (bukan bergeser keluar). Small dan Medium tidak berubah |
+| P18 | Favicon kartu Sources | Favicon diambil **lewat backend lokal**: backend meminta `/favicon.ico` (atau ikon dari `<link rel=icon>` halaman akar) langsung ke situs sumber dan menyimpannya di cache disk. Tanpa layanan pihak ketiga (Google s2 dihapus dari `web_search.py`). Gagal → lencana huruf seperti sekarang |
+
+Catatan audit main chat:
+- P17: ukuran modal di `styles.css:902-914` (`--settings-w/--settings-h`), penyusutan di `routes/settings.tsx`; tinggi strip dari `theme.mjs` `titleBarOverlay`.
+- P18: `faviconsAvailable()` di `lib/favicon-cache.ts` sengaja `false` (12.6, privasi). `web_search.py:150` masih mengisi `favicon` dengan URL Google s2, yang tidak tampil karena CSP/onerror. `sources-card.tsx:39` memakai `item.favicon` bila ada.
+
+### Sub-phase
+| Id | Isi | Berkas utama | Setelah | Model |
+|---|---|---|---|---|
+| 11.2v | Settings Big di bawah strip tombol jendela (P17) | `styles.css`, `routes/settings.tsx`, tesnya, uji Electron Settings | – | Sonnet medium |
+| 11.2w | Favicon lewat backend lokal (P18) | router favicon baru di `services/agent`, `web_search.py`, `sources-card.tsx`, `lib/favicon-cache.ts`, tes | – | Sonnet medium |
+
+11.2v dan 11.2w paralel (berkas berbeda). Gelombang 3 (11.2t0–t2) tetap menunggu aba-aba pemilik.
