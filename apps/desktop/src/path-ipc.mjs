@@ -52,12 +52,13 @@ export function openFolder(deps, path) {
 /** Argumen tetap; jalur hanya lewat `cwd` dan variabel lingkungan WORKS_CWD, dibaca PowerShell sebagai data. */
 export const TERMINAL_ARGS = ["-NoExit", "-Command", "Set-Location -LiteralPath $env:WORKS_CWD"];
 
-// Tanpa `detached`: di Windows itu membuat DETACHED_PROCESS (tanpa konsol) sehingga PowerShell langsung keluar (diukur). Aplikasi GUI tidak punya
-// konsol, jadi anak non-detached mendapat jendela konsol baru; `unref` membuat terminal tetap hidup setelah Works ditutup.
+// stdio "ignore" membuat stdin PowerShell = NUL; dengan -NoExit ia membaca EOF lalu keluar sendiri 1-3 detik kemudian (11.2m butir 2).
+// `cmd /c start` membuka jendela konsol baru dengan stdin konsol sungguhan, terlepas dari proses Works (bertahan walau Works ditutup).
+// cwd dan env diwarisi PowerShell lewat `start`; jalur tidak pernah masuk argumen.
 export function openTerminal(deps, path) {
   if (deps.platform !== "win32") throw new Error("terminal hanya didukung di Windows");
   const cwd = target(deps, path);
-  const child = deps.spawn("powershell.exe", TERMINAL_ARGS, { cwd, env: { ...process.env, WORKS_CWD: cwd }, shell: false, windowsHide: false, stdio: "ignore" });
+  const child = deps.spawn("cmd.exe", ["/d", "/c", "start", "", "powershell.exe", ...TERMINAL_ARGS], { cwd, env: { ...process.env, WORKS_CWD: cwd }, shell: false, windowsHide: true, stdio: "ignore" });
   child.on?.("error", () => {});
   child.unref?.();
   return { pid: child.pid ?? null };

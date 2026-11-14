@@ -127,6 +127,8 @@ try {
     const terms = (await waitFor(() => { const t = psTerminals().filter((p) => !termBefore.has(p) && !preTerms.has(p)); return t.length ? t : null; }, 10_000)) ?? [];
     for (const pid of terms) terminalPids.add(pid);
     check(`${name}: PowerShell anak baru hidup`, terms.length === 1, terms.join(","));
+    await sleep(8000); // 11.2o: stdin NUL membuat PowerShell keluar sendiri 1-3 detik; harus tetap hidup >= 8 detik
+    check(`${name}: PowerShell masih hidup 8 detik setelah klik`, terms.length === 1 && psTerminals().includes(terms[0]), terms.join(","));
   }
 
   await state("landing", "#/chat", "Open home folder", "Open terminal in home");
