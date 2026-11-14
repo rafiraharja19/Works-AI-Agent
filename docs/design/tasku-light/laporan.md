@@ -79,16 +79,18 @@ Tanpa padanan / di luar peta: Fraunces, radius 4 px, `--accent-2`, `--cat-*`, ef
 
 Kesimpulan: hanya teks/link aksen yang gagal. Solusi: `--accent-link` lebih gelap (`#a8360a`), sementara `--accent` dan `--primary` tetap `#c2410c`. Selisih visual kecil (tetap terakota).
 
-## 4. Pertanyaan visual untuk pemilik (rekomendasi pertama)
-1. **Warna teks link/aksen.** (a) `#a8360a`, lolos AA di semua latar (rekomendasi); (b) `#c2410c` persis Tasku, gagal AA di latar halaman (4,40:1) dan di tint (3,73:1); (c) `#9a3412`, lebih gelap lagi (6,21:1).
-2. **Latar sidebar.** (a) `#faf3e1`, sidebar lebih terang dari latar (rekomendasi); (b) `#fffaee` seperti Tasku (`bg-card`, paling terang); (c) sama dengan latar `#f3ecdc` dengan garis pemisah.
-3. **Kartu Settings/Tasks (grouped).** (a) kartu `#fffaee` di latar `#f3ecdc` (rekomendasi, mirip Light Apple); (b) kartu `#faf3e1`; (c) kartu rata tanpa beda latar, hanya garis.
-4. **Font.** (a) tetap Inter + Source Serif untuk jawaban (rekomendasi, konsisten Works); (b) heading Fraunces seperti Tasku (tambah aset font; serif di heading melanggar §2.3); (c) Fraunces juga untuk jawaban.
-5. **Radius.** (a) tetap 8/12/16 Works (rekomendasi); (b) 4 px seperti Tasku.
-6. **Aksen kedua teal `#0e7490`.** (a) tidak dipakai (aksen tunggal, rekomendasi; status info tetap teal lewat `--status-info`); (b) dipakai juga sebagai aksen sekunder.
-7. **Kontras tinggi.** (a) ikut turunan Tasku (rekomendasi); (b) tanpa varian untuk tema ini.
-8. **Perilaku System.** (a) System tetap memilih Light atau Dark Apple; Tasku light hanya bila dipilih manual (rekomendasi); (b) System memilih Tasku light bila OS terang.
-9. **Nama di UI.** (a) "Tasku light" (rekomendasi); (b) "Warm light".
+## 4. Keputusan pemilik (2026-11-14)
+| # | Topik | Keputusan |
+|---|---|---|
+| 1 | Teks link/aksen | `--accent-link` `#a8360a`; `--accent` dan `--primary` tetap `#c2410c` |
+| 2 | Sidebar | `--bg-elev` `#faf3e1` |
+| 3 | Kartu grouped | `--grouped-card` `#fffaee` di latar `--grouped-bg` `#f3ecdc` |
+| 4 | Font | tetap gaya Works: Inter, Source Serif 4 untuk jawaban (tanpa Fraunces) |
+| 5 | Radius | tetap 8/12/16 Works |
+| 6 | Aksen | tunggal; teal `#0e7490` hanya untuk `--status-info` |
+| 7 | Kontras tinggi | ikut turunan TasKU (baris "Kontras tinggi" di §2) |
+| 8 | Perilaku System | System tetap memilih Light atau Dark Apple; Tasku light hanya bila dipilih manual |
+| 9 | Nama di UI | "Tasku light" |
 
 ## 5. Catatan implementasi (setelah jawaban)
 - Atribut `data-theme="tasku-light"`; semua selektor `:not([data-theme="light"])`, `@custom-variant dark`, dan blok kontras tinggi di `styles.css` perlu diperiksa agar tema ini diperlakukan sebagai terang.
