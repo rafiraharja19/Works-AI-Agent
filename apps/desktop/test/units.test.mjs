@@ -765,13 +765,13 @@ test("path-ipc: openTerminal tidak pernah menaruh jalur di argumen; jalur ' ; $ 
     let seen;
     const deps = { platform: "win32", spawn: (cmd, args, opts) => ((seen = { cmd, args, opts }), { pid: 1, on() {}, unref() {} }) };
     assert.deepEqual(openTerminal(deps, dir), { pid: 1 });
-    assert.equal(seen.cmd, "powershell.exe");
-    assert.deepEqual(seen.args, TERMINAL_ARGS);
+    assert.equal(seen.cmd, "cmd.exe");
+    assert.deepEqual(seen.args, ["/d", "/c", "start", "", "powershell.exe", ...TERMINAL_ARGS]);
     assert.ok(!seen.args.join(" ").includes(name), "jalur tidak boleh ada di argumen");
     assert.equal(seen.opts.cwd, dir);
     assert.equal(seen.opts.env.WORKS_CWD, dir);
     assert.equal(seen.opts.shell, false);
-    assert.equal(seen.opts.windowsHide, false);
+    assert.equal(seen.opts.windowsHide, true); // hanya cmd perantara; jendela PowerShell dibuat `start`
   }
   assert.throws(() => openTerminal({ platform: "win32", spawn: () => assert.fail("tidak boleh spawn") }, "relatif"), /absolut/);
   assert.throws(() => openTerminal({ platform: "linux", spawn: () => assert.fail("tidak boleh spawn") }, base), /Windows/);
