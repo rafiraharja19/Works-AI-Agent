@@ -32,7 +32,7 @@ Percakapan "I9 · repro crash", kartu Run code, klik **Allow once**. Waktu relat
 | 10,9 s | ulang 3 → 200 |
 | 11 s | kartu: "Couldn't send your answer." + Retry |
 
-Foto: `1-kartu-dibuka-sebelum-klik.png` (tanpa pesan), `2-t1s.png`, `2-t5s.png`, `2-t16s.png` (identik dengan foto pemilik, termasuk kode dan opsi; banner "Works is not connected to an AI provider yet"). Respons SSE mentah dan log backend: `request-log.txt`, `backend.log` (backend mandiri dengan data sementara yang sama jenisnya; stack trace `google.genai ... ClientError`, panggilan ke Google 1,98 s lalu ditolak karena kunci placeholder `kunci-gemini-belum-diisi`).
+Foto: `1-kartu-dibuka-sebelum-klik.png` (tanpa pesan), `2-t1s.png`, `2-t5s.png`, `2-t16s.png` (identik dengan foto pemilik, termasuk kode dan opsi; banner "Works is not connected to an AI provider yet"). Respons SSE mentah dan log backend: `request-log.txt`, `backend-log.txt` (backend mandiri dengan data sementara yang sama jenisnya; stack trace `google.genai ... ClientError`, panggilan ke Google 1,98 s lalu ditolak karena kunci placeholder `kunci-gemini-belum-diisi`).
 
 Kasus tambahan lewat backend mandiri (`request-log.txt`):
 - Retry pada kartu yang sama: 200 + frame error yang sama (kartu tetap `pending`, `attempt_id`/lease kosong lagi sesudah gagal).

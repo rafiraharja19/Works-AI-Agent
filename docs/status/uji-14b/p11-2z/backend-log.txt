@@ -1,0 +1,215 @@
+INFO:     Started server process [37648]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57209 - "POST /api/chat/ask-user-response HTTP/1.1" 200 OK
+2026-11-14 22:21:24,569 ERROR chat_pipeline.resume_response [99716a56-7e83-4ee3-819f-41b49a2c8984]: ASK-USER-RESPONSE ERROR: ClientError
+2026-11-14 22:21:24,722 ERROR app_logging [99716a56-7e83-4ee3-819f-41b49a2c8984]: traceback (frame saja):   File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\chat_pipeline\resume_response.py", line 228, in _stream_ask_user_response
+    async for item in agentic_items:
+    ...<66 lines>...
+            break
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\stream_runtime.py", line 111, in aiter_in_thread
+    raise cast(BaseException, payload)
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\stream_runtime.py", line 82, in produce
+    item = next(iterator)
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\quality_gate.py", line 1116, in gated_agentic_stream
+    yield from start()
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 1249, in resume_agentic_stream
+    yield from _run_agentic_loop(
+    ...<15 lines>...
+    )
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 810, in _run_agentic_loop
+    for delta in _stream_with_recovery(recovery, request_factory, telemetry, "agentic_stream"):
+                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 606, in _stream_with_recovery
+    for delta in _adapter(state.model).stream(request_factory(state.model)):
+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\provider_router.py", line 371, in stream
+    for delta in self.inner.stream(self._prepare(request)):
+                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\providers\gemini.py", line 150, in stream
+    for chunk in response:
+                 ^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\models.py", line 6407, in generate_content_stream
+    yield from self._generate_content_stream(
+        model=model, contents=contents, config=parsed_config
+    )
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\models.py", line 4814, in _generate_content_stream
+    for response in self._api_client.request_streamed(
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        'post', path, request_dict, http_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1774, in request_streamed
+    session_response = self._request(http_request, http_options, stream=True)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1544, in _request
+    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 396, in __get_result
+    raise self._exception
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1521, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\errors.py", line 173, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\errors.py", line 202, in raise_error
+    raise ClientError(status_code, response_json, response)
+2026-11-14 22:21:24,723 INFO response_telemetry [99716a56-7e83-4ee3-819f-41b49a2c8984]: [response_telemetry] {"actual_model": "gemini-3.1-flash-lite", "artifact_parse": {"raw_tag_count": 0, "status": "not_run", "valid_count": 0}, "attempts": [{"actual_model": "gemini-3.1-flash-lite", "cached_tokens": "unknown", "duration_ms": 1979, "error_type": "ClientError", "fallback": false, "finish_reason": "unknown", "index": 1, "input_tokens": "unknown", "mode": "agentic_stream", "output_chars": 0, "output_tokens": "unknown", "requested_model": "gemini-3.1-flash-lite", "status": "error", "termination_cause": "exception", "thought_tokens": "unknown", "tool_prompt_tokens": "unknown", "total_tokens": "unknown"}], "complexity": "unknown", "duration_ms": 2157, "error_type": "ClientError", "fallback_used": false, "finish_reason": "unknown", "interrupted": false, "output_chars": 0, "prompt": {"content_chars": 812, "context_chars": 0, "context_turns": 0, "file_count": 0, "summary_chars": 0, "system_instruction_chars": 3, "system_instruction_sha256": "45373050f92b8eae", "turns": 2}, "provider_calls": {"agentic_stream": 1, "total": 1}, "quality_gate": {}, "request_id": "99716a56-7e83-4ee3-819f-41b49a2c8984", "requested_model": "gemini-3.1-flash-lite", "rollout": {"cohort": "canary", "protocol_version": 1}, "route": "ask_user_question_resume", "routing": {}, "schema_version": "1.0.0", "segments": {}, "status": "error", "task_kind": "TEXT", "termination_cause": "exception", "text_visuals": {}, "tool_calls": {"count": 0, "names": [], "result_count": 0}, "tree": {"mode": false, "operation": "none", "path_len": 0}, "usage": {"input_tokens": "unknown", "output_tokens": "unknown", "total_tokens": "unknown"}}
+INFO:     127.0.0.1:54438 - "POST /api/chat/ask-user-response HTTP/1.1" 200 OK
+2026-11-14 22:22:18,469 ERROR chat_pipeline.resume_response [6e1a3cc2-ce5e-4c87-84ae-26d5f6cef2d9]: ASK-USER-RESPONSE ERROR: ClientError
+2026-11-14 22:22:18,549 ERROR app_logging [6e1a3cc2-ce5e-4c87-84ae-26d5f6cef2d9]: traceback (frame saja):   File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\chat_pipeline\resume_response.py", line 228, in _stream_ask_user_response
+    async for item in agentic_items:
+    ...<66 lines>...
+            break
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\stream_runtime.py", line 111, in aiter_in_thread
+    raise cast(BaseException, payload)
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\stream_runtime.py", line 82, in produce
+    item = next(iterator)
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\quality_gate.py", line 1116, in gated_agentic_stream
+    yield from start()
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 1249, in resume_agentic_stream
+    yield from _run_agentic_loop(
+    ...<15 lines>...
+    )
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 810, in _run_agentic_loop
+    for delta in _stream_with_recovery(recovery, request_factory, telemetry, "agentic_stream"):
+                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 606, in _stream_with_recovery
+    for delta in _adapter(state.model).stream(request_factory(state.model)):
+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\provider_router.py", line 371, in stream
+    for delta in self.inner.stream(self._prepare(request)):
+                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\providers\gemini.py", line 150, in stream
+    for chunk in response:
+                 ^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\models.py", line 6407, in generate_content_stream
+    yield from self._generate_content_stream(
+        model=model, contents=contents, config=parsed_config
+    )
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\models.py", line 4814, in _generate_content_stream
+    for response in self._api_client.request_streamed(
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        'post', path, request_dict, http_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1774, in request_streamed
+    session_response = self._request(http_request, http_options, stream=True)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1544, in _request
+    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 396, in __get_result
+    raise self._exception
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1521, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\errors.py", line 173, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\errors.py", line 202, in raise_error
+    raise ClientError(status_code, response_json, response)
+2026-11-14 22:22:18,553 INFO response_telemetry [6e1a3cc2-ce5e-4c87-84ae-26d5f6cef2d9]: [response_telemetry] {"actual_model": "gemini-3.1-flash-lite", "artifact_parse": {"raw_tag_count": 0, "status": "not_run", "valid_count": 0}, "attempts": [{"actual_model": "gemini-3.1-flash-lite", "cached_tokens": "unknown", "duration_ms": 962, "error_type": "ClientError", "fallback": false, "finish_reason": "unknown", "index": 1, "input_tokens": "unknown", "mode": "agentic_stream", "output_chars": 0, "output_tokens": "unknown", "requested_model": "gemini-3.1-flash-lite", "status": "error", "termination_cause": "exception", "thought_tokens": "unknown", "tool_prompt_tokens": "unknown", "total_tokens": "unknown"}], "complexity": "unknown", "duration_ms": 1492, "error_type": "ClientError", "fallback_used": false, "finish_reason": "unknown", "interrupted": false, "output_chars": 0, "prompt": {"content_chars": 812, "context_chars": 0, "context_turns": 0, "file_count": 0, "summary_chars": 0, "system_instruction_chars": 3, "system_instruction_sha256": "45373050f92b8eae", "turns": 2}, "provider_calls": {"agentic_stream": 1, "total": 1}, "quality_gate": {}, "request_id": "6e1a3cc2-ce5e-4c87-84ae-26d5f6cef2d9", "requested_model": "gemini-3.1-flash-lite", "rollout": {"cohort": "canary", "protocol_version": 1}, "route": "ask_user_question_resume", "routing": {}, "schema_version": "1.0.0", "segments": {}, "status": "error", "task_kind": "TEXT", "termination_cause": "exception", "text_visuals": {}, "tool_calls": {"count": 0, "names": [], "result_count": 0}, "tree": {"mode": false, "operation": "none", "path_len": 0}, "usage": {"input_tokens": "unknown", "output_tokens": "unknown", "total_tokens": "unknown"}}
+INFO:     127.0.0.1:54468 - "POST /api/chat/ask-user-response HTTP/1.1" 200 OK
+2026-11-14 22:22:19,204 ERROR chat_pipeline.resume_response [6cc640c8-4caf-4181-a8b7-43f92537b226]: ASK-USER-RESPONSE ERROR: ClientError
+2026-11-14 22:22:19,234 ERROR app_logging [6cc640c8-4caf-4181-a8b7-43f92537b226]: traceback (frame saja):   File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\chat_pipeline\resume_response.py", line 228, in _stream_ask_user_response
+    async for item in agentic_items:
+    ...<66 lines>...
+            break
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\stream_runtime.py", line 111, in aiter_in_thread
+    raise cast(BaseException, payload)
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\stream_runtime.py", line 82, in produce
+    item = next(iterator)
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\quality_gate.py", line 1116, in gated_agentic_stream
+    yield from start()
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 1249, in resume_agentic_stream
+    yield from _run_agentic_loop(
+    ...<15 lines>...
+    )
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 810, in _run_agentic_loop
+    for delta in _stream_with_recovery(recovery, request_factory, telemetry, "agentic_stream"):
+                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\gemini_client.py", line 606, in _stream_with_recovery
+    for delta in _adapter(state.model).stream(request_factory(state.model)):
+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\provider_router.py", line 371, in stream
+    for delta in self.inner.stream(self._prepare(request)):
+                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-2z-audit-jawaban-1cf9a4\services\agent\providers\gemini.py", line 150, in stream
+    for chunk in response:
+                 ^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\models.py", line 6407, in generate_content_stream
+    yield from self._generate_content_stream(
+        model=model, contents=contents, config=parsed_config
+    )
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\models.py", line 4814, in _generate_content_stream
+    for response in self._api_client.request_streamed(
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        'post', path, request_dict, http_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1774, in request_streamed
+    session_response = self._request(http_request, http_options, stream=True)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1544, in _request
+    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\user\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 396, in __get_result
+    raise self._exception
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\tenacity\__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\_api_client.py", line 1521, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\errors.py", line 173, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VSCode\Works-AI-Agent\services\agent\.venv\Lib\site-packages\google\genai\errors.py", line 202, in raise_error
+    raise ClientError(status_code, response_json, response)
+2026-11-14 22:22:19,237 INFO response_telemetry [6cc640c8-4caf-4181-a8b7-43f92537b226]: [response_telemetry] {"actual_model": "gemini-3.1-flash-lite", "artifact_parse": {"raw_tag_count": 0, "status": "not_run", "valid_count": 0}, "attempts": [{"actual_model": "gemini-3.1-flash-lite", "cached_tokens": "unknown", "duration_ms": 351, "error_type": "ClientError", "fallback": false, "finish_reason": "unknown", "index": 1, "input_tokens": "unknown", "mode": "agentic_stream", "output_chars": 0, "output_tokens": "unknown", "requested_model": "gemini-3.1-flash-lite", "status": "error", "termination_cause": "exception", "thought_tokens": "unknown", "tool_prompt_tokens": "unknown", "total_tokens": "unknown"}], "complexity": "unknown", "duration_ms": 391, "error_type": "ClientError", "fallback_used": false, "finish_reason": "unknown", "interrupted": false, "output_chars": 0, "prompt": {"content_chars": 290, "context_chars": 0, "context_turns": 0, "file_count": 0, "summary_chars": 0, "system_instruction_chars": 3, "system_instruction_sha256": "45373050f92b8eae", "turns": 2}, "provider_calls": {"agentic_stream": 1, "total": 1}, "quality_gate": {}, "request_id": "6cc640c8-4caf-4181-a8b7-43f92537b226", "requested_model": "gemini-3.1-flash-lite", "rollout": {"cohort": "canary", "protocol_version": 1}, "route": "ask_user_question_resume", "routing": {}, "schema_version": "1.0.0", "segments": {}, "status": "error", "task_kind": "TEXT", "termination_cause": "exception", "text_visuals": {}, "tool_calls": {"count": 0, "names": [], "result_count": 0}, "tree": {"mode": false, "operation": "none", "path_len": 0}, "usage": {"input_tokens": "unknown", "output_tokens": "unknown", "total_tokens": "unknown"}}
+INFO:     127.0.0.1:54471 - "POST /api/chat/ask-user-response HTTP/1.1" 422 Unprocessable Content
