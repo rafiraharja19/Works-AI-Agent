@@ -21,7 +21,7 @@ import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, s
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
-import { trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
+import { inboxCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
@@ -60,6 +60,7 @@ const state = {
   quitting: false,
   backendStopped: false,
   waitingCount: 0,
+  inboxCount: 0,
   /** @type {number | null} */ awakeId: null,
   /** @type {NodeJS.Timeout | null} */ awakeTimer: null,
 };
@@ -418,6 +419,35 @@ async function refreshKeepAwake() {
   }
 }
 
+/** Badge taskbar/dok = jumlah item Inbox terbuka: setBadgeCount (macOS/Linux) + titik merah overlay di Windows. */
+function applyInboxBadge(count) {
+  app.setBadgeCount(count);
+  if (process.platform !== "win32" || !state.window) return;
+  if (count === 0) return void state.window.setOverlayIcon(null, "");
+  const size = 16;
+  const bitmap = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      if ((x - 7.5) ** 2 + (y - 7.5) ** 2 > 49) continue;
+      bitmap.set([0x3b, 0x30, 0xff, 0xff], (y * size + x) * 4); // BGRA: merah
+    }
+  state.window.setOverlayIcon(nativeImage.createFromBitmap(bitmap, { width: size, height: size }), `${count} open in Inbox`);
+}
+
+async function refreshInboxBadge() {
+  let count = 0;
+  if (state.backend && !state.quitting) {
+    try {
+      count = inboxCountFrom(await backendFetch("/api/inbox").then((r) => r.json()));
+    } catch {
+      count = 0;
+    }
+  }
+  if (count === state.inboxCount) return;
+  state.inboxCount = count;
+  applyInboxBadge(count);
+}
+
 /** Hitungan "Waiting for you" untuk menu dan tooltip tray (15.11-f); backend tak terjangkau = 0. Menu hanya dibangun ulang saat hitungan berubah. */
 async function refreshWaiting() {
   let count = 0;
@@ -439,10 +469,12 @@ function startKeepAwake() {
   state.awakeTimer = setInterval(() => {
     void refreshKeepAwake();
     void refreshWaiting();
+    void refreshInboxBadge();
   }, 30_000);
   state.awakeTimer.unref();
   void refreshKeepAwake();
   void refreshWaiting();
+  void refreshInboxBadge();
 }
 
 // --- tray, autostart, perintah dari renderer -------------------------------------------------------------------------------------
