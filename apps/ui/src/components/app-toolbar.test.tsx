@@ -39,11 +39,21 @@ function ShellProbe() {
   );
 }
 
+// Pada lebar docked tombol toolbar disembunyikan (11.2s); jalur toggleRail diuji lewat tombol uji ini.
+function RailButton() {
+  const { toggleRail } = useAppShell();
+  return (
+    <button type="button" onClick={toggleRail}>
+      rail-test
+    </button>
+  );
+}
+
 beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
 describe("AppToolbar", () => {
-  it("shows the page title as the page heading with a sidebar toggle and an actions slot", () => {
+  it("shows the page title as the page heading with an actions slot, and no sidebar toggle when docked (>= 900 px)", () => {
     stubViewport(true);
     render(
       <AppShellProvider>
@@ -51,28 +61,41 @@ describe("AppToolbar", () => {
       </AppShellProvider>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Inbox" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Toggle sidebar" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Toggle sidebar" })).toBeNull();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
+  });
+
+  it("shows the sidebar toggle below 900 px (overlay), and not on a bare toolbar", () => {
+    stubViewport(false);
+    const { rerender } = render(
+      <AppShellProvider>
+        <AppToolbar title="Inbox" />
+      </AppShellProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Toggle sidebar" })).toBeTruthy();
+    rerender(
+      <AppShellProvider>
+        <AppToolbar title="Chat" bare />
+      </AppShellProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Toggle sidebar" })).toBeNull();
   });
 
   it("toggle is wired to the shell: switches the docked sidebar expanded ↔ rail and persists it", () => {
     stubViewport(true);
     render(
       <AppShellProvider>
-        <AppToolbar title="Chat" />
+        <RailButton />
         <ShellProbe />
       </AppShellProvider>,
     );
-    const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const toggle = screen.getByRole("button", { name: "rail-test" });
     expect(screen.getByTestId("probe").textContent).toBe("true|false");
     fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByTestId("probe").textContent).toBe("true|false"); // rail tetap terlihat
     expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("1");
     expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
     fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("0");
   });
 
@@ -81,11 +104,11 @@ describe("AppToolbar", () => {
     window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
     render(
       <AppShellProvider>
-        <AppToolbar title="Chat" />
+        <RailButton />
         <ShellProbe />
       </AppShellProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "rail-test" }));
     expect(screen.getByTestId("probe").textContent).toBe("true|false");
     expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
   });
