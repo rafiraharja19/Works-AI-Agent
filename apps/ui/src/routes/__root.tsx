@@ -1,8 +1,7 @@
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRouter, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
+import { AppToaster } from "@/components/ui/app-toaster";
 import { MotionConfig } from "framer-motion";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Check } from "lucide-react";
-import { Toaster } from "sonner";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
@@ -100,18 +99,7 @@ function Shell() {
       <ChatHistorySearchModal open={searchOpen} onOpenChange={setSearchOpen} />
       <ShortcutHelpDialog open={shortcutHelpOpen} onOpenChange={setShortcutHelpOpen} />
       <ConfirmHost />
-      {/* 11.1m (T1): pil gelap di tengah bawah, sesuai toast mockup Settings (`--fill-primary` / `--on-primary`, 12 px, radius 10). */}
-      <Toaster
-        position="bottom-center"
-        icons={{ success: <Check className="icon-sm" aria-hidden="true" /> }}
-        toastOptions={{
-          unstyled: true,
-          classNames: {
-            toast: "inset-x-0 mx-auto flex w-fit items-center gap-3 rounded-lg bg-foreground px-3 py-2 text-footnote text-background shadow-popover",
-            actionButton: "cursor-pointer underline",
-          },
-        }}
-      />
+      <AppToaster />
     </div>
   );
 }

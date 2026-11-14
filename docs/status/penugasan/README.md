@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (241)
+## Penugasan (243)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -252,6 +252,8 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-15 | [p14bl-l2-5-kartu-peringatan](p14bl-l2-5-kartu-peringatan.md) | 14b-L L2.5 Kartu peringatan + DockHint | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l2-6-skeleton-empty](p14bl-l2-6-skeleton-empty.md) | 14b-L L2.6 Skeleton, Spinner, EmptyState, keadaan gagal | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l2-8-toaster](p14bl-l2-8-toaster.md) | 14b-L L2.8 Toaster | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l0-8-spec](p14bl-l0-8-spec.md) | 14b-L L0.8 Tint ungu + lembar spesifikasi mockup | claude-haiku-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-10-logo-loader](p14bl-l2-10-logo-loader.md) | 14b-L L2.10 Logo loader | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

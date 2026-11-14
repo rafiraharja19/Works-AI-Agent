@@ -12,7 +12,7 @@ import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.m
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
-import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
+import { inboxCountFrom, trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { buildCsp } from "../src/csp.mjs";
@@ -714,6 +714,8 @@ test("menu tray: 'Waiting for you (N)' muncul hanya bila ada yang menunggu dan m
 test("hitungan waiting dari respons backend dan tooltip tray", () => {
   assert.equal(waitingCountFrom({ items: [], waiting_count: 4 }), 4);
   for (const bad of [undefined, null, {}, { waiting_count: "2" }, { waiting_count: -1 }, { waiting_count: 1.5 }]) assert.equal(waitingCountFrom(bad), 0);
+  assert.equal(inboxCountFrom({ count: 3, items: [] }), 3);
+  for (const bad of [undefined, null, {}, { count: "2" }, { count: 0 }, { count: -1 }]) assert.equal(inboxCountFrom(bad), 0);
   assert.equal(trayTooltip(), "Works");
   assert.equal(trayTooltip({ waitingCount: 2 }), "Works - 2 waiting for you");
   assert.equal(trayTooltip({ remoteOn: true }), "Works (remote access on)");

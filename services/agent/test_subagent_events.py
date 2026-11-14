@@ -67,6 +67,14 @@ class SubagentEventTests(DbCase):
         frames = fin.accept_item(("__tool_result__", "delegate", response, "x", 5))
         self.assertEqual(frames[0]["type"], "subagent_activity")
         self.assertEqual(frames[0]["run_id"], response["results"][0]["run_id"])
+        self.assertEqual(frames[0]["task"], "kucing")
+
+    def test_task_title_truncates_and_events_carry_task(self):
+        self.assertEqual(len(subagents.task_title("a  b\n" + "x" * 300)), 120)
+        self.assertEqual(subagents.task_title("a\n\nb\n\n<subagent_result profile=\"p\">z"), "a b")
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "cari kucing"}]}, runner=stepping_runner)
+        events = subagents.store.list_events(response["results"][0]["run_id"])
+        self.assertTrue(events and all(e["task"] == "cari kucing" for e in events))
 
 
 if __name__ == "__main__":
