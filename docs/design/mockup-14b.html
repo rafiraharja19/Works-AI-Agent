@@ -60,7 +60,7 @@ iframe{width:100%;border:0.5px solid var(--border);border-radius:12px;background
 <p class="note">Rujukan visual rombakan GUI Works (rilis 1.10.0). Aturan yang berlaku tetap di <a href="apple-design.md">apple-design.md</a> dan rencana di <a href="rencana-14b.md">rencana-14b.md</a>; mockup ini hanya ilustrasi. Variabel warna dipetakan ke token Works (terang dan gelap). Ikon Tabler hanya untuk mockup; aplikasi memakai Lucide (apple-design §7). Mockup yang lebih tua dibuat sebelum keputusan visual D (serif jawaban, bubble abu, tombol kirim kotak); mockup baru sudah mengikutinya. Mockup 'tool activity stream' lama digantikan oleh 'Agentic activity stream'.</p>
 <div class="bar" role="group" aria-label="Tema"><span class="meta">Tema</span>
 <button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
-<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a></nav>
+<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a> <a href="#landing">Landing: sapaan, composer tengah, tanpa kunci, #/pair</a></nav>
 <section id="sidebar"><h2>Sidebar gabungan dan rail</h2><p class="meta">Sub-fase 14b.2 · sumber <code>works_chatbot_redesign_mockup_v2</code></p><p class="note">Logo W, New chat berlabel, Search, Inbox dengan badge, Knowledge, Tasks, Recents, Settings di bawah. Dibuat sebelum keputusan visual D; bubble pengguna, serif jawaban, dan tombol kirim 32 px mengikuti <a href="apple-design.md">apple-design.md</a> §2.5 dan §4.1.</p><iframe name="sidebar" title="Sidebar gabungan dan rail" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
 --text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
 --border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
@@ -2630,6 +2630,117 @@ go(&#x27;inbox&#x27;);
 document.querySelectorAll(&#x27;#kchips span&#x27;).forEach(c=&gt;c.onclick=()=&gt;{document.querySelectorAll(&#x27;#kchips span&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x===c));[&#x27;inst&#x27;,&#x27;cat&#x27;,&#x27;wait&#x27;,&#x27;srcs&#x27;].forEach(k=&gt;$(&#x27;kk-&#x27;+k).classList.toggle(&#x27;on&#x27;,k===c.dataset.k))});
 document.querySelectorAll(&#x27;#achips span&#x27;).forEach(c=&gt;c.onclick=()=&gt;{document.querySelectorAll(&#x27;#achips span&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x===c));const f=c.dataset.f;document.querySelectorAll(&#x27;#alist .ln&#x27;).forEach(r=&gt;r.style.display=(f===&#x27;all&#x27;||r.dataset.t===f)?&#x27;flex&#x27;:&#x27;none&#x27;)});
 let n=4;document.querySelectorAll(&#x27;.item.dec .act&#x27;).forEach(b=&gt;b.onclick=()=&gt;{const it=b.closest(&#x27;.item&#x27;);if(it.classList.contains(&#x27;gone&#x27;))return;it.classList.add(&#x27;gone&#x27;);it.querySelector(&#x27;.btns&#x27;).innerHTML=&#x27;&lt;span style=&quot;font-size:12px;color:var(--text-secondary)&quot;&gt;Done · &#x27;+b.textContent+&#x27;&lt;/span&gt;&#x27;;n--;$(&#x27;ibc&#x27;).textContent=n;$(&#x27;ibc&#x27;).style.display=n?&#x27;&#x27;:&#x27;none&#x27;});
+&lt;/script&gt;
+&lt;script&gt;
+window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
+(function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},&#x27;*&#x27;)}
+if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener(&#x27;load&#x27;,function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(function(){window.dispatchEvent(new Event(&#x27;resize&#x27;));ph()},t)})});
+window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.data.theme;if(!t)return;if(t===&#x27;auto&#x27;)document.documentElement.removeAttribute(&#x27;data-theme&#x27;);else document.documentElement.setAttribute(&#x27;data-theme&#x27;,t)});})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" loading="eager" style="height:240px"></iframe></section><section id="landing"><h2>Landing: sapaan, composer tengah, tanpa kunci, #/pair kosong</h2><p class="meta">14b-L L0.1 · gambar baru, belum ada sumber mockup lama</p><p class="note">Sapaan 26/600 dan composer 768 px (<code>--chat-column-width</code>, radius 20) di tengah; setelah pesan pertama composer turun (hanya posisi vertikal, 250 ms <code>--ease-standard</code>, lebar tetap). Tanpa chip saran (P4). Keadaan tanpa kunci memakai kartu peringatan (pola L0.4) dengan tombol &quot;Open Models &amp; keys&quot;. Halaman <code>#/pair</code> kosong menunjuk ke Settings › Remote di komputer.</p><iframe name="landing" title="Landing: sapaan, composer tengah, tanpa kunci, #/pair kosong" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
+--text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
+--text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
+--text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
+--text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--font-sans:&quot;Inter Variable&quot;,Inter,system-ui,&quot;Segoe UI&quot;,sans-serif;--font-voice:&quot;Source Serif 4&quot;,Georgia,&quot;Times New Roman&quot;,serif;
+--font-mono:&quot;JetBrains Mono&quot;,ui-monospace,&quot;Cascadia Code&quot;,Consolas,monospace;
+--radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}}
+:root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--text-primary);font:14px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;margin:0}
+p{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 12px;min-height:32px;cursor:pointer}
+button:hover{background:var(--surface-1)}
+button:active{transform:scale(.98)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;min-height:36px}
+:focus-visible{outline:2px solid var(--border-accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;h2 class=&quot;sr-only&quot;&gt;Mockup landing Works 14b: sapaan dan composer di tengah, setelah pesan pertama, tanpa kunci, halaman pair kosong.&lt;/h2&gt;
+&lt;style&gt;
+.vp{position:relative;width:100%;overflow:hidden;border-radius:12px;border:0.5px solid var(--border)}
+.app{position:absolute;top:0;left:0;width:1100px;height:700px;transform-origin:top left;background:var(--surface-2);font-size:14px;color:var(--text-primary);display:flex}
+:root{--fill-primary:var(--text-primary);--on-primary:var(--surface-2);--chat-column-width:768px;--ease-standard:cubic-bezier(.2,0,0,1)}
+.sb{width:220px;background:var(--surface-1);border-right:0.5px solid var(--border);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.sb .lg{display:flex;align-items:center;gap:8px;padding:2px 10px 12px;font-weight:600}
+.sb .lg b{width:22px;height:22px;border-radius:6px;background:var(--fill-primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.sb .it{display:flex;align-items:center;gap:9px;height:30px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--text-secondary)}
+.sb .it.on{background:var(--surface-2);color:var(--text-primary);border:0.5px solid var(--border)}
+.sb .it i{font-size:16px}.sb .gp{font-size:11px;color:var(--text-muted);padding:12px 10px 4px}
+.mn{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.tb{height:44px;flex-shrink:0;display:flex;align-items:center;padding:0 16px;border-bottom:0.5px solid var(--border);font-weight:500;font-size:13px;gap:8px}
+.stage{position:relative;flex:1;overflow:hidden}
+.pg{position:absolute;inset:0;display:none}.pg.on{display:block}
+.gr{position:absolute;left:0;right:0;top:170px;text-align:center;font-size:26px;line-height:1.2;font-weight:600;transition:opacity .25s var(--ease-standard)}
+.cmp{position:absolute;left:50%;top:0;width:var(--chat-column-width);max-width:calc(100% - 32px);margin-left:calc(var(--chat-column-width) / -2);border:0.5px solid var(--border-strong);border-radius:20px;padding:10px 12px 8px;background:var(--surface-2);transform:translateY(240px);transition:transform .25s var(--ease-standard)}
+.cmp.dn{transform:translateY(510px)}
+.cmp .ph{color:var(--text-muted);height:30px;padding:0 4px;display:flex;align-items:center}
+.cb{display:flex;align-items:center;gap:4px}
+.ib{width:30px;height:30px;padding:0;border:none;background:none;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:99px;font-size:12px;color:var(--text-secondary)}
+.send{width:32px;height:32px;border-radius:50%;background:var(--fill-primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center}
+.nokey .send{opacity:.3}.nokey .cmp .ph{color:var(--text-muted)}
+.msgs{position:absolute;left:50%;top:24px;width:var(--chat-column-width);margin-left:calc(var(--chat-column-width) / -2);max-width:calc(100% - 32px);display:none;flex-direction:column;gap:16px}
+.after .msgs{display:flex}.after .gr{opacity:0}
+.ub{align-self:flex-end;background:var(--surface-1);border-radius:18px;padding:8px 14px;max-width:70%;font-size:15px}
+.ab{font-family:var(--font-voice);font-size:16px;line-height:1.6}
+.status{position:absolute;left:50%;top:236px;width:var(--chat-column-width);margin-left:calc(var(--chat-column-width) / -2);max-width:calc(100% - 32px);display:none;align-items:center;gap:8px;padding:8px 12px;border:0.5px solid var(--border-warning);border-radius:10px;background:var(--bg-warning);color:var(--text-warning);font-size:13px}
+.status button{font-size:12px;padding:3px 10px;margin-left:auto;color:var(--text-primary)}
+.nokey .status{display:flex}.nokey .gr{top:150px}.nokey .cmp{transform:translateY(300px)}
+.pair{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;max-width:420px;margin:0 auto;padding:0 16px}
+.pair h3{font-size:17px}.pair p{font-size:14px;color:var(--text-secondary)}.pair b{color:var(--text-primary);font-weight:500}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.ctl button{font-size:12px;padding:4px 10px}
+.ctl button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.ctl .meta{font-size:12px;color:var(--text-secondary)}
+@media (prefers-reduced-motion: reduce){.cmp,.gr{transition:none!important}}
+&lt;/style&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan landing&quot;&gt;&lt;span class=&quot;meta&quot;&gt;Landing&lt;/span&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;awal&quot;&gt;Awal (sapaan + composer tengah)&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;pesan&quot;&gt;Setelah pesan pertama&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;tanpa-kunci&quot;&gt;Tanpa kunci&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;pair&quot;&gt;Halaman #/pair kosong&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
+&lt;nav class=&quot;sb&quot; id=&quot;sb&quot; aria-label=&quot;Sidebar&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;b&gt;W&lt;/b&gt;Works&lt;/div&gt;
+&lt;div class=&quot;it on&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;New chat&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Search&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;&lt;i class=&quot;ti ti-inbox&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Inbox&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;&lt;i class=&quot;ti ti-books&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Knowledge&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;&lt;i class=&quot;ti ti-checklist&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Tasks&lt;/div&gt;
+&lt;div class=&quot;gp&quot;&gt;Recents&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;Plan the week&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;Summarize the report&lt;/div&gt;&lt;/nav&gt;
+&lt;div class=&quot;mn&quot;&gt;&lt;div class=&quot;tb&quot; id=&quot;tb&quot;&gt;&lt;span id=&quot;tbt&quot;&gt;New chat&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;stage&quot; id=&quot;stage&quot;&gt;
+&lt;div class=&quot;pg on&quot; id=&quot;pgChat&quot;&gt;&lt;div class=&quot;gr&quot;&gt;Hi there! What can I help with?&lt;/div&gt;
+&lt;div class=&quot;status&quot; role=&quot;alert&quot;&gt;&lt;i class=&quot;ti ti-key&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span&gt;No API key is set. Add a key to start chatting.&lt;/span&gt;&lt;button type=&quot;button&quot;&gt;Open Models &amp;amp; keys&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;ub&quot;&gt;Remind me to pay the bill on Friday&lt;/div&gt;&lt;div class=&quot;ab&quot;&gt;Done. I set a reminder for Friday at 09:00. Want it to repeat every month?&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;cmp&quot; id=&quot;cmp&quot;&gt;&lt;div class=&quot;ph&quot; id=&quot;ph&quot;&gt;Remind me to pay the bill on Friday...&lt;/div&gt;
+&lt;div class=&quot;cb&quot;&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Attach&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span class=&quot;pill&quot;&gt;&lt;i class=&quot;ti ti-hand-stop&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Manual&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span style=&quot;margin-left:auto&quot;&gt;&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;Gemini 2.5 Pro&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Voice&quot;&gt;&lt;i class=&quot;ti ti-microphone&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span class=&quot;send&quot;&gt;&lt;i class=&quot;ti ti-arrow-up&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;pg&quot; id=&quot;pgPair&quot;&gt;&lt;div class=&quot;pair&quot;&gt;&lt;i class=&quot;ti ti-device-mobile&quot; style=&quot;font-size:30px;color:var(--text-muted)&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;h3&gt;Pair this device&lt;/h3&gt;&lt;p&gt;Nothing to pair yet. Open &lt;b&gt;Settings › Remote&lt;/b&gt; on your computer, then scan the QR code or open the pairing link.&lt;/p&gt;&lt;button type=&quot;button&quot; id=&quot;back&quot;&gt;&lt;i class=&quot;ti ti-arrow-left&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Back&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;script&gt;
+const $=id=&gt;document.getElementById(id);
+function fit(){const s=$(&#x27;vp&#x27;).clientWidth/1100;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;$(&#x27;vp&#x27;).style.height=Math.round(700*s)+&#x27;px&#x27;;}
+window.addEventListener(&#x27;resize&#x27;,fit);fit();
+const ST={awal(){},pesan(){$(&#x27;stage&#x27;).classList.add(&#x27;after&#x27;);$(&#x27;cmp&#x27;).classList.add(&#x27;dn&#x27;)
+;$(&#x27;ph&#x27;).textContent=&#x27;Reply to Works…&#x27;},
+&#x27;tanpa-kunci&#x27;(){$(&#x27;stage&#x27;).classList.add(&#x27;nokey&#x27;);$(&#x27;ph&#x27;).textContent=&#x27;Add a key to start chatting&#x27;},
+pair(){$(&#x27;sb&#x27;).style.display=&#x27;none&#x27;;$(&#x27;pgChat&#x27;).classList.remove(&#x27;on&#x27;);$(&#x27;pgPair&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;tbt&#x27;).textContent=&#x27;Pair this device&#x27;}};
+function reset(){$(&#x27;stage&#x27;).classList.remove(&#x27;after&#x27;,&#x27;nokey&#x27;);$(&#x27;cmp&#x27;).classList.remove(&#x27;dn&#x27;);$(&#x27;ph&#x27;).textContent=&#x27;Remind me to pay the bill on Friday...&#x27;;$(&#x27;sb&#x27;).style.display=&#x27;&#x27;;$(&#x27;pgChat&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;pgPair&#x27;).classList.remove(&#x27;on&#x27;);$(&#x27;tbt&#x27;).textContent=&#x27;New chat&#x27;}
+function pick(k,animate){const was=document.querySelector(&#x27;.ctl [data-st].on&#x27;);if(!(animate&amp;&amp;k===&#x27;pesan&#x27;&amp;&amp;was&amp;&amp;was.dataset.st===&#x27;awal&#x27;))reset();ST[k]();document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.dataset.st===k))}
+document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(b=&gt;b.onclick=()=&gt;pick(b.dataset.st,true));
+$(&#x27;back&#x27;).onclick=()=&gt;pick(&#x27;awal&#x27;);
+pick(&#x27;awal&#x27;);
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
