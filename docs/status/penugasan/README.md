@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (206)
+## Penugasan (209)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -217,6 +217,9 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-14 | [p11-2o-terminal](p11-2o-terminal.md) | 14b 11.2o Tombol terminal tetap terbuka | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2p-kolom-rail](p11-2p-kolom-rail.md) | 14b 11.2p Kolom chat bergeser seperlunya saat rail terbuka | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2s-toggle-sidebar](p11-2s-toggle-sidebar.md) | 14b 11.2s Hapus toggle sidebar di toolbar halaman | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2n-sources-kosong](p11-2n-sources-kosong.md) | 14b 11.2n Teks kosong kartu Sources saat pencarian web tidak tersedia | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2q-tombol-settings](p11-2q-tombol-settings.md) | 14b 11.2q Semua tombol Settings ukuran kecil | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2r-tombol-jendela-redup](p11-2r-tombol-jendela-redup.md) | 14b 11.2r Tombol jendela ikut redup | claude-sonnet-5-5 | high | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
