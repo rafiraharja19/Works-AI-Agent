@@ -60,7 +60,7 @@ iframe{width:100%;border:0.5px solid var(--border);border-radius:12px;background
 <p class="note">Rujukan visual rombakan GUI Works (rilis 1.10.0). Aturan yang berlaku tetap di <a href="apple-design.md">apple-design.md</a> dan rencana di <a href="rencana-14b.md">rencana-14b.md</a>; mockup ini hanya ilustrasi. Variabel warna dipetakan ke token Works (terang dan gelap). Ikon Tabler hanya untuk mockup; aplikasi memakai Lucide (apple-design §7). Mockup yang lebih tua dibuat sebelum keputusan visual D (serif jawaban, bubble abu, tombol kirim kotak); mockup baru sudah mengikutinya. Mockup 'tool activity stream' lama digantikan oleh 'Agentic activity stream'.</p>
 <div class="bar" role="group" aria-label="Tema"><span class="meta">Tema</span>
 <button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
-<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a> <a href="#landing">Landing: sapaan, composer tengah, tanpa kunci, #/pair</a> <a href="#settings-lanjutan">Settings lanjutan: Search, ToolList, MCP, Configure, kunci, urutan model, aturan, belum disimpan, ikon subagen, Tool activity</a> <a href="#halaman">Halaman Knowledge dan Tasks</a></nav>
+<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a> <a href="#landing">Landing: sapaan, composer tengah, tanpa kunci, #/pair</a> <a href="#settings-lanjutan">Settings lanjutan: Search, ToolList, MCP, Configure, kunci, urutan model, aturan, belum disimpan, ikon subagen, Tool activity</a> <a href="#halaman">Halaman Knowledge dan Tasks</a> <a href="#keadaan">Keadaan bersama: peringatan, 404, skeleton, Spinner, EmptyState, gagal, DockHint</a></nav>
 <section id="sidebar"><h2>Sidebar gabungan dan rail</h2><p class="meta">Sub-fase 14b.2 · sumber <code>works_chatbot_redesign_mockup_v2</code></p><p class="note">Logo W, New chat berlabel, Search, Inbox dengan badge, Knowledge, Tasks, Recents, Settings di bawah. Dibuat sebelum keputusan visual D; bubble pengguna, serif jawaban, dan tombol kirim 32 px mengikuti <a href="apple-design.md">apple-design.md</a> §2.5 dan §4.1.</p><iframe name="sidebar" title="Sidebar gabungan dan rail" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
 --text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
 --border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
@@ -2701,8 +2701,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .after .msgs{display:flex}.after .gr{opacity:0}
 .ub{align-self:flex-end;background:var(--surface-1);border-radius:18px;padding:8px 14px;max-width:70%;font-size:15px}
 .ab{font-family:var(--font-voice);font-size:16px;line-height:1.6}
-.status{position:absolute;left:50%;top:236px;width:var(--chat-column-width);margin-left:calc(var(--chat-column-width) / -2);max-width:calc(100% - 32px);display:none;align-items:center;gap:8px;padding:8px 12px;border:0.5px solid var(--border-warning);border-radius:10px;background:var(--bg-warning);color:var(--text-warning);font-size:13px}
-.status button{font-size:12px;padding:3px 10px;margin-left:auto;color:var(--text-primary)}
+.status{position:absolute;left:50%;top:236px;width:var(--chat-column-width);margin-left:calc(var(--chat-column-width) / -2);max-width:calc(100% - 32px);display:none;align-items:center;gap:8px;padding:8px 12px;border:0.5px solid var(--border-warning);border-radius:10px;background:var(--bg-warning);color:var(--text-primary);font-size:13px}
+.status button{font-size:12px;padding:3px 10px;margin-left:auto;color:var(--text-primary)}.status i{color:var(--text-warning)}
 .nokey .status{display:flex}.nokey .gr{top:150px}.nokey .cmp{transform:translateY(300px)}
 .pair{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;max-width:420px;margin:0 auto;padding:0 16px}
 .pair h3{font-size:17px}.pair p{font-size:14px;color:var(--text-secondary)}.pair b{color:var(--text-primary);font-weight:500}
@@ -3240,6 +3240,176 @@ window.addEventListener(&#x27;resize&#x27;,fit);
 function pick(k){document.querySelectorAll(&#x27;.scr&#x27;).forEach(x=&gt;x.hidden=x.id!==&#x27;s-&#x27;+k);document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.dataset.st===k));fit();setTimeout(fit,60)}
 document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(b=&gt;b.onclick=()=&gt;pick(b.dataset.st));
 pick(location.hash.slice(1)||&#x27;sk-inst&#x27;);
+window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
+(function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},&#x27;*&#x27;)}
+if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener(&#x27;load&#x27;,function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(function(){window.dispatchEvent(new Event(&#x27;resize&#x27;));ph()},t)})});
+window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.data.theme;if(!t)return;if(t===&#x27;auto&#x27;)document.documentElement.removeAttribute(&#x27;data-theme&#x27;);else document.documentElement.setAttribute(&#x27;data-theme&#x27;,t)});})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" loading="eager" style="height:240px"></iframe></section>
+<section id="keadaan"><h2>Keadaan bersama: kartu peringatan, 404, skeleton, Spinner, EmptyState, gagal gambar dan artifact, DockHint</h2><p class="meta">14b-L L0.4 · gambar baru, selaras L0.1–L0.3 dan kartu galat 11.2za · belum ada sumber mockup lama</p><p class="note">Kartu peringatan tunggal (hairline, radius 10, padding 8×12, 13 px, tombol 12 px) dalam tiga penempatan: kotak di bawah jawaban, toast, banner offline di atas kolom chat (plus strip dock seperti Works sekarang untuk dibandingkan). Halaman 404, skeleton riwayat sidebar dan pembukaan percakapan, Spinner, EmptyState (Installed kosong, Reminders kosong, Catalog gagal sinkron; dua gaya ikon untuk dipilih), gagal gambar dan artifact, serta DockHint (strip tunggal K1). Teks galat mengikuti kartu izin 11.2za.</p><iframe name="keadaan" title="Keadaan bersama: kartu peringatan, 404, skeleton, Spinner, EmptyState, gagal gambar dan artifact, DockHint" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
+--text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
+--text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
+--text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
+--text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--font-sans:&quot;Inter Variable&quot;,Inter,system-ui,&quot;Segoe UI&quot;,sans-serif;--font-voice:&quot;Source Serif 4&quot;,Georgia,&quot;Times New Roman&quot;,serif;
+--font-mono:&quot;JetBrains Mono&quot;,ui-monospace,&quot;Cascadia Code&quot;,Consolas,monospace;
+--radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}}
+:root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--text-primary);font:14px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;margin:0}
+p{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 12px;min-height:32px;cursor:pointer}
+button:hover{background:var(--surface-1)}
+button:active{transform:scale(.98)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;min-height:36px}
+:focus-visible{outline:2px solid var(--border-accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;h2 class=&quot;sr-only&quot;&gt;Mockup keadaan bersama Works 14b: kartu peringatan, 404, skeleton, Spinner, EmptyState, gagal gambar dan artifact, DockHint.&lt;/h2&gt;
+&lt;style&gt;
+.vp{position:relative;width:100%;overflow:hidden;border-radius:12px;border:0.5px solid var(--border)}
+.app{position:absolute;top:0;left:0;width:1100px;height:700px;transform-origin:top left;background:var(--surface-2);font-size:14px;color:var(--text-primary);display:flex}
+:root{--fill-primary:var(--text-primary);--on-primary:var(--surface-2);--chat-column-width:768px}
+@keyframes pulse{50%{opacity:.45}}@keyframes spin{to{transform:rotate(360deg)}}
+.sb{width:220px;flex-shrink:0;background:var(--surface-1);border-right:0.5px solid var(--border);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.sb .lg{display:flex;align-items:center;gap:8px;padding:2px 10px 12px;font-weight:600}
+.sb .lg b{width:22px;height:22px;border-radius:6px;background:var(--fill-primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.sb .it{display:flex;align-items:center;gap:9px;height:30px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--text-secondary)}
+.sb .it.on{background:var(--surface-2);color:var(--text-primary);border:0.5px solid var(--border)}
+.sb .it i{font-size:16px}.sb .gp{font-size:11px;color:var(--text-muted);padding:12px 10px 4px}
+.mn{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.tb{height:44px;flex-shrink:0;display:flex;align-items:center;padding:0 16px;border-bottom:0.5px solid var(--border);font-weight:500;font-size:13px;gap:8px}
+.stage{position:relative;flex:1;overflow:hidden}
+.pg{position:absolute;inset:0;display:none}.pg.on{display:block}
+.col{position:absolute;left:50%;top:24px;width:var(--chat-column-width);margin-left:calc(var(--chat-column-width) / -2);max-width:calc(100% - 32px);display:flex;flex-direction:column;gap:16px}
+.ub{align-self:flex-end;background:var(--surface-1);border-radius:18px;padding:8px 14px;max-width:70%;font-size:15px}
+.ab{font-family:var(--font-voice);font-size:16px;line-height:1.6}
+.dock{position:absolute;left:50%;bottom:0;width:var(--chat-column-width);margin-left:calc(var(--chat-column-width) / -2);max-width:calc(100% - 32px);padding-bottom:16px}
+.cmp{border:0.5px solid var(--border-strong);border-radius:20px;padding:10px 12px 8px;background:var(--surface-2)}
+.cmp .ph{color:var(--text-muted);height:30px;padding:0 4px;display:flex;align-items:center}
+.cb{display:flex;align-items:center;gap:4px}
+.ib{width:30px;height:30px;padding:0;border:none;background:none;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:99px;font-size:12px;color:var(--text-secondary)}
+.send{width:32px;height:32px;border-radius:50%;background:var(--fill-primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center}
+.wc{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border:0.5px solid var(--border-danger);border-radius:10px;background:var(--bg-danger);color:var(--text-primary);font-size:13px;line-height:1.45}
+.wc&gt;i{font-size:16px;margin-top:1px;color:var(--text-danger)}.wc .tx{flex:1;min-width:0}
+.wc button{font-size:12px;padding:3px 10px;min-height:0;margin-left:auto;color:var(--text-primary);flex-shrink:0;align-self:center}
+.wc.top{border-radius:0;border-width:0 0 0.5px 0;padding:8px 16px;align-items:center}
+.toast{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);background:var(--fill-primary);color:var(--on-primary);font-size:12px;padding:8px 12px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:9;white-space:nowrap}
+.toast[hidden]{display:none}
+.toast button{border:none;padding:0;min-height:0;font-size:12px;font-weight:600;color:var(--on-primary);text-decoration:underline}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:0 16px}
+.mid h3{font-size:17px}.mid p{font-size:14px;color:var(--text-secondary);max-width:340px}
+.mid .big{font-size:30px;color:var(--text-muted)}
+.mid button{font-size:13px;min-height:30px;padding:4px 12px}
+.sk{height:9px;border-radius:5px;background:var(--surface-0);margin:7px 0;animation:pulse 1.2s ease-in-out infinite}
+.sb .sk{margin:0 10px}.sb .skr{height:30px;display:flex;align-items:center}
+.spin{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--text-secondary)}
+.spin i{font-size:16px;animation:spin 1s linear infinite}
+.es{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:32px 12px}
+.es .ic{width:30px;height:30px;border-radius:8px;background:var(--surface-1);display:inline-flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:17px}
+.es p{font-size:13px;color:var(--text-secondary);max-width:320px}
+.es button{font-size:13px;min-height:30px;padding:4px 12px;margin-top:2px}
+.ph2{max-width:768px;margin:0 auto;padding:24px 0}
+.ph2 h3{font-size:20px;margin-bottom:12px}
+.seg{display:inline-flex;gap:2px;background:var(--surface-1);border-radius:9px;padding:2px;margin-bottom:16px}
+.seg span{padding:4px 12px;border-radius:7px;font-size:13px;color:var(--text-secondary)}.seg .on{background:var(--surface-2);color:var(--text-primary);border:0.5px solid var(--border)}
+.card{border:0.5px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.imgf{width:320px;height:180px;border-radius:12px;background:var(--surface-1);border:0.5px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--text-secondary)}
+.imgf i{font-size:22px;color:var(--text-muted)}.imgf button{font-size:12px;min-height:0;padding:3px 10px;margin-top:2px}
+.art{border:0.5px solid var(--border);border-radius:12px;overflow:hidden}
+.art .ah{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:0.5px solid var(--border);font-size:13px;font-weight:500;background:var(--surface-1)}
+.art .ab2{padding:12px}
+.hint{display:flex;justify-content:center;padding-bottom:8px}.dnb{padding-bottom:8px}.dnb[hidden]{display:none}
+.hint span{display:inline-flex;align-items:center;gap:6px;border:0.5px solid var(--border);border-radius:99px;background:var(--surface-2);padding:4px 10px;font-size:12px}
+.hint[hidden]{display:none}
+.lbl{font-size:11px;color:var(--text-muted);margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.ctl button{font-size:12px;padding:4px 10px;min-height:0}
+.ctl button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.ctl .meta{font-size:12px;color:var(--text-secondary)}
+&lt;/style&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan bersama&quot;&gt;&lt;span class=&quot;meta&quot;&gt;Keadaan&lt;/span&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;w-jawaban&quot;&gt;Peringatan: di bawah jawaban&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;w-toast&quot;&gt;Peringatan: toast&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;w-offline-dock&quot;&gt;Offline: strip di atas composer&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;nf&quot;&gt;404&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;sk-riwayat&quot;&gt;Skeleton riwayat&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;sk-chat&quot;&gt;Skeleton buka percakapan&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;spin&quot;&gt;Spinner&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;es-inst&quot;&gt;EmptyState: Installed kosong&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;es-rem&quot;&gt;EmptyState: Reminders kosong&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;es-cat&quot;&gt;EmptyState: Catalog gagal sinkron&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;es-ikon&quot;&gt;EmptyState: dua gaya ikon&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;gagal-img&quot;&gt;Gagal gambar&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;gagal-art&quot;&gt;Gagal artifact&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;dockhint&quot;&gt;DockHint&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
+&lt;nav class=&quot;sb&quot; id=&quot;sb&quot; aria-label=&quot;Sidebar&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;b&gt;W&lt;/b&gt;Works&lt;/div&gt;
+&lt;div class=&quot;it&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;New chat&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;&lt;i class=&quot;ti ti-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Search&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;&lt;i class=&quot;ti ti-inbox&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Inbox&lt;/div&gt;&lt;div class=&quot;it&quot; id=&quot;nvK&quot;&gt;&lt;i class=&quot;ti ti-books&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Knowledge&lt;/div&gt;&lt;div class=&quot;it&quot; id=&quot;nvT&quot;&gt;&lt;i class=&quot;ti ti-checklist&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Tasks&lt;/div&gt;
+&lt;div class=&quot;gp&quot;&gt;Recents&lt;/div&gt;&lt;div id=&quot;recs&quot;&gt;&lt;div class=&quot;it on&quot; id=&quot;r1&quot;&gt;Plan the week&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;Summarize the report&lt;/div&gt;&lt;div class=&quot;it&quot;&gt;Trip to Bali&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;recsk&quot; hidden&gt;&lt;div class=&quot;skr&quot;&gt;&lt;div class=&quot;sk&quot; style=&quot;width:70%&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;skr&quot;&gt;&lt;div class=&quot;sk&quot; style=&quot;width:85%&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;skr&quot;&gt;&lt;div class=&quot;sk&quot; style=&quot;width:55%&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;skr&quot;&gt;&lt;div class=&quot;sk&quot; style=&quot;width:78%&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;skr&quot;&gt;&lt;div class=&quot;sk&quot; style=&quot;width:62%&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/nav&gt;
+&lt;div class=&quot;mn&quot;&gt;&lt;div class=&quot;tb&quot;&gt;&lt;span id=&quot;tbt&quot;&gt;Plan the week&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;stage&quot; id=&quot;stage&quot;&gt;
+
+&lt;div class=&quot;pg&quot; id=&quot;p-chat&quot;&gt;&lt;div class=&quot;col&quot; id=&quot;chatcol&quot;&gt;&lt;div class=&quot;ub&quot;&gt;Can you summarize the report and draw a chart?&lt;/div&gt;
+&lt;div class=&quot;ab&quot; id=&quot;ans&quot;&gt;Here is the summary. Revenue grew 12% quarter over quarter, driven by the new plan. Costs stayed flat.&lt;/div&gt;
+&lt;div id=&quot;wbox&quot; hidden&gt;&lt;div class=&quot;wc&quot; role=&quot;alert&quot;&gt;&lt;i class=&quot;ti ti-circle-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;tx&quot;&gt;Your AI provider is rate limiting requests. Wait a moment, then Retry.&lt;/span&gt;&lt;button type=&quot;button&quot;&gt;Retry&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;imgbox&quot; hidden&gt;&lt;div class=&quot;imgf&quot; role=&quot;img&quot; aria-label=&quot;Image failed to load&quot;&gt;&lt;i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span&gt;Couldn&#x27;t load this image.&lt;/span&gt;&lt;button type=&quot;button&quot;&gt;Retry&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;artbox&quot; hidden&gt;&lt;div class=&quot;art&quot;&gt;&lt;div class=&quot;ah&quot;&gt;&lt;i class=&quot;ti ti-chart-bar&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Revenue by quarter&lt;/div&gt;&lt;div class=&quot;ab2&quot;&gt;&lt;div class=&quot;wc&quot; role=&quot;alert&quot;&gt;&lt;i class=&quot;ti ti-circle-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;tx&quot;&gt;This artifact couldn&#x27;t be shown. The rest of the answer is fine.&lt;/span&gt;&lt;button type=&quot;button&quot;&gt;Retry&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;dock&quot;&gt;&lt;div id=&quot;dh&quot; class=&quot;hint&quot; hidden&gt;&lt;span&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Link copied&lt;/span&gt;&lt;/div&gt;
+&lt;div id=&quot;dn&quot; class=&quot;dnb&quot; hidden&gt;&lt;div class=&quot;wc&quot; style=&quot;width:100%;align-items:center&quot;&gt;&lt;i class=&quot;ti ti-wifi-off&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;tx&quot;&gt;Works can&#x27;t reach its local service. Messages will send when it&#x27;s back.&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;cmp&quot;&gt;&lt;div class=&quot;ph&quot;&gt;Reply to Works…&lt;/div&gt;&lt;div class=&quot;cb&quot;&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Attach&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span class=&quot;pill&quot;&gt;&lt;i class=&quot;ti ti-hand-stop&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Manual&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span style=&quot;margin-left:auto&quot;&gt;&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;Gemini 2.5 Pro&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Voice&quot;&gt;&lt;i class=&quot;ti ti-microphone&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span class=&quot;send&quot;&gt;&lt;i class=&quot;ti ti-arrow-up&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;toast&quot; id=&quot;toast&quot; role=&quot;status&quot; hidden&gt;&lt;i class=&quot;ti ti-circle-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span&gt;Couldn&#x27;t rename the chat.&lt;/span&gt;&lt;button type=&quot;button&quot;&gt;Retry&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pg&quot; id=&quot;p-sk&quot;&gt;&lt;div class=&quot;col&quot;&gt;&lt;div style=&quot;align-self:flex-end;width:45%&quot;&gt;&lt;div class=&quot;sk&quot; style=&quot;height:34px;border-radius:18px;margin:0&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:92%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:100%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:84%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:60%&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:96%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:88%&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sk&quot; style=&quot;width:45%&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pg&quot; id=&quot;p-nf&quot;&gt;&lt;div class=&quot;mid&quot;&gt;&lt;i class=&quot;ti ti-compass-off big&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;h3&gt;Page not found&lt;/h3&gt;&lt;p&gt;There is nothing at this address.&lt;/p&gt;&lt;button type=&quot;button&quot;&gt;Go to Chat&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pg&quot; id=&quot;p-spin&quot;&gt;&lt;div class=&quot;mid&quot;&gt;&lt;span class=&quot;spin&quot; role=&quot;status&quot;&gt;&lt;i class=&quot;ti ti-loader-2&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Loading…&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pg&quot; id=&quot;p-es&quot;&gt;&lt;div class=&quot;ph2&quot; id=&quot;esw&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;tpl&quot; hidden&gt;
+&lt;div data-k=&quot;es-inst&quot;&gt;&lt;h3&gt;Knowledge&lt;/h3&gt;&lt;div class=&quot;seg&quot;&gt;&lt;span&gt;Memory&lt;/span&gt;&lt;span class=&quot;on&quot;&gt;Skills &amp;amp; tools&lt;/span&gt;&lt;/div&gt;&lt;br&gt;&lt;div class=&quot;seg&quot;&gt;&lt;span class=&quot;on&quot;&gt;Installed&lt;/span&gt;&lt;span&gt;Catalog&lt;/span&gt;&lt;span&gt;Waiting&lt;/span&gt;&lt;span&gt;Sources&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;es card&quot;&gt;&lt;span class=&quot;ic&quot;&gt;&lt;i class=&quot;ti ti-puzzle&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;p&gt;No skills or tools installed yet. Browse the catalog to add some.&lt;/p&gt;&lt;button type=&quot;button&quot;&gt;Browse catalog&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div data-k=&quot;es-rem&quot;&gt;&lt;h3&gt;Tasks&lt;/h3&gt;&lt;div class=&quot;seg&quot;&gt;&lt;span&gt;Scheduled&lt;/span&gt;&lt;span class=&quot;on&quot;&gt;Reminders&lt;/span&gt;&lt;span&gt;Workflows&lt;/span&gt;&lt;span&gt;Activity&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;es card&quot;&gt;&lt;span class=&quot;ic&quot;&gt;&lt;i class=&quot;ti ti-bell&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;p&gt;No reminders yet.&lt;/p&gt;&lt;button type=&quot;button&quot;&gt;New reminder&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div data-k=&quot;es-cat&quot;&gt;&lt;h3&gt;Knowledge&lt;/h3&gt;&lt;div class=&quot;seg&quot;&gt;&lt;span&gt;Memory&lt;/span&gt;&lt;span class=&quot;on&quot;&gt;Skills &amp;amp; tools&lt;/span&gt;&lt;/div&gt;&lt;br&gt;&lt;div class=&quot;seg&quot;&gt;&lt;span&gt;Installed&lt;/span&gt;&lt;span class=&quot;on&quot;&gt;Catalog&lt;/span&gt;&lt;span&gt;Waiting&lt;/span&gt;&lt;span&gt;Sources&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;es card&quot;&gt;&lt;span class=&quot;ic&quot;&gt;&lt;i class=&quot;ti ti-cloud-off&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;p&gt;Couldn&#x27;t sync the catalog. Check your connection, then try again.&lt;/p&gt;&lt;button type=&quot;button&quot;&gt;Retry&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div data-k=&quot;es-ikon&quot;&gt;&lt;h3&gt;Gaya ikon EmptyState&lt;/h3&gt;&lt;div style=&quot;display:grid;grid-template-columns:1fr 1fr;gap:16px&quot;&gt;&lt;div&gt;&lt;div class=&quot;lbl&quot;&gt;A · ubin 30 px --surface-1 (rencana L0.4)&lt;/div&gt;&lt;div class=&quot;es card&quot;&gt;&lt;span class=&quot;ic&quot;&gt;&lt;i class=&quot;ti ti-bell&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;p&gt;No reminders yet.&lt;/p&gt;&lt;button type=&quot;button&quot;&gt;New reminder&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div&gt;&lt;div class=&quot;lbl&quot;&gt;B · ikon 30 px polos, muted (pola L0.1 halaman pair)&lt;/div&gt;&lt;div class=&quot;es card&quot;&gt;&lt;i class=&quot;ti ti-bell&quot; style=&quot;font-size:30px;color:var(--text-muted)&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;p&gt;No reminders yet.&lt;/p&gt;&lt;button type=&quot;button&quot;&gt;New reminder&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const $=id=&gt;document.getElementById(id);
+function fit(){const s=$(&#x27;vp&#x27;).clientWidth/1100;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;$(&#x27;vp&#x27;).style.height=Math.round(700*s)+&#x27;px&#x27;;}
+window.addEventListener(&#x27;resize&#x27;,fit);fit();
+const SH=[&#x27;wbox&#x27;,&#x27;imgbox&#x27;,&#x27;artbox&#x27;,&#x27;dh&#x27;,&#x27;dn&#x27;,&#x27;toast&#x27;,&#x27;recsk&#x27;];
+function reset(){SH.forEach(i=&gt;$(i).hidden=true);$(&#x27;recs&#x27;).hidden=false;[&#x27;p-chat&#x27;,&#x27;p-sk&#x27;,&#x27;p-nf&#x27;,&#x27;p-spin&#x27;,&#x27;p-es&#x27;].forEach(i=&gt;$(i).classList.remove(&#x27;on&#x27;));$(&#x27;tbt&#x27;).textContent=&#x27;Plan the week&#x27;;$(&#x27;sb&#x27;).querySelectorAll(&#x27;.it&#x27;).forEach(x=&gt;x.classList.remove(&#x27;on&#x27;));$(&#x27;r1&#x27;).classList.add(&#x27;on&#x27;)}
+const CHAT=[&#x27;w-jawaban&#x27;,&#x27;w-toast&#x27;,&#x27;w-offline-dock&#x27;,&#x27;gagal-img&#x27;,&#x27;gagal-art&#x27;,&#x27;dockhint&#x27;];
+const SHOW={&#x27;w-jawaban&#x27;:[&#x27;wbox&#x27;],&#x27;w-toast&#x27;:[&#x27;toast&#x27;],&#x27;w-offline-dock&#x27;:[&#x27;dn&#x27;],&#x27;gagal-img&#x27;:[&#x27;imgbox&#x27;],&#x27;gagal-art&#x27;:[&#x27;artbox&#x27;],&#x27;dockhint&#x27;:[&#x27;dh&#x27;]};
+function pick(k){reset();
+ if(CHAT.includes(k)){$(&#x27;p-chat&#x27;).classList.add(&#x27;on&#x27;);SHOW[k].forEach(i=&gt;$(i).hidden=false)}
+ else if(k===&#x27;nf&#x27;){$(&#x27;p-nf&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;tbt&#x27;).textContent=&#x27;Works&#x27;;$(&#x27;r1&#x27;).classList.remove(&#x27;on&#x27;)}
+ else if(k===&#x27;sk-riwayat&#x27;){$(&#x27;recs&#x27;).hidden=true;$(&#x27;recsk&#x27;).hidden=false;$(&#x27;p-chat&#x27;).classList.add(&#x27;on&#x27;)}
+ else if(k===&#x27;sk-chat&#x27;){$(&#x27;p-sk&#x27;).classList.add(&#x27;on&#x27;)}
+ else if(k===&#x27;spin&#x27;){$(&#x27;p-spin&#x27;).classList.add(&#x27;on&#x27;)}
+ else if(k.startsWith(&#x27;es-&#x27;)){$(&#x27;p-es&#x27;).classList.add(&#x27;on&#x27;);$(&#x27;esw&#x27;).innerHTML=document.querySelector(&#x27;#tpl [data-k=&quot;&#x27;+k+&#x27;&quot;]&#x27;).innerHTML;$(&#x27;r1&#x27;).classList.remove(&#x27;on&#x27;);const nv=k===&#x27;es-rem&#x27;?&#x27;nvT&#x27;:&#x27;nvK&#x27;;$(nv).classList.add(&#x27;on&#x27;);$(&#x27;tbt&#x27;).textContent=k===&#x27;es-rem&#x27;?&#x27;Tasks&#x27;:&#x27;Knowledge&#x27;}
+ $(&#x27;chatcol&#x27;).style.visibility=k===&#x27;sk-riwayat&#x27;?&#x27;hidden&#x27;:&#x27;&#x27;;
+ document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.dataset.st===k))}
+document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(b=&gt;b.onclick=()=&gt;pick(b.dataset.st));
+pick(location.hash.slice(1)||&#x27;w-jawaban&#x27;);
+&lt;/script&gt;
+&lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
 (function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},&#x27;*&#x27;)}
 if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener(&#x27;load&#x27;,function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(function(){window.dispatchEvent(new Event(&#x27;resize&#x27;));ph()},t)})});
