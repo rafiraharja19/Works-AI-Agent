@@ -7,7 +7,6 @@ Seksi baru `keadaan` di [docs/design/mockup-14b.html](../../../design/mockup-14b
 |---|---|---|
 | 1 | Kartu peringatan **di bawah jawaban** (1 baris, ikon, teks sebab 11.2za, Retry) | `01-peringatan-jawaban` |
 | 2 | Kartu peringatan sebagai **toast** (pil gelap `.toast`, teks + Retry, di atas composer) | `02-peringatan-toast` |
-| 3 | **Banner offline di atas kolom chat** (lebar penuh, di bawah toolbar, tanpa tombol) | `03-peringatan-offline-atas` |
 | 3 | **Offline: strip di atas composer** (letak Works sekarang; kartu danger, tanpa tombol) | `04-peringatan-offline-dock` |
 | 4 | **Halaman 404**: ikon, "Page not found", "There is nothing at this address.", "Go to Chat" | `05-404` |
 | 5 | **Skeleton riwayat** sidebar (5 baris berdenyut) | `06-skeleton-riwayat` |
