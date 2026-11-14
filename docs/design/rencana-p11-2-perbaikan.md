@@ -45,4 +45,4 @@ Acuan visual Settings adalah foto 3 (Appearance › General), nilai terukur di l
 - Mockup diperbarui agar mengikuti P1, P2, P4 di sub-phase masing-masing (`docs/design/mockup-14b.html` + `scripts/mockup-spec.mjs`). Sub-phase yang menyentuh mockup berjalan berurutan.
 
 ## Setelah 11.2j
-Demo ulang 11.2 dengan daftar uji yang diperbarui, lalu 11.3 laporan akhir.
+11.2k demo ulang 11.2 dengan daftar uji yang diperbarui ([brief](../status/penugasan/p11-2k-demo-ulang.md)), lalu 11.3 laporan akhir.
