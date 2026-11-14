@@ -6,6 +6,7 @@
 - Langkah berikutnya: pemilik demo di akun baru (keadaan setelah gelombang 2), lalu gelombang 3 (11.2t0 → 11.2t1 ∥ 11.2t2), demo ulang 11.2u, laporan akhir 11.3
 - Menunggu: demo pemilik di akun Claude baru
 - Rencana disetujui: [rencana-p11-2-perbaikan.md](../design/rencana-p11-2-perbaikan.md) (P1–P16, sub-phase 11.2b–11.2u), induk [rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
+- Prompt pembuka akun baru: [prompt-transisi-2026-11-14.md](prompt-transisi-2026-11-14.md)
 - Bahan: [penugasan/README.md](penugasan/README.md) (209 brief), [../serah-terima/skrip-main-chat/](../serah-terima/skrip-main-chat/) (skrip), [../serah-terima/memori-claude/](../serah-terima/memori-claude/) (salinan memori 2026-11-14)
 - Aturan khusus alur: §6 di bawah, ditambah serah-terima [11-11](serah-terima-2026-11-11.md) dan [11-08](serah-terima-2026-11-08.md)
 
