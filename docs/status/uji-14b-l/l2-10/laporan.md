@@ -17,3 +17,7 @@ Hanya kandidat muat halaman penuh: `routes/index.tsx` (satu-satunya). Spinner la
 - Animasi nyata (rotateY, perspektif, reduced motion OS) belum dilihat di browser/Electron; tanpa uji Electron (L7.1). Terang/gelap tidak dicek visual.
 - Bayangan memakai `bg-foreground` (hitam terang/putih gelap) opasitas .25: warna bayangan di mode gelap tidak dibandingkan dengan mockup.
 - Sapuan UI (`test:ui-sweep`) tidak dijalankan; vitest penuh tidak dijalankan (hanya berkas terkait).
+
+## Keputusan pemilik (2026-11-15)
+- Gradien ubin memakai token `--accent` → `--primary`; beda kecil dari hex ikon diterima.
+- Label default "Loading page…" disetujui.
