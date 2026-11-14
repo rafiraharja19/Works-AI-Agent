@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
-import { Badge, Card, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -19,7 +19,7 @@ const dollars = (value: number) => `$${value.toFixed(value >= 1 ? 2 : 4)}`;
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-md bg-surface px-3 py-2">
+    <div className="min-w-0">
       <dt className="text-footnote text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-title font-semibold text-foreground">{value}</dd>
       {note ? <p className="text-footnote text-muted-foreground">{note}</p> : null}
@@ -44,9 +44,8 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
   const mode = snapshot.mode === "shadow" ? "shadow" : "off";
 
   return (
-    <Card
+    <PaneCard
       title="Tool result compression (preview)"
-      description="Measures how many tokens shrinking large tool results (logs, file lists, search output) would save. It only measures: what the assistant sees never changes."
       actions={
         <SegmentedControl
           label="Compression preview"
@@ -61,10 +60,11 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
         />
       }
     >
+      <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Measures how many tokens shrinking large tool results (logs, file lists, search output) would save. It only measures: what the assistant sees never changes.</p>
       {mode === "off" ? (
-        <p className="text-body text-muted-foreground">Turn on “Measure only” to collect numbers from real use.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground">Turn on “Measure only” to collect numbers from real use.</p>
       ) : (
-        <>
+        <div className="border-t-[0.5px] border-border px-3.5 py-3">
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat
               label="Would save"
@@ -108,9 +108,9 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
               </table>
             </div>
           ) : null}
-        </>
+        </div>
       )}
-    </Card>
+    </PaneCard>
   );
 }
 
@@ -247,16 +247,13 @@ export function UsageSection() {
   const data = query.data;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <MonthCards />
-      <Card
-        title="Usage"
-        description="Model calls, tokens, cache hits and estimated cost, by day (UTC). Cost uses the list prices you set on each model; it ignores cache discounts."
-        actions={<SegmentedControl label="Period" value={days} onChange={setDays} options={PERIODS} />}
-      >
+      <PaneCard title="Usage" actions={<SegmentedControl label="Period" value={days} onChange={setDays} options={PERIODS} />}>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Model calls, tokens, cache hits and estimated cost, by day (UTC). Cost uses the list prices you set on each model; it ignores cache discounts.</p>
         <QueryState query={query}>
           {data && data.rows.length > 0 ? (
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <dl className="border-t-[0.5px] border-border px-3.5 py-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
               <Stat label="Requests" value={number.format(data.totals.requests)} />
               <Stat label="Input tokens" value={number.format(data.totals.input_tokens)} />
               <Stat label="Output tokens" value={number.format(data.totals.output_tokens)} />
@@ -264,14 +261,16 @@ export function UsageSection() {
               <Stat label="Estimated cost" value={dollars(data.totals.cost_usd)} note={data.totals.cost_complete ? undefined : "Some models have no price"} />
             </dl>
           ) : (
-            <EmptyState icon={BarChart3}>No model calls in this period yet.</EmptyState>
+            <div className="border-t-[0.5px] border-border px-3.5 py-3">
+              <EmptyState icon={BarChart3}>No model calls in this period yet.</EmptyState>
+            </div>
           )}
         </QueryState>
-      </Card>
+      </PaneCard>
 
       {data && data.rows.length > 0 ? (
-        <Card title="By day and model">
-          <div className="overflow-x-auto">
+        <PaneCard title="By day and model">
+          <div className="border-t-[0.5px] border-border px-3.5 py-3 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left text-body">
               <caption className="sr-only">Usage by day and model</caption>
               <thead>
@@ -308,19 +307,20 @@ export function UsageSection() {
               </tbody>
             </table>
           </div>
-        </Card>
+        </PaneCard>
       ) : null}
 
       {data?.compression ? <CompressionCard snapshot={data.compression} days={days} /> : null}
 
       {data ? (
-        <Card title="Background learning" description="Calls the assistant may make on its own to learn from your chats. They never use your chat quota.">
-          <p className="text-body">
+        <PaneCard title="Background learning">
+          <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Calls the assistant may make on its own to learn from your chats. They never use your chat quota.</p>
+          <p className="border-t-[0.5px] border-border px-3.5 py-3 text-callout">
             <span className="font-semibold">{number.format(data.learning.used)}</span>
             {data.learning.limit === -1 ? " calls today, no daily limit" : ` of ${number.format(data.learning.limit)} calls used today`}
             {data.learning.limit === 0 ? " (turned off)" : ""}.
           </p>
-        </Card>
+        </PaneCard>
       ) : null}
     </div>
   );

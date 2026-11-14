@@ -4,9 +4,8 @@ import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Checkbox, PaneCard, QueryState, Row, inputClass, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
-import { PaneCard } from "@/components/settings/usage-section";
 import { memoryApi } from "@/lib/knowledge-api";
 import { learningApi, type LearningMode, type LearningProposal } from "@/lib/settings-api";
 
@@ -23,7 +22,7 @@ function Learned({ proposal, busy, onUndo }: { proposal: LearningProposal; busy:
   const isSkill = proposal.kind === "skill";
   const memoryId = proposal.result?.memory_id;
   return (
-    <li className="flex flex-wrap items-start gap-2 py-3 first:pt-0">
+    <li className="flex flex-wrap items-start gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] first:border-t-0">
       <div className="min-w-0 flex-1 basis-56">
         <p className="flex flex-wrap items-center gap-2 text-body">
           <Badge>{isSkill ? "Skill" : "Memory"}</Badge>
@@ -45,7 +44,7 @@ function Learned({ proposal, busy, onUndo }: { proposal: LearningProposal; busy:
 function Proposal({ proposal, busy, onDecide }: { proposal: LearningProposal; busy: boolean; onDecide: (id: number, action: "approve" | "reject") => void }) {
   const isSkill = proposal.kind === "skill";
   return (
-    <li className="flex flex-wrap items-start gap-2 py-3 first:pt-0">
+    <li className="flex flex-wrap items-start gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] first:border-t-0">
       <div className="min-w-0 flex-1 basis-56">
         <p className="flex flex-wrap items-center gap-2 text-body">
           <Badge>{isSkill ? "Skill" : "Memory"}</Badge>
@@ -91,70 +90,68 @@ export function LearningCard() {
   const enabled = overview.data?.enabled ?? true;
 
   return (
-    <PaneCard
-      title="Learning"
-      note="moved here from Approvals"
-      actions={
-        <Switch
-          aria-label="Learn from my work in the background"
-          checked={enabled}
-          disabled={busy || !overview.data}
-          onCheckedChange={async (value) => (await run(() => learningApi.save({ enabled: value }), value ? "Background learning on" : "Background learning off")) && (await refresh())}
-        />
-      }
-    >
-      <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">
-        Works learns from your feedback in the background. {lessons === 1 ? "1 lesson" : `${lessons} lessons`} this week. Memories it learns are saved automatically and you can undo any of them. A skill it proposes only goes to the safety checks and is never turned on automatically.
-      </p>
-      <div className="border-t border-border px-3.5 py-3">
-      <QueryState query={overview}>
-        {overview.data?.enabled ?? true ? (
-          <div className="mt-3 space-y-1">
-            <SegmentedControl<Exclude<LearningMode, "off">>
-              label="Learning level"
-              value={overview.data?.mode === "agresif" ? "agresif" : "standar"}
-              options={[
-                { value: "standar", label: "Standard" },
-                { value: "agresif", label: "Thorough" },
-              ]}
-              onChange={async (mode) => (await run(() => learningApi.save({ mode }), mode === "agresif" ? "Learning level: thorough" : "Learning level: standard")) && (await refresh())}
-            />
-            <p className="text-footnote text-muted-foreground">Standard saves only what is clearly stable. Thorough learns more often and looks at the last few turns when it recalls a memory.</p>
-          </div>
-        ) : null}
-        <p className="mt-1 text-footnote text-muted-foreground">
-          On by default. {overview.data?.quota.used ?? 0} background {overview.data?.quota.used === 1 ? "call" : "calls"} today{unlimited ? ", no daily limit" : ` of ${overview.data?.quota.limit ?? 0}`} (see Usage).
-        </p>
-        <div className="mt-3 space-y-2">
-          <Checkbox
-            label="No daily limit"
-            checked={unlimited}
-            disabled={busy}
-            onChange={async (value) => (await run(() => learningApi.save({ daily_limit: value ? -1 : Math.max(1, Number.isInteger(parsedLimit) ? parsedLimit : 100) }), value ? "No daily limit" : "Daily limit set")) && (await refresh())}
+    <>
+      <PaneCard
+        title="Learning"
+        note="moved here from Approvals"
+        actions={
+          <Switch
+            aria-label="Learn from my work in the background"
+            checked={enabled}
+            disabled={busy || !overview.data}
+            onCheckedChange={async (value) => (await run(() => learningApi.save({ enabled: value }), value ? "Background learning on" : "Background learning off")) && (await refresh())}
           />
+        }
+      >
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">
+          Works learns from your feedback in the background. {lessons === 1 ? "1 lesson" : `${lessons} lessons`} this week. Memories it learns are saved automatically and you can undo any of them. A skill it proposes only goes to the safety checks and is never turned on automatically.
+        </p>
+        <QueryState query={overview}>
+          {overview.data?.enabled ?? true ? (
+            <Row label="Learning level" description="Standard saves only what is clearly stable. Thorough learns more often and looks at the last few turns when it recalls a memory.">
+              <SegmentedControl<Exclude<LearningMode, "off">>
+                label="Learning level"
+                value={overview.data?.mode === "agresif" ? "agresif" : "standar"}
+                options={[
+                  { value: "standar", label: "Standard" },
+                  { value: "agresif", label: "Thorough" },
+                ]}
+                onChange={async (mode) => (await run(() => learningApi.save({ mode }), mode === "agresif" ? "Learning level: thorough" : "Learning level: standard")) && (await refresh())}
+              />
+            </Row>
+          ) : null}
+          <Row
+            label="Daily limit"
+            description={`On by default. ${overview.data?.quota.used ?? 0} background ${overview.data?.quota.used === 1 ? "call" : "calls"} today${unlimited ? ", no daily limit" : ` of ${overview.data?.quota.limit ?? 0}`} (see Usage).`}
+          >
+            <Checkbox
+              label="No daily limit"
+              checked={unlimited}
+              disabled={busy}
+              onChange={async (value) => (await run(() => learningApi.save({ daily_limit: value ? -1 : Math.max(1, Number.isInteger(parsedLimit) ? parsedLimit : 100) }), value ? "No daily limit" : "Daily limit set")) && (await refresh())}
+            />
+          </Row>
           {!unlimited ? (
             <form
-              className="flex flex-wrap items-end gap-2"
               onSubmit={async (event) => {
                 event.preventDefault();
                 if (await run(() => learningApi.save({ daily_limit: parsedLimit }), "Daily limit saved")) await refresh();
               }}
             >
-              <Field label="Calls per day" hint="0 turns background learning off.">
-                <input className={inputClass} value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
-              </Field>
-              <Button type="submit" size="sm" variant="secondary" disabled={busy || !Number.isInteger(parsedLimit) || parsedLimit < 0}>
-                Save limit
-              </Button>
+              <Row label="Calls per day" description="0 turns background learning off." htmlFor="learning-limit">
+                <input id="learning-limit" className={`${inputClass} w-24`} value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
+                <Button type="submit" size="sm" variant="secondary" disabled={busy || !Number.isInteger(parsedLimit) || parsedLimit < 0}>
+                  Save limit
+                </Button>
+              </Row>
             </form>
           ) : null}
-        </div>
-      </QueryState>
-      <div className="mt-4 border-t border-border pt-4">
-        <h3 className="mb-2 text-body font-semibold">Learned recently</h3>
+        </QueryState>
+      </PaneCard>
+      <PaneCard title="Learned recently">
         <QueryState query={recent}>
           {recent.data && recent.data.length > 0 ? (
-            <ul className="divide-y divide-border">
+            <ul>
               {recent.data.slice(0, 10).map((proposal) => (
                 <Learned
                   key={proposal.id}
@@ -167,15 +164,16 @@ export function LearningCard() {
               ))}
             </ul>
           ) : (
-            <EmptyState icon={GraduationCap}>Nothing learned yet. It appears here as Works learns.</EmptyState>
+            <div className="border-t-[0.5px] border-border px-3.5 py-3">
+              <EmptyState icon={GraduationCap}>Nothing learned yet. It appears here as Works learns.</EmptyState>
+            </div>
           )}
         </QueryState>
-      </div>
-      <div className="mt-4 border-t border-border pt-4">
-        <h3 className="mb-2 text-body font-semibold">Waiting for you</h3>
+      </PaneCard>
+      <PaneCard title="Waiting for you">
         <QueryState query={proposals}>
           {proposals.data && proposals.data.length > 0 ? (
-            <ul className="divide-y divide-border">
+            <ul>
               {proposals.data.map((proposal) => (
                 <Proposal
                   key={proposal.id}
@@ -188,11 +186,12 @@ export function LearningCard() {
               ))}
             </ul>
           ) : (
-            <EmptyState icon={GraduationCap}>No suggestions waiting for you.</EmptyState>
+            <div className="border-t-[0.5px] border-border px-3.5 py-3">
+              <EmptyState icon={GraduationCap}>No suggestions waiting for you.</EmptyState>
+            </div>
           )}
         </QueryState>
-      </div>
-      </div>
-    </PaneCard>
+      </PaneCard>
+    </>
   );
 }

@@ -67,12 +67,12 @@ export function PaneCard({ title, note, badge, actions, id, children }: { title?
   return (
     <section id={id} className={cn("overflow-hidden rounded-xl border-[0.5px] border-border bg-background", !title && "mb-3")}>
       {title ? (
-        <h2 className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
-          {title}
+        <header className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
+          <h2 className="font-medium">{title}</h2>
           {note ? <small className="text-footnote font-normal text-muted-foreground">· {note}</small> : null}
           {badge}
           {actions ? <span className="ml-auto flex items-center gap-1.5 font-normal">{actions}</span> : null}
-        </h2>
+        </header>
       ) : null}
       {children}
     </section>

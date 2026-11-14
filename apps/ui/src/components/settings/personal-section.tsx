@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Field, QueryState, textareaClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, PaneHeading, QueryState, textareaClass, useAction } from "@/components/kit";
 import { RemembersCard } from "@/components/settings/remembers-card";
 import { LearningCard } from "@/components/settings/learning-card";
 import { personalApi, type PersonalDocument, type PersonalKey, type PersonalVersion } from "@/lib/settings-api";
@@ -66,39 +66,43 @@ function DocumentCard({ docKey, document }: { docKey: PersonalKey; document: Per
   const tooLong = draft.length > document.limit;
 
   return (
-    <Card title={copy.title} description={copy.description}>
-      <Field label={copy.label} hint={copy.hint}>
-        <textarea className={textareaClass} rows={6} value={draft} placeholder={copy.placeholder} onChange={(event) => setDraft(event.target.value)} />
-      </Field>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Button variant="secondary" disabled={busy || !dirty || tooLong} onClick={async () => (await run(() => personalApi.save(docKey, draft), `${copy.title} saved`)) && (await refresh())}>
-          Save
-        </Button>
-        <Button variant="secondary" disabled={busy || !dirty} onClick={() => setDraft(document.content)}>
-          Discard changes
-        </Button>
-        <span className={tooLong ? "ml-auto text-footnote text-destructive-text" : "ml-auto text-footnote text-muted-foreground"}>
-          {draft.length} / {document.limit}
-        </span>
-      </div>
-      {history.data && history.data.length > 0 ? (
-        <details className="mt-4 border-t border-border pt-3">
-          <summary className="cursor-pointer text-body font-semibold">History ({history.data.length})</summary>
-          <ul className="mt-3 divide-y divide-border">
-            {history.data.map((version, index) => (
-              <Version key={version.id} version={version} current={index === 0} busy={busy} onRevert={async () => (await run(() => personalApi.revert(docKey, version.id), "Version restored")) && (await refresh())} />
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </Card>
+    <>
+      <PaneHeading>{copy.title}</PaneHeading>
+      <PaneCard>
+        <p className="px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">{copy.description}</p>
+        <FormRow label={copy.label} description={copy.hint} htmlFor={`personal-${docKey}`}>
+          <textarea id={`personal-${docKey}`} className={textareaClass} rows={6} value={draft} placeholder={copy.placeholder} onChange={(event) => setDraft(event.target.value)} />
+        </FormRow>
+        <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
+          <Button variant="secondary" disabled={busy || !dirty || tooLong} onClick={async () => (await run(() => personalApi.save(docKey, draft), `${copy.title} saved`)) && (await refresh())}>
+            Save
+          </Button>
+          <Button variant="secondary" disabled={busy || !dirty} onClick={() => setDraft(document.content)}>
+            Discard changes
+          </Button>
+          <span className={tooLong ? "ml-auto text-footnote text-destructive-text" : "ml-auto text-footnote text-muted-foreground"}>
+            {draft.length} / {document.limit}
+          </span>
+        </div>
+        {history.data && history.data.length > 0 ? (
+          <details className="border-t-[0.5px] border-border px-3.5 py-[9px]">
+            <summary className="cursor-pointer text-callout text-foreground">History ({history.data.length})</summary>
+            <ul className="mt-3 divide-y divide-border">
+              {history.data.map((version, index) => (
+                <Version key={version.id} version={version} current={index === 0} busy={busy} onRevert={async () => (await run(() => personalApi.revert(docKey, version.id), "Version restored")) && (await refresh())} />
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </PaneCard>
+    </>
   );
 }
 
 export function PersonalSection() {
   const query = useQuery({ queryKey: ["personal"], queryFn: personalApi.get });
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <QueryState query={query}>
         {query.data ? (
           <>
@@ -107,8 +111,12 @@ export function PersonalSection() {
           </>
         ) : null}
       </QueryState>
-      <RemembersCard />
-      <LearningCard />
+      <div className="mb-3">
+        <RemembersCard />
+      </div>
+      <div className="flex flex-col gap-3">
+        <LearningCard />
+      </div>
     </div>
   );
 }
