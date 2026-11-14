@@ -103,7 +103,7 @@ function SettingsPage() {
             event.preventDefault();
             if (opener.current instanceof HTMLElement && opener.current !== document.body) opener.current.focus();
           }}
-          className="fixed left-1/2 top-1/2 z-(--z-modal) flex h-[min(600px,calc(100vh-32px))] w-[min(900px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-background shadow-popover outline-none max-md:flex-col"
+          className="fixed left-1/2 top-1/2 z-(--z-modal) flex h-[min(var(--settings-h),calc(100vh-32px))] w-[min(var(--settings-w),calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-background shadow-popover outline-none max-md:flex-col"
         >
           {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
           <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">

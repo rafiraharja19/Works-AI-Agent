@@ -29,6 +29,12 @@ const CHAT_WIDTH_OPTIONS = [
   { value: "wide", label: "Wide" },
 ] as const satisfies readonly { value: Appearance["chatWidth"]; label: string }[];
 
+const SETTINGS_SIZE_OPTIONS = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Big" },
+] as const satisfies readonly { value: Appearance["settingsSize"]; label: string }[];
+
 const SANS_STACK = "var(--font-sans)";
 const SYSTEM_STACK = 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
@@ -70,6 +76,7 @@ export function AppearanceSection() {
   const [uiSize, setUi] = useState<UiSize>(getUiSize);
   const [textSize, setSize] = useState<Appearance["textSize"]>(() => getAppearance().textSize);
   const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
+  const [settingsSize, setSettingsSize] = useState<Appearance["settingsSize"]>(() => getAppearance().settingsSize);
   const [uiFont, setUiFont] = useState<Appearance["uiFont"]>(() => getAppearance().uiFont);
   const [responseFont, setResponseFont] = useState<Appearance["responseFont"]>(() => getAppearance().responseFont);
   const [codeFontSize, setCodeFontSize] = useState<Appearance["codeFontSize"]>(() => getAppearance().codeFontSize);
@@ -169,6 +176,18 @@ export function AppearanceSection() {
             onChange={(next) => {
               setAppearance({ chatWidth: next });
               setWidth(next);
+            }}
+          />
+        </Row>
+        <Row label="Settings size" description="Settings window: 760 × 520, 900 × 600 or 1100 × 760 px.">
+          <SegmentedControl
+            label="Settings size"
+            variant="pane"
+            value={settingsSize}
+            options={SETTINGS_SIZE_OPTIONS}
+            onChange={(next) => {
+              setAppearance({ settingsSize: next });
+              setSettingsSize(next);
             }}
           />
         </Row>

@@ -899,6 +899,20 @@ button:not(:disabled):active {
   --chat-column-width: 56rem;
 }
 
+/* Ukuran modal Settings: Small 760x520 / Medium 900x600 (bawaan) / Big 1100x760; settings.tsx menyusutkannya bila jendela lebih kecil. */
+:root {
+  --settings-w: 900px;
+  --settings-h: 600px;
+}
+:root[data-settings-size="small"] {
+  --settings-w: 760px;
+  --settings-h: 520px;
+}
+:root[data-settings-size="large"] {
+  --settings-w: 1100px;
+  --settings-h: 760px;
+}
+
 /* Font antarmuka dan font jawaban (data-ui-font, data-response-font). */
 :root[data-ui-font="system"] {
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

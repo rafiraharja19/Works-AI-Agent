@@ -189,7 +189,7 @@ describe("fonts and motion", () => {
     const { container } = render(<AppearanceSection />);
     expect(Array.from(container.querySelectorAll("h2")).map((h) => h.textContent)).toEqual(["General", "Code"]);
     const labels = Array.from(container.querySelectorAll("label")).map((l) => l.textContent);
-    const order = ["Theme", "Interface font", "Interface text size", "Response font", "Transcript text size", "Transcript width", "Motion", "Show line numbers", "Code font", "Code font size"];
+    const order = ["Theme", "Interface font", "Interface text size", "Response font", "Transcript text size", "Transcript width", "Settings size", "Motion", "Show line numbers", "Code font", "Code font size"];
     const idx = order.map((l) => labels.indexOf(l));
     expect(idx.every((n) => n >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
