@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (212)
+## Penugasan (214)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -223,6 +223,8 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-14 | [p11-2v-settings-big](p11-2v-settings-big.md) | 14b 11.2v Settings Big di bawah strip tombol jendela | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2w-favicon-backend](p11-2w-favicon-backend.md) | 14b 11.2w Favicon Sources lewat backend lokal | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2t0-fondasi-halaman](p11-2t0-fondasi-halaman.md) | 14b 11.2t0 Fondasi halaman Tasks/Knowledge bergaya Settings | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2t1-tab-tasks](p11-2t1-tab-tasks.md) | 14b 11.2t1 Tab Tasks bergaya Settings | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2t2-tab-knowledge](p11-2t2-tab-knowledge.md) | 14b 11.2t2 Tab Knowledge bergaya Settings | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
