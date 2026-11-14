@@ -37,7 +37,7 @@ beforeEach(() => {
 
 describe("normalizeAppearance", () => {
   it("nilai dan kunci tak dikenal jatuh ke bawaan", () => {
-    expect(normalizeAppearance({ textSize: "huge", chatWidth: 3, bogus: "x" })).toEqual(DEFAULT_APPEARANCE);
+    expect(normalizeAppearance({ textSize: "huge", chatWidth: 3, settingsSize: "huge", bogus: "x" })).toEqual(DEFAULT_APPEARANCE);
     expect(normalizeAppearance(null)).toEqual(DEFAULT_APPEARANCE);
     expect(normalizeAppearance("lg")).toEqual(DEFAULT_APPEARANCE);
   });
@@ -96,9 +96,10 @@ describe("applyAppearance / setAppearance", () => {
   it("bawaan = tanpa atribut; selain bawaan = atribut", () => {
     applyAppearance(DEFAULT_APPEARANCE);
     expect(Object.values(snapshot()).every((v) => v === null)).toBe(true);
-    setAppearance({ textSize: "lg", chatWidth: "wide" });
+    setAppearance({ textSize: "lg", chatWidth: "wide", settingsSize: "large" });
     expect(root().getAttribute("data-text-size")).toBe("lg");
     expect(root().getAttribute("data-chat-width")).toBe("wide");
+    expect(root().getAttribute("data-settings-size")).toBe("large");
     setAppearance({ textSize: "md" });
     expect(root().hasAttribute("data-text-size")).toBe(false);
   });
@@ -116,7 +117,7 @@ describe("theme-init.js ↔ applyAppearance", () => {
 
   const cases: Record<string, () => void> = {
     kosong: () => undefined,
-    "semua non-bawaan": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs", chatWidth: "narrow", uiFont: "serif", responseFont: "sans", motion: "reduced" })),
+    "semua non-bawaan": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs", chatWidth: "narrow", settingsSize: "small", uiFont: "serif", responseFont: "sans", motion: "reduced" })),
     "code font + ukuran": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code, Menlo", codeFontSize: "16" })),
     "code font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "x;}", codeFontSize: "99" })),
     "nilai tak dikenal": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "huge", motion: 1, uiFont: "system" })),

@@ -17,6 +17,7 @@
     var fields = {
       textSize: ["data-text-size", ["md", "xs", "sm", "lg"]],
       chatWidth: ["data-chat-width", ["medium", "narrow", "wide"]],
+      settingsSize: ["data-settings-size", ["medium", "small", "large"]],
       uiFont: ["data-ui-font", ["default", "system", "serif"]],
       responseFont: ["data-response-font", ["serif", "match", "sans", "system"]],
       motion: ["data-motion", ["system", "reduced", "full"]],

@@ -15,6 +15,7 @@ export const LEGACY_TEXT_SIZE_KEY = "works.textSize";
 export const APPEARANCE_FIELDS = {
   textSize: { attr: "data-text-size", values: ["md", "xs", "sm", "lg"] },
   chatWidth: { attr: "data-chat-width", values: ["medium", "narrow", "wide"] },
+  settingsSize: { attr: "data-settings-size", values: ["medium", "small", "large"] },
   uiFont: { attr: "data-ui-font", values: ["default", "system", "serif"] },
   responseFont: { attr: "data-response-font", values: ["serif", "match", "sans", "system"] },
   motion: { attr: "data-motion", values: ["system", "reduced", "full"] },
