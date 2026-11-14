@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (198)
+## Penugasan (199)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -209,6 +209,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-14 | [p11-2e-settings-general-models-safety](p11-2e-settings-general-models-safety.md) | 14b 11.2e Settings General + Models + Safety ikut foto 3 | claude-sonnet-5-5 | high | — | — |
 | 2026-11-14 | [p11-2f-settings-work-devices](p11-2f-settings-work-devices.md) | 14b 11.2f Settings Work + Devices ikut foto 3 | claude-sonnet-5-5 | high | — | — |
 | 2026-11-14 | [p11-2h-sidebar-no-drag](p11-2h-sidebar-no-drag.md) | 14b 11.2h Tombol lipat sidebar bisa diklik | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2i-folder-terminal](p11-2i-folder-terminal.md) | 14b 11.2i Tombol folder dan terminal selalu aktif | claude-sonnet-5-5 | high | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
