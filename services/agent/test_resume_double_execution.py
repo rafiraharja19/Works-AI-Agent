@@ -1,4 +1,4 @@
-"""14b 11.2zb0: bukti eksekusi ganda tool saat jawaban kartu izin dikirim ulang sesudah model gagal.
+"""14b 11.2zb0/11.2zb: bukti eksekusi ganda tool saat jawaban kartu izin dikirim ulang sesudah model gagal.
 
 Jalur NYATA: DB :memory:, `_prepare_ask_user_response` (klaim) -> `_stream_ask_user_response` -> `resume_agentic_stream` -> `tools_local.run_approval`
 -> `release_pending_tool_call` di `finally`. Yang dipalsukan hanya model (`_run_agentic_loop`) dan efek tool (`_execute_approved`, penghitung).
@@ -63,8 +63,8 @@ class DoubleExecutionTests(guard.PendingStoreTestCase):
     def checkpoint(self, *, asked_at: float | None = None) -> str:
         self.state = {**self.state, "approval": {
             "tool": "run_shell", "args": {"command": "echo hi"}, "summary": "echo hi", "slot": 0,
-            "results": [None], "image_parts": [], "asked_at": time.time() if asked_at is None else asked_at,
-        }}
+            "results": [None], "image_parts": [], "asked_at": time.time() if asked_at is None else asked_at, "call_id": "c1",
+        }, "tool_activity": [{"id": "c1", "kind": "shell", "name": "run_shell", "status": "waiting_approval"}]}
         return self.save(questions=[CARD])
 
     def answer(self, pending_id: str, choice: str = "approve") -> list:
@@ -106,39 +106,38 @@ class DoubleExecutionTests(guard.PendingStoreTestCase):
         self.assertEqual(len(self.executed), 1)
         self.assertEqual(self.row(pid)["status"], "pending")
 
-    # --- Deny dan kedaluwarsa --------------------------------------------------------------------------------------
+    # --- Deny dan kedaluwarsa: selesai lokal, tanpa model (11.2zb) ---------------------------------------------------
 
-    def test_deny_then_model_fails_never_runs_the_tool_and_stores_nothing(self) -> None:
+    def gone(self, pid: str) -> bool:
+        return self.db.row("SELECT id FROM pending_tool_calls WHERE id = ?", (pid,)) is None
+
+    def test_deny_closes_locally_without_calling_the_model(self) -> None:
         pid = self.checkpoint()
-        for _ in range(4):
-            self.answer(pid, "deny")
-        self.assertEqual(self.executed, [])
-        self.assertIsNone(self.stored(pid))  # penolakan tidak punya penanda: tiap kirim ulang memanggil model lagi
-        self.assertEqual((self.row(pid)["status"], self.model_calls), ("pending", 4))
+        frames = self.answer(pid, "deny")
+        self.assertEqual((self.executed, self.model_calls), ([], 0))
+        self.assertTrue(self.gone(pid))  # checkpoint selesai, bukan kembali pending
+        self.assertFalse(any("something went wrong" in str(f) for f in frames))
+        self.assertTrue(any("denied_by_user" in str(f) for f in frames))  # hasil tool tampil di aktivitas, bukan teks galat
+        self.answer(pid, "deny")  # kirim ulang memutar receipt: tetap tanpa model
+        self.assertEqual(self.model_calls, 0)
 
-    def test_deny_failure_does_not_block_a_later_allow(self) -> None:
-        pid = self.checkpoint()
-        self.answer(pid, "deny")
-        self.answer(pid, "approve")  # penolakan yang gagal belum final: pengguna masih bisa menyetujui
-        self.assertEqual(len(self.executed), 1)
-
-    def test_expired_card_with_allow_never_runs_the_tool_even_across_retries(self) -> None:
+    def _expired(self, choice: str) -> None:
         pid = self.checkpoint(asked_at=time.time() - 24 * 3600)
-        for _ in range(4):
-            self.answer(pid, "approve")
-        self.assertEqual(self.executed, [])
-        self.assertIn("approval_expired", str(self.stored(pid)))  # kedaluwarsa tersimpan sebagai hasil aksi (pilihan bukan deny)
-        self.assertEqual((self.row(pid)["status"], self.model_calls), ("pending", 4))  # kedaluwarsa pun memanggil model tiap kali
+        frames = self.answer(pid, choice)
+        self.assertEqual((self.executed, self.model_calls), ([], 0))
+        self.assertTrue(self.gone(pid))
+        self.assertFalse(any("something went wrong" in str(f) for f in frames))
+        self.assertTrue(any("approval_expired" in str(f) or "denied_by_user" in str(f) for f in frames))
+        self.assertIsNone(self.stored(pid))  # kedaluwarsa tidak lagi disimpan sebagai hasil aksi
 
-    def test_expired_card_with_deny_never_runs_the_tool(self) -> None:
-        pid = self.checkpoint(asked_at=time.time() - 24 * 3600)
-        self.answer(pid, "deny")
-        self.assertEqual(self.executed, [])
+    def test_expired_card_with_allow_closes_locally(self) -> None:
+        self._expired("approve")
 
-    # --- Celah ------------------------------------------------------------------------------------------------------
+    def test_expired_card_with_deny_closes_locally(self) -> None:
+        self._expired("deny")
 
-    def test_deny_after_a_failed_allow_tells_the_model_it_was_declined_though_the_tool_ran(self) -> None:
-        """Perilaku sekarang (dokumentasi): tool SUDAH jalan, lalu Retry dengan Deny -> tool tidak jalan lagi, tetapi model diberi hasil 'ditolak'."""
+    def test_deny_after_a_failed_allow_gives_the_model_the_stored_result_not_a_local_denial(self) -> None:
+        """Penjaga: tool SUDAH jalan (Allow, model gagal); Deny sesudahnya tidak boleh diselesaikan lokal atau dilaporkan 'ditolak'."""
         pid = self.checkpoint()
         self.answer(pid, "approve")
         seen: list = []
@@ -150,7 +149,18 @@ class DoubleExecutionTests(guard.PendingStoreTestCase):
         with mock.patch.object(gemini_client, "_run_agentic_loop", loop):
             self.answer(pid, "deny")
         self.assertEqual(len(self.executed), 1)
-        self.assertIn("denied_by_user", repr(seen[0][-1]))
+        self.assertEqual(len(seen), 1)  # model dipanggil dengan hasil tersimpan
+        self.assertNotIn("denied_by_user", repr(seen[0][-1]))
+        self.assertIn("'run': 1", repr(seen[0][-1]))
+        self.assertTrue(self.gone(pid))
+
+    def test_allow_still_runs_the_tool_and_calls_the_model(self) -> None:
+        pid = self.checkpoint()
+        self.model_fails = False
+        self.answer(pid, "approve")
+        self.assertEqual((len(self.executed), self.model_calls), (1, 1))
+
+    # --- Celah ------------------------------------------------------------------------------------------------------
 
     @unittest.expectedFailure
     def test_save_failure_of_the_action_marker_must_not_cause_a_second_run(self) -> None:
