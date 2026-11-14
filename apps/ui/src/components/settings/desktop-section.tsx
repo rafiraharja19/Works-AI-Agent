@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
-import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView } from "@/lib/api";
+import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView, UpdateStatus } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 
 const STARTUP_TEXT: Record<DesktopSettingsView["startup"], { tone: "good" | "warn" | "neutral"; text: string }> = {
@@ -14,6 +14,61 @@ const STARTUP_TEXT: Record<DesktopSettingsView["startup"], { tone: "good" | "war
   blocked: { tone: "warn", text: "Windows has blocked Works from starting at sign-in. Turn it back on in Task Manager > Startup apps." },
   unavailable: { tone: "neutral", text: "Not available in a development build." },
 };
+
+const toMB = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1);
+
+export function updateText(status: UpdateStatus, installed: string): string {
+  switch (status.phase) {
+    case "checking":
+      return "Checking…";
+    case "downloading": {
+      const parts = [`Downloading ${status.version ?? "update"}`, `${status.percent ?? 0}%`];
+      if (status.total) parts.push(`${toMB(status.transferred ?? 0)} of ${toMB(status.total)} MB`);
+      return parts.join(" · ");
+    }
+    case "ready":
+      return "Ready to install";
+    case "installing":
+      return "Installing…";
+    default:
+      return `Works ${installed} is installed.`;
+  }
+}
+
+/** Baris Updates (P8): status teks + bar tipis + satu tombol. Status datang dari proses utama (push), bukan dari renderer. */
+function UpdatesRow({ bridge, packaged }: { bridge: DesktopBridge; packaged: boolean }) {
+  const [status, setStatus] = useState<UpdateStatus>({ phase: "idle" });
+  const { busy, run } = useAction();
+  useEffect(() => {
+    void bridge.getUpdateStatus?.().then(setStatus, () => {});
+    return bridge.onUpdateStatus?.(setStatus);
+  }, [bridge]);
+  const bar = status.phase === "downloading" ? (status.percent ?? 0) : status.phase === "ready" || status.phase === "installing" ? 100 : null;
+  const ready = status.phase === "ready" || status.phase === "installing";
+  return (
+    <Row
+      label="Updates"
+      description={
+        <>
+          <span aria-live="polite">{updateText(status, bridge.version)}</span>
+          {bar !== null ? (
+            <span role="progressbar" aria-label="Update progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={bar} className="mt-1.5 block h-1 overflow-hidden rounded-full bg-border">
+              <span className="block h-full rounded-full bg-accent transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${bar}%` }} />
+            </span>
+          ) : null}
+        </>
+      }
+    >
+      <Button
+        variant="secondary"
+        disabled={!packaged || busy || (ready ? status.phase === "installing" : status.phase !== "idle")}
+        onClick={() => run(() => (ready ? bridge.installUpdate() : bridge.checkUpdates()))}
+      >
+        {ready ? "Restart and install" : "Check for updates"}
+      </Button>
+    </Row>
+  );
+}
 
 function Behaviour({ bridge }: { bridge: DesktopBridge }) {
   const queryClient = useQueryClient();
@@ -50,6 +105,7 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
             <PaneNote>
               Notification preferences moved to <Link to="/settings" search={{ section: "notifications" }} replace className="text-accent-link underline">Settings › Notifications</Link>.
             </PaneNote>
+            <UpdatesRow bridge={bridge} packaged={query.data.packaged} />
             <PaneSwitch
               checked={query.data.settings.allowRemoteImages}
               disabled={busy}
@@ -85,9 +141,6 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         </Button>
         <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
           Open logs folder
-        </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.checkUpdates())}>
-          Check for updates
         </Button>
         <Button
           variant="secondary"

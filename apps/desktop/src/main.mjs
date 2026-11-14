@@ -332,7 +332,7 @@ function quitApp() {
 
 /** Quit: bila ada tugas berjalan, tanya dulu; "Stop tasks and quit" menghentikan tugas lewat backend lalu keluar. */
 async function requestQuit({ install = false } = {}) {
-  if (state.quitting) return;
+  if (state.quitting) return true;
   let running = [];
   try {
     const response = await backendFetch("/api/tasks?limit=100");
@@ -342,11 +342,12 @@ async function requestQuit({ install = false } = {}) {
   }
   if (running.length > 0) {
     const response = await ask(quitDialogOptions(running.length), "WORKS_TEST_QUIT_RESPONSE");
-    if (response !== 0) return; // Cancel
+    if (response !== 0) return false; // Cancel
     await Promise.allSettled(running.map((task) => backendFetch(`/api/tasks/${encodeURIComponent(task.id)}/stop`, { method: "POST" })));
   }
   state.installUpdateOnQuit = install && Boolean(state.updates); // "Restart and install": setelah backend berhenti, pasang pembaruan
   quitApp();
+  return true;
 }
 
 // --- notifikasi OS ---------------------------------------------------------------------------------------------------------------
@@ -475,7 +476,11 @@ function logLine(line) {
 }
 
 /** Kemajuan unduhan pembaruan: bilah tugas di jendela, petunjuk tray, dan satu notifikasi OS di awal dan akhir (dialog saja terasa mati). */
-function showUpdateStatus({ phase, percent, version }) {
+function showUpdateStatus(status) {
+  const { phase, percent, version } = status;
+  // Push ke jendela utama saja (tepercaya: dimuat dari APP_ORIGIN/UI dev), tanpa data dari renderer; hanya fase+angka+versi.
+  const target = state.window?.webContents;
+  if (target && !target.isDestroyed() && isTrustedUrl(target.getURL())) target.send("desktop:update-status", status);
   const progress = phase === "downloading" ? Math.max(0, Math.min(100, percent ?? 0)) / 100 : -1;
   state.window?.setProgressBar(progress);
   state.tray?.setToolTip(phase === "downloading" ? `Works - downloading update ${Math.round(progress * 100)}%` : "Works");
@@ -615,6 +620,8 @@ function registerIpc() {
   });
   ipcMain.handle("desktop:test-notification", (event) => (assertTrusted(event), osNotify("Works", "Notifications are working.", "#/settings?section=desktop")));
   ipcMain.handle("desktop:check-updates", async (event) => (assertTrusted(event), state.updates ? state.updates.check({ manual: true }) : "unavailable"));
+  ipcMain.handle("desktop:update-status", (event) => (assertTrusted(event), state.updates ? state.updates.getStatus() : { phase: "idle" }));
+  ipcMain.handle("desktop:install-update", async (event) => (assertTrusted(event), state.updates ? state.updates.installReady() : false));
   ipcMain.handle("desktop:restart-backend", async (event) => (assertTrusted(event), restartBackend()));
 }
 
