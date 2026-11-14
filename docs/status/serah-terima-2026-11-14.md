@@ -30,7 +30,7 @@
 | Gelombang 2: brief | merge | PR 499 `cbe45904` |
 | Gelombang 2: 11.2q tombol Settings `sm` | merge | PR 500 `96dd75c8` |
 | Gelombang 2: 11.2r tombol jendela redup | merge | PR 502 `bbecbf17` |
-| Gelombang 2: 11.2n teks kosong Sources | merge | PR 501 (commit merge: lihat `gh pr view 501`) |
+| Gelombang 2: 11.2n teks kosong Sources | merge | PR 501 `620c2baa` |
 | Gelombang 3: 11.2t0, 11.2t1, 11.2t2 (Tasks/Knowledge bergaya Settings) | belum; brief belum ditulis | rencana P12, P13; audit 11.2m butir 4 |
 | 11.2u demo ulang ketiga | belum; brief belum ditulis | rencana |
 | 11.3 laporan akhir, lalu gerbang §3.6 / [rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md) | belum | rencana induk |

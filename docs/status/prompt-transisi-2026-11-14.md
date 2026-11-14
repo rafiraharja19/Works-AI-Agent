@@ -17,7 +17,7 @@ Urutan wajib sebelum bertindak:
 4. Cocokkan dengan git: `gh pr list --state all --limit 12`. Bila dokumen bertentangan dengan git, percayai git.
 
 Keadaan saat serah-terima:
-- Gelombang 1 dan 2 masukan demo ulang sudah merge (PR 496–502). PR 501 (11.2n) di-merge otomatis saat CI hijau; pastikan statusnya.
+- Gelombang 1 dan 2 masukan demo ulang sudah merge (PR 496–502; 501 = `620c2baa`).
 - PR 503 (dokumen serah-terima) menunggu izin merge dari saya.
 - Belum: gelombang 3 (11.2t0 → 11.2t1 ∥ 11.2t2, Tasks/Knowledge bergaya Settings, keputusan P12/P13), demo ulang 11.2u, laporan akhir 11.3.
 
