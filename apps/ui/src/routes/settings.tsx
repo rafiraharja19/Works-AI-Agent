@@ -140,7 +140,7 @@ function SettingsPage() {
                 <span className="sr-only">{t("common.close")}</span>
               </DialogPrimitive.Close>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
               <Active />
             </div>
           </div>

@@ -186,7 +186,7 @@ function MonthCards() {
           </PaneRow>
           {limit !== null && limit > 0 ? (
             <div className="border-t border-border px-3.5 py-2">
-              <div role="progressbar" aria-label="Spent this month" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-surface">
+              <div role="progressbar" aria-label="Spent this month" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                 <span className={`block h-full ${over ? "bg-warning" : "bg-success"}`} style={{ width: `${pct}%` }} />
               </div>
             </div>

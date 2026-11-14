@@ -68,6 +68,8 @@
   --color-tertiary: var(--tertiary);
 
   --color-card: var(--card);
+  --color-grouped: var(--grouped-bg);
+  --color-grouped-card: var(--grouped-card);
   --color-card-foreground: var(--fg);
   --color-popover: var(--card);
   --color-popover-foreground: var(--fg);
@@ -186,6 +188,8 @@
   --bg-elev: #2c2c2e;
   --bg-elev-2: #3a3a3c;
   --card: #2c2c2e;
+  --grouped-bg: var(--bg); /* Apple grouped (P24): latar halaman Settings/Tasks/Knowledge/Inbox */
+  --grouped-card: var(--card); /* kartu sedikit lebih terang dari latar */
   --fg: #ffffff;
   --muted: rgba(235, 235, 245, 0.6);
   --tertiary: rgba(235, 235, 245, 0.3);
@@ -247,6 +251,8 @@
   --bg-elev: #f2f2f7;
   --bg-elev-2: #e5e5ea;
   --card: #f2f2f7;
+  --grouped-bg: var(--bg-elev); /* abu #f2f2f7 */
+  --grouped-card: var(--bg); /* kartu putih */
   --fg: #000000;
   --muted: rgba(60, 60, 67, 0.75);
   --tertiary: rgba(60, 60, 67, 0.3);
@@ -897,11 +903,13 @@ button:not(:disabled):active {
   --page-text-row: var(--text-body);
   --page-text-meta: var(--text-callout);
   --page-text-badge: var(--text-footnote);
+  --pane-heading: var(--text-body); /* judul kelompok (P23): 1 px di atas isi; Settings isi 13 -> 14 */
 }
 .page-scale {
   --text-callout: var(--page-text-row);
   --text-footnote: var(--page-text-meta);
   --text-caption: var(--page-text-badge);
+  --pane-heading: calc(var(--text-body) + 1px); /* isi 14 -> 15 */
 }
 
 /* Lebar transkrip: Narrow 672 / Medium 768 (bawaan) / Wide 896. */

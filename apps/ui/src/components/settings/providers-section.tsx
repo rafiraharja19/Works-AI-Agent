@@ -329,7 +329,7 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
           variant="plain"
           aria-pressed={vision}
           disabled={busy}
-          className={`h-6 rounded-full border-hairline px-2 text-caption font-normal ${vision ? "border-accent bg-accent/12 text-accent-link" : "bg-surface text-muted-foreground"}`}
+          className={`h-6 rounded-full border-hairline px-2 text-caption font-normal ${vision ? "border-accent bg-accent/12 text-accent-link" : "bg-surface-2 text-muted-foreground"}`}
           onClick={async () => {
             const saved = await run(
               () =>

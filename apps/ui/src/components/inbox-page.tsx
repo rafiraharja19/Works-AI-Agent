@@ -12,7 +12,7 @@ import { pluginsApi } from "@/lib/plugins-api";
 import { toolsApi } from "@/lib/tools-api";
 import { cn } from "@/lib/utils";
 
-const btnClass = "inline-flex h-8 items-center rounded-control border-hairline-strong bg-transparent px-[11px] py-1 text-footnote hover:bg-surface";
+const btnClass = "inline-flex h-8 items-center rounded-control border-hairline-strong bg-transparent px-[11px] py-1 text-footnote hover:bg-surface-2";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
@@ -74,7 +74,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
   const Icon = iconFor(item);
   const when = item.created_at ? ago(item.created_at) : "";
   return (
-    <li className={cn("mb-2 flex items-start gap-3 rounded-xl border-hairline px-3.5 py-3", done && "opacity-45")} data-inbox-item={item.id} data-done={done || undefined}>
+    <li className={cn("mb-2 flex items-start gap-3 rounded-xl border-hairline bg-grouped-card px-3.5 py-3", done && "opacity-45")} data-inbox-item={item.id} data-done={done || undefined}>
       <div className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-surface text-muted-foreground" aria-hidden="true">
         <Icon className="size-4" />
       </div>
@@ -92,7 +92,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             <Button
               key={choice.label}
               variant="secondary"
-              className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface"
+              className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface-2"
               disabled={busy}
               onClick={async () => {
                 if (await run(choice.run)) {
@@ -105,13 +105,13 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             </Button>
           ))}
           {item.kind === "background" && item.actionable && item.background_id ? (
-            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface-2" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Mark as read
             </Button>
           ) : null}
           {done ? null : <ReviewLink item={item} />}
           {item.kind === "skill" && item.actionable && !done ? (
-            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Not now
             </Button>
           ) : null}
@@ -121,7 +121,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
   );
 }
 
-const SEC = "mb-1.5 mt-3.5 flex items-center gap-1.5 text-footnote text-muted-foreground";
+const SEC = "mb-1.5 mt-3.5 flex items-center gap-1.5 text-(length:--pane-heading) font-semibold text-foreground";
 
 /** Updates (K14): item informasi tanpa keputusan, gaya `.lst`/`.ln` mockup. Pengaturan kanalnya ada di Settings › Notifications. */
 function UpdateRow({ item }: { item: InboxItem }) {
@@ -156,7 +156,8 @@ export function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
     <AppToolbar title="Inbox" />
-    <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col overflow-y-auto px-6 pb-5 pt-1">
+    <div className="page-scale min-h-0 flex-1 overflow-y-auto bg-grouped">
+    <div className="mx-auto flex w-full max-w-[760px] flex-col px-6 pb-5 pt-1">
       <QueryState query={query}>
         <section aria-labelledby="waiting-title">
           <h2 id="waiting-title" className={SEC} style={{ marginTop: 0 }}>
@@ -192,7 +193,7 @@ export function InboxPage() {
               <Bell className="icon-sm" aria-hidden="true" />
               Updates · merged from Tasks › Notifications
             </h2>
-            <ul className="overflow-hidden rounded-xl border-hairline">
+            <ul className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
               {recent.map((item) => (
                 <UpdateRow key={item.id} item={item} />
               ))}
@@ -200,6 +201,7 @@ export function InboxPage() {
           </section>
         ) : null}
       </QueryState>
+    </div>
     </div>
     </div>
   );
