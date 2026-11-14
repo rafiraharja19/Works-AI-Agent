@@ -22,13 +22,13 @@ Struktur dialog: judul "Export chat", kalimat "Download “Plan the week” as a
 4. Mockup menambah keadaan gagal (kartu L0.4) dan keterangan "Nothing leaves your computer."; Works tidak punya keduanya.
 5. Lebar: Works `max-w-md` (448 px) pada `DialogContent` p-6 radius lg; mockup 480 px radius 16 (pola Configure L0.2).
 
-## Pertanyaan untuk pemilik (pilihan pertama = rekomendasi)
-1. **Plain text** (ada di Works sekarang): (a) dihapus, Markdown cukup (rekomendasi, sesuai rencana L0.7); (b) dipertahankan sebagai opsi keempat.
-2. **Chapters tanpa chapter:** (a) kotak centang tampil nonaktif + keterangan (rekomendasi, gambar 04); (b) kotak centang disembunyikan.
-3. **Bawaan "Use chapters as headings":** (a) tercentang bila ada chapter (rekomendasi); (b) tidak tercentang.
-4. **Rentang pesan:** (a) dua kolom angka "From message … to … of N" (rekomendasi, gambar 05); (b) pilih pesan dengan kotak centang di transkrip (butuh mode pilih di L3.15, lebih besar).
-5. **Format bawaan:** (a) Markdown (rekomendasi); (b) ingat pilihan terakhir.
-6. **Teks baru** (semua dalam bahasa Inggris, belum disetujui): "Export chat", "Download “Plan the week” as a file. Nothing leaves your computer.", deskripsi tiga format, "Use chapters as headings", "Pinned chapters become headings in the file.", "This chat has no pinned chapters yet.", "All messages (12)", "Selected range", "From message … to … of 12", "Exporting…", "Couldn't create the file. Try again, or pick another format."
+## Keputusan pemilik (2026-11-15)
+1. Format: **Markdown / PDF / HTML**; Plain text dihapus. Bawaan selalu Markdown.
+2. "Use chapters as headings": tercentang bawaan bila percakapan punya chapter; bila tidak, nonaktif + keterangan "This chat has no pinned chapters yet." (gambar 04).
+3. Rentang pesan: dua kolom angka "From message … to … of N" (gambar 05).
+4. Semua teks baru disetujui apa adanya.
+
+Mockup sudah sesuai keputusan; tidak ada perubahan gambar.
 
 ## Belum/Tidak dicek
 - Interaksi nyata di Electron; lebar selain 1100 px; kontras hanya dinilai visual.
