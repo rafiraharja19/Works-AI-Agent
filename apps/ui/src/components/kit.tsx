@@ -59,8 +59,13 @@ export function Card({
   );
 }
 
-/** Judul kelompok di luar kartu (P23): 1 px di atas isi (Settings 14, halaman 15 lewat `.page-scale`), 600, teks utama. */
-export const PaneHeading = ({ children }: { children: ReactNode }) => <h2 className="px-1 pb-1.5 pt-0.5 text-(length:--pane-heading) font-semibold text-foreground">{children}</h2>;
+/** Judul kelompok di luar kartu (P23): 1 px di atas isi (Settings 14, halaman 15 lewat `.page-scale`), 600, teks utama. `note` (kalimat penjelas sesudah titik tengah): ukuran sama, 400, muted. */
+export const PaneHeading = ({ children, note }: { children: ReactNode; note?: string }) => (
+  <h2 className="px-1 pb-1.5 pt-0.5 text-(length:--pane-heading) font-semibold text-foreground">
+    {children}
+    {note ? <span className="font-normal text-muted-foreground"> · {note}</span> : null}
+  </h2>
+);
 
 /**
  * Kartu baris (P24, Apple grouped): latar `grouped-card`, radius 12, 0,5 px. Tanpa `title` isinya hanya baris (`Row`/`PaneRow`/`FormRow`).

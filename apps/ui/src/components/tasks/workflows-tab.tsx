@@ -158,9 +158,7 @@ export function WorkflowsTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Workflows <span className="font-normal">· Steps the agent follows in order; a step can wait for your approval. Progress is saved after every step, so you can resume after a restart.</span>
-      </PaneHeading>
+      <PaneHeading note="Steps the agent follows in order; a step can wait for your approval. Progress is saved after every step, so you can resume after a restart.">Workflows</PaneHeading>
       <PaneCard>
         <PaneQuery query={workflows}>
           {editing ? (

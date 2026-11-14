@@ -25,9 +25,7 @@ export function SearchTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Search conversations <span className="font-normal">· Finds words in every message, including archived conversations. Searched on this computer.</span>
-      </PaneHeading>
+      <PaneHeading note="Finds words in every message, including archived conversations. Searched on this computer.">Search conversations</PaneHeading>
       <PaneCard>
         <form
           onSubmit={(event) => {

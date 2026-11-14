@@ -140,9 +140,7 @@ export function RemindersTab() {
 
   return (
     <div>
-      <PaneHeading>
-        New reminder <span className="font-normal">· You can also ask the agent in chat to create reminders; it asks for your approval first.</span>
-      </PaneHeading>
+      <PaneHeading note="You can also ask the agent in chat to create reminders; it asks for your approval first.">New reminder</PaneHeading>
       <PaneCard>
         <ReminderForm onDone={() => void refresh()} />
       </PaneCard>

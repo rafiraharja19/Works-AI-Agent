@@ -44,6 +44,17 @@ describe("skala halaman Tasks/Knowledge (11.2t0)", () => {
     expect(container.querySelector("section")?.className).toContain("bg-grouped-card");
   });
 
+  it("PaneHeading note: kalimat penjelas 400 muted, judul tetap 600 teks utama", () => {
+    const { container } = render(<PaneHeading note="Penjelas.">Judul</PaneHeading>);
+    const h2 = container.querySelector("h2");
+    const note = h2?.querySelector("span");
+    expect(h2?.className).toContain("font-semibold");
+    expect(h2?.className).toContain("text-foreground");
+    expect(note?.className).toContain("font-normal");
+    expect(note?.className).toContain("text-muted-foreground");
+    expect(note?.textContent).toBe(" · Penjelas.");
+  });
+
   it("PaneCard/Row tidak membawa kelas halaman (dipakai Settings apa adanya)", () => {
     const { container } = render(<PaneCard title="T"><Row label="L" /></PaneCard>);
     expect(container.innerHTML).not.toContain("page-scale");

@@ -162,7 +162,7 @@ export function InboxPage() {
         <section aria-labelledby="waiting-title">
           <h2 id="waiting-title" className={SEC} style={{ marginTop: 0 }}>
             <Hand className="icon-sm" aria-hidden="true" />
-            Needs your decision{waiting.length ? ` (${waiting.length})` : ""} · one place for every approval
+            Needs your decision{waiting.length ? ` (${waiting.length})` : ""}<span className="font-normal text-muted-foreground"> · one place for every approval</span>
           </h2>
           {waiting.length || finished.length ? (
             <ul>
@@ -191,7 +191,7 @@ export function InboxPage() {
           <section aria-labelledby="recent-title">
             <h2 id="recent-title" className={SEC}>
               <Bell className="icon-sm" aria-hidden="true" />
-              Updates · merged from Tasks › Notifications
+              Updates<span className="font-normal text-muted-foreground"> · merged from Tasks › Notifications</span>
             </h2>
             <ul className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
               {recent.map((item) => (

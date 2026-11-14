@@ -179,9 +179,7 @@ function DeletedSkills() {
   if (!deleted.data?.length) return null;
   return (
     <>
-      <PaneHeading>
-        Deleted skills ({deleted.data.length}) <span className="font-normal">· Skills the agent asked to delete. Nothing is lost: restore one to turn it back on.</span>
-      </PaneHeading>
+      <PaneHeading note="Skills the agent asked to delete. Nothing is lost: restore one to turn it back on.">Deleted skills ({deleted.data.length})</PaneHeading>
       <PaneCard>
         {deleted.data.map((skill) => (
           <Row
@@ -272,10 +270,7 @@ export function SkillsTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Waiting for your approval{proposals.data?.length ? ` (${proposals.data.length})` : ""}{" "}
-        <span className="font-normal">· New skills and updates, including ones the agent proposes, stay here until you approve them.</span>
-      </PaneHeading>
+      <PaneHeading note="New skills and updates, including ones the agent proposes, stay here until you approve them.">Waiting for your approval{proposals.data?.length ? ` (${proposals.data.length})` : ""}</PaneHeading>
       <PaneCard>
         <PaneQuery query={proposals}>
           {proposals.data && proposals.data.length > 0 ? (
@@ -288,9 +283,7 @@ export function SkillsTab() {
         </PaneQuery>
       </PaneCard>
       <ToolsSection />
-      <PaneHeading>
-        Installed skills <span className="font-normal">· Reusable know-how in the agentskills.io format that the agent loads when a task matches.</span>
-      </PaneHeading>
+      <PaneHeading note="Reusable know-how in the agentskills.io format that the agent loads when a task matches.">Installed skills</PaneHeading>
       <PaneCard>
         <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
           <Button size="page" onClick={() => setInstalling(!installing)}>

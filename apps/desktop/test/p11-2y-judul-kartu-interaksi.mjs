@@ -67,6 +67,7 @@ const METRICS = `(() => {
   const cardBg = card ? cs(card).backgroundColor : null;
   const pageBg = page ? cs(page).backgroundColor : null;
   const fg = card ? cs(card.querySelector("label, span, h2") ?? card).color : null;
+  const noteEl = [...root.querySelectorAll(".bg-grouped h2 > span")].find(vis);
   const body = card?.querySelector("label, span.break-words");
   return {
     headings: heads.slice(0, 3).map((e) => ({ t: e.textContent.trim().slice(0, 24), size: cs(e).fontSize, weight: cs(e).fontWeight, color: cs(e).color })),
@@ -74,6 +75,7 @@ const METRICS = `(() => {
     cardBg, pageBg, fg,
     cardVsPage: cardBg && pageBg ? ratio(rgb(cardBg), rgb(pageBg)) : null,
     fgOnCard: fg && cardBg ? ratio(rgb(fg), rgb(cardBg)) : null,
+    note: noteEl ? { weight: cs(noteEl).fontWeight, size: cs(noteEl).fontSize, color: cs(noteEl).color } : null,
     cards: cards.length,
     overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
   };
@@ -98,7 +100,7 @@ async function pass() {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector("button")`), 30_000);
     await sleep(1500);
-    for (const w of [1280, 1712]) {
+    for (const w of (process.env.P112Y_WIDTHS ?? "1280,1712").split(",").map(Number)) {
       await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
       await sleep(500);
       for (const [name, hash] of PAGES) {
@@ -112,6 +114,7 @@ async function pass() {
           const h = m.headings[0];
           const want = name.startsWith("settings") ? "14px" : "15px";
           check(`${key}: judul ${want}/600 (atau tanpa judul kelompok)`, !h || h.size === want && h.weight === "600", JSON.stringify(h));
+          if (m.note) check(`${key}: penjelas 400, ukuran judul, muted`, m.note.weight === "400" && m.note.size === h.size && m.note.color !== h.color, JSON.stringify(m.note));
           check(`${key}: kartu beda dari latar`, m.cards === 0 || (m.cardVsPage !== null && m.cardVsPage > 1.0 && m.cardBg !== m.pageBg), `${m.cardBg} vs ${m.pageBg} (${m.cardVsPage})`);
           check(`${key}: teks di kartu >= 4.5:1, tanpa gulir mendatar`, m.cards === 0 || (m.fgOnCard >= 4.5 && !m.overflowX), `${m.fgOnCard} ${m.overflowX}`);
         }

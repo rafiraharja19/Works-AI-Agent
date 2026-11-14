@@ -27,6 +27,11 @@ Penyesuaian kontras isi: di gelap `bg-surface` (#2c2c2e) sama dengan kartu, jadi
 - `test:ui-sweep --tier quick`: kegagalan baru 0.
 - Electron (`apps/desktop/test/p11-2y-judul-kartu-interaksi.mjs`): sesudah 96/96. 8 halaman (Settings Appearance/Personal/Models, Tasks Scheduled/Reminders/Workflows, Knowledge Memory, Inbox) × terang/gelap × 1280/1712. PNG `p11-2y-sebelum-*` dan `p11-2y-sesudah-*` di folder ini; metrik JSON.
 
+## Revisi pemilik: kalimat penjelas judul (via main chat)
+Hanya judul 15/600 teks utama; kalimat sesudah titik tengah: ukuran sama, 400, `muted-foreground`. `PaneHeading` kini punya prop `note` (satu tempat; tanpa kelas tersebar). 22 judul di Tasks (Scheduled, Workflows, Activity, Notifications, Audit log, Reminders), Knowledge (Memory, Skills, Catalog, Tools, Search) dan 2 judul `SEC` Inbox (Needs your decision, Updates) mengikuti aturan yang sama. Settings tidak punya judul berpola ini.
+- Uji Electron ulang hanya 1280 terang+gelap, semua halaman: 58/58; cek baru "penjelas 400, ukuran = judul, warna beda (muted)". PNG `p11-2y-sesudah-*-1280-*` diganti; PNG 1712 dari putaran pertama belum diperbarui (tidak diulang atas arahan).
+- Tes: `page-shell.test.tsx` (kunci `note`), `inbox-decisions.test.tsx` (nama heading), vitest components+routes 914 hijau.
+
 ## Catatan keputusan kecil (mohon pemilik periksa)
 - Latar sidebar Settings tidak diubah (`bg-surface`): di terang sama dengan latar isi (#f2f2f7), dipisah garis; di gelap sidebar #2c2c2e, isi #1c1c1e (seperti sebelumnya).
 - Settings > Models & keys tidak punya `PaneHeading` (judul tiap kartu di dalam kartu), jadi tidak ada judul kelompok untuk diukur.
