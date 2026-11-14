@@ -50,7 +50,7 @@ export function WarningCard({
       {...data}
       className={cn(
         "flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-callout",
-        toast ? "bg-foreground text-background shadow-lg" : cn("border text-foreground", TONE[tone].box),
+        toast ? "bg-foreground text-background" : cn("border text-foreground", TONE[tone].box),
         className,
       )}
     >
