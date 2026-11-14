@@ -157,9 +157,7 @@ export function MemoryTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Memory <span className="font-normal">· What the agent remembers about you between conversations.</span>
-      </PaneHeading>
+      <PaneHeading note="What the agent remembers about you between conversations.">Memory</PaneHeading>
       <PaneCard>
         <PaneNote>Deleting a memory removes it everywhere, including its search index.</PaneNote>
         <Row label="Add a memory" description="Something you want the agent to keep in mind.">

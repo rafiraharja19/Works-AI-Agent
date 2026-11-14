@@ -1,0 +1,404 @@
+{
+ "settings-general-1280-terang": {
+  "headings": [
+   {
+    "t": "General",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   },
+   {
+    "t": "Code",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   }
+  ],
+  "bodyPx": "13px",
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": null,
+  "cards": 2,
+  "overflowX": false
+ },
+ "settings-personal-1280-terang": {
+  "headings": [
+   {
+    "t": "About you",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   },
+   {
+    "t": "Persona",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   }
+  ],
+  "bodyPx": "13px",
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": null,
+  "cards": 6,
+  "overflowX": false
+ },
+ "settings-models-1280-terang": {
+  "headings": [],
+  "bodyPx": null,
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": null,
+  "cards": 4,
+  "overflowX": false
+ },
+ "tasks-scheduled-1280-terang": {
+  "headings": [
+   {
+    "t": "Scheduled tasks · The ag",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(60, 60, 67, 0.75)"
+  },
+  "cards": 1,
+  "overflowX": false
+ },
+ "tasks-reminders-1280-terang": {
+  "headings": [
+   {
+    "t": "New reminder · You can a",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   },
+   {
+    "t": "To do",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(60, 60, 67, 0.75)"
+  },
+  "cards": 2,
+  "overflowX": false
+ },
+ "tasks-workflows-1280-terang": {
+  "headings": [
+   {
+    "t": "Workflows · Steps the ag",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   },
+   {
+    "t": "Runs",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(60, 60, 67, 0.75)"
+  },
+  "cards": 2,
+  "overflowX": false
+ },
+ "knowledge-memory-1280-terang": {
+  "headings": [
+   {
+    "t": "Memory · What the agent ",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   },
+   {
+    "t": "Find memories",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   },
+   {
+    "t": "Saved memories",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(60, 60, 67, 0.75)"
+  },
+  "cards": 3,
+  "overflowX": false
+ },
+ "inbox-1280-terang": {
+  "headings": [
+   {
+    "t": "Needs your decision (11)",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(0, 0, 0)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(255, 255, 255)",
+  "pageBg": "rgb(242, 242, 247)",
+  "fg": "rgb(0, 0, 0)",
+  "cardVsPage": 1.12,
+  "fgOnCard": 21,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(60, 60, 67, 0.75)"
+  },
+  "cards": 11,
+  "overflowX": false
+ },
+ "settings-general-1280-gelap": {
+  "headings": [
+   {
+    "t": "General",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "t": "Code",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "bodyPx": "13px",
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": null,
+  "cards": 2,
+  "overflowX": false
+ },
+ "settings-personal-1280-gelap": {
+  "headings": [
+   {
+    "t": "About you",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "t": "Persona",
+    "size": "14px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "bodyPx": "13px",
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": null,
+  "cards": 6,
+  "overflowX": false
+ },
+ "settings-models-1280-gelap": {
+  "headings": [],
+  "bodyPx": null,
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": null,
+  "cards": 4,
+  "overflowX": false
+ },
+ "tasks-scheduled-1280-gelap": {
+  "headings": [
+   {
+    "t": "Scheduled tasks · The ag",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(235, 235, 245, 0.6)"
+  },
+  "cards": 1,
+  "overflowX": false
+ },
+ "tasks-reminders-1280-gelap": {
+  "headings": [
+   {
+    "t": "New reminder · You can a",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "t": "To do",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(235, 235, 245, 0.6)"
+  },
+  "cards": 2,
+  "overflowX": false
+ },
+ "tasks-workflows-1280-gelap": {
+  "headings": [
+   {
+    "t": "Workflows · Steps the ag",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "t": "Runs",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(235, 235, 245, 0.6)"
+  },
+  "cards": 2,
+  "overflowX": false
+ },
+ "knowledge-memory-1280-gelap": {
+  "headings": [
+   {
+    "t": "Memory · What the agent ",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "t": "Find memories",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "t": "Saved memories",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(235, 235, 245, 0.6)"
+  },
+  "cards": 3,
+  "overflowX": false
+ },
+ "inbox-1280-gelap": {
+  "headings": [
+   {
+    "t": "Needs your decision (11)",
+    "size": "15px",
+    "weight": "600",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "bodyPx": "14px",
+  "cardBg": "rgb(44, 44, 46)",
+  "pageBg": "rgb(28, 28, 30)",
+  "fg": "rgb(255, 255, 255)",
+  "cardVsPage": 1.22,
+  "fgOnCard": 13.94,
+  "note": {
+   "weight": "400",
+   "size": "15px",
+   "color": "rgba(235, 235, 245, 0.6)"
+  },
+  "cards": 11,
+  "overflowX": false
+ }
+}

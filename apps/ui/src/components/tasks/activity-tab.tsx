@@ -118,9 +118,7 @@ export function ActivityTab() {
   const unread = (query.data?.items ?? []).filter((item) => item.unread && READABLE.has(item.source));
   return (
     <div>
-      <PaneHeading>
-        Activity <span className="font-normal">· Everything the agent is working on or finished, in one list. Anything waiting for you comes first.</span>
-      </PaneHeading>
+      <PaneHeading note="Everything the agent is working on or finished, in one list. Anything waiting for you comes first.">Activity</PaneHeading>
       <PaneCard>
         <PaneBlock className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter activity">
           {FILTERS.map((entry) => (

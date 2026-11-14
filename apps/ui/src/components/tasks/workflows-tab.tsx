@@ -82,7 +82,7 @@ function RunCard({ run }: { run: WorkflowRun }) {
             );
           })}
         </ol>
-        {waitingStep?.message ? <p className="mt-2 rounded-md bg-surface p-2 text-callout">{waitingStep.message}</p> : null}
+        {waitingStep?.message ? <p className="mt-2 rounded-md bg-surface-2 p-2 text-callout">{waitingStep.message}</p> : null}
         {run.status === "paused" && run.error ? <p className="mt-2 text-callout text-muted-foreground">{PAUSE_REASON[run.error] ?? run.error}</p> : null}
         {run.status === "failed" && run.error ? <p className="mt-2 text-callout text-destructive-text">{run.error}</p> : null}
       </PaneBlock>
@@ -158,9 +158,7 @@ export function WorkflowsTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Workflows <span className="font-normal">· Steps the agent follows in order; a step can wait for your approval. Progress is saved after every step, so you can resume after a restart.</span>
-      </PaneHeading>
+      <PaneHeading note="Steps the agent follows in order; a step can wait for your approval. Progress is saved after every step, so you can resume after a restart.">Workflows</PaneHeading>
       <PaneCard>
         <PaneQuery query={workflows}>
           {editing ? (

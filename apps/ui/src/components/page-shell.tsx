@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** Pembungkus isi halaman Tasks/Knowledge (11.2t0): area gulir, lebar 768, dan skala teks halaman (`.page-scale`, P12). */
 export function PageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-grouped">
       <div className="page-scale mx-auto w-full max-w-3xl px-3 py-4 sm:px-4 sm:py-6">{children}</div>
     </div>
   );

@@ -187,10 +187,7 @@ export function ToolsSection() {
   const active = tools.data?.tools.filter((tool) => tool.versions.some((version) => version.status === "aktif")) ?? [];
   return (
     <>
-      <PaneHeading>
-        Tools waiting for your approval{tools.data?.waiting.length ? ` (${tools.data.waiting.length})` : ""}{" "}
-        <span className="font-normal">· Tools the agent wrote for itself. Each was checked and tested in an isolated container; you decide what it may do.</span>
-      </PaneHeading>
+      <PaneHeading note="Tools the agent wrote for itself. Each was checked and tested in an isolated container; you decide what it may do.">Tools waiting for your approval{tools.data?.waiting.length ? ` (${tools.data.waiting.length})` : ""}</PaneHeading>
       <PaneCard>
         <PaneQuery query={tools}>
           {tools.data && tools.data.waiting.length > 0 ? (
@@ -202,9 +199,7 @@ export function ToolsSection() {
           )}
         </PaneQuery>
       </PaneCard>
-      <PaneHeading>
-        Agent tools in use <span className="font-normal">· Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.</span>
-      </PaneHeading>
+      <PaneHeading note="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">Agent tools in use</PaneHeading>
       <PaneCard>
         <PaneQuery query={tools}>
           {active.length > 0 ? (

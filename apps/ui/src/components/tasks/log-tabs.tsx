@@ -18,9 +18,7 @@ export function NotificationsTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Notifications <span className="font-normal">· What your scheduled tasks reported.</span>
-      </PaneHeading>
+      <PaneHeading note="What your scheduled tasks reported.">Notifications</PaneHeading>
       <PaneCard>
         <PaneQuery query={query}>
           {query.data && query.data.length > 0 ? (
@@ -131,9 +129,7 @@ export function AuditTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Audit log <span className="font-normal">· Every permission decision and sensitive action, including approvals you gave. Entries can only be added, never edited or removed.</span>
-      </PaneHeading>
+      <PaneHeading note="Every permission decision and sensitive action, including approvals you gave. Entries can only be added, never edited or removed.">Audit log</PaneHeading>
       <PaneCard>
         <form
           onSubmit={(event) => {

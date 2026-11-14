@@ -276,9 +276,7 @@ function AutoApproveCard() {
 
   return (
     <>
-      <PaneHeading>
-        Your manifest folder <span className="font-normal">· Add items without waiting for an app update.</span>
-      </PaneHeading>
+      <PaneHeading note="Add items without waiting for an app update.">Your manifest folder</PaneHeading>
       <PaneCard>
         <PaneNote>
           Put manifest files (.json) in this folder and sync. Every item is checked by machine first (source, license, pinned and old-enough packages, no install scripts, no hidden instructions or secrets). Servers are registered but never started automatically.
@@ -394,9 +392,7 @@ function RecommendedView() {
   return (
     <>
       <AutoApproveCard />
-      <PaneHeading>
-        Recommended <span className="font-normal">· Skills, servers and plugins checked by the Works team and pinned to an exact version.</span>
-      </PaneHeading>
+      <PaneHeading note="Skills, servers and plugins checked by the Works team and pinned to an exact version.">Recommended</PaneHeading>
       <PaneCard>
         <PaneNote>Install only queues an item; you still review and approve it before anything runs.</PaneNote>
         <PaneBlock className="flex flex-wrap justify-end gap-2">
@@ -468,9 +464,7 @@ export function CatalogTab() {
       {view === "recommended" ? <RecommendedView /> : null}
       {view === "queued" ? (
         <>
-          <PaneHeading>
-            Import from a repository <span className="font-normal">· Nothing is installed until you approve it below.</span>
-          </PaneHeading>
+          <PaneHeading note="Nothing is installed until you approve it below.">Import from a repository</PaneHeading>
           <PaneCard>
             <PaneNote>Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says.</PaneNote>
             <ImportForm onImported={setLastImport} />
@@ -488,9 +482,7 @@ export function CatalogTab() {
               </PaneBlock>
             ) : null}
           </PaneCard>
-          <PaneHeading>
-            Waiting for review{queued.data?.length ? ` (${queued.data.length})` : ""} <span className="font-normal">· Review the risk, what the scripts do, and the contents, then approve or reject.</span>
-          </PaneHeading>
+          <PaneHeading note="Review the risk, what the scripts do, and the contents, then approve or reject.">Waiting for review{queued.data?.length ? ` (${queued.data.length})` : ""}</PaneHeading>
           <PaneCard>
             <PaneQuery query={queued}>
               {queued.data && queued.data.length > 0 ? (
@@ -506,10 +498,7 @@ export function CatalogTab() {
       ) : null}
       {view === "installed" ? (
         <>
-          <PaneHeading>
-            Installed from the catalog{approved.data?.length ? ` (${approved.data.length})` : ""}{" "}
-            <span className="font-normal">· Scripts of an installed skill may reach the hosts listed, and only inside the sandbox.</span>
-          </PaneHeading>
+          <PaneHeading note="Scripts of an installed skill may reach the hosts listed, and only inside the sandbox.">Installed from the catalog{approved.data?.length ? ` (${approved.data.length})` : ""}</PaneHeading>
           <PaneCard>
             <PaneQuery query={approved}>
               {approved.data && approved.data.length > 0 ? (

@@ -172,7 +172,7 @@ describe("Inbox mengikuti mockup (11.1j)", () => {
     stubBackend({ "GET /api/inbox": { count: 1, items: [waiting, update] } });
     renderWithApp(<InboxPage />);
     expect(await screen.findByRole("link", { name: "Open chat" })).toBeTruthy();
-    expect(screen.getByText("Updates · merged from Tasks › Notifications")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Updates\s*· merged from Tasks › Notifications/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
   });
 });

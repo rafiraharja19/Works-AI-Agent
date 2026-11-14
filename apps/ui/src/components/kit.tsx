@@ -59,16 +59,21 @@ export function Card({
   );
 }
 
-/** Judul kelompok di luar kartu (mockup `.sec`): 12/500, `muted-foreground`. */
-export const PaneHeading = ({ children }: { children: ReactNode }) => <h2 className="px-1 pb-1.5 pt-0.5 text-footnote font-medium text-muted-foreground">{children}</h2>;
+/** Judul kelompok di luar kartu (P23): 1 px di atas isi (Settings 14, halaman 15 lewat `.page-scale`), 600, teks utama. `note` (kalimat penjelas sesudah titik tengah): ukuran sama, 400, muted. */
+export const PaneHeading = ({ children, note }: { children: ReactNode; note?: string }) => (
+  <h2 className="px-1 pb-1.5 pt-0.5 text-(length:--pane-heading) font-semibold text-foreground">
+    {children}
+    {note ? <span className="font-normal text-muted-foreground"> · {note}</span> : null}
+  </h2>
+);
 
 /**
- * Kartu baris (mockup `.card`): tanpa latar, radius 12, 0,5 px. Tanpa `title` isinya hanya baris (`Row`/`PaneRow`/`FormRow`).
+ * Kartu baris (P24, Apple grouped): latar `grouped-card`, radius 12, 0,5 px. Tanpa `title` isinya hanya baris (`Row`/`PaneRow`/`FormRow`).
  * Tanpa `title` kartu memberi jarak bawah 12 (urutan `PaneHeading` + kartu); dengan `title` jarak diatur induk. Dengan `title` ada header `.ch` 13/500 dengan `note`, `badge`, `actions` di kanan.
  */
 export function PaneCard({ title, note, badge, actions, id, children }: { title?: string; note?: string; badge?: ReactNode; actions?: ReactNode; id?: string; children: ReactNode }) {
   return (
-    <section id={id} className={cn("overflow-hidden rounded-xl border-[0.5px] border-border bg-background", !title && "mb-3")}>
+    <section id={id} className={cn("overflow-hidden rounded-xl border-[0.5px] border-border bg-grouped-card", !title && "mb-3")}>
       {title ? (
         <header className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
           <h2 className="font-medium">{title}</h2>

@@ -285,9 +285,7 @@ export function JobsTab() {
 
   return (
     <div>
-      <PaneHeading>
-        Scheduled tasks <span className="font-normal">· The agent runs these on its own while the app is open and tells you how they went.</span>
-      </PaneHeading>
+      <PaneHeading note="The agent runs these on its own while the app is open and tells you how they went.">Scheduled tasks</PaneHeading>
       <PaneCard>
         <PaneQuery query={query}>
           {query.data && query.data.length > 0 ? (
