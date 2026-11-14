@@ -1,0 +1,942 @@
+{
+ "memory-kosong-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-kosong-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-kosong-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-installed-kosong-1280-terang": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-kosong-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-kosong-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-kosong-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-kosong-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-installed-kosong-1712-terang": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-kosong-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-kosong-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-kosong-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-kosong-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-installed-kosong-1280-gelap": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-kosong-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-kosong-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-kosong-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-kosong-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-installed-kosong-1712-gelap": {
+  "buttonH": [],
+  "buttonFont": [],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-kosong-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-tambah-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-cari-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-edit-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-tinjau-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-pasang-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-recommended-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-hasil-isi-1280-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-tambah-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-cari-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-edit-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-tinjau-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-pasang-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-recommended-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-hasil-isi-1712-terang": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-tambah-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-cari-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-edit-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-tinjau-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-pasang-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-recommended-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-hasil-isi-1280-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-tambah-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-cari-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "memory-edit-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-tinjau-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [],
+  "inputFont": [],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "skills-pasang-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-recommended-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "catalog-queued-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ },
+ "search-hasil-isi-1712-gelap": {
+  "buttonH": [
+   30
+  ],
+  "buttonFont": [
+   13
+  ],
+  "inputH": [
+   32
+  ],
+  "inputFont": [
+   14
+  ],
+  "minText": 13,
+  "contentW": 768,
+  "overflowX": false
+ }
+}
