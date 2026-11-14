@@ -80,6 +80,7 @@ from routers.learning import router as learning_router
 from routers.curator import router as curator_router
 from routers.personal import router as personal_router
 from routers.goal import router as goal_router
+from routers.session_state import router as session_state_router
 from routers.proactive import router as proactive_router
 from routers.hooks import router as hooks_router
 from routers.background import router as background_router
@@ -464,6 +465,7 @@ app.include_router(learning_router)
 app.include_router(curator_router)
 app.include_router(personal_router)
 app.include_router(goal_router)
+app.include_router(session_state_router)
 app.include_router(proactive_router)
 app.include_router(hooks_router)
 app.include_router(background_router)
