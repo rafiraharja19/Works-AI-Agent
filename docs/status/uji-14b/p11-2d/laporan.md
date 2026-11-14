@@ -32,4 +32,4 @@ Pemakaian dalam pane: `<PaneHeading>General</PaneHeading><PaneCard><Row label="â
 - `vitest run` penuh: 177 berkas, 1342 tes, 0 gagal. (Setelah `npm ci`; sebelum itu `shiki` belum terpasang di worktree baru.)
 - `npm run test:ui-sweep -- --scope kontrol-seragam` (semua rute Settings): 0 kegagalan baru.
 - Electron nyata, skrip `apps/desktop/test/p11-2d-kartu-interaksi.mjs` (data seed sementara): 24/24 OK. Terukur: kartu radius 12, border 0,8 px (0,5 px CSS pada skala layar), baris 9px 14px, deskripsi 12 px, tidak ada `section` bergaris radius 0, tidak ada segmented terpotong, di terang + gelap, 1280 + 1712.
-- PNG: `p11-2d-sesudah-{light,dark}-{appearance,usage,personal}-{1280,1712}.png` di folder ini. `tsc` tidak dijalankan bersih karena galat lama `shiki` hanya di checkout lama; sesudah `npm ci` bersih.
+- PNG: `p11-2d-sesudah-{light,dark}-{appearance,usage,personal}-{1280,1712}.png` di folder ini. `tsc --noEmit` di apps/ui bersih setelah `npm ci`.
