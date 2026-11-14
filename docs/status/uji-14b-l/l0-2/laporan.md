@@ -11,7 +11,7 @@ Seksi baru `settings-lanjutan` di [docs/design/mockup-14b.html](../../../design/
 | 4 | Dialog Configure: satu baris berlabel per variabel (label + nama env mono), input rahasia bertitik + ikon mata, pill Set/Missing; "Advanced" terlipat berisi Remove per variabel dan "Add variable…" | `04-configure`, `04-configure-advanced` |
 | 5 | Daftar kunci: ikon, nama, tanggal, "…abcd" mono, menu ⋯ (Replace… / Remove), "Add key…" | `05-keys` |
 | 6 | Urutan model: pegangan seret, nomor, nama, tag Free/Vision, hapus; keadaan "diambil" (bingkai aksen + bayangan) dengan teks `aria-live`; Combobox "Add model…" dengan input + filter Free / Paid / Vision + hitungan | `06-order-grab`, `06-order-tambah` |
-| 7 | Pembuat aturan: baris aturan dengan segmented Allow/Ask/Deny, "Command starts with / contains / is exactly", input mono, pratinjau kecocokan ("Would match 3 of your last 50 commands" + ✓/– per perintah) | `07-aturan` |
+| 7 | Pembuat aturan: baris aturan dengan segmented Allow/Ask/Deny, "Command starts with / contains / is exactly", input mono, pratinjau kecocokan ("Would match 3 of your last 50 commands" + ✓/– per perintah), Advanced › "Edit as regex" | `07-aturan` |
 | 8 | Belum disimpan: titik aksen di item nav, "Unsaved changes" di header pane, Cancel/Save di kartu; dialog "Leave without saving?" (Keep editing / Discard changes) saat pindah pane | `08-belum-disimpan`, `08-leave` |
 | 9 | Pemilih ikon subagen: kisi 10×5 ikon 28 px, 5 tint semantik (netral, biru, hijau, oranye, merah), pratinjau kartu | `09-ikon-subagen` |
 | 10 | Settings › Chat › "Tool activity" (segmented Collapsed/Expanded) + pratinjau accordion "Ran 3 commands" tertutup/terbuka | `10-tool-activity-collapsed`, `10-tool-activity-expanded` |
@@ -29,17 +29,18 @@ Seksi baru `settings-lanjutan` di [docs/design/mockup-14b.html](../../../design/
 10. **Ikon subagen:** tidak ada ikon/tint di profil subagen Works.
 11. **Tool activity:** Works punya accordion aktivitas (`activity-group.tsx`) tetapi tanpa pengaturan keadaan awal.
 
-## Pertanyaan untuk pemilik (pilihan pertama = rekomendasi)
-1. **Letak ToolList:** (a) di profil Subagents (digambar); (b) di panel server Connectors (pilih tool per server); (c) keduanya memakai komponen yang sama.
-2. **Pane Chat baru:** (a) buat pane Chat di grup General (digambar); (b) taruh "Tool activity" di Appearance; (c) taruh di Developer.
-3. **Aturan "Ask":** (a) tambah Ask (tidak ada di Works; butuh perubahan backend, digambar); (b) tetap Allow/Deny saja, hapus Ask dari gambar.
-4. **Pola aturan:** (a) pembuat 3 pilihan, regex hanya di "Advanced/Edit as regex" (digambar tanpa regex); (b) regex tetap utama, pembuat hanya pengisi otomatis; (c) hapus regex.
-5. **Pembuat aturan: tempat pratinjau:** (a) contoh dari 50 perintah terakhir (digambar); (b) hanya hitungan "3 of 50"; (c) tanpa pratinjau.
-6. **Daftar kunci:** (a) menu ⋯ (digambar); (b) tombol Replace dan Remove terlihat langsung.
-7. **Dialog Leave:** (a) tombol "Discard changes" merah di kanan, "Keep editing" kiri (digambar); (b) tiga tombol Save / Discard / Keep editing.
-8. **Ikon subagen:** (a) 50 ikon + 5 tint (digambar); (b) 30 ikon, tint otomatis; (c) tanpa tint, hanya ikon.
-9. **Warna nav terang:** nav (`--surface-1`) dan latar pane (P24, juga `--surface-1`) sama di mode terang, hanya dipisah garis. (a) biarkan (digambar); (b) nav `--surface-0` sedikit lebih gelap; (c) nav putih.
-10. **Sorotan hasil search:** (a) `--bg-accent` memudar 1,5 dtk (rencana, digambar); (b) bingkai aksen 2 px tetap sampai ada interaksi.
+## Keputusan pemilik (2026-11-14)
+Semua jawaban = opsi (a)/rekomendasi.
+1. ToolList di profil Subagents.
+2. Pane Chat baru di grup General.
+3. Tambah **Ask** (butuh perubahan backend; dicatat untuk L3).
+4. Pembuat aturan 3 pilihan jadi utama; regex lewat "Edit as regex" di Advanced (ditambahkan di `07-aturan`).
+5. Pratinjau = contoh dari 50 perintah terakhir.
+6. Kunci memakai menu ⋯.
+7. Dialog Leave dua tombol: Keep editing (kiri), Discard changes merah (kanan).
+8. 50 ikon + 5 tint.
+9. Nav terang tetap sama dengan latar pane, dipisah garis.
+10. Sorotan hasil search `--bg-accent` memudar 1,5 dtk.
 
 ## Belum/Tidak dicek
 - Interaksi nyata di Electron; ukuran jendela selain 1100 px; kontras diukur hanya secara visual.
