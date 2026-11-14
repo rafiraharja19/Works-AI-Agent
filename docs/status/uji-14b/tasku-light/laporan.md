@@ -5,12 +5,12 @@ Branch `fase-14b-tasku-light`. Sumber nilai: [laporan audit](../../../design/tas
 ## Hasil
 - Vitest UI penuh: 1449 lulus. `tsc --noEmit` UI bersih. `apps/desktop` `node --test test/units.test.mjs`: 71 lulus, 0 gagal.
 - Uji Electron: 25 pemeriksaan, 0 gagal (klik pilihan Theme, token, color-scheme, tahan reload, 6 layar × 2 lebar, regresi Light/Dark/System).
-- Tidak dijalankan: `test:ui-sweep --tier quick` (lihat Belum dicek).
+- `test:ui-sweep --tier quick`: 0 kegagalan baru, 0 dikenal, 2 catatan a11y (tidak membuat gagal). Sweep memakai tema bawaannya (bukan Tasku light), jadi ini regresi Light/Dark, bukan cakupan Tasku light.
 
 ## Token yang dipakai
 Blok `:root[data-theme="tasku-light"]` di `apps/ui/src/styles.css` = salinan blok light dengan nilai laporan §2: `--bg #f3ecdc`, `--bg-elev #faf3e1`, `--card`/`--grouped-card #fffaee`, `--fg #1a1610`, `--muted #6b6358`, `--accent`/`--primary #c2410c`, `--accent-link #a8360a`, status, chart, kode (`#1a1610`/`#f3ecdc`), `--overlay` 0,5. Teal `#0e7490` hanya di `--status-info`. Inter, Source Serif, radius 8/12/16 tidak diubah.
 
-**Satu penyimpangan dari peta (mohon disetujui atau dibatalkan):** `--destructive-text` `#ae1919` (peta: `#b91c1c`). Pil `text-destructive-text` di atas `bg-destructive/15` hanya 4,31:1 dengan `#b91c1c` (tes kontras yang sudah ada gagal). `#ae1919` = 4,73:1 (di `--bg`) / 5,30 (di card). `--status-danger-text` tetap `#b91c1c`.
+**Keputusan pemilik (2026-11-15, lewat main chat):** `--destructive-text #ae1919` dan ikon `Sunrise` disetujui. Alasan penyimpangan dari peta: `--destructive-text` `#ae1919` (peta: `#b91c1c`). Pil `text-destructive-text` di atas `bg-destructive/15` hanya 4,31:1 dengan `#b91c1c` (tes kontras yang sudah ada gagal). `#ae1919` = 4,73:1 (di `--bg`) / 5,30 (di card). `--status-danger-text` tetap `#b91c1c`.
 
 ## Rasio terukur (tes `design-tokens.test.ts`, bagian "Tasku light" + loop tema)
 - fg/bg 15,30; muted/bg 5,02; accent-link `#a8360a`/bg 5,58, /card 6,31, di tint 12% 4,66.
@@ -33,7 +33,6 @@ Blok `:root[data-theme="tasku-light"]` di `apps/ui/src/styles.css` = salinan blo
 
 ## Belum/Tidak dicek
 - Strip tombol jendela asli: CDP tidak menangkap overlay asli; hanya dicek lewat unit test (`titleBarOverlay("tasku-light")` = `#f3ecdc` + simbol `#1a1610`). Cek mata oleh pemilik disarankan.
-- `test:ui-sweep --tier quick` tidak dijalankan (waktu); regresi Light/Dark hanya Appearance + token.
+- Sweep tidak mencakup Tasku light (lihat Hasil); Tasku light hanya diuji lewat skrip P27.
 - Konten chat dengan diff dan kode: seed hanya menampilkan kartu izin shell dengan blok kode; diff/artifact tidak ada di data seed yang dibuka.
 - Gelap/terang OS dengan System tidak digonta-ganti di Electron (dicek unit: `resolveTheme`).
-- Ikon `Sunrise` adalah pilihan implementasi, bukan keputusan pemilik.
