@@ -2,9 +2,9 @@
 - Status: menunggu pemilik
 - Diperbarui: 2026-11-14 (main chat 14b, Opus 5.5 medium, sesi `f3f9c984`)
 - Branch / worktree: main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-works-lanjutan-15334e`. Dokumen ini ada di branch `fase-14b-serah-terima-2026-11-14` (PR dokumen; perlu OK pemilik untuk merge)
-- Langkah terakhir selesai: gelombang 1 masukan demo ulang merge (11.2o #496, 11.2s #497, 11.2p #498); brief gelombang 2 merge (#499)
-- Langkah berikutnya: selesaikan gelombang 2 (PR 500, 501, 502), lalu gelombang 3 (11.2t0 → 11.2t1 ∥ 11.2t2), demo ulang ketiga 11.2u, laporan akhir 11.3
-- Menunggu: izin merge pemilik untuk PR 500–502 (lihat §3 untuk celah yang harus ditutup dulu)
+- Langkah terakhir selesai: gelombang 1 (11.2o #496, 11.2s #497, 11.2p #498) dan gelombang 2 (11.2q #500, 11.2r #502, 11.2n #501) merge
+- Langkah berikutnya: pemilik demo di akun baru (keadaan setelah gelombang 2), lalu gelombang 3 (11.2t0 → 11.2t1 ∥ 11.2t2), demo ulang 11.2u, laporan akhir 11.3
+- Menunggu: demo pemilik di akun Claude baru
 - Rencana disetujui: [rencana-p11-2-perbaikan.md](../design/rencana-p11-2-perbaikan.md) (P1–P16, sub-phase 11.2b–11.2u), induk [rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Bahan: [penugasan/README.md](penugasan/README.md) (209 brief), [../serah-terima/skrip-main-chat/](../serah-terima/skrip-main-chat/) (skrip), [../serah-terima/memori-claude/](../serah-terima/memori-claude/) (salinan memori 2026-11-14)
 - Aturan khusus alur: §6 di bawah, ditambah serah-terima [11-11](serah-terima-2026-11-11.md) dan [11-08](serah-terima-2026-11-08.md)
@@ -27,22 +27,22 @@
 | Keputusan P10–P16 + rencana 11.2n–11.2u | merge | PR 495 |
 | Gelombang 1: 11.2o terminal, 11.2s toggle sidebar, 11.2p kolom rail | merge | PR 496 `30210ab9`, 497 `be6d3b12`, 498 `eab5ca4c` |
 | Gelombang 2: brief | merge | PR 499 `cbe45904` |
-| Gelombang 2: 11.2q tombol Settings `sm` | **PR terbuka**, CI hijau | [PR 500](https://github.com/rafiraharja19/Works-AI-Agent/pull/500) |
-| Gelombang 2: 11.2n teks kosong Sources | **PR terbuka**, CI berjalan saat ditulis | [PR 501](https://github.com/rafiraharja19/Works-AI-Agent/pull/501) |
-| Gelombang 2: 11.2r tombol jendela redup | **PR terbuka**, CI berjalan saat ditulis | [PR 502](https://github.com/rafiraharja19/Works-AI-Agent/pull/502) |
+| Gelombang 2: 11.2q tombol Settings `sm` | merge | PR 500 `96dd75c8` |
+| Gelombang 2: 11.2r tombol jendela redup | merge | PR 502 `bbecbf17` |
+| Gelombang 2: 11.2n teks kosong Sources | merge | PR 501 (commit merge: lihat `gh pr view 501`) |
 | Gelombang 3: 11.2t0, 11.2t1, 11.2t2 (Tasks/Knowledge bergaya Settings) | belum; brief belum ditulis | rencana P12, P13; audit 11.2m butir 4 |
 | 11.2u demo ulang ketiga | belum; brief belum ditulis | rencana |
 | 11.3 laporan akhir, lalu gerbang §3.6 / [rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md) | belum | rencana induk |
 
-## 3. Celah yang harus ditutup sebelum merge gelombang 2
-Semua dilaporkan sesi; main chat belum memverifikasinya sendiri.
-- **PR 501 (11.2n):** 2 cek di `apps/desktop/test/p6-5-sources-interaksi.mjs` gagal (latar hover/terpilih pada pemilih jawaban). Sesi menyebutnya tidak terkait dan belum membandingkannya dengan `main`. **Dugaan main chat:** tes basi sejak 11.2b (P1 menghapus semua sorotan kotak jawaban). Bandingkan dengan `main`; bila memang basi, perbarui tes sesuai P1, jangan dilonggarkan. Kalimat teks kosong dan bentuk aksi sudah dipilih pemilik lewat sesi (opsi 1 di kedua pertanyaan): "Web search is off…" + tautan "Add Tavily key".
-- **PR 502 (11.2r):** foto `PrintWindow` untuk pratinjau layar penuh (diagram/berkas) dan lightbox belum diambil (hanya uji unit); brief memintanya. Lapisan `bg-(--overlay)` di `routes/chat.tsx:926` (overlay sidebar sempit) tidak ikut dihitung karena tidak menutupi strip. Tidak ada pertanyaan pemilik untuk ini.
-- **PR 500 (11.2q):** 53 tombol jadi `size="sm"`, tes pengunci `size-buttons.test.ts`. CI hijau. Berkas status sub-phase belum diperbarui sesi (tidak wajib).
-- Sesi gelombang 2 (Claude Desktop lokal di akun lama): 11.2n `local_788d6d65-7c1e-4df0-b4e9-bf2fd5492a72`, 11.2q `local_1903c9d7-de6e-4c9a-b4af-5b85b3e56928`, 11.2r `local_b6b71fbb-ac1e-4cca-a80f-00d5733a079c`. Bila akun baru tidak bisa memakai sesi itu, mulai sesi worktree baru di branch PR yang sama (`fase-14b-p11-2n-sources-kosong`, `fase-14b-p11-2r-tombol-jendela-redup`) dengan brief "tutup celah §3".
+## 3. Catatan gelombang 2 (sudah merge; untuk demo)
+Pemilik meminta 500–502 di-merge sebelum pindah akun, supaya demo dilakukan di akun baru.
+- **11.2n (PR 501):** 2 cek hover/terpilih di `apps/desktop/test/p6-5-sources-interaksi.mjs` ternyata basi sejak 11.2b (P1). Sesi membuktikannya dengan menjalankan versi `main`, yang gagal sama, lalu memperbarui cek sesuai P1. Hasil: p6-5 0 gagal. Teks kosong: "Web search is off…" + tautan "Add Tavily key" (dipilih pemilik).
+- **11.2r (PR 502):** tes Electron mengukur piksel strip tombol jendela, 30/30 terang+gelap, termasuk lightbox. **Belum difoto:** layar penuh diagram dan pratinjau berkas, karena seed demo tidak bisa memicunya; jalurnya sama (hook yang sama, uji unit). Cek di demo. Overlay sidebar sempit (`routes/chat.tsx:926`) sengaja tidak dihitung.
+- **11.2q (PR 500):** 53 tombol jadi `size="sm"`; tes pengunci `size-buttons.test.ts`.
+- Semua dilaporkan sesi; main chat memeriksa laporan dan CI, bukan tampilan.
 
 ## 4. Urutan berikutnya
-1. Tutup celah §3. Minta izin merge pemilik untuk 500, 501, 502 (berkas tidak beririsan; boleh merge urut tanpa `update-branch`, kecuali GitHub menyatakan konflik).
+1. Demo pemilik di akun baru (`npm run demo:semua`, data `D:\VSCode\Works-demo-data`) untuk butir P10–P16 yang sudah merge (terminal, kolom rail, toggle sidebar, Sources, tombol Settings, tombol jendela redup). Masukan baru → audit → keputusan pilihan ganda.
 2. Tulis brief **11.2t0** (Sonnet high): pembungkus halaman Tasks/Knowledge, tab toolbar memakai segmented varian `pane`, skala teks P12, pemetaan `Card` → `PaneCard`/`Row`/`FormRow` P13 dengan contoh Reminders. Berkas: `routes/tasks.tsx`, `routes/knowledge.tsx`, `app-toolbar.tsx`, `ui/segmented-control.tsx`, `kit.tsx`, `reminders-tab.tsx`. Inventaris lengkap ada di laporan 11.2m butir 4. 11.2s (toolbar) sudah merge, jadi tidak ada lagi penghalang.
    - P12: skala sendiri, lebih besar dari Settings. Label/isi baris 14, deskripsi dan metadata 13, tombol baris 13, label tab 13, badge 12, judul kelompok 13/500. Tidak ada teks di bawah 12 px. **Settings tidak berubah.** Karena itu kit butuh varian/ukuran untuk halaman, bukan mengubah nilai bawaan `Row`.
    - P13: semua `Card` jadi `PaneCard` + `Row`/`FormRow`, judul kelompok di luar kartu, kartu tanpa latar 0,5 px, form berat `FormRow` selebar kartu, lebar isi tetap 768.
@@ -70,7 +70,7 @@ Semua dilaporkan sesi; main chat belum memverifikasinya sendiri.
 - Masukan bernomor + foto: nomor N = foto ke-N; bila jumlah foto ≠ jumlah butir, susun pemetaan dan minta konfirmasi pemilik dulu (contoh: [foto-11-2-pemilik-b/masukan.md](../design/foto-11-2-pemilik-b/masukan.md)).
 
 ## 7. Yang perlu dicek akun baru
-- Branch dokumen main chat yang belum merge: `fase-14b-serah-terima-2026-11-14` (dokumen ini + tabel status + skrip). Branch lama `fase-14b-p11-2m-masukan`, `fase-14b-p11-2n-rencana`, `fase-14b-p11-2-gel2-brief` sudah merge.
+- Dokumen ini masuk lewat PR 503 (`fase-14b-serah-terima-2026-11-14`). Branch lama `fase-14b-p11-2m-masukan`, `fase-14b-p11-2n-rencana`, `fase-14b-p11-2-gel2-brief` sudah merge.
 - Worktree sesi selesai menumpuk di `D:\VSCode\Works-AI-Agent\.claude\worktrees\` (±220). Bersihkan hanya yang aman (PR merge, bersih, tanpa kerja belum di-push, tanpa sesi berjalan) dengan `git worktree remove` tanpa `--force`; laporkan sisanya ke pemilik.
 - Folder demo: `D:\VSCode\Works-demo-data` (milik pemilik), `D:\VSCode\Works-demo-data-p11-2m` (audit 11.2m). Jangan dihapus tanpa izin.
 - Runner CI self-hosted (`CI_RUNNER=self`) hanya dinyalakan/dimatikan pemilik. Kegagalan "runner has received a shutdown signal" bukan tes.
