@@ -18,7 +18,7 @@ from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_a
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
 from response_segments import validate_persistable
 from chat_pipeline.sse import _sse
-from providers.errors import with_reason
+from providers.errors import answer_error_code, with_reason
 from chat_pipeline.stream_response import _schedule_stream_idle
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
 from store import db
@@ -427,6 +427,7 @@ async def _stream_ask_user_response(
         yield _sse({
             "type": error_type,
             "message": with_reason("Sorry, something went wrong while processing your answer.", exc),
+            "code": await asyncio.to_thread(_answer_error_code, exc),
         })
 
     finally:
@@ -439,6 +440,17 @@ async def _stream_ask_user_response(
         if not checkpoint_resolved and attempt_id:
             _schedule_checkpoint_release(conversation_id, pending_id, attempt_id)
         telemetry.emit()
+
+
+def _answer_error_code(exc: BaseException) -> str:
+    """Pemetaan galat -> `code` frame error; 'belum ada penyedia berkunci' didahulukan (kunci placeholder membuat Google menolak dengan 400)."""
+    try:
+        from routers.inbox import setup_status
+
+        configured = bool(setup_status()["ready"])
+    except Exception:  # noqa: BLE001 - gagal membaca status tidak boleh menutupi galat aslinya
+        configured = True
+    return answer_error_code(exc, configured)
 
 
 def _schedule_checkpoint_release(
