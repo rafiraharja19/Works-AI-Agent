@@ -135,3 +135,17 @@ Sumber: [foto + teks](foto-11-2-pemilik-d/masukan.md) (2026-11-14, demo 11.2u da
 | 11.2y | Judul kelompok + warna kartu (P23–P25) | `kit.tsx` (`PaneHeading`, `PaneCard`), token latar halaman/kartu di `styles.css`, pembungkus Settings, `PageShell`, halaman Inbox | Sonnet medium |
 
 11.2x ∥ 11.2y (berkas berbeda).
+
+## Audit "Couldn't send your answer." (11.2z)
+Sumber: [laporan audit](../status/uji-14b/p11-2z/laporan.md) (PR 516, 2026-11-14).
+
+### Keputusan pemilik (2026-11-14)
+| # | Topik | Keputusan |
+|---|---|---|
+| P26 | Perbaikan galat kirim jawaban kartu izin/AskUser | Opsi **A lalu B**. A: frame `error` SSE membawa `code`; kartu menampilkan sebab; ulang otomatis hanya untuk galat sementara. B (sesudah A merge): Deny dan kartu kedaluwarsa diselesaikan lokal tanpa memanggil model; didahului uji eksekusi ganda (Retry setelah tool sudah jalan) |
+
+### Sub-phase
+| Id | Isi | Model |
+|---|---|---|
+| 11.2za | Opsi A: kode galat + sebab di kartu + ulang hanya galat sementara | Sonnet high |
+| 11.2zb | Opsi B: Deny/kedaluwarsa tanpa model (brief ditulis setelah 11.2za merge) | Sonnet high |

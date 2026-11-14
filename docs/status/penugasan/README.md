@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (217)
+## Penugasan (218)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -228,6 +228,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-14 | [p11-2u-demo-ketiga](p11-2u-demo-ketiga.md) | 14b 11.2u Demo ulang ketiga (P10–P21) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2x-buram-kode-izin](p11-2x-buram-kode-izin.md) | 14b 11.2x Hapus efek buram bawah kotak kode kartu izin | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2y-judul-warna-kartu](p11-2y-judul-warna-kartu.md) | 14b 11.2y Judul kelompok lebih tegas + warna kartu gaya Apple grouped | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2za-sebab-galat-jawaban](p11-2za-sebab-galat-jawaban.md) | 14b 11.2za Sebab galat kirim jawaban kartu izin/AskUser | claude-sonnet-5-5 | high | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
