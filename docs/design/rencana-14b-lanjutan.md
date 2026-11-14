@@ -2,6 +2,8 @@
 
 Disetujui pemilik 2026-11-06. Dikerjakan setelah [rencana perbaikan pasca-audit 14b](rencana-perbaikan-pasca-audit-14b.md) selesai (kecuali L0). Status: [docs/status/rencana-14b-lanjutan.md](../status/rencana-14b-lanjutan.md).
 
+> Catatan 2026-11-14: keputusan pemilik P4 ([rencana-p11-2-perbaikan.md](rencana-p11-2-perbaikan.md)) menghapus chip saran di landing. L0.1/L4.1 tidak memuat chip lagi; landing hanya sapaan + composer (dikerjakan 11.2g).
+
 ## 1. Context
 - Rencana 14b asli (`rencana-14b.md`) menyimpan sub-fase sesudah 9f dalam format lama:
   - irisan besar;
