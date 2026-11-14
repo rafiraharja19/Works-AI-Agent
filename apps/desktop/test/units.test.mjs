@@ -12,11 +12,12 @@ import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.m
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
-import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
+import { inboxCountFrom, trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { buildCsp } from "../src/csp.mjs";
 import { normalizeNotifyRequest, notificationText, isQuietNow, parseSse, shouldShowNotification, watchNotifications } from "../src/notifications.mjs";
+import { createSideChatWindows, validateTabId } from "../src/side-chat-window.mjs";
 import { permissionAllowed } from "../src/permissions.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
 
@@ -713,6 +714,8 @@ test("menu tray: 'Waiting for you (N)' muncul hanya bila ada yang menunggu dan m
 test("hitungan waiting dari respons backend dan tooltip tray", () => {
   assert.equal(waitingCountFrom({ items: [], waiting_count: 4 }), 4);
   for (const bad of [undefined, null, {}, { waiting_count: "2" }, { waiting_count: -1 }, { waiting_count: 1.5 }]) assert.equal(waitingCountFrom(bad), 0);
+  assert.equal(inboxCountFrom({ count: 3, items: [] }), 3);
+  for (const bad of [undefined, null, {}, { count: "2" }, { count: 0 }, { count: -1 }]) assert.equal(inboxCountFrom(bad), 0);
   assert.equal(trayTooltip(), "Works");
   assert.equal(trayTooltip({ waitingCount: 2 }), "Works - 2 waiting for you");
   assert.equal(trayTooltip({ remoteOn: true }), "Works (remote access on)");
@@ -905,4 +908,72 @@ test("tema Tasku light: dikenali, terang untuk nativeTheme, warna jendela krem d
   assert.equal(windowBackground("tasku-light", true), "#f3ecdc");
   assert.deepEqual(titleBarOverlay("tasku-light"), { color: "#f3ecdc", symbolColor: "#1a1610", height: 48 });
   assert.match(decodeURIComponent(splashHtml("x", "", "tasku-light")), /background:#f3ecdc/);
+});
+
+function fakeWindow() {
+  const handlers = {};
+  return {
+    destroyed: false, minimized: false, onTop: false, closed: 0, focused: 0, shown: 0, sent: [],
+    isDestroyed() { return this.destroyed; }, isMinimized() { return this.minimized; }, isVisible: () => true,
+    restore() { this.minimized = false; }, focus() { this.focused += 1; }, show() { this.shown += 1; },
+    setAlwaysOnTop(value) { this.onTop = value; },
+    on(event, handler) { handlers[event] = handler; },
+    close() { this.closed += 1; handlers.closed?.(); },
+    destroy() { this.destroyed = true; },
+    webContents: { send(...args) { this.sent?.push(args); }, sent: [] },
+  };
+}
+
+test("side chat IPC: id tab hanya [A-Za-z0-9_-]{1,64}; yang lain ditolak", () => {
+  for (const ok of ["a", "3f2b8c1e-aaaa-4bbb-8ccc-0123456789ab", "1731600000000-k3j2h1", "A_b-9", "x".repeat(64)]) assert.equal(validateTabId(ok), ok);
+  for (const bad of ["", "x".repeat(65), "a/b", "..", "a b", "a;b", "<script>", "a b", "a?b=1", "a#b", null, undefined, 5, {}, ["a"]]) assert.throws(() => validateTabId(bad), /id tab tidak valid/, String(bad));
+});
+
+test("side chat IPC: open satu jendela per tab; tutup → jendela utama diberi tahu id tab", () => {
+  const main = fakeWindow();
+  const made = [];
+  const api = createSideChatWindows({ createWindow: (id) => { const w = fakeWindow(); made.push([id, w]); return w; }, getMain: () => main });
+  assert.throws(() => api.open("../x"), /id tab tidak valid/);
+  assert.equal(made.length, 0);
+  api.open("t1");
+  api.open("t1"); // kedua: fokus, bukan jendela baru
+  assert.equal(made.length, 1);
+  assert.equal(made[0][1].focused, 1);
+  made[0][1].close();
+  assert.deepEqual(main.webContents.sent, [["side-chat:window-closed", "t1"]]);
+  api.open("t1"); // setelah ditutup boleh dibuka lagi
+  assert.equal(made.length, 2);
+});
+
+test("side chat IPC: set-on-top dan send-to-main hanya dari jendela side chat; boolean wajib", () => {
+  const main = fakeWindow();
+  const api = createSideChatWindows({ createWindow: () => fakeWindow(), getMain: () => main });
+  api.open("t1");
+  assert.throws(() => api.setOnTop(main, true), /bukan jendela side chat/);
+  assert.throws(() => api.sendToMain(main), /bukan jendela side chat/);
+  assert.throws(() => api.setOnTop(main, "ya"), /boolean/);
+});
+
+test("side chat IPC: send-to-main menutup jendela, mengaktifkan jendela utama, dan hanya satu pemberitahuan", () => {
+  const main = fakeWindow();
+  let side;
+  const api = createSideChatWindows({ createWindow: () => (side = fakeWindow()), getMain: () => main });
+  api.open("t9");
+  assert.equal(api.setOnTop(side, true), true);
+  assert.equal(side.onTop, true);
+  assert.throws(() => api.setOnTop(side, 1), /boolean/);
+  api.sendToMain(side);
+  assert.equal(side.closed, 1);
+  assert.equal(main.focused, 1);
+  assert.deepEqual(main.webContents.sent, [["side-chat:returned-to-main", "t9"]]); // tanpa window-closed kedua
+});
+
+test("side chat IPC: jendela utama sudah hancur → tidak ada kiriman", () => {
+  const main = fakeWindow();
+  let side;
+  const api = createSideChatWindows({ createWindow: () => (side = fakeWindow()), getMain: () => main });
+  api.open("t1");
+  main.destroyed = true;
+  side.close();
+  assert.deepEqual(main.webContents.sent, []);
 });

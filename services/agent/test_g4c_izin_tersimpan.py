@@ -56,7 +56,7 @@ class ApprovalAnswerTests(unittest.IsolatedAsyncioTestCase):
             frames = await _post(selected, saved)
             streamed = [f for f in frames if f["type"] == "tool_activity"]
             self.assertEqual(streamed[0]["approval"]["decision"], decision)
-            self.assertEqual(streamed[-1]["status"], "ok")
+            self.assertEqual(streamed[-1]["status"], "error" if decision == "deny" else "ok")  # 11.2zb: Deny selesai lokal dengan hasil denied_by_user
             stored = saved[0]["tool_activity"]
             self.assertEqual([(i["id"], i["approval"]["decision"]) for i in stored], [("c1", decision)])
             self.assertIsInstance(stored[0]["approval"]["answered_at"], int)

@@ -349,6 +349,15 @@ def _with_dependency_result(instruction: str, source_profile: str, result: str) 
     return f'{instruction}\n\n<subagent_result profile="{source_profile}">\n{untrusted.NOTICE}\n{block}\n</subagent_result>'
 
 
+TASK_TITLE_MAX = 120
+
+
+def task_title(instruction: str) -> str:
+    """Judul tugas untuk frame subagent_activity dan event run (14b-L L1.3): spasi dirapatkan, maks 120 karakter."""
+    text = " ".join(instruction.partition("\n\n<subagent_result")[0].split())
+    return text if len(text) <= TASK_TITLE_MAX else text[: TASK_TITLE_MAX - 1] + "…"
+
+
 def run_batch(
     items: list[tuple[dict[str, Any], str, Optional[int]]],
     parent: run_context.RunContext,
@@ -396,16 +405,16 @@ def run_batch(
                     status, error = ("cancelled", None) if cancelled else ("failed", "dependency_failed")
                     store.finish_waiting_run(row["id"], status, error)
                     _STOPS.pop(row["id"], None)
-                    settle(index, {"profile": profile["id"], "status": status, "run_id": row["id"], **({"error": error} if error else {})})
+                    settle(index, {"profile": profile["id"], "status": status, "run_id": row["id"], "task": task_title(instruction), **({"error": error} if error else {})})
                     return
                 if not store.claim_waiting_run(row["id"]):  # pengguna menekan Stop saat menunggu
                     _STOPS.pop(row["id"], None)
-                    settle(index, {"profile": profile["id"], "status": "cancelled", "run_id": row["id"]})
+                    settle(index, {"profile": profile["id"], "status": "cancelled", "run_id": row["id"], "task": task_title(items[index][1])})
                     return
                 instruction = _with_dependency_result(instruction, str(source.get("profile") or "subagent"), str(source.get("result") or ""))
             outcome = run_subagent(profile, instruction, parent, runner, run_row=row)
         except Exception as exc:  # noqa: BLE001 - satu subagent rusak tidak menjatuhkan yang lain
-            outcome = {"profile": profile["id"], "status": "failed", "error": type(exc).__name__, "run_id": row["id"]}
+            outcome = {"profile": profile["id"], "status": "failed", "error": type(exc).__name__, "run_id": row["id"], "task": task_title(items[index][1])}
         settle(index, outcome)
 
     try:
@@ -567,7 +576,8 @@ def run_subagent(
     context = run_context.RunContext(
         channel=parent.channel, task_id=parent.task_id, conversation_id=parent.conversation_id, max_steps=profile["max_steps"], cancel_event=parent.cancel_event, subagent=True
     )
-    outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"]}
+    task = task_title(instruction)
+    outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"], "task": task}
     stop_event = _STOPS.setdefault(row["id"], threading.Event())
     activity_log = ActivityTracker()
     from response_telemetry import ResponseTelemetry
@@ -600,7 +610,7 @@ def run_subagent(
                 if (parent.cancel_event is not None and parent.cancel_event.is_set()) or stop_event.is_set():
                     status = "cancelled"
                     break
-                _record_step(row["id"], activity_log, item)
+                _record_step(row["id"], activity_log, item, task)
                 if time.monotonic() > deadline:
                     status = "budget_exceeded"
                     break
@@ -644,7 +654,7 @@ def run_subagent(
     return outcome
 
 
-def _record_step(run_id: str, tracker: ActivityTracker, item: Any) -> None:
+def _record_step(run_id: str, tracker: ActivityTracker, item: Any, task: str = "") -> None:
     """Catat panggilan tool subagen sebagai frame yang sama dengan chat utama (14b.B4b). Tidak pernah melempar."""
     try:
         frame = None
@@ -655,6 +665,6 @@ def _record_step(run_id: str, tracker: ActivityTracker, item: Any) -> None:
         elif isinstance(item, tuple) and len(item) >= 3 and item[0] == "__tool_waiting__":
             frame = tracker.waiting(item[2])
         if frame:
-            store.add_event(run_id, {key: value for key, value in frame.items() if key != "type"} | {"type": "tool_activity"})
+            store.add_event(run_id, {key: value for key, value in frame.items() if key != "type"} | {"type": "tool_activity", "task": task})
     except Exception as exc:  # noqa: BLE001 - log langkah hanya tambahan
         logger.warning("langkah subagen tidak dicatat: %s", type(exc).__name__)

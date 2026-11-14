@@ -1188,19 +1188,24 @@ def resume_agentic_stream(
 
             choice = tools_local.approval_choice((function_response or {}).get("answers"))
             # AB-02-01: bila lanjutan sebelumnya gagal SESUDAH tindakan dijalankan, pakai hasil tersimpan; jangan menjalankannya dua kali.
-            stored = pending_tool_calls.load_action_result(pending_id) if choice != "deny" else None
+            stored = pending_tool_calls.load_action_result(pending_id)  # 11.2zb: juga untuk Deny; tool yang sudah jalan tidak boleh dilaporkan "ditolak"
             if stored is not None:
                 approved_result = stored
             else:
                 answers = (function_response or {}).get("answers")
                 note = str(answers[0].get("other_text") or "") if choice == "deny" and isinstance(answers, list) and answers and isinstance(answers[0], dict) else ""
-                approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note)
-                if choice != "deny" and isinstance(approved_result, dict):
+                # 11.2zc write-ahead: penanda ditulis SEBELUM tool jalan; gagal tulis = tool tidak dijalankan.
+                if choice != "deny" and not tools_local._approval_expired(approval) and not pending_tool_calls.mark_action_started(
+                        pending_id, run_context.current().conversation_id, str(approval.get("tool"))):
+                    approved_result = {"error": "execution_not_started", "message": "The action was not run because its start could not be recorded. Try again."}
+                else:
+                    approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note)
+                if choice != "deny" and isinstance(approved_result, dict) and approved_result.get("error") != "execution_not_started":
                     pending_tool_calls.save_action_result(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool")),
                         {key: value for key, value in approved_result.items() if key != "__images__"},
                     )
-            action_done = choice != "deny"
+            action_done = choice != "deny" or stored is not None
         images = list(approval.get("image_parts") or [])
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])

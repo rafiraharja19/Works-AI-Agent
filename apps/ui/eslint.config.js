@@ -160,7 +160,7 @@ export default tseslint.config(
   {
     // 14b.10e-2: toast hanya lewat lib/notify (galat berkode, Undo); impor `sonner` langsung hanya di Settings, kit.tsx (pembungkus Settings), dan __root.tsx (Toaster).
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/components/settings/**", "src/lib/notify.ts", "src/components/kit.tsx", "src/routes/__root.tsx", "**/*.test.{ts,tsx}"],
+    ignores: ["src/components/settings/**", "src/lib/notify.ts", "src/components/kit.tsx", "src/components/ui/app-toaster.tsx", "**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",

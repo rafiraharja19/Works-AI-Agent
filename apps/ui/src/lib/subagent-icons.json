@@ -1,0 +1,6 @@
+{
+  "icons": ["robot", "brain", "bulb", "code", "terminal-2", "bug", "search", "world", "file-text", "folder", "database", "chart-bar", "calendar", "mail", "message", "pencil", "shield-check", "lock", "key", "bolt", "flask", "microscope", "book", "palette", "photo", "music", "video", "map-pin", "compass", "rocket", "tool", "settings", "cpu", "cloud", "package", "git-branch", "checklist", "clock", "bell", "star", "heart", "flag", "bookmark", "user", "home", "writing", "language", "calculator", "receipt", "shopping-cart"],
+  "default_icon": "bot",
+  "tints": ["neutral", "blue", "green", "amber", "violet"],
+  "default_tint": "neutral"
+}
