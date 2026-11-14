@@ -42,8 +42,11 @@ function safeDefault(value) {
   }
 }
 
+/** `undefined` = folder home pengguna, ditentukan proses utama (`deps.home`); nilai lain tetap lewat validatePath (kosong/null ditolak). */
+const target = (deps, path) => validatePath(path === undefined ? deps.home : path, "dir");
+
 export function openFolder(deps, path) {
-  return deps.shell.openPath(validatePath(path, "dir")); // "" bila sukses, selain itu teks galat
+  return deps.shell.openPath(target(deps, path)); // "" bila sukses, selain itu teks galat
 }
 
 /** Argumen tetap; jalur hanya lewat `cwd` dan variabel lingkungan WORKS_CWD, dibaca PowerShell sebagai data. */
@@ -53,7 +56,7 @@ export const TERMINAL_ARGS = ["-NoExit", "-Command", "Set-Location -LiteralPath 
 // konsol, jadi anak non-detached mendapat jendela konsol baru; `unref` membuat terminal tetap hidup setelah Works ditutup.
 export function openTerminal(deps, path) {
   if (deps.platform !== "win32") throw new Error("terminal hanya didukung di Windows");
-  const cwd = validatePath(path, "dir");
+  const cwd = target(deps, path);
   const child = deps.spawn("powershell.exe", TERMINAL_ARGS, { cwd, env: { ...process.env, WORKS_CWD: cwd }, shell: false, windowsHide: false, stdio: "ignore" });
   child.on?.("error", () => {});
   child.unref?.();

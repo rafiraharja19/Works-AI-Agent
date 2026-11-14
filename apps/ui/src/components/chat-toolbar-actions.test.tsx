@@ -19,15 +19,24 @@ describe("ChatToolbarActions (5.6)", () => {
     expect(names).toEqual(["Show browser", "Open work folder", "Open terminal", "More", "Show session rail"]);
   });
 
-  it("Folder dan Terminal nonaktif tanpa folder kerja atau tanpa jembatan desktop", async () => {
-    const openFolder = vi.fn();
-    window.works = { desktop: { openFolder } as never };
+  it("tanpa jembatan desktop Folder dan Terminal nonaktif", async () => {
     renderWithApp(<ChatToolbarActions conversationId={null} railOpen onToggleRail={() => {}} menu={menu} />);
     const folder = await screen.findByRole("button", { name: "Open work folder" });
     expect(folder.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(folder);
-    expect(openFolder).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Open terminal" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("tanpa folder kerja (landing) tombol aktif dan memanggil jembatan tanpa jalur (home oleh proses utama)", async () => {
+    const openFolder = vi.fn(async () => "");
+    const openTerminal = vi.fn(async () => ({ pid: 1 }));
+    window.works = { desktop: { openFolder, openTerminal } as never };
+    renderWithApp(<ChatToolbarActions conversationId={null} railOpen onToggleRail={() => {}} menu={menu} />);
+    const folder = await screen.findByRole("button", { name: "Open work folder" });
+    expect(folder.getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(folder);
+    fireEvent.click(screen.getByRole("button", { name: "Open terminal" }));
+    await waitFor(() => expect(openFolder).toHaveBeenCalledWith(undefined));
+    expect(openTerminal).toHaveBeenCalledWith(undefined);
   });
 
   it("titik aktivitas hanya saat ada run; rail pressed saat terbuka", async () => {
@@ -47,11 +56,13 @@ describe("ChatToolbarActions (5.6)", () => {
     const openTerminal = vi.fn(async () => ({ pid: 1 }));
     window.works = { desktop: { openFolder, openTerminal } as never };
     renderWithApp(<ChatToolbarActions conversationId="c1" railOpen={false} onToggleRail={() => {}} menu={menu} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Open work folder" }).getAttribute("aria-disabled")).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: "Open work folder" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open terminal" }));
-    await waitFor(() => expect(openFolder).toHaveBeenCalledWith("/kerja"));
-    expect(openTerminal).toHaveBeenCalledWith("/kerja");
+    // Tombol aktif sebelum query folder selesai (jatuh ke home); klik diulang sampai folder percakapan terbaca.
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Open work folder" }));
+      fireEvent.click(screen.getByRole("button", { name: "Open terminal" }));
+      expect(openFolder).toHaveBeenCalledWith("/kerja");
+      expect(openTerminal).toHaveBeenCalledWith("/kerja");
+    });
   });
 });
 

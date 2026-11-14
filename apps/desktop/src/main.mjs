@@ -583,7 +583,7 @@ function buildAppMenu() {
 function pathDeps() {
   // Jawaban dialog palsu hanya untuk uji/pengembangan, tidak pernah di aplikasi terpasang.
   const testPick = !app.isPackaged ? process.env.WORKS_TEST_PICK_PATH : undefined;
-  return { shell, dialog, spawn, platform: process.platform, window: state.window, testPick };
+  return { shell, dialog, spawn, platform: process.platform, window: state.window, testPick, home: app.getPath("home") };
 }
 
 function registerIpc() {
@@ -599,7 +599,7 @@ function registerIpc() {
     assertTrusted(event);
     if (which === "logs") return shell.openPath(logsDir());
     if (which === "data") return shell.openPath(dataRoot);
-    return openPathFolder(pathDeps(), which); // jalur absolut folder kerja; divalidasi di path-ipc.mjs
+    return openPathFolder(pathDeps(), which); // undefined = home (proses utama); jalur absolut folder kerja; divalidasi di path-ipc.mjs
   });
   ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
   ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));

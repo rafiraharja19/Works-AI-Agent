@@ -741,6 +741,21 @@ test("path-ipc: openFolder memvalidasi lalu memanggil shell.openPath dengan jalu
   assert.equal(calls.length, 1);
 });
 
+test("path-ipc: openFolder/openTerminal tanpa argumen memakai deps.home (proses utama); null, kosong, home tak sah ditolak", async () => {
+  const home = mkdtempSync(join(tmpdir(), "works-pipc-home-"));
+  const calls = [];
+  const deps = { home, platform: "win32", shell: { openPath: async (p) => (calls.push(p), "") }, spawn: (c, a, o) => (calls.push(o.cwd), { pid: 2, on() {}, unref() {} }) };
+  assert.equal(await openFolder(deps, undefined), "");
+  assert.deepEqual(openTerminal(deps, undefined), { pid: 2 });
+  assert.deepEqual(calls, [home, home]);
+  for (const bad of [null, "", 5, {}]) {
+    assert.throws(() => openFolder(deps, bad), undefined, JSON.stringify(bad));
+    assert.throws(() => openTerminal(deps, bad), undefined, JSON.stringify(bad));
+  }
+  assert.throws(() => openFolder({ ...deps, home: undefined }, undefined), /tidak valid/);
+  assert.equal(calls.length, 2);
+});
+
 test("path-ipc: openTerminal tidak pernah menaruh jalur di argumen; jalur ' ; $ & spasi lewat cwd/env sebagai data", () => {
   if (process.platform !== "win32") return;
   const base = mkdtempSync(join(tmpdir(), "works-pipc-"));
