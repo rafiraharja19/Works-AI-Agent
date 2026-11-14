@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, PaneHeading, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { Brain } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { memoryApi, type Memory, type MemoryKind } from "@/lib/knowledge-api";
@@ -18,124 +18,96 @@ const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
 const KIND_OPTIONS = KINDS.map((item) => ({ value: item.id, label: item.label, description: item.hint }));
 const IMPORTANCE_OPTIONS = [1, 2, 3, 4, 5].map((value) => ({ value: String(value), label: String(value) }));
 
-function EditMemory({ memory, busy, onSave, onCancel }: { memory: Memory; busy: boolean; onSave: (changes: { content: string; kind: MemoryKind; importance: number }) => void; onCancel: () => void }) {
-  const [content, setContent] = useState(memory.content);
-  const [kind, setKind] = useState<MemoryKind>(memory.kind);
-  const [importance, setImportance] = useState(String(memory.importance));
+type MemoryChanges = { content: string; kind: MemoryKind; importance: number };
+
+/** Form tambah/ubah memori: teks panjang `FormRow`, field pendek `Row` kontrol-kanan, aksi rata kanan (P21). */
+function MemoryForm({ initial, busy, onSubmit, onCancel }: { initial?: Memory; busy: boolean; onSubmit: (changes: MemoryChanges) => void; onCancel?: () => void }) {
+  const uid = useId();
+  const [content, setContent] = useState(initial?.content ?? "");
+  const [kind, setKind] = useState<MemoryKind>(initial?.kind ?? "preference");
+  const [importance, setImportance] = useState(String(initial?.importance ?? 3));
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
-        onSave({ content: content.trim(), kind, importance: Number(importance) });
+        onSubmit({ content: content.trim(), kind, importance: Number(importance) });
       }}
     >
-      <Field className="sm:col-span-2" label="Memory">
-        <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} />
-      </Field>
-      <Field label="Type">
-        <Select aria-label="Type" value={kind} onValueChange={(next) => setKind(next as MemoryKind)} options={KIND_OPTIONS} />
-      </Field>
-      <Field label="Importance">
-        <Select aria-label="Importance" value={importance} onValueChange={setImportance} options={IMPORTANCE_OPTIONS} />
-      </Field>
-      <div className="flex justify-end gap-2 sm:col-span-2">
-        <Button type="button" variant="plain" disabled={busy} onClick={onCancel}>
-          Cancel
+      <FormRow
+        label={initial ? "Memory" : "Something for the agent to remember"}
+        description={initial ? undefined : "Never put passwords or keys here. Memories are shown to the model when relevant."}
+        htmlFor={`${uid}-content`}
+      >
+        <textarea id={`${uid}-content`} className={pageTextarea} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} placeholder={initial ? undefined : "I prefer short answers in Indonesian."} />
+      </FormRow>
+      <Row label="Type" description={KINDS.find((item) => item.id === kind)?.hint}>
+        <Select aria-label="Type" className="w-40" value={kind} onValueChange={(next) => setKind(next as MemoryKind)} options={KIND_OPTIONS} />
+      </Row>
+      <Row label="Importance">
+        <Select aria-label="Importance" className="w-40" value={importance} onValueChange={setImportance} options={IMPORTANCE_OPTIONS} />
+      </Row>
+      <PaneBlock className="flex flex-wrap justify-end gap-2">
+        {onCancel ? (
+          <Button type="button" size="page" variant="secondary" disabled={busy} onClick={onCancel}>
+            Cancel
+          </Button>
+        ) : null}
+        <Button type="submit" size="page" disabled={busy || !content.trim()}>
+          {initial ? "Save changes" : "Save memory"}
         </Button>
-        <Button type="submit" disabled={busy || !content.trim()}>
-          Save changes
-        </Button>
-      </div>
+      </PaneBlock>
     </form>
   );
 }
 
-function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memory; onDelete: () => void; onRestore: () => void; onSave: (changes: { content: string; kind: MemoryKind; importance: number }) => Promise<boolean>; busy: boolean }) {
+function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memory; onDelete: () => void; onRestore: () => void; onSave: (changes: MemoryChanges) => Promise<boolean>; busy: boolean }) {
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
-      <li className="py-3 first:pt-0">
-        <EditMemory
-          memory={memory}
-          busy={busy}
-          onCancel={() => setEditing(false)}
-          onSave={async (changes) => {
-            if (await onSave(changes)) setEditing(false);
-          }}
-        />
-      </li>
+      <MemoryForm
+        initial={memory}
+        busy={busy}
+        onCancel={() => setEditing(false)}
+        onSubmit={async (changes) => {
+          if (await onSave(changes)) setEditing(false);
+        }}
+      />
     );
   }
   return (
-    <li className="py-3 first:pt-0">
-      <p className="whitespace-pre-wrap break-words text-body">{memory.content}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-footnote text-muted-foreground">
-        <Badge>{KINDS.find((kind) => kind.id === memory.kind)?.label ?? memory.kind}</Badge>
-        {memory.state === "stale" ? <Badge tone="warn">Not used for a while</Badge> : null}
-        {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from the agent</Badge> : null}
-        <span>importance {memory.importance}/5</span>
-        <span>{memory.source === "user" ? "added by you" : "learned by the agent"}</span>
-        <span>{new Date(memory.created_at).toLocaleDateString()}</span>
-        {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
-        {memory.via ? <span>match: {memory.via.join(" + ")}</span> : null}
-        {memory.state === "stale" || memory.state === "archived" ? (
-          <Button size="sm" variant="secondary" className="ml-auto" disabled={busy} onClick={onRestore}>
-            Restore
-          </Button>
-        ) : null}
-        <Button size="sm" variant="secondary" className={memory.state === "stale" || memory.state === "archived" ? undefined : "ml-auto"} disabled={busy} onClick={() => setEditing(true)}>
-          Edit
-        </Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={onDelete}>
-          Delete
-        </Button>
-      </div>
-    </li>
-  );
-}
-
-function AddMemory() {
-  const queryClient = useQueryClient();
-  const { busy, run } = useAction({ quiet: true });
-  const [content, setContent] = useState("");
-  const [kind, setKind] = useState<MemoryKind>("preference");
-  const [importance, setImportance] = useState("3");
-
-  return (
-    <form
-      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const ok = await run(async () => {
-          await memoryApi.add(content.trim(), kind, Number(importance));
-        });
-        if (ok) {
-          setContent("");
-          await queryClient.invalidateQueries({ queryKey: ["memories"] });
-        }
-      }}
+    <Row
+      label={<span className="block whitespace-pre-wrap break-words">{memory.content}</span>}
+      description={
+        <span className="flex flex-wrap items-center gap-2">
+          <Badge>{KINDS.find((kind) => kind.id === memory.kind)?.label ?? memory.kind}</Badge>
+          {memory.state === "stale" ? <Badge tone="warn">Not used for a while</Badge> : null}
+          {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from the agent</Badge> : null}
+          <span>importance {memory.importance}/5</span>
+          <span>{memory.source === "user" ? "added by you" : "learned by the agent"}</span>
+          <span>{new Date(memory.created_at).toLocaleDateString()}</span>
+          {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
+          {memory.via ? <span>match: {memory.via.join(" + ")}</span> : null}
+        </span>
+      }
     >
-      <Field className="sm:col-span-2" label="Something for the agent to remember" hint="Never put passwords or keys here. Memories are shown to the model when relevant.">
-        <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} placeholder="I prefer short answers in Indonesian." />
-      </Field>
-      <Field label="Type" hint={KINDS.find((item) => item.id === kind)?.hint}>
-        <Select aria-label="Type" value={kind} onValueChange={(next) => setKind(next as MemoryKind)} options={KIND_OPTIONS} />
-      </Field>
-      <Field label="Importance">
-        <Select aria-label="Importance" value={importance} onValueChange={setImportance} options={IMPORTANCE_OPTIONS} />
-      </Field>
-      <div className="flex justify-end sm:col-span-2">
-        <Button type="submit" disabled={busy || !content.trim()}>
-          Save memory
+      {memory.state === "stale" || memory.state === "archived" ? (
+        <Button size="page" variant="secondary" disabled={busy} onClick={onRestore}>
+          Restore
         </Button>
-      </div>
-    </form>
+      ) : null}
+      <Button size="page" variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
+        Edit
+      </Button>
+      <Button size="page" variant="secondary" disabled={busy} onClick={onDelete}>
+        Delete
+      </Button>
+    </Row>
   );
 }
 
 export function MemoryTab() {
   const queryClient = useQueryClient();
+  const uid = useId();
   const { busy, run } = useAction({ quiet: true });
   const [kind, setKind] = useState<MemoryKind | "">("");
   const [draft, setDraft] = useState("");
@@ -149,7 +121,17 @@ export function MemoryTab() {
   const items = query ? found.data : list.data?.memories;
   const total = list.data?.total ?? 0;
 
-  async function save(memory: Memory, changes: { content: string; kind: MemoryKind; importance: number }) {
+  async function add(changes: MemoryChanges) {
+    const ok = await run(async () => {
+      await memoryApi.add(changes.content, changes.kind, changes.importance);
+    });
+    if (ok) {
+      setAdding(false);
+      await queryClient.invalidateQueries({ queryKey: ["memories"] });
+    }
+  }
+
+  async function save(memory: Memory, changes: MemoryChanges) {
     const ok = await run(() => memoryApi.update(memory.id, changes), "Memory updated");
     if (ok) {
       await queryClient.invalidateQueries({ queryKey: ["memories"] });
@@ -174,48 +156,76 @@ export function MemoryTab() {
   }
 
   return (
-    <Card
-      title="Memory"
-      description="What the agent remembers about you between conversations. Deleting a memory removes it everywhere, including its search index."
-      actions={<Button size="sm" onClick={() => setAdding(!adding)}>{adding ? "Close" : "Add memory"}</Button>}
-    >
-      {adding ? <AddMemory /> : null}
-      <form
-        className="mt-3 flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setQuery(draft.trim());
-        }}
-      >
-        <Field label="Search memories" className="flex-1 basis-48">
-          <input className={inputClass} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Describe it in your own words" />
-        </Field>
-        <Field label="Type">
-          <Select aria-label="Type" value={kind} onValueChange={(next) => setKind(next as MemoryKind | "")} disabled={Boolean(query)} options={[{ value: "", label: "All" }, ...KIND_OPTIONS]} />
-        </Field>
-        <Button type="submit" variant="secondary">Search</Button>
-        {query ? (
-          <Button type="button" variant="plain" onClick={() => { setQuery(""); setDraft(""); }}>
-            Clear
+    <div>
+      <PaneHeading>
+        Memory <span className="font-normal">· What the agent remembers about you between conversations.</span>
+      </PaneHeading>
+      <PaneCard>
+        <PaneNote>Deleting a memory removes it everywhere, including its search index.</PaneNote>
+        <Row label="Add a memory" description="Something you want the agent to keep in mind.">
+          <Button size="page" onClick={() => setAdding(!adding)}>
+            {adding ? "Close" : "Add memory"}
           </Button>
-        ) : null}
-      </form>
-      <div className="mt-3">
-        <QueryState query={active}>
+        </Row>
+        {adding ? <MemoryForm busy={busy} onSubmit={(changes) => void add(changes)} /> : null}
+      </PaneCard>
+      <PaneHeading>Find memories</PaneHeading>
+      <PaneCard>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setQuery(draft.trim());
+          }}
+        >
+          <FormRow label="Search memories" htmlFor={`${uid}-search`}>
+            <input id={`${uid}-search`} className={pageInput} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Describe it in your own words" />
+          </FormRow>
+          <Row label="Type">
+            <Select aria-label="Type" className="w-40" value={kind} onValueChange={(next) => setKind(next as MemoryKind | "")} disabled={Boolean(query)} options={[{ value: "", label: "All" }, ...KIND_OPTIONS]} />
+          </Row>
+          <PaneBlock className="flex flex-wrap justify-end gap-2">
+            {query ? (
+              <Button
+                type="button"
+                size="page"
+                variant="secondary"
+                onClick={() => {
+                  setQuery("");
+                  setDraft("");
+                }}
+              >
+                Clear
+              </Button>
+            ) : null}
+            <Button type="submit" size="page">
+              Search
+            </Button>
+          </PaneBlock>
+        </form>
+      </PaneCard>
+      <PaneHeading>{query ? "Matching memories" : "Saved memories"}</PaneHeading>
+      <PaneCard>
+        <PaneQuery query={active}>
           {items && items.length > 0 ? (
             <>
-              <ul className="divide-y divide-border">{items.map((memory) => <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} onRestore={() => void restore(memory)} onSave={(changes) => save(memory, changes)} />)}</ul>
+              {items.map((memory) => (
+                <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} onRestore={() => void restore(memory)} onSave={(changes) => save(memory, changes)} />
+              ))}
               {!query && total > items.length ? (
-                <Button className="mt-3" variant="secondary" onClick={() => setLimit(limit + 50)}>
-                  Show more ({items.length} of {total})
-                </Button>
+                <PaneBlock className="flex justify-end">
+                  <Button size="page" variant="secondary" onClick={() => setLimit(limit + 50)}>
+                    Show more ({items.length} of {total})
+                  </Button>
+                </PaneBlock>
               ) : null}
             </>
           ) : (
-            <EmptyState icon={Brain}>{query ? "Nothing matches." : "No memories yet. The agent saves things when you ask it to remember them."}</EmptyState>
+            <PaneBlock>
+              <EmptyState icon={Brain}>{query ? "Nothing matches." : "No memories yet. The agent saves things when you ask it to remember them."}</EmptyState>
+            </PaneBlock>
           )}
-        </QueryState>
-      </div>
-    </Card>
+        </PaneQuery>
+      </PaneCard>
+    </div>
   );
 }

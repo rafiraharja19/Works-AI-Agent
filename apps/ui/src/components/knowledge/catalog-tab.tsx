@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CodeView } from "@/components/code-view";
 import { useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { SwitchRow } from "@/components/ui/switch";
+import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { Switch } from "@/components/ui/switch";
 import { CircleCheck, Sparkles } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,40 +24,49 @@ function ItemCard({ item }: { item: CatalogItem }) {
     await queryClient.invalidateQueries({ queryKey: ["skills"] });
   };
   const risk = RISK[item.risk];
+  const reviewing = item.review_status === "queued" || item.review_status === "new";
 
   return (
-    <li className="py-3 first:pt-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{item.name}</span>
-        <Badge tone={risk.tone}>{risk.label}</Badge>
-        {item.has_scripts ? <Badge>{item.runtimes.join(", ") || "scripts"}</Badge> : <Badge>Instructions only</Badge>}
-        {item.license ? <Badge>{item.license}</Badge> : null}
-        {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
-        {item.install_as ? <Badge>{`Installed as ${item.install_as}`}</Badge> : null}
-      </div>
-      <p className="mt-1 text-body text-muted-foreground">{item.summary}</p>
+    <>
+      <Row
+        label={<span className="font-semibold">{item.name}</span>}
+        description={
+          <>
+            <span className="mb-0.5 flex flex-wrap items-center gap-2">
+              <Badge tone={risk.tone}>{risk.label}</Badge>
+              {item.has_scripts ? <Badge>{item.runtimes.join(", ") || "scripts"}</Badge> : <Badge>Instructions only</Badge>}
+              {item.license ? <Badge>{item.license}</Badge> : null}
+              {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
+              {item.install_as ? <Badge>{`Installed as ${item.install_as}`}</Badge> : null}
+            </span>
+            <span className="block break-words">{item.summary}</span>
+          </>
+        }
+      />
       {item.url ? (
-        <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">
+        <PaneNote className="break-all font-mono">
           {item.url}
           {item.subdir && item.subdir !== "." ? ` · ${item.subdir}` : ""}
           {item.commit_sha ? ` @ ${item.commit_sha.slice(0, 7)}` : ""}
-        </p>
+        </PaneNote>
       ) : null}
-      {item.api_hosts.length > 0 ? <p className="mt-1 text-footnote text-muted-foreground">Talks to: {item.api_hosts.join(", ")}</p> : null}
-      {item.env_names.length > 0 ? <p className="mt-1 text-footnote text-muted-foreground">Reads: {item.env_names.join(", ")}</p> : null}
+      {item.api_hosts.length > 0 ? <PaneNote>Talks to: {item.api_hosts.join(", ")}</PaneNote> : null}
+      {item.env_names.length > 0 ? <PaneNote>Reads: {item.env_names.join(", ")}</PaneNote> : null}
       {item.warnings?.map((warning) => (
-        <p key={warning} className="mt-1 text-footnote text-warning-text">
+        <PaneNote key={warning} className="text-warning-text">
           {warning}
-        </p>
+        </PaneNote>
       ))}
-      {item.review_status === "queued" || item.review_status === "new" ? (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
+      {reviewing ? (
+        <PaneBlock className="flex flex-wrap justify-end gap-2">
+          <Button size="page" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide contents" : "Review contents"}
           </Button>
+          <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.reject(item.id), "Item rejected")) && (await refresh())}>
+            Reject
+          </Button>
           <Button
-            size="sm"
-            variant="secondary"
+            size="page"
             disabled={busy || !open || !detail.data || Boolean(detail.data.install_problem)}
             title={open ? undefined : "Review the contents first"}
             onClick={async () => {
@@ -68,34 +77,31 @@ function ItemCard({ item }: { item: CatalogItem }) {
           >
             Approve
           </Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.reject(item.id), "Item rejected")) && (await refresh())}>
-            Reject
-          </Button>
-        </div>
+        </PaneBlock>
       ) : (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <PaneBlock className="flex flex-wrap items-center justify-end gap-2">
           <Badge tone={item.review_status === "approved" ? "good" : "neutral"}>{item.review_status === "approved" ? "Approved" : "Rejected"}</Badge>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.remove(item.id), "Item removed")) && (await refresh())}>
+          <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.remove(item.id), "Item removed")) && (await refresh())}>
             Remove from catalog
           </Button>
-        </div>
+        </PaneBlock>
       )}
       {open ? (
-        <div className="mt-2 rounded-lg border border-border p-2">
+        <PaneBlock>
           <QueryState query={detail}>
             {detail.data ? (
               <>
-                {detail.data.install_problem ? <p className="text-body text-destructive-text">{detail.data.install_problem}</p> : null}
+                {detail.data.install_problem ? <p className="text-destructive-text">{detail.data.install_problem}</p> : null}
                 {detail.data.will_install_as ? (
-                  <p className="text-body text-warning-text">
+                  <p className="text-warning-text">
                     The name &quot;{item.name}&quot; is already used by another source, so this installs as <span className="font-mono">{detail.data.will_install_as}</span>. Your existing skill is not touched.
                   </p>
                 ) : detail.data.installed_revision !== null ? (
-                  <p className="text-body text-warning-text">A version is already installed (revision {detail.data.installed_revision}); approving replaces it.</p>
+                  <p className="text-warning-text">A version is already installed (revision {detail.data.installed_revision}); approving replaces it.</p>
                 ) : null}
                 {detail.data.findings.length > 0 ? (
                   <>
-                    <p className="text-body font-semibold">What the scripts do</p>
+                    <p className="font-semibold">What the scripts do</p>
                     <ul className="mt-1 space-y-0.5 text-footnote text-muted-foreground">
                       {detail.data.findings.map((finding) => (
                         <li key={`${finding.category}-${finding.file}-${finding.line}`}>
@@ -105,19 +111,22 @@ function ItemCard({ item }: { item: CatalogItem }) {
                     </ul>
                   </>
                 ) : null}
-                <p className="mt-2 text-body font-semibold">SKILL.md</p>
-                <CodeView code={detail.data.content ?? "(empty)"} language="markdown" wrap variant="compact" maxHeight="18rem" label="SKILL.md" className="mt-1 rounded-md" />
+                <p className="mt-2 font-semibold">SKILL.md</p>
+                <div className="mt-1.5">
+                  <CodeView code={detail.data.content ?? "(empty)"} language="markdown" wrap variant="compact" maxHeight="18rem" label="SKILL.md" className="rounded-md" />
+                </div>
                 <p className="mt-2 text-footnote text-muted-foreground">Files: {detail.data.files.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}</p>
               </>
             ) : null}
           </QueryState>
-        </div>
+        </PaneBlock>
       ) : null}
-    </li>
+    </>
   );
 }
 
 function ImportForm({ onImported }: { onImported: (result: CatalogImport) => void }) {
+  const uid = useId();
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const [url, setUrl] = useState("");
@@ -125,7 +134,6 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
 
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2"
       onSubmit={async (event) => {
         event.preventDefault();
         let outcome: CatalogImport | null = null;
@@ -140,17 +148,17 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
         }
       }}
     >
-      <Field label="Repository URL" hint="https:// only. Up to 50 skills per repository.">
-        <input className={inputClass} value={url} onChange={(e) => setUrl(e.target.value)} required inputMode="url" placeholder="https://github.com/user/skills" spellCheck={false} />
-      </Field>
-      <Field label="Subfolder" hint="Optional: only scan this folder of the repository.">
-        <input className={inputClass} value={subdir} onChange={(e) => setSubdir(e.target.value)} spellCheck={false} />
-      </Field>
-      <div className="flex justify-end sm:col-span-2">
-        <Button type="submit" disabled={busy || !url.trim()}>
+      <FormRow label="Repository URL" description="https:// only. Up to 50 skills per repository." htmlFor={`${uid}-url`}>
+        <input id={`${uid}-url`} className={pageInput} value={url} onChange={(e) => setUrl(e.target.value)} required inputMode="url" placeholder="https://github.com/user/skills" spellCheck={false} />
+      </FormRow>
+      <FormRow label="Subfolder" description="Optional: only scan this folder of the repository." htmlFor={`${uid}-subdir`}>
+        <input id={`${uid}-subdir`} className={pageInput} value={subdir} onChange={(e) => setSubdir(e.target.value)} spellCheck={false} />
+      </FormRow>
+      <PaneBlock className="flex flex-wrap justify-end gap-2">
+        <Button type="submit" size="page" disabled={busy || !url.trim()}>
           Scan repository
         </Button>
-      </div>
+      </PaneBlock>
     </form>
   );
 }
@@ -160,7 +168,7 @@ const WINDOWS_LABEL: Record<RecommendedItem["windows"], string> = { ok: "Works o
 
 function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; update?: UpdateCheck; highlight?: boolean }) {
   const queryClient = useQueryClient();
-  const ref = useRef<HTMLLIElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [flash, setFlash] = useState(false);
   // Pola sorot sama dengan kartu subagen (6.6): garis aksen 1,2 dtk; mockup tidak mengatur sorot item katalog.
   useEffect(() => {
@@ -175,36 +183,32 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
   const canReset = item.state === "rejected" && Boolean(item.catalog_id);
 
   return (
-    <li
+    <div
       ref={ref}
       data-catalog-item={item.id}
       data-active={flash ? "" : undefined}
-      className={cn("-mx-2 rounded-lg px-2 py-3 outline outline-1 -outline-offset-1 transition-colors duration-(--duration-fast) first:-mt-1.5 first:pt-1.5 motion-reduce:transition-none", flash ? "outline-accent" : "outline-transparent")}
+      className={cn("outline outline-1 -outline-offset-1 transition-colors duration-(--duration-fast) motion-reduce:transition-none", flash ? "outline-accent" : "outline-transparent")}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{item.id}</span>
-        <Badge>{item.kind}</Badge>
-        <Badge>{`Tier ${item.tier}`}</Badge>
-        <Badge>{item.license}</Badge>
-        <Badge tone={item.windows === "ok" ? "good" : item.windows === "unsupported" ? "bad" : "warn"}>{WINDOWS_LABEL[item.windows]}</Badge>
-        <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge>
-        {item.source === "folder" ? <Badge>From your folder</Badge> : null}
-        {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
-      </div>
-      {item.summary ? <p className="mt-1 text-body text-muted-foreground">{item.summary}</p> : null}
-      <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">
-        {item.repo}
-        {item.path ? ` · ${item.path}` : ""} @ {item.commit_sha.slice(0, 7)}
-      </p>
-      {item.unmet.length > 0 ? (
-        <p className="mt-1 text-footnote text-warning-text">Missing: {item.unmet.map((need) => (need.hint ? `${need.name} (${need.hint})` : need.name)).join(", ")}</p>
-      ) : null}
-      {update?.update_available ? <p className="mt-1 text-footnote text-muted-foreground">A newer version exists upstream. It arrives with the next app update and must be approved again.</p> : null}
-      {update?.error ? <p className="mt-1 text-footnote text-muted-foreground">Could not reach the repository to check for updates.</p> : null}
-      {canReset ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+      <Row
+        label={<span className="font-semibold">{item.id}</span>}
+        description={
+          <>
+            <span className="mb-0.5 flex flex-wrap items-center gap-2">
+              <Badge>{item.kind}</Badge>
+              <Badge>{`Tier ${item.tier}`}</Badge>
+              <Badge>{item.license}</Badge>
+              <Badge tone={item.windows === "ok" ? "good" : item.windows === "unsupported" ? "bad" : "warn"}>{WINDOWS_LABEL[item.windows]}</Badge>
+              <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge>
+              {item.source === "folder" ? <Badge>From your folder</Badge> : null}
+              {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
+            </span>
+            {item.summary ? <span className="block break-words">{item.summary}</span> : null}
+          </>
+        }
+      >
+        {canReset ? (
           <Button
-            size="sm"
+            size="page"
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -213,13 +217,10 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
           >
             Reset
           </Button>
-          <span className="text-footnote text-muted-foreground">You rejected this item. Reset lets Install and Sync consider it again.</span>
-        </div>
-      ) : null}
-      {canInstall ? (
-        <div className="mt-2">
+        ) : null}
+        {canInstall ? (
           <Button
-            size="sm"
+            size="page"
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -230,9 +231,17 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
           >
             Install
           </Button>
-        </div>
-      ) : null}
-    </li>
+        ) : null}
+      </Row>
+      <PaneNote className="break-all font-mono">
+        {item.repo}
+        {item.path ? ` · ${item.path}` : ""} @ {item.commit_sha.slice(0, 7)}
+      </PaneNote>
+      {item.unmet.length > 0 ? <PaneNote className="text-warning-text">Missing: {item.unmet.map((need) => (need.hint ? `${need.name} (${need.hint})` : need.name)).join(", ")}</PaneNote> : null}
+      {update?.update_available ? <PaneNote>A newer version exists upstream. It arrives with the next app update and must be approved again.</PaneNote> : null}
+      {update?.error ? <PaneNote>Could not reach the repository to check for updates.</PaneNote> : null}
+      {canReset ? <PaneNote>You rejected this item. Reset lets Install and Sync consider it again.</PaneNote> : null}
+    </div>
   );
 }
 
@@ -248,6 +257,7 @@ const SYNC_LABEL: Record<SyncResult["status"], string> = {
 };
 
 function AutoApproveCard() {
+  const uid = useId();
   const queryClient = useQueryClient();
   const status = useQuery({
     queryKey: ["catalog", "auto-approve"],
@@ -265,96 +275,110 @@ function AutoApproveCard() {
   };
 
   return (
-    <Card
-      title="Your manifest folder"
-      description="Add items without waiting for an app update: put manifest files (.json) in this folder and sync. Every item is checked by machine first (source, license, pinned and old-enough packages, no install scripts, no hidden instructions or secrets). Servers are registered but never started automatically."
-      actions={
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy || running}
-          onClick={async () => {
-            if (await run(() => autoApproveApi.sync(), "Sync started")) await queryClient.invalidateQueries({ queryKey: ["catalog", "auto-approve"] });
-          }}
-        >
-          {running ? "Syncing…" : "Sync now"}
-        </Button>
-      }
-    >
-      <QueryState query={status}>
-        {data ? (
-          <div className="space-y-3">
-            <SwitchRow
-              label="Approve verified items automatically"
-              checked={data.enabled}
-              disabled={busy}
-              onCheckedChange={async (enabled) => {
-                if (enabled && !(await confirmAction("Items from your folder that pass every check will be installed without asking you. Tool calls still ask, servers are not started for you, and you can revoke everything with one click.", { title: "Approve verified items automatically?", confirmLabel: "Turn on" }))) return;
-                if (await run(() => autoApproveApi.save({ enabled }), enabled ? "Auto-approve on" : "Auto-approve off")) await queryClient.invalidateQueries({ queryKey: ["catalog", "auto-approve"] });
-              }}
-            />
-            <p className="text-footnote text-muted-foreground">
-              Off by default. Folder: <span className="break-all font-mono">{data.folder}</span>
-              {data.folder_exists ? ` · ${data.items} valid ${data.items === 1 ? "item" : "items"}` : " · the folder does not exist yet"}
-            </p>
-            <form
-              className="flex flex-wrap items-end gap-2"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                if (await run(() => autoApproveApi.save({ folder: folder.trim() || null }), folder.trim() ? "Folder saved" : "Folder reset")) {
-                  setFolder("");
-                  await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    <>
+      <PaneHeading>
+        Your manifest folder <span className="font-normal">· Add items without waiting for an app update.</span>
+      </PaneHeading>
+      <PaneCard>
+        <PaneNote>
+          Put manifest files (.json) in this folder and sync. Every item is checked by machine first (source, license, pinned and old-enough packages, no install scripts, no hidden instructions or secrets). Servers are registered but never started automatically.
+        </PaneNote>
+        <PaneQuery query={status}>
+          {data ? (
+            <>
+              <Row label="Sync now" description="Check the folder for new or changed manifests.">
+                <Button
+                  size="page"
+                  variant="secondary"
+                  disabled={busy || running}
+                  onClick={async () => {
+                    if (await run(() => autoApproveApi.sync(), "Sync started")) await queryClient.invalidateQueries({ queryKey: ["catalog", "auto-approve"] });
+                  }}
+                >
+                  {running ? "Syncing…" : "Sync now"}
+                </Button>
+              </Row>
+              <Row
+                label="Approve verified items automatically"
+                description={
+                  <>
+                    Off by default. Folder: <span className="break-all font-mono">{data.folder}</span>
+                    {data.folder_exists ? ` · ${data.items} valid ${data.items === 1 ? "item" : "items"}` : " · the folder does not exist yet"}
+                  </>
                 }
-              }}
-            >
-              <Field label="Manifest folder" hint="Absolute path. Leave empty to use the default.">
-                <input className={inputClass} value={folder} onChange={(event) => setFolder(event.target.value)} spellCheck={false} />
-              </Field>
-              <Button type="submit" size="sm" variant="secondary" disabled={busy}>
-                Save folder
-              </Button>
-            </form>
-            {data.errors.length > 0 ? (
-              <ul className="space-y-0.5 text-footnote text-warning-text">
-                {data.errors.map((error) => (
-                  <li key={`${error.file}-${error.id}-${error.message}`}>
-                    <span className="font-mono">{error.file}</span>
-                    {error.id ? ` · ${error.id}` : ""}: {error.message}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {data.sync.status !== "idle" ? (
-              <div className="rounded-lg border border-border p-2 text-footnote">
-                <p className="font-semibold">{running ? `Syncing… ${data.sync.done} of ${data.sync.total}` : data.sync.status === "failed" ? "The last sync stopped" : "Last sync"}</p>
-                {data.sync.error ? <p className="mt-1 text-warning-text">{data.sync.error}</p> : null}
-                <ul className="mt-1 space-y-0.5 text-muted-foreground">
-                  {data.sync.results.map((result) => (
-                    <li key={`${result.id}-${result.status}`}>
-                      <span className="font-mono">{result.id}</span> · {SYNC_LABEL[result.status]}
-                      {result.status === "failed" || result.status === "invalid" || result.status === "queued" ? `: ${result.detail}` : ""}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            <div>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy || running}
-                onClick={async () => {
-                  if (!(await confirmAction("Everything that was approved automatically and not changed by you is removed. Items you approved yourself are not touched.", { title: "Revoke auto-approved items?", confirmLabel: "Revoke" }))) return;
-                  if (await run(() => autoApproveApi.revoke(), "Auto-approved items revoked")) await refresh();
+              >
+                <Switch
+                  aria-label="Approve verified items automatically"
+                  checked={data.enabled}
+                  disabled={busy}
+                  onCheckedChange={async (enabled) => {
+                    if (enabled && !(await confirmAction("Items from your folder that pass every check will be installed without asking you. Tool calls still ask, servers are not started for you, and you can revoke everything with one click.", { title: "Approve verified items automatically?", confirmLabel: "Turn on" }))) return;
+                    if (await run(() => autoApproveApi.save({ enabled }), enabled ? "Auto-approve on" : "Auto-approve off")) await queryClient.invalidateQueries({ queryKey: ["catalog", "auto-approve"] });
+                  }}
+                />
+              </Row>
+              <form
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (await run(() => autoApproveApi.save({ folder: folder.trim() || null }), folder.trim() ? "Folder saved" : "Folder reset")) {
+                    setFolder("");
+                    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+                  }
                 }}
               >
-                Revoke auto-approved
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </QueryState>
-    </Card>
+                <FormRow label="Manifest folder" description="Absolute path. Leave empty to use the default." htmlFor={`${uid}-folder`}>
+                  <input id={`${uid}-folder`} className={pageInput} value={folder} onChange={(event) => setFolder(event.target.value)} spellCheck={false} />
+                </FormRow>
+                <PaneBlock className="flex flex-wrap justify-end gap-2">
+                  <Button type="submit" size="page" variant="secondary" disabled={busy}>
+                    Save folder
+                  </Button>
+                </PaneBlock>
+              </form>
+              {data.errors.length > 0 ? (
+                <PaneBlock>
+                  <ul className="space-y-0.5 text-footnote text-warning-text">
+                    {data.errors.map((error) => (
+                      <li key={`${error.file}-${error.id}-${error.message}`}>
+                        <span className="font-mono">{error.file}</span>
+                        {error.id ? ` · ${error.id}` : ""}: {error.message}
+                      </li>
+                    ))}
+                  </ul>
+                </PaneBlock>
+              ) : null}
+              {data.sync.status !== "idle" ? (
+                <PaneBlock>
+                  <p className="font-semibold">{running ? `Syncing… ${data.sync.done} of ${data.sync.total}` : data.sync.status === "failed" ? "The last sync stopped" : "Last sync"}</p>
+                  {data.sync.error ? <p className="mt-1 text-footnote text-warning-text">{data.sync.error}</p> : null}
+                  <ul className="mt-1 space-y-0.5 text-footnote text-muted-foreground">
+                    {data.sync.results.map((result) => (
+                      <li key={`${result.id}-${result.status}`}>
+                        <span className="font-mono">{result.id}</span> · {SYNC_LABEL[result.status]}
+                        {result.status === "failed" || result.status === "invalid" || result.status === "queued" ? `: ${result.detail}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </PaneBlock>
+              ) : null}
+              <Row label="Revoke auto-approved" description="Removes everything approved automatically and not changed by you.">
+                <Button
+                  size="page"
+                  variant="secondary"
+                  disabled={busy || running}
+                  onClick={async () => {
+                    if (!(await confirmAction("Everything that was approved automatically and not changed by you is removed. Items you approved yourself are not touched.", { title: "Revoke auto-approved items?", confirmLabel: "Revoke" }))) return;
+                    if (await run(() => autoApproveApi.revoke(), "Auto-approved items revoked")) await refresh();
+                  }}
+                >
+                  Revoke auto-approved
+                </Button>
+              </Row>
+            </>
+          ) : null}
+        </PaneQuery>
+      </PaneCard>
+    </>
   );
 }
 
@@ -369,15 +393,16 @@ function RecommendedView() {
 
   return (
     <>
-    <AutoApproveCard />
-    <Card
-      title="Recommended"
-      description="A short list of skills, servers and plugins checked by the Works team and pinned to an exact version. Install only queues an item; you still review and approve it before anything runs."
-      actions={
-        <div className="flex gap-2">
+      <AutoApproveCard />
+      <PaneHeading>
+        Recommended <span className="font-normal">· Skills, servers and plugins checked by the Works team and pinned to an exact version.</span>
+      </PaneHeading>
+      <PaneCard>
+        <PaneNote>Install only queues an item; you still review and approve it before anything runs.</PaneNote>
+        <PaneBlock className="flex flex-wrap justify-end gap-2">
           {manifest?.refresh_available ? (
             <Button
-              size="sm"
+              size="page"
               variant="secondary"
               disabled={busy}
               onClick={async () => {
@@ -387,32 +412,32 @@ function RecommendedView() {
               Refresh list
             </Button>
           ) : null}
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={async () => {
-            let found: UpdateCheck[] = [];
-            const ok = await run(async () => {
-              found = await recommendedApi.checkUpdates();
-            }, "Checked for updates");
-            if (ok) setUpdates(Object.fromEntries(found.map((entry) => [entry.id, entry])));
-          }}
-        >
-          Check for updates
-        </Button>
-        </div>
-      }
-    >
-      <QueryState query={recommended}>
-        {manifest ? <p className="mb-2 text-footnote text-muted-foreground">{manifest.source === "remote" ? `List #${manifest.sequence}, updated from the web and checked against your signing key.` : "List shipped with this version of Works."}</p> : null}
-        {items.length > 0 ? (
-          <ul className="divide-y divide-border">{items.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />)}</ul>
-        ) : (
-          <EmptyState icon={Sparkles}>No recommended items yet.</EmptyState>
-        )}
-      </QueryState>
-    </Card>
+          <Button
+            size="page"
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              let found: UpdateCheck[] = [];
+              const ok = await run(async () => {
+                found = await recommendedApi.checkUpdates();
+              }, "Checked for updates");
+              if (ok) setUpdates(Object.fromEntries(found.map((entry) => [entry.id, entry])));
+            }}
+          >
+            Check for updates
+          </Button>
+        </PaneBlock>
+        <PaneQuery query={recommended}>
+          {manifest ? <PaneNote>{manifest.source === "remote" ? `List #${manifest.sequence}, updated from the web and checked against your signing key.` : "List shipped with this version of Works."}</PaneNote> : null}
+          {items.length > 0 ? (
+            items.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />)
+          ) : (
+            <PaneBlock>
+              <EmptyState icon={Sparkles}>No recommended items yet.</EmptyState>
+            </PaneBlock>
+          )}
+        </PaneQuery>
+      </PaneCard>
     </>
   );
 }
@@ -426,56 +451,77 @@ export function CatalogTab() {
   const [lastImport, setLastImport] = useState<CatalogImport | null>(null);
 
   return (
-    <div className="flex flex-col gap-4">
-      <SegmentedControl
-        label="Catalog sections"
-        value={view}
-        onChange={setView}
-        options={[
-          { value: "recommended", label: "Recommended" },
-          { value: "queued", label: `Queued${queued.data?.length ? ` (${queued.data.length})` : ""}` },
-          { value: "installed", label: "Installed" },
-        ]}
-      />
+    <div>
+      <div className="mb-3">
+        <SegmentedControl
+          label="Catalog sections"
+          variant="pane"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "recommended", label: "Recommended" },
+            { value: "queued", label: `Queued${queued.data?.length ? ` (${queued.data.length})` : ""}` },
+            { value: "installed", label: "Installed" },
+          ]}
+        />
+      </div>
       {view === "recommended" ? <RecommendedView /> : null}
       {view === "queued" ? (
         <>
-      <Card title="Import from a repository" description="Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says. Nothing is installed until you approve it below.">
-        <ImportForm onImported={setLastImport} />
-        {lastImport && lastImport.skipped.length > 0 ? (
-          <div className="mt-3 rounded-lg border border-border p-2 text-footnote">
-            <p className="font-semibold">Skipped ({lastImport.skipped.length})</p>
-            <ul className="mt-1 space-y-0.5 text-muted-foreground">
-              {lastImport.skipped.map((entry) => (
-                <li key={entry.path}>
-                  <span className="font-mono">{entry.path}</span> · {entry.code.replace(/_/g, " ")}
-                </li>
-              ))}
-            </ul>
-            {lastImport.truncated ? <p className="mt-1 text-warning-text">The repository has more than 50 skills; only the first 50 were checked.</p> : null}
-          </div>
-        ) : null}
-      </Card>
-      <Card title={`Waiting for review${queued.data?.length ? ` (${queued.data.length})` : ""}`} description="Review the risk, what the scripts do, and the contents, then approve or reject.">
-        <QueryState query={queued}>
-          {queued.data && queued.data.length > 0 ? <ul className="divide-y divide-border">{queued.data.map((item) => <ItemCard key={item.id} item={item} />)}</ul> : <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>}
-        </QueryState>
-      </Card>
+          <PaneHeading>
+            Import from a repository <span className="font-normal">· Nothing is installed until you approve it below.</span>
+          </PaneHeading>
+          <PaneCard>
+            <PaneNote>Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says.</PaneNote>
+            <ImportForm onImported={setLastImport} />
+            {lastImport && lastImport.skipped.length > 0 ? (
+              <PaneBlock>
+                <p className="font-semibold">Skipped ({lastImport.skipped.length})</p>
+                <ul className="mt-1 space-y-0.5 text-footnote text-muted-foreground">
+                  {lastImport.skipped.map((entry) => (
+                    <li key={entry.path}>
+                      <span className="font-mono">{entry.path}</span> · {entry.code.replace(/_/g, " ")}
+                    </li>
+                  ))}
+                </ul>
+                {lastImport.truncated ? <p className="mt-1 text-footnote text-warning-text">The repository has more than 50 skills; only the first 50 were checked.</p> : null}
+              </PaneBlock>
+            ) : null}
+          </PaneCard>
+          <PaneHeading>
+            Waiting for review{queued.data?.length ? ` (${queued.data.length})` : ""} <span className="font-normal">· Review the risk, what the scripts do, and the contents, then approve or reject.</span>
+          </PaneHeading>
+          <PaneCard>
+            <PaneQuery query={queued}>
+              {queued.data && queued.data.length > 0 ? (
+                queued.data.map((item) => <ItemCard key={item.id} item={item} />)
+              ) : (
+                <PaneBlock>
+                  <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>
+                </PaneBlock>
+              )}
+            </PaneQuery>
+          </PaneCard>
         </>
       ) : null}
       {view === "installed" ? (
-        <Card
-          title={`Installed from the catalog${approved.data?.length ? ` (${approved.data.length})` : ""}`}
-          description="Skills you installed from here. Scripts of an installed skill may reach the hosts listed, and only inside the sandbox."
-        >
-          <QueryState query={approved}>
-            {approved.data && approved.data.length > 0 ? (
-              <ul className="divide-y divide-border">{approved.data.map((item) => <ItemCard key={item.id} item={item} />)}</ul>
-            ) : (
-              <EmptyState icon={CircleCheck}>Nothing installed from the catalog yet.</EmptyState>
-            )}
-          </QueryState>
-        </Card>
+        <>
+          <PaneHeading>
+            Installed from the catalog{approved.data?.length ? ` (${approved.data.length})` : ""}{" "}
+            <span className="font-normal">· Scripts of an installed skill may reach the hosts listed, and only inside the sandbox.</span>
+          </PaneHeading>
+          <PaneCard>
+            <PaneQuery query={approved}>
+              {approved.data && approved.data.length > 0 ? (
+                approved.data.map((item) => <ItemCard key={item.id} item={item} />)
+              ) : (
+                <PaneBlock>
+                  <EmptyState icon={CircleCheck}>Nothing installed from the catalog yet.</EmptyState>
+                </PaneBlock>
+              )}
+            </PaneQuery>
+          </PaneCard>
+        </>
       ) : null}
     </div>
   );
