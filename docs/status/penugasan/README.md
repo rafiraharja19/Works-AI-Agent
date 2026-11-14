@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (218)
+## Penugasan (222)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -229,6 +229,10 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-14 | [p11-2x-buram-kode-izin](p11-2x-buram-kode-izin.md) | 14b 11.2x Hapus efek buram bawah kotak kode kartu izin | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2y-judul-warna-kartu](p11-2y-judul-warna-kartu.md) | 14b 11.2y Judul kelompok lebih tegas + warna kartu gaya Apple grouped | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2za-sebab-galat-jawaban](p11-2za-sebab-galat-jawaban.md) | 14b 11.2za Sebab galat kirim jawaban kartu izin/AskUser | claude-sonnet-5-5 | high | — | — |
+| 2026-11-14 | [p11-2zb0-uji-eksekusi-ganda](p11-2zb0-uji-eksekusi-ganda.md) | 14b 11.2zb0 Uji eksekusi ganda Retry jawaban izin | claude-sonnet-5-5 | high | — | — |
+| 2026-11-14 | [p11-tasku-audit-palet](p11-tasku-audit-palet.md) | 14b Tasku light: audit palet (baca saja) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p14bl-l0-1-landing](p14bl-l0-1-landing.md) | 14b-L L0.1 Mockup landing | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-status-14b-rapikan](p11-status-14b-rapikan.md) | 14b Rapikan berkas status P11 | claude-haiku-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

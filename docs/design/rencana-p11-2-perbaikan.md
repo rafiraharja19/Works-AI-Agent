@@ -149,3 +149,8 @@ Sumber: [laporan audit](../status/uji-14b/p11-2z/laporan.md) (PR 516, 2026-11-14
 |---|---|---|
 | 11.2za | Opsi A: kode galat + sebab di kartu + ulang hanya galat sementara | Sonnet high |
 | 11.2zb | Opsi B: Deny/kedaluwarsa tanpa model (brief ditulis setelah 11.2za merge) | Sonnet high |
+
+## Saran pemilik: tema Tasku light (2026-11-14)
+| # | Topik | Keputusan |
+|---|---|---|
+| P27 | Mode light TasKU di Works | Tema baru di Settings > Appearance: Theme = System / Light / Dark / **Tasku light**; Light Apple tetap. Palet diambil dari `D:\VSCode\TaskuBuddyWebDevelopment` dengan izin **baca saja** (tanpa menulis, build, menjalankan apa pun, atau Supabase). Dikerjakan **setelah 11.2za dan 11.2zb** merge |
