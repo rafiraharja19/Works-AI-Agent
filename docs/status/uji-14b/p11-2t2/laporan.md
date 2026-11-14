@@ -23,7 +23,7 @@ Semua tombol `size="page"`, semua input `pageInput`/`pageTextarea`, `Select` def
 - vitest `src/components/knowledge` + `src/routes`: 5 berkas, 46 tes lulus (tes lama tanpa diubah). `typecheck` bersih; `lint` 0 galat (37 peringatan lama).
 - `npm run test:ui-sweep -- --tier quick`: 0 kegagalan baru.
 - Electron nyata (`apps/desktop/test/p11-2t2-tab-knowledge.mjs`, `WORKS_DATA_DIR` sementara + seed): **60/60 cek lulus** — Memory (kosong, berisi, form tambah, hasil cari, edit), Skills (kosong, berisi, tinjau isi, form pasang), Catalog (Recommended, Queued, Installed kosong/berisi), Search (kosong, hasil); terang + gelap, 1280 dan 1712. Tiap halaman: tombol 30 px/13, input/select 32 px/14, teks terkecil 13 px, lebar isi 768, tanpa gulir mendatar, tidak ada judul di dalam kartu.
-- PNG `p11-2t2-sesudah-*.png` (120 berkas) dan `metrik-sesudah.json` di folder ini.
+- PNG `p11-2t2-sesudah-*.png` (60 berkas) dan `metrik-sesudah.json` di folder ini.
 
 ## Belum/Tidak dicek
 - Tidak ada foto "sebelum" (pola t0 sudah menyimpan acuan; tab lama tidak difoto ulang).
