@@ -112,6 +112,8 @@ async function suite(theme, width) {
   console.log(`\n== ${theme} · ${width} ==`);
   await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.setItem("works.sessionRail", "1"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  // 11.2n: teks kosong bergantung pada kunci Tavily; isi kunci palsu (DB sementara) agar teks bawaan tampil.
+  await ev(`fetch(window.works.apiBase + "/api/secrets/tavily_api_key", { method: "PUT", headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: JSON.stringify({ value: "tvly-test-value-demo" }) })`);
   await open(ids.two);
   check("bawaan: jawaban terbaru terpilih", (await curIndex()) === 1, String(await curIndex()));
   check("bawaan: subjudul 'For latest answer', 5 sumber", (await forText()) === "For latest answer" && (await count()) === 5, `${await forText()} / ${await count()}`);
@@ -130,8 +132,9 @@ async function suite(theme, width) {
   const r = await ev(`(() => { ${msels}[1].scrollIntoView({ block: "center" }); const r = ${msels}[1].getBoundingClientRect(); return { x: r.left + 12, y: r.top + r.height / 2 }; })()`);
   await moveTo(r.x, r.y);
   await sleep(400);
-  check("hover jawaban tak terpilih: latar tanpa garis tepi", await ev(`(() => { const s = getComputedStyle(${msels}[1]); return s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.borderTopColor === "rgba(0, 0, 0, 0)"; })()`));
-  check("terpilih: latar penuh + garis tepi", await ev(`(() => { const s = getComputedStyle(${msels}[0]); return s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.borderTopColor !== "rgba(0, 0, 0, 0)"; })()`));
+  // P1 (11.2b): kotak jawaban dihapus (diam, hover, terpilih): tanpa latar dan tanpa garis tepi; klik tetap memilih (dicek di atas).
+  check("hover jawaban tak terpilih: tanpa latar dan tanpa garis tepi (P1)", await ev(`(() => { const s = getComputedStyle(${msels}[1]); return s.backgroundColor === "rgba(0, 0, 0, 0)" && parseFloat(s.borderTopWidth) === 0; })()`));
+  check("terpilih: tanpa latar dan tanpa garis tepi (P1)", await ev(`(() => { const s = getComputedStyle(${msels}[0]); return s.backgroundColor === "rgba(0, 0, 0, 0)" && parseFloat(s.borderTopWidth) === 0; })()`));
   await shot(`${tag}-hover`);
   await moveTo(5, 5);
 

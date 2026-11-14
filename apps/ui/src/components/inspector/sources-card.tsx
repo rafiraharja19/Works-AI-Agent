@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Globe } from "lucide-react";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import type { ChatMessage } from "@/lib/chat-store";
@@ -6,6 +8,8 @@ import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource, useHighlightedSource, useSourceFocus } from "@/lib/source-highlight";
 import { isSelectableAnswer, setSelectedAnswer, useSelectedAnswer } from "@/lib/source-answer";
 import { useI18n } from "@/lib/i18n";
+import { secretsApi } from "@/lib/settings-api";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
 
 /** Pasangan latar/teks fallback favicon (mockup `.fav`), dipilih dari hash domain. */
@@ -40,6 +44,25 @@ function Favicon({ item }: { item: WebSource }) {
     <span aria-hidden="true" className={cn("mt-px flex size-4 shrink-0 items-center justify-center rounded text-caption uppercase", TINTS[hash % TINTS.length])}>
       {item.domain.charAt(0)}
     </span>
+  );
+}
+
+/** Teks kosong (P10): kunci Tavily kosong -> jelaskan dan tawarkan aksi ke Settings › Models & keys; selain itu teks bawaan. */
+function EmptySources() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const keys = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
+  const tavily = keys.data?.secrets.find((secret) => secret.name === "tavily_api_key");
+  const off = tavily !== undefined && tavily.source === "none";
+  return (
+    <div className="-mx-3 border-t-[0.5px] border-border px-3 pt-1.5 text-footnote text-muted-foreground">
+      <p>{off ? t("sources.searchOff") : t("sources.none")}</p>
+      {off ? (
+        <UnstyledButton type="button" className="mt-0.5 rounded-control text-footnote text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
+          {t("sources.addKey")}
+        </UnstyledButton>
+      ) : null}
+    </div>
   );
 }
 
@@ -84,7 +107,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
         {subtitle}
       </p>
       {sources.length === 0 ? (
-        <p className="-mx-3 border-t-[0.5px] border-border px-3 pt-1.5 text-footnote text-muted-foreground">{t("sources.none")}</p>
+        <EmptySources />
       ) : (
         <ul ref={listRef} className="-mx-3 -mb-2.5">
           {sources.map((item, position) => (

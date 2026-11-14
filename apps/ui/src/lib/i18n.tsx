@@ -303,6 +303,8 @@ const en = {
   "sources.forLatest": "For latest answer",
   "sources.answerOf": "Answer {n} of {total}",
   "sources.none": "No sources for this answer",
+  "sources.searchOff": "Web search is off. Add a Tavily key to see sources here.",
+  "sources.addKey": "Add Tavily key",
   "bot.error": "Sorry, the local AI server is offline.",
   "bot.copy": "Copy code",
   "bot.copied": "Code copied.",
