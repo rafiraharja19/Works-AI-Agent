@@ -75,6 +75,7 @@ from routers.work_mode import router as work_mode_router
 from routers.checkpoints import router as checkpoints_router
 from routers.shell_output import router as shell_output_router
 from routers.usage import router as usage_router
+from routers.favicon import router as favicon_router
 from routers.learning import router as learning_router
 from routers.curator import router as curator_router
 from routers.personal import router as personal_router
@@ -472,6 +473,7 @@ app.include_router(tool_hooks_router)
 app.include_router(project_instructions_router)
 app.include_router(approvals_router)
 app.include_router(work_mode_router)
+app.include_router(favicon_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
 app.include_router(email_router)

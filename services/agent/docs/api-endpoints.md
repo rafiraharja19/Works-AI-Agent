@@ -322,6 +322,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/notifications` | Bearer | Daftar notifikasi (`?channel=`, `?unread=`, `?limit=`) | 401 |
 | `POST /api/notifications/read` | Bearer | Tandai dibaca (`id` kosong = semua) | 401, 422 |
 | `GET /api/notifications/stream` | Bearer | SSE notifikasi kanal `desktop` (`id:` = id notifikasi; `Last-Event-ID` / `?after=`) | 401 |
+| `GET /api/favicon` | Bearer | Favicon (query `domain`) sumber web (11.2w): backend mengambil langsung dari situs sumber (SSRF dijaga: host publik, IP publik yang dipin, https, redirect ≤3, ≤100 KB, hanya PNG/ICO/GIF/JPEG/WebP), cache disk; header `nosniff` + CSP sandbox | 400 (domain tidak sah), 401, 404 (tidak ada ikon) |
 | `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |
