@@ -109,3 +109,9 @@ Catatan audit main chat:
 | 11.2w | Favicon lewat backend lokal (P18) | router favicon baru di `services/agent`, `web_search.py`, `sources-card.tsx`, `lib/favicon-cache.ts`, tes | – | Sonnet medium |
 
 11.2v dan 11.2w paralel (berkas berbeda). Gelombang 3 (11.2t0–t2) tetap menunggu aba-aba pemilik.
+
+### Keputusan pemilik tambahan untuk gelombang 3 (2026-11-14)
+| # | Topik | Keputusan |
+|---|---|---|
+| P19 | Tombol di Tasks/Knowledge | Ukuran tombol baru khusus halaman: tinggi **30 px**, teks **13 px**, untuk semua tombol di Tasks/Knowledge (aksi baris dan aksi utama form). Settings tetap `sm` (P14) |
+| P20 | Input dan select di Tasks/Knowledge | Tinggi **32 px**, teks **14 px** (padat seperti Settings, teks mengikuti skala halaman P12) |
