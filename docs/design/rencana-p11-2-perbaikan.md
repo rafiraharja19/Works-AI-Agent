@@ -116,3 +116,22 @@ Catatan audit main chat:
 | P19 | Tombol di Tasks/Knowledge | Ukuran tombol baru khusus halaman: tinggi **30 px**, teks **13 px**, untuk semua tombol di Tasks/Knowledge (aksi baris dan aksi utama form). Settings tetap `sm` (P14) |
 | P20 | Input dan select di Tasks/Knowledge | Tinggi **32 px**, teks **14 px** (padat seperti Settings, teks mengikuti skala halaman P12) |
 | P21 | Pola form halaman (tinjauan PR 508) | Judul kelompok di **luar** kartu (P13 ditegaskan); aksi form rata kanan di baris bawah kartu, Batal di kiri aksi utama; field pendek (tanggal, prioritas, ulang) satu `Row` dengan kontrol rata kanan, field teks panjang `FormRow` selebar kartu |
+
+## Masukan demo ketiga (11.2x–11.2y)
+Sumber: [foto + teks](foto-11-2-pemilik-d/masukan.md) (2026-11-14, demo 11.2u dari `3b3f4878`).
+
+### Keputusan pemilik (2026-11-14, keempat)
+| # | Topik | Keputusan |
+|---|---|---|
+| P22 | Kotak kode kartu izin/Run code | Efek buram (gradien) di bawah kotak kode yang bisa digulir dihapus. Kotak tetap bisa digulir |
+| P23 | Judul kelompok (mis. "General") | 1 px lebih besar dari isi kartu, tebal 600, warna teks utama (bukan abu): Settings 14/600, Tasks/Knowledge/Inbox 15/600 |
+| P24 | Warna kartu | Gaya Apple grouped: terang = kartu putih di atas latar halaman abu; gelap = kartu sedikit **lebih terang** dari latar halaman. Garis 0,5 px tetap. Menggantikan "kartu tanpa latar" di P13 |
+| P25 | Cakupan P23–P24 | Settings, Tasks, Knowledge, Inbox. Chat dan rail sesi tidak berubah |
+
+### Sub-phase
+| Id | Isi | Berkas utama | Model |
+|---|---|---|---|
+| 11.2x | Hapus gradien bawah kotak kode kartu izin (P22) | `components/question-card/approval-blocks.tsx` (`Frame`, baris 19: dipakai blok Command dan Proposed changes), tesnya | Sonnet medium |
+| 11.2y | Judul kelompok + warna kartu (P23–P25) | `kit.tsx` (`PaneHeading`, `PaneCard`), token latar halaman/kartu di `styles.css`, pembungkus Settings, `PageShell`, halaman Inbox | Sonnet medium |
+
+11.2x ∥ 11.2y (berkas berbeda).
