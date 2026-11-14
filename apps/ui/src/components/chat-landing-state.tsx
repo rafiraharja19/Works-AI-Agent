@@ -3,7 +3,6 @@ import { APPEARANCE_EVENT, prefersReducedMotion } from "@/lib/appearance";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
-import { UnstyledButton } from "@/components/ui/unstyled";
 
 export function ChatLandingState() {
   const { t } = useI18n();
@@ -64,45 +63,6 @@ export function ChatLandingState() {
         onSend={send}
         placeholder={animatedPlaceholders[placeholderIndex]}
       />
-
-      <div className="grid w-full max-w-2xl gap-3 text-left sm:grid-cols-2">
-        <section className="rounded-xl border border-border bg-surface p-4">
-          <h2 className="text-body font-semibold text-foreground">{t("bot.landingCanHelpTitle")}</h2>
-          <ul className="mt-2 space-y-2 text-footnote leading-relaxed text-muted-foreground">
-            <li>{t("bot.landingCanHelpSchedule")}</li>
-            <li>{t("bot.landingCanHelpResearch")}</li>
-            <li>{t("bot.landingCanHelpFiles")}</li>
-            <li>{t("bot.landingCanHelpWeb")}</li>
-          </ul>
-        </section>
-        <section className="rounded-xl border border-border bg-surface p-4">
-          <h2 className="text-body font-semibold text-foreground">{t("bot.landingLimitsTitle")}</h2>
-          <ul className="mt-2 space-y-2 text-footnote leading-relaxed text-muted-foreground">
-            <li>{t("bot.landingLimitDashboard")}</li>
-            <li>{t("bot.landingLimitConsent")}</li>
-          </ul>
-        </section>
-      </div>
-
-      {/* Suggestion chips */}
-      <div className="flex flex-wrap justify-center gap-2">
-        {[
-          t("bot.suggestSchedule"),
-          t("bot.suggestTasks"),
-          t("bot.suggestPlan"),
-        ].map((suggestion, idx) => (
-          <UnstyledButton
-            key={idx}
-            type="button"
-            onClick={() => void send(suggestion)}
-            className="min-h-10 rounded-lg border border-border bg-surface px-3 py-1 font-mono text-footnote font-semibold text-accent-link transition-colors hover:border-accent "
-          >
-            {suggestion}
-          </UnstyledButton>
-        ))}
-      </div>
-
-      <p className="text-footnote text-muted-foreground font-mono">{t("bot.empty")}</p>
     </div>
   );
 }
