@@ -273,6 +273,30 @@ def save_action_result(pending_id: Optional[str], conversation_id: Optional[str]
         logger.warning("hasil tindakan tidak tersimpan (%s)", type(exc).__name__)
 
 
+def mark_action_started(pending_id: Optional[str], conversation_id: Optional[str], tool: str) -> bool:
+    """11.2zc write-ahead: catat SEBELUM tool dijalankan. False = gagal menulis (tool TIDAK boleh dijalankan). Tanpa pending_id: True (tak ada Retry)."""
+    if not pending_id or not conversation_id:
+        return True
+    try:
+        db.execute("DELETE FROM pending_action_starts WHERE created_at < strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now', ?)", (_ACTION_RESULT_TTL,))
+        db.execute("INSERT OR IGNORE INTO pending_action_starts (pending_id, conversation_id, tool) VALUES (?, ?, ?)", (pending_id, conversation_id, tool))
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("penanda eksekusi tidak tersimpan (%s)", type(exc).__name__)
+        return False
+
+
+def action_started(pending_id: Optional[str]) -> bool:
+    """True bila penanda write-ahead ada. Galat baca = True (anggap tidak pasti: lebih aman daripada menjalankan ulang)."""
+    if not pending_id:
+        return False
+    try:
+        return db.row("SELECT 1 AS x FROM pending_action_starts WHERE pending_id = ?", (pending_id,)) is not None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("penanda eksekusi tidak terbaca (%s)", type(exc).__name__)
+        return True
+
+
 class ResumeInProgress(Exception):
     """Baris jeda sedang diproses attempt lain yang lease-nya masih aktif (Phase 284, HTTP 409)."""
 

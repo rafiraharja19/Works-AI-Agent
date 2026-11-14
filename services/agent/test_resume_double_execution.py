@@ -162,10 +162,8 @@ class DoubleExecutionTests(guard.PendingStoreTestCase):
 
     # --- Celah ------------------------------------------------------------------------------------------------------
 
-    @unittest.expectedFailure
-    def test_save_failure_of_the_action_marker_must_not_cause_a_second_run(self) -> None:
-        """BUG (xfail): bila `save_action_result` gagal (galat DB; ia hanya mencatat peringatan) atau proses mati antara eksekusi dan penyimpanan,
-        Retry menjalankan tool lagi: tidak ada penanda lain (receipt/attempt_id tidak mencatat eksekusi)."""
+    def test_save_failure_of_the_action_result_must_not_cause_a_second_run(self) -> None:
+        """11.2zc: `save_action_result` gagal -> penanda write-ahead tetap ada; Retry = `execution_uncertain`, tool tidak jalan lagi, model tidak dipanggil."""
         pid = self.checkpoint()
         real = pending_tool_calls.db.execute
 
@@ -177,8 +175,71 @@ class DoubleExecutionTests(guard.PendingStoreTestCase):
         with mock.patch.object(pending_tool_calls.db, "execute", flaky):
             self.answer(pid)
         self.assertIsNone(self.stored(pid))
+        calls = self.model_calls
+        frames = self.answer(pid)
+        self.assertEqual(len(self.executed), 1)
+        self.assertEqual(self.model_calls, calls)
+        self.assertTrue(any("execution_uncertain" in str(f) for f in frames))
+        self.assertTrue(self.gone(pid))
+
+    def test_marker_write_failure_means_the_tool_does_not_run(self) -> None:
+        pid = self.checkpoint()
+        real = pending_tool_calls.db.execute
+
+        def flaky(sql, *a, **k):
+            if "pending_action_starts" in str(sql) and "INSERT" in str(sql):
+                raise RuntimeError("disk penuh")
+            return real(sql, *a, **k)
+
+        with mock.patch.object(pending_tool_calls.db, "execute", flaky):
+            self.answer(pid)
+        self.assertEqual(self.executed, [])
+        self.assertIsNone(self.stored(pid))
+        self.assertFalse(pending_tool_calls.action_started(pid))
+
+    def test_process_death_after_marker_retry_does_not_rerun(self) -> None:
+        pid = self.checkpoint()
+        self.assertTrue(pending_tool_calls.mark_action_started(pid, self.cid, "run_shell"))  # proses "mati" sebelum hasil tersimpan
+        frames = self.answer(pid, "approve")
+        self.assertTrue(any("execution_uncertain" in str(f) for f in frames))
+        self.assertTrue(self.gone(pid))
+        self.answer(pid, "deny")  # kirim ulang: receipt diputar
+        self.assertEqual((self.executed, self.model_calls), ([], 0))
+
+    def test_marker_exists_after_normal_allow(self) -> None:
+        pid = self.checkpoint()
+        self.model_fails = False
         self.answer(pid)
-        self.assertEqual(len(self.executed), 1)  # kenyataan: 2
+        self.assertTrue(pending_tool_calls.action_started(pid))
+        self.assertEqual(len(self.executed), 1)
+
+
+class MigrationTests(unittest.TestCase):
+    def test_upgrade_from_0072_keeps_old_data_and_adds_marker_table(self) -> None:
+        import shutil
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+
+        from store import migrate
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old_dir = Path(tmp) / "migrations"
+            old_dir.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 72:
+                    shutil.copy(path, old_dir / path.name)
+            conn = sqlite3.connect(str(Path(tmp) / "works.db"), isolation_level=None)
+            conn.execute("PRAGMA foreign_keys = ON")
+            self.assertEqual(migrate.migrate(conn, old_dir), 72)
+            conn.execute("INSERT INTO conversations (id) VALUES ('c1')")
+            conn.execute("INSERT INTO pending_action_results (pending_id, conversation_id, tool, result) VALUES ('p1', 'c1', 'run_shell', '{}')")
+            self.assertEqual(migrate.migrate(conn), migrate.latest_version())
+            self.assertEqual(conn.execute("SELECT pending_id FROM pending_action_results").fetchall(), [("p1",)])
+            conn.execute("INSERT INTO pending_action_starts (pending_id, conversation_id, tool) VALUES ('p1', 'c1', 'run_shell')")
+            conn.execute("DELETE FROM conversations WHERE id = 'c1'")  # cascade
+            self.assertEqual(conn.execute("SELECT count(*) FROM pending_action_starts").fetchone()[0], 0)
+            conn.close()
 
 
 if __name__ == "__main__":

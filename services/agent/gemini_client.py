@@ -1194,8 +1194,13 @@ def resume_agentic_stream(
             else:
                 answers = (function_response or {}).get("answers")
                 note = str(answers[0].get("other_text") or "") if choice == "deny" and isinstance(answers, list) and answers and isinstance(answers[0], dict) else ""
-                approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note)
-                if choice != "deny" and isinstance(approved_result, dict):
+                # 11.2zc write-ahead: penanda ditulis SEBELUM tool jalan; gagal tulis = tool tidak dijalankan.
+                if choice != "deny" and not tools_local._approval_expired(approval) and not pending_tool_calls.mark_action_started(
+                        pending_id, run_context.current().conversation_id, str(approval.get("tool"))):
+                    approved_result = {"error": "execution_not_started", "message": "The action was not run because its start could not be recorded. Try again."}
+                else:
+                    approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note)
+                if choice != "deny" and isinstance(approved_result, dict) and approved_result.get("error") != "execution_not_started":
                     pending_tool_calls.save_action_result(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool")),
                         {key: value for key, value in approved_result.items() if key != "__images__"},
