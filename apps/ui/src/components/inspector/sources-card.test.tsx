@@ -10,7 +10,14 @@ import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource } from "@/lib/source-highlight";
 import { setSelectedAnswer } from "@/lib/source-answer";
 
+const navigate = vi.fn();
+let tavilySource: "gui" | "env" | "none" = "gui";
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: { secrets: [{ name: "tavily_api_key", source: tavilySource }] } }) }));
+
 afterEach(() => {
+  tavilySource = "gui";
+  navigate.mockClear();
   cleanup();
   setHighlightedSource(null);
   setSelectedAnswer(null);
@@ -44,6 +51,21 @@ describe("SourcesCard (14b.5f)", () => {
     unmount();
     render(<SourcesCard messages={[bot("a", [source(1)]), bot("c")]} />);
     expect(screen.getByText("No sources for this answer")).toBeTruthy();
+  });
+
+  it("kunci Tavily kosong: teks kosong menjelaskan dan aksi membuka Settings › Models & keys", () => {
+    tavilySource = "none";
+    render(<SourcesCard messages={[bot("a")]} />);
+    expect(screen.getByText("Web search is off. Add a Tavily key to see sources here.")).toBeTruthy();
+    expect(screen.queryByText("No sources for this answer")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add Tavily key" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/settings", search: { section: "models" } });
+  });
+
+  it("kunci Tavily terisi tanpa sumber: teks bawaan tanpa aksi", () => {
+    render(<SourcesCard messages={[bot("a")]} />);
+    expect(screen.getByText("No sources for this answer")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add Tavily key" })).toBeNull();
   });
 
   it("memilih jawaban lama mengganti isi kartu dan subjudul", () => {
