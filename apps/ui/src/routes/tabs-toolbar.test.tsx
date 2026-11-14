@@ -6,6 +6,7 @@ import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/rea
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AppToolbar } from "@/components/app-toolbar";
+import { AppShellProvider } from "@/lib/app-shell";
 import { routeTree } from "@/routeTree.gen";
 import { stubBackend } from "@/test/render";
 
@@ -36,11 +37,17 @@ async function renderAt(url: string) {
 }
 
 describe("AppToolbar tabs slot", () => {
-  it("renders the tabs between the title and the actions", () => {
-    render(<AppToolbar title="Tasks" tabs={<div data-testid="tabs">tabs</div>} actions={<button type="button">Act</button>} />);
-    const header = screen.getByRole("banner");
-    const order = [...header.querySelectorAll("h1, [data-testid=tabs], button")].map((el) => el.getAttribute("data-testid") ?? el.tagName.toLowerCase());
-    expect(order).toEqual(["button", "h1", "tabs", "button"]); // toggle, judul, tab, aksi
+  const order = (header: HTMLElement) => [...header.querySelectorAll("h1, [data-testid=tabs], button")].map((el) => el.getAttribute("data-testid") ?? el.tagName.toLowerCase());
+  const toolbar = <AppToolbar title="Tasks" tabs={<div data-testid="tabs">tabs</div>} actions={<button type="button">Act</button>} />;
+
+  it("renders the tabs between the title and the actions, without a sidebar toggle when docked", () => {
+    render(toolbar); // tanpa provider: shell cadangan = docked (>= 900 px)
+    expect(order(screen.getByRole("banner"))).toEqual(["h1", "tabs", "button"]); // judul, tab, aksi
+  });
+
+  it("puts the sidebar toggle first below 900 px", () => {
+    render(<AppShellProvider>{toolbar}</AppShellProvider>); // matchMedia di-stub false = overlay
+    expect(order(screen.getByRole("banner"))).toEqual(["button", "h1", "tabs", "button"]); // toggle, judul, tab, aksi
   });
 });
 

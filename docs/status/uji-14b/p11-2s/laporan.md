@@ -23,4 +23,4 @@ Keputusan pemilik P16. Berkas kode: `apps/ui/src/components/app-toolbar.tsx` (`b
 `docs/status/uji-14b/p11-2s/p11-2s-<halaman>-<lebar>-<tema>.png` untuk inbox/tasks/knowledge × 1280/800 × terang/gelap, plus `p11-2s-tasks-800-<tema>-overlay.png` (overlay terbuka). Menggantikan JPG pane browser sebelumnya.
 
 ## Verifikasi lain
-- vitest `app-toolbar.test.tsx` 18/18; lint `@works/ui` 0 galat; typecheck hanya galat lama `shiki/*` di lingkungan ini (bukan dari perubahan ini).
+- vitest penuh `@works/ui`: 179 berkas / 1353 tes, 0 gagal (setelah `tabs-toolbar.test.tsx` diperbarui: docked `h1, tabs, button`; <900 px `button, h1, tabs, button`); `app-toolbar.test.tsx` 18/18; lint `@works/ui` 0 galat; typecheck hanya galat lama `shiki/*` di lingkungan ini (bukan dari perubahan ini).
