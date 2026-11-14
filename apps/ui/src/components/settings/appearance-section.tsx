@@ -1,11 +1,12 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { PaneCard, PaneHeading, Row } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Select } from "@/components/ui/select";
+import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { APPEARANCE_FIELDS, CODE_FONT_PATTERN, getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
+import { APPEARANCE_FIELDS, CODE_FONT_PATTERN, codeFontCss, getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
+import { loadMonospaceFonts } from "@/lib/local-fonts";
 import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
 
@@ -74,9 +75,21 @@ export function AppearanceSection() {
   const [codeFontSize, setCodeFontSize] = useState<Appearance["codeFontSize"]>(() => getAppearance().codeFontSize);
   const [codeFont, setCodeFont] = useState(() => getAppearance().codeFont);
   const [showLineNumbers, setShowLineNumbers] = useState(() => getAppearance().showLineNumbers);
-  const codeFontBad = !CODE_FONT_PATTERN.test(codeFont);
-  const codeFontErrId = useId();
-  const codeFontId = useId();
+  const [installedFonts, setInstalledFonts] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    void loadMonospaceFonts().then((fonts) => live && setInstalledFonts(fonts));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const codeFontOptions = useMemo(() => {
+    const options = [{ value: "", label: "Default (JetBrains Mono)", fontFamily: "var(--font-mono)" }];
+    for (const name of installedFonts) options.push({ value: name, label: name, fontFamily: codeFontCss(name) });
+    // Nilai tersimpan yang tidak ada di daftar (font dicabut; tanpa API daftar kosong dan tanda dihilangkan) tetap tampil sebagai pilihan terpilih.
+    if (codeFont && !installedFonts.includes(codeFont)) options.push({ value: codeFont, label: installedFonts.length ? `${codeFont} (not installed)` : codeFont, fontFamily: codeFontCss(codeFont) });
+    return options;
+  }, [installedFonts, codeFont]);
   const [motion, setMotion] = useState<Appearance["motion"]>(() => getAppearance().motion);
 
   return (
@@ -187,31 +200,21 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-        <Row label="Code font" description="Installed fonts only. Empty uses JetBrains Mono." htmlFor={codeFontId}>
-          <input
-            id={codeFontId}
-            type="text"
-            value={codeFont}
-            placeholder="JetBrains Mono"
+        <Row label="Code font" description="Installed monospace fonts. Default uses JetBrains Mono.">
+          <Combobox
             aria-label="Code font"
-            aria-invalid={codeFontBad}
-            aria-describedby={codeFontBad ? codeFontErrId : undefined}
-            spellCheck={false}
-            maxLength={120}
-            onChange={(event) => {
-              const value = event.target.value;
+            className={SELECT_CLASS}
+            selectorIcon
+            searchIcon
+            searchPlaceholder="Search fonts…"
+            value={codeFont}
+            options={codeFontOptions}
+            onValueChange={(value) => {
               setCodeFont(value);
-              // Nilai tidak valid tidak disimpan: Works memakai font bawaan sampai diperbaiki.
               setAppearance({ codeFont: CODE_FONT_PATTERN.test(value) ? value : "" });
             }}
-            className={`input-field h-[30px] w-[200px] px-2.5 text-footnote ${codeFontBad ? "border-destructive! bg-status-danger-bg!" : ""}`}
           />
         </Row>
-        {codeFontBad ? (
-          <p id={codeFontErrId} role="alert" className="px-3.5 pb-2.5 text-footnote leading-normal text-destructive-text">
-            Use letters, digits, spaces, “-”, “,” and quotes only. Works keeps the default font until this is fixed.
-          </p>
-        ) : null}
         <Row label="Code font size" description="Applies to open files, diffs, code blocks, command output, and the terminal.">
           <Select
             aria-label="Code font size"

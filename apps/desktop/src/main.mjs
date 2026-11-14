@@ -15,6 +15,7 @@ import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
+import { permissionAllowed } from "./permissions.mjs";
 import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
@@ -621,9 +622,8 @@ function configureSession() {
   session.defaultSession.setSpellCheckerLanguages([...SPELLCHECK_LANGUAGES]);
   // Tanpa unduhan kamus Hunspell dari CDN Google: ejaan memakai kamus OS; bila tidak tersedia, tidak ada saran (tidak ada permintaan keluar).
   session.defaultSession.setSpellCheckerDictionaryDownloadURL("app://works/dictionaries/");
-  const allowed = new Set(["media", "notifications", "clipboard-sanitized-write", "fullscreen"]);
-  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => callback(allowed.has(permission) && isTrustedUrl(details.requestingUrl ?? contents.getURL())));
-  session.defaultSession.setPermissionCheckHandler((contents, permission, origin) => allowed.has(permission) && isTrustedUrl(origin.endsWith("/") ? origin : `${origin}/`));
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => callback(permissionAllowed(permission, details.requestingUrl ?? contents.getURL(), isTrustedUrl)));
+  session.defaultSession.setPermissionCheckHandler((contents, permission, origin) => permissionAllowed(permission, origin.endsWith("/") ? origin : `${origin}/`, isTrustedUrl));
 }
 
 // --- siklus hidup ----------------------------------------------------------------------------------------------------------------
