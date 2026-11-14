@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any, Optional
 
 from store import db
@@ -32,10 +33,29 @@ SETTING_LIMITS = {
     "skill_char_budget": (0, 5_000_000),
 }
 
-# Identitas visual profil (14b.B3e): nama ikon dari daftar tetap dan satu dari lima token semantik warna.
-PROFILE_ICONS = ("bot", "search", "file-text", "code", "pen-line", "eye", "list-checks", "globe", "calculator", "sparkles")
-PROFILE_TINTS = ("blue", "green", "amber", "violet", "neutral")
-DEFAULT_ICON, DEFAULT_TINT = "bot", "neutral"
+# Identitas visual profil (14b.B3e, L1.1): daftar 50 ikon + 5 tint ada di satu berkas JSON bersama UI. Di app terpasang berkas itu disalin
+# ke folder agent oleh ``extraResources`` (electron-builder.yml); di repo dibaca langsung dari ``apps/ui``.
+_ICON_FILES = (Path(__file__).resolve().parents[1] / "subagent-icons.json", Path(__file__).resolve().parents[3] / "apps" / "ui" / "src" / "lib" / "subagent-icons.json")
+_ICON_DATA = json.loads(next(f for f in _ICON_FILES if f.exists()).read_text(encoding="utf-8"))
+DEFAULT_ICON, DEFAULT_TINT = _ICON_DATA["default_icon"], _ICON_DATA["default_tint"]
+# Nilai lama (sebelum L1.1) tetap sah agar profil yang sudah ada bisa diduplikasi/disimpan ulang.
+_LEGACY_ICONS = ("bot", "pen-line", "eye", "list-checks", "globe", "sparkles")
+PROFILE_ICONS = (*_ICON_DATA["icons"], *(i for i in _LEGACY_ICONS if i not in _ICON_DATA["icons"]))
+PROFILE_TINTS = tuple(_ICON_DATA["tints"])
+
+# Pemetaan peran → (ikon, tint) untuk 30 profil bawaan pemilik; hanya diterapkan bila profil masih bot/neutral (pilihan pemilik tidak ditimpa).
+ROLE_IDENTITY: dict[str, tuple[str, str]] = {
+    "peneliti": ("search", "blue"), "analis-kode": ("code", "violet"), "perencana": ("checklist", "blue"),
+    "penulis-dokumen": ("writing", "amber"), "analis-data": ("chart-bar", "green"), "asisten-google": ("cloud", "blue"),
+    "asisten-produktivitas": ("bolt", "amber"), "peringkas": ("file-text", "green"), "pemeriksa-fakta": ("shield-check", "green"),
+    "perancang-tes": ("flask", "violet"), "analis-log": ("terminal-2", "amber"), "editor-bahasa": ("language", "blue"),
+    "pencari-berkas": ("folder", "neutral"), "asisten-jadwal": ("calendar", "blue"), "kurator-memori": ("brain", "violet"),
+    "peninjau-diff": ("git-branch", "violet"), "pemindai-rahasia": ("key", "amber"), "penulis-adr": ("bookmark", "violet"),
+    "pemeriksa-dependensi": ("package", "amber"), "penjelas-kode": ("bulb", "blue"), "perangkum-rapat": ("message", "green"),
+    "pembanding-dokumen": ("book", "neutral"), "pengekstrak-tabel": ("database", "green"), "penulis-email": ("mail", "blue"),
+    "peneliti-pustaka": ("microscope", "blue"), "peneliti-api": ("world", "violet"), "pembanding-produk": ("shopping-cart", "amber"),
+    "penyiap-rapat": ("clock", "blue"), "triase-inbox": ("bell", "amber"), "review-mingguan": ("star", "green"),
+}
 
 BUILTIN_PROFILES: list[dict[str, Any]] = [
     {
@@ -268,8 +288,14 @@ def duplicate_profile(profile_id: str, new_id: str, new_name: Optional[str] = No
     return create_profile(new_id, fields)
 
 
+def _apply_role_identity() -> None:
+    for pid, (icon, tint) in ROLE_IDENTITY.items():
+        db.execute("UPDATE subagent_profiles SET icon = ?, tint = ? WHERE id = ? AND icon = ? AND tint = ?", (icon, tint, pid, DEFAULT_ICON, DEFAULT_TINT))
+
+
 def ensure_defaults() -> None:
     """Buat profil bawaan SEKALI (penanda ``defaults_seeded``). Profil yang kemudian dihapus tidak dibuat ulang otomatis."""
+    _apply_role_identity()
     seeded = db.row("SELECT value FROM subagent_settings WHERE key = 'defaults_seeded'")
     if seeded is not None:
         return
