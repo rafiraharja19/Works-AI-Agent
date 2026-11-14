@@ -45,3 +45,6 @@ Tab kembali ke panel: UI utama memanggil `activateSideChatTab(id)` + `setSideCha
 - `node --test test/units.test.mjs`: 75/75. `vitest` (rute, side-chat, desktop-commands): 46/46. `tsc --noEmit` dan eslint: bersih (satu peringatan lama di `chat.tsx`).
 - `e2e.mjs`: langkah "side chat IPC" lulus; 14/16 lulus. Dua gagal lain tidak terkait berkas L1.6 dan terjadi pada lingkungan ini: "jendela Windows: bilah judul…" dan "Python…Pyodide" (inti Pyodide lokal tidak ada di `apps/ui/dist` build ini). Satu proses uji pertama juga sempat gagal di "watchdog backend" (flaky, tidak terulang). Tidak diperiksa terhadap `main` murni.
 - Uji interaksi visual terang+gelap tidak dilakukan: rute baru hanya kerangka teks "Side chat" (tampilan nyata di L5.5).
+
+## Keputusan pemilik
+2026-11-15: pemilik menyetujui tinjauan keamanan IPC L1.6 apa adanya, tanpa batas keras jumlah jendela side chat di proses utama (disampaikan oleh main chat).
