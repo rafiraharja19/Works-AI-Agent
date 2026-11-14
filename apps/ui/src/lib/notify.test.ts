@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({ toast: Object.assign(vi.fn(), { error: vi.fn()
 vi.mock("sonner", () => ({ toast: mocks.toast }));
 
 import { ApiError } from "@/lib/api";
-import { errorCode, notify } from "@/lib/notify";
+import { TOAST_DURATION, errorCode, notify } from "@/lib/notify";
 
 beforeEach(() => {
   mocks.toast.mockClear();
@@ -36,5 +36,21 @@ describe("notify (14b.10e-2)", () => {
     const onClick = vi.fn();
     notify.undo("Tab ditutup", { label: "Undo", onClick, duration: 5000 });
     expect(mocks.toast).toHaveBeenCalledWith("Tab ditutup", { duration: 5000, action: { label: "Undo", onClick } });
+  });
+
+  it("Undo tanpa durasi eksplisit memakai 5 dtk; galat memakai bawaan Toaster 4 dtk", () => {
+    notify.undo("Dihapus", { label: "Undo", onClick: vi.fn() });
+    expect(mocks.toast).toHaveBeenLastCalledWith("Dihapus", expect.objectContaining({ duration: TOAST_DURATION.undo }));
+    expect(TOAST_DURATION).toEqual({ error: 4000, undo: 5000 });
+  });
+
+  it("galat dengan retry menampilkan tautan Retry yang memanggil ulang", () => {
+    const retry = vi.fn();
+    notify.error("Gagal memuat", { code: "E_X", retry });
+    const [msg, opts] = mocks.toast.error.mock.calls.at(-1)!;
+    expect(msg).toBe("Gagal memuat (E_X)");
+    expect(opts.action.label).toBe("Retry");
+    opts.action.onClick();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });
