@@ -33,6 +33,8 @@ extraResources:
       - "!*.db-wal"
       - "!*.db-shm"
       - "!.env"
+  - from: ../ui/src/lib/subagent-icons.json
+    to: agent/subagent-icons.json
   - from: build/python
     to: python
 # Hanya agar `npm run dist` menghasilkan latest.yml (+ .blockmap) untuk pembaruan. Alamat ini tidak pernah dihubungi: sumber pembaruan sebenarnya
