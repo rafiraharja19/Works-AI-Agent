@@ -8,6 +8,7 @@ import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource, useHighlightedSource, useSourceFocus } from "@/lib/source-highlight";
 import { isSelectableAnswer, setSelectedAnswer, useSelectedAnswer } from "@/lib/source-answer";
 import { useI18n } from "@/lib/i18n";
+import { loadLocalFavicon } from "@/lib/favicon-cache";
 import { secretsApi } from "@/lib/settings-api";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
@@ -35,9 +36,16 @@ export function sourceAge(dateHint: string, now = Date.now()): string {
 }
 
 function Favicon({ item }: { item: WebSource }) {
-  const [failed, setFailed] = useState(false);
-  if (item.favicon && !failed) {
-    return <img src={item.favicon} alt="" className="mt-px size-4 shrink-0 rounded" onError={() => setFailed(true)} />;
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadLocalFavicon(item.favicon).then((url) => live && setSrc(url));
+    return () => {
+      live = false;
+    };
+  }, [item.favicon]);
+  if (src) {
+    return <img src={src} alt="" className="mt-px size-4 shrink-0 rounded" onError={() => setSrc(null)} />;
   }
   const hash = [...item.domain].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return (

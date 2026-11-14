@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,8 @@ import { setSelectedAnswer } from "@/lib/source-answer";
 
 const navigate = vi.fn();
 let tavilySource: "gui" | "env" | "none" = "gui";
+const apiFetch = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api")>()), apiFetch }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: { secrets: [{ name: "tavily_api_key", source: tavilySource }] } }) }));
 
@@ -81,7 +83,24 @@ describe("SourcesCard (14b.5f)", () => {
   it("pill Official hanya untuk tier official; fallback favicon huruf", () => {
     render(<SourcesCard messages={[bot("a", [source(1, { source_tier: "official" }), source(2, { source_tier: "credible", favicon: "x.png" })])]} />);
     expect(screen.getAllByText("Official")).toHaveLength(1);
-    expect(screen.getByText("s")).toBeTruthy();
+    expect(screen.getAllByText("s")).toHaveLength(2); // favicon non-lokal (x.png) tidak dimuat -> lencana huruf
+  });
+
+  it("favicon dari backend lokal tampil sebagai gambar; gagal atau URL luar tetap lencana huruf", async () => {
+    apiFetch.mockImplementation(async (path: string) => {
+      if (path.includes("ada.com")) return { blob: async () => new Blob(["x"], { type: "image/png" }) };
+      throw new Error("404");
+    });
+    URL.createObjectURL = vi.fn(() => "blob:favicon-ada");
+    const web = (n: number, domain: string, favicon: string) => source(n, { domain, favicon });
+    const { container } = render(
+      <SourcesCard messages={[bot("a", [web(1, "ada.com", "/api/favicon?domain=ada.com"), web(2, "tidak.com", "/api/favicon?domain=tidak.com"), web(3, "luar.com", "https://www.google.com/s2/favicons?domain=luar.com")])]} />,
+    );
+    await waitFor(() => expect(container.querySelector("img")?.getAttribute("src")).toBe("blob:favicon-ada"));
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining("google"));
+    expect(screen.getByText("t")).toBeTruthy();
+    expect(screen.getByText("l")).toBeTruthy();
   });
 
   it("sorotan dua arah: chip menyorot baris kartu dan sebaliknya", () => {

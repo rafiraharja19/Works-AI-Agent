@@ -9,7 +9,7 @@ boleh menghentikan jawaban chatbot.
 
 import os
 import re
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import requests
 
@@ -147,7 +147,7 @@ def tavily_search(query: str, include_images: bool = False, num: int = 5, includ
             "url": url,
             "domain": domain,
             "snippet": (item.get("content") or "")[:snippet_limit],
-            "favicon": f"https://www.google.com/s2/favicons?domain={domain}",
+            "favicon": f"/api/favicon?domain={quote(domain, safe='')}",  # 11.2w: backend lokal, bukan layanan pihak ketiga
         })
 
     images = []

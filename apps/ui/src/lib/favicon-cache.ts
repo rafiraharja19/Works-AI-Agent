@@ -1,6 +1,7 @@
 // Cache favicon per domain (sesi tab). Gambar sendiri di-cache browser via HTTP; modul ini mengingat
 // domain mana yang GAGAL agar fallback langsung dipakai tanpa meminta ulang, dan memberi tahu
 // pelanggan (komposer contentEditable) saat status sebuah domain berubah.
+import { apiFetch } from "@/lib/api";
 
 export type FaviconStatus = "loading" | "ok" | "error";
 
@@ -19,9 +20,29 @@ export function domainInitial(domain: string): string {
   return (domain.replace(/^www\./i, "")[0] ?? "?").toUpperCase();
 }
 
-/** Sumber favicon (layanan Google s2, keputusan user 2026-10-05). */
+/** Jalur favicon di backend lokal (11.2w): backend yang meminta ke situs sumber, bukan layanan pihak ketiga. */
 export function faviconUrl(domain: string): string {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=${FAVICON_SIZE}`;
+  return `${LOCAL_FAVICON}${encodeURIComponent(domain)}`;
+}
+
+const LOCAL_FAVICON = "/api/favicon?domain=";
+const localBlobs = new Map<string, Promise<string | null>>();
+
+/**
+ * Favicon dari backend lokal sebagai blob URL (img-src hanya mengizinkan 'self'/blob:, dan `<img>` tidak membawa token sesi).
+ * Hanya jalur `/api/favicon?domain=`; nilai lain (mis. URL luar dari data lama) -> null. Gagal -> null (lencana huruf). Di-cache per jalur.
+ */
+export function loadLocalFavicon(path: string): Promise<string | null> {
+  if (!path.startsWith(LOCAL_FAVICON)) return Promise.resolve(null);
+  let found = localBlobs.get(path);
+  if (!found) {
+    found = apiFetch(path)
+      .then((response) => response.blob())
+      .then((blob) => URL.createObjectURL(blob))
+      .catch(() => null);
+    localBlobs.set(path, found);
+  }
+  return found;
 }
 
 /**

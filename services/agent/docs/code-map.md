@@ -243,6 +243,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/tool_hooks.py` | `/api/tool-hooks*`: sakelar, buat, setujui, matikan, uji, hapus (15.5-h) | [api-endpoints.md](api-endpoints.md) |
 | `tools_schedule.py` | Tool `schedule_manage` (15.5-c): `list`/`get` langsung; `pause`/`resume`/`run_now`/`delete` lewat kartu persetujuan (`tools_local.request_approval`), dijalankan `apply` setelah disetujui; tidak untuk subagent | [tools-and-permissions.md](tools-and-permissions.md) |
 | `tools_send.py` | Tool `send_message` (15.6-c): teks/berkas/suara hanya ke RUTE percakapan yang sedang berjalan (tanpa argumen tujuan; argumen tujuan ditolak); teks langsung, berkas lewat kartu persetujuan; Telegram lewat gateway, kanal lain berupa notifikasi aplikasi | [tools-and-permissions.md](tools-and-permissions.md) |
+| `favicon.py` | Favicon sumber web lewat backend lokal (11.2w): validasi domain, IP publik dipin, redirect terbatas, deteksi gambar dari isi, cache disk positif/negatif | [web-search-citations.md](web-search-citations.md) |
+| `routers/favicon.py` | `GET /api/favicon?domain=` (11.2w) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
