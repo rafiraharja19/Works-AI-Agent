@@ -17,6 +17,18 @@ Branch `fase-14b-p11-2w-favicon-backend`. Sumber brief: `docs/status/penugasan/p
 - vitest: `sources-card.test.tsx` 11 lulus (tes baru: blob dari backend, gagal/URL luar → huruf). 29 tes lain di `src/lib` gagal karena paket `shiki` tidak terpasang di lingkungan ini (tema/kontras/highlighter), tidak terkait perubahan ini.
 - Uji jaringan nyata (di luar harness offline, `fetch_remote`): youtube.com → ICO 1150 B (0,7 dtk); kontan.co.id → JPEG 723 B (1,3 dtk); example.com → tidak ada ikon; `localtest.me` (resolve ke 127.0.0.1) → ditolak; domain tak ada → ditolak.
 
+## Uji Electron nyata, jaringan nyata (12/12 lolos)
+`apps/desktop/test/p11-2w-favicon-interaksi.mjs` (data seed sementara, build UI dari branch ini, terang + gelap 1280): [terang](light-1-sources-favicon.png), [gelap](dark-1-sources-favicon.png).
+- youtube.com dan kontan.co.id: `<img src="blob:app://works/…">` terdecode (lebar 16 dan 19 px); example.com (tanpa favicon): lencana huruf "E".
+- Cache disk terisi: 2 berkas `.img` + 1 `.miss`.
+- Catatan lingkungan: `shiki` tidak terpasang di mesin ini, jadi build UI untuk uji memakai `shiki@4.6.0` yang dipasang sementara di `apps/ui/node_modules` (tidak ikut commit).
+
+### Bagaimana token dibawa
+`<img>` memang tidak mengirim header `Authorization`, dan CSP `img-src` hanya `'self' data: blob:` (origin backend tidak diizinkan). Karena itu UI TIDAK memakai backend sebagai `src` gambar: `loadLocalFavicon` memanggil `apiFetch("/api/favicon?domain=…")` (fetch ke backend lokal, `connect-src` sudah mengizinkan, header `Authorization: Bearer <token sesi>`), mengubah respons menjadi `blob:` URL, dan `<img>` hanya memuat `blob:` itu. Terbukti lewat CDP:
+- semua 6 permintaan GET `/api/favicon` bertipe `Fetch`, ke origin backend lokal, membawa header `Authorization` (preflight CORS OPTIONS otomatis tidak membawanya, wajar);
+- tidak ada satu pun permintaan renderer ke host selain backend lokal (tidak ke situs sumber, tidak ke pihak ketiga; situs sumber hanya dihubungi proses backend);
+- token tidak ada di URL permintaan, dan tidak ditemukan di berkas apa pun di folder data (log, cache favicon; DB dikecualikan dari pemindaian).
+
 ## Tinjauan keamanan
 | Ancaman | Pengaman |
 |---|---|
@@ -32,7 +44,6 @@ Branch `fase-14b-p11-2w-favicon-backend`. Sumber brief: `docs/status/penugasan/p
 Yang masih bocor (disengaja, keputusan pemilik): situs sumber melihat bahwa pengguna Works membaca domainnya (IP pengguna, UA tetap). Itu domain yang sama yang sudah dibuka agent.
 
 ## Belum / Tidak dicek
-- Uji Electron/demo terang+gelap dengan PNG: **belum** (lingkungan sesi ini tanpa Electron/seed berjalan); perlu dijalankan pemilik atau sesi uji. Perilaku komponen hanya dibuktikan lewat vitest + uji jaringan nyata di atas.
 - Cache disk tidak dibatasi jumlah berkasnya (tiap berkas ≤100 KB; satu per domain); belum ada pembersihan berkala.
 - `faviconsAvailable()` dan tiga pemakainya tetap lencana/ikon link (sisa).
 - Data lama yang tersimpan dengan `favicon` Google tidak ditulis ulang; ditampilkan sebagai lencana huruf sampai pencarian baru.
