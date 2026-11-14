@@ -38,6 +38,9 @@ export type DesktopSettingsView = {
   platform: string;
 };
 
+/** Status pembaruan dari proses utama (`updates.mjs`); `transferred`/`total` dalam byte. */
+export type UpdateStatus = { upToDate?: boolean; phase: "idle" | "checking" | "downloading" | "ready" | "installing"; version?: string; percent?: number; transferred?: number; total?: number };
+
 /** Jembatan Electron (apps/desktop/src/preload.cjs); tidak ada di browser biasa. */
 export type DesktopBridge = {
   version: string;
@@ -61,6 +64,11 @@ export type DesktopBridge = {
   restartBackend(): Promise<void>;
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;
+  getUpdateStatus(): Promise<UpdateStatus>;
+  /** "Restart and install": hanya bila status "ready"; `false` bila tidak ada unduhan siap atau pemilik membatalkan. */
+  installUpdate(): Promise<boolean>;
+  /** Push status pembaruan; mengembalikan fungsi untuk berhenti mendengarkan. */
+  onUpdateStatus(listener: (status: UpdateStatus) => void): () => void;
   checkUpdates(): Promise<"unconfigured" | "current" | "declined" | "downloaded" | "busy" | "error" | "unavailable">;
 };
 

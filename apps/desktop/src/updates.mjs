@@ -60,18 +60,26 @@ export function isNewer(candidate, current) {
  *   ask: (o: { message: string, detail: string, buttons: string[] }) => Promise<number>,
  *   inform: (o: { message: string, detail: string }) => Promise<void>,
  *   requestQuit: (options?: { install?: boolean }) => Promise<unknown>,
- *   onStatus?: (status: { phase: "downloading" | "ready" | "idle", percent?: number, version?: string }) => void,
+ *   onStatus?: (status: { phase: "idle" | "checking" | "downloading" | "ready" | "installing", percent?: number, transferred?: number, total?: number, version?: string }) => void,
  *   log?: (line: string) => void,
  * }} options
  */
 export function createUpdateController({ updater, feedUrl, currentVersion, ask, inform, requestQuit, onStatus = () => {}, log = () => {} }) {
   let busy = false;
+  let status = { phase: "idle" };
+  let pendingVersion;
+  const setStatus = (next) => {
+    status = next;
+    onStatus(next);
+  };
   if (feedUrl) {
     updater.autoDownload = false; // selalu bertanya dulu
     updater.autoInstallOnAppQuit = false;
     updater.allowDowngrade = false;
     updater.setFeedURL({ provider: "generic", url: feedUrl });
-    updater.on?.("download-progress", (progress) => onStatus({ phase: "downloading", percent: Math.round(progress?.percent ?? 0) }));
+    updater.on?.("download-progress", (progress) =>
+      setStatus({ phase: "downloading", percent: Math.round(progress?.percent ?? 0), transferred: progress?.transferred, total: progress?.total, version: pendingVersion }),
+    );
   }
 
   /** @param {{ manual?: boolean }} [options] */
@@ -80,12 +88,16 @@ export function createUpdateController({ updater, feedUrl, currentVersion, ask, 
       if (manual) await inform({ message: "Updates are not set up", detail: "This copy of Works has no update source. Install new versions from the installer you were given." });
       return "unconfigured";
     }
-    if (busy) return "busy";
+    // Sudah diunduh (menunggu dipasang): pemeriksaan berkala tidak boleh menanyakan unduhan lagi atau menimpa status "ready".
+    if (busy || status.phase === "ready" || status.phase === "installing") return "busy";
     busy = true;
+    setStatus({ phase: "checking" });
     try {
       const result = await updater.checkForUpdates();
       const version = result?.updateInfo?.version;
-      if (!version || !isNewer(version, currentVersion)) {
+      const current = !version || !isNewer(version, currentVersion);
+      setStatus(current ? { phase: "idle", upToDate: true } : { phase: "idle" }); // dialog di bawah menunggu jawaban: jangan tampil "Checking…"
+      if (current) {
         if (manual) await inform({ message: "Works is up to date", detail: `You have version ${currentVersion}.` });
         return "current";
       }
@@ -94,19 +106,21 @@ export function createUpdateController({ updater, feedUrl, currentVersion, ask, 
       // Harus true SEBELUM unduhan selesai: electron-updater memasang penangan "pasang saat keluar" tepat saat unduhan selesai dan
       // hanya bila bendera ini sudah true (menyetel setelahnya = installer tidak pernah jalan; ini bug 1.1.0/1.1.1).
       updater.autoInstallOnAppQuit = true;
-      onStatus({ phase: "downloading", percent: 0, version });
+      pendingVersion = version;
+      setStatus({ phase: "downloading", percent: 0, version });
       try {
         await updater.downloadUpdate();
       } catch (error) {
         updater.autoInstallOnAppQuit = false;
-        onStatus({ phase: "idle" });
+        setStatus({ phase: "idle" });
         throw error;
       }
-      onStatus({ phase: "ready", version });
+      setStatus({ phase: "ready", version });
       const restart = await ask({ message: `Works ${version} is ready`, detail: "Restart now to install it? Running tasks are checked before Works closes.", buttons: ["Restart and install", "Install when I quit"] });
-      if (restart === 0) await requestQuit({ install: true });
+      if (restart === 0) await installReady();
       return "downloaded";
     } catch (error) {
+      if (status.phase === "checking") setStatus({ phase: "idle" });
       log(`update check failed: ${error?.message ?? error}`);
       if (manual) await inform({ message: "Could not check for updates", detail: String(error?.message ?? error).slice(0, 300) });
       return "error";
@@ -120,5 +134,17 @@ export function createUpdateController({ updater, feedUrl, currentVersion, ask, 
     updater.quitAndInstall(true, true);
   }
 
-  return { check, installNow, enabled: Boolean(feedUrl) };
+  /** "Restart and install" (dialog atau tombol di Settings): hanya bila unduhan selesai; batal di pemeriksaan tugas = kembali "ready". */
+  async function installReady() {
+    if (status.phase !== "ready") return false;
+    const ready = status;
+    setStatus({ phase: "installing", version: ready.version });
+    if ((await requestQuit({ install: true })) === false) {
+      setStatus(ready);
+      return false;
+    }
+    return true;
+  }
+
+  return { check, installNow, installReady, getStatus: () => status, enabled: Boolean(feedUrl) };
 }

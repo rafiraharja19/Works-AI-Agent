@@ -837,3 +837,52 @@ test("izin: local-fonts hanya untuk origin tepercaya; izin lain tetap ditolak", 
   assert.equal(permissionAllowed("geolocation", "app://works/", trusted), false);
   assert.equal(permissionAllowed("fullscreen", "app://works/", trusted), true);
 });
+
+test("pembaruan: status melewati checking -> downloading (byte) -> ready -> installing, dan getStatus mengikuti", async () => {
+  const updater = fakeUpdater();
+  let finish;
+  updater.downloadUpdate = () => new Promise((resolveDownload) => (finish = resolveDownload)); // unduhan tertahan agar progres bisa disisipkan
+  const { api, statuses, quits } = controller({ updater, answers: [0, 0] });
+  assert.deepEqual(api.getStatus(), { phase: "idle" });
+  const pending = api.check({ manual: true });
+  assert.equal(api.getStatus().phase, "checking");
+  await new Promise((resolveWait) => setTimeout(resolveWait, 0));
+  updater.handlers["download-progress"]({ percent: 50.2, transferred: 5_242_880, total: 10_485_760 });
+  assert.deepEqual(api.getStatus(), { phase: "downloading", percent: 50, transferred: 5_242_880, total: 10_485_760, version: "1.1.0" });
+  finish();
+  await pending; // dialog "ready" dijawab 0 = Restart and install
+  assert.deepEqual(statuses.map((status) => status.phase), ["checking", "idle", "downloading", "downloading", "ready", "installing"]);
+  assert.equal(api.getStatus().phase, "installing");
+  assert.deepEqual(quits, [{ install: true }]);
+  assert.equal(await api.installReady(), false); // sudah installing: tombol Settings tidak memicu dua kali
+});
+
+test("pembaruan: installReady ditolak bila belum ready; dibatalkan = kembali ready; periksa gagal/versi sama = kembali idle", async () => {
+  const idle = controller({ updater: fakeUpdater({ version: "1.0.0" }) });
+  assert.equal(await idle.api.installReady(), false);
+  assert.deepEqual(idle.quits, []);
+  await idle.api.check();
+  assert.deepEqual(idle.api.getStatus(), { phase: "idle", upToDate: true }); // cek terakhir: tidak ada versi baru
+  const failed = controller({ updater: fakeUpdater({ fail: true }) });
+  assert.equal(await failed.api.check(), "error");
+  assert.equal(failed.api.getStatus().phase, "idle");
+  const updater = fakeUpdater();
+  const cancel = createUpdateController({ updater, feedUrl: "https://u.example/w/", currentVersion: "1.0.0", ask: async () => 0, inform: async () => {}, requestQuit: async () => false });
+  await cancel.check(); // Download -> Restart dan install -> requestQuit dibatalkan
+  assert.equal(cancel.getStatus().phase, "ready");
+  assert.equal(await cancel.installReady(), false);
+  assert.equal(cancel.getStatus().phase, "ready");
+});
+
+test("pembaruan: sesudah unduhan selesai, pemeriksaan berkala tidak menanyakan lagi dan tidak menimpa status ready", async () => {
+  const updater = fakeUpdater();
+  const { api, asked } = controller({ updater, answers: [0, 1] }); // Download, lalu "Install when I quit"
+  assert.equal(await api.check(), "downloaded");
+  assert.equal(api.getStatus().phase, "ready");
+  const callsBefore = updater.calls.length;
+  assert.equal(await api.check(), "busy"); // pemeriksaan otomatis 6 jam sekali
+  assert.equal(await api.check({ manual: true }), "busy");
+  assert.equal(asked.length, 2, "tidak ada dialog baru");
+  assert.equal(updater.calls.length, callsBefore, "tidak menghubungi feed lagi");
+  assert.equal(api.getStatus().phase, "ready");
+});

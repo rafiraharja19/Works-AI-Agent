@@ -25,6 +25,14 @@ contextBridge.exposeInMainWorld("works", {
     pickFile: (filter, defaultPath) => ipcRenderer.invoke("desktop:pick-file", filter, defaultPath),
     restartBackend: () => ipcRenderer.invoke("desktop:restart-backend"),
     checkUpdates: () => ipcRenderer.invoke("desktop:check-updates"),
+    // Status pembaruan (hanya baca; tanpa argumen): keadaan sekarang + push tiap perubahan. "Restart and install" hanya jalan bila unduhan selesai.
+    getUpdateStatus: () => ipcRenderer.invoke("desktop:update-status"),
+    installUpdate: () => ipcRenderer.invoke("desktop:install-update"),
+    onUpdateStatus: (listener) => {
+      const handler = (_event, status) => listener(status);
+      ipcRenderer.on("desktop:update-status", handler);
+      return () => ipcRenderer.removeListener("desktop:update-status", handler);
+    },
     // Perintah dari menu aplikasi (new-chat, settings, toggle-sidebar); mengembalikan fungsi untuk berhenti mendengarkan.
     onCommand: (listener) => {
       const handler = (_event, command) => listener(command);
