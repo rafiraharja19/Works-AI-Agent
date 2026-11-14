@@ -10,6 +10,7 @@ import { previewKind, type PreviewTarget } from "@/lib/file-preview";
 import { SaveMenu } from "@/components/files/save-menu";
 import { downloadBlob } from "@/lib/files/save-file";
 import { useI18n } from "@/lib/i18n";
+import { useDimLayer } from "@/lib/title-bar-dim";
 import { CodeView } from "@/components/code-view";
 import { normalizeCodeLanguage } from "@/lib/code-block-meta";
 import { useShowLineNumbers } from "@/lib/use-code-theme";
@@ -65,6 +66,7 @@ export function ChatFilePreviewPanel({
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  useDimLayer(expanded);
   const showLineNumbers = useShowLineNumbers();
   const kind = previewKind(file.name, file.mimeType);
 

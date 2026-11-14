@@ -4,6 +4,7 @@ import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useI18n } from "@/lib/i18n";
 import { domainInitial, faviconUrl, faviconsAvailable } from "@/lib/favicon-cache";
 import type { ImageResult } from "@/lib/chat-sse";
+import { useDimLayer } from "@/lib/title-bar-dim";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 export type LightboxImage = Pick<ImageResult, "image_url"> &
@@ -24,6 +25,7 @@ export function ChatImageLightbox({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const image = images[index];
+  useDimLayer();
 
   useModalPanelFocus({
     active: true,

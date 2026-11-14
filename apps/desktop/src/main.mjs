@@ -137,6 +137,9 @@ function createWindow() {
     if (/^https:\/\//i.test(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
     return { action: "deny" };
   });
+  window.webContents.on("did-start-navigation", (_event, _url, inPlace, isMainFrame) => {
+    if (isMainFrame && !inPlace && state.titleBarDim) setTitleBarDim(false); // halaman dimuat ulang: penghitung lapisan renderer mulai dari 0
+  });
   window.webContents.on("context-menu", (_event, params) => {
     const template = contextMenuTemplate(params, {
       replaceMisspelling: (word) => window.webContents.replaceMisspelling(word),
@@ -544,6 +547,22 @@ function assertTrusted(event) {
   if (!isTrustedUrl(event.senderFrame?.url ?? "")) throw new Error("pengirim tidak dipercaya");
 }
 
+/** Tombol jendela asli digambar OS dengan warna tetap: warna dihitung dari tema + status lapisan redup (P15). */
+function applyTitleBarOverlay() {
+  if (process.platform !== "win32") return;
+  try {
+    state.window?.setTitleBarOverlay(titleBarOverlay(resolveTheme(state.persisted.theme, nativeTheme.shouldUseDarkColors), state.titleBarDim === true));
+  } catch (error) {
+    logLine(`setTitleBarOverlay gagal: ${error?.message ?? error}`); // jendela tanpa overlay (mis. diuji): abaikan
+  }
+}
+
+function setTitleBarDim(dim) {
+  if (typeof dim !== "boolean") throw new Error("argumen harus boolean");
+  state.titleBarDim = dim;
+  applyTitleBarOverlay();
+}
+
 /** Pilihan tema dari renderer: disimpan, diteruskan ke Chromium (menu/dialog/scrollbar), dan dipakai untuk warna latar jendela. */
 function setTheme(choice) {
   const theme = normalizeThemeChoice(choice);
@@ -553,13 +572,7 @@ function setTheme(choice) {
   }
   nativeTheme.themeSource = theme;
   state.window?.setBackgroundColor(windowBackground(theme, nativeTheme.shouldUseDarkColors));
-  if (process.platform === "win32") {
-    try {
-      state.window?.setTitleBarOverlay(titleBarOverlay(resolveTheme(theme, nativeTheme.shouldUseDarkColors)));
-    } catch (error) {
-      logLine(`setTitleBarOverlay gagal: ${error?.message ?? error}`); // jendela tanpa overlay (mis. diuji): abaikan
-    }
-  }
+  applyTitleBarOverlay();
   return theme;
 }
 
@@ -599,6 +612,7 @@ function registerIpc() {
   ipcMain.handle("desktop:set-settings", (event, patch) => (assertTrusted(event), updateSettings(patch)));
   ipcMain.handle("desktop:get-theme", (event) => (assertTrusted(event), state.persisted.theme));
   ipcMain.handle("desktop:set-theme", (event, choice) => (assertTrusted(event), setTheme(choice)));
+  ipcMain.handle("desktop:set-title-bar-dim", (event, dim) => (assertTrusted(event), setTitleBarDim(dim)));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
