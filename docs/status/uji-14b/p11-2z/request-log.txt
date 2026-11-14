@@ -1,0 +1,34 @@
+--- 1. POST approve (Run code, tanpa model/kunci) ---
+HTTP/1.1 200 OK
+date: Sat, 14 Nov 2026 15:21:21 GMT
+server: uvicorn
+cache-control: no-cache
+x-accel-buffering: no
+connection: keep-alive
+x-task-id: 7159dd59-694b-462f-986c-4c9ea5db8f20
+content-type: text/event-stream; charset=utf-8
+vary: Origin
+x-request-id: 99716a56-7e83-4ee3-819f-41b49a2c8984
+Transfer-Encoding: chunked
+
+id: 1
+data: {"type": "status", "stage": "generating"}
+
+id: 2
+data: {"type": "error", "message": "Sorry, something went wrong while processing your answer."}
+
+--- 2. Retry kedua pada pending sama (Run code) ---
+id: 1
+data: {"type": "status", "stage": "generating"}
+id: 2
+data: {"type": "error", "message": "Sorry, something went wrong while processing your answer."}
+[HTTP 200]
+--- 3. kartu izin kedaluwarsa (rm -rf .cache, expires 2026-01-01) ---
+id: 1
+data: {"type": "status", "stage": "generating"}
+id: 2
+data: {"type": "error", "message": "Sorry, something went wrong while processing your answer."}
+[HTTP 200]
+--- 4. pending_id tidak ada ---
+{"detail":[{"type":"too_short","loc":["body","answers"],"msg":"List should have at least 1 item after validation, not 0","input":[],"ctx":{"field_type":"List","min_length":1,"actual_length":0}}]}
+[HTTP 422]
