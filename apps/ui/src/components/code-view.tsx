@@ -4,7 +4,7 @@
  * untuk bahasa tanpa grammar, baris yang sama tampil polos dengan tata letak yang sama, jadi tidak ada lompatan.
  * Tema = pilihan pengguna per mode (terang/gelap), lihat `code-theme-picker.tsx` (9.10).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type UIEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { CodeThemeMode } from "@/lib/code-themes";
 import { diffLineKind } from "@/lib/code-block-meta";
 import { parseDiff } from "@/components/question-card/command-highlight";
@@ -43,7 +43,6 @@ export interface CodeViewProps {
   unifiedDiff?: boolean;
   /** `block` = bantalan lega (chat, dialog); `compact` = rapat (panel sempit); `card` = bingkai kartu izin/diff chat (mockup 9.9a-m: garis 0,5px, baris 20px, nomor selalu tampil, gutter menempel). */
   variant?: "block" | "compact" | "card";
-  onScroll?: (event: UIEvent<HTMLPreElement>) => void;
   /** Kecocokan Cari per indeks baris (0-based). */
   marks?: ReadonlyMap<number, readonly CodeViewMark[]>;
   /** Teks aksesibel untuk area gulir. */
@@ -108,7 +107,6 @@ export function CodeView({
   label,
   fontSize,
   foreground,
-  onScroll,
   className,
   previewTheme,
   rowKinds: kindsProp,
@@ -164,7 +162,6 @@ export function CodeView({
       data-code-view=""
       data-code-theme={theme?.id}
       data-code-highlighted={highlighted && lines === highlighted.lines ? "true" : undefined}
-      onScroll={onScroll}
       className={`thin m-0 overflow-auto ${pad} ${card ? "rounded-lg border-[0.5px] border-border-strong" : ""} ${className ?? ""}`}
       style={{
         background: bg,
