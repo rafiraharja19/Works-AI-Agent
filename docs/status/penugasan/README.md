@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (191)
+## Penugasan (194)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -202,6 +202,9 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-13 | [p11-1o-token-4-akhir](p11-1o-token-4-akhir.md) | 14b 11.1o Token MCP menampilkan 4 karakter akhir | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-13 | [p11-2-demo](p11-2-demo.md) | 14b 11.2 Demo dari main terbaru + daftar uji pemilik | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2a-audit-masukan](p11-2a-audit-masukan.md) | 14b 11.2a Audit masukan demo pemilik (audit saja) | claude-sonnet-5-5 | high | — | — |
+| 2026-11-14 | [p11-2b-kotak-jawaban](p11-2b-kotak-jawaban.md) | 14b 11.2b Hapus kotak jawaban AI | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2d-fondasi-kartu-settings](p11-2d-fondasi-kartu-settings.md) | 14b 11.2d Fondasi kartu Settings | claude-sonnet-5-5 | high | — | — |
+| 2026-11-14 | [p11-2g-landing](p11-2g-landing.md) | 14b 11.2g Halaman awal: sapaan + composer | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
