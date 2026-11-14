@@ -13,7 +13,7 @@ Seksi baru `settings-lanjutan` di [docs/design/mockup-14b.html](../../../design/
 | 6 | Urutan model: pegangan seret, nomor, nama, tag Free/Vision, hapus; keadaan "diambil" (bingkai aksen + bayangan) dengan teks `aria-live`; Combobox "Add model…" dengan input + filter Free / Paid / Vision + hitungan | `06-order-grab`, `06-order-tambah` |
 | 7 | Pembuat aturan: baris aturan dengan segmented Allow/Ask/Deny, "Command starts with / contains / is exactly", input mono, pratinjau kecocokan ("Would match 3 of your last 50 commands" + ✓/– per perintah), Advanced › "Edit as regex" | `07-aturan` |
 | 8 | Belum disimpan: titik aksen di item nav, "Unsaved changes" di header pane, Cancel/Save di kartu; dialog "Leave without saving?" (Keep editing / Discard changes) saat pindah pane | `08-belum-disimpan`, `08-leave` |
-| 9 | Pemilih ikon subagen: kisi 10×5 ikon 28 px, 5 tint semantik (netral, biru, hijau, oranye, merah), pratinjau kartu | `09-ikon-subagen` |
+| 9 | Pemilih ikon subagen: kisi 10×5 ikon 28 px, 5 tint semantik (netral, biru, hijau, oranye, ungu), pratinjau kartu | `09-ikon-subagen` |
 | 10 | Settings › Chat › "Tool activity" (segmented Collapsed/Expanded) + pratinjau accordion "Ran 3 commands" tertutup/terbuka | `10-tool-activity-collapsed`, `10-tool-activity-expanded` |
 
 ## Beda dengan Works sekarang (`apps/ui`)
@@ -39,6 +39,7 @@ Semua jawaban = opsi (a)/rekomendasi.
 6. Kunci memakai menu ⋯.
 7. Dialog Leave dua tombol: Keep editing (kiri), Discard changes merah (kanan).
 8. 50 ikon + 5 tint.
+   **Koreksi 2026-11-15 (L0.8):** tint kelima = **ungu** (token `--t-pro` → `--border-pro`), bukan merah. Merah bukan tint subagen (khusus galat); set DB tint: neutral, blue, green, amber, violet (keputusan L1.1, tanpa migrasi). PNG `09-ikon-subagen` dirender ulang.
 9. Nav terang tetap sama dengan latar pane, dipisah garis.
 10. Sorotan hasil search `--bg-accent` memudar 1,5 dtk.
 
