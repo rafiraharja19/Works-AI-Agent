@@ -19,7 +19,7 @@ import { permissionAllowed } from "./permissions.mjs";
 import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
-import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
+import { nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
 import { trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
@@ -570,7 +570,7 @@ function setTheme(choice) {
     state.persisted.theme = theme;
     saveState(statePath(), state.persisted);
   }
-  nativeTheme.themeSource = theme;
+  nativeTheme.themeSource = nativeThemeSource(theme);
   state.window?.setBackgroundColor(windowBackground(theme, nativeTheme.shouldUseDarkColors));
   applyTitleBarOverlay();
   return theme;
@@ -678,7 +678,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("window-all-closed", () => app.quit());
 
   app.whenReady().then(async () => {
-    nativeTheme.themeSource = state.persisted.theme; // sebelum jendela dibuat: latar dan kontrol asli langsung sesuai pilihan
+    nativeTheme.themeSource = nativeThemeSource(state.persisted.theme); // sebelum jendela dibuat: latar dan kontrol asli langsung sesuai pilihan
     registerIpc();
     configureSession();
     buildTray();

@@ -5,11 +5,11 @@
   var root = document.documentElement;
   try {
     var choice = window.localStorage.getItem("works.theme");
-    if (choice !== "light" && choice !== "dark") choice = "system";
+    if (choice !== "light" && choice !== "dark" && choice !== "tasku-light") choice = "system";
     var dark = choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var theme = dark ? "dark" : "light";
+    var theme = choice === "tasku-light" ? "tasku-light" : dark ? "dark" : "light";
     root.setAttribute("data-theme", theme);
-    root.style.colorScheme = theme;
+    root.style.colorScheme = theme === "dark" ? "dark" : "light";
   } catch (_) {
     root.setAttribute("data-theme", "dark");
   }

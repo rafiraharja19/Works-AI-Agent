@@ -1,17 +1,17 @@
 /**
- * Tema aplikasi (docs/design/apple-design.md §2): pilihan System / Light / Dark, disimpan di localStorage `works.theme`,
+ * Tema aplikasi (docs/design/apple-design.md §2): pilihan System / Light / Dark / Tasku light, disimpan di localStorage `works.theme`,
  * diterapkan sebagai atribut `data-theme` pada <html>. Skrip `public/theme-init.js` memasang tema yang sama sebelum CSS dimuat
  * (tanpa kilatan); logikanya harus tetap setara dengan `applyTheme` di sini (dijaga theme.test.ts).
  */
 
-export type ThemeChoice = "system" | "light" | "dark";
-export type ResolvedTheme = "light" | "dark";
+export type ThemeChoice = "system" | "light" | "dark" | "tasku-light";
+export type ResolvedTheme = "light" | "dark" | "tasku-light";
 
 export const THEME_STORAGE_KEY = "works.theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export function isThemeChoice(value: unknown): value is ThemeChoice {
-  return value === "system" || value === "light" || value === "dark";
+  return value === "system" || value === "light" || value === "dark" || value === "tasku-light";
 }
 
 export function resolveTheme(choice: ThemeChoice, osPrefersDark: boolean): ResolvedTheme {
@@ -36,7 +36,7 @@ export function applyTheme(choice: ThemeChoice): ResolvedTheme {
   const resolved = resolveTheme(choice, osPrefersDark());
   const root = document.documentElement;
   root.setAttribute("data-theme", resolved);
-  root.style.colorScheme = resolved;
+  root.style.colorScheme = resolved === "dark" ? "dark" : "light";
   return resolved;
 }
 

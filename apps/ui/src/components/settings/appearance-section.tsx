@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun, Sunrise } from "lucide-react";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { PaneCard, PaneHeading, Row } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -14,6 +14,7 @@ const THEME_OPTIONS = [
   { value: "system", label: "System", icon: <Monitor aria-hidden="true" className="size-4" /> },
   { value: "light", label: "Light", icon: <Sun aria-hidden="true" className="size-4" /> },
   { value: "dark", label: "Dark", icon: <Moon aria-hidden="true" className="size-4" /> },
+  { value: "tasku-light", label: "Tasku light", icon: <Sunrise aria-hidden="true" className="size-4" /> },
 ] as const satisfies readonly { value: ThemeChoice; label: string; icon: ReactNode }[];
 
 const TEXT_SIZE_OPTIONS = [
