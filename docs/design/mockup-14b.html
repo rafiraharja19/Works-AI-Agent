@@ -60,7 +60,7 @@ iframe{width:100%;border:0.5px solid var(--border);border-radius:12px;background
 <p class="note">Rujukan visual rombakan GUI Works (rilis 1.10.0). Aturan yang berlaku tetap di <a href="apple-design.md">apple-design.md</a> dan rencana di <a href="rencana-14b.md">rencana-14b.md</a>; mockup ini hanya ilustrasi. Variabel warna dipetakan ke token Works (terang dan gelap). Ikon Tabler hanya untuk mockup; aplikasi memakai Lucide (apple-design §7). Mockup yang lebih tua dibuat sebelum keputusan visual D (serif jawaban, bubble abu, tombol kirim kotak); mockup baru sudah mengikutinya. Mockup 'tool activity stream' lama digantikan oleh 'Agentic activity stream'.</p>
 <div class="bar" role="group" aria-label="Tema"><span class="meta">Tema</span>
 <button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
-<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a> <a href="#landing">Landing: sapaan, composer tengah, tanpa kunci, #/pair</a> <a href="#settings-lanjutan">Settings lanjutan: Search, ToolList, MCP, Configure, kunci, urutan model, aturan, belum disimpan, ikon subagen, Tool activity</a> <a href="#halaman">Halaman Knowledge dan Tasks</a> <a href="#keadaan">Keadaan bersama: peringatan, 404, skeleton, Spinner, EmptyState, gagal, DockHint</a></nav>
+<nav class="toc" aria-label="Daftar mockup"><a href="#sidebar">Sidebar gabungan dan rail</a> <a href="#sidebar-kanal">Sidebar dengan Starred, filter kanal, dan grup kanal</a> <a href="#chat-stream">Halaman chat penuh dengan stream tool</a> <a href="#chat-changes">Perubahan chat 14b: reasoning, tool, delegasi, galat, Plan</a> <a href="#activity-stream">Agentic activity stream: lima keadaan</a> <a href="#kartu-inline">Kartu pertanyaan dan izin inline di kolom chat: enam keadaan</a> <a href="#explain">Popover Explain pada teks (pengganti gutter)</a> <a href="#sources">Kartu Sources di Session rail</a> <a href="#side-chat">Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</a> <a href="#subagen">Kartu subagen di Session rail</a> <a href="#settings">Settings modal</a> <a href="#inbox">Inbox, Skills &amp; tools, Activity, Workflows</a> <a href="#landing">Landing: sapaan, composer tengah, tanpa kunci, #/pair</a> <a href="#settings-lanjutan">Settings lanjutan: Search, ToolList, MCP, Configure, kunci, urutan model, aturan, belum disimpan, ikon subagen, Tool activity</a> <a href="#halaman">Halaman Knowledge dan Tasks</a> <a href="#keadaan">Keadaan bersama: peringatan, 404, skeleton, Spinner, EmptyState, gagal, DockHint</a> <a href="#splash">Splash: loader logo W, reduced motion, splash Electron, fade</a></nav>
 <section id="sidebar"><h2>Sidebar gabungan dan rail</h2><p class="meta">Sub-fase 14b.2 · sumber <code>works_chatbot_redesign_mockup_v2</code></p><p class="note">Logo W, New chat berlabel, Search, Inbox dengan badge, Knowledge, Tasks, Recents, Settings di bawah. Dibuat sebelum keputusan visual D; bubble pengguna, serif jawaban, dan tombol kirim 32 px mengikuti <a href="apple-design.md">apple-design.md</a> §2.5 dan §4.1.</p><iframe name="sidebar" title="Sidebar gabungan dan rail" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
 --text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
 --border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
@@ -3413,6 +3413,147 @@ pick(location.hash.slice(1)||&#x27;w-jawaban&#x27;);
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
 (function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},&#x27;*&#x27;)}
 if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener(&#x27;load&#x27;,function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(function(){window.dispatchEvent(new Event(&#x27;resize&#x27;));ph()},t)})});
+window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.data.theme;if(!t)return;if(t===&#x27;auto&#x27;)document.documentElement.removeAttribute(&#x27;data-theme&#x27;);else document.documentElement.setAttribute(&#x27;data-theme&#x27;,t)});})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" loading="eager" style="height:240px"></iframe></section>
+<section id="splash"><h2>Splash: loader logo W, reduced motion, splash Electron, fade ke UI</h2><p class="meta">14b-L L0.5 · gambar baru, belum ada sumber mockup lama</p><p class="note">Loader logo W (ubin dan path dari <code>apps/desktop/assets/icon.svg</code>): rotateY 360° + lompat 14 px + bayangan, putaran 1200 ms, 6 bingkai statis dengan waktunya. Reduced motion = denyut opasitas saja. Splash Electron terang/gelap (latar sama dengan jendela, tanpa kilatan), keadaan galat, lalu fade 250 ms ke UI.</p><iframe name="splash" title="Splash: loader logo W, reduced motion, splash Electron, fade ke UI" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
+--text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
+--text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
+--text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
+--text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--font-sans:&quot;Inter Variable&quot;,Inter,system-ui,&quot;Segoe UI&quot;,sans-serif;--font-voice:&quot;Source Serif 4&quot;,Georgia,&quot;Times New Roman&quot;,serif;
+--font-mono:&quot;JetBrains Mono&quot;,ui-monospace,&quot;Cascadia Code&quot;,Consolas,monospace;
+--radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}}
+:root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
+--text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
+--text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
+--text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--text-primary);font:14px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;margin:0}
+p{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 12px;min-height:32px;cursor:pointer}
+button:hover{background:var(--surface-1)}
+button:active{transform:scale(.98)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;min-height:36px}
+:focus-visible{outline:2px solid var(--border-accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;h2 class=&quot;sr-only&quot;&gt;Mockup splash Works 14b: Splash: loader logo W, reduced motion, splash Electron, fade ke UI.&lt;/h2&gt;
+&lt;style&gt;
+:root{--ease-standard:cubic-bezier(.2,0,0,1)}
+@keyframes wspin{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-14px) rotateY(180deg)}100%{transform:translateY(0) rotateY(360deg)}}
+@keyframes wshadow{0%,100%{transform:scale(1);opacity:.25}50%{transform:scale(.6);opacity:.12}}
+@keyframes wpulse{50%{opacity:.45}}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.ctl button{font-size:12px;padding:4px 10px;min-height:0}
+.ctl button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.ctl .meta{font-size:12px;color:var(--text-secondary)}
+.pn{display:none}.pn.on{display:block}
+.card{border:0.5px solid var(--border);border-radius:12px;background:var(--surface-2);padding:16px}
+.lbl{font-size:11px;color:var(--text-muted);margin-bottom:6px}
+.txt{font-size:13px;color:var(--text-secondary);margin:0 0 12px;max-width:64ch}
+.frames{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.fr{text-align:center}
+.fr .stg{height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6px;background:var(--surface-1);border-radius:10px;perspective:240px}
+.fr b{display:block;font-size:12px;font-weight:600;margin-top:6px}
+.fr span.d{display:block;font-size:11px;color:var(--text-muted)}
+.lg{width:44px;height:44px;display:block}
+.lg svg{width:100%;height:100%;display:block}
+.sh{width:36px;height:6px;border-radius:50%;background:#000;margin-top:4px}
+.big{display:flex;flex-direction:column;align-items:center;padding:24px 0 8px;perspective:400px}
+.big .lg{width:72px;height:72px;animation:wspin 1.2s var(--ease-standard) infinite}
+.big .sh{width:56px;height:8px;margin-top:8px;animation:wshadow 1.2s var(--ease-standard) infinite}
+.big .cap{margin-top:14px;font-size:14px;color:var(--text-secondary)}
+.fz *{animation-play-state:paused!important;animation-delay:-.45s!important}
+.rm{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rm .stg{height:110px;display:flex;align-items:center;justify-content:center;background:var(--surface-1);border-radius:10px}
+.rm .lg{width:56px;height:56px}
+.win{border:0.5px solid var(--border-strong);border-radius:10px;overflow:hidden;background:var(--surface-2);position:relative;aspect-ratio:8/5}
+.win .tb{height:48px;display:flex;align-items:center;justify-content:flex-end;gap:2px;padding:0 6px;color:var(--text-secondary);font-size:14px}
+.win .tb i{font-style:normal;width:40px;text-align:center}
+.win .ctr{position:absolute;inset:48px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px;perspective:400px}
+.win .ctr .lg{width:64px;height:64px;animation:wspin 1.2s var(--ease-standard) infinite}
+.win .ctr h1{font-size:17px;margin:16px 0 4px}
+.win .ctr p{font-size:13px;color:var(--text-secondary);max-width:340px}
+.win.err .ctr .lg{animation:none;opacity:.5}
+.ui{position:absolute;inset:0;display:flex}
+.ui .sb{width:28%;background:var(--surface-1);border-right:0.5px solid var(--border);padding:12px 10px;display:flex;flex-direction:column;gap:8px}
+.ui .sb i{display:block;height:8px;border-radius:4px;background:var(--surface-0)}
+.ui .mn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.ui .mn h2{font-size:18px;font-weight:600}.ui .mn .cmp{width:70%;height:34px;border:0.5px solid var(--border-strong);border-radius:12px}
+.fade{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fade .win .ctr{inset:20px 0 0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.fade .win .ctr .lg{width:30px;height:30px;animation:none}
+.fade .ui .sb{padding:6px;gap:4px}.fade .ui .sb i{height:4px}.fade .ui .mn h2{font-size:10px}.fade .ui .mn .cmp{height:16px;border-radius:7px}
+.fcap{text-align:center;font-size:12px;margin-top:6px;color:var(--text-secondary)}.fcap b{display:block;color:var(--text-primary);font-weight:600}
+.lay{position:absolute;inset:0;background:var(--surface-2)}
+.lay .tbs{height:20px}
+.fade .win .ctr h1{font-size:11px;margin:8px 0 2px}.fade .win .ctr p{font-size:9px}
+@media (prefers-reduced-motion: reduce){.big .lg,.win .ctr .lg{animation:wpulse 1.2s ease-in-out infinite!important}.big .sh{animation:none!important}}
+&lt;/style&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan splash&quot;&gt;&lt;span class=&quot;meta&quot;&gt;Keadaan&lt;/span&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;bingkai&quot;&gt;Loader: 6 bingkai&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;live&quot;&gt;Loader: berjalan&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;reduced&quot;&gt;Loader: reduced motion&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;splash&quot;&gt;Splash Electron: mulai&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;galat&quot;&gt;Splash Electron: galat&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;fade&quot;&gt;Splash ke UI (fade)&lt;/button&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-bingkai&quot;&gt;&lt;div class=&quot;card&quot;&gt;
+&lt;p class=&quot;txt&quot;&gt;Satu putaran 1200 ms (&lt;code&gt;--ease-standard&lt;/code&gt;, berulang): logo berputar 360° pada sumbu Y sambil melompat 14 px; bayangan di bawahnya mengecil saat logo naik. Bingkai diambil tiap 200 ms. Logo = ubin dan huruf W dari &lt;code&gt;apps/desktop/assets/icon.svg&lt;/code&gt; (path tidak diubah).&lt;/p&gt;
+&lt;div class=&quot;frames&quot; id=&quot;frames&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-live&quot;&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;big&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sh&quot;&gt;&lt;/div&gt;&lt;div class=&quot;cap&quot; role=&quot;status&quot;&gt;Loading…&lt;/div&gt;&lt;/div&gt;
+&lt;p class=&quot;txt&quot; style=&quot;text-align:center;margin:12px auto 0&quot;&gt;Hanya untuk muat halaman penuh (L2.10); bagian kecil tetap memakai Spinner (L0.4).&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-reduced&quot;&gt;&lt;div class=&quot;card&quot;&gt;
+&lt;p class=&quot;txt&quot;&gt;Saat &lt;code&gt;prefers-reduced-motion: reduce&lt;/code&gt;: tanpa putar dan lompat; logo tegak diam dan hanya berdenyut (opasitas 100% → 45% → 100%, 1200 ms, pola sama dengan skeleton L0.4).&lt;/p&gt;
+&lt;div class=&quot;rm&quot;&gt;&lt;div&gt;&lt;div class=&quot;lbl&quot;&gt;Denyut: terang (0 ms dan 1200 ms)&lt;/div&gt;&lt;div class=&quot;stg&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;lbl&quot;&gt;Denyut: redup (600 ms)&lt;/div&gt;&lt;div class=&quot;stg&quot;&gt;&lt;div class=&quot;lg&quot; style=&quot;opacity:.45&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-splash&quot;&gt;&lt;div class=&quot;card&quot;&gt;
+&lt;p class=&quot;txt&quot;&gt;Jendela Electron saat agent lokal dimulai. Latar jendela dan splash memakai warna yang sama (&lt;code&gt;THEME_COLORS&lt;/code&gt;: #ffffff / #1c1c1e), jadi tidak ada kilatan; wilayah drag 48 px dan tombol jendela asli tetap di atas. Judul 17/600, rincian 13 px muted; logo = loader yang sama.&lt;/p&gt;
+&lt;div class=&quot;win&quot;&gt;&lt;div class=&quot;tb&quot;&gt;&lt;i&gt;–&lt;/i&gt;&lt;i&gt;▢&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;ctr&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;/div&gt;&lt;h1&gt;Starting Works…&lt;/h1&gt;&lt;p&gt;Starting the local agent. This can take a few seconds.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-galat&quot;&gt;&lt;div class=&quot;card&quot;&gt;
+&lt;p class=&quot;txt&quot;&gt;Bila agent gagal start, loader berhenti (logo redup, tanpa putar) dan pesan galat tampil sebagai rincian; teks galat di-escape seperti sekarang.&lt;/p&gt;
+&lt;div class=&quot;win err&quot;&gt;&lt;div class=&quot;tb&quot;&gt;&lt;i&gt;–&lt;/i&gt;&lt;i&gt;▢&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;ctr&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;/div&gt;&lt;h1&gt;Works could not start&lt;/h1&gt;&lt;p&gt;The local agent exited with code 1. Close Works and open it again.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-fade&quot;&gt;&lt;div class=&quot;card&quot;&gt;
+&lt;p class=&quot;txt&quot;&gt;Saat UI siap, splash memudar 250 ms (&lt;code&gt;--ease-standard&lt;/code&gt;) menjadi UI yang sudah dirender di bawahnya; latar tidak berganti sehingga tidak ada kilatan. Loader dihentikan di awal putaran sebelum memudar.&lt;/p&gt;
+&lt;div class=&quot;fade&quot;&gt;
+&lt;div&gt;&lt;div class=&quot;win&quot;&gt;&lt;div class=&quot;ui&quot;&gt;&lt;div class=&quot;sb&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;mn&quot;&gt;&lt;h2&gt;How can I help?&lt;/h2&gt;&lt;div class=&quot;cmp&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;lay&quot; style=&quot;opacity:1&quot;&gt;&lt;div class=&quot;tbs&quot;&gt;&lt;/div&gt;&lt;div class=&quot;ctr&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;/div&gt;&lt;h1&gt;Starting Works…&lt;/h1&gt;&lt;p&gt;Starting the local agent.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fcap&quot;&gt;&lt;b&gt;0 ms&lt;/b&gt;splash penuh&lt;/div&gt;&lt;/div&gt;
+&lt;div&gt;&lt;div class=&quot;win&quot;&gt;&lt;div class=&quot;ui&quot;&gt;&lt;div class=&quot;sb&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;mn&quot;&gt;&lt;h2&gt;How can I help?&lt;/h2&gt;&lt;div class=&quot;cmp&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;lay&quot; style=&quot;opacity:.5&quot;&gt;&lt;div class=&quot;tbs&quot;&gt;&lt;/div&gt;&lt;div class=&quot;ctr&quot;&gt;&lt;div class=&quot;lg&quot;&gt;&lt;/div&gt;&lt;h1&gt;Starting Works…&lt;/h1&gt;&lt;p&gt;Starting the local agent.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fcap&quot;&gt;&lt;b&gt;125 ms&lt;/b&gt;campuran 50%&lt;/div&gt;&lt;/div&gt;
+&lt;div&gt;&lt;div class=&quot;win&quot;&gt;&lt;div class=&quot;ui&quot;&gt;&lt;div class=&quot;sb&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;mn&quot;&gt;&lt;h2&gt;How can I help?&lt;/h2&gt;&lt;div class=&quot;cmp&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fcap&quot;&gt;&lt;b&gt;250 ms&lt;/b&gt;UI penuh&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;script&gt;
+var W=&#x27;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 1024 1024&quot; aria-hidden=&quot;true&quot;&gt;&lt;defs&gt;&lt;linearGradient id=&quot;bg&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;&lt;stop offset=&quot;0&quot; stop-color=&quot;#0a84ff&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#0066d6&quot;/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;rect width=&quot;1024&quot; height=&quot;1024&quot; rx=&quot;230&quot; fill=&quot;url(#bg)&quot;/&gt;&lt;path d=&quot;M250 290 L380 730 L512 440 L644 730 L774 290&quot; fill=&quot;none&quot; stroke=&quot;#ffffff&quot; stroke-width=&quot;112&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/&gt;&lt;/svg&gt;&#x27;;
+var n=0;function mk(){n++;return W.split(&#x27;id=&quot;bg&quot;&#x27;).join(&#x27;id=&quot;bg&#x27;+n+&#x27;&quot;&#x27;).split(&#x27;url(#bg)&#x27;).join(&#x27;url(#bg&#x27;+n+&#x27;)&#x27;)}
+var f=&#x27;&#x27;;for(var k=0;k&lt;6;k++){var t=k/6,h=14*Math.sin(Math.PI*t),a=60*k,s=1-.4*h/14;
+ f+=&#x27;&lt;div class=&quot;fr&quot;&gt;&lt;div class=&quot;stg&quot;&gt;&lt;div class=&quot;lg&quot; style=&quot;transform:translateY(-&#x27;+h.toFixed(1)+&#x27;px) rotateY(&#x27;+a+&#x27;deg)&quot;&gt;&#x27;+mk()+&#x27;&lt;/div&gt;&lt;div class=&quot;sh&quot; style=&quot;transform:scale(&#x27;+s.toFixed(2)+&#x27;);opacity:&#x27;+(.25-.13*h/14).toFixed(2)+&#x27;&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;b&gt;&#x27;+(k*200)+&#x27; ms&lt;/b&gt;&lt;span class=&quot;d&quot;&gt;&#x27;+a+&#x27;° · naik &#x27;+h.toFixed(0)+&#x27; px&lt;/span&gt;&lt;/div&gt;&#x27;}
+document.getElementById(&#x27;frames&#x27;).innerHTML=f;
+document.querySelectorAll(&#x27;.lg:empty&#x27;).forEach(function(e){e.innerHTML=mk()});
+if(location.search.indexOf(&#x27;fz&#x27;)&gt;-1)document.documentElement.classList.add(&#x27;fz&#x27;);
+var mt=/t=(light|dark)/.exec(location.search);if(mt)document.documentElement.setAttribute(&#x27;data-theme&#x27;,mt[1]);
+function pick(k){document.querySelectorAll(&#x27;.pn&#x27;).forEach(function(p){p.classList.toggle(&#x27;on&#x27;,p.id===&#x27;p-&#x27;+k)});
+ document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x.dataset.st===k)})}
+document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(function(b){b.onclick=function(){pick(b.dataset.st)}});
+pick(location.hash.slice(1)||&#x27;bingkai&#x27;);
+&lt;/script&gt;
+
+&lt;script&gt;
+window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
+(function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},&#x27;*&#x27;)}
+if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener(&#x27;load&#x27;,function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(ph,t)})});
 window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.data.theme;if(!t)return;if(t===&#x27;auto&#x27;)document.documentElement.removeAttribute(&#x27;data-theme&#x27;);else document.documentElement.setAttribute(&#x27;data-theme&#x27;,t)});})();
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" loading="eager" style="height:240px"></iframe></section>
 </main>
