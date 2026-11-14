@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (202)
+## Penugasan (203)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -213,6 +213,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-14 | [p11-2j-progres-update](p11-2j-progres-update.md) | 14b 11.2j Progres update di Settings › Desktop | claude-sonnet-5-5 | high | — | — |
 | 2026-11-14 | [p11-2k-demo-ulang](p11-2k-demo-ulang.md) | 14b 11.2k Demo ulang + daftar uji masukan 11.2 | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-14 | [p11-2l-ukuran-settings](p11-2l-ukuran-settings.md) | 14b 11.2l Ukuran modal Settings Small/Medium/Big | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-14 | [p11-2m-audit-masukan-b](p11-2m-audit-masukan-b.md) | 14b 11.2m Audit masukan demo ulang (audit saja) | claude-sonnet-5-5 | high | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
