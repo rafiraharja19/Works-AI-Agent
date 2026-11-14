@@ -412,7 +412,9 @@ svg.lucide {
 .app-toolbar-drag {
   -webkit-app-region: drag;
 }
-.app-toolbar :is(button, a, input, select, textarea, [role="button"], [data-no-drag]) {
+.app-toolbar :is(button, a, input, select, textarea, [role="button"], [data-no-drag]),
+.app-toolbar-drag :is(button, a, input, select, textarea, [role="button"], [data-no-drag]),
+[data-no-drag] {
   -webkit-app-region: no-drag;
 }
 

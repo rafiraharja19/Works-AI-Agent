@@ -183,6 +183,9 @@ describe("window drag region (Electron titleBarOverlay)", () => {
   it("styles.css makes it draggable, keeps controls clickable, and leaves room for the native window buttons", () => {
     expect(css).toMatch(/\.app-toolbar\s*\{[^}]*-webkit-app-region:\s*drag/);
     expect(css).toMatch(/\.app-toolbar[^{]*(button|a)[^{]*\{[^}]*-webkit-app-region:\s*no-drag/);
+    // P11.2h: header sidebar (.app-toolbar-drag) dan [data-no-drag] juga harus no-drag, kalau tidak klik asli ditelan OS.
+    expect(css).toMatch(/\.app-toolbar-drag\s+:is\([^)]*button[^)]*\)[^{]*\{[^}]*-webkit-app-region:\s*no-drag/);
+    expect(css).toMatch(/(^|,)\s*\[data-no-drag\]\s*[,{][^}]*-webkit-app-region:\s*no-drag/m);
     expect(css).toMatch(/env\(titlebar-area-x/);
     expect(css).toMatch(/env\(titlebar-area-width/);
   });
