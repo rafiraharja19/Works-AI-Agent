@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Checkbox, FormRow, PaneCard, Row, pageInput, useAction } from "@/components/kit";
+import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { AlarmClock } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -139,14 +139,23 @@ export function RemindersTab() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <PaneCard title="New reminder" note="You can also ask the agent in chat to create reminders; it asks for your approval first.">
+    <div>
+      <PaneHeading>
+        New reminder <span className="font-normal">· You can also ask the agent in chat to create reminders; it asks for your approval first.</span>
+      </PaneHeading>
+      <PaneCard>
         <ReminderForm onDone={() => void refresh()} />
       </PaneCard>
-      <PaneCard title={`To do ${pending.length ? `(${pending.length})` : ""}`}>
+      <PaneHeading>To do {pending.length ? `(${pending.length})` : ""}</PaneHeading>
+      <PaneCard>
         <PaneQuery query={query}>{pending.length ? pending.map(row) : <PaneBlock><EmptyState icon={AlarmClock}>No open reminders.</EmptyState></PaneBlock>}</PaneQuery>
       </PaneCard>
-      {completed.length ? <PaneCard title={`Done (${completed.length})`}>{completed.map(row)}</PaneCard> : null}
+      {completed.length ? (
+        <>
+          <PaneHeading>Done ({completed.length})</PaneHeading>
+          <PaneCard>{completed.map(row)}</PaneCard>
+        </>
+      ) : null}
     </div>
   );
 }

@@ -20,7 +20,7 @@ Tab tidak perlu membungkus diri: isi tab sudah di dalam `PageShell` (jangan `mx-
 
 | Sebelum | Sesudah |
 |---|---|
-| `<Card title description actions>` | `<PaneCard title note badge actions>` (judul + `· note` di header kartu; kartu tanpa latar, garis 0,5 px). `description` panjang → `note` atau `PaneNote` |
+| `<Card title description actions>` | **Judul di luar kartu** (revisi pemilik, P13): `<PaneHeading>Judul <span className="font-normal">· note pendek</span></PaneHeading>` lalu `<PaneCard>` TANPA `title` (hanya baris; kartu tanpa latar, 0,5 px; jarak bawah 12 dari `PaneCard`). Pembungkus tab `<div>` biasa, tanpa `gap`. `description` panjang → `PaneNote` di dalam kartu. `actions` kartu → `Row`/`PaneBlock` di dalam kartu |
 | `<Field label><input className={inputClass}>` | `<FormRow label htmlFor><input id className={pageInput}></FormRow>` (label + input di baris sendiri selebar kartu; `id` dari `useId`) |
 | Field pendek (select, tanggal, angka) berdampingan di grid | Satu `<Row label>` per kontrol, kontrol rata kanan: `<Select className="w-40">`, `<DateTimeField className="w-56">`; nilai pendek |
 | Tombol simpan/batal di akhir form | `<PaneBlock className="flex flex-wrap justify-end gap-2">` berisi tombol `size="page"`; Batal sebelum aksi utama |
@@ -29,7 +29,7 @@ Tab tidak perlu membungkus diri: isi tab sudah di dalam `PageShell` (jangan `mx-
 | `QueryState` dalam `Card` | `PaneQuery` (`settings/pane-form`) |
 | Keadaan kosong | `PaneBlock` berisi `EmptyState` |
 | `Button` (md/sm) | `size="page"` untuk semua tombol di halaman |
-| Jarak antarkartu | `flex flex-col gap-4` pada pembungkus tab |
+| Jarak antarkartu | dari `PaneCard` tanpa judul (`mb-3`); tanpa `gap` di pembungkus |
 
 Catatan: teks `text-body`/`text-callout`/`text-footnote`/`text-caption` di tab yang belum dipetakan sudah ikut skala halaman (callout 14, footnote 13, caption 12) karena `.page-scale` di `PageShell`; ini membuat teks tab lain sedikit lebih besar sebelum dipetakan. `Select`/`Combobox` `size="sm"` memakai `text-footnote` (13) dan tinggi 28: di halaman pakai `size` default (md, 32/14).
 
@@ -42,8 +42,8 @@ Catatan: teks `text-body`/`text-callout`/`text-footnote`/`text-caption` di tab y
   - Settings/Appearance: metrik sebelum dan sesudah identik pada 4 kombinasi (`metrik-sebelum.json` vs `metrik-sesudah.json`).
 - PNG `p11-2t0-{sebelum,sesudah}-{reminders,reminders-edit,tasks-scheduled,knowledge-memory,settings-appearance}-{1280,1712}-{terang,gelap}.png`.
 
-## Keputusan kecil yang saya ambil (tidak diatur P12/P13/P19/P20; mohon ditinjau)
-1. Header `PaneCard` memakai gaya yang sudah ada (13→14 di halaman, `note` di samping judul), tanpa varian baru.
+## Keputusan kecil (poin 2 dan 3 disetujui pemilik; poin 1 direvisi)
+1. (Direvisi pemilik) Judul kelompok di luar kartu lewat `PaneHeading`, note pendek di sampingnya; kartu hanya berisi baris.
 2. Aksi utama form: baris tombol rata kanan di `PaneBlock` paling bawah, Batal di kiri Simpan/Add.
 3. Field pendek (Due, Priority, Repeat) menjadi `Row` kontrol-kanan (lebar tetap 160/224 px); Title dan Notes `FormRow`.
 
