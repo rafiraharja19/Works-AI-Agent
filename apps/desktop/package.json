@@ -23,6 +23,7 @@
     "test:p4-1-token-interaksi": "node test/p4-1-token-interaksi.mjs",
     "test:p3-9-ipc-interaksi": "node test/p3-9-ipc-interaksi.mjs",
     "test:p4-8-z-interaksi": "node test/p4-8-z-interaksi.mjs",
+    "test:p11-2h-sidebar-no-drag": "node test/p11-2h-sidebar-no-drag-interaksi.mjs",
     "test:p4-6-kartu-rail-interaksi": "node test/p4-6-kartu-rail-interaksi.mjs",
     "test:e2e:window": "node test/e2e-window.mjs",
     "demo:semua": "node test/demo-semua.mjs",
