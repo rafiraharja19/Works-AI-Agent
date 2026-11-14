@@ -20,12 +20,15 @@ function canvasMeasure(): Measure | null {
   };
 }
 
-/** Monospace = "iiii" selebar "WWWW" (heuristik canvas; font proporsional hampir selalu berbeda jauh). */
+/**
+ * Monospace = "iiii" selebar "WWWW" (heuristik canvas). Diukur dengan dua fallback: font yang tak punya glyph huruf (ikon, simbol)
+ * jatuh ke fallback, jadi lebarnya ikut fallback dan dibuang.
+ */
 export function isMonospace(family: string, measure: Measure): boolean {
-  const font = `16px "${family}", monospace`;
-  const narrow = measure(font, "iiii");
-  const wide = measure(font, "WWWW");
-  return narrow > 0 && Math.abs(narrow - wide) < 0.01;
+  const widths = (fallback: string) => [measure(`16px "${family}", ${fallback}`, "iiii"), measure(`16px "${family}", ${fallback}`, "WWWW")] as const;
+  const [narrow, wide] = widths("monospace");
+  const [narrowAlt, wideAlt] = widths("serif");
+  return narrow > 0 && Math.abs(narrow - wide) < 0.01 && Math.abs(narrow - narrowAlt) < 0.01 && Math.abs(wide - wideAlt) < 0.01;
 }
 
 /** Family unik yang monospace dan lolos CODE_FONT_PATTERN, terurut abjad. */
@@ -37,14 +40,20 @@ export function filterMonospaceFamilies(families: Iterable<string>, measure: Mea
 
 let cache: Promise<string[]> | null = null;
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export function loadMonospaceFonts(): Promise<string[]> {
   const query = (window as LocalFontsWindow).queryLocalFonts;
   const measure = canvasMeasure();
   if (typeof query !== "function" || !measure) return Promise.resolve([]);
-  cache ??= query
-    .call(window)
-    .then((fonts) => filterMonospaceFamilies(fonts.map((font) => font.family), measure))
-    .catch(() => []); // izin ditolak atau API gagal: cadangan tanpa daftar
+  const run = () => query.call(window).then((fonts) => filterMonospaceFamilies(fonts.map((font) => font.family), measure));
+  // Satu kali ulang: panggilan pertama kadang ditolak saat jendela belum fokus. Gagal juga -> daftar kosong dan tidak di-cache (dicoba lagi saat Settings dibuka berikutnya).
+  cache ??= run()
+    .catch(() => sleep(1500).then(run))
+    .catch(() => {
+      cache = null;
+      return [];
+    });
   return cache;
 }
 

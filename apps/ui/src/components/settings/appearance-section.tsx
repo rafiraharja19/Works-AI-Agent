@@ -200,10 +200,10 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-        <Row label="Code font" description="Installed monospace fonts. Default uses JetBrains Mono.">
+        <Row label="Code font" description="Installed monospace fonts only.">
           <Combobox
             aria-label="Code font"
-            className={SELECT_CLASS}
+            className={`${SELECT_CLASS} w-72`}
             selectorIcon
             searchIcon
             searchPlaceholder="Search fonts…"
