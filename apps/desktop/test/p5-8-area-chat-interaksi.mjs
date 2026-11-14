@@ -107,8 +107,13 @@ async function suite(theme, width) {
   }
   await settle(900);
   const open = await geo();
-  check("kolom bergeser mulus (nilai antara ada)", new Set(samples).size > 1, JSON.stringify(samples));
-  check("--insw 282px dan padding kanan scroll 306px", open.insw === "282px" && open.scrollPadR === "306px", `${open.insw}/${open.scrollPadR}`);
+  const pushNow = Math.min(276, Math.max(0, 600 + 768 - (await ev(`document.querySelector("[data-page-scroll]").offsetWidth`)))); // 11.2p: di lebar longgar kolom memang tidak bergeser
+  check("kolom bergeser mulus (nilai antara ada) bila perlu bergeser", pushNow < 8 || new Set(samples).size > 1, JSON.stringify(samples));
+  // 11.2p: kolom terpusat di area penuh, bergeser hanya sejauh perlu (jarak 24 px ke rail).
+  const colW = open.col.r - open.col.l;
+  const wantPush = Math.min(276, Math.max(0, 600 + 768 - open.scroll.w)); // 768 = lebar token kolom bawaan
+  check("--insw 282px; padding kanan scroll = 24 + geser seperlunya", open.insw === "282px" && Math.abs(parseFloat(open.scrollPadR) - (24 + wantPush)) <= 1, `${open.insw}/${open.scrollPadR}/${wantPush}`);
+  check("kolom jarak ≥ 24px ke rail dan tidak bergeser bila muat", open.rail.l - open.col.r >= 23 && (wantPush > 0 || colW < 768 || Math.abs(open.col.l + colW / 2 - (open.scroll.l + open.scroll.w / 2)) <= 6), JSON.stringify([open.col, open.rail, open.scroll]));
   check("rail mengambang: tanpa latar dan border", open.railBg === "rgba(0, 0, 0, 0)" && open.railBorder === "0px", `${open.railBg}/${open.railBorder}`);
   check("rail lebar 258, kanan 18px, top 4px dari area", open.rail && open.rail.w === 258 && open.vw - open.rail.r === 18, JSON.stringify(open.rail));
   check("kolom chat tidak tertimpa rail", open.col.r <= open.rail.l, `${open.col.r} <= ${open.rail.l}`);

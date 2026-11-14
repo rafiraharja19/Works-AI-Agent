@@ -1266,6 +1266,7 @@ input:focus-visible + [data-checkbox-box] {
 /* --insw diisi inline oleh routes/chat.tsx (282px saat rail terbuka); nilai dasar 0 supaya terdefinisi. */
 [data-chat-area] {
   --insw: 0px;
+  --railpush: 0px; /* 11.2p: geser kolom chat saat rail terbuka (diisi chat.tsx) */
 }
 
 /* Frasa ber-catatan Explain (CSS Highlight API, 14b 7.9a): garis bawah 1.5px dotted accent. */

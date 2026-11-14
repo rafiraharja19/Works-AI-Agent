@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 export const SESSION_RAIL_WIDTH_PX = 258;
 /** `--insw` (mockup side-chat v3): lebar rail + jarak kanan 18 + celah 6; ruang yang dicadangkan kolom gulir dan dock. */
 export const SESSION_RAIL_INSET_PX = 282;
+/** 11.2p: kolom tetap terpusat di area penuh dan hanya bergeser sejauh perlu agar tepi kanannya + 24 px tidak melewati tepi kiri rail (lebar 258 + kanan 18). Nilai = tambahan padding kanan (2 x geser, maksimal 276 = kolom menyempit alih-alih menimpa rail); `100%` = lebar area. */
+export const SESSION_RAIL_PUSH_CSS = "min(276px, max(0px, calc(2 * (258px + 18px + 24px) + var(--chat-column-width) - 100%)))";
 /** Kolom chat minimum (diukur dengan rail terbuka) sebelum rail yang docked menutup otomatis (mockup 5.8a). */
 export const RAIL_MIN_COLUMN_PX = 620;
 export function railNeedsAutoClose(docked: boolean, areaWidth: number): boolean {
