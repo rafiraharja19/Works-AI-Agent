@@ -33,6 +33,7 @@ from pending_tool_calls import (
     claim_pending_tool_call,
     finalize_pending_tool_call,
     load_pending_tool_call,
+    load_action_result,
     load_pending_receipt,
     validate_answers,
     pending_question_matches_path,
@@ -79,6 +80,24 @@ def _grounding_texts(contents: object) -> list[str]:
             if isinstance(part, dict) and isinstance(part.get("text"), str):
                 texts.append(part["text"])
     return texts
+
+
+def _local_approval_result(approval: dict, answers: list, pending_id: Optional[str]) -> Optional[dict]:
+    """11.2zb: hasil Deny atau kartu kedaluwarsa tanpa memanggil model (penyedia AI boleh mati), atau None bila harus lewat jalur model.
+
+    Penjaga: bila tool SUDAH jalan (hasil tersimpan, mis. Allow lalu model gagal lalu Deny), jangan diselesaikan sebagai ditolak.
+    ``run_approval`` tidak menjalankan tool pada penolakan maupun kedaluwarsa."""
+    if not isinstance(approval, dict) or not approval.get("tool") or approval.get("tool") == "propose_plan":  # bukan jeda izin: jalur model biasa
+        return None
+    stored = load_action_result(pending_id)
+    if stored is not None and stored.get("error") != "approval_expired":
+        return None
+    choice = tools_local.approval_choice(answers)
+    if choice != "deny" and not tools_local._approval_expired(approval):
+        return None
+    first = answers[0] if isinstance(answers, list) and answers and isinstance(answers[0], dict) else {}
+    note = str(first.get("other_text") or "") if choice == "deny" else ""
+    return tools_local.run_approval(approval, choice != "deny", note=note)
 
 
 async def _stream_ask_user_response(
@@ -203,7 +222,9 @@ async def _stream_ask_user_response(
         )
 
         retry_pending = False
-        async with aclosing(aiter_in_thread(lambda: gated_agentic_stream(
+        local_result = await asyncio.to_thread(_local_approval_result, saved_approval, answers, pending_id)
+        local_source = (lambda: iter([("__tool_result__", saved_approval.get("tool"), local_result, saved_approval.get("call_id"), None)])) if local_result is not None else None
+        async with aclosing(aiter_in_thread(local_source or (lambda: gated_agentic_stream(
             start=lambda: resume_agentic_stream(
                 resumable_state=resumable_state,
                 function_response=function_response,
@@ -224,7 +245,7 @@ async def _stream_ask_user_response(
             currentness=str(saved_gate.get("currentness") or ""),
             web_expected=bool(saved_gate.get("web_expected")),
             file_info=saved_gate.get("file_info"),
-        ))) as agentic_items:
+        )))) as agentic_items:
             async for item in agentic_items:
                 if isinstance(item, tuple) and item[0] == "__action_done__":
                     continue  # penanda untuk gerbang kualitas, bukan untuk klien
@@ -300,7 +321,7 @@ async def _stream_ask_user_response(
             # Resume tidak melakukan repair (konteks parsial), namun gap tetap diperiksa jika kontrak plan tersedia.
             gaps = finalizer.conformance_gaps(SimpleNamespace(**plan_summary))
             telemetry.record_capability_repair(capability_repair_report(gaps, None, enabled_flag=False))
-        for event in finalizer.iter_empty_notice():
+        for event in finalizer.iter_empty_notice() if local_result is None else ():  # tolak lokal: tanpa teks model memang disengaja
             yield _sse(event)
         final_events, finalized = finalizer.finalize()
         for event in final_events:

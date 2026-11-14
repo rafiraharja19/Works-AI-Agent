@@ -1188,7 +1188,7 @@ def resume_agentic_stream(
 
             choice = tools_local.approval_choice((function_response or {}).get("answers"))
             # AB-02-01: bila lanjutan sebelumnya gagal SESUDAH tindakan dijalankan, pakai hasil tersimpan; jangan menjalankannya dua kali.
-            stored = pending_tool_calls.load_action_result(pending_id) if choice != "deny" else None
+            stored = pending_tool_calls.load_action_result(pending_id)  # 11.2zb: juga untuk Deny; tool yang sudah jalan tidak boleh dilaporkan "ditolak"
             if stored is not None:
                 approved_result = stored
             else:
@@ -1200,7 +1200,7 @@ def resume_agentic_stream(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool")),
                         {key: value for key, value in approved_result.items() if key != "__images__"},
                     )
-            action_done = choice != "deny"
+            action_done = choice != "deny" or stored is not None
         images = list(approval.get("image_parts") or [])
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])
