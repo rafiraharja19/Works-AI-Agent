@@ -9,3 +9,9 @@ export function trayTooltip({ remoteOn = false, waitingCount = 0 } = {}) {
   const base = remoteOn ? "Works (remote access on)" : "Works";
   return waitingCount > 0 ? `${base} - ${waitingCount} waiting for you` : base;
 }
+
+/** Jumlah item Inbox yang masih terbuka (`count` dari `GET /api/inbox`) untuk badge taskbar/dok; bentuk tak dikenal = 0. */
+export function inboxCountFrom(inbox) {
+  const count = inbox?.count;
+  return Number.isInteger(count) && count > 0 ? count : 0;
+}

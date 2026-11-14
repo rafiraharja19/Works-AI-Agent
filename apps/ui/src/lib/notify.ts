@@ -13,15 +13,22 @@ export function errorCode(cause: unknown): string | null {
   return null;
 }
 
+/** Durasi toast (L2.8): galat 4 dtk, Undo 5 dtk (mockup `.toast`); Toaster memakai `error` sebagai bawaan. */
+export const TOAST_DURATION = { error: 4000, undo: 5000 } as const;
+
 export const notify = {
-  /** Toast galat; `cause` (galat yang ditangkap) menambahkan kode di belakang pesan, atau `code` eksplisit. */
-  error(message: string, options?: { cause?: unknown; code?: string | null; id?: string | number }) {
+  /** Toast galat; `cause` (galat yang ditangkap) menambahkan kode di belakang pesan, atau `code` eksplisit. `retry` menambah tautan "Retry". */
+  error(message: string, options?: { cause?: unknown; code?: string | null; id?: string | number; retry?: () => void }) {
     const code = options?.code ?? errorCode(options?.cause);
-    return toast.error(code ? `${message} (${code})` : message, options?.id !== undefined ? { id: options.id } : undefined);
+    const extra = {
+      ...(options?.id !== undefined ? { id: options.id } : {}),
+      ...(options?.retry ? { action: { label: "Retry", onClick: options.retry } } : {}),
+    };
+    return toast.error(code ? `${message} (${code})` : message, Object.keys(extra).length ? extra : undefined);
   },
   /** Toast dengan tombol Undo. */
   undo(message: string, options: { label: string; onClick: () => void; description?: string; duration?: number; id?: string | number }) {
     const { label, onClick, ...rest } = options;
-    return toast(message, { ...rest, action: { label, onClick } });
+    return toast(message, { duration: TOAST_DURATION.undo, ...rest, action: { label, onClick } });
   },
 };

@@ -24,6 +24,11 @@ describe("ApprovalRow (G4c)", () => {
     expect(document.querySelector("[data-approval-row]")).toBeNull();
   });
 
+  it("hasil tidak pasti (execution_uncertain): judul 'Result unknown'", () => {
+    render(<ApprovalRow item={item({ status: "error", error_code: "execution_uncertain", approval: { decision: "allow_once", answered_at: 1 } })} />);
+    expect(document.querySelector("[data-approval-row]")?.textContent).toContain("Result unknown");
+  });
+
   it("kartu kedaluwarsa dijawab Allow: judul 'Expired', bukan 'Allowed once'", () => {
     render(<ApprovalRow item={item({ status: "error", error_code: "approval_expired", approval: { decision: "allow_once", answered_at: 1 } })} />);
     const text = document.querySelector("[data-approval-row]")?.textContent ?? "";
