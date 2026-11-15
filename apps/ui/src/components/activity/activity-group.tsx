@@ -5,6 +5,7 @@ import { CompactActivity } from "@/components/activity/activity-compact";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { useToolActivityView } from "@/lib/tool-activity-view";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
 import { groupLabelParts, listedCount, mcpTitle } from "@/lib/activity/label";
 import { AUTO_CLOSE_MS, collapseRepeats, formatStepDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
@@ -270,15 +271,17 @@ function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolAct
   const [manual, setManual] = useState<boolean | null>(null);
   useActivityCommand(setManual);
   const sticky = live || summary.failed > 0 || summary.cancelled > 0;
-  const [held, setHeld] = useState(sticky);
+  // Setelan Settings › Chat › Tool activity: keadaan awal grup yang sudah selesai tanpa galat (galat dan yang berjalan tetap terbuka).
+  const restOpenGroup = useToolActivityView() === "expanded";
+  const [held, setHeld] = useState(sticky || restOpenGroup);
   useEffect(() => {
     if (sticky) {
       setHeld(true);
       return;
     }
-    const id = window.setTimeout(() => setHeld(false), AUTO_CLOSE_MS);
+    const id = window.setTimeout(() => setHeld(restOpenGroup), AUTO_CLOSE_MS);
     return () => window.clearTimeout(id);
-  }, [sticky]);
+  }, [sticky, restOpenGroup]);
   const open = manual ?? held;
   const bodyId = useId();
   const elapsed = useElapsed(live && streaming);
