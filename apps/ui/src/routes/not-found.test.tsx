@@ -49,6 +49,14 @@ describe("L6.1 rute dan percakapan tak dikenal", () => {
     expect(screen.queryByText("Page not found")).toBeNull();
   });
 
+  it("?c= dengan pesan tapi tanpa metadata (muat ulang) tidak dibersihkan", { timeout: 40_000 }, async () => {
+    stubBackend({ "GET /api/conversations/ada/messages": { messages: [{ id: "u1", conversation_id: "ada", parent_id: null, role: "user", content: "hai", created_at: new Date().toISOString() }] } });
+    const router = renderAt("/chat?c=ada");
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/conversations/ada/messages"), expect.anything()), { timeout: 25_000 });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(router.state.location.search).toHaveProperty("c", "ada");
+  });
+
   it("errorComponent per route menangkap galat render", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const root = createRootRoute();

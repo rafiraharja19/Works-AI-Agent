@@ -467,8 +467,12 @@ function BotPage() {
   useEffect(() => {
     const c = search.c;
     if (!c || c === conversationId) return;
-    // Percakapan tak dikenal (404): tetap di landing dan bersihkan ?c= dari URL; galat lain ditangani loadConversation.
-    void getConversation(c).then((row) => (row ? loadConversation(c) : navigate({ to: "/chat", search: (prev) => ({ ...prev, c: undefined }), replace: true })), () => loadConversation(c));
+    // Tak dikenal = metadata 404 DAN tanpa pesan (id valid selalu punya salah satunya); selain itu muat biasa. Galat jaringan: biarkan loadConversation menanganinya.
+    const unknown = async () => !(await getConversation(c)) && (await listMessages(c).then((m) => m.length === 0, () => true));
+    void unknown().then(
+      (gone) => (gone ? navigate({ to: "/chat", search: (prev) => ({ ...prev, c: undefined }), replace: true }) : loadConversation(c)),
+      () => loadConversation(c),
+    );
     // Hanya saat parameter ?c= berubah: bergantung pada `conversationId` akan memuat ulang setiap kali percakapan aktif berganti dari dalam.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.c]);
