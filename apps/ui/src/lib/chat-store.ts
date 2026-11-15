@@ -1588,6 +1588,7 @@ async function runStream(params: {
         const hasPartial = finalText.trim().length > 0;
         patchRunMessage(run, params.botMessageId, {
           ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
+          errorCode: frame.code,
           streamStatus: "failed",
           streaming: false,
         });
@@ -2593,6 +2594,7 @@ async function runResumeStream(params: {
         const hasPartial = finalText.trim().length > 0;
         patchRunMessage(run, params.botMessageId, {
           ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
+          errorCode: frame.code,
           streamStatus: "failed",
           streaming: false,
         });

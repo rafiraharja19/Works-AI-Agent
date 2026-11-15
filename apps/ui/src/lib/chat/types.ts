@@ -107,6 +107,8 @@ export type ChatMessage = {
   streamStatus?: StreamStatus;
   /** Pesan error server/klien saat status "failed" (isi parsial tetap disimpan di `text`). */
   errorMessage?: string;
+  /** L6.3: kode galat dari frame error stream; judul kotak galat mengikuti kode ini. */
+  errorCode?: string;
   /** Nomor versi jawaban untuk pertanyaan ini (retry menambah versi; default 1). */
   versionNumber?: number;
   /** Versi sebelumnya (gagal/terputus/final) yang dipertahankan saat retry; hanya sesi ini. */
