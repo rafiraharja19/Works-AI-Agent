@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>web-app</title>
+<script>
+// Dokumen iframe widget web-app (CSP sendiri: lihat apps/desktop/src/csp.mjs). Induk mengirim HTML sekali lewat postMessage; hanya pesan dari
+// induk yang diterima. Setelah ditulis, dokumen ini menjadi widget; pesan tema dan lainnya ditangani skrip jembatan di dalam HTML itu.
+(function () {
+  var done = false;
+  window.addEventListener("message", function (event) {
+    if (done || event.source !== window.parent) return;
+    var data = event.data;
+    if (!data || data.source !== "__works_webapp_html__" || typeof data.html !== "string") return;
+    done = true;
+    document.open();
+    document.write(data.html);
+    document.close();
+  });
+  window.parent.postMessage({ source: "__works_webapp_ready__" }, "*");
+})();
+</script>
