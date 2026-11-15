@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Download, Hourglass, Link2 } from "lucide-react";
 import { RouteError } from "@/components/route-pages";
 import { AppToolbar } from "@/components/app-toolbar";
 import { PageShell } from "@/components/page-shell";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { EmptyState } from "@/components/ui/empty-state";
-import { SkillsTab } from "@/components/knowledge/skills-tab";
+import { SkillsTab, SkillsWaiting } from "@/components/knowledge/skills-tab";
+import { CatalogTab } from "@/components/knowledge/catalog-tab";
 
 const TABS = [
   { id: "installed", label: "Installed" },
@@ -20,14 +19,13 @@ type TabId = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/skills-tools")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { tab: TabId } => ({
+  validateSearch: (search: Record<string, unknown>): { tab: TabId; item?: string } => ({
     tab: TABS.some((tab) => tab.id === search.tab) ? (search.tab as TabId) : "installed",
+    // Id item katalog yang disorot sekejap (Connect GitHub di kartu Environment); hanya dipakai tab Catalog.
+    ...(typeof search.item === "string" && search.item ? { item: search.item } : {}),
   }),
   component: SkillsToolsPage,
 });
-
-// Kerangka L4.4a: tab selain Installed diisi di L4.4b.
-const EMPTY_ICON = { catalog: Download, waiting: Hourglass, sources: Link2 } as const;
 
 function SkillsToolsPage() {
   const { tab } = Route.useSearch();
@@ -55,8 +53,13 @@ function SkillsToolsPage() {
             <ListToolbar query={query} onQueryChange={setQuery} searchLabel="Search skills and tools" className="mb-3" />
             <SkillsTab query={query} />
           </>
+        ) : tab === "waiting" ? (
+          <>
+            <SkillsWaiting />
+            <CatalogTab view="waiting" />
+          </>
         ) : (
-          <EmptyState icon={EMPTY_ICON[tab]}>{null}</EmptyState>
+          <CatalogTab view={tab} />
         )}
       </PageShell>
     </div>

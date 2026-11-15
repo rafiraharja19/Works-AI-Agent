@@ -60,10 +60,6 @@ const REC: RecommendedItem = {
   unmet: [{ kind: "bin", name: "pandoc", hint: "winget install JohnMacFarlane.Pandoc" }],
 };
 
-async function openSection(name: RegExp) {
-  fireEvent.click(await screen.findByRole("radio", { name }));
-}
-
 const AUTO = {
   enabled: false,
   folder: "C:\\Users\\me\\Works\\catalog",
@@ -109,7 +105,7 @@ function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL, m
 describe("Catalog tab: your manifest folder", () => {
   it("shows the folder, per-file errors and the last sync, with auto-approve off by default", async () => {
     backend();
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<><CatalogTab view="sources" /><CatalogTab view="catalog" /></>);
     expect(await screen.findByText(/Off by default/)).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Approve verified items automatically" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText(/2 valid items/)).toBeTruthy();
@@ -122,7 +118,7 @@ describe("Catalog tab: your manifest folder", () => {
 
   it("asks before turning auto-approve on, and does nothing when declined", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="sources" />);
     confirmAction.mockResolvedValueOnce(false);
     fireEvent.click(await screen.findByRole("switch", { name: "Approve verified items automatically" }));
     await waitFor(() => expect(confirmAction).toHaveBeenCalled());
@@ -133,7 +129,7 @@ describe("Catalog tab: your manifest folder", () => {
 
   it("starts a sync and revokes auto-approved items after confirming", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="sources" />);
     fireEvent.click(await screen.findByRole("button", { name: "Sync now" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/sync")).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "Revoke auto-approved" }));
@@ -145,7 +141,7 @@ describe("Catalog tab: your manifest folder", () => {
 describe("Catalog tab: rejected items", () => {
   it("lets you reset an item you rejected so it can be installed again", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText("skill-x")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/catalog/cat-rej")).toBe(true));
@@ -155,8 +151,7 @@ describe("Catalog tab: rejected items", () => {
 describe("Catalog tab: same name from another source", () => {
   it("shows the install name, does not claim to replace the owner's skill, and confirms with the alias", async () => {
     const calls = backend([], { ...DETAIL, installed_revision: 2, will_install_as: "acme-weather" });
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Queued/);
+    renderWithApp(<CatalogTab view="waiting" />);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
     expect(await screen.findByText(/installs as/)).toBeTruthy();
@@ -171,8 +166,7 @@ describe("Catalog tab: same name from another source", () => {
 
   it("cannot approve when no free install name exists", async () => {
     backend([], { ...DETAIL, install_problem: "Skills named 'weather' and 'acme-weather' are both already installed from other sources." });
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Queued/);
+    renderWithApp(<CatalogTab view="waiting" />);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
     expect(await screen.findByText(/are both already installed/)).toBeTruthy();
@@ -183,8 +177,7 @@ describe("Catalog tab: same name from another source", () => {
 describe("Catalog tab", () => {
   it("shows the risk, what the code does, and where the skill comes from", async () => {
     backend();
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Queued/);
+    renderWithApp(<CatalogTab view="waiting" />);
     expect(await screen.findByText("weather")).toBeTruthy();
     expect(screen.getByText("High risk")).toBeTruthy();
     expect(screen.getByText(/Runs commands, talks to the network/)).toBeTruthy();
@@ -195,8 +188,7 @@ describe("Catalog tab", () => {
 
   it("cannot approve before the contents are reviewed, then approves after confirming the risk", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Queued/);
+    renderWithApp(<CatalogTab view="waiting" />);
     await screen.findByText("weather");
     const approve = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
@@ -215,8 +207,7 @@ describe("Catalog tab", () => {
 
   it("rejects without reviewing", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Queued/);
+    renderWithApp(<CatalogTab view="waiting" />);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/reject")).toBe(true));
@@ -224,9 +215,8 @@ describe("Catalog tab", () => {
 
   it("imports a repository and lists what was skipped", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Queued/);
-    await screen.findByText("weather");
+    renderWithApp(<CatalogTab view="sources" />);
+    await screen.findByText("Your manifest folder");
     fireEvent.change(screen.getByLabelText(/Repository URL/), { target: { value: "https://github.com/acme/skills" } });
     fireEvent.click(screen.getByRole("button", { name: "Scan repository" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/import")).toBe(true));
@@ -237,8 +227,7 @@ describe("Catalog tab", () => {
 
   it("lists approved items separately and offers to remove them from the catalog", async () => {
     backend([{ ...ITEM, id: "item-2", name: "converter", review_status: "approved", risk: "low", summary: "No scripts.", has_scripts: false, api_hosts: [], env_names: [] }]);
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Installed/);
+    renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText("Installed from the catalog (1)")).toBeTruthy();
     expect(screen.getByText("converter")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove from catalog" })).toBeTruthy();
@@ -247,7 +236,7 @@ describe("Catalog tab", () => {
 
   it("opens on the recommended list with tier, license, Windows status and missing programs", async () => {
     backend();
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText("hermes-docx")).toBeTruthy();
     expect(screen.getByText("Tier 1")).toBeTruthy();
     expect(screen.getByText("Needs extra programs")).toBeTruthy();
@@ -258,7 +247,7 @@ describe("Catalog tab", () => {
     backend();
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
-    renderWithApp(<CatalogTab />, "/knowledge?tab=catalog&item=alpha");
+    renderWithApp(<CatalogTab view="catalog" />, "/skills-tools?tab=catalog&item=alpha");
     await screen.findByText("alpha");
     const active = (id: string) => document.querySelector(`[data-catalog-item="${id}"]`)?.hasAttribute("data-active");
     await waitFor(() => expect(active("alpha")).toBe(true));
@@ -269,14 +258,14 @@ describe("Catalog tab", () => {
 
   it("shows Refresh list only when a signing key is installed, and says where the list comes from", async () => {
     backend([], undefined, { source: "bundled", sequence: 0, bundled_sequence: 0, refresh_available: false });
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText("List shipped with this version of Works.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Refresh list" })).toBeNull();
   });
 
   it("refreshing the list calls the refresh route and never installs anything", async () => {
     const calls = backend([], undefined, { source: "remote", sequence: 2, bundled_sequence: 0, refresh_available: true });
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText(/List #2, updated from the web/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Refresh list" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/recommended/refresh")).toBe(true));
@@ -285,7 +274,7 @@ describe("Catalog tab", () => {
 
   it("installing a recommended item only queues it", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="catalog" />);
     await screen.findByText("hermes-docx");
     fireEvent.click(screen.getByRole("button", { name: "Install" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/recommended/hermes-docx/install")).toBe(true));
@@ -294,7 +283,7 @@ describe("Catalog tab", () => {
 
   it("checks for updates without installing anything", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab />);
+    renderWithApp(<CatalogTab view="catalog" />);
     await screen.findByText("hermes-docx");
     fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
     expect(await screen.findByText(/A newer version exists upstream/)).toBeTruthy();
@@ -303,8 +292,7 @@ describe("Catalog tab", () => {
 
   it("is empty when nothing is waiting", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } })));
-    renderWithApp(<CatalogTab />);
-    await openSection(/^Queued/);
+    renderWithApp(<CatalogTab view="waiting" />);
     expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
   });
 });
