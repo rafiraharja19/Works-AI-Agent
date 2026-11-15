@@ -211,27 +211,6 @@ export function SidebarRecents() {
       exportMenuRefs.current[conversation.id] ?? null;
     setExportTarget(conversation);
   };
-  const handleExport = async (format: ConversationExportFormat) => {
-    if (!exportTarget) return;
-    try {
-      const rows = await listMessages(exportTarget.id);
-      if (rows.length === 0) {
-        setExportTarget(null);
-        return;
-      }
-      downloadExport(
-        buildConversationExport(
-          exportTarget.title || t("bot.newChatTitle"),
-          rows,
-          lang,
-          format,
-        ),
-      );
-      setExportTarget(null);
-    } catch (error) {
-      notify.error(t("bot.exportConversationFailed"), { cause: error });
-    }
-  };
   // Titik status 8px di kanan judul (mockup `.dot`); warna per keadaan, tanpa kedip.
   const dotClass: Partial<Record<ConversationLamp, string>> = {
     generating: "bg-accent-link",
@@ -500,7 +479,8 @@ export function SidebarRecents() {
       <ChatExportDialog
         open={exportTarget !== null}
         onOpenChange={(open) => !open && setExportTarget(null)}
-        onDownload={handleExport}
+        conversationId={exportTarget?.id ?? null}
+        title={exportTarget?.title ?? null}
         onReturnFocus={() => exportReturnFocusRef.current?.focus()}
       />
     </div>

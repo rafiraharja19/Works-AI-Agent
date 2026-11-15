@@ -3,10 +3,11 @@ import { flattenMarkdown, segmentsForMessage, type ResponseSegment } from "@/lib
 import { plainCalcText } from "@/lib/calc/plain";
 import type { Lang } from "@/lib/i18n";
 
-export type ConversationExportFormat = "markdown" | "text";
+export type ConversationExportFormat = "markdown" | "html" | "text";
 
 /** Bentuk minimum baris `messages` yang dibutuhkan ekspor; kompatibel dengan hasil `listMessages`. */
 export type ConversationExportRow = {
+  id?: string;
   role: string;
   content: string;
   created_at: string;
@@ -196,55 +197,98 @@ function textSource(entry: SourceEntry): string {
   return entry.url ? `${entry.title} — ${entry.url}` : entry.title;
 }
 
+export type ConversationExportOptions = {
+  /** Chapter (urut jalur aktif) yang dijadikan heading; kosong/tanpa = tanpa heading chapter. */
+  chapters?: readonly { message_id: string; title: string }[];
+  /** Rentang pesan 1-based, inklusif; tanpa = semua pesan. */
+  range?: { from: number; to: number };
+};
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 /** Bangun isi ekspor tanpa akses DOM agar dapat diuji sebagai fungsi murni. */
 export function buildConversationExport(
   title: string | null | undefined,
-  rows: readonly ConversationExportRow[],
+  allRows: readonly ConversationExportRow[],
   lang: Lang,
   format: ConversationExportFormat,
+  options: ConversationExportOptions = {},
 ): ConversationExport {
   const labels = labelsByLang[lang];
   const conversationTitle = title?.trim() || "percakapan";
   const now = new Date();
   const exportedAt = formatLocalDate(now, lang);
-  const blocks = rows.map((row) => {
-    const sender = row.role === "assistant" || row.role === "bot" ? labels.assistant : labels.user;
-    const timestamp = formatLocalDateOrFallback(row.created_at, lang);
+  const from = Math.max(1, options.range?.from ?? 1);
+  const to = Math.min(allRows.length, options.range?.to ?? allRows.length);
+  const rows = allRows.slice(from - 1, Math.max(from - 1, to));
+  const chapterTitle = new Map((options.chapters ?? []).map((c) => [c.message_id, c.title]));
+  const hasChapters = chapterTitle.size > 0 && rows.some((row) => row.id && chapterTitle.has(row.id));
+  // Pembatas chapter ada di atas giliran (pesan user tepat sebelum jawaban yang di-pin), seperti ChapterDivider.
+  const headingBefore = (index: number): string | null => {
+    const row = rows[index]!;
+    const own = row.id ? chapterTitle.get(row.id) : undefined;
+    const next = rows[index + 1];
+    const nextIsPinnedReply =
+      row.role === "user" && next && (next.role === "assistant" || next.role === "bot") && next.id;
+    if (nextIsPinnedReply && chapterTitle.has(next.id!)) return chapterTitle.get(next.id!)!;
+    if (own && !(index > 0 && rows[index - 1]!.role === "user")) return own;
+    return null;
+  };
+
+  type Part = { heading: string | null; sender: string; timestamp: string; body: string[]; sections: [string, { plain: string; md: string }[]][] };
+  const parts: Part[] = rows.map((row, index) => {
     const text = displayText(row);
     const attachments = attachmentsForRow(row);
     const sources = sourceEntriesForRow(row);
     const artifacts = artifactsForRow(row, labels);
-    const details: string[] = [];
-
-    if (format === "markdown") {
-      if (text) details.push(text);
-      if (attachments.length)
-        details.push(
-          `### ${labels.attachments}\n${attachments.map((name) => `- ${name}`).join("\n")}`,
-        );
-      if (sources.length)
-        details.push(`### ${labels.sources}\n${sources.map(markdownSource).join("\n")}`);
-      if (artifacts.length)
-        details.push(artifacts.map((artifact) => `[Artifact: ${artifact}]`).join("\n"));
-      return `## ${sender} — ${timestamp}\n\n${details.join("\n\n")}`;
-    }
-
-    if (text) details.push(text);
-    if (attachments.length) details.push(`${labels.attachments}:\n${attachments.join("\n")}`);
-    if (sources.length) details.push(`${labels.sources}:\n${sources.map(textSource).join("\n")}`);
-    if (artifacts.length)
-      details.push(artifacts.map((artifact) => `[Artifact: ${artifact}]`).join("\n"));
-    return `${sender} — ${timestamp}\n\n${details.join("\n\n")}`;
+    const sections: Part["sections"] = [];
+    if (attachments.length) sections.push([labels.attachments, attachments.map((name) => ({ plain: name, md: `- ${name}` }))]);
+    if (sources.length) sections.push([labels.sources, sources.map((entry) => ({ plain: textSource(entry), md: markdownSource(entry) }))]);
+    return {
+      heading: hasChapters ? headingBefore(index) : null,
+      sender: row.role === "assistant" || row.role === "bot" ? labels.assistant : labels.user,
+      timestamp: formatLocalDateOrFallback(row.created_at, lang),
+      body: [...(text ? [text] : []), ...(artifacts.length ? [artifacts.map((a) => `[Artifact: ${a}]`).join("\n")] : [])],
+      sections,
+    };
   });
 
-  const content =
-    format === "markdown"
-      ? `# ${conversationTitle}\n\n${labels.exportedAt}: ${exportedAt}\n\n${blocks.join("\n\n")}`
-      : `${conversationTitle}\n${labels.exportedAt}: ${exportedAt}\n\n${blocks.join("\n\n")}`;
+  let content: string;
+  if (format === "markdown") {
+    // Dengan chapter, heading chapter = ##, pesan = ###, bagian lampiran/sumber = ####.
+    const [msg, sub] = hasChapters ? ["###", "####"] : ["##", "###"];
+    const blocks = parts.map((part) => {
+      const details = [...part.body];
+      for (const [name, items] of part.sections) details.push(`${sub} ${name}\n${items.map((item) => item.md).join("\n")}`);
+      const block = `${msg} ${part.sender} — ${part.timestamp}\n\n${details.join("\n\n")}`;
+      return part.heading ? `## ${part.heading}\n\n${block}` : block;
+    });
+    content = `# ${conversationTitle}\n\n${labels.exportedAt}: ${exportedAt}\n\n${blocks.join("\n\n")}`;
+  } else if (format === "html") {
+    // shortcut: teks pesan dirender apa adanya (white-space: pre-wrap), bukan Markdown; ganti bila perlu render penuh.
+    const blocks = parts.map((part) => {
+      const details = part.body.map((text) => `<p>${escapeHtml(text)}</p>`);
+      for (const [name, items] of part.sections)
+        details.push(`<h4>${escapeHtml(name)}</h4><ul>${items.map((item) => `<li>${escapeHtml(item.plain)}</li>`).join("")}</ul>`);
+      const head = part.heading ? `<h2>${escapeHtml(part.heading)}</h2>` : "";
+      return `${head}<section><h3>${escapeHtml(part.sender)} — ${escapeHtml(part.timestamp)}</h3>${details.join("")}</section>`;
+    });
+    content = `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><title>${escapeHtml(conversationTitle)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}p{white-space:pre-wrap}section{margin:1rem 0}</style></head><body><h1>${escapeHtml(conversationTitle)}</h1><p>${labels.exportedAt}: ${exportedAt}</p>${blocks.join("\n")}</body></html>\n`;
+  } else {
+    const blocks = parts.map((part) => {
+      const details = [...part.body];
+      for (const [name, items] of part.sections) details.push(`${name}:\n${items.map((item) => item.plain).join("\n")}`);
+      return `${part.heading ? `${part.heading}\n\n` : ""}${part.sender} — ${part.timestamp}\n\n${details.join("\n\n")}`;
+    });
+    content = `${conversationTitle}\n${labels.exportedAt}: ${exportedAt}\n\n${blocks.join("\n\n")}`;
+  }
 
+  const ext = { markdown: "md", html: "html", text: "txt" }[format];
+  const mime = { markdown: "text/markdown", html: "text/html", text: "text/plain" }[format];
   return {
-    filename: `works-${slugifyTitle(conversationTitle)}-${localDateStamp(now)}.${format === "markdown" ? "md" : "txt"}`,
-    mime: format === "markdown" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8",
+    filename: `works-${slugifyTitle(conversationTitle)}-${localDateStamp(now)}.${ext}`,
+    mime: `${mime};charset=utf-8`,
     content,
   };
 }
