@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useRef, type ComponentType } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Plug, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
@@ -23,6 +23,7 @@ import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
 import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
+import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
 function ModelsAndKeys() {
@@ -64,6 +65,10 @@ const PANES = [
 
 type PaneId = (typeof PANES)[number]["id"];
 
+// Sumber pane dimuat malas (chunk terpisah) saat kolom Search settings dipakai pertama kali.
+const SOURCE_LOADERS = import.meta.glob(["../components/settings/*.tsx", "!../components/settings/*.test.tsx"], { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.tsx$/, "");
+
 export const Route = createFileRoute("/settings")({
   validateSearch: (search: Record<string, unknown>): { section: PaneId } => {
     const raw = typeof search.section === "string" ? search.section : "";
@@ -85,10 +90,41 @@ function SettingsPage() {
   const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
   const devMode = useDeveloperMode();
-  const panes = PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode));
+  const panes = useMemo(() => PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode)), [devMode]);
   // section=developer tanpa Developer mode membuka Diagnostics (saklar disorot di sana).
   const active = panes.find((pane) => pane.id === (section === "developer" && !devMode ? "diagnostics" : section)) ?? panes[0];
   const Active = active.component;
+  const [query, setQuery] = useState("");
+  const [sources, setSources] = useState<Record<string, string> | null>(null);
+  const [cursor, setCursor] = useState(0);
+  const [pending, setPending] = useState<SettingsEntry | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const searching = query.trim() !== "";
+  useEffect(() => {
+    if (!searching || sources) return;
+    let live = true;
+    void Promise.all(Object.entries(SOURCE_LOADERS).map(async ([path, load]) => [sourceName(path), await load()] as const)).then((pairs) => { if (live) setSources(Object.fromEntries(pairs)); });
+    return () => { live = false; };
+  }, [searching, sources]);
+  const index = useMemo(() => buildSettingsIndex(sources ?? {}, panes), [sources, panes]);
+  const results = useMemo(() => searchSettings(index, query), [index, query]);
+  // Setelah pindah pane, isi pane dimuat bertahap: coba cari target tiap 100 ms (maks. 3 dtk), lalu gulir dan sorot.
+  useEffect(() => {
+    if (!pending || pending.paneId !== active.id) return;
+    body.current?.scrollTo?.({ top: 0 });
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = body.current ? findTarget(body.current, pending) : null;
+      if (el) revealTarget(el, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+      if (el || ++tries >= 30 || pending.kind === "pane") { clearInterval(timer); setPending(null); }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [pending, active.id]);
+  const choose = (entry: SettingsEntry) => {
+    setQuery("");
+    setPending(entry);
+    void router.navigate({ to: "/settings", search: { section: entry.paneId as PaneId }, replace: true });
+  };
   // Tutup = kembali ke halaman sebelumnya; tanpa riwayat (tautan dalam yang dibuka langsung) ke beranda.
   const close = () => {
     if (window.history.length > 1) router.history.back();
@@ -102,6 +138,8 @@ function SettingsPage() {
         {/* Mockup `settings`: modal 900×600, radius 16, hairline-strong; menyusut di jendela kecil dan isi bergulir. */}
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          // Esc mengosongkan kolom Search settings dulu; dialog baru tertutup pada Esc berikutnya.
+          onEscapeKeyDown={(event) => { if (query) { event.preventDefault(); setQuery(""); } }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (opener.current instanceof HTMLElement && opener.current !== document.body) opener.current.focus();
@@ -111,7 +149,59 @@ function SettingsPage() {
           {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
           <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
             <DialogPrimitive.Title className="m-0 hidden px-2.5 pb-3 pt-0.5 text-headline font-semibold md:block">Settings</DialogPrimitive.Title>
-            <ul className="flex gap-1 md:flex-col">
+            <div className="relative mx-0.5 mb-1.5 hidden md:block">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                role="combobox"
+                aria-label="Search settings"
+                aria-expanded={searching}
+                aria-controls="settings-results"
+                aria-activedescendant={searching && results[cursor] ? `settings-result-${cursor}` : undefined}
+                placeholder="Search settings"
+                value={query}
+                onChange={(event) => { setQuery(event.target.value); setCursor(0); }}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    if (results.length) setCursor((cursor + (event.key === "ArrowDown" ? 1 : results.length - 1)) % results.length);
+                  } else if (event.key === "Enter" && results[cursor]) {
+                    event.preventDefault();
+                    choose(results[cursor]);
+                  }
+                }}
+                className="h-[30px] w-full rounded-control border-[0.5px] border-(--border-strong) bg-background pl-7 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground focus:border-accent [&::-webkit-search-cancel-button]:hidden"
+              />
+            </div>
+            {searching ? (
+              <div id="settings-results" role="listbox" aria-label="Search results">
+                <div className="px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground">{results.length === 1 ? "1 result" : results.length ? `${results.length} results` : "No results"}</div>
+                {results.map((entry, i) => {
+                  const Icon = PANES.find((pane) => pane.id === entry.paneId)?.icon ?? Search;
+                  const paneLabel = panes.find((pane) => pane.id === entry.paneId)?.label;
+                  return (
+                    <div
+                      key={`${entry.paneId}|${entry.label}`}
+                      id={`settings-result-${i}`}
+                      role="option"
+                      aria-selected={i === cursor}
+                      tabIndex={-1}
+                      onMouseEnter={() => setCursor(i)}
+                      onClick={() => choose(entry)}
+                      onKeyDown={() => undefined}
+                      className={cn("flex min-h-[34px] cursor-pointer items-center gap-[9px] rounded-md px-2.5 py-1 text-callout text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground", i === cursor && "bg-accent/12")}
+                    >
+                      <Icon aria-hidden="true" />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{splitMatch(entry.label, query).map((part, n) => (part.hit ? <mark key={n} className="bg-transparent font-semibold text-accent-link">{part.text}</mark> : part.text))}</span>
+                        {entry.kind !== "pane" ? <small className="truncate text-caption text-muted-foreground">{paneLabel}</small> : null}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+            <ul className={cn("flex gap-1 md:flex-col", searching && "md:hidden")}>
               {panes.map(({ id, label, group, icon: Icon, ...rest }, index) => (
                 <Fragment key={id}>
                   {group !== panes[index - 1]?.group && <li className="hidden px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground md:block">{group}</li>}
@@ -143,7 +233,7 @@ function SettingsPage() {
                 <span className="sr-only">{t("common.close")}</span>
               </DialogPrimitive.Close>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
+            <div ref={body} className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
               <Active />
             </div>
           </div>
