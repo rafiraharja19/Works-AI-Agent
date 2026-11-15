@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
+import { describeError } from "@/lib/describe-error";
 
 /**
  * Satu-satunya pintu notifikasi toast di luar Settings (14b.10e-2, keputusan pemilik 2026-11-03):
@@ -20,7 +21,9 @@ export const notify = {
   /** Toast galat; `cause` (galat yang ditangkap) menambahkan kode di belakang pesan, atau `code` eksplisit. `retry` menambah tautan "Retry". */
   error(message: string, options?: { cause?: unknown; code?: string | null; id?: string | number; retry?: () => void }) {
     const code = options?.code ?? errorCode(options?.cause);
+    const hint = options?.cause instanceof ApiError ? describeError(options.cause).hint : null; // saran hanya untuk kode yang dikenal
     const extra = {
+      ...(hint ? { description: hint } : {}),
       ...(options?.id !== undefined ? { id: options.id } : {}),
       ...(options?.retry ? { action: { label: "Retry", onClick: options.retry } } : {}),
     };
