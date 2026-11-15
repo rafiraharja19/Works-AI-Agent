@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ReorderList } from "@/components/ui/reorder-list";
 import { Select } from "@/components/ui/select";
 import { pageInput } from "@/components/kit";
+import { cn } from "@/lib/utils";
 import { MAX_STEPS, newDraft, type StepDraft } from "@/lib/workflow-steps";
 
 const TYPE_OPTIONS = [
@@ -31,14 +32,14 @@ export function WorkflowStepsEditor({ steps, onChange }: { steps: StepDraft[]; o
               </div>
               <input
                 aria-label={`Step ${index + 1} ${step.type === "agent" ? "instruction" : "question"}`}
-                className={`${pageInput} min-w-0 flex-1`}
+                className={cn(pageInput, "w-auto flex-1")}
                 placeholder={step.type === "agent" ? "What should the agent do?" : "What should Works ask you?"}
                 value={step.text}
                 onChange={(event) => patch(step.key, { text: event.target.value })}
               />
               <input
                 aria-label={`Step ${index + 1} id`}
-                className={`${pageInput} w-28 shrink-0 font-mono text-footnote`}
+                className={cn(pageInput, "w-28 shrink-0 font-mono text-footnote")}
                 value={step.id}
                 maxLength={32}
                 spellCheck={false}
