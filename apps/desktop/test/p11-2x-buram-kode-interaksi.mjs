@@ -104,7 +104,6 @@ const card = { question: "Allow run_code?", header: "Permission", multiSelect: f
 const FIND = `(() => { const p = document.querySelector("[data-question-card] [data-detail]"); return p && [...p.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)); })()`;
 async function suite(theme) {
   console.log(`\n== ${theme} ==`);
-  await ev(`localStorage.setItem("works.setup.skipped", "1")`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");

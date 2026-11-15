@@ -51,8 +51,8 @@ export function useDesktopCommands(toggleSidebar: () => void, openSearch?: () =>
 /** Kombinasi shortcut global dan perintahnya. Sumber tunggal: apps/desktop/src/app-commands.json (menu Electron membangun akselerator dari berkas yang sama). */
 export const GLOBAL_SHORTCUTS: ReadonlyArray<readonly [combo: string, command: AppCommand]> = appCommands.map((entry) => [entry.combo, entry.command as AppCommand]);
 
-/** Rute alur masuk: shortcut global tidak boleh melewatinya (wizard awal dan pairing perangkat). */
-const ENTRY_ROUTES = ["/setup", "/pair"];
+/** Rute alur masuk: shortcut global tidak boleh melewatinya (pairing perangkat). */
+const ENTRY_ROUTES = ["/pair"];
 
 /** Shortcut global (cakupan `global`, juga di kolom isian): Ctrl+N, Ctrl+, Ctrl+\ (memutar sidebar), Ctrl+K (Search), Ctrl+1…4. Mati di alur masuk; Settings mati di akses remote. */
 export function useGlobalShortcuts(toggleSidebar: () => void, descriptions: Record<AppCommand, string>, openSearch?: () => void) {

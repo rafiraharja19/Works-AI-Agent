@@ -95,11 +95,6 @@ try {
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await waitFor(() => ev(`document.readyState === "complete" && !!window.works`), 60_000);
   await sleep(1500);
-  // Tanpa kunci provider UI beralih ke wizard #/setup, yang mematikan shortcut global: lewati.
-  if ((await hash()).includes("/setup")) {
-    await ev(`[...document.querySelectorAll("button")].find((b) => /skip for now/i.test(b.textContent))?.click()`);
-    await sleep(1000);
-  }
 
   console.log("\n== menu (proses utama) ==");
   const items = await waitFor(() => mainEval(MENU_JS));

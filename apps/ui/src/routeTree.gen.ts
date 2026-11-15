@@ -15,7 +15,6 @@ import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SideChatWindowRouteImport } from './routes/side-chat-window'
 import { Route as TasksRouteImport } from './routes/tasks'
 
@@ -49,11 +48,6 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SetupRoute = SetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SideChatWindowRoute = SideChatWindowRouteImport.update({
   id: '/side-chat-window',
   path: '/side-chat-window',
@@ -72,7 +66,6 @@ export interface FileRoutesByFullPath {
   '/knowledge': typeof KnowledgeRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
-  '/setup': typeof SetupRoute
   '/side-chat-window': typeof SideChatWindowRoute
   '/tasks': typeof TasksRoute
 }
@@ -83,7 +76,6 @@ export interface FileRoutesByTo {
   '/knowledge': typeof KnowledgeRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
-  '/setup': typeof SetupRoute
   '/side-chat-window': typeof SideChatWindowRoute
   '/tasks': typeof TasksRoute
 }
@@ -95,7 +87,6 @@ export interface FileRoutesById {
   '/knowledge': typeof KnowledgeRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
-  '/setup': typeof SetupRoute
   '/side-chat-window': typeof SideChatWindowRoute
   '/tasks': typeof TasksRoute
 }
@@ -108,7 +99,6 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/pair'
     | '/settings'
-    | '/setup'
     | '/side-chat-window'
     | '/tasks'
   fileRoutesByTo: FileRoutesByTo
@@ -119,7 +109,6 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/pair'
     | '/settings'
-    | '/setup'
     | '/side-chat-window'
     | '/tasks'
   id:
@@ -130,7 +119,6 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/pair'
     | '/settings'
-    | '/setup'
     | '/side-chat-window'
     | '/tasks'
   fileRoutesById: FileRoutesById
@@ -142,7 +130,6 @@ export interface RootRouteChildren {
   KnowledgeRoute: typeof KnowledgeRoute
   PairRoute: typeof PairRoute
   SettingsRoute: typeof SettingsRoute
-  SetupRoute: typeof SetupRoute
   SideChatWindowRoute: typeof SideChatWindowRoute
   TasksRoute: typeof TasksRoute
 }
@@ -191,13 +178,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/setup': {
-      id: '/setup'
-      path: '/setup'
-      fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/side-chat-window': {
       id: '/side-chat-window'
       path: '/side-chat-window'
@@ -222,7 +202,6 @@ const rootRouteChildren: RootRouteChildren = {
   KnowledgeRoute: KnowledgeRoute,
   PairRoute: PairRoute,
   SettingsRoute: SettingsRoute,
-  SetupRoute: SetupRoute,
   SideChatWindowRoute: SideChatWindowRoute,
   TasksRoute: TasksRoute,
 }
