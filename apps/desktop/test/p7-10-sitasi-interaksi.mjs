@@ -103,7 +103,6 @@ async function suite(theme, width) {
   console.log(`
 == ${theme} · ${width} ==`);
   await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
-  await ev(`localStorage.setItem("works.setup.skipped", "1")`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await ev(`localStorage.setItem("works.sessionRail", "0")`);
   await ev(`location.hash = "#/chat"`);

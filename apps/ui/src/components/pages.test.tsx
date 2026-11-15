@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+import type { ReactElement } from "react";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InboxPage } from "@/components/inbox-page";
 import { SetupBanner } from "@/components/setup-banner";
-import { SetupPage } from "@/components/setup-page";
+import { Route as IndexRoute } from "@/routes/index";
 import { RemindersTab } from "@/components/tasks/reminders-tab";
 import { useInboxCount } from "@/lib/inbox-api";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -19,9 +20,11 @@ const READY = { ...NOT_READY, ready: true, providers_with_key: ["gemini"], steps
 describe("SetupBanner", () => {
   it("reminds the user to finish setup when no provider has a key", async () => {
     stubBackend({ "GET /api/setup/status": NOT_READY });
-    renderWithApp(<SetupBanner />);
+    const { router } = renderWithApp(<SetupBanner />);
     expect(await screen.findByText(/not connected to an AI provider/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Finish setup" }).getAttribute("href")).toBe("/setup");
+    fireEvent.click(screen.getByRole("button", { name: "Finish setup" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/settings"));
+    expect(router.state.location.search).toEqual({ section: "models" });
   });
 
   it("stays out of the way once a provider is connected", async () => {
@@ -31,39 +34,11 @@ describe("SetupBanner", () => {
   });
 });
 
-describe("SetupPage", () => {
-  it("saves the Gemini key, tests it and reports success; Start chatting unlocks", async () => {
-    let ready = false;
-    const calls = stubBackend({
-      "GET /api/setup/status": () => (ready ? READY : NOT_READY),
-      "GET /api/permissions/folders": { folders: [] },
-      "PUT /api/secrets/gemini_api_key": () => ({ saved: true }),
-      "POST /api/secrets/gemini_api_key/test": () => {
-        ready = true;
-        return { ok: true, detail: "Key accepted." };
-      },
-    });
-    renderWithApp(<SetupPage />);
-    const input = await screen.findByLabelText(/Gemini API key/);
-    fireEvent.change(input, { target: { value: "AIza-test-key-123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save and test" }));
-    expect(await screen.findByText(/The key works\./)).toBeTruthy();
-    expect(calls.find((call) => call.key === "PUT /api/secrets/gemini_api_key")?.body).toEqual({ value: "AIza-test-key-123456" });
-    await waitFor(() => expect(screen.getByRole("link", { name: "Start chatting" }).getAttribute("aria-disabled")).toBe("false"));
-  });
-
-  it("explains a failed test without losing the saved key", async () => {
-    stubBackend({
-      "GET /api/setup/status": NOT_READY,
-      "GET /api/permissions/folders": { folders: [] },
-      "PUT /api/secrets/gemini_api_key": { saved: true },
-      "POST /api/secrets/gemini_api_key/test": { ok: false, detail: "API key not valid." },
-    });
-    renderWithApp(<SetupPage />);
-    fireEvent.change(await screen.findByLabelText(/Gemini API key/), { target: { value: "wrong-key-123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save and test" }));
-    expect(await screen.findByText(/saved, but the test failed/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Start chatting" }).getAttribute("aria-disabled")).toBe("true");
+describe("index route", () => {
+  it("always redirects / to /chat", async () => {
+    const Home = IndexRoute.options.component as () => ReactElement;
+    const { router } = renderWithApp(<Home />);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/chat"));
   });
 });
 
