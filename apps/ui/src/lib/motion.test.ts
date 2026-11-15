@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DURATION_BASE, DURATION_FAST, EASE_STANDARD, SPRING_NO_BOUNCE, STAGGER } from "./motion";
+import { DURATION_BASE, DURATION_FAST, EASE_STANDARD, SPRING_NO_BOUNCE, STAGGER, TITLE_FADE_DURATION } from "./motion";
 
 const SRC = join(__dirname, "..");
 
@@ -21,6 +21,13 @@ describe("motion constants", () => {
     expect(css).toContain("--ease-standard: cubic-bezier(0.2, 0, 0, 1)");
     expect(EASE_STANDARD).toEqual([0.2, 0, 0, 1]);
     expect(STAGGER).toBe(30);
+    expect(css).toContain(`--title-fade-duration: ${TITLE_FADE_DURATION}ms`);
+  });
+
+  it("title-fade: animasi dimatikan saat reduced motion (data-motion dan media query)", () => {
+    const css = readFileSync(join(SRC, "styles.css"), "utf8");
+    expect(css).toContain(':root[data-motion="reduced"] .title-fade');
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-motion="full"\]\) \.title-fade \{\s*animation: none;/);
   });
 
   it("spring tanpa overshoot", () => {

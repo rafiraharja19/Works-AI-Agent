@@ -5,7 +5,7 @@ import { Badge, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/c
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { budgetApi, usageApi, type CompressionSnapshot, type UsageRow } from "@/lib/settings-api";
+import { budgetApi, providersApi, usageApi, type CompressionSnapshot, type UsageRow } from "@/lib/settings-api";
 
 const PERIODS = [
   { value: "7", label: "7 days" },
@@ -16,6 +16,12 @@ const PERIODS = [
 const number = new Intl.NumberFormat("en-US");
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
 const dollars = (value: number) => `$${value.toFixed(value >= 1 ? 2 : 4)}`;
+
+/** Nama tampilan provider; jatuh ke id bila daftar belum ada atau id tak dikenal. */
+function useProviderName() {
+  const providers = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
+  return (id: string) => providers.data?.find((provider) => provider.id === id)?.name ?? id;
+}
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -161,6 +167,7 @@ function BudgetValue({ label, hint, unit, current, parse, save, saved }: BudgetV
 /** Tiga kartu mockup 8.2c. Spent bulan ini dihitung dari /api/usage (hari 1 sampai hari ini, UTC); batas bulanan belum ditegakkan. */
 function MonthCards() {
   const now = new Date();
+  const providerName = useProviderName();
   const month = useQuery({ queryKey: ["usage", "month", now.getUTCFullYear(), now.getUTCMonth()], queryFn: () => usageApi.get(now.getUTCDate()) });
   const budget = useQuery({ queryKey: ["budget"], queryFn: budgetApi.get });
   const spent = month.data?.totals.cost_usd ?? 0;
@@ -229,7 +236,7 @@ function MonthCards() {
           <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">No model calls this month yet.</p>
         ) : (
           [...byModel.values()].map((entry) => (
-            <PaneRow key={`${entry.provider}/${entry.model}`} label={entry.model} hint={entry.provider}>
+            <PaneRow key={`${entry.provider}/${entry.model}`} label={entry.model} hint={providerName(entry.provider)}>
               <span className="tabular-nums text-foreground">
                 {number.format(entry.requests)} requests · {entry.priced ? dollars(entry.cost) : "No price"}
               </span>
@@ -245,6 +252,7 @@ export function UsageSection() {
   const [days, setDays] = useState<"7" | "30" | "90">("7");
   const query = useQuery({ queryKey: ["usage", days], queryFn: () => usageApi.get(Number(days)) });
   const data = query.data;
+  const providerName = useProviderName();
 
   return (
     <div className="flex flex-col gap-3">
@@ -290,7 +298,9 @@ export function UsageSection() {
                     <td className="whitespace-nowrap py-2 pr-3">{row.day}</td>
                     <td className="py-2 pr-3">
                       <span className="font-mono text-footnote">{row.model_id}</span>
-                      <span className="ml-2 text-footnote text-muted-foreground">{row.provider_id}</span>
+                      <span className="ml-2 text-footnote text-muted-foreground" title={row.provider_id}>
+                        {providerName(row.provider_id)}
+                      </span>
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.requests)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.input_tokens)}</td>

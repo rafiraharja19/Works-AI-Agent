@@ -279,7 +279,7 @@ export function SidebarRecents() {
             aria-current={
               conversation.id === conversationId ? "page" : undefined
             }
-            className="min-h-6 min-w-0 flex-1 truncate py-0.5 text-left"
+            className={`min-h-6 min-w-0 flex-1 truncate py-0.5 text-left${lamp === "awaiting_input" ? " title-fade" : ""}`}
           >
             {conversation.title || t("bot.newChatTitle")}
             {conversation.forked_from_id ? (
