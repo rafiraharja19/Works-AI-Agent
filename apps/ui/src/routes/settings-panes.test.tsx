@@ -74,11 +74,11 @@ describe("Settings pane list", () => {
     expect(within(nav).getByRole("link", { name: /Notifications/ }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("groups the panes as the mockup does, and the old section=plugins link opens Connectors", async () => {
-    await renderAt("/settings?section=plugins");
+  it("groups the panes as the mockup does", async () => {
+    await renderAt("/settings?section=automations");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     for (const group of ["General", "Models", "Safety", "Work", "Devices"]) expect(nav.textContent).toContain(group);
-    expect(within(nav).getByRole("link", { name: "Connectors" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).queryByRole("link", { name: "Connectors" })).toBeNull();
   });
 
   it("marks the current pane and shows its content", async () => {

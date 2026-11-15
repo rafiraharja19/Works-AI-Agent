@@ -96,12 +96,13 @@ function Components({ components }: { components: Components }) {
   );
 }
 
-export function PluginsSection() {
+export function PluginsSection({ query: search = "" }: { query?: string } = {}) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["plugins"], queryFn: () => apiJson<PluginList>("/api/plugins") });
   const { busy, run } = useAction();
   const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
   const [location, setLocation] = useState("");
+  const matches = (plugin: PluginRow) => !search.trim() || `${plugin.name} ${plugin.description}`.toLowerCase().includes(search.trim().toLowerCase());
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["plugins"] }), queryClient.invalidateQueries({ queryKey: ["skills"] }), queryClient.invalidateQueries({ queryKey: ["mcp-servers"] })]);
 
   return (
@@ -177,12 +178,12 @@ export function PluginsSection() {
             </PaneCard>
 
             <PaneCard title="Installed plugins">
-              {query.data.installed.length === 0 ? (
+              {query.data.installed.filter(matches).length === 0 ? (
                 <PaneBlock>
                   <EmptyState icon={Puzzle}>No plugins installed.</EmptyState>
                 </PaneBlock>
               ) : (
-                query.data.installed.map((plugin) => (
+                query.data.installed.filter(matches).map((plugin) => (
                   <PaneBlock key={plugin.name}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-callout font-medium">{plugin.name}</span>
