@@ -1,10 +1,10 @@
 # 14b-L 3c end-to-end (4 jalur, cabang integrasi)
-- Status: menunggu revisi pemilik
+- Status: revisi berjalan (R1–R6)
 - Diperbarui: 2026-11-16 (main chat 14b-L, Opus 5.5 medium)
 - Branch / worktree: `fase-14b-3c-integrasi` (cabang integrasi); main chat di `.claude/worktrees/fase-14b-works-lanjutan-15334e`
 - Langkah terakhir selesai: semua antrean A–D merge ke integrasi (PR 599–621, `ci-ok` pass); ringkasan keputusan digabung di keputusan-3c.md; PR draf integrasi → `main` dibuka
-- Langkah berikutnya: pemilik meninjau dan merevisi di cabang integrasi; revisi dikerjakan lewat sesi jalur; merge ke `main` hanya atas izin pemilik
-- Menunggu: revisi pemilik (keputusan di keputusan-3c.md)
+- Langkah berikutnya: jalur A (R3), B (R4–R6), C (R1; R2 selesai di PR 623) membuka PR revisi ke integrasi; main chat merge saat hijau, lalu merge PR 622 ke `main` (izin pemilik)
+- Menunggu: tidak ada
 - Rencana disetujui: [docs/design/rencana-3c-jalur.md](../design/rencana-3c-jalur.md)
 - Bahan: keputusan untuk ditinjau [keputusan-3c.md](keputusan-3c.md); laporan `docs/status/uji-14b-l/<id>/laporan.md`
 - Aturan khusus alur: PR ke integrasi, bukan `main`; keputusan pakai rekomendasi + dicatat; 4 sesi tetap; uji bertahap

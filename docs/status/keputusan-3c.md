@@ -40,3 +40,6 @@ Alur: [rencana-3c-jalur.md](../design/rencana-3c-jalur.md). Sesi menambah baris 
 - **Ditunda karena butuh backend:** aturan Ask + pratinjau perintah (L3.12), tipe langkah Tool/Skill/Send to (L4.7b), daftar sumber ala mockup (L4.4b), jalur asli berkas di artifact (L5.7).
 - **Teks UI baru di luar mockup:** tercantum di tiap berkas rincian (L3.7c, L3.9, L3.10, L3.12, L3.13a, L3.15b, L4.7b, L4.8, L5.7).
 - **Tes:** timeout yang dinaikkan di PR 601 sudah dikembalikan (PR 608); tidak ada tes yang dilonggarkan tersisa.
+
+## Tinjauan pemilik 2026-11-16
+Revisi R1–R6 dan daftar yang ditunda: [rencana-revisi-3c.md](../design/rencana-revisi-3c.md). Keputusan lain disetujui apa adanya.
