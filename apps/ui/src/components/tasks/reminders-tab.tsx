@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/lib/confirm";
 import { isoToLocalInput, localToIso, remindersApi, type Reminder } from "@/lib/reminders-api";
 import { Select } from "@/components/ui/select";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField } from "@/components/ui/date-time-field";
 
 const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
@@ -83,8 +85,14 @@ export function RemindersTab() {
   const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminders"] });
-  const pending = query.data?.filter((item) => !item.is_completed) ?? [];
-  const completed = query.data?.filter((item) => item.is_completed) ?? [];
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const all = query.data ?? [];
+  const needle = search.trim().toLowerCase();
+  const visible = all.filter((item) => matchText(needle, item.title, item.detail));
+  const pending = statusFilter === "done" ? [] : visible.filter((item) => !item.is_completed);
+  const completed = statusFilter === "open" ? [] : visible.filter((item) => item.is_completed);
+  const filtering = needle !== "" || statusFilter !== "all";
 
   function row(item: Reminder) {
     if (editing === item.id) {
@@ -144,9 +152,31 @@ export function RemindersTab() {
       <PaneCard>
         <ReminderForm onDone={() => void refresh()} />
       </PaneCard>
+      {all.length > LIST_TOOLBAR_MIN || filtering ? (
+        <PaneCard>
+          <PaneBlock>
+            <ListToolbar
+              query={search}
+              onQueryChange={setSearch}
+              searchLabel="Search reminders"
+              placeholder="Search reminders…"
+              filter={{ label: "Status", groups: [{ label: "Status", value: statusFilter, all: "all", onChange: setStatusFilter, options: [{ value: "all", label: "All" }, { value: "open", label: "To do" }, { value: "done", label: "Done" }] }] }}
+              count={`${pending.length + completed.length} of ${all.length}`}
+            />
+          </PaneBlock>
+        </PaneCard>
+      ) : null}
       <PaneHeading>To do {pending.length ? `(${pending.length})` : ""}</PaneHeading>
       <PaneCard>
-        <PaneQuery query={query}>{pending.length ? pending.map(row) : <PaneBlock><EmptyState icon={AlarmClock}>No open reminders.</EmptyState></PaneBlock>}</PaneQuery>
+        <PaneQuery query={query}>
+          {pending.length ? (
+            pending.map(row)
+          ) : (
+            <PaneBlock>
+              <EmptyState icon={AlarmClock}>{filtering && all.length > 0 && completed.length === 0 ? "No results" : "No open reminders."}</EmptyState>
+            </PaneBlock>
+          )}
+        </PaneQuery>
       </PaneCard>
       {completed.length ? (
         <>
