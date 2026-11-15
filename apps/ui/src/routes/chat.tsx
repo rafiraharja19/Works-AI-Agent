@@ -756,6 +756,8 @@ function BotPage() {
       )}
       {greetingGhost && <LandingGreetingGhost box={greetingGhost} onDone={() => setGreetingGhost(null)} />}
       {openingConversation && <OpeningChatSkeleton />}
+      {/* Landing tidak punya dock: banner offline (backend tak terjangkau) tampil di atas sapaan. */}
+      {isLanding && !openingConversation && noticeKind === "offline" && <div className="pt-3"><ChatNotice kind="offline" /></div>}
       {isLanding && !openingConversation && (
         <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center p-4">
           <ChatLandingState />
