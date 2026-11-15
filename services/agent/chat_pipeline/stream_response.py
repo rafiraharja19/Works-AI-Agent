@@ -433,6 +433,9 @@ async def _stream_chat_response(
                 )
                 tree_parent_id = user_message["id"]
                 tree_expected_leaf_id = user_message["id"]
+            if run_context.current().task_id:  # konteks bawaan bersama (tanpa task_id) tidak boleh dikotori
+                run_context.current().outcome[run_context.TURN_MESSAGE_KEY] = user_message["id"]
+            await asyncio.to_thread(goals.anchor_turn, conversation["id"], user_message["id"])
             if conversation.get("archived"):
                 # Phase 284 M5: mengirim pesan memulihkan percakapan terarsip (best-effort, tidak menggagalkan chat).
                 try:
