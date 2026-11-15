@@ -61,7 +61,7 @@ from conversations import (
     unarchive_conversation,
 )
 from api_errors import detail_message
-from providers.errors import with_reason
+from providers.errors import error_frame_code, with_reason
 from tree_mode import enabled as tree_mode_enabled
 from fastapi import HTTPException, UploadFile
 from file_extraction import build_roster, prepare_file_turn, ready_attempts, wait_until_readable
@@ -929,7 +929,8 @@ async def _stream_chat_response(
         if "finalizer" in locals():
             for event in finalizer.close_diagram():
                 yield _sse(event)
-        yield _sse({"type": error_type, "message": detail_message(exc.detail)})
+        detail_code = exc.detail.get("code") if isinstance(exc.detail, dict) else None
+        yield _sse({"type": error_type, "message": detail_message(exc.detail), "code": str(detail_code or f"http_{exc.status_code}")})
 
     except Exception as exc:
         telemetry.mark_error(exc)
@@ -944,6 +945,7 @@ async def _stream_chat_response(
         yield _sse({
             "type": error_type,
             "message": with_reason("Sorry, something went wrong while processing your message.", exc),
+            "code": await asyncio.to_thread(error_frame_code, exc),
         })
 
     finally:
