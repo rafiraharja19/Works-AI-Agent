@@ -16,6 +16,7 @@ import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SideChatWindowRouteImport } from './routes/side-chat-window'
+import { Route as SkillsToolsRouteImport } from './routes/skills-tools'
 import { Route as TasksRouteImport } from './routes/tasks'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const SideChatWindowRoute = SideChatWindowRouteImport.update({
   path: '/side-chat-window',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SkillsToolsRoute = SkillsToolsRouteImport.update({
+  id: '/skills-tools',
+  path: '/skills-tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TasksRoute = TasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
@@ -67,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
   '/side-chat-window': typeof SideChatWindowRoute
+  '/skills-tools': typeof SkillsToolsRoute
   '/tasks': typeof TasksRoute
 }
 export interface FileRoutesByTo {
@@ -77,6 +84,7 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
   '/side-chat-window': typeof SideChatWindowRoute
+  '/skills-tools': typeof SkillsToolsRoute
   '/tasks': typeof TasksRoute
 }
 export interface FileRoutesById {
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
   '/side-chat-window': typeof SideChatWindowRoute
+  '/skills-tools': typeof SkillsToolsRoute
   '/tasks': typeof TasksRoute
 }
 export interface FileRouteTypes {
@@ -100,6 +109,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/settings'
     | '/side-chat-window'
+    | '/skills-tools'
     | '/tasks'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/settings'
     | '/side-chat-window'
+    | '/skills-tools'
     | '/tasks'
   id:
     | '__root__'
@@ -120,6 +131,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/settings'
     | '/side-chat-window'
+    | '/skills-tools'
     | '/tasks'
   fileRoutesById: FileRoutesById
 }
@@ -131,6 +143,7 @@ export interface RootRouteChildren {
   PairRoute: typeof PairRoute
   SettingsRoute: typeof SettingsRoute
   SideChatWindowRoute: typeof SideChatWindowRoute
+  SkillsToolsRoute: typeof SkillsToolsRoute
   TasksRoute: typeof TasksRoute
 }
 
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SideChatWindowRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/skills-tools': {
+      id: '/skills-tools'
+      path: '/skills-tools'
+      fullPath: '/skills-tools'
+      preLoaderRoute: typeof SkillsToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tasks': {
       id: '/tasks'
       path: '/tasks'
@@ -203,6 +223,7 @@ const rootRouteChildren: RootRouteChildren = {
   PairRoute: PairRoute,
   SettingsRoute: SettingsRoute,
   SideChatWindowRoute: SideChatWindowRoute,
+  SkillsToolsRoute: SkillsToolsRoute,
   TasksRoute: TasksRoute,
 }
 export const routeTree = rootRouteImport
