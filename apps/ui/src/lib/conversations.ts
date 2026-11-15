@@ -45,6 +45,10 @@ export type MessageRow = {
   reasoning_text_offset?: number | null;
   /** R4a: durasi giliran dari backend. */
   duration_ms?: number | null;
+  /** L5.1: pemakaian giliran (B3g). */
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cost_usd?: number | null;
   web_sources: Json | null;
   created_at: string;
 };

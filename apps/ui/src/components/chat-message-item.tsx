@@ -211,6 +211,10 @@ export function ChatMessageItem({
           onFork={placement === "action-bar" ? () => void forkConversationAt(m.id) : undefined}
           forkDisabled={forkDisabled}
           alwaysVisible={isLast}
+          model={m.model}
+          inputTokens={m.inputTokens}
+          outputTokens={m.outputTokens}
+          costUsd={m.costUsd}
         />
       )}
       {m.suggestions && (

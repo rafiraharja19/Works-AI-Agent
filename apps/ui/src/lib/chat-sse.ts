@@ -220,6 +220,10 @@ export type SseFrame =
       protocol_version?: number;
       /** R4a: durasi giliran dari backend (sama dengan `messages.duration_ms`); tidak ada bila provider tidak melaporkan. */
       duration_ms?: number;
+      /** L5.1: token dan biaya giliran; tanpa kunci bila tidak dilaporkan (cost_usd tidak ada = model belum diberi harga). */
+      input_tokens?: number;
+      output_tokens?: number;
+      cost_usd?: number;
     }
   | SegmentEvent
   | {

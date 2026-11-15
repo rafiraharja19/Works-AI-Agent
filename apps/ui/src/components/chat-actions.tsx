@@ -7,6 +7,7 @@ import { plainCalcText } from "@/lib/calc/plain";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import { useI18n } from "@/lib/i18n";
 import { fetchTtsAudioInfo } from "@/lib/chat-sse";
+import { formatTokens } from "@/lib/context-usage";
 import { useChapters } from "@/components/chat-chapters";
 import { isTtsActive, playTts, stopTts, subscribeTts } from "@/lib/tts-player";
 
@@ -22,6 +23,10 @@ export function ChatActionBar({
   onFork,
   forkDisabled = false,
   alwaysVisible = false,
+  model,
+  inputTokens,
+  outputTokens,
+  costUsd,
 }: {
   messageId: string;
   createdAt: number;
@@ -33,6 +38,11 @@ export function ChatActionBar({
   forkDisabled?: boolean;
   /** Jawaban terakhir selalu menampilkan aksi; jawaban lain baru saat hover atau fokus (14b.10a-4). */
   alwaysVisible?: boolean;
+  /** L5.1: pemakaian giliran untuk tooltip `.usage`; tanpa token, bagian usage tidak tampil. */
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
 }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -170,7 +180,28 @@ export function ChatActionBar({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {/* Waktu relatif 11px muted di kanan, selalu tampil selama baris terlihat. `.usage` ditunda: pesan belum membawa data usage. */}
+        {/* `.usage` (mockup): model · token · biaya, tooltip rincian saat hover atau fokus. cost_usd kosong = "$0" + keterangan harga. */}
+        {inputTokens !== undefined && outputTokens !== undefined && (
+          <span data-usage="" tabIndex={0} className="group/usage relative ml-1.5 cursor-default rounded-md px-1.5 py-0.5 text-caption hover:bg-surface hover:text-foreground focus-visible:bg-surface">
+            {[model, t("usage.tokens", { n: formatTokens(inputTokens + outputTokens) }), `$${costUsd === undefined ? "0" : costUsd < 0.001 ? costUsd.toPrecision(2) : costUsd.toFixed(3)}`].filter(Boolean).join(" · ")}
+            <span
+              data-usage-tip=""
+              role="tooltip"
+              className="pointer-events-none absolute bottom-6 left-0 z-(--z-menu) hidden w-52 rounded-lg border-hairline-strong bg-surface-2 px-2.5 py-2 text-caption leading-relaxed text-muted-foreground group-hover/usage:block group-focus-visible/usage:block"
+            >
+              {t("usage.input", { n: formatTokens(inputTokens) })}
+              <br />
+              {t("usage.output", { n: formatTokens(outputTokens) })}
+              {costUsd === undefined && (
+                <>
+                  <br />
+                  {t("usage.priceNotSet")}
+                </>
+              )}
+            </span>
+          </span>
+        )}
+        {/* Waktu relatif 11px muted di kanan, selalu tampil selama baris terlihat. */}
         <span data-message-time="" className="ml-auto">
           <MessageTimestamp createdAt={createdAt} className="text-caption" />
         </span>

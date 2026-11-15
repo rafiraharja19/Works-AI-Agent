@@ -98,6 +98,10 @@ export type ChatMessage = {
   memoryUsed?: boolean;
   cancelled?: boolean;
   durationMs?: number;
+  /** L5.1: pemakaian giliran untuk tooltip usage; `costUsd` kosong dengan token ada = model belum diberi harga. */
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
   streaming?: boolean;
   /** Status siklus jawaban (Phase 11). Hanya "final" yang boleh ditampilkan sebagai selesai. */
   streamStatus?: StreamStatus;

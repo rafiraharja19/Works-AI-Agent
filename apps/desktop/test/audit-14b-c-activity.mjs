@@ -217,7 +217,7 @@ async function suite(theme) {
   await ev(`window.__close()`);
   await sleep(800);
   check("setelah giliran selesai grup tetap ada dengan durasi tersimpan", Boolean(await groupState()) && /1\.8s|1\.9s|\d+s/.test(String(await headerText())), String(await headerText()));
-  check("ringkasan giliran 'Worked for … · edited … ran 1 command' tampil di bawah jawaban", await ev(`/Worked for .* · edited .*ran 1 command/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
+  check("ringkasan giliran 'Worked for …' (tanpa label grup) tampil di bawah jawaban", await ev(`/^Worked for [^·]*$/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
   check("footer 'Changed 2 files · View changes · Roll back' tampil di jawaban terakhir", await ev(`/Changed 2 files/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /View changes/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /Roll back/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-changes]")?.innerText ?? null`)));
   await ev(`document.querySelector("[data-turn-changes]")?.scrollIntoView({ block: "center" })`);
   await sleep(400);
