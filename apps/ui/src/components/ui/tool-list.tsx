@@ -36,12 +36,15 @@ export function ToolList({
   selected,
   onChange,
   searchLabel = "Search tools",
+  readOnly = false,
   className,
 }: {
   groups: readonly ToolListGroup[];
   selected: readonly string[];
   onChange: (selected: string[]) => void;
   searchLabel?: string;
+  /** Hanya daftar: tanpa kotak centang, "Select all"/"Clear", filter "Show", dan footer hitungan (mis. Skills & tools › Installed). */
+  readOnly?: boolean;
   className?: string;
 }) {
   const [query, setQuery] = useState("");
@@ -91,7 +94,7 @@ export function ToolList({
           onQueryChange={setQuery}
           searchLabel={searchLabel}
           placeholder="Search tools…"
-          filter={{
+          filter={readOnly ? undefined : {
             label: "Show",
             groups: [
               {
@@ -140,9 +143,13 @@ export function ToolList({
                     {group.badge ? <span className="rounded-sm bg-surface-2 px-1.5 text-caption font-normal text-muted-foreground">{group.badge}</span> : null}
                     <span className="whitespace-nowrap text-footnote font-normal text-muted-foreground">{items.length} tools</span>
                   </button>
-                  <Box checked={count === names.length} mixed={count > 0 && count < names.length} onChange={(on) => setMany(names, on)} label={`Select all in ${group.label}`} />
-                  <TextAction onClick={() => setMany(names, true)} label={`Select all in ${group.label}`}>Select all</TextAction>
-                  <TextAction muted onClick={() => setMany(names, false)} label={`Clear ${group.label}`}>Clear</TextAction>
+                  {readOnly ? null : (
+                    <>
+                      <Box checked={count === names.length} mixed={count > 0 && count < names.length} onChange={(on) => setMany(names, on)} label={`Select all in ${group.label}`} />
+                      <TextAction onClick={() => setMany(names, true)} label={`Select all in ${group.label}`}>Select all</TextAction>
+                      <TextAction muted onClick={() => setMany(names, false)} label={`Clear ${group.label}`}>Clear</TextAction>
+                    </>
+                  )}
                 </div>
                 {expanded
                   ? (["read", "write"] as const).map((tier) => {
@@ -154,10 +161,10 @@ export function ToolList({
                         <div key={tier} role="group" aria-label={`${heading} in ${group.label}`}>
                           <div className="flex items-center pb-1 pl-8 pr-2.5 pt-2 text-caption text-muted-foreground">
                             {heading}
-                            <TextAction className="ml-auto" onClick={() => setMany(rowNames, true)} label={`Select all ${heading.toLowerCase()} in ${group.label}`}>Select all</TextAction>
+                            {readOnly ? null : <TextAction className="ml-auto" onClick={() => setMany(rowNames, true)} label={`Select all ${heading.toLowerCase()} in ${group.label}`}>Select all</TextAction>}
                           </div>
                           {rows.map((item) => (
-                            <ToolRow key={item.name} item={item} checked={chosen.has(item.name)} onChange={(on) => setMany([item.name], on)} />
+                            <ToolRow key={item.name} item={item} readOnly={readOnly} checked={chosen.has(item.name)} onChange={(on) => setMany([item.name], on)} />
                           ))}
                         </div>
                       );
@@ -167,7 +174,7 @@ export function ToolList({
             );
           })}
         </div>
-        <div className="flex items-center">
+        {readOnly ? null : <div className="flex items-center">
           <span role="status" className="text-footnote text-muted-foreground">
             {selected.length} of {total} selected
           </span>
@@ -176,18 +183,18 @@ export function ToolList({
               Clear all
             </button>
           ) : null}
-        </div>
+        </div>}
       </div>
     </TooltipProvider>
   );
 }
 
-function ToolRow({ item, checked, onChange }: { item: ToolListItem; checked: boolean; onChange: (on: boolean) => void }) {
+function ToolRow({ item, checked, onChange, readOnly }: { item: ToolListItem; checked: boolean; onChange: (on: boolean) => void; readOnly?: boolean }) {
   const shownName = item.label ?? item.name;
   const name = <span className="min-w-0 max-w-[40%] shrink-0 truncate font-mono text-footnote">{clipToolName(shownName)}</span>;
   return (
-    <label className="flex h-[30px] cursor-pointer items-center gap-2 pl-8 pr-2.5 text-footnote">
-      <Box checked={checked} onChange={onChange} label={item.name} bare />
+    <label className={cn("flex h-[30px] items-center gap-2 pl-8 pr-2.5 text-footnote", readOnly ? "" : "cursor-pointer")}>
+      {readOnly ? null : <Box checked={checked} onChange={onChange} label={item.name} bare />}
       {shownName.length > SHORT_NAME ? (
         <Tooltip>
           <TooltipTrigger asChild>{name}</TooltipTrigger>
