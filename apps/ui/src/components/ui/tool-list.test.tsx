@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import * as React from "react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { TOOL_NAME_LIMIT, ToolList, clipToolName, type ToolListGroup } from "@/components/ui/tool-list";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= () => {};
+});
+afterEach(cleanup);
+
+const LONG = "fetch_url_and_extract_readable_article_text_with_metadata_and_links";
+const groups: ToolListGroup[] = [
+  {
+    id: "builtin",
+    label: "Built-in",
+    items: [
+      { name: "read_file", description: "Read a text file", tier: "read" },
+      { name: "list_dir", description: "List a folder", tier: "read" },
+      { name: LONG, description: "Download a page", tier: "read" },
+      { name: "write_file", description: "Write a file", tier: "write" },
+    ],
+  },
+  { id: "gh", label: "GitHub", badge: "MCP", items: [{ name: "search_repos", description: "Find repositories" }, { name: "get_issue" }] },
+];
+
+function setup(selected: string[] = []) {
+  const onChange = vi.fn();
+  const view = render(<ToolList groups={groups} selected={selected} onChange={onChange} />);
+  return { onChange, ...view };
+}
+
+describe("ToolList", () => {
+  it("grup pertama terbuka, lainnya terlipat; subgrup Read-only/Write tampil", () => {
+    setup();
+    expect(screen.getByRole("button", { name: /^Built-in/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: /^GitHub/ }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("Read-only tools")).toBeTruthy();
+    expect(screen.getByText("Write tools")).toBeTruthy();
+    expect(screen.queryByText("search_repos")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^GitHub/ }));
+    expect(screen.getByText("search_repos")).toBeTruthy();
+  });
+
+  it("hitungan 'N of M selected' dan Clear all", () => {
+    const { onChange } = setup(["read_file", "get_issue"]);
+    expect(screen.getByText("2 of 6 selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it("pilih satu tool dan Select all/Clear per grup dan subgrup", () => {
+    const { onChange } = setup(["list_dir"]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "read_file" }));
+    expect(onChange).toHaveBeenLastCalledWith(["list_dir", "read_file"]);
+    fireEvent.click(screen.getByRole("button", { name: "Select all in Built-in" }));
+    expect([...onChange.mock.calls.at(-1)![0]].sort()).toEqual(["list_dir", "read_file", LONG, "write_file"].sort());
+    fireEvent.click(screen.getByRole("button", { name: "Clear Built-in" }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    fireEvent.click(screen.getByRole("button", { name: "Select all write tools in Built-in" }));
+    expect([...onChange.mock.calls.at(-1)![0]].sort()).toEqual(["list_dir", "write_file"]);
+  });
+
+  it("kotak grup campuran saat sebagian terpilih", () => {
+    setup(["read_file"]);
+    const box = screen.getByRole("checkbox", { name: "Select all in Built-in" }) as HTMLInputElement;
+    expect(box.indeterminate).toBe(true);
+    expect(box.checked).toBe(false);
+  });
+
+  it("cari: nama atau deskripsi, grup berisi hasil terbuka otomatis, hitungan 'x of y'", () => {
+    setup();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search tools" }), { target: { value: "repositories" } });
+    expect(screen.getByText("search_repos")).toBeTruthy();
+    expect(screen.queryByText("read_file")).toBeNull();
+    expect(screen.getByText("1 of 6")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search tools" }), { target: { value: "zzz" } });
+    expect(screen.getByText("No tools match.")).toBeTruthy();
+  });
+
+  it("filter Selected menyaring ke tool terpilih", async () => {
+    setup(["write_file"]);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Show" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Selected" }));
+    expect(screen.getByText("write_file")).toBeTruthy();
+    expect(screen.queryByText("read_file")).toBeNull();
+    expect(screen.getByRole("button", { name: "Show (filter active)" })).toBeTruthy();
+  });
+
+  it("sort Name: tool urut abjad", async () => {
+    setup();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Sort" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Name" }));
+    const names = screen.getAllByRole("checkbox").map((c) => c.getAttribute("aria-label"));
+    expect(names.indexOf("list_dir")).toBeLessThan(names.indexOf("read_file"));
+  });
+
+  it("nama dipotong di 120 karakter dengan ellipsis; daftar maks 60vh", () => {
+    expect(clipToolName("a".repeat(TOOL_NAME_LIMIT))).toHaveLength(TOOL_NAME_LIMIT);
+    const clipped = clipToolName("b".repeat(300));
+    expect(clipped).toHaveLength(TOOL_NAME_LIMIT);
+    expect(clipped.endsWith("…")).toBe(true);
+    const { container } = setup();
+    expect(container.querySelector(".max-h-\\[60vh\\]")).toBeTruthy();
+    expect(screen.getByText(LONG).className).toContain("truncate");
+  });
+
+  it("aksesibilitas: grup berlabel, tombol lipat aria-expanded, tiap tool kotak centang bernama, hitungan status", () => {
+    setup();
+    expect(screen.getByRole("region", { name: "Built-in" })).toBeTruthy();
+    const read = screen.getByRole("group", { name: "Read-only tools in Built-in" });
+    expect(within(read).getByRole("checkbox", { name: "read_file" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("0 of 6 selected");
+  });
+});
