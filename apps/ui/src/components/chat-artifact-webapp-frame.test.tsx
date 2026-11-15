@@ -43,6 +43,32 @@ describe("WebAppFrame (K5)", () => {
     expect(screen.getByTitle("Todo")).toBeTruthy();
   });
 
+  it("tampil sebagai placeholder sampai masuk viewport, baru memasang iframe", async () => {
+    let notify: (entries: Array<{ isIntersecting: boolean }>) => void = () => undefined;
+    class FakeObserver {
+      constructor(callback: typeof notify) {
+        notify = callback;
+      }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    onTestFinished(() => void vi.unstubAllGlobals());
+    renderWithApp(<ChatArtifactWebApp artifact={app} variant="inline" />);
+    expect(await screen.findByText("Interactive app")).toBeTruthy();
+    expect(screen.queryByTitle("Todo")).toBeNull();
+    act(() => notify([{ isIntersecting: true }]));
+    expect(screen.getByTitle("Todo")).toBeTruthy();
+  });
+
+  it("baris izin: Allow menjadi Allowed dan nonaktif, hanya lewat klik tepercaya", async () => {
+    renderWithApp(<ChatArtifactWebApp artifact={app} variant="inline" />);
+    const allow = await screen.findByRole("button", { name: "Allow" });
+    // fireEvent menghasilkan event tak tepercaya (isTrusted=false): izin tidak boleh berubah.
+    fireEvent.click(allow);
+    expect(screen.queryByRole("button", { name: "Allowed" })).toBeNull();
+  });
+
   it("does not time out once the iframe has loaded", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderWithApp(<ChatArtifactWebApp artifact={app} variant="inline" />);
