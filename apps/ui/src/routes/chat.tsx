@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Info } from "lucide-react";
 import { DockHint } from "@/components/dock-hint";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
-import { ChatMessageViewport } from "@/components/chat-message-viewport";
+import { ChatMessageViewport, VIRTUALIZE_AFTER } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
@@ -789,6 +789,8 @@ function BotPage() {
                   <Fragment key={m.renderKey ?? m.id}>
                     {showDivider ? <ChapterDivider chapter={chapter} /> : null}
                     <ChatMessageViewport
+                      messageId={m.id}
+                      virtualize={messages.length > VIRTUALIZE_AFTER}
                       active={Boolean(m.streaming || index === messages.length - 1)}
                     >
                       <ChatMessageItem
