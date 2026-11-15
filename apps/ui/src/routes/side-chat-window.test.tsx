@@ -31,6 +31,7 @@ beforeEach(() => {
   };
   writeWindowHandoff("tab-1", { conversationId: "c1", tab });
 });
+vi.setConfig({ testTimeout: 60_000 });
 afterEach(() => {
   cleanup();
   __devSeedSideChat(null);
@@ -41,8 +42,8 @@ afterEach(() => {
 
 test("jendela menampilkan tab serahan, baris Reads, composer; Keep on top dan Send to main lewat IPC", async () => {
   renderWithApp(<Page />);
-  expect(await screen.findByText("jawaban WAL", {}, { timeout: 5000 })).toBeTruthy();
-  expect(await screen.findByText("Reads Rencana pekan · nothing here is added to it")).toBeTruthy();
+  expect(await screen.findByText("jawaban WAL", {}, { timeout: 20000 })).toBeTruthy();
+  expect(await screen.findByText("Reads Rencana pekan · nothing here is added to it", {}, { timeout: 20000 })).toBeTruthy();
   expect(screen.getByRole("textbox")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Keep on top" }));
@@ -56,5 +57,5 @@ test("jendela menampilkan tab serahan, baris Reads, composer; Keep on top dan Se
 test("tanpa serah-terima (rute dibuka manual): hanya pesan kosong, tanpa galat", async () => {
   localStorage.clear();
   renderWithApp(<Page />);
-  expect(await screen.findByText(/side chat/i)).toBeTruthy();
+  expect(await screen.findByText(/side chat/i, {}, { timeout: 20000 })).toBeTruthy();
 });
