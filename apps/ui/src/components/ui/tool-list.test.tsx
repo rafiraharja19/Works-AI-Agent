@@ -118,3 +118,14 @@ describe("ToolList", () => {
     expect(screen.getByRole("status").textContent).toBe("0 of 6 selected");
   });
 });
+
+describe("ToolList readOnly", () => {
+  it("shows groups and rows without checkboxes, Select all, filter or footer", () => {
+    render(<ToolList readOnly groups={[{ id: "a", label: "Built-in", items: [{ name: "read_file", tier: "read" }, { name: "run_shell", tier: "write" }] }]} selected={[]} onChange={() => undefined} />);
+    expect(screen.getByText("read_file")).toBeTruthy();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryByText("Select all")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
+  });
+});
