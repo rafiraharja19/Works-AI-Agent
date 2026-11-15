@@ -171,10 +171,11 @@ def _tool_stream(**kwargs):
 class LiveStreamTests(unittest.TestCase):
     def test_done_frame_and_persisted_message_carry_position_and_durations(self):
         saved = []
-        with mock.patch.object(stream_response, "_message_usage", return_value={"duration_ms": 1234, "final_status": "done"}):
+        with mock.patch.object(stream_response, "_message_usage", return_value={"duration_ms": 1234, "input_tokens": 100, "output_tokens": 20, "cost_usd": 0.5, "final_status": "done"}):
             frames, _ = run_chat(_tool_stream, insert=lambda **kw: saved.append(kw) or {"id": "m-9"})
         done = frames[-1]
         self.assertEqual((done["type"], done["duration_ms"]), ("done", 1234))
+        self.assertEqual((done["input_tokens"], done["output_tokens"], done["cost_usd"]), (100, 20, 0.5))  # L5.1
         activity = [f for f in frames if f["type"] == "tool_activity"]
         self.assertTrue(activity and all(f["text_offset"] == 9 for f in activity))
         reasoning = [f for f in frames if f["type"] == "reasoning"]
@@ -185,6 +186,14 @@ class LiveStreamTests(unittest.TestCase):
         self.assertEqual(message["tool_activity"][0]["text_offset"], 9)
         self.assertEqual((message["reasoning"], message["reasoning_text_offset"]), ("Menimbang.", 9))
         self.assertIsNotNone(message["reasoning_duration_ms"])
+
+
+    def test_done_frame_omits_cost_when_price_not_set(self):  # L5.1
+        with mock.patch.object(stream_response, "_message_usage", return_value={"input_tokens": 5, "output_tokens": 1, "cost_usd": None, "final_status": "done"}):
+            frames, _ = run_chat(_tool_stream, insert=lambda **kw: {"id": "m-9"})
+        done = frames[-1]
+        self.assertEqual((done["input_tokens"], done["output_tokens"]), (5, 1))
+        self.assertNotIn("cost_usd", done)
 
 
 if __name__ == "__main__":

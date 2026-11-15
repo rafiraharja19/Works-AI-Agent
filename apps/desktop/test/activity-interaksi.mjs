@@ -250,7 +250,7 @@ async function suite(theme) {
   check("saat berjalan: tiga baris ringkas, baris galat terbuka dengan kode galat, tanpa kartu", await ev(`document.querySelectorAll("[data-compact-row]").length === 3 && /E_LOCKED/.test(document.querySelector('[data-compact-row="edit"]').innerText) && !document.querySelector("[data-activity-card]")`));
   await shot(`${theme}-1b-berjalan-ringkas`);
   await push({ type: "token", text: "Selesai." });
-  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai.", duration_ms: 4300 });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai.", duration_ms: 4300, input_tokens: 10900, output_tokens: 1500 });
   await ev(`window.__close()`);
   await sleep(2500);
   check("selesai: label kalimat lampau dengan '1 failed'", /Ran 1 command.*Read 1 file.*Edited 1 file.*1 failed/.test(String(await headerText())), String(await headerText()));
@@ -267,11 +267,20 @@ async function suite(theme) {
   await shot(`${theme}-3-shell`);
 
   check("setelah giliran selesai grup tetap ada dengan durasi tersimpan", Boolean(await groupState()) && /1\.8s|1\.9s|\d+s/.test(String(await headerText())), String(await headerText()));
-  check("ringkasan giliran 'Worked for 4.3s' memakai duration_ms backend (R4d), bukan jam klien", await ev(`/Worked for 4\.3s · edited 1 file/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
+  check("ringkasan giliran hanya 'Worked for 4.3s' dari duration_ms backend (R4d, L5.1)", await ev(`/^Worked for 4\.3s$/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
   check("footer 'Changed 2 files · View changes · Roll back' tampil di jawaban terakhir", await ev(`/Changed 2 files/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /View changes/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /Roll back/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-changes]")?.innerText ?? null`)));
   await ev(`document.querySelector("[data-turn-changes]")?.scrollIntoView({ block: "center" })`);
   await sleep(400);
   await shot(`${theme}-3b-ringkasan`);
+  // L5.1: token dan biaya ada di tooltip .usage action row (jawaban terakhir selalu menampilkan aksi).
+  check("action row memuat .usage '12.4k tokens · $0' (biaya NULL)", await ev(`/12.4k tokens · [$]0/.test(document.querySelector("[data-usage]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-usage]")?.innerText ?? null`)));
+  const usageBox = await ev(`(() => { const r = document.querySelector("[data-usage]")?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+  if (usageBox) await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: usageBox.x, y: usageBox.y });
+  await sleep(300);
+  check("hover .usage membuka tooltip dengan Input, Output, dan 'Price not set for this model'", await ev(`(() => { const t = document.querySelector("[data-usage-tip]"); return !!t && getComputedStyle(t).display !== "none" && /Input 10.9k/.test(t.innerText) && /Output 1.5k/.test(t.innerText) && /Price not set for this model/.test(t.innerText); })()`));
+  if (usageBox) await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: usageBox.x + 1, y: usageBox.y });
+  await sleep(600);
+  await shot(`${theme}-3c-usage-tooltip`);
 
   // Stop: kartu berjalan menjadi cancelled
   await ev(`location.hash = "#/chat"`);

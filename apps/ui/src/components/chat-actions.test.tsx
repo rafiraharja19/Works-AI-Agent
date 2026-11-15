@@ -53,6 +53,26 @@ describe("ChatActionBar 7.5 (mockup .acts)", () => {
     expect(wrapper.className).not.toContain("opacity-0");
   });
 
+  it("L5.1: .usage menampilkan model, token, biaya, dan rincian di tooltip", async () => {
+    const { container } = renderWithApp(<ChatActionBar {...base} model="gemini-3.5-flash" inputTokens={10_900} outputTokens={1500} costUsd={0.018} />);
+    await screen.findByRole("button", { name: "Copy answer" });
+    const usage = container.querySelector("[data-usage]")!;
+    expect(usage.textContent).toContain("gemini-3.5-flash · 12.4k tokens · $0.018");
+    expect(usage.querySelector("[data-usage-tip]")!.textContent).toBe("Input 10.9kOutput 1.5k");
+  });
+
+  it("L5.1: cost_usd kosong = '$0' + 'Price not set for this model'; tanpa token = tanpa .usage", async () => {
+    const { container } = renderWithApp(<ChatActionBar {...base} model="m" inputTokens={5} outputTokens={1} />);
+    await screen.findByRole("button", { name: "Copy answer" });
+    const usage = container.querySelector("[data-usage]")!;
+    expect(usage.textContent).toContain("m · 6 tokens · $0");
+    expect(usage.querySelector("[data-usage-tip]")!.textContent).toContain("Price not set for this model");
+    cleanup();
+    const none = renderWithApp(<ChatActionBar {...base} />);
+    await screen.findByRole("button", { name: "Copy answer" });
+    expect(none.container.querySelector("[data-usage]")).toBeNull();
+  });
+
   it("Fork ada di menu More dan memanggil onFork", async () => {
     const onFork = vi.fn();
     renderWithApp(<ChatActionBar {...base} onFork={onFork} />);

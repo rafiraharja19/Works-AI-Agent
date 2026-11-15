@@ -843,6 +843,7 @@ async def _stream_chat_response(
             "file_uris": [file_uri_tokens.sign(getattr(ref, "uri", None)) for ref in file_refs if not str(getattr(ref, "uri", "")).startswith("local://")] if file_refs else [],  # rujukan lokal (tanpa Gemini) tidak bisa dipakai ulang
             "save_failed": save_failed,
             **({"duration_ms": turn_usage["duration_ms"]} if turn_usage.get("duration_ms") is not None else {}),  # R4a: durasi giliran dari backend (jumlah durasi percobaan provider), sama dengan messages.duration_ms; tanpa kunci bila provider tidak melaporkan
+            **{key: turn_usage[key] for key in ("input_tokens", "output_tokens", "cost_usd") if turn_usage.get(key) is not None},  # L5.1: token dan biaya giliran untuk tooltip usage; tanpa kunci bila tidak dilaporkan (cost_usd NULL = model belum diberi harga)
         }, include_v1_protocol_fields=True))
         telemetry.mark_final(clean_message)
 
