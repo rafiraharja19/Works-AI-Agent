@@ -1,3 +1,4 @@
+import { RouteError } from "@/components/route-pages";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { MemoryTab } from "@/components/knowledge/memory-tab";
 import { SearchTab } from "@/components/knowledge/search-tab";
@@ -17,6 +18,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/knowledge")({
+  errorComponent: RouteError,
   validateSearch: (search: Record<string, unknown>): { tab: TabId; item?: string } => ({
     tab: TABS.some((tab) => tab.id === search.tab) ? (search.tab as TabId) : "memory",
     // Id item katalog yang disorot sekejap (Connect GitHub di kartu Environment); hanya dipakai tab Catalog.

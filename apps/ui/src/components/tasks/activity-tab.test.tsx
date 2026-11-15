@@ -68,4 +68,22 @@ describe("Activity tab", () => {
     expect(await screen.findByText("Nothing has run yet.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Mark read" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("lists subagent and coding agent runs and opens the code detail in a dialog", async () => {
+    const calls = stubBackend({
+      "GET /api/activity": feed([
+        item({ source: "subagent_run", id: "s1", status: "running", title: "Subagent: Researcher", summary: "Find pricing pages" }),
+        item({ source: "agent_run", id: "a1", status: "done", title: "Agent: claude · Refactor export", summary: "4 files changed" }),
+      ]),
+      "GET /api/agent-runs/a1/diff": { run: {}, files: ["a.py"], sensitive: [], blocked: [], stat: "", patch: "diff --git a/a.py b/a.py\n+print(1)\n", truncated: false, mergeable: true },
+    });
+    renderWithApp(<ActivityTab />);
+    expect(await screen.findByText("Subagent: Researcher")).toBeTruthy();
+    expect(screen.getByText("Find pricing pages")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Review changes" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(await screen.findByText("1 file changed")).toBeTruthy();
+    expect(calls.some((call) => call.key === "GET /api/agent-runs/a1/diff")).toBe(true);
+  });
 });

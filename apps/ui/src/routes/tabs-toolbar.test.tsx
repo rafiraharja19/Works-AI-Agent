@@ -71,13 +71,20 @@ describe("Knowledge page", () => {
 });
 
 describe("Tasks page", () => {
-  it("shows its six sections as a segmented control in the toolbar", async () => {
+  it("shows five sections, and Audit log only in Developer mode", async () => {
+    window.localStorage.removeItem("works.developerMode");
     const router = await renderAt("/tasks?tab=scheduled");
     const group = await screen.findByRole("radiogroup", { name: "Task sections" });
-    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Workflows", "Activity", "Notifications", "Audit log"]);
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Workflows", "Activity", "Notifications"]);
     fireEvent.click(within(group).getByRole("radio", { name: "Reminders" }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "reminders" }));
     expect(screen.queryByRole("navigation", { name: "Task sections" })).toBeNull();
+    cleanup();
+    window.localStorage.setItem("works.developerMode", "1");
+    await renderAt("/tasks?tab=audit");
+    const dev = await screen.findByRole("radiogroup", { name: "Task sections" });
+    expect(within(dev).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Workflows", "Activity", "Notifications", "Audit log"]);
+    window.localStorage.removeItem("works.developerMode");
   });
 });
 
