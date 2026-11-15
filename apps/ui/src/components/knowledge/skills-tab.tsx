@@ -7,6 +7,8 @@ import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form"
 import { CircleCheck, Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
+import { ToolsCard } from "@/components/knowledge/tools-card";
+import { PluginsSection } from "@/components/settings/plugins-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
@@ -263,10 +265,13 @@ function InstallForm() {
   );
 }
 
-export function SkillsTab() {
+/** Isi tab Installed di Skills & tools (L4.4a): antrean persetujuan, Tools, skill terpasang, plugin. `query` menyaring daftar terpasang. */
+export function SkillsTab({ query = "" }: { query?: string } = {}) {
   const proposals = useQuery({ queryKey: ["skill-proposals"], queryFn: skillsApi.proposals, refetchInterval: 8000 });
   const skills = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
   const [installing, setInstalling] = useState(false);
+  const needle = query.trim().toLowerCase();
+  const shownSkills = (skills.data ?? []).filter((skill) => !needle || `${skill.name} ${skill.description}`.toLowerCase().includes(needle));
 
   return (
     <div>
@@ -283,6 +288,7 @@ export function SkillsTab() {
         </PaneQuery>
       </PaneCard>
       <ToolsSection />
+      <ToolsCard query={query} />
       <PaneHeading note="Reusable know-how in the agentskills.io format that the agent loads when a task matches.">Installed skills</PaneHeading>
       <PaneCard>
         <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
@@ -292,8 +298,8 @@ export function SkillsTab() {
         </Row>
         {installing ? <InstallForm /> : null}
         <PaneQuery query={skills}>
-          {skills.data && skills.data.length > 0 ? (
-            skills.data.map((skill) => <SkillRow key={skill.name} skill={skill} />)
+          {shownSkills.length > 0 ? (
+            shownSkills.map((skill) => <SkillRow key={skill.name} skill={skill} />)
           ) : (
             <PaneBlock>
               <EmptyState icon={Sparkles}>No skills installed yet.</EmptyState>
@@ -302,6 +308,7 @@ export function SkillsTab() {
         </PaneQuery>
       </PaneCard>
       <DeletedSkills />
+      <PluginsSection query={query} />
     </div>
   );
 }
