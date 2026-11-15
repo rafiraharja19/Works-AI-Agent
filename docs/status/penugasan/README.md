@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (264)
+## Penugasan (269)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -275,6 +275,11 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-15 | [p14bl-l4-2-hapus-setup](p14bl-l4-2-hapus-setup.md) | 14b-L L4.2 Hapus wizard setup | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l6-5-slash-dockhint](p14bl-l6-5-slash-dockhint.md) | 14b-L L6.5 Umpan balik slash lewat DockHint | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l7-4-pudar-judul](p14bl-l7-4-pudar-judul.md) | 14b-L L7.4 Animasi pudar judul saat menunggu input | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l3-6-daftar-mcp](p14bl-l3-6-daftar-mcp.md) | 14b-L L3.6 Daftar MCP ringkas + filter | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l3-8-search-settings](p14bl-l3-8-search-settings.md) | 14b-L L3.8 Search settings | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l4-7a-tasks-activity](p14bl-l4-7a-tasks-activity.md) | 14b-L L4.7a Tasks segmen + Activity | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l6-1-notfound](p14bl-l6-1-notfound.md) | 14b-L L6.1 NotFound + errorComponent per route | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l6-3-kotak-galat](p14bl-l6-3-kotak-galat.md) | 14b-L L6.3 Kotak galat chat memakai describeError | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 

@@ -173,3 +173,29 @@ describe("ukuran modal Settings", () => {
     expect(dialog.className).toContain("translate-y-(--settings-shift)");
   });
 });
+
+describe("Search settings", () => {
+  it("finds an option, moves with the arrow keys, jumps with Enter, and Esc clears the field first", async () => {
+    const router = await renderAt("/settings?section=appearance");
+    const box = await screen.findByRole("combobox", { name: "Search settings" });
+    fireEvent.change(box, { target: { value: "approval" } });
+    const list = await screen.findByRole("listbox", { name: "Search results" });
+    await waitFor(() => expect(within(list).getAllByRole("option").length).toBeGreaterThan(1));
+    expect(within(list).getAllByRole("option")[0].textContent).toContain("Approvals & safety");
+    expect(within(list).getAllByRole("option")[0].getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    expect(within(list).getAllByRole("option")[1].getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(box, { key: "ArrowUp" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ section: "approvals" }));
+    expect(screen.queryByRole("listbox", { name: "Search results" })).toBeNull();
+    expect((box as HTMLInputElement).value).toBe("");
+    fireEvent.change(box, { target: { value: "zzzz" } });
+    expect((await screen.findByRole("listbox")).textContent).toContain("No results");
+    fireEvent.keyDown(box, { key: "Escape" });
+    await waitFor(() => expect((box as HTMLInputElement).value).toBe(""));
+    expect(router.state.location.pathname).toBe("/settings");
+    fireEvent.keyDown(box, { key: "Escape" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
+});
