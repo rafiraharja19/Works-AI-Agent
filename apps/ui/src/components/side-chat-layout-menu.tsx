@@ -1,8 +1,9 @@
-import { Check, Columns2, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
+import { AppWindow, Check, Columns2, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -10,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n";
+import { openActiveSideChatInWindow } from "@/lib/side-chat/window-bridge";
 import { setSideChatLayout, useSideChatLayout, type SideChatPosition } from "@/lib/side-chat/layout";
 
 // Gaya v3 (L0.6): ikon di kiri, centang di kanan; titik radio bawaan disembunyikan.
@@ -29,6 +31,7 @@ export function SideChatLayoutMenu() {
   const { t } = useI18n();
   const layout = useSideChatLayout();
   const arrange: Arrange = layout.fill ? "fill" : layout.position === "float" ? "float" : "split";
+  const canOpenWindow = typeof window !== "undefined" && !!window.works?.desktop?.openSideChatWindow; // hanya di aplikasi desktop
   const move = layout.position === "float" ? "" : layout.position;
 
   const setArrange = (value: string) => {
@@ -74,6 +77,15 @@ export function SideChatLayoutMenu() {
             <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
               </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
+          {canOpenWindow && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="gap-2.5 pl-2" onSelect={() => void openActiveSideChatInWindow()}>
+                <AppWindow className="icon-md text-muted-foreground" aria-hidden="true" />
+                {t("bot.sideChatOpenWindow")}
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
   );

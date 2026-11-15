@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SideChatLayout } from "@/components/side-chat-layout";
 import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
 import { __resetSideChatLayout, getSideChatLayout, setSideChatLayout } from "@/lib/side-chat/layout";
+import { addTab, emptyState, newTab } from "@/lib/side-chat/model";
+import { __devSeedSideChat, getSideChat } from "@/lib/side-chat/store";
 import { renderWithApp } from "@/test/render";
 
 beforeAll(() => {
@@ -114,5 +116,45 @@ describe("menu tata letak (revisi pemilik 14b.10c)", () => {
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Fill" }));
     expect(getSideChatLayout().fill).toBe(true);
+  });
+});
+
+describe("item Open in window (L5.5)", () => {
+  afterEach(() => {
+    delete (window as unknown as { works?: unknown }).works;
+    __devSeedSideChat(null);
+    localStorage.clear();
+  });
+
+  it("tanpa jembatan desktop (browser biasa) item tidak ada", async () => {
+    renderWithApp(<SideChatLayoutMenu />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Side Chat layout" }), { key: "Enter" });
+    await screen.findByRole("menuitemradio", { name: "Fill" });
+    expect(screen.queryByRole("menuitem", { name: "Open in window" })).toBeNull();
+  });
+
+  it("item terakhir menu; memilihnya membuka jendela dengan id tab aktif dan tab keluar dari panel", async () => {
+    const open = vi.fn().mockResolvedValue(true);
+    (window as unknown as { works: unknown }).works = { desktop: { openSideChatWindow: open } };
+    __devSeedSideChat(addTab(emptyState("c1"), newTab("tab-1", "m1")));
+    renderWithApp(<SideChatLayoutMenu />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Side Chat layout" }), { key: "Enter" });
+    const item = await screen.findByRole("menuitem", { name: "Open in window" });
+    const last = screen.getAllByRole("menuitemradio").at(-1)!;
+    expect(last.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(item);
+    await vi.waitFor(() => expect(open).toHaveBeenCalledWith("tab-1"));
+    expect(getSideChat()?.tabs).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem("works.sideChatWindow.tab-1")!).conversationId).toBe("c1");
+  });
+
+  it("jendela gagal dibuka: tab kembali ke panel", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: { openSideChatWindow: vi.fn().mockResolvedValue(false) } };
+    __devSeedSideChat(addTab(emptyState("c1"), newTab("tab-1", "m1")));
+    renderWithApp(<SideChatLayoutMenu />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Side Chat layout" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Open in window" }));
+    await vi.waitFor(() => expect(getSideChat()?.tabs.map((tab) => tab.id)).toEqual(["tab-1"]));
+    expect(localStorage.getItem("works.sideChatWindow.tab-1")).toBeNull();
   });
 });
