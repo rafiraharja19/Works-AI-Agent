@@ -28,7 +28,7 @@ Temuan: `concurrency` lama `cancel-in-progress: true` untuk semua ref, termasuk 
 Sebelum: lihat tabel (PR apa pun: backend ±21 mnt + ui ±7 mnt paralel, ditambah antre). Sesudah: PR UI saja = ±7 mnt dan tanpa slot backend; PR backend saja = ±21 mnt tanpa slot ui; lintas lapisan = sama seperti sebelumnya. Angka sesudah di PR nyata: **belum diukur** (menunggu run PR ini dan PR berikutnya; isi di sini setelah ada).
 
 ## Bukti PR percobaan
-PR ini sendiri menyentuh `.github/workflows/**` (lintas lapisan), jadi harus memicu `backend` dan `ui-desktop` + `ci-ok`. Terbukti: run 43673529915, job `changes` lulus 11 dtk, `backend` dan `ui-desktop` keduanya terpicu (filter + anchor YAML bekerja). Hasil akhir tes dan `ci-ok`: lihat checks PR #568.
+PR ini sendiri menyentuh `.github/workflows/**` (lintas lapisan), jadi harus memicu `backend` dan `ui-desktop` + `ci-ok`. Terbukti: run 43673529915, job `changes` lulus 11 dtk, `backend` dan `ui-desktop` keduanya terpicu (filter + anchor YAML bekerja). Run pertama: `ci-ok` gagal karena `shell: bash` di runner Windows = stub WSL; diganti step tanpa shell khusus (`if: contains(needs.*.result, ...)` + `exit 1`). Run 43675054639 hijau semua: changes 10 dtk, backend 13m19s, ui-desktop 6m46s, ci-ok 11 dtk.
 
 ## Catatan untuk main chat
 - Watcher auto-merge harus membedakan `cancelled`/`skipped` dari `failure`; gunakan job `ci-ok` sebagai satu-satunya sinyal.
