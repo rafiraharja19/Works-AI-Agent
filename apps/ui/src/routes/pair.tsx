@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ApiError, apiUrl, saveConnection } from "@/lib/api";
+import { ArrowLeft, Smartphone } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const Route = createFileRoute("/pair")({
   validateSearch: (search: Record<string, unknown>): { code?: string } => ({ code: typeof search.code === "string" ? search.code : undefined }),
@@ -42,7 +45,18 @@ function PairPage() {
     <AppToolbar title="Pair this device" />
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-3 px-4 py-10 text-center">
       {state === "working" ? <p className="text-muted-foreground">Connecting…</p> : null}
-      {state === "missing" ? <p className="text-muted-foreground">Open the pairing link or scan the QR code shown in Works on your computer (Settings &gt; Remote).</p> : null}
+      {state === "missing" ? (
+        <EmptyState
+          icon={Smartphone}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => void navigate({ to: "/chat" })}>
+              <ArrowLeft aria-hidden="true" /> Back
+            </Button>
+          }
+        >
+          Nothing to pair yet. Open <b className="font-medium text-foreground">Settings › Remote</b> on your computer, then scan the QR code or open the pairing link.
+        </EmptyState>
+      ) : null}
       {state === "failed" ? <p role="alert" className="text-destructive-text">This code was not accepted. It may have expired or been used. Create a new one on your computer and try again.</p> : null}
     </div>
     </div>
