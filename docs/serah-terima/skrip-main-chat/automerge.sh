@@ -21,7 +21,10 @@ while [ -n "$(echo $PRS | tr -d ' ')" ]; do
       if gh run rerun $run --failed >/dev/null 2>&1; then echo "rerun $n run $run $(date +%T)"; RERUN="$RERUN $n"; fi
       LEFT="$LEFT $n"; continue
     fi
-    if echo "$st" | grep -q MERGEABLE && [ -n "$c" ] && ! echo "$c" | grep -qE $'\t(pending|queued|in_progress)'; then
+    # merge hanya bila ci-ok pass, atau PR tanpa cek sama sekali (PR dokumen).
+    # Dulu "tanpa pending": PR 586 ter-merge merah saat job ci-ok belum terdaftar.
+    ok=""; echo "$c" | grep -qE $'^ci-ok\tpass' && ok=1; echo "$c" | grep -q "no checks reported" && ok=1
+    if echo "$st" | grep -q MERGEABLE && [ -n "$ok" ]; then
       if gh pr merge $n --merge; then echo "MERGED $n $(date +%T)"; sleep 15; continue; else echo "merge gagal $n"; fi
     fi
     LEFT="$LEFT $n"
