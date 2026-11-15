@@ -5,6 +5,7 @@ import { Inbox, Wrench } from "lucide-react";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneTextarea } from "@/components/settings/pane-form";
 import { confirmAction } from "@/lib/confirm";
+import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";
 import { agentImportApi, executeCodeApi, mcpServeApi, toolsCatalogApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
@@ -171,7 +172,7 @@ function ImportCard() {
           />
         </Row>
         <FormRow label="Folder" description="Leave empty to use its usual folder." htmlFor="import-folder">
-          <input id="import-folder" className={paneInput} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
+          <PathPicker id="import-folder" mode="folder" value={path} onChange={setPath} placeholder="Its folder on this computer" />
         </FormRow>
         <PaneBlock>
           <Button type="submit" size="sm" variant="secondary" disabled={busy}>

@@ -171,4 +171,20 @@ describe("Allowed folders and outside access (8.2d)", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/outside-access")?.body).toEqual({ enabled: true }));
   });
+
+  it("Browse fills the folder path but does not grant access by itself (L3.13a)", async () => {
+    const calls = stubBackend({
+      "GET /api/permissions/folders": { folders: [] },
+      "GET /api/mcp/servers": { servers: [] },
+      "GET /api/outside-access": { enabled: false },
+    });
+    vi.stubGlobal("works", { desktop: { pickFolder: vi.fn(async () => "D:/picked") } });
+    Object.defineProperty(window, "works", { value: { desktop: { pickFolder: vi.fn(async () => "D:/picked") } }, configurable: true });
+    renderWithApp(<AccessSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add folder" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Browse…" }));
+    await waitFor(() => expect((screen.getByLabelText("Folder path") as HTMLInputElement).value).toBe("D:/picked"));
+    expect(calls.some((call) => call.key.startsWith("POST /api/permissions/folders"))).toBe(false);
+    Reflect.deleteProperty(window, "works");
+  });
 });
