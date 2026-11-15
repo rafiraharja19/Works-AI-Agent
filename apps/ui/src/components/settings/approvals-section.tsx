@@ -6,7 +6,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, FormRow, PaneCard, QueryState, Row, inputClass, useAction } from "@/components/kit";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useDeveloperMode } from "@/components/settings/diagnostics-section";
+import { MATCH_LABEL, SUBJECT, buildPattern, describePattern, matchesAllowed, type RuleMatch } from "@/lib/approval-rule";
 import { confirmAction } from "@/lib/confirm";
 import { approvalsApi, type ApprovalRule } from "@/lib/settings-api";
 
@@ -17,6 +20,19 @@ const TOOL_HINT: Record<ApprovalRule["tool"], string> = {
   mcp_call: "Matched against server:tool.",
 };
 
+function RulePattern({ rule, dev }: { rule: ApprovalRule; dev: boolean }) {
+  const parsed = describePattern(rule.action, rule.tool, rule.pattern);
+  if (!parsed) return <p className="mt-1 break-all font-mono text-body">{rule.pattern}</p>;
+  return (
+    <>
+      <p className="mt-1 break-all text-body">
+        {SUBJECT[rule.tool]} {MATCH_LABEL[parsed.match]} <code className="font-mono">{parsed.text}</code>
+      </p>
+      {dev ? <p className="break-all font-mono text-footnote text-muted-foreground">{rule.pattern}</p> : null}
+    </>
+  );
+}
+
 const SEARCH_MIN_ROWS = 10; // aturan 13e: kolom cari hanya bila daftar > 10 baris
 
 function RulesCard() {
@@ -25,12 +41,18 @@ function RulesCard() {
   const { busy, run } = useAction();
   const [action, setAction] = useState<ApprovalRule["action"]>("allow");
   const [tool, setTool] = useState<ApprovalRule["tool"]>("run_shell");
+  const dev = useDeveloperMode(); // regex mentah hanya di mode lanjutan (Developer mode)
+  const [matchChoice, setMatchChoice] = useState<RuleMatch | "regex">("starts");
   const [pattern, setPattern] = useState("");
   const [note, setNote] = useState("");
   const [search, setSearch] = useState("");
   const [actionFilter, setActionFilter] = useState("all");
   const [toolFilter, setToolFilter] = useState("all");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["approval-policy"] });
+  const allowedMatches = matchesAllowed(action, tool);
+  const match: RuleMatch | "regex" = matchChoice === "regex" ? (dev ? "regex" : "starts") : allowedMatches.includes(matchChoice) ? matchChoice : "starts";
+  const finalPattern = match === "regex" ? pattern.trim() : pattern.trim() === "" ? "" : buildPattern(action, tool, match, pattern);
+  const tooLong = finalPattern.length > 300;
   const all = query.data?.rules ?? [];
   const needle = search.trim().toLowerCase();
   const shown = all.filter(
@@ -43,7 +65,7 @@ function RulesCard() {
   return (
     <PaneCard title="Rules">
       <QueryState query={query}>
-        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Allow rules run matching actions without asking. Deny rules always refuse them and win over allow rules. Patterns are regular expressions, case-insensitive.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Allow rules run matching actions without asking. Deny rules always refuse them and win over allow rules. Matching ignores upper and lower case.</p>
         {all.length > SEARCH_MIN_ROWS ? (
           <div className="border-t-[0.5px] border-border px-3.5 py-2">
             <ListToolbar
@@ -72,7 +94,7 @@ function RulesCard() {
                     <Badge tone={rule.action === "allow" ? "good" : "bad"}>{rule.action === "allow" ? "Allow" : "Deny"}</Badge>
                     <span className="text-muted-foreground">{TOOL_LABEL[rule.tool]}</span>
                   </p>
-                  <p className="mt-1 break-all font-mono text-body">{rule.pattern}</p>
+                  <RulePattern rule={rule} dev={dev} />
                   {rule.note ? <p className="text-footnote text-muted-foreground">{rule.note}</p> : null}
                 </div>
                 <Switch aria-label="Enabled" checked={rule.enabled} disabled={busy} onCheckedChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
@@ -97,7 +119,7 @@ function RulesCard() {
         <form
           onSubmit={async (event) => {
             event.preventDefault();
-            if (await run(() => approvalsApi.addRule({ action, tool, pattern: pattern.trim(), note: note.trim() }), "Rule added")) {
+            if (await run(() => approvalsApi.addRule({ action, tool, pattern: finalPattern, note: note.trim() }), "Rule added")) {
               setPattern("");
               setNote("");
               await refresh();
@@ -110,14 +132,24 @@ function RulesCard() {
           <Row label="Rule applies to">
             <SegmentedControl label="Rule applies to" value={tool} onChange={setTool} options={[{ value: "run_shell", label: "Shell command" }, { value: "file", label: "File change" }, { value: "mcp_call", label: "MCP call" }]} />
           </Row>
-          <FormRow label="Pattern" description={TOOL_HINT[tool]} htmlFor="rule-pattern">
-            <input id="rule-pattern" className={`${inputClass} font-mono`} value={pattern} maxLength={300} onChange={(event) => setPattern(event.target.value)} placeholder="^git (status|diff)" />
+          <Row label="Match">
+            <Select
+              aria-label="Match"
+              value={match}
+              onValueChange={(value) => setMatchChoice(value as RuleMatch | "regex")}
+              options={[...allowedMatches.map((item) => ({ value: item, label: `${SUBJECT[tool]} ${MATCH_LABEL[item]}` })), ...(dev ? [{ value: "regex", label: "Regular expression" }] : [])]}
+            />
+          </Row>
+          <FormRow label={match === "regex" ? "Pattern" : SUBJECT[tool]} description={match === "regex" ? TOOL_HINT[tool] : `${TOOL_HINT[tool]}${action === "allow" && tool === "run_shell" ? " Commands that chain others (; & | > <) still ask." : ""}`} htmlFor="rule-pattern">
+            <input id="rule-pattern" className={`${inputClass} font-mono`} value={pattern} maxLength={300} onChange={(event) => setPattern(event.target.value)} placeholder={match === "regex" ? "^git (status|diff)" : tool === "run_shell" ? "git status" : tool === "file" ? "D:\\Projects" : "github:"} />
+            {dev && match !== "regex" && finalPattern ? <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">{finalPattern}</p> : null}
+            {tooLong ? <p className="mt-1 text-footnote text-destructive-text">This is too long for a rule. Shorten it.</p> : null}
           </FormRow>
           <FormRow label="Note (optional)" htmlFor="rule-note">
             <input id="rule-note" className={inputClass} value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
           </FormRow>
           <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-            <Button size="sm" type="submit" variant="secondary" disabled={busy || pattern.trim() === ""}>
+            <Button size="sm" type="submit" variant="secondary" disabled={busy || finalPattern === "" || tooLong}>
               Add rule
             </Button>
           </div>
