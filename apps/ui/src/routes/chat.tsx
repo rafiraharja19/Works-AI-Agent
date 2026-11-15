@@ -172,7 +172,8 @@ function BotPage() {
   const contextUsage = useQuery({ queryKey: ["context", conversationId], queryFn: () => contextApi.get(conversationId as string), enabled: Boolean(conversationId) && !incognito, staleTime: 30_000, retry: false }).data;
   const contextRatio = contextUsage?.limit_tokens ? contextUsage.used_tokens / contextUsage.limit_tokens : null;
   const reconnecting = messages.some((m) => m.role === "bot" && m.streaming && m.reconnecting);
-  const noticeKind = pickNotice({ offline, reconnecting, turnActive: chatStreaming, contextRatio });
+  // Menunggu jawaban pengguna bukan stream yang bisa putus: offline tetap tampil.
+  const noticeKind = pickNotice({ offline, reconnecting, turnActive: chatStreaming && !activeQuestion, contextRatio });
   // Giliran yang dipindah ke latar (5.7c): kueri sama dengan kartu Background tasks (cache bersama).
   const turnInBackground = useQuery({
     queryKey: ["background", conversationId],
