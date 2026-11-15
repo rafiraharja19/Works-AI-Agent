@@ -56,3 +56,24 @@ describe("WebAppFrame (K5)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+describe("WebAppFrame dokumen terpisah", () => {
+  it("memuat /webapp-frame.html (bukan srcdoc) ber-sandbox tanpa allow-same-origin, dan mengirim HTML hanya setelah dokumen siap", async () => {
+    renderWithApp(<ChatArtifactWebApp artifact={app} variant="panel" />);
+    const iframe = (await screen.findByTitle("Todo")) as HTMLIFrameElement;
+    expect(iframe.getAttribute("srcdoc")).toBeNull();
+    expect(iframe.getAttribute("src")).toMatch(/webapp-frame\.html$/);
+    expect(iframe.getAttribute("sandbox")).toBe("allow-scripts");
+    const post = vi.fn();
+    Object.defineProperty(iframe, "contentWindow", { value: { postMessage: post }, configurable: true });
+    const send = (source: unknown) => act(() => void window.dispatchEvent(new MessageEvent("message", { data: { source: "__works_webapp_ready__" }, source: source as Window })));
+    send(window); // bukan dari iframe: diabaikan
+    expect(post).not.toHaveBeenCalled();
+    send(iframe.contentWindow);
+    expect(post).toHaveBeenCalledOnce();
+    const [message] = post.mock.calls[0];
+    expect(message.source).toBe("__works_webapp_html__");
+    expect(message.html).toContain("<p>hi</p>");
+    expect(message.html).toContain("window.sendPrompt");
+  });
+});

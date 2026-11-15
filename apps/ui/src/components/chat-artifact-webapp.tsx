@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { claimArtifactPrompt } from "@/lib/chat-foundation/artifact-draft";
@@ -13,6 +13,9 @@ function isWebAppArtifact(artifact: Record<string, unknown>): artifact is WebApp
 
 const SEND_PROMPT_MARKER = "__works_artifact_send_prompt__";
 const REPORT_HEIGHT_MARKER = "__works_artifact_report_height__";
+// Protokol dengan public/webapp-frame.html: dokumen itu mengabari "ready", induk membalas dengan HTML widget.
+const FRAME_READY_MARKER = "__works_webapp_ready__";
+const FRAME_HTML_MARKER = "__works_webapp_html__";
 const INLINE_MIN_HEIGHT = 220;
 const INLINE_MAX_HEIGHT = 640;
 
@@ -317,6 +320,13 @@ export function ChatArtifactWebApp({
   // Tema awal dibaca SEKALI: srcDoc harus stabil (mengubahnya me-reload iframe dan
   // mereset state widget). Pergantian tema berikutnya dikirim lewat postMessage.
   const [initialThemeCss] = useState(readThemeCss);
+  // Skrip inline widget dilarang CSP dokumen utama (dan srcdoc mewarisinya), jadi widget dimuat di dokumen statis sendiri ber-CSP khusus
+  // (/webapp-frame.html) dan HTML-nya dikirim lewat postMessage setelah dokumen itu siap. Origin tetap opak (tanpa allow-same-origin).
+  const frameSrc = typeof document === "undefined" ? "webapp-frame.html" : new URL("webapp-frame.html", document.baseURI).href;
+  const widgetHtml = useMemo(
+    () => (isWebAppArtifact(artifact) ? injectBridgeScripts(artifact.content, initialThemeCss) : ""),
+    [artifact, initialThemeCss],
+  );
 
   const pushTheme = useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -367,6 +377,11 @@ export function ChatArtifactWebApp({
       const data = event.data as { source?: string; text?: unknown; height?: unknown } | null;
       if (!data) return;
 
+      if (data.source === FRAME_READY_MARKER) {
+        iframeRef.current?.contentWindow?.postMessage({ source: FRAME_HTML_MARKER, html: widgetHtml }, "*");
+        return;
+      }
+
       if (data.source === SEND_PROMPT_MARKER && typeof data.text === "string") {
         const scope = permission?.scope ?? "";
         const text = claimArtifactPrompt(artifact, {
@@ -399,7 +414,7 @@ export function ChatArtifactWebApp({
     }
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [artifact, permission, onSuggestDraft, isInline]);
+  }, [artifact, permission, onSuggestDraft, isInline, widgetHtml]);
 
   if (!isWebAppArtifact(artifact)) {
     return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
@@ -435,7 +450,7 @@ export function ChatArtifactWebApp({
         <iframe
           ref={iframeRef}
           title={iframeTitle}
-          srcDoc={injectBridgeScripts(artifact.content, initialThemeCss)}
+          src={frameSrc}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           onLoad={pushTheme}
@@ -485,7 +500,7 @@ export function ChatArtifactWebApp({
               key={attempt}
               ref={iframeRef}
               title={iframeTitle}
-              srcDoc={injectBridgeScripts(artifact.content, initialThemeCss)}
+              src={frameSrc}
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
               onLoad={() => {

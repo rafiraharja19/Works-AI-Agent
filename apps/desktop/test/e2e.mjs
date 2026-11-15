@@ -242,6 +242,41 @@ try {
     assert.deepEqual(outcome.frame, ["app://works/python-frame.html"]);
   });
 
+  await step("widget web-app: skrip inline jalan di iframe webapp-frame (origin opak), tinggi dilaporkan; induk, jaringan, gambar web, dan navigasi atas tetap gagal", async () => {
+    const outcome = await page.evaluate(`(async () => {
+      const probe = '<!doctype html><body><p>halo</p><script>' +
+        'var r = { ran: true };' +
+        'try { window.parent.document.title; r.parent = "terbuka"; } catch (e) { r.parent = "ditolak"; }' +
+        'try { window.top.location.href = "https://example.com/"; r.top = "terbuka"; } catch (e) { r.top = "ditolak"; }' +
+        'try { r.storage = typeof localStorage === "object" ? "terbuka" : "tidak ada"; } catch (e) { r.storage = "ditolak"; }' +
+        'var img = new Image(); r.img = "menunggu"; img.onerror = function () { r.img = "diblokir"; send(); }; img.onload = function () { r.img = "dimuat"; send(); }; img.src = "https://example.com/x.png";' +
+        'fetch(' + JSON.stringify(window.works.apiBase + '/api/providers') + ', { headers: { Authorization: "Bearer " + ' + JSON.stringify(window.works.token) + ' } }).then(function () { r.net = "terbuka"; }, function () { r.net = "diblokir"; }).then(send);' +
+        'function send() { if (r.img === "menunggu" || !r.net) return; window.parent.postMessage({ source: "__works_artifact_report_height__", height: document.documentElement.scrollHeight, probe: r }, "*"); }' +
+        '</script></body>';
+      const iframe = document.createElement('iframe');
+      iframe.setAttribute('sandbox', 'allow-scripts');
+      iframe.src = 'app://works/webapp-frame.html';
+      document.body.appendChild(iframe);
+      const result = await new Promise((resolve) => {
+        const seen = [];
+        const timer = setTimeout(() => resolve({ timeout: true, seen }), 15000);
+        window.addEventListener('message', (event) => {
+          seen.push(event.source === iframe.contentWindow ? String(event.data && event.data.source) : 'asing');
+          if (event.source !== iframe.contentWindow || !event.data) return;
+          if (event.data.source === '__works_webapp_ready__') iframe.contentWindow.postMessage({ source: '__works_webapp_html__', html: probe }, '*');
+          if (event.data.probe) { clearTimeout(timer); resolve(event.data); }
+        });
+      });
+      const sandbox = iframe.getAttribute('sandbox');
+      iframe.remove();
+      return { ...result, sandbox };
+    })()`);
+    assert.ok(!outcome.timeout, `skrip inline di iframe tidak berjalan (tidak ada pesan balik): ${JSON.stringify(outcome)}`);
+    assert.equal(outcome.sandbox, "allow-scripts");
+    assert.ok(outcome.height > 0, `tinggi ${outcome.height}`);
+    assert.deepEqual(outcome.probe, { ran: true, parent: "ditolak", top: "ditolak", storage: "ditolak", img: "diblokir", net: "diblokir" });
+  });
+
   await step("notifikasi OS: tugas terjadwal selesai/gagal memunculkan notifikasi desktop", async () => {
     const created = await page.evaluate(`(async () => {
       const headers = { Authorization: 'Bearer ' + window.works.token, 'Content-Type': 'application/json' };

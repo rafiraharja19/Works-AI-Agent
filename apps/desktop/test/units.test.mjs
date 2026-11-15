@@ -48,6 +48,19 @@ test("CSP: unsafe-eval hanya untuk dokumen sandbox Python, tanpa akses backend d
   assert.ok(!tokens(buildCsp({ backendOrigin: ORIGIN }), "script-src").includes("'unsafe-eval'"));
 });
 
+test("CSP: skrip inline hanya untuk dokumen webapp-frame (origin opak): tanpa jaringan, tanpa gambar web, tanpa navigasi/bingkai", () => {
+  const frame = buildCsp({ backendOrigin: ORIGIN, allowRemoteImages: true, webappFrame: true });
+  assert.deepEqual(tokens(frame, "script-src"), ["'unsafe-inline'"]);
+  assert.deepEqual(tokens(frame, "connect-src"), ["'none'"]);
+  assert.deepEqual(tokens(frame, "img-src"), ["data:", "blob:"]);
+  assert.deepEqual(tokens(frame, "form-action"), ["'none'"]);
+  assert.deepEqual(tokens(frame, "frame-ancestors"), ["'self'"]);
+  assert.doesNotMatch(frame, new RegExp(ORIGIN));
+  const main = buildCsp({ backendOrigin: ORIGIN, allowRemoteImages: true });
+  assert.ok(!tokens(main, "script-src").includes("'unsafe-inline'")); // CSP dokumen utama tidak berubah
+  assert.deepEqual(tokens(main, "frame-ancestors"), ["'none'"]);
+});
+
 test("CSP: menolak backend selain loopback", () => {
   for (const bad of ["https://example.com", "http://evil.test:80", "http://127.0.0.1", "http://127.0.0.1.evil.com:5000"]) {
     assert.throws(() => buildCsp({ backendOrigin: bad }), /loopback/);

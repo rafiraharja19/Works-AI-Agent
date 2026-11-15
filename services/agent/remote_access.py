@@ -74,7 +74,28 @@ def _hostname(value: str) -> str:
     return value.split(":", 1)[0]
 
 
-def csp(*, sandbox_frame: bool) -> str:
+# Sama dengan WEBAPP_FRAME_CSP di apps/desktop/src/csp.mjs: dokumen iframe widget web-app (origin opak, tanpa jaringan).
+WEBAPP_FRAME_CSP = "; ".join(
+    (
+        "default-src 'none'",
+        "script-src 'unsafe-inline'",
+        "style-src 'unsafe-inline'",
+        "img-src data: blob:",
+        "media-src data: blob:",
+        "font-src data:",
+        "connect-src 'none'",
+        "frame-src 'none'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'self'",
+    )
+)
+
+
+def csp(*, sandbox_frame: bool, webapp_frame: bool = False) -> str:
+    if webapp_frame:
+        return WEBAPP_FRAME_CSP
     directives = {
         "default-src": "'none'",
         "script-src": "'self' 'wasm-unsafe-eval'" + (" 'unsafe-eval'" if sandbox_frame else ""),
@@ -282,7 +303,7 @@ class RemoteGateway:
             target = self.ui_dir / "index.html"  # rute SPA
         headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"}
         if target.suffix.lower() in (".html", ".htm"):
-            headers["Content-Security-Policy"] = csp(sandbox_frame=target.name == "python-frame.html")
+            headers["Content-Security-Policy"] = csp(sandbox_frame=target.name == "python-frame.html", webapp_frame=target.name == "webapp-frame.html")
             headers["Referrer-Policy"] = "no-referrer"
         if relative.startswith("pyodide/"):
             headers["Access-Control-Allow-Origin"] = "*"  # iframe sandbox beroigin opak memuat inti Pyodide

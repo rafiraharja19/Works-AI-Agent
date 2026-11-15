@@ -9,15 +9,37 @@
 const PYODIDE_CDN = "https://cdn.jsdelivr.net/pyodide/";
 
 /**
+ * Dokumen iframe widget web-app (/webapp-frame.html). HTML dari model ditulis ke dokumen ini lewat postMessage; iframe ber-sandbox
+ * `allow-scripts` tanpa `allow-same-origin` (origin opak). Skrip inline diizinkan HANYA di sini; jaringan (fetch/XHR/WebSocket), gambar web,
+ * skrip/bingkai/objek/form luar semuanya mati, jadi widget tidak bisa mengirim data keluar. Harus sama dengan `csp(webapp_frame=True)`
+ * di services/agent/remote_access.py.
+ */
+export const WEBAPP_FRAME_CSP = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  "img-src data: blob:",
+  "media-src data: blob:",
+  "font-src data:",
+  "connect-src 'none'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+].join("; ");
+
+/**
  * @param {{ backendOrigin: string, allowRemoteImages?: boolean, sandboxFrame?: boolean }} options
  * `sandboxFrame`: dokumen iframe sandbox runner Python (/python-frame.html). Dokumen itu beroigin opak tanpa akses ke aplikasi
  * (tanpa allow-same-origin), jadi hanya di sana `unsafe-eval` diizinkan (Pyodide memerlukannya); koneksinya dibatasi ke berkas
  * aplikasi dan CDN wheel Pyodide, tanpa backend lokal.
  */
-export function buildCsp({ backendOrigin, allowRemoteImages = false, sandboxFrame = false }) {
+export function buildCsp({ backendOrigin, allowRemoteImages = false, sandboxFrame = false, webappFrame = false }) {
   if (!/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(backendOrigin)) {
     throw new Error(`backendOrigin harus alamat loopback: ${backendOrigin}`);
   }
+  if (webappFrame) return WEBAPP_FRAME_CSP;
   const directives = {
     "default-src": ["'none'"],
     // wasm: Pyodide. Tanpa unsafe-eval dan tanpa skrip inline di dokumen aplikasi.

@@ -91,7 +91,7 @@ function registerAppProtocol() {
     if (!existsSync(file) && !/\.[a-z0-9]+$/i.test(url.pathname)) file = join(root, "index.html"); // rute tanpa ekstensi
     if (!existsSync(file)) return new Response("Not found", { status: 404 });
     const upstream = await net.fetch(pathToFileURL(file).toString());
-    const csp = buildCsp({ backendOrigin: state.backend.origin, allowRemoteImages: state.settings.allowRemoteImages, sandboxFrame: url.pathname === "/python-frame.html" });
+    const csp = buildCsp({ backendOrigin: state.backend.origin, allowRemoteImages: state.settings.allowRemoteImages, sandboxFrame: url.pathname === "/python-frame.html", webappFrame: url.pathname === "/webapp-frame.html" });
     return new Response(upstream.body, { status: 200, headers: responseHeaders(url.pathname, mimeFor(file), csp) });
   });
 }

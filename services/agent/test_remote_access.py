@@ -121,6 +121,7 @@ class GatewayCase(RemoteCase):
         ui = Path(self.tmp.name)
         (ui / "index.html").write_text("<!doctype html><title>ui</title>")
         (ui / "python-frame.html").write_text("<!doctype html><title>frame</title>")
+        (ui / "webapp-frame.html").write_text("<!doctype html><title>webapp</title>")
         (ui / "assets").mkdir()
         (ui / "assets" / "app.js").write_text("console.log(1)")
         (ui / "pyodide").mkdir()
@@ -270,6 +271,12 @@ class StaticChecks(GatewayCase):
         self.assertNotIn("'unsafe-eval'", policy)
         self.assertNotIn("https:", policy.split("img-src")[1].split(";")[0])
         self.assertIn("'unsafe-eval'", self.client.get("/python-frame.html").headers["content-security-policy"])
+        frame = self.client.get("/webapp-frame.html").headers["content-security-policy"]
+        self.assertIn("script-src 'unsafe-inline'", frame)  # sama dengan app://works/webapp-frame.html di Electron
+        for directive in ("connect-src 'none'", "img-src data: blob:", "form-action 'none'", "frame-ancestors 'self'"):
+            self.assertIn(directive, frame)
+        self.assertNotIn("'unsafe-eval'", frame)
+        self.assertNotIn("'unsafe-inline'", policy.split("script-src")[1].split(";")[0])  # dokumen utama tetap ketat
         self.assertEqual(self.client.get("/pyodide/core.js").headers["access-control-allow-origin"], "*")
         self.assertEqual(self.client.get("/assets/app.js").status_code, 200)
         self.assertIn("ui", self.client.get("/chat/unknown").text)  # rute tanpa ekstensi -> index.html
