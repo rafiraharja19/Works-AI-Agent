@@ -55,7 +55,7 @@ describe("Knowledge page", () => {
   it("shows its sections as a segmented control in the toolbar and switches with the URL", async () => {
     const router = await renderAt("/knowledge?tab=memory");
     const group = await screen.findByRole("radiogroup", { name: "Knowledge sections" });
-    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Memory", "Catalog", "Search", "Skills & tools"]);
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Memory", "Search", "Skills & tools"]);
     expect(within(group).getByRole("radio", { name: "Memory" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("heading", { level: 1 }).closest("header")!.contains(group)).toBe(true);
     fireEvent.click(within(group).getByRole("radio", { name: "Search" }));
