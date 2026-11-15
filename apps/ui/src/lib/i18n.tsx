@@ -461,6 +461,8 @@ const en = {
   "bot.filesMoreActions": "File actions",
   "bot.artifactOpen": "Open",
   "bot.filePreview": "Preview",
+  "bot.fileOpen": "Open",
+  "bot.fileOpenFailed": "Could not open the file.",
   "bot.artifactShowMore": "Show more",
   "bot.artifactShowMoreRows": "Show {count} more rows",
   "bot.artifactShowLess": "Show less",

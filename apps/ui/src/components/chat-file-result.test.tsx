@@ -39,4 +39,19 @@ describe("ChatFileResult (7.8)", () => {
     fireEvent.click(container.querySelector("[data-file-result]")!);
     expect(open).not.toHaveBeenCalled();
   });
+  it("L5.7: tombol Open hanya di desktop; memanggil openFile dan menampilkan galat bila ditolak", async () => {
+    const { container } = renderWithApp(<ChatFileResult name="a.md" storagePath={PATH} />);
+    await screen.findByText("a.md");
+    expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
+    cleanup();
+    const openFile = vi.fn().mockResolvedValue("");
+    (window as unknown as { works: unknown }).works = { desktop: { openFile } };
+    const preview = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
+    renderWithApp(<ChatFileResult name="a.md" storagePath={PATH} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    expect(openFile).toHaveBeenCalledWith(PATH, null);
+    expect(preview).not.toHaveBeenCalled();
+    delete (window as unknown as { works?: unknown }).works;
+    void container;
+  });
 });

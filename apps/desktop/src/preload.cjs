@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld("works", {
     notify: (request) => ipcRenderer.invoke("desktop:notify", request),
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
+    openFile: (path, conversationId) => ipcRenderer.invoke("desktop:open-file", path, conversationId),
     openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),
     pickFolder: (defaultPath) => ipcRenderer.invoke("desktop:pick-folder", defaultPath),
     pickFile: (filter, defaultPath) => ipcRenderer.invoke("desktop:pick-file", filter, defaultPath),

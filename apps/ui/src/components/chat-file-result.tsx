@@ -1,6 +1,8 @@
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useChatStore } from "@/lib/chat-store";
 import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
 import { openFilePreview, previewKind } from "@/lib/file-preview";
 import { formatSize } from "@/lib/upload-limits";
 
@@ -20,6 +22,15 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
   const { t } = useI18n();
   const meta = [kindLabel(name), typeof sizeBytes === "number" ? formatSize(sizeBytes) : ""].filter(Boolean).join(" · ");
   const canPreview = previewKind(name, mimeType) !== "unsupported";
+  const { conversationId } = useChatStore();
+  const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
+  // Membuka dengan aplikasi bawaan (L5.7): proses utama menolak berkas di luar folder kerja/izin atau jenis yang tidak aman ("" = berhasil).
+  const openExternally = () => {
+    void bridge!.openFile(storagePath, conversationId).then(
+      (error) => error && notify.error(t("bot.fileOpenFailed")),
+      () => notify.error(t("bot.fileOpenFailed")),
+    );
+  };
   const open = () => openFilePreview({ fileId: storagePath, name, mimeType, storagePath });
   return (
     <div
@@ -34,6 +45,19 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
         </p>
         {meta && <p className="text-footnote text-muted-foreground">{meta}</p>}
       </div>
+      {bridge?.openFile && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="min-h-8"
+          onClick={(event) => {
+            event.stopPropagation();
+            openExternally();
+          }}
+        >
+          {t("bot.fileOpen")}
+        </Button>
+      )}
       {canPreview && (
         <Button
           variant="secondary"
