@@ -19,7 +19,7 @@ describe("MCP server sign-in (OAuth)", () => {
       "POST /api/mcp/servers/docs/oauth/start": { status: "started" },
     });
     renderWithApp(<AccessSection />);
-    expect(await screen.findByText("Needs sign-in")).toBeTruthy();
+    expect(await screen.findByText("Sign in to use this server.")).toBeTruthy();
     expect(screen.queryByText("needs_sign_in")).toBeNull(); // kode internal tidak ditampilkan sebagai galat
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/mcp/servers/docs/oauth/start")).toBe(true));
@@ -43,6 +43,9 @@ describe("MCP server sign-in (OAuth)", () => {
       "DELETE /api/mcp/servers/docs/oauth": { signed_out: true },
     });
     renderWithApp(<AccessSection />);
+    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull(); // detail ada di dialog
+    fireEvent.click(screen.getByRole("button", { name: "Configure" }));
     expect(await screen.findByText("Signed in")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/mcp/servers/docs/oauth")).toBe(true));
@@ -54,9 +57,9 @@ describe("MCP server sign-in (OAuth)", () => {
       "GET /api/mcp/servers": { servers: [{ ...BASE, auth: "none", id: "changed", oauth: null, reapproval: 1, runtime: { connected: false, tools: [], error: "tools_changed", warnings: ["The tools this server offers changed since you approved it; approve it again to use them."] } }] },
     });
     renderWithApp(<AccessSection />);
-    expect(await screen.findByText("Changed since approval")).toBeTruthy();
+    expect(await screen.findByText(/Review it and approve again to use it/)).toBeTruthy();
     expect(screen.queryByText("tools_changed")).toBeNull(); // kode internal tidak tampil mentah
-    expect(screen.getByText(/Review it and approve again to use it/)).toBeTruthy();
+    expect(screen.getByText("Error", { selector: "span.rounded-full" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
   });
 
@@ -69,6 +72,7 @@ describe("MCP server sign-in (OAuth)", () => {
     expect(await screen.findByText("steady")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.queryByText("Changed since approval")).toBeNull();
+    expect(screen.getByText("Connected", { selector: "span.rounded-full" })).toBeTruthy();
   });
 
   it("does not show Sign in for servers without OAuth", async () => {
@@ -79,6 +83,59 @@ describe("MCP server sign-in (OAuth)", () => {
     renderWithApp(<AccessSection />);
     expect(await screen.findByText("plain")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+  });
+});
+
+const SERVERS = [
+  { ...BASE, auth: "none", id: "files", oauth: null, runtime: { connected: true, tools: [1, 2, 3] } },
+  { ...BASE, id: "drive", oauth: { signed_in: false, waiting: false, authorization_url: null }, runtime: { connected: false, needs_sign_in: true, error: "needs_sign_in" } },
+  { ...BASE, auth: "none", id: "brave", oauth: null, runtime: { connected: false, tools: [], error: "BRAVE_API_KEY is missing." } },
+  { ...BASE, auth: "none", id: "sentry", oauth: null, status: "pending", runtime: null },
+];
+
+describe("MCP list, filter and detail dialog (L3.6)", () => {
+  async function renderList() {
+    stubBackend({ "GET /api/permissions/folders": { folders: [] }, "GET /api/mcp/servers": { servers: SERVERS } });
+    renderWithApp(<AccessSection />);
+    await screen.findByText("files");
+  }
+  const rows = () => ["files", "drive", "brave", "sentry"].filter((id) => screen.queryByText(id));
+
+  it("lists every server compactly with a status badge and reason, and counts per status", async () => {
+    await renderList();
+    expect(rows()).toEqual(["files", "drive", "brave", "sentry"]);
+    expect(screen.getByText("BRAVE_API_KEY is missing.")).toBeTruthy();
+    expect(screen.getByText("Waiting for approval")).toBeTruthy();
+    expect(screen.queryByText("3 tools")).toBeNull(); // detail hanya di dialog
+    expect(screen.getByText("4 of 4")).toBeTruthy();
+    for (const label of ["All 4", "Connected 1", "Needs sign-in 1", "Error 1", "Pending 1"]) expect(screen.getByRole("radio", { name: label })).toBeTruthy();
+  });
+
+  it.each([
+    ["Connected 1", ["files"]],
+    ["Needs sign-in 1", ["drive"]],
+    ["Error 1", ["brave"]],
+    ["Pending 1", ["sentry"]],
+  ])("filters by %s", async (name, expected) => {
+    await renderList();
+    fireEvent.click(screen.getByRole("radio", { name }));
+    expect(rows()).toEqual(expected);
+    expect(screen.getByText(`${expected.length} of 4`)).toBeTruthy();
+  });
+
+  it("searches by name", async () => {
+    await renderList();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search servers" }), { target: { value: "bra" } });
+    expect(rows()).toEqual(["brave"]);
+  });
+
+  it("opens the detail dialog from the row with the error and the actions", async () => {
+    await renderList();
+    fireEvent.click(screen.getAllByRole("button", { name: "Configure" })[2]); // urutan baris: files, drive, brave
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.getByText("Configure brave")).toBeTruthy();
+    expect(screen.getAllByText("BRAVE_API_KEY is missing.").length).toBe(2); // baris + rincian
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 });
 

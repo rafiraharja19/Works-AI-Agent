@@ -3,7 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, outsideApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
 import { Badge, Field, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
-import { Folder, FolderX, Plug } from "lucide-react";
+import { Folder, FolderX, Plug, Settings } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
@@ -297,6 +301,111 @@ const MCP_ERRORS: Record<string, string> = {
   env_denied: "This server maps an application secret, which is not allowed.",
 };
 
+type McpKind = "connected" | "signin" | "error" | "pending" | "other";
+type McpTone = "good" | "warn" | "bad" | "neutral";
+
+/** Satu status ringkas per server untuk daftar dan filter (mockup 14b `#p-conn`): Connected / Needs sign-in / Error / Pending. */
+function mcpState(server: McpServer): { kind: McpKind; label: string; tone: McpTone; reason: string | null } {
+  const error = server.runtime?.error && !server.runtime.needs_sign_in ? (MCP_ERRORS[server.runtime.error] ?? server.runtime.error) : null;
+  if (server.status === "denied") return { kind: "other", label: "Denied", tone: "bad", reason: null };
+  if (server.status === "disabled") return { kind: "other", label: "Disabled", tone: "neutral", reason: null };
+  if (server.status === "pending") return { kind: "pending", label: "Pending", tone: "neutral", reason: "Waiting for approval" };
+  if (server.reapproval) return { kind: "error", label: "Error", tone: "bad", reason: error ?? "Changed since approval" };
+  if (server.auth === "oauth" && (server.oauth?.waiting || !server.oauth?.signed_in || server.runtime?.needs_sign_in)) {
+    return { kind: "signin", label: server.oauth?.waiting ? "Waiting for sign-in" : "Needs sign-in", tone: "warn", reason: server.oauth?.waiting ? null : "Sign in to use this server." };
+  }
+  if (error) return { kind: "error", label: "Error", tone: "bad", reason: error };
+  if (server.runtime?.connected) return { kind: "connected", label: "Connected", tone: "good", reason: null };
+  return { kind: "pending", label: "Pending", tone: "neutral", reason: "Not connected" };
+}
+
+const MCP_DOT: Record<McpTone, string> = { good: "bg-success", warn: "bg-warning", bad: "bg-status-danger", neutral: "bg-muted-foreground" };
+
+const MCP_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "connected", label: "Connected" },
+  { value: "signin", label: "Needs sign-in" },
+  { value: "error", label: "Error" },
+  { value: "pending", label: "Pending" },
+] as const;
+type McpFilter = (typeof MCP_FILTERS)[number]["value"];
+
+async function approveServer(server: McpServer, run: ReturnType<typeof useAction>["run"], refresh: () => Promise<unknown>) {
+  const changed = server.reapproval ? "It changed since you approved it (its command or its tools).\n\n" : "";
+  if (!(await confirmAction(`${changed}${mcpApprovalText(server)}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
+  if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
+}
+
+/** Rincian satu server (env, tool, galat, aksi): dibuka dari baris daftar. */
+function McpDetailDialog({ server, onClose, refresh }: { server: McpServer; onClose: () => void; refresh: () => Promise<unknown> }) {
+  const { busy, run } = useAction();
+  const state = mcpState(server);
+  const tools = server.runtime?.tools?.length;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Configure {server.id}</DialogTitle>
+          <DialogDescription className="break-all font-mono text-footnote">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={state.tone}>{state.label}</Badge>
+          {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
+          {tools !== undefined && server.runtime?.connected ? <Badge tone="good">{`${tools} tools`}</Badge> : null}
+          <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
+          {server.auth === "oauth" && server.oauth?.signed_in ? <Badge tone="good">Signed in</Badge> : null}
+        </div>
+        {server.transport === "stdio" ? <McpEnvEditor server={server} onChanged={refresh} /> : null}
+        {server.manifest?.catalog ? (
+          <p className="text-footnote text-muted-foreground">
+            Risk: {server.manifest.catalog.risk}. {server.manifest.catalog.summary}
+          </p>
+        ) : null}
+        {state.kind === "error" && state.reason ? <p className="text-footnote text-destructive-text">{state.reason}</p> : null}
+        {server.runtime?.warnings?.map((warning) => (
+          <p key={warning} className="text-footnote text-warning-text">{warning}</p>
+        ))}
+        <div className="flex flex-wrap justify-end gap-2">
+          {server.status !== "approved" || server.reapproval ? (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
+              Approve
+            </Button>
+          ) : null}
+          {server.auth === "oauth" && server.status === "approved" && !server.oauth?.waiting ? (
+            server.oauth?.signed_in && server.runtime?.connected ? (
+              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
+                Sign out
+              </Button>
+            ) : (
+              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
+                Sign in
+              </Button>
+            )
+          ) : null}
+          {server.status !== "denied" ? (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
+              Deny
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              if ((await confirmAction(`"${server.id}" is removed from your servers.`, { title: "Delete server?", confirmLabel: "Delete", destructive: true })) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) {
+                await refresh();
+                onClose();
+              }
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function McpCard() {
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -306,94 +415,74 @@ function McpCard() {
   });
   const { busy, run } = useAction();
   const [adding, setAdding] = useState(false);
+  const [filter, setFilter] = useState<McpFilter>("all");
+  const [search, setSearch] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["mcp"] });
+  const all = query.data ?? [];
+  const counts = (kind: McpFilter) => (kind === "all" ? all.length : all.filter((server) => mcpState(server).kind === kind).length);
+  const shown = all.filter((server) => (filter === "all" || mcpState(server).kind === filter) && server.id.toLowerCase().includes(search.trim().toLowerCase()));
+  const opened = all.find((server) => server.id === openId);
 
   return (
     <PaneCard title="MCP servers" actions={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}>
       <QueryState query={query}>
-        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">External tool servers. A server never runs until you approve it, and approving it lets it run the command shown below on this computer.</p>
-        {query.data && query.data.length > 0 ? (
-          <ul>
-            {query.data.map((server) => {
-              const status = MCP_STATUS[server.status];
-              const tools = server.runtime?.tools?.length;
-              return (
-                <li key={server.id} className="border-t-[0.5px] border-border px-3.5 py-[9px]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{server.id}</span>
-                    <Badge tone={status.tone}>{status.label}</Badge>
-                    {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
-                    {server.status === "approved" ? <Badge tone={server.runtime?.connected ? "good" : "warn"}>{server.runtime?.connected ? `Connected${tools !== undefined ? ` · ${tools} tools` : ""}` : "Not connected"}</Badge> : null}
-                    <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
-                    {server.auth === "oauth" ? <Badge tone={server.oauth?.signed_in ? "good" : "warn"}>{server.oauth?.waiting ? "Waiting for sign-in" : server.oauth?.signed_in ? "Signed in" : "Needs sign-in"}</Badge> : null}
-                  </div>
-                  <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</p>
-                  {server.transport === "stdio" ? <McpEnvEditor server={server} onChanged={refresh} /> : null}
-                  {server.manifest?.catalog ? (
-                    <p className="mt-1 text-footnote text-muted-foreground">
-                      Risk: {server.manifest.catalog.risk}. {server.manifest.catalog.summary}
-                    </p>
-                  ) : null}
-                  {server.runtime?.error && !server.runtime.needs_sign_in ? <p className="mt-1 text-footnote text-destructive-text">{MCP_ERRORS[server.runtime.error] ?? server.runtime.error}</p> : null}
-                  {server.runtime?.warnings?.map((warning) => (
-                    <p key={warning} className="mt-1 text-footnote text-warning-text">{warning}</p>
-                  ))}
-                  {server.oauth?.waiting ? (
-                    <p className="mt-1 text-footnote text-muted-foreground">
-                      Finish signing in in your browser.{" "}
-                      {server.oauth.authorization_url ? (
-                        <a className="underline" href={server.oauth.authorization_url} target="_blank" rel="noreferrer noopener">
-                          Browser did not open? Open the sign-in page.
-                        </a>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">External tool servers. A server never runs until you approve it, and approving it lets it run the command shown in its settings on this computer.</p>
+        {all.length > 0 ? (
+          <>
+            <div className="border-t-[0.5px] border-border px-3.5 py-2">
+              <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search servers" placeholder="Search servers…" count={`${shown.length} of ${all.length}`} />
+            </div>
+            <div className="px-3.5 pb-2.5">
+              <SegmentedControl<McpFilter> variant="pane" label="Filter servers by status" value={filter} onChange={setFilter} options={MCP_FILTERS.map((item) => ({ value: item.value, label: `${item.label} ${counts(item.value)}` }))} />
+            </div>
+            <ul>
+              {shown.map((server) => {
+                const state = mcpState(server);
+                const needsApproval = server.status === "pending" || Boolean(server.reapproval);
+                const canSignIn = server.auth === "oauth" && server.status === "approved" && !server.reapproval && !server.oauth?.waiting && state.kind === "signin";
+                return (
+                  <li key={server.id} className="flex min-h-10 items-center gap-2.5 border-t-[0.5px] border-border px-3.5 text-callout">
+                    <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${MCP_DOT[state.tone]}`} />
+                    <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-[1.35]">
+                      <span className="truncate">{server.id}</span>
+                      {state.reason ? <span className="text-footnote text-muted-foreground">{state.reason}</span> : null}
+                      {server.oauth?.waiting ? (
+                        <span className="text-footnote text-muted-foreground">
+                          Finish signing in in your browser.{" "}
+                          {server.oauth.authorization_url ? (
+                            <a className="underline" href={server.oauth.authorization_url} target="_blank" rel="noreferrer noopener">
+                              Browser did not open? Open the sign-in page.
+                            </a>
+                          ) : null}
+                        </span>
                       ) : null}
-                    </p>
-                  ) : null}
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {server.status !== "approved" || server.reapproval ? (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={async () => {
-                          const changed = server.reapproval ? "It changed since you approved it (its command or its tools).\n\n" : "";
-                          if (!(await confirmAction(`${changed}${mcpApprovalText(server)}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
-                          if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
-                        }}
-                      >
+                    </span>
+                    <Badge tone={state.tone}>{state.label}</Badge>
+                    {needsApproval ? (
+                      <Button size="sm" variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
                         Approve
                       </Button>
-                    ) : null}
-                    {server.auth === "oauth" && server.status === "approved" && !server.oauth?.waiting ? (
-                      server.oauth?.signed_in && server.runtime?.connected ? (
-                        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
-                          Sign out
-                        </Button>
-                      ) : (
-                        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
-                          Sign in
-                        </Button>
-                      )
-                    ) : null}
-                    {server.status !== "denied" ? (
-                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
-                        Deny
+                    ) : canSignIn ? (
+                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
+                        Sign in
                       </Button>
                     ) : null}
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={async () => {
-                        if ((await confirmAction(`"${server.id}" is removed from your servers.`, { title: "Delete server?", confirmLabel: "Delete", destructive: true })) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
-                      }}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                    {state.kind === "error" ? (
+                      <Button size="sm" variant="secondary" onClick={() => setOpenId(server.id)}>
+                        Configure
+                      </Button>
+                    ) : (
+                      <IconButton label="Configure" size="sm" onClick={() => setOpenId(server.id)}>
+                        <Settings aria-hidden="true" />
+                      </IconButton>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {shown.length === 0 ? <p className="border-t-[0.5px] border-border px-3.5 py-3 text-footnote text-muted-foreground">No servers match.</p> : null}
+          </>
         ) : (
           <div className="border-t-[0.5px] border-border px-3.5 py-3">
             <EmptyState icon={Plug}>No MCP servers registered.</EmptyState>
@@ -404,6 +493,7 @@ function McpCard() {
             <McpForm onDone={() => setAdding(false)} />
           </div>
         ) : null}
+        {opened ? <McpDetailDialog server={opened} onClose={() => setOpenId(null)} refresh={refresh} /> : null}
       </QueryState>
     </PaneCard>
   );
