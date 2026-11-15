@@ -182,11 +182,14 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
   );
 }
 
-export function ToolsSection() {
+/** `part`: "waiting" = antrean persetujuan tool (tab Waiting); "in-use" = tool agen aktif (tab Installed). */
+export function ToolsSection({ part }: { part: "waiting" | "in-use" }) {
   const tools = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
   const active = tools.data?.tools.filter((tool) => tool.versions.some((version) => version.status === "aktif")) ?? [];
   return (
     <>
+      {part === "waiting" ? (
+        <>
       <PaneHeading note="Tools the agent wrote for itself. Each was checked and tested in an isolated container; you decide what it may do.">Tools waiting for your approval{tools.data?.waiting.length ? ` (${tools.data.waiting.length})` : ""}</PaneHeading>
       <PaneCard>
         <PaneQuery query={tools}>
@@ -199,6 +202,9 @@ export function ToolsSection() {
           )}
         </PaneQuery>
       </PaneCard>
+        </>
+      ) : (
+        <>
       <PaneHeading note="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">Agent tools in use</PaneHeading>
       <PaneCard>
         <PaneQuery query={tools}>
@@ -211,6 +217,8 @@ export function ToolsSection() {
           )}
         </PaneQuery>
       </PaneCard>
+        </>
+      )}
     </>
   );
 }

@@ -8,7 +8,7 @@ import { CircleCheck, Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { ToolsCard } from "@/components/knowledge/tools-card";
-import { PluginsSection } from "@/components/settings/plugins-section";
+import { PluginsInstalled, PluginsWaiting } from "@/components/settings/plugins-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
@@ -265,18 +265,21 @@ function InstallForm() {
   );
 }
 
-/** Isi tab Installed di Skills & tools (L4.4a): antrean persetujuan, Tools, skill terpasang, plugin. `query` menyaring daftar terpasang. */
-export function SkillsTab({ query = "" }: { query?: string } = {}) {
+/** Tab Waiting (L4.4b): antrean skill, form Install, antrean tool agen, dan plugin (form tambah + antrean). */
+export function SkillsWaiting() {
   const proposals = useQuery({ queryKey: ["skill-proposals"], queryFn: skillsApi.proposals, refetchInterval: 8000 });
-  const skills = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
   const [installing, setInstalling] = useState(false);
-  const needle = query.trim().toLowerCase();
-  const shownSkills = (skills.data ?? []).filter((skill) => !needle || `${skill.name} ${skill.description}`.toLowerCase().includes(needle));
 
   return (
     <div>
       <PaneHeading note="New skills and updates, including ones the agent proposes, stay here until you approve them.">Waiting for your approval{proposals.data?.length ? ` (${proposals.data.length})` : ""}</PaneHeading>
       <PaneCard>
+        <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
+          <Button size="page" onClick={() => setInstalling(!installing)}>
+            {installing ? "Close" : "Install a skill"}
+          </Button>
+        </Row>
+        {installing ? <InstallForm /> : null}
         <PaneQuery query={proposals}>
           {proposals.data && proposals.data.length > 0 ? (
             proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)
@@ -287,16 +290,24 @@ export function SkillsTab({ query = "" }: { query?: string } = {}) {
           )}
         </PaneQuery>
       </PaneCard>
-      <ToolsSection />
+      <ToolsSection part="waiting" />
+      <PluginsWaiting />
+    </div>
+  );
+}
+
+/** Tab Installed (L4.4a): tool, skill terpasang, plugin terpasang. `query` menyaring daftar. */
+export function SkillsTab({ query = "" }: { query?: string } = {}) {
+  const skills = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
+  const needle = query.trim().toLowerCase();
+  const shownSkills = (skills.data ?? []).filter((skill) => !needle || `${skill.name} ${skill.description}`.toLowerCase().includes(needle));
+
+  return (
+    <div>
+      <ToolsSection part="in-use" />
       <ToolsCard query={query} />
       <PaneHeading note="Reusable know-how in the agentskills.io format that the agent loads when a task matches.">Installed skills</PaneHeading>
       <PaneCard>
-        <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
-          <Button size="page" onClick={() => setInstalling(!installing)}>
-            {installing ? "Close" : "Install a skill"}
-          </Button>
-        </Row>
-        {installing ? <InstallForm /> : null}
         <PaneQuery query={skills}>
           {shownSkills.length > 0 ? (
             shownSkills.map((skill) => <SkillRow key={skill.name} skill={skill} />)
@@ -308,7 +319,7 @@ export function SkillsTab({ query = "" }: { query?: string } = {}) {
         </PaneQuery>
       </PaneCard>
       <DeletedSkills />
-      <PluginsSection query={query} />
+      <PluginsInstalled query={query} />
     </div>
   );
 }
