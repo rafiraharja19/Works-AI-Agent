@@ -27,10 +27,10 @@ Branch `fase-14b-l2-3-reorder-list`. Belum dipasang ke pane (pemakaian = L3.11).
 
 ## Hasil
 - vitest `reorder-list.test.tsx`: 5/5 hijau (keyboard penuh, Esc batal, aria-live, Undo memulihkan, seret pointer).
-- `eslint` pada kedua berkas: tanpa galat.
+- `eslint` pada kedua berkas dan `tsc --noEmit`: tanpa galat.
 
 ## Belum / tidak dicek
 - Tanpa uji Electron/Chromium nyata: seret pointer hanya diuji dengan rect tiruan di jsdom; jitter saat animasi layout + titik tengah belum dilihat.
 - Gelap/terang, kontras `text-accent` pegangan, dan fokus visual belum dilihat.
-- `npm run typecheck` dan seluruh suite lint/vitest belum dijalankan penuh (hanya berkas ini).
+- seluruh suite lint/vitest belum dijalankan penuh (hanya berkas ini).
 - Layar sentuh (touch-none diset, belum diuji); tombol Remove/tag di baris = urusan pemakai (L3.11).
