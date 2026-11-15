@@ -32,3 +32,6 @@ Branch `fase-14b-l1-4-kode-galat`. Dokumen lengkap: [services/agent/docs/kode-ga
 - `TimeoutError` di frame `error` tetap `network` (kode dipakai UI `answer-retry.ts`); `timeout` hanya di `task_status`. Bila L2.7 ingin `timeout` di frame `error`, ubah bersama UI.
 - Inventaris HTTP lewat pencarian pola; kode yang dibentuk dinamis atau di luar pola bisa terlewat (jatuh ke `http_<status>`).
 - Tanpa uji Electron/UI (di luar batas).
+
+## Suite penuh
+`run_offline_tests.py`: 5109 tes. Satu gagal milik perubahan ini (`test_legacy_fallback`: frame error kini membawa `code`), sudah diperbarui dan lulus. Dua error `test_mcp_manager.StdioServerTests` muncul hanya di suite penuh dan lulus bila dijalankan sendiri (17 tes, 0 gagal): tidak menyentuh berkas L1.4, diduga goyah (proses stdio) di suite penuh. Suite penuh belum diulang setelah perbaikan.

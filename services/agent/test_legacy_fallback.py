@@ -336,6 +336,7 @@ class LegacyHttpStreamTests(unittest.TestCase):
         self.assertIn({
             "type": "error",
             "message": "Sorry, something went wrong while processing your message.",
+            "code": "rate_limited",
         }, frames)
         self.assertEqual(fake.calls, [reg.MODEL_31])
 
