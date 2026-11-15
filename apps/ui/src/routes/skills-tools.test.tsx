@@ -18,7 +18,10 @@ beforeAll(() => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete (window as { works?: unknown }).works;
+});
 
 const skill = { name: "pdf", description: "Read PDFs", revision: 1, enabled: true, tampered: false, source: "user", use_count: 0, success_count: 0, fail_count: 0, requested_tools: [] };
 const tool = { name: "web_fetch", source: "builtin", status: "available", description: "Fetch a page" };
@@ -108,5 +111,17 @@ describe("old links redirect to Skills & tools", () => {
     const router = await renderAt("/knowledge?tab=memory");
     fireEvent.click(await screen.findByRole("radio", { name: "Skills & tools" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
+  });
+});
+
+describe("install forms use PathPicker", () => {
+  it("skill and plugin forms offer Browse on desktop for folder and zip, and plain text for a Git URL", async () => {
+    (window as { works?: unknown }).works = { desktop: { pickFolder: async () => "E:/skills/x", pickFile: async () => "E:/skills/x.zip" } };
+    await renderAt("/skills-tools?tab=waiting");
+    fireEvent.click(await screen.findByRole("button", { name: "Install a skill" }));
+    expect((await screen.findAllByRole("button", { name: "Browse…" })).length).toBe(2); // skill + plugin form
+    fireEvent.click(screen.getAllByRole("button", { name: "Browse…" })[0]);
+    await waitFor(() => expect((screen.getByLabelText("Folder path") as HTMLInputElement).value).toBe("E:/skills/x"));
+    delete (window as { works?: unknown }).works;
   });
 });

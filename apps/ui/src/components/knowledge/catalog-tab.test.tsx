@@ -127,6 +127,20 @@ describe("Catalog tab: your manifest folder", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/catalog/auto-approve")?.body).toEqual({ enabled: true }));
   });
 
+  it("saves the manifest folder by itself when the field loses focus, and not when nothing changed", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab view="sources" />);
+    const input = (await screen.findByLabelText("Manifest folder")) as HTMLInputElement;
+    expect(screen.queryByRole("button", { name: "Save folder" })).toBeNull();
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(calls.some((call) => call.key === "PUT /api/catalog/auto-approve")).toBe(false);
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "D:\manifests" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/catalog/auto-approve")?.body).toEqual({ folder: "D:\manifests" }));
+  });
+
   it("starts a sync and revokes auto-approved items after confirming", async () => {
     const calls = backend();
     renderWithApp(<CatalogTab view="sources" />);
