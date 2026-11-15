@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (259)
+## Penugasan (264)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -270,6 +270,11 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-15 | [p14bl-l3-2-alias-section](p14bl-l3-2-alias-section.md) | 14b-L L3.2 Alias section Settings | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l4-3-pair-kosong](p14bl-l4-3-pair-kosong.md) | 14b-L L4.3 Keadaan kosong #/pair | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l6-4-auto-warning](p14bl-l6-4-auto-warning.md) | 14b-L L6.4 Peringatan Auto ke app_settings | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l3-3-nama-ramah](p14bl-l3-3-nama-ramah.md) | 14b-L L3.3 Nama ramah di Settings | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l5-1-ringkasan-giliran](p14bl-l5-1-ringkasan-giliran.md) | 14b-L L5.1 Ringkasan giliran Worked for Ns | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l4-2-hapus-setup](p14bl-l4-2-hapus-setup.md) | 14b-L L4.2 Hapus wizard setup | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l6-5-slash-dockhint](p14bl-l6-5-slash-dockhint.md) | 14b-L L6.5 Umpan balik slash lewat DockHint | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l7-4-pudar-judul](p14bl-l7-4-pudar-judul.md) | 14b-L L7.4 Animasi pudar judul saat menunggu input | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
