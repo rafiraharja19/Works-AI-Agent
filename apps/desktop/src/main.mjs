@@ -6,7 +6,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appMenuTemplate } from "./app-menu.mjs";
 import { BackendProcess, BlockedError, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
@@ -17,7 +17,7 @@ import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mj
 import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
 import { permissionAllowed } from "./permissions.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
-import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
+import { openFileInRoots, openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { SPLASH_FADE_MS, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
@@ -698,6 +698,26 @@ function registerIpc() {
     if (which === "logs") return shell.openPath(logsDir());
     if (which === "data") return shell.openPath(dataRoot);
     return openPathFolder(pathDeps(), which); // undefined = home (proses utama); jalur absolut folder kerja; divalidasi di path-ipc.mjs
+  });
+  // L5.7: root folder (kerja percakapan + folder izin) diambil di sini dari backend; renderer hanya mengirim jalur berkas dan id percakapan.
+  ipcMain.handle("desktop:open-file", async (event, path, conversationId) => {
+    assertTrusted(event);
+    if (typeof path !== "string" || (conversationId != null && typeof conversationId !== "string")) throw new Error("argumen tidak valid");
+    // Kartu Output membawa salinan terkelola `ai-generated/<percakapan>/<uuid>.<ext>` (relatif ke folder files aplikasi); jalur absolut harus di folder kerja/izin.
+    const filesRoot = process.env.WORKS_FILES_DIR || join(dataRoot, "files");
+    const aiRoot = join(filesRoot, "ai-generated");
+    if (!isAbsolute(path)) {
+      if (!/^ai-generated\/[\w-]{1,64}\/[\w-]{1,64}\.\w{1,16}$/.test(path)) throw new Error("jalur tidak valid");
+      path = join(filesRoot, path);
+    }
+    const roots = [aiRoot];
+    const folders = await backendFetch("/api/permissions/folders").then((r) => (r.ok ? r.json() : { folders: [] }), () => ({ folders: [] }));
+    for (const item of folders.folders ?? []) if (typeof item?.path === "string") roots.push(item.path);
+    if (conversationId) {
+      const work = await backendFetch(`/api/conversations/${encodeURIComponent(conversationId)}/work-folder`).then((r) => (r.ok ? r.json() : null), () => null);
+      if (typeof work?.work_folder === "string") roots.push(work.work_folder);
+    }
+    return openFileInRoots(pathDeps(), path, roots);
   });
   ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
   ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));

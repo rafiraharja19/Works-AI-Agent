@@ -57,6 +57,8 @@ export type DesktopBridge = {
   testNotification(): Promise<void>;
   /** "data"/"logs" membuka folder aplikasi; jalur absolut membuka folder itu di File Explorer ("" bila berhasil, selain itu teks galat). */
   openFolder(which?: string): Promise<string>;
+  /** Buka berkas (daftar putih jenis) dengan aplikasi bawaan; hanya di dalam folder kerja/izin, divalidasi proses utama ("" bila berhasil). */
+  openFile(path: string, conversationId?: string | null): Promise<string>;
   /** Terminal PowerShell di folder; tanpa argumen = folder home (jalur tidak pernah masuk string perintah). */
   openTerminal(path?: string): Promise<{ pid: number | null }>;
   /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
