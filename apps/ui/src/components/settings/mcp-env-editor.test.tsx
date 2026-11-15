@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccessSection } from "@/components/settings/access-section";
 import { mcpApprovalText, type McpServer } from "@/lib/settings-api";
@@ -50,52 +50,69 @@ function backend(extra: Record<string, unknown> = {}) {
   });
 }
 
-describe("MCP server environment values (15.9-c)", () => {
-  it("shows which variables have a value without ever showing the value", async () => {
+const openDialog = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // rincian server di tempat
+  fireEvent.click(await screen.findByRole("button", { name: "Configure variables" }));
+  return await screen.findByRole("dialog");
+};
+
+describe("MCP Configure dialog (L3.9)", () => {
+  it("shows one labelled row per declared variable with Set/Missing, never the value", async () => {
     backend();
     renderWithApp(<AccessSection />);
-    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
-    expect(await screen.findByText("WEATHER_TOKEN")).toBeTruthy();
-    expect(screen.getByText("Has a value")).toBeTruthy();
-    expect(screen.getByText("No value yet")).toBeTruthy();
-    expect(screen.getByText("Stored for this server only")).toBeTruthy();
-    expect(screen.getByText(/Risk: high\. Runs commands/)).toBeTruthy();
-    expect((screen.getByLabelText(/^Value/) as HTMLInputElement).type).toBe("password");
+    const dialog = within(await openDialog());
+    expect(dialog.getByText("WEATHER_TOKEN")).toBeTruthy();
+    expect(dialog.getByText("REGION")).toBeTruthy();
+    expect(dialog.getByText("Set")).toBeTruthy();
+    expect(dialog.getByText("Missing")).toBeTruthy();
+    expect((dialog.getByLabelText("WEATHER_TOKEN") as HTMLInputElement).type).toBe("password");
+    expect((dialog.getByLabelText("WEATHER_TOKEN") as HTMLInputElement).value).toBe("");
+    expect(dialog.getByText(/Now read from env:SOME_HOST_VAR/)).toBeTruthy();
   });
 
-  it("saves a value for one variable, then clears the fields", async () => {
+  it("hides Configure variables when the server declares no env", async () => {
+    stubBackend({
+      "GET /api/permissions/folders": { folders: [] },
+      "GET /api/mcp/servers": { servers: [{ ...SERVER, env_refs: {}, manifest: { ...SERVER.manifest!, env: [] } }] },
+    });
+    renderWithApp(<AccessSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Configure" }));
+    await screen.findByRole("region", { name: "Settings for weather" });
+    expect(screen.queryByRole("button", { name: "Configure variables" })).toBeNull();
+  });
+
+  it("saves the value of a declared variable and clears the field", async () => {
+    const calls = backend({ "PUT /api/mcp/servers/weather/env/REGION": { env: [], reconnected: false } });
+    renderWithApp(<AccessSection />);
+    const dialog = within(await openDialog());
+    fireEvent.change(dialog.getByLabelText("REGION"), { target: { value: "eu-west" } });
+    fireEvent.click(dialog.getAllByRole("button", { name: "Save value" })[0]);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/mcp/servers/weather/env/REGION")?.body).toEqual({ value: "eu-west" }));
+    await waitFor(() => expect((dialog.getByLabelText("REGION") as HTMLInputElement).value).toBe(""));
+  });
+
+  it("keeps Add variable… inside a collapsed Advanced and validates the name", async () => {
     const calls = backend({ "PUT /api/mcp/servers/weather/env/SERVICE_TOKEN": { env: [], reconnected: false } });
     renderWithApp(<AccessSection />);
-    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
-    await screen.findByText("WEATHER_TOKEN");
-    const save = screen.getByRole("button", { name: "Save value" }) as HTMLButtonElement;
-    expect(save.disabled).toBe(true); // butuh nama variabel dan nilai
-    fireEvent.change(screen.getByLabelText("Variable"), { target: { value: "SERVICE_TOKEN" } });
-    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: "s3cret-value-123" } });
-    fireEvent.click(save);
+    const dialog = within(await openDialog());
+    expect(dialog.queryByLabelText("Add variable…")).toBeNull();
+    fireEvent.click(dialog.getByRole("button", { name: "Advanced" }));
+    const add = dialog.getByRole("button", { name: "Add variable" }) as HTMLButtonElement;
+    fireEvent.change(dialog.getByLabelText("Add variable…"), { target: { value: "1 bad" } });
+    fireEvent.change(dialog.getByLabelText(/^Value/), { target: { value: "x" } });
+    expect(add.disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText("Add variable…"), { target: { value: "SERVICE_TOKEN" } });
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/mcp/servers/weather/env/SERVICE_TOKEN")).toBe(true));
-    expect(calls.find((call) => call.key === "PUT /api/mcp/servers/weather/env/SERVICE_TOKEN")?.body).toEqual({ value: "s3cret-value-123" });
-    await waitFor(() => expect((screen.getByLabelText(/^Value/) as HTMLInputElement).value).toBe(""));
-    expect((screen.getByLabelText("Variable") as HTMLInputElement).value).toBe("");
-  });
-
-  it("rejects a variable name that is not valid before calling the API", async () => {
-    backend();
-    renderWithApp(<AccessSection />);
-    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
-    await screen.findByText("WEATHER_TOKEN");
-    fireEvent.change(screen.getByLabelText("Variable"), { target: { value: "1 bad" } });
-    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: "x" } });
-    expect((screen.getByRole("button", { name: "Save value" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("removes only a value stored for this server, after confirming", async () => {
     const calls = backend({ "DELETE /api/mcp/servers/weather/env/WEATHER_TOKEN": { removed: true } });
     renderWithApp(<AccessSection />);
-    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
-    await screen.findByText("WEATHER_TOKEN");
-    const removeButtons = screen.getAllByRole("button", { name: "Remove" });
-    expect(removeButtons).toHaveLength(1); // REGION menunjuk env host: tidak ada tombol Remove
+    const dialog = within(await openDialog());
+    const removeButtons = dialog.getAllByRole("button", { name: "Remove" });
+    expect(removeButtons).toHaveLength(1); // REGION menunjuk env host dan belum diisi: tanpa Remove
     fireEvent.click(removeButtons[0]);
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/mcp/servers/weather/env/WEATHER_TOKEN")).toBe(true));
     expect(confirmAction).toHaveBeenCalledOnce();
