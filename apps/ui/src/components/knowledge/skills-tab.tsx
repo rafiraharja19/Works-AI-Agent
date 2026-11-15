@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { CircleCheck, Sparkles } from "lucide-react";
+import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { ToolsCard } from "@/components/knowledge/tools-card";
@@ -248,7 +249,11 @@ function InstallForm() {
         />
       </Row>
       <FormRow label={locationLabel} htmlFor={`${uid}-location`}>
-        <input id={`${uid}-location`} className={pageInput} value={location} onChange={(e) => setLocation(e.target.value)} required placeholder={source === "git" ? "https://github.com/user/skill" : "D:\\skills\\my-skill"} />
+        {source === "git" ? (
+          <input id={`${uid}-location`} className={pageInput} value={location} onChange={(e) => setLocation(e.target.value)} required placeholder="https://github.com/user/skill" />
+        ) : (
+          <PathPicker id={`${uid}-location`} mode={source === "zip" ? "file" : "folder"} value={location} onChange={setLocation} placeholder="D:\skills\my-skill" />
+        )}
       </FormRow>
       {source === "git" ? (
         <FormRow label="Subfolder" description="Optional: where the skill lives inside the repository." htmlFor={`${uid}-subdir`}>
