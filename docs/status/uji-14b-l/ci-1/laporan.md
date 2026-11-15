@@ -18,8 +18,8 @@ Temuan: `concurrency` lama `cancel-in-progress: true` untuk semua ref, termasuk 
 
 ## Perubahan
 - `.github/workflows/ci.yml`
-  - Job `changes` (`dorny/paths-filter@v3`, ubuntu-latest, tanpa antre di runner lokal) menentukan lapisan di PR. `backend`: `services/**` + berkas lintas lapisan. `ui`: `apps/**` + berkas lintas lapisan. Lintas lapisan (memicu keduanya): `.github/workflows/**`, `scripts/**`, `package.json`, `package-lock.json`, `apps/ui/src/lib/api.ts`, `apps/desktop/electron-builder.yml`, `services/agent/**/*.json`. Push `main` dan `workflow_dispatch` selalu keduanya.
-  - Job `ci-ok` (ubuntu-latest, `if: always()`) selalu melapor: gagal bila ada job `failure`/`cancelled`, lulus bila hanya `skipped`.
+  - Job `changes` (`dorny/paths-filter@v3`, runner yang sama dengan job lain; percobaan pertama di ubuntu-latest gagal start: "recent account payments have failed or your spending limit needs to be increased" — GitHub-hosted tidak tersedia, perlu diketahui pemilik) menentukan lapisan di PR. `backend`: `services/**` + berkas lintas lapisan. `ui`: `apps/**` + berkas lintas lapisan. Lintas lapisan (memicu keduanya): `.github/workflows/**`, `scripts/**`, `package.json`, `package-lock.json`, `apps/ui/src/lib/api.ts`, `apps/desktop/electron-builder.yml`, `services/agent/**/*.json`. Push `main` dan `workflow_dispatch` selalu keduanya.
+  - Job `ci-ok` (`if: always()`, shell bash) selalu melapor: gagal bila ada job `failure`/`cancelled`, lulus bila hanya `skipped`.
   - `cancel-in-progress` hanya untuk `pull_request`.
   - Push `main` kini menjalankan tes penuh (smoke lama dihapus).
 - `.githooks/pre-push` (opsional, pasang dengan `cp .githooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"`; tidak memakai `core.hooksPath` agar hook graphify tetap jalan). Bila `apps/ui/` berubah: lint + `design-tokens.test.ts` + `a11y-14-5-a.test.tsx`. Tanpa `node_modules` atau `origin/main`: lewati dengan pesan, exit 0. Diuji: tanpa `node_modules` keluar 0 dengan pesan.

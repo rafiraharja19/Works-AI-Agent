@@ -6,7 +6,7 @@ name: CI
 #    test_docs_sync membaca code-map.md dan api-endpoints.md di sana.)
 #  - push ke main menjalankan tes penuh (backend + ui-desktop) dan tidak pernah dibatalkan; PR hanya menjalankan lapisan yang berubah.
 #  - job changes (path filter) menentukan lapisan; job ci-ok selalu melapor (lulus bila job tidak gagal/dibatalkan, termasuk yang dilewati).
-#    Berkas lintas lapisan memicu keduanya (lihat filter di job changes). changes dan ci-ok jalan di ubuntu-latest agar tidak antre di runner lokal.
+#    Berkas lintas lapisan memicu keduanya (lihat filter di job changes). changes dan ci-ok memakai runner yang sama (ubuntu-latest tidak tersedia: tagihan akun GitHub gagal); keduanya hanya beberapa detik.
 #  - GitHub-hosted: venv dan node_modules di-cache (actions/cache) dengan kunci hash requirements.lock / package-lock.json.
 #    ci_prepare.py membaca penanda .lock-hash dan melewati instalasi bila cocok.
 #    Runner lokal (CI_RUNNER=self): tanpa actions/cache dan cache npm; checkout clean:false + git clean selektif menjaga folder itu di disk runner dan membuang sisa lain (dist, dll).
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -133,10 +133,11 @@ jobs:
   ci-ok:
     needs: [changes, backend, ui-desktop]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
     timeout-minutes: 5
     steps:
       - name: Gagal bila ada job gagal atau dibatalkan (dilewati = lulus)
+        shell: bash
         run: |
           echo "${{ needs.changes.result }} ${{ needs.backend.result }} ${{ needs.ui-desktop.result }}"
           case "${{ needs.changes.result }}${{ needs.backend.result }}${{ needs.ui-desktop.result }}" in *failure*|*cancelled*) exit 1;; esac
