@@ -91,5 +91,16 @@ describe("Tool hooks card", () => {
       fireEvent.change(box, { target: { value: "zzz" } });
       expect(screen.getByText("No results")).toBeTruthy();
     });
+
+    it("filters by Event (R3)", async () => {
+      const list = { enabled: true, max_hooks: 20, hooks: Array.from({ length: 11 }, (_, i) => ({ ...HOOK, id: `h${i}`, name: `Hook ${i}`, event: i % 2 ? "post_tool" : "pre_tool" })) };
+      stubBackend({ "GET /api/tool-hooks": list });
+      renderWithApp(<ToolHooksCard />);
+      fireEvent.pointerDown(await screen.findByRole("button", { name: "Event" }), { button: 0, ctrlKey: false });
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "After a tool" }));
+      expect(screen.getByText("5 of 11")).toBeTruthy();
+      expect(screen.queryByText("Hook 0")).toBeNull();
+      expect(screen.getByText("Hook 1")).toBeTruthy();
+    });
   });
 });
