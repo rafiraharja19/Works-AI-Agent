@@ -30,6 +30,13 @@ export const WEBAPP_FRAME_CSP = [
 ].join("; ");
 
 /**
+ * Halaman splash (data URL, dimuat sebelum UI). Tanpa skrip, jaringan, gambar luar, bingkai, atau form. Gaya inline diizinkan karena
+ * data URL tidak punya berkas CSS dan keyframe loader ada di dokumen itu; SVG logo inline. Dipasang lewat <meta> (data URL tanpa header).
+ * CSP dokumen UI utama (buildCsp) tidak berubah.
+ */
+export const SPLASH_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+
+/**
  * @param {{ backendOrigin: string, allowRemoteImages?: boolean, sandboxFrame?: boolean }} options
  * `sandboxFrame`: dokumen iframe sandbox runner Python (/python-frame.html). Dokumen itu beroigin opak tanpa akses ke aplikasi
  * (tanpa allow-same-origin), jadi hanya di sana `unsafe-eval` diizinkan (Pyodide memerlukannya); koneksinya dibatasi ke berkas

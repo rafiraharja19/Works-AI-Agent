@@ -20,7 +20,7 @@ import { createSideChatWindows } from "./side-chat-window.mjs";
 import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
-import { nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
+import { SPLASH_FADE_MS, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
 import { inboxCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
@@ -99,7 +99,18 @@ function registerAppProtocol() {
 // --- jendela ---------------------------------------------------------------------------------------------------------------------
 
 const currentTheme = () => resolveTheme(state.persisted.theme, nativeTheme.shouldUseDarkColors);
-const SPLASH = (message, detail = "") => splashHtml(message, detail, currentTheme());
+const SPLASH = (message, detail = "", failed = false) => splashHtml(message, detail, currentTheme(), failed);
+
+/** Memudarkan isi splash (latar tetap) sebelum UI dimuat, supaya pergantian dokumen tanpa kilatan. Tanpa splash di jendela: langsung. */
+async function fadeOutSplash(window) {
+  if (window.isDestroyed() || !window.webContents.getURL().startsWith("data:text/html")) return;
+  try {
+    await window.webContents.executeJavaScript("document.body.classList.add('out')");
+    await new Promise((resolve) => setTimeout(resolve, SPLASH_FADE_MS));
+  } catch {
+    /* halaman sudah berganti: tidak perlu memudar */
+  }
+}
 
 function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
@@ -343,14 +354,15 @@ async function restartBackend() {
     startNotifier();
     await loadUi();
   } catch (error) {
-    state.window?.loadURL(SPLASH("Works could not start", String(error?.message ?? error)));
+    state.window?.loadURL(SPLASH("Works could not start", String(error?.message ?? error), true));
   }
 }
 
 async function loadUi() {
   const window = state.window ?? createWindow();
+  await fadeOutSplash(window);
   if (devUiUrl) return window.loadURL(devUiUrl);
-  if (!uiRoot()) return window.loadURL(SPLASH("The Works interface is missing", "Build it first: npm run build in apps/ui."));
+  if (!uiRoot()) return window.loadURL(SPLASH("The Works interface is missing", "Build it first: npm run build in apps/ui.", true));
   return window.loadURL(`${APP_ORIGIN}/index.html`);
 }
 
@@ -757,7 +769,7 @@ if (!app.requestSingleInstanceLock()) {
     try {
       await startBackend();
     } catch (error) {
-      window.loadURL(SPLASH("Works could not start", String(error?.message ?? error)));
+      window.loadURL(SPLASH("Works could not start", String(error?.message ?? error), true));
       window.show();
       if (!(await offerRecovery(error))) return;
     }
