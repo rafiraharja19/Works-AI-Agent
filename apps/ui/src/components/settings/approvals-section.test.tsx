@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption } from "@/test/pick-option";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -33,12 +34,58 @@ describe("Approvals & safety pane", () => {
     expect(screen.getByText(/2 session approvals/)).toBeTruthy();
   });
 
-  it("adds a rule and sends the fields", async () => {
+  it("builds the regex from plain words: Deny contains, and sends the fields", async () => {
     const calls = stubBackend({ "GET /api/approval-policy": POLICY, "POST /api/approval-rules": { rule: POLICY.rules[0] } });
     renderWithApp(<ApprovalsSection />);
-    fireEvent.change(await screen.findByLabelText(/^Pattern/), { target: { value: "^npm test" } });
+    await screen.findByLabelText(/^Command/);
+    fireEvent.click(screen.getByRole("radio", { name: "Deny" }));
+    pickOption("Match", "Command contains");
+    fireEvent.change(screen.getByLabelText(/^Command/), { target: { value: "rm -rf /" } });
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
-    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/approval-rules")?.body).toMatchObject({ action: "allow", tool: "run_shell", pattern: "^npm test" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/approval-rules")?.body).toMatchObject({ action: "deny", tool: "run_shell", pattern: "rm -rf /" }));
+  });
+
+  it("Allow shell starts-with refuses chained commands; contains is not offered for Allow", async () => {
+    const calls = stubBackend({ "GET /api/approval-policy": POLICY, "POST /api/approval-rules": { rule: POLICY.rules[0] } });
+    renderWithApp(<ApprovalsSection />);
+    fireEvent.change(await screen.findByLabelText(/^Command/), { target: { value: "npm test" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Match" }));
+    expect(screen.queryByRole("option", { name: "Command contains" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    await waitFor(() => {
+      const body = calls.find((call) => call.key === "POST /api/approval-rules")?.body as { pattern: string };
+      expect(body.pattern.startsWith("^npm test")).toBe(true);
+      expect(new RegExp(body.pattern, "i").test("npm test; rm -rf x")).toBe(false);
+      expect(new RegExp(body.pattern, "i").test("npm test -- a")).toBe(true);
+    });
+  });
+
+  it("raw regular expressions only in Developer mode", async () => {
+    stubBackend({ "GET /api/approval-policy": POLICY });
+    window.localStorage.setItem("works.developerMode", "0");
+    const { unmount } = renderWithApp(<ApprovalsSection />);
+    await screen.findByLabelText(/^Command/);
+    fireEvent.click(screen.getByRole("combobox", { name: "Match" }));
+    expect(screen.queryByRole("option", { name: "Regular expression" })).toBeNull();
+    unmount();
+    cleanup();
+    window.localStorage.setItem("works.developerMode", "1");
+    stubBackend({ "GET /api/approval-policy": POLICY });
+    renderWithApp(<ApprovalsSection />);
+    await screen.findByLabelText(/^Command/);
+    fireEvent.click(screen.getByRole("combobox", { name: "Match" }));
+    expect(screen.getByRole("option", { name: "Regular expression" })).toBeTruthy();
+    window.localStorage.setItem("works.developerMode", "0");
+  });
+
+  it("describes builder rules in words and keeps hand-written regex as is", async () => {
+    const built = { ...POLICY.rules[0], id: 2, action: "deny", pattern: "^git push", note: "" };
+    stubBackend({ "GET /api/approval-policy": { ...POLICY, rules: [POLICY.rules[0], built] } });
+    renderWithApp(<ApprovalsSection />);
+    expect(await screen.findByText("^git status")).toBeTruthy();
+    expect(screen.getByText("git push")).toBeTruthy();
+    expect(screen.getAllByText(/Command starts with/).length).toBeGreaterThan(0); // baris aturan + pilihan Match
   });
 
   it("turns smart approval on", async () => {
