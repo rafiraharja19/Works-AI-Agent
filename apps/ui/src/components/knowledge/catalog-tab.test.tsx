@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CatalogTab } from "@/components/knowledge/catalog-tab";
 import { catalogApprovalText } from "@/lib/catalog";
 import type { CatalogDetail, CatalogItem, RecommendedItem } from "@/lib/knowledge-api";
-import { renderWithApp } from "@/test/render";
+import { renderWithApp, stubBackend } from "@/test/render";
 
 const confirmAction = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 vi.mock("@/lib/confirm", () => ({ confirmAction }));
@@ -112,6 +112,7 @@ describe("Catalog tab: your manifest folder", () => {
     expect(screen.getByText(/broken\.json/)).toBeTruthy();
     expect(screen.getByText(/Approved automatically/)).toBeTruthy();
     expect(screen.getByText(/published less than 14 days ago/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Details for alpha" }));
     expect(screen.getByText("From your folder")).toBeTruthy();
     expect(screen.getByText("Auto-approved")).toBeTruthy();
   });
@@ -252,7 +253,11 @@ describe("Catalog tab", () => {
     backend();
     renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText("hermes-docx")).toBeTruthy();
+    expect(screen.queryByText("Tier 1")).toBeNull();
+    expect(screen.queryByText(/@ 0123456/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Details for hermes-docx" }));
     expect(screen.getByText("Tier 1")).toBeTruthy();
+    expect(screen.getByText(/@ 0123456/)).toBeTruthy();
     expect(screen.getByText("Needs extra programs")).toBeTruthy();
     expect(screen.getByText(/Missing: pandoc \(winget install/)).toBeTruthy();
   });
@@ -300,8 +305,24 @@ describe("Catalog tab", () => {
     renderWithApp(<CatalogTab view="catalog" />);
     await screen.findByText("hermes-docx");
     fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Details for hermes-docx" }));
     expect(await screen.findByText(/A newer version exists upstream/)).toBeTruthy();
     expect(calls.some((call) => call.key.includes("/install"))).toBe(false);
+  });
+
+  it("searches and filters the compact list, and shows 30 rows first", async () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({ ...REC, id: `item-${String(i).padStart(2, "0")}`, summary: i === 7 ? "Needle summary" : "Plain", kind: i % 2 ? "mcp" : "skill", state: i === 3 ? "approved" : "available", unmet: [] }));
+    stubBackend({ "GET /api/catalog/recommended": { items: many, manifest: undefined } });
+    renderWithApp(<CatalogTab view="catalog" />);
+    expect(await screen.findByText("item-00")).toBeTruthy();
+    expect(screen.queryByText("item-35")).toBeNull();
+    expect(screen.getByText("40 of 40")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show more (30 of 40)" }));
+    expect(await screen.findByText("item-35")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search the catalog" }), { target: { value: "needle" } });
+    await waitFor(() => expect(screen.queryByText("item-00")).toBeNull());
+    expect(screen.getByText("item-07")).toBeTruthy();
+    expect(screen.getByText("1 of 40")).toBeTruthy();
   });
 
   it("is empty when nothing is waiting", async () => {
