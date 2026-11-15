@@ -166,10 +166,8 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
       <ChatExportDialog
         open={dialog === "export"}
         onOpenChange={(open) => !open && setDialog(null)}
-        onDownload={async (format) => {
-          await onExport?.(format);
-          setDialog(null);
-        }}
+        conversationId={conversation?.id ?? null}
+        title={conversation?.title ?? null}
         onReturnFocus={() => triggerRef.current?.focus()}
       />
       <PromptDialog
