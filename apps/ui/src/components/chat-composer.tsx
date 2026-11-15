@@ -6,7 +6,7 @@ import { notify } from "@/lib/notify";
 import { ChatModePicker } from "@/components/chat-mode-picker";
 import { useI18n } from "@/lib/i18n";
 import { useShortcut } from "@/hooks/use-shortcut";
-import { removeChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
+import { consumePrefillAppend, removeChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
 import { attachChatFile } from "@/components/chat-dropzone";
 import {
   ComposerEditor,
@@ -199,7 +199,8 @@ export function ChatComposer({
   }, [draftScope]);
   useEffect(() => {
     if (prefill) {
-      setInput(prefill);
+      const append = consumePrefillAppend();
+      setInput((current) => (append && current.trim() ? current.replace(/\s+$/, "") + "\n\n" + prefill : prefill));
       setChatPrefill(null);
     }
   }, [prefill]);

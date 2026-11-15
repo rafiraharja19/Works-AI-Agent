@@ -73,11 +73,11 @@ export type DesktopBridge = {
   /** Hanya dari jendela side chat itu sendiri. */
   setSideChatOnTop?(onTop: boolean): Promise<boolean>;
   /** Hanya dari jendela side chat: kembalikan tab ke panel jendela utama dan tutup jendela ini. */
-  sendSideChatToMain?(): Promise<boolean>;
+  sendSideChatToMain?(text?: string): Promise<boolean>;
   /** Jendela utama: jendela OS sebuah tab ditutup → tab kembali ke panel. */
   onSideChatWindowClosed?(listener: (tabId: string) => void): () => void;
   /** Jendela utama: pengguna memilih "kembali ke chat utama" di jendela OS. */
-  onSideChatSentToMain?(listener: (tabId: string) => void): () => void;
+  onSideChatSentToMain?(listener: (tabId: string, text?: string) => void): () => void;
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;
   getUpdateStatus(): Promise<UpdateStatus>;
