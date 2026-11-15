@@ -2,6 +2,8 @@
 export const DURATION_FAST = 150;
 export const DURATION_BASE = 250;
 export const STAGGER = 30;
+/** Pudar judul percakapan yang menunggu input (L7.4); sama dengan `--title-fade-duration` di styles.css. */
+export const TITLE_FADE_DURATION = 1200;
 
 /** Versi detik untuk framer-motion. */
 export const DURATION_FAST_S = DURATION_FAST / 1000;

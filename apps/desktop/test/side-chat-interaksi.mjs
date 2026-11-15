@@ -453,8 +453,8 @@ try {
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  // Boot membuka "/" lalu <Navigate> ke /setup setelah status setup datang. Hash chat yang diset sebelum itu ditimpa jadi #/setup dan Page.reload memuat setup, bukan chat (R7 goyah).
-  const booted = await waitFor(() => ev(`location.hash.startsWith("#/setup") || location.hash.startsWith("#/chat")`), 30_000);
+  // Boot membuka "/" lalu <Navigate> ke /chat; tunggu redirect awal selesai sebelum mengatur hash.
+  const booted = await waitFor(() => ev(`location.hash.startsWith("#/chat")`), 30_000);
   if (!booted) throw new Error("boot belum meninggalkan '/' (redirect awal)");
   if (!process.env.WORKS_ONLY_R7 && !process.env.WORKS_ONLY_R6) for (const theme of ["dark", "light"]) await run(theme);
   if (!process.env.WORKS_ONLY_R6) for (const theme of ["dark", "light"]) for (const width of [1280, 1600]) await runStrip(theme, width);

@@ -95,3 +95,15 @@ describe("Usage pane", () => {
     expect((within(perTask.closest("form")!).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("Usage friendly names (L3.3)", () => {
+  it("shows the provider name with the id only in the tooltip, and falls back to the id", async () => {
+    stubBackend({ "GET /api/usage": DATA, "GET /api/providers": { providers: [{ id: "anthropic", name: "Anthropic Claude", kind: "anthropic", base_url: "", enabled: true, keys: [] }] } });
+    renderWithApp(<UsageSection />);
+    const table = await screen.findByRole("table", { name: "Usage by day and model" });
+    const friendly = await within(table).findByText("Anthropic Claude");
+    expect(friendly.getAttribute("title")).toBe("anthropic");
+    expect(within(table).queryByText("anthropic")).toBeNull();
+    expect(within(table).getByText("gemini")).toBeTruthy(); // tak dikenal: id
+  });
+});

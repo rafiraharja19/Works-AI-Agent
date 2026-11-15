@@ -121,12 +121,12 @@ describe("Models & keys pane (8.2b)", () => {
     expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy();
   });
 
-  it("toggles the Vision chip and keeps other capabilities", async () => {
+  it("toggles the Vision switch and keeps other capabilities", async () => {
     const calls = stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: {} }, "PUT /api/models/alpha/one": {} });
     renderWithApp(<ProvidersSection />);
-    const chip = await screen.findByRole("button", { name: "Vision" });
-    expect(chip.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(chip);
+    const toggle = await screen.findByRole("switch", { name: "Vision" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/models/alpha/one")?.body).toMatchObject({ capabilities: { vision: false, max_output_tokens: 1000 } }));
   });
 
@@ -141,5 +141,21 @@ describe("Models & keys pane (8.2b)", () => {
     await screen.findByRole("combobox", { name: "Chat model" });
     pickOption("Chat model", "beta/two");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["beta/two", "alpha/one"] }));
+  });
+});
+
+describe("Model capabilities list (L3.3)", () => {
+  const MODEL = { model_id: "alpha/one", provider_id: "solo", remote_name: "alpha/one", capabilities: { max_output_tokens: 8192 }, input_usd_per_mtok: null, output_usd_per_mtok: null };
+  it("shows capabilities as label + value rows, not raw JSON", async () => {
+    stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection />);
+    const group = await screen.findByRole("group", { name: "Capabilities" });
+    expect(within(group).getByText("Vision")).toBeTruthy();
+    expect(within(group).getByRole("switch", { name: "Vision" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByText(/Click to toggle/)).toBeNull();
+    expect(screen.getByText("What this model can do.")).toBeTruthy();
+    expect(within(group).getByText("Max output")).toBeTruthy();
+    expect(within(group).getByText("8192")).toBeTruthy();
+    expect(group.textContent).not.toContain("{");
   });
 });

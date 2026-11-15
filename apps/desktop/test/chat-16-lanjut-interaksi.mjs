@@ -101,8 +101,6 @@ async function newChat() {
 
 async function suite(theme) {
   console.log(`\n== ${theme} · 1280 ==`);
-  // Seed tanpa provider: tanpa tanda "Skip for now" rute "/" bisa membelokkan ke #/setup saat backend lambat (beban paralel), composer tak pernah ada.
-  await ev(`localStorage.setItem("works.setup.skipped", "1")`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");

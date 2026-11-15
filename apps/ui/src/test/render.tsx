@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 
-const PATHS = ["/chat", "/inbox", "/knowledge", "/settings", "/tasks", "/setup"];
+const PATHS = ["/chat", "/inbox", "/knowledge", "/settings", "/tasks"];
 
 /** Merender komponen di dalam router memori + QueryClient (tanpa retry) supaya `Link` dan `useQuery` bekerja seperti di aplikasi. */
 export function renderWithApp(ui: ReactNode, route = "/") {
