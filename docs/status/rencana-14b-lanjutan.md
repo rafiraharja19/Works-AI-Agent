@@ -1,10 +1,10 @@
 # Rencana lanjutan 14b (L0–L10)
-- Status: berjalan; L0–L2 selesai; L3.1/L3.4/L4.1/L4.3/L5.3/L5.6/L6.4/L7.1 dan CI-1 merge; L3.2 (PR 573) terbuka; berhenti setelah 3c-1 (pemilik), pindah akun
+- Status: berjalan; L0–L2 selesai; L3.1/L3.2/L3.4/L4.1/L4.3/L5.3/L5.6/L6.4/L7.1 dan CI-1 merge; batch 3c-1 selesai; berhenti menunggu aba-aba pemilik
 - Diperbarui: 2026-11-15 (main chat 14b, Opus 5.5 medium, sesi `60483b07`)
 - Branch / worktree: satu branch per sub-phase `fase-14b-l<id>-<slug>` dari `origin/main`; main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`
-- Langkah terakhir selesai: batch 3c-1: L6.4 (571), L4.3 (572) merge; L3.2 (573) CI merah, lihat checkpoint §6
-- Langkah berikutnya: selesaikan PR 573 lalu berhenti; sisa 3c **hanya setelah pemilik memberi aba-aba**; brief ditulis dulu ke `docs/status/penugasan/`
-- Menunggu: diagnosis CI 573; aba-aba pemilik untuk sisa 3c
+- Langkah terakhir selesai: batch 3c-1: L6.4 (571), L4.3 (572), L3.2 (573) merge
+- Langkah berikutnya: sisa 3c **hanya setelah pemilik memberi aba-aba**; brief ditulis dulu ke `docs/status/penugasan/`
+- Menunggu: aba-aba pemilik untuk sisa 3c
 - Rencana disetujui: [docs/design/rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md); urutan paralel [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md)
 - Bahan: checkpoint [serah-terima-2026-11-15.md](serah-terima-2026-11-15.md); laporan per sub-phase `docs/status/uji-14b-l/<id>/laporan.md`; brief `docs/status/penugasan/p14bl-*.md`
 - Aturan khusus alur: lihat checkpoint 2026-11-15 §3 (aturan kerja terbaru), ditambah K15 dan aturan rencana pasca-audit
@@ -42,7 +42,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik.
 | L2.10 | Logo loader | ☑ | 550 | `9495e3df` | vitest | |
 | L3.1 | Pemilih ikon/tint subagen | ☑ | 559 | `fb9462ef` | vitest + Electron terang/gelap | |
 | L3.4 | Tool activity Collapsed/Expanded | ☑ | 565 | `9767247d` | Electron 24/24 | "Show timestamps"/"Show reasoning" di mockup tidak dibuat (pemilik: tidak) |
-| L3.2 | Alias section Settings | ◐ | 573 | | vitest | CI merah 2x di `test:activity-interaksi` (sebab belum jelas); izin merge sudah ada; fallback = Chat |
+| L3.2 | Alias section Settings | ☑ | 573 | `5dfe7b69` | vitest + Electron (13 tes diganti ke Ctrl+N) | fallback section tak dikenal = Chat |
 | L3.3, L3.5–L3.15 | Settings sisa | ☐ | | | | |
 | L4.1 | Landing | ☑ | 560 | `ba2961ce` | Electron 12/12 + activity-interaksi | cabang `isLanding` tidak disatukan (diterima pemilik) |
 | L4.2 | Hapus wizard setup | ☐ | | | | menyentuh `routes/chat.tsx` |

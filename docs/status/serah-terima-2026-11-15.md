@@ -1,10 +1,10 @@
 # Checkpoint main chat 14b-L (2026-11-15)
-- Status: menunggu pemilik (pindah akun Claude)
+- Status: menunggu pemilik (batch 3c-1 selesai; pindah akun Claude)
 - Diperbarui: 2026-11-15 sore (main chat 14b, Opus 5.5 medium, sesi `60483b07`; serah-terima akun, lihat §6)
 - Branch / worktree: main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`; pembaruan ini di branch `fase-14b-l-checkpoint-2026-11-15b` (PR dokumen)
-- Langkah terakhir selesai: gelombang 1–3b, CI-1, lalu batch 3c-1 sebagian: L6.4 (PR 571) dan L4.3 (PR 572) merge; L3.2 (PR 573) terbuka, CI merah
-- Langkah berikutnya: selesaikan PR 573 (§6), cek CI `main`, lalu **berhenti** (pemilik: "setelah tiga pekerjaan ini selesai stop dulu"). Sisa 3c hanya setelah aba-aba pemilik
-- Menunggu: perbaikan tes Electron di PR 573 (§6); izin merge 573 sudah diberikan pemilik (berlaku bila CI hijau tanpa perubahan kode di luar brief); aba-aba sisa 3c
+- Langkah terakhir selesai: gelombang 1–3b, CI-1, dan batch 3c-1 (L6.4 571, L4.3 572, L3.2 573) merge; tidak ada PR terbuka
+- Langkah berikutnya: cek CI `main` merge 572/573; sisa 3c hanya setelah aba-aba pemilik
+- Menunggu: aba-aba pemilik untuk sisa 3c
 - Rencana disetujui: [rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md), urutan paralel [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md)
 - Bahan: status alur [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (tabel sub-phase dengan PR + commit), brief [penugasan/README.md](penugasan/README.md) (256), laporan `docs/status/uji-14b-l/<id>/laporan.md`, skrip [../serah-terima/skrip-main-chat/](../serah-terima/skrip-main-chat/)
 - Aturan khusus alur: §3 di bawah, ditambah serah-terima [11-14](serah-terima-2026-11-14.md), [11-11](serah-terima-2026-11-11.md), [11-08](serah-terima-2026-11-08.md)
@@ -67,7 +67,7 @@ Pemilik: "Lanjutkan semua pekerjaan", lalu memilih batch kecil 3c-1 (3 sesi, Son
 | Checkpoint pagi | 569 | ☑ merge `2e6102e9` | |
 | L6.4 Peringatan Auto ke `app_settings` | 571 | ☑ merge `5ec93301` | merge saat hijau (tanpa keputusan visual) |
 | L4.3 Keadaan kosong `#/pair` | 572 | ☑ merge `cb5c7581` | ikuti mockup: h3 "Pair this device" + Back 12 px ber-ikon panah; `EmptyState` (L2.6) mendapat prop `title` opsional supaya urutan ikon, h3, teks; h3 15 px (`text-headline`, mockup 17 px, skala token hanya 15/20) |
-| L3.2 Alias section Settings | 573 | ◐ terbuka, CI merah dua kali | fallback section tak dikenal = pane pertama (Chat); baris `Ctrl+Shift+O` di `apple-design.md` dihapus; **izin merge sudah diberikan** ("Ya, merge 573") |
+| L3.2 Alias section Settings | 573 | ☑ merge `5dfe7b69` (13 tes Electron diganti ke `Ctrl+N`) | fallback section tak dikenal = pane pertama (Chat); baris `Ctrl+Shift+O` di `apple-design.md` dihapus; **izin merge sudah diberikan** ("Ya, merge 573") |
 
 ### PR 573: yang harus dilakukan akun baru
 - CI gagal dua kali (run 43684738505, job `ui-desktop`) di `npm run test:activity-interaksi` (apps/desktop): 90/96; tiga uji sama di kedua percobaan: "narasi memutus grup: teks, grup, teks, grup", "setelah selesai urutan narasi dan grup tetap", "baris reasoning ada di posisinya (di atas teks, offset 0)". Diff 573 hanya menghapus `useShortcut("mod+shift+o")` dan alias `section=keys`, jadi hubungannya belum jelas.
