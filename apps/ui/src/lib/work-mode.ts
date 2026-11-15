@@ -24,20 +24,48 @@ export const workModeApi = {
 };
 
 const WARNED_KEY = "works.auto-mode-warned";
+const UI_SETTINGS = "/api/ui-settings";
 
-/** Peringatan Auto ditampilkan sekali per pemasangan (dicatat di localStorage; tanpa localStorage = selalu tampil). */
-export function autoWarningSeen(): boolean {
+const dropLocalKey = () => {
+  try {
+    window.localStorage.removeItem(WARNED_KEY);
+  } catch {
+    /* tanpa penyimpanan: tidak ada yang dihapus */
+  }
+};
+
+const localKeySet = () => {
   try {
     return window.localStorage.getItem(WARNED_KEY) === "1";
   } catch {
     return false;
   }
+};
+
+const writeAck = () => apiJson<unknown>(UI_SETTINGS, { method: "PUT", json: { auto_mode_warning_ack: true } });
+
+/** Peringatan Auto ditampilkan sekali; sumbernya `auto_mode_warning_ack` di UI settings. Server tak terjangkau = false (peringatan tetap tampil). Kunci localStorage lama dipindah sekali lalu dihapus. */
+export async function autoWarningSeen(): Promise<boolean> {
+  try {
+    const { auto_mode_warning_ack } = await apiJson<{ auto_mode_warning_ack?: boolean }>(UI_SETTINGS);
+    if (auto_mode_warning_ack) {
+      dropLocalKey();
+      return true;
+    }
+    if (!localKeySet()) return false;
+    await writeAck();
+    dropLocalKey();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function markAutoWarningSeen(): void {
+export async function markAutoWarningSeen(): Promise<void> {
   try {
-    window.localStorage.setItem(WARNED_KEY, "1");
+    await writeAck();
+    dropLocalKey();
   } catch {
-    /* tanpa penyimpanan: peringatan muncul lagi, aman */
+    /* server tak terjangkau: peringatan muncul lagi, aman */
   }
 }
