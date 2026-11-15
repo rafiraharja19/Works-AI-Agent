@@ -128,7 +128,7 @@ try {
     R.buttonHover = await ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => /hover:scale/.test(x.className) && x.offsetParent); const cs = getComputedStyle(b); return { transform: cs.transform, shadow: cs.boxShadow.slice(0, 80) }; })()`);
     await go("#/chat");
     for (let i = 0; i < 3; i++) {
-      await key("o", { ctrl: true, shift: true, code: "KeyO", vk: 79 });
+      await key("n", { ctrl: true, code: "KeyN", vk: 78 });
       await sleep(900);
       if (await ev(`document.querySelectorAll("[data-message-time]").length === 0`)) break;
     }

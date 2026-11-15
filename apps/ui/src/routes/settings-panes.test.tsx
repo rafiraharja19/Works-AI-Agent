@@ -103,16 +103,12 @@ describe("Settings pane list", () => {
     expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
   });
 
-  it("old links still work: section=keys opens Models & keys", async () => {
-    await renderAt("/settings?section=keys");
+  it.each(["keys", "nope"])("unknown section %s opens the first pane and normalizes the URL with replace", async (name) => {
+    const router = await renderAt(`/settings?section=${name}`);
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
-  });
-
-  it("an unknown section falls back to Models & keys", async () => {
-    await renderAt("/settings?section=nope");
-    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "Chat" }).getAttribute("aria-current")).toBe("page");
+    await waitFor(() => expect(router.history.location.search).toBe("?section=chat"));
+    expect(router.history.length).toBe(1);
   });
 
   it("the toolbar has no tab strip of its own and the old tab strip is gone", async () => {

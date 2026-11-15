@@ -1,4 +1,4 @@
-import { Fragment, useRef, type ComponentType } from "react";
+import { Fragment, useEffect, useRef, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
@@ -64,14 +64,11 @@ const PANES = [
 
 type PaneId = (typeof PANES)[number]["id"];
 
-/** Tautan lama (Inbox, notifikasi, wizard) memakai `section=keys`; kuncinya kini satu pane dengan Models. */
-const LEGACY: Record<string, PaneId> = { keys: "models" };
-
 export const Route = createFileRoute("/settings")({
   validateSearch: (search: Record<string, unknown>): { section: PaneId } => {
     const raw = typeof search.section === "string" ? search.section : "";
-    const mapped = LEGACY[raw] ?? raw;
-    return { section: PANES.some((pane) => pane.id === mapped) ? (mapped as PaneId) : "models" };
+    // Section tak dikenal (termasuk `keys` lama) membuka pane pertama; URL dinormalkan di SettingsPage.
+    return { section: PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id };
   },
   component: SettingsPage,
 });
@@ -80,6 +77,10 @@ function SettingsPage() {
   const { section } = Route.useSearch();
   const router = useRouter();
   const { t } = useI18n();
+  // Normalkan ?section yang tak dikenal tanpa entri riwayat baru.
+  useEffect(() => {
+    if (new URLSearchParams(router.history.location.search).get("section") !== section) void router.navigate({ to: "/settings", search: { section }, replace: true });
+  }, [router, section]);
   // Radix hanya mengembalikan fokus ke Trigger; modal ini dibuka lewat rute, jadi elemen pemicu dicatat sendiri.
   const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).

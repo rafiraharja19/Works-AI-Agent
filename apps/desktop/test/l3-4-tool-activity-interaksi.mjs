@@ -215,7 +215,7 @@ async function sendMessage(text, { waitPush = true } = {}) {
 /** #/chat memulihkan percakapan terakhir: mulai percakapan baru (Ctrl+Shift+O) supaya pesan uji tidak menimpa riwayat. */
 async function newChat() {
   for (let i = 0; i < 3; i++) {
-    await key("O", { ctrl: true, shift: true, code: "KeyO", vk: 79 });
+    await key("n", { ctrl: true, code: "KeyN", vk: 78 });
     await sleep(700);
     if (await ev(`!document.querySelector("[data-chat-column] [id^=msg-]")`)) return;
   }

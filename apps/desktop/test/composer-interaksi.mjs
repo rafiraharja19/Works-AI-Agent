@@ -160,7 +160,7 @@ async function openPage(hash) {
   await sleep(900);
   if (hash === "landing") {
     for (let attempt = 0; attempt < 3; attempt++) {
-      await key("o", { ctrl: true, shift: true, code: "KeyO", vk: 79 });
+      await key("n", { ctrl: true, code: "KeyN", vk: 78 });
       if (await waitFor(() => ev(`!document.querySelector("[data-question-card]") && !!document.querySelector("[data-composer-controls]") && document.querySelectorAll("[data-message-actions], [data-user-message]").length === 0`), 4000)) break;
     }
     await sleep(600);

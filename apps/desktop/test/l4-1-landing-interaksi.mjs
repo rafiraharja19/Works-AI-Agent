@@ -79,7 +79,7 @@ async function toLanding(theme, motion) {
   await waitFor(() => ev(`document.querySelector("[data-composer-controls]") && document.readyState === "complete"`));
   await sleep(900);
   for (let i = 0; i < 3; i++) {
-    await key("o", { ctrl: true, shift: true, code: "KeyO", vk: 79 });
+    await key("n", { ctrl: true, code: "KeyN", vk: 78 });
     if (await waitFor(() => ev(`!!document.querySelector("[data-composer-controls]") && /What can I help/.test(document.body.innerText)`), 4000)) break;
   }
   await sleep(600);
