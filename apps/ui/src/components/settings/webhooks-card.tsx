@@ -38,8 +38,9 @@ export function WebhooksCard() {
   const base = getConnection().apiBase;
   const hooks = query.data?.hooks ?? [];
   const [search, setSearch] = useState("");
+  const [resultFilter, setResultFilter] = useState("all");
   const needle = search.trim().toLowerCase();
-  const shown = hooks.filter((hook) => `${hook.name} ${hook.instruction}`.toLowerCase().includes(needle));
+  const shown = hooks.filter((hook) => (resultFilter === "all" || (hook.last_status ?? "never") === resultFilter) && `${hook.name} ${hook.instruction}`.toLowerCase().includes(needle));
 
   const copy = async (text: string) => {
     try {
@@ -83,7 +84,10 @@ export function WebhooksCard() {
         ) : null}
         {hooks.length > SEARCH_MIN_ROWS ? (
           <PaneBlock>
-            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search webhooks" placeholder="Search webhooks…" count={`${shown.length} of ${hooks.length}`} />
+            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search webhooks" placeholder="Search webhooks…"
+              count={`${shown.length} of ${hooks.length}`}
+              filter={{ label: "Last result", groups: [{ label: "Last result", value: resultFilter, all: "all", onChange: setResultFilter, options: [{ value: "all", label: "All" }, ...Object.entries(STATUS_TEXT).map(([value, label]) => ({ value, label })), { value: "never", label: "Not run yet" }] }] }}
+            />
           </PaneBlock>
         ) : null}
         {hooks.length === 0 ? (
