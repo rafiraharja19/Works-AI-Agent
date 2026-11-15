@@ -121,7 +121,7 @@ async function installMcpMock() {
     };
   })()`);
 }
-const rowIds = () => ev(`[...document.querySelectorAll("li")].filter((li) => li.querySelector('[aria-label="Configure"], button')).map((li) => li.firstElementChild?.nextElementSibling?.firstElementChild?.textContent).filter(Boolean)`);
+const rowIds = () => ev(`[...document.querySelectorAll("li")].filter((li) => li.querySelector('[aria-label="Configure"], button')).map((li) => li.firstElementChild?.firstElementChild?.nextElementSibling?.firstElementChild?.textContent).filter(Boolean)`);
 
 async function suite(theme) {
   console.log(`
@@ -146,14 +146,18 @@ async function suite(theme) {
   }
   await click(`[...document.querySelectorAll('[role=radio]')].find((e) => e.textContent.trim().startsWith("All"))`);
   await sleep(200);
-  check(`${theme}: dialog rincian dibuka dari baris Error`, await click(`[...document.querySelectorAll("li")].find((li) => li.textContent.includes("brave-search"))?.querySelectorAll("button")[0]`) && !!(await waitFor(() => ev(`!!document.querySelector('[role=dialog]')`), 5000)));
+  check(`${theme}: rincian terbuka di tempat dari baris Error`, await click(`[...document.querySelectorAll("li")].find((li) => li.textContent.includes("brave-search"))?.querySelectorAll("button")[0]`) && !!(await waitFor(() => ev(`!!document.querySelector('[role=region][aria-label="Settings for brave-search"]')`), 5000)));
   await sleep(500);
-  const dlg = await ev(`[...document.querySelectorAll('[role=dialog]')].map((d) => d.innerText).find((t) => t.includes("Configure brave-search")) ?? ""`);
-  check(`${theme}: dialog memuat env dan Delete`, /Configure brave-search/.test(dlg) && /BRAVE_API_KEY/.test(dlg) && /Delete/.test(dlg), JSON.stringify(dlg.slice(0, 120)));
-  await docShot(`${theme}-dialog`);
-  await click(`[...document.querySelectorAll('[role=dialog] h2')].find((h) => h.textContent.includes("Configure brave-search"))`);
-  await key("Escape", { code: "Escape", vk: 27 });
-  check(`${theme}: Esc menutup dialog`, !!(await waitFor(() => ev(`![...document.querySelectorAll('[role=dialog]')].some((d) => d.innerText.includes("Configure brave-search"))`), 5000)));
+  const det = await ev(`document.querySelector('[role=region][aria-label="Settings for brave-search"]')?.innerText ?? ""`);
+  check(`${theme}: rincian memuat env dan Delete`, /BRAVE_API_KEY/.test(det) && /Delete/.test(det), JSON.stringify(det.slice(0, 100)));
+  check(`${theme}: tanpa dialog bersarang`, await ev(`![...document.querySelectorAll('[role=dialog]')].some((d) => d.querySelector('[role=region]') === null && d.innerText.includes("Configure brave"))`));
+  const align = await ev(`(() => { const r = document.querySelector('[role=region][aria-label="Settings for brave-search"]'); const inputs = [...r.querySelectorAll("input")].map((i) => i.getBoundingClientRect()); const card = r.getBoundingClientRect(); const rm = [...r.querySelectorAll("button")].find((b) => b.textContent.trim() === "Remove")?.getBoundingClientRect(); return { n: inputs.length, sameLeft: inputs.every((i) => Math.abs(i.left - inputs[0].left) < 1), sameWidth: inputs.every((i) => Math.abs(i.width - inputs[0].width) < 1), fits: inputs.every((i) => i.right <= card.right - 8), rmRight: rm ? card.right - rm.right : null }; })()`);
+  check(`${theme}: kolom isian sejajar selebar kartu`, align.n === 2 && align.sameLeft && align.sameWidth && align.fits, JSON.stringify(align));
+  await ev(`document.querySelector('[role=region][aria-label="Settings for brave-search"]')?.scrollIntoView({ block: "center" })`);
+  await sleep(300);
+  await docShot(`${theme}-rincian`);
+  await click(`[...document.querySelectorAll("li")].find((li) => li.textContent.includes("brave-search"))?.querySelectorAll("button")[0]`);
+  check(`${theme}: klik lagi menutup rincian`, !!(await waitFor(() => ev(`!document.querySelector('[role=region][aria-label="Settings for brave-search"]')`), 5000)));
 }
 
 try {

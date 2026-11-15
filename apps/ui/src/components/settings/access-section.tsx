@@ -7,7 +7,6 @@ import { Folder, FolderX, Plug, Settings } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
@@ -245,33 +244,29 @@ function McpEnvEditor({ server, onChanged }: { server: McpServer; onChanged: () 
   const valid = /^[A-Za-z_][A-Za-z0-9_]*$/.test(variable.trim()) && value.length > 0;
 
   return (
-    <div className="mt-2 space-y-2">
-      {env.length > 0 ? (
-        <ul className="space-y-1">
-          {env.map((item) => (
-            <li key={item.name} className="flex flex-wrap items-center gap-2 text-footnote">
-              <span className="font-mono">{item.name}</span>
-              <Badge tone={item.set ? "good" : "warn"}>{item.set ? "Has a value" : "No value yet"}</Badge>
-              <span className="text-muted-foreground">{item.per_server ? "Stored for this server only" : item.ref}</span>
-              {item.per_server ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!(await confirmAction(`The stored value of ${item.name} for "${server.id}" is deleted. The server restarts without it.`, { title: "Remove value?", confirmLabel: "Remove", destructive: true }))) return;
-                    if (await run(() => mcpApi.clearEnv(server.id, item.name), "Value removed")) await onChanged();
-                  }}
-                >
-                  Remove
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <>
+      {env.map((item) => (
+        <div key={item.name} className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote">
+          <span className="font-mono">{item.name}</span>
+          <Badge tone={item.set ? "good" : "warn"}>{item.set ? "Has a value" : "No value yet"}</Badge>
+          <span className="text-muted-foreground">{item.per_server ? "Stored for this server only" : item.ref}</span>
+          {item.per_server ? (
+            <Button
+              className="ml-auto"
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={async () => {
+                if (!(await confirmAction(`The stored value of ${item.name} for "${server.id}" is deleted. The server restarts without it.`, { title: "Remove value?", confirmLabel: "Remove", destructive: true }))) return;
+                if (await run(() => mcpApi.clearEnv(server.id, item.name), "Value removed")) await onChanged();
+              }}
+            >
+              Remove
+            </Button>
+          ) : null}
+        </div>
+      ))}
       <form
-        className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         onSubmit={async (event) => {
           event.preventDefault();
           if (await run(() => mcpApi.setEnv(server.id, variable.trim(), value), "Value saved")) {
@@ -281,17 +276,19 @@ function McpEnvEditor({ server, onChanged }: { server: McpServer; onChanged: () 
           }
         }}
       >
-        <Field label="Variable">
-          <input className={inputClass} value={variable} onChange={(e) => setVariable(e.target.value)} placeholder="SERVICE_TOKEN" spellCheck={false} autoComplete="off" />
-        </Field>
-        <Field label="Value" hint="Stored encrypted for this server only. It is never shown again.">
-          <input className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" />
-        </Field>
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
-          Save value
-        </Button>
+        <FormRow label="Variable" htmlFor={`mcp-env-name-${server.id}`}>
+          <input id={`mcp-env-name-${server.id}`} className={inputClass} value={variable} onChange={(e) => setVariable(e.target.value)} placeholder="SERVICE_TOKEN" spellCheck={false} autoComplete="off" />
+        </FormRow>
+        <FormRow label="Value" description="Stored encrypted for this server only. It is never shown again." htmlFor={`mcp-env-value-${server.id}`}>
+          <input id={`mcp-env-value-${server.id}`} className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" />
+        </FormRow>
+        <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
+          <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
+            Save value
+          </Button>
+        </div>
       </form>
-    </div>
+    </>
   );
 }
 
@@ -336,73 +333,70 @@ async function approveServer(server: McpServer, run: ReturnType<typeof useAction
   if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
 }
 
-/** Rincian satu server (env, tool, galat, aksi): dibuka dari baris daftar. */
-function McpDetailDialog({ server, onClose, refresh }: { server: McpServer; onClose: () => void; refresh: () => Promise<unknown> }) {
+/** Rincian satu server (env, tool, galat, aksi): terbuka di tempat di bawah barisnya, tanpa dialog bersarang. */
+function McpDetail({ server, onClose, refresh }: { server: McpServer; onClose: () => void; refresh: () => Promise<unknown> }) {
   const { busy, run } = useAction();
   const state = mcpState(server);
   const tools = server.runtime?.tools?.length;
+  const note = "border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote";
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Configure {server.id}</DialogTitle>
-          <DialogDescription className="break-all font-mono text-footnote">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={state.tone}>{state.label}</Badge>
-          {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
-          {tools !== undefined && server.runtime?.connected ? <Badge tone="good">{`${tools} tools`}</Badge> : null}
-          <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
-          {server.auth === "oauth" && server.oauth?.signed_in ? <Badge tone="good">Signed in</Badge> : null}
-        </div>
-        {server.transport === "stdio" ? <McpEnvEditor server={server} onChanged={refresh} /> : null}
-        {server.manifest?.catalog ? (
-          <p className="text-footnote text-muted-foreground">
-            Risk: {server.manifest.catalog.risk}. {server.manifest.catalog.summary}
-          </p>
-        ) : null}
-        {state.kind === "error" && state.reason ? <p className="text-footnote text-destructive-text">{state.reason}</p> : null}
-        {server.runtime?.warnings?.map((warning) => (
-          <p key={warning} className="text-footnote text-warning-text">{warning}</p>
-        ))}
-        <div className="flex flex-wrap justify-end gap-2">
-          {server.status !== "approved" || server.reapproval ? (
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
-              Approve
-            </Button>
-          ) : null}
-          {server.auth === "oauth" && server.status === "approved" && !server.oauth?.waiting ? (
-            server.oauth?.signed_in && server.runtime?.connected ? (
-              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
-                Sign out
-              </Button>
-            ) : (
-              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
-                Sign in
-              </Button>
-            )
-          ) : null}
-          {server.status !== "denied" ? (
-            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
-              Deny
-            </Button>
-          ) : null}
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={busy}
-            onClick={async () => {
-              if ((await confirmAction(`"${server.id}" is removed from your servers.`, { title: "Delete server?", confirmLabel: "Delete", destructive: true })) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) {
-                await refresh();
-                onClose();
-              }
-            }}
-          >
-            Delete
+    <div role="region" aria-label={`Settings for ${server.id}`} className="border-t-[0.5px] border-border bg-surface">
+      <div className={`${note} flex flex-wrap items-center gap-2`}>
+        <span className="min-w-0 break-all font-mono text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</span>
+      </div>
+      <div className={`${note} flex flex-wrap items-center gap-2`}>
+        {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
+        {tools !== undefined && server.runtime?.connected ? <Badge tone="good">{`${tools} tools`}</Badge> : null}
+        <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
+        {server.auth === "oauth" && server.oauth?.signed_in ? <Badge tone="good">Signed in</Badge> : null}
+      </div>
+      {server.transport === "stdio" ? <McpEnvEditor server={server} onChanged={refresh} /> : null}
+      {server.manifest?.catalog ? (
+        <p className={`${note} text-muted-foreground`}>
+          Risk: {server.manifest.catalog.risk}. {server.manifest.catalog.summary}
+        </p>
+      ) : null}
+      {state.kind === "error" && state.reason ? <p className={`${note} text-destructive-text`}>{state.reason}</p> : null}
+      {server.runtime?.warnings?.map((warning) => (
+        <p key={warning} className={`${note} text-warning-text`}>{warning}</p>
+      ))}
+      <div className={`${note} flex flex-wrap justify-end gap-2`}>
+        {server.status !== "approved" || server.reapproval ? (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
+            Approve
           </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+        ) : null}
+        {server.auth === "oauth" && server.status === "approved" && !server.oauth?.waiting ? (
+          server.oauth?.signed_in && server.runtime?.connected ? (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
+              Sign out
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
+              Sign in
+            </Button>
+          )
+        ) : null}
+        {server.status !== "denied" ? (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
+            Deny
+          </Button>
+        ) : null}
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            if ((await confirmAction(`"${server.id}" is removed from your servers.`, { title: "Delete server?", confirmLabel: "Delete", destructive: true })) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) {
+              await refresh();
+              onClose();
+            }
+          }}
+        >
+          Delete
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -422,7 +416,6 @@ function McpCard() {
   const all = query.data ?? [];
   const counts = (kind: McpFilter) => (kind === "all" ? all.length : all.filter((server) => mcpState(server).kind === kind).length);
   const shown = all.filter((server) => (filter === "all" || mcpState(server).kind === filter) && server.id.toLowerCase().includes(search.trim().toLowerCase()));
-  const opened = all.find((server) => server.id === openId);
 
   return (
     <PaneCard title="MCP servers" actions={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}>
@@ -442,7 +435,8 @@ function McpCard() {
                 const needsApproval = server.status === "pending" || Boolean(server.reapproval);
                 const canSignIn = server.auth === "oauth" && server.status === "approved" && !server.reapproval && !server.oauth?.waiting && state.kind === "signin";
                 return (
-                  <li key={server.id} className="flex min-h-10 items-center gap-2.5 border-t-[0.5px] border-border px-3.5 text-callout">
+                  <li key={server.id} className="border-t-[0.5px] border-border text-callout">
+                    <div className="flex min-h-10 items-center gap-2.5 px-3.5">
                     <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${MCP_DOT[state.tone]}`} />
                     <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-[1.35]">
                       <span className="truncate">{server.id}</span>
@@ -469,14 +463,16 @@ function McpCard() {
                       </Button>
                     ) : null}
                     {state.kind === "error" ? (
-                      <Button size="sm" variant="secondary" onClick={() => setOpenId(server.id)}>
+                      <Button size="sm" variant="secondary" aria-expanded={openId === server.id} onClick={() => setOpenId(openId === server.id ? null : server.id)}>
                         Configure
                       </Button>
                     ) : (
-                      <IconButton label="Configure" size="sm" onClick={() => setOpenId(server.id)}>
+                      <IconButton label="Configure" size="sm" aria-expanded={openId === server.id} onClick={() => setOpenId(openId === server.id ? null : server.id)}>
                         <Settings aria-hidden="true" />
                       </IconButton>
                     )}
+                    </div>
+                    {openId === server.id ? <McpDetail server={server} onClose={() => setOpenId(null)} refresh={refresh} /> : null}
                   </li>
                 );
               })}
@@ -493,7 +489,6 @@ function McpCard() {
             <McpForm onDone={() => setAdding(false)} />
           </div>
         ) : null}
-        {opened ? <McpDetailDialog server={opened} onClose={() => setOpenId(null)} refresh={refresh} /> : null}
       </QueryState>
     </PaneCard>
   );

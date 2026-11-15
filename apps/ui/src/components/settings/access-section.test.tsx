@@ -129,13 +129,15 @@ describe("MCP list, filter and detail dialog (L3.6)", () => {
     expect(rows()).toEqual(["brave"]);
   });
 
-  it("opens the detail dialog from the row with the error and the actions", async () => {
+  it("expands the detail in place (no dialog) with the error and the actions", async () => {
     await renderList();
     fireEvent.click(screen.getAllByRole("button", { name: "Configure" })[2]); // urutan baris: files, drive, brave
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Configure brave")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByRole("region", { name: "Settings for brave" })).toBeTruthy();
     expect(screen.getAllByText("BRAVE_API_KEY is missing.").length).toBe(2); // baris + rincian
     expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Configure" })[2]);
+    expect(screen.queryByRole("region", { name: "Settings for brave" })).toBeNull(); // klik lagi = tutup
   });
 });
 
