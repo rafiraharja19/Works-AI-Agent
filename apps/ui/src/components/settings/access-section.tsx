@@ -46,7 +46,7 @@ function FoldersCard() {
             return (
               <PaneRow key={folder.path} label={name} hint={parent}>
                 <Folder aria-hidden="true" className="icon-md order-first text-muted-foreground" />
-                <Badge tone={folder.access === "readwrite" ? "warn" : "good"}>{folder.access === "readwrite" ? "Read and write" : "Read only"}</Badge>
+                <Badge tone={folder.access === "readwrite" ? "warn" : "neutral"}>{folder.access === "readwrite" ? "Read and write" : "Read only"}</Badge>
                 <Button
                   size="sm"
                   variant="secondary"
