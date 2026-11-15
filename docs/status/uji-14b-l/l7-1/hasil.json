@@ -1,0 +1,99 @@
+[
+  {
+    "label": "splash-light",
+    "frames": [
+      1,
+      0.866376,
+      0.404705,
+      0.165434,
+      0.0689221,
+      0.0354436,
+      7.94032e-8
+    ],
+    "probe": {
+      "bg": "rgb(255, 255, 255)",
+      "anim": "wspin",
+      "dur": "1.2s",
+      "svg": true,
+      "h1": "Starting Works…",
+      "p": "Starting the local agent. This can take a few seconds.",
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  },
+  {
+    "label": "splash-light-reduced-motion",
+    "frames": [
+      1,
+      0.610984,
+      0.202953,
+      0.0806958,
+      0.0258082,
+      0.00106681
+    ],
+    "probe": {
+      "bg": "rgb(255, 255, 255)",
+      "anim": "wpulse",
+      "dur": "1.2s",
+      "svg": true,
+      "h1": "Starting Works…",
+      "p": "Starting the local agent. This can take a few seconds.",
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  },
+  {
+    "label": "splash-dark",
+    "frames": [
+      1,
+      0.436853,
+      0.156268,
+      0.0447255,
+      0.00105004
+    ],
+    "probe": {
+      "bg": "rgb(28, 28, 30)",
+      "anim": "wspin",
+      "dur": "1.2s",
+      "svg": true,
+      "h1": "Starting Works…",
+      "p": "Starting the local agent. This can take a few seconds.",
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  },
+  {
+    "label": "splash-dark-reduced-motion",
+    "frames": [
+      1,
+      0.992407,
+      0.236341,
+      0.0502305,
+      0.0151522
+    ],
+    "probe": {
+      "bg": "rgb(28, 28, 30)",
+      "anim": "wpulse",
+      "dur": "1.2s",
+      "svg": true,
+      "h1": "Starting Works…",
+      "p": "Starting the local agent. This can take a few seconds.",
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  },
+  {
+    "label": "splash-galat-dark",
+    "frames": [],
+    "probe": {
+      "bg": "rgb(28, 28, 30)",
+      "anim": "none",
+      "dur": "0s",
+      "svg": true,
+      "h1": "Works could not start",
+      "p": "Python untuk backend tidak ditemukan. Dicari di: C:\\Users\\user\\AppData\\Local\\Temp\\tidak-ada\\python.exe | D:\\VSCode\\Works-AI-Agent\\.claude\\worktrees\\fase-14b-l7-1-splash-b0c50f\\services\\agent\\.venv\\Scripts\\python.exe",
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  }
+]
