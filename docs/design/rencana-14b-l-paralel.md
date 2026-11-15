@@ -16,6 +16,29 @@ Keputusan pemilik 2026-11-15 (mengubah urutan di `rencana-14b-lanjutan.md` §1 d
 | 4 | L8.1–L8.4, lalu L8.5–L8.8 (setelah semua sub-phase UI merge) | |
 | 5 | L9.1 → L9.5 (rilis 1.10.0, berurutan) | |
 
+## Keadaan per 2026-11-15 (akhir hari)
+| Gelombang | Isi | Keadaan |
+|---|---|---|
+| 1 | L0.5–L0.7, L1.1–L1.3, L1.5, L1.6, L2.1, L2.4–L2.6, L2.8 (+ P27 Tasku light, 11.2zc) | ☑ merge (PR 532–547) |
+| 2a | L0.8, L2.10 | ☑ merge (549, 550) |
+| 2b | L1.4, L1.7, L2.2, L2.3, L2.9 | ☑ merge (552–556) |
+| 3a | L2.7, L7.1, L3.1, L4.1 | ☑ merge (558–561) |
+| 3b | L5.6, L5.3, L3.4 | ☑ merge (564–566) |
+| CI-1 | percepat CI | ☑ merge (568) |
+| 3c | sisa L3 (L3.2, L3.3, L3.5–L3.15), L4.2–L4.8, L5.1/L5.2/L5.4/L5.5/L5.7, L6.1–L6.5, L7.2–L7.4 | ☐ menunggu aba-aba pemilik |
+
+Catatan urutan untuk 3c:
+- L3.2 menyentuh `routes/chat.tsx` (shortcut `mod+shift+o`); jangan paralel dengan sub-phase lain yang memegang `routes/chat.tsx` (mis. L6.1 parameter `c`).
+- L3.5 butuh keputusan teks deskripsi tool terkunci/tak ditawarkan (sisa L2.2).
+- L6.3 memakai `describeError` (L2.7); L5.5 memakai L1.6; L5.2 memakai L1.2.
+- L3.9, L3.10, L3.12 butuh tinjauan keamanan pemilik.
+
+## Aturan gelombang (pemilik 2026-11-15)
+- Gelombang berikutnya baru dimulai setelah **semua** PR gelombang sebelumnya CI hijau dan merge, **dan** pemilik memberi aba-aba ("jangan mulai dulu" berlaku sampai pemilik menyuruh mulai).
+- Maks. 3 sesi uji Electron bersamaan; sub-phase UI yang dipasang wajib uji Electron nyata terang + gelap.
+- Dua sesi tidak memegang berkas yang sama; berkas bersama → berurutan.
+- Keputusan visual/teks di luar mockup yang dilaporkan sesi (selisih radius, ukuran ikon, teks baru) ditanyakan ke pemilik (pilihan ganda, rekomendasi pertama) sebelum merge PR itu.
+
 ## Batas berkas gelombang 1 (mencegah tumpang tindih)
 - `styles.css`, `lib/theme.ts`, `components/settings/**`: milik sesi Tasku light. Sesi L2 tidak menambah token; token yang belum ada → berhenti.
 - `resume_response.py`, `pending_tool_calls.py`, migrasi: milik 11.2zc. Migrasi baru di sesi lain → minta nomor ke main chat.
