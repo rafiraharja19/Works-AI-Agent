@@ -6,3 +6,6 @@ Alur: [rencana-3c-jalur.md](../design/rencana-3c-jalur.md). Sesi menambah baris 
 |---|---|---|---|---|---|
 | L3.7b | 599 | Filter tidak dibuat di Webhooks/Tool hooks: butuh teks kategori baru; hanya kolom cari. | Filter "Event" (Tool hooks), "Last result" (Webhooks) | `docs/status/uji-14b-l/l3-7b/` | |
 | L3.14 | — | Navigasi antarkartu = tombol judul kartu yang ada, tanpa kartu terlipat; `aria-label` baru "On this pane"; Developer ditunda ke L4.5 (berkasnya jalur B); lencana Read only netral. | Kartu terlipat; daftar isi di kolom samping; ikut Developer sekarang | `docs/status/uji-14b-l/l3-14/` | |
+| L4.4a | 603 | Antrean persetujuan (skill/tool/plugin) + form Install tetap di tab Installed sampai L4.4b memindahkannya ke Waiting | Tab Waiting diisi sekarang (di luar cakupan 4a) | `uji-14b-l/l4-4a/l4-4a-{light,dark}-installed.png` | |
+| L4.4a | 603 | Cara masuk halaman = segmen "Skills & tools" di toolbar Knowledge (sesuai mockup); sidebar tidak diubah | Entri sidebar sendiri | `uji-14b-l/l4-4a/l4-4a-{light,dark}-tautan-knowledge-skills.png` | |
+| L4.4a | 603 | `ListToolbar` (cari) dipakai; `ToolList` tidak (berbasis pilihan, tak cocok untuk daftar terpasang) | Memaksa ToolList dengan mode baca-saja | — | |
