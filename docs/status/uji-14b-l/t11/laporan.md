@@ -14,3 +14,19 @@ Status: BERHENTI di Fase A/B, menunggu keputusan main chat. Belum ada perbaikan 
 
 ## Hambatan
 Tanpa beban, tidak ada kegagalan yang bisa direproduksi, jadi bisect (Fase B) satu-commit-per-langkah tidak menghasilkan sinyal. Perbaikan akar (mis. kurangi biaya render pertama routeTree, atau pemanasan modul di setup) tidak dapat diverifikasi tanpa beban, dan menaikkan timeout/skip dilarang.
+
+## Fase B' (waktu tes sendiri, 1x per commit, mesin tidak dibebani)
+| Commit | Tes /model | Durasi total (import / tes) |
+|---|---|---|
+| d95f6816 (sebelum 584) | 2489 ms | 10,98 s (import 47%, tes 27%) |
+| 68bcb546 (584) | 2669 ms | 9,12 s (import 44%, tes 35%) |
+| c5bf6546 (586) | 1747 ms | 7,58 s (import 45%, tes 30%) |
+
+Selisih = derau pengukuran; tidak ada regresi waktu karena 584 maupun 586.
+
+## Fase C' (graf import)
+- 584 menambah di `src` hanya `lib/settings-index.ts` (+test) dan edit `routes/settings.tsx`. `settings.tsx` sudah ikut diimpor eager lewat `routeTree.gen` sebelum 584 (semua pane sudah ada di sana); tambahan 584 = satu modul kecil, glob `?raw` malas, ikon `Search`, `useMemo/useState`. Tidak ada impor eager baru yang berat.
+- 586 tidak menambah impor berat di jalur /chat (NotFound/errorComponent kecil).
+
+## Kesimpulan
+Waktu tidak berubah dan tidak ada impor eager baru: tidak ada perbaikan yang bisa diturunkan dari angka. Kegagalan = tes pertama berkas pada runner CI padat (impor dingin ~4 dtk + render router) kelaparan CPU; lulus saat rerun (PR 585/588). Tidak ada perubahan kode.
