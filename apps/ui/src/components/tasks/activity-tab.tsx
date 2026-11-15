@@ -8,6 +8,8 @@ import { ListChecks } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { activityApi, tasksApi, type ActivityItem, type ActivityStatus } from "@/lib/tasks-api";
 import { agentRunsApi } from "@/lib/settings-api";
+import { ChatDiffView } from "@/components/chat-diff-view";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const TONE: Record<ActivityStatus, "good" | "warn" | "bad" | "neutral"> = {
   waiting: "warn",
@@ -66,9 +68,32 @@ function statusLabel(status: string): string {
   return STATUS_LABEL[status as ActivityStatus] ?? status.replace(/_/g, " ");
 }
 
+/** Detail kode run agent coding: diff worktree dalam dialog. */
+function AgentRunDialog({ item, onClose }: { item: ActivityItem; onClose: () => void }) {
+  const diff = useQuery({ queryKey: ["agent-run-diff", item.id], queryFn: () => agentRunsApi.diff(item.id) });
+  const result = diff.data;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-3xl">
+        <DialogTitle>{item.title}</DialogTitle>
+        <DialogDescription className="sr-only">{item.summary || "Coding agent run"}</DialogDescription>
+        {diff.isPending ? <p className="text-callout text-muted-foreground">Loading changes…</p> : null}
+        {diff.isError ? <p role="alert" className="text-body text-destructive-text">The changes could not be read.</p> : null}
+        {result ? (
+          <>
+            <p className="text-footnote text-muted-foreground">{result.files.length === 1 ? "1 file changed" : `${result.files.length} files changed`}{result.truncated ? " (patch shortened)" : ""}</p>
+            {result.patch ? <ChatDiffView diff={result.patch} maxHeight="60vh" /> : <p className="text-body text-muted-foreground">No changes yet.</p>}
+          </>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ActivityRow({ item }: { item: ActivityItem }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
+  const [detail, setDetail] = useState(false);
   const reason = item.reason ? REASON_LABEL[item.reason] ?? item.reason : null;
   const when = item.updated_at ? new Date(item.updated_at).toLocaleString() : "";
   return (
@@ -91,6 +116,12 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         </>
       }
     >
+      {item.source === "agent_run" ? (
+        <Button size="page" variant="secondary" onClick={() => setDetail(true)}>
+          Review changes
+        </Button>
+      ) : null}
+      {detail ? <AgentRunDialog item={item} onClose={() => setDetail(false)} /> : null}
       {item.conversation_id ? (
         <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
           Open conversation
