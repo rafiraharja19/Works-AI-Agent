@@ -97,7 +97,7 @@ async function suite(theme) {
     if (mode === "full") {
       check("transition bawaan (tanpa durasi eksplisit) = token: 150 ms + kurva standar", p.colorsDur === "0.15s" && p.opacityDur === "0.15s" && /cubic-bezier\(0\.2, 0, 0, 1\)/.test(p.colorsEase), JSON.stringify([p.colorsDur, p.colorsEase]));
       check("animate-pulse = skeleton 1,2 dtk ease-in-out tak berhingga", p.pulseDur === "1.2s" && p.pulseIter === "infinite" && /ease-in-out|cubic-bezier\(0\.4, 0, 0\.6, 1\)/.test(p.pulseEase) && p.pulseEase !== "cubic-bezier(0.4, 0, 0.6, 1)", JSON.stringify([p.pulseDur, p.pulseEase]));
-      check("spinner 1 dtk tak berhingga; lampu 1,1 dtk; sorot pesan 2 dtk kurva standar", p.spinDur === "1s" && p.spinIter === "infinite" && p.lampDur === "1.1s" && p.hlDur === "2s" && /cubic-bezier\(0\.2, 0, 0, 1\)/.test(p.hlEase), JSON.stringify([p.spinDur, p.lampDur, p.hlDur, p.hlEase]));
+      check("spinner 1 dtk tak berhingga; lampu 1,1 dtk; sorot pesan 1,5 dtk kurva standar", p.spinDur === "1s" && p.spinIter === "infinite" && p.lampDur === "1.1s" && p.hlDur === "1.5s" && /cubic-bezier\(0\.2, 0, 0, 1\)/.test(p.hlEase), JSON.stringify([p.spinDur, p.lampDur, p.hlDur, p.hlEase]));
       await shot(`${theme}-1-full`);
     } else {
       check("reduced motion: durasi 0,01 ms dan loop berhenti (iterasi 1) untuk spin, pulse, lampu", p.spinDur === "1e-05s" && p.spinIter === "1" && p.pulseIter === "1" && p.lampIter === "1" && p.colorsDur === "1e-05s", JSON.stringify([p.spinDur, p.spinIter, p.pulseIter, p.lampIter, p.colorsDur]));
