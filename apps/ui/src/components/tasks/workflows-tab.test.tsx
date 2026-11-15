@@ -58,17 +58,55 @@ describe("Workflows tab", () => {
     for (const name of ["Approve", "Resume", "Cancel"]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 
-  it("creates a workflow from JSON and reports invalid JSON before calling the backend", async () => {
+  it("creates a workflow from structured steps (no JSON): validates first, then sends the steps", async () => {
     const calls = stubBackend({ "GET /api/workflows": { workflows: [], max_steps: 20 }, "GET /api/workflows/runs": { runs: [] }, "POST /api/workflows": WORKFLOW });
     renderWithApp(<WorkflowsTab />);
     fireEvent.click(await screen.findByRole("button", { name: "New workflow" }));
+    expect(screen.queryByLabelText(/Steps \(JSON\)/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Weekly research" } });
-    fireEvent.change(screen.getByLabelText(/Steps \(JSON\)/), { target: { value: "{ not json" } });
     fireEvent.click(screen.getByRole("button", { name: "Create workflow" }));
-    expect(await screen.findByText("The steps are not valid JSON.")).toBeTruthy();
+    expect(await screen.findByText("Step 1: write an instruction.")).toBeTruthy(); // langkah kosong ditolak sebelum memanggil backend
     expect(calls.some((call) => call.key === "POST /api/workflows")).toBe(false);
-    fireEvent.change(screen.getByLabelText(/Steps \(JSON\)/), { target: { value: JSON.stringify(STEPS) } });
+    fireEvent.change(screen.getByLabelText("Step 1 instruction"), { target: { value: "Find articles." } });
+    fireEvent.click(screen.getByRole("button", { name: "Add step" }));
+    fireEvent.change(screen.getByLabelText("Step 2 instruction"), { target: { value: "Summarize {{steps.step-1.output}}" } });
     fireEvent.click(screen.getByRole("button", { name: "Create workflow" }));
-    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/workflows")?.body).toEqual({ name: "Weekly research", steps: STEPS }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === "POST /api/workflows")?.body).toEqual({
+        name: "Weekly research",
+        steps: [
+          { id: "step-1", type: "agent", instruction: "Find articles." },
+          { id: "step-2", type: "agent", instruction: "Summarize {{steps.step-1.output}}" },
+        ],
+      }),
+    );
+  });
+
+  it("edits an existing workflow as rows: type, text, id; remove a step; duplicate ids are reported", async () => {
+    const calls = stubBackend({ "GET /api/workflows": LIST, "GET /api/workflows/runs": { runs: [] }, "PUT /api/workflows/w1": WORKFLOW });
+    renderWithApp(<WorkflowsTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText("Step 1 instruction") as HTMLInputElement).value).toBe("Find articles.");
+    expect((screen.getByLabelText("Step 2 question") as HTMLInputElement).value).toBe("Continue?");
+    fireEvent.change(screen.getByLabelText("Step 2 id"), { target: { value: "research" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
+    expect(await screen.findByText("Step 2: the id research is used twice.")).toBeTruthy();
+    expect(calls.some((call) => call.key === "PUT /api/workflows/w1")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Remove step 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/workflows/w1")?.body).toEqual({ name: "Weekly research", steps: [STEPS[0]] }));
+  });
+
+  it("steps can be reordered with the keyboard handle (Space, arrow, Space)", async () => {
+    const calls = stubBackend({ "GET /api/workflows": LIST, "GET /api/workflows/runs": { runs: [] }, "PUT /api/workflows/w1": WORKFLOW });
+    renderWithApp(<WorkflowsTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const handle = screen.getByRole("button", { name: "Reorder step 1" });
+    fireEvent.keyDown(handle, { key: " " });
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    fireEvent.keyDown(handle, { key: " " });
+    expect((screen.getByLabelText("Step 1 question") as HTMLInputElement).value).toBe("Continue?");
+    fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/workflows/w1")?.body).toEqual({ name: "Weekly research", steps: [STEPS[1], STEPS[0]] }));
   });
 });
