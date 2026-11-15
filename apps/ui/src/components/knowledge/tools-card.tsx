@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Wrench } from "lucide-react";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PANE_SELECT, paneInput, paneTextarea } from "@/components/settings/pane-form";
-import { McpForm } from "@/components/settings/access-section";
 import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";
@@ -89,7 +88,7 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
   const query = useQuery({ queryKey: ["tools-catalog"], queryFn: toolsCatalogApi.list, refetchInterval: 20000 });
   const { busy, run } = useAction();
   const [filter, setFilter] = useState<"all" | "builtin" | "mcp" | "authored">("all");
-  const [adding, setAdding] = useState<"none" | "mcp" | "tool">("none");
+  const [adding, setAdding] = useState<"none" | "tool">("none");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["tools-catalog"] });
   const items = (query.data?.items ?? []).filter((item) => filter === "all" || item.source === filter)
     .filter((item) => !search.trim() || `${item.name} ${item.description ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()));
@@ -98,18 +97,12 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
     <PaneCard
       title="Tools"
       actions={
-        <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "mcp" ? "none" : "mcp")} aria-expanded={adding === "mcp"}>
-            Add MCP server
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
-            Create tool
-          </Button>
-        </div>
+        <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
+          Create tool
+        </Button>
       }
     >
       <PaneNote>Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first.</PaneNote>
-      {adding === "mcp" ? <PaneBlock><McpForm onDone={() => { setAdding("none"); void refresh(); }} /></PaneBlock> : null}
       {adding === "tool" ? <CreateToolForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
       <PaneQuery query={query}>
         <Row label="Show" description={`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}>
