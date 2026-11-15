@@ -29,6 +29,7 @@ Keputusan pemilik 2026-11-15 (mengubah urutan di `rencana-14b-lanjutan.md` §1 d
 | 3c-2 | L3.3, L4.2, L5.1, L6.5, L7.4 | ☑ merge (578–582) |
 | 3c-3 | L3.6, L3.8, L4.7a, L6.1 (+L6.1b), L6.3 | ☑ merge (584–588, 590) |
 | 3c-4 | L3.7a, L3.11, L3.15, L5.2, L5.4 (brief `p14bl-l3-7a-*`, `l3-11`, `l3-15`, `l5-2`, `l5-4`) | ☑ merge (592–596) |
+| 3c-5 | L4.4a, L3.7b, L6.2, L5.5, L4.7c (brief `p14bl-l4-4a-*`, `l3-7b`, `l6-2`, `l5-5`, `l4-7c`) | ☐ brief disiapkan; mulai atas aba-aba pemilik |
 | 3c sisa | L3.5, L3.7b/c, L3.9–L3.10, L3.12–L3.14, L4.4–L4.6, L4.7b, L4.8, L5.5, L5.7, L6.2, L7.2, L7.3; baru: Export PDF, Notifications → Settings, chip/Search Activity | ☐ |
 
 Catatan urutan untuk 3c:
