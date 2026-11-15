@@ -6,14 +6,9 @@ import { __devSeedSideChat } from "@/lib/side-chat/store";
 import { writeWindowHandoff } from "@/lib/side-chat/window-bridge";
 
 vi.mock("@/lib/conversations", () => ({ getConversation: vi.fn().mockResolvedValue({ id: "c1", title: "Rencana pekan" }) }));
-vi.mock("@tanstack/react-router", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@tanstack/react-router")>();
-  return { ...original, createFileRoute: () => (options: Record<string, unknown>) => ({ ...options, useSearch: () => ({ tab: "tab-1" }) }) };
-});
+import { SideChatWindow } from "@/components/side-chat-window";
 
-import { Route } from "./side-chat-window";
-
-const Page = (Route as unknown as { component: () => React.JSX.Element }).component;
+const Page = () => <SideChatWindow tabId="tab-1" />;
 const desktop = { setSideChatOnTop: vi.fn().mockResolvedValue(true), sendSideChatToMain: vi.fn().mockResolvedValue(true) };
 
 beforeEach(() => {
