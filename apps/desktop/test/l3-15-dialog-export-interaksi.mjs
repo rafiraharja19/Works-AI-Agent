@@ -112,7 +112,7 @@ async function suite(theme) {
   check(`${theme}: dialog Export, lebar 480`, !!(await waitFor(() => ev(`Math.round(document.querySelector('[role=dialog]')?.getBoundingClientRect().width ?? 0) === 480`), 8000)), String(await ev(`document.querySelector('[role=dialog]')?.getBoundingClientRect().width`)));
   await waitFor(() => ev(`/All messages \(\d+\)/.test(document.querySelector('[role=dialog]')?.innerText ?? "")`), 8000);
   const text = await ev(`document.querySelector('[role=dialog]').innerText`);
-  check(`${theme}: format Markdown dan HTML, tanpa PDF`, /Markdown/.test(text) && /HTML/.test(text) && !/PDF/.test(text));
+  check(`${theme}: format Markdown, PDF (desktop), dan HTML`, /Markdown/.test(text) && /HTML/.test(text) && /PDF/.test(text));
   check(`${theme}: opsi chapters aktif`, await ev(`(() => { const c = [...document.querySelectorAll('[role=dialog] input[type=checkbox]')][0]; return !!c && !c.disabled && c.checked; })()`));
   await docShot(`${theme}-dialog`);
   check(`${theme}: rentang memunculkan dua kolom`, await click(`document.querySelector('[role=dialog] [role=radio][aria-label="Selected range"]')`) && !!(await waitFor(() => ev(`document.querySelectorAll('[role=dialog] input[type=number]').length === 2`), 3000)));

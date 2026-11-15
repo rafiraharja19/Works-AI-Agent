@@ -19,16 +19,6 @@ export type WorkflowRun = {
   results: StepResult[];
 };
 
-export const EXAMPLE_STEPS = JSON.stringify(
-  [
-    { id: "research", type: "agent", instruction: "Find three recent articles about the topic in {{input}} and list their main points." },
-    { id: "check", type: "approval", message: "Continue and write the summary?" },
-    { id: "write", type: "agent", instruction: "Write a short summary from {{steps.research.output}}." },
-  ],
-  null,
-  2,
-);
-
 const enc = encodeURIComponent;
 const run = (id: string, action: string) => apiJson<WorkflowRun>(`/api/workflows/runs/${enc(id)}/${action}`, { method: "POST" });
 

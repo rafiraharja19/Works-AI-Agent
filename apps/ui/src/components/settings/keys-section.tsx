@@ -4,18 +4,24 @@ import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/lib/confirm";
 import { secretsApi, type SecretStatus } from "@/lib/settings-api";
 import { Badge, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
-import { KeyRound } from "lucide-react";
+import { KeyRound, MoreHorizontal } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { EmptyState } from "@/components/ui/empty-state";
 
 function statusBadge(secret: SecretStatus) {
-  if (secret.source === "gui") return <Badge tone="good">Saved in the app{secret.last4 ? ` · …${secret.last4}` : ""}</Badge>;
-  if (secret.source === "env") return <Badge tone="warn">From .env</Badge>;
+  if (secret.source === "gui") return <Badge tone="good">Saved in the app</Badge>;
+  if (secret.source === "env") return <Badge tone="warn">Set outside the app</Badge>;
   return <Badge>Not set</Badge>;
 }
 
+/** Satu baris kunci (14c): nama, nilai tersamar "…abcd", menu ⋯ Replace/Test/Remove. Nilai tidak pernah ditampilkan; nama internal dan sumber .env hanya di Developer mode. */
 function SecretRow({ secret }: { secret: SecretStatus }) {
   const queryClient = useQueryClient();
+  const dev = useDeveloperMode();
   const [value, setValue] = useState("");
+  const [replacing, setReplacing] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; detail: string } | null>(null);
   const { busy, run } = useAction();
   const refresh = () =>
@@ -31,64 +37,79 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-foreground">{secret.label}</span>
         {statusBadge(secret)}
+        {secret.source === "gui" && secret.last4 ? <span className="font-mono text-footnote text-muted-foreground">{`…${secret.last4}`}</span> : null}
         {secret.stored && !secret.decryptable ? <Badge tone="bad">Cannot decrypt on this computer</Badge> : null}
-        <span className="ml-auto font-mono text-footnote text-muted-foreground">{secret.name}</span>
+        {dev ? <span className="ml-auto font-mono text-footnote text-muted-foreground">{secret.name}</span> : null}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton className={dev ? undefined : "ml-auto"} size="sm" label={`More actions for ${secret.label}`}>
+              <MoreHorizontal />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {secret.stored ? <DropdownMenuItem onSelect={() => setReplacing(true)}>Replace</DropdownMenuItem> : null}
+            <DropdownMenuItem disabled={test.isPending || secret.source === "none"} onSelect={() => test.mutate()}>
+              Test
+            </DropdownMenuItem>
+            {secret.stored ? (
+              <DropdownMenuItem
+                disabled={busy}
+                onSelect={async () => {
+                  if (!(await confirmAction(`${secret.label} stops working until you add a new key.`, { title: "Remove API key?", confirmLabel: "Remove", destructive: true }))) return;
+                  if (await run(() => secretsApi.remove(secret.name), `${secret.label} key removed`)) {
+                    setResult(null);
+                    await refresh();
+                  }
+                }}
+              >
+                Remove
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       {secret.name === "groq_api_key" ? (
         <p className="text-footnote text-muted-foreground">Groq is used only after you add it as a provider under Models.</p>
       ) : null}
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (!value.trim()) return;
-          if (await run(() => secretsApi.save(secret.name, value.trim()), `${secret.label} key saved`)) {
-            setValue("");
-            setResult(null);
-            await refresh();
-          }
-        }}
-      >
-        <input
-          className={inputClass}
-          type="password"
-          autoComplete="off"
-          placeholder={secret.stored ? "Enter a new key to replace it" : "Paste the API key"}
-          aria-label={`${secret.label} API key`}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
-        <div className="flex flex-wrap gap-2">
-        <Button size="sm" type="submit" variant="secondary" disabled={busy || !value.trim()}>
-          Save
-        </Button>
-        <Button size="sm" type="button" variant="secondary" disabled={test.isPending || secret.source === "none"} onClick={() => test.mutate()}>
-          {test.isPending ? "Testing…" : "Test"}
-        </Button>
-        {secret.stored ? (
-          <Button size="sm"
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={async () => {
-              if (!(await confirmAction(`${secret.label} stops working until you add a new key.`, { title: "Remove API key?", confirmLabel: "Remove", destructive: true }))) return;
-              if (await run(() => secretsApi.remove(secret.name), `${secret.label} key removed`)) {
-                setResult(null);
-                await refresh();
-              }
-            }}
-          >
-            Remove
+      {replacing || !secret.stored ? (
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!value.trim()) return;
+            if (await run(() => secretsApi.save(secret.name, value.trim()), `${secret.label} key saved`)) {
+              setValue("");
+              setResult(null);
+              setReplacing(false);
+              await refresh();
+            }
+          }}
+        >
+          <input
+            className={`${inputClass} min-w-0 flex-1`}
+            type="password"
+            autoComplete="off"
+            placeholder={secret.stored ? "Enter a new key to replace it" : "Paste the API key"}
+            aria-label={`${secret.label} API key`}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <Button size="sm" type="submit" variant="secondary" disabled={busy || !value.trim()}>
+            Save
           </Button>
-        ) : null}
-        </div>
-      </form>
+          {replacing ? (
+            <Button size="sm" type="button" variant="secondary" onClick={() => { setReplacing(false); setValue(""); }}>
+              Cancel
+            </Button>
+          ) : null}
+        </form>
+      ) : null}
       {result ? (
         <p role="status" className={`text-body ${result.ok ? "text-success" : "text-destructive-text"}`}>
           {result.detail}
         </p>
       ) : null}
-      {secret.source === "env" ? <p className="text-footnote text-muted-foreground">Using {secret.env_name} from the .env file. A key saved here takes priority.</p> : null}
+      {dev && secret.source === "env" ? <p className="text-footnote text-muted-foreground">Using {secret.env_name} from the .env file. A key saved here takes priority.</p> : null}
     </li>
   );
 }
@@ -148,11 +169,12 @@ function AddSecretForm() {
 }
 
 export function KeysSection() {
+  const dev = useDeveloperMode();
   const query = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
   return (
     <div className="flex flex-col gap-3">
       <PaneCard title="API keys">
-        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Keys are encrypted on this computer and are never shown again. The key saved here wins over the .env file and applies immediately.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Keys are encrypted on this computer and are never shown again. {dev ? "The key saved here wins over the .env file and applies immediately." : "A key saved here applies immediately."}</p>
         <QueryState query={query}>
           {query.data && query.data.secrets.length > 0 ? (
             <>

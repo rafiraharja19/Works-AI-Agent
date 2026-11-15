@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld("works", {
       ipcRenderer.on("desktop:update-status", handler);
       return () => ipcRenderer.removeListener("desktop:update-status", handler);
     },
+    // Ekspor PDF (L3.15b): hanya { html, filename }; jalur tujuan dipilih pengguna di dialog simpan sistem. Hasil { saved }.
+    exportPdf: (request) => ipcRenderer.invoke("export:pdf", request),
     // Jendela OS side chat (L1.6): argumen hanya id tab / boolean; proses utama memvalidasi ulang.
     openSideChatWindow: (tabId) => ipcRenderer.invoke("side-chat:open-window", tabId),
     setSideChatOnTop: (onTop) => ipcRenderer.invoke("side-chat:set-on-top", onTop),
