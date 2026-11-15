@@ -58,8 +58,8 @@ async function suite(theme) {
   const ok = await waitFor(() => ev(`!!document.querySelector("[data-empty-tile]") && /Nothing to pair yet/.test(document.body.innerText)`));
   check("keadaan kosong tampil (ubin + kalimat)", !!ok);
   await sleep(500);
-  const m = await ev(`(() => { const t = document.querySelector("[data-empty-tile]").getBoundingClientRect(); const b = [...document.querySelectorAll("button")].find((x) => /Back/.test(x.textContent)); return { tile: Math.round(t.width), back: !!b, bold: /Settings › Remote/.test(document.querySelector("b")?.textContent ?? ""), title: /Pair this device/.test(document.body.innerText) }; })()`);
-  check("ubin 30 px, tombol Back, teks tebal Settings › Remote, judul toolbar", m.tile === 30 && m.back && m.bold && m.title, JSON.stringify(m));
+  const m = await ev(`(() => { const t = document.querySelector("[data-empty-tile]").getBoundingClientRect(); const b = [...document.querySelectorAll("button")].find((x) => /Back/.test(x.textContent)); return { tile: Math.round(t.width), back: !!b, bold: /Settings › Remote/.test(document.querySelector("b")?.textContent ?? ""), title: /Pair this device/.test(document.querySelector("h3")?.textContent ?? ""), fs: getComputedStyle(b).fontSize }; })()`);
+  check("ubin 30 px, tombol Back, teks tebal Settings › Remote, h3 judul, Back 12 px", m.tile === 30 && m.fs === "12px" && m.back && m.bold && m.title, JSON.stringify(m));
   await shot("pair-" + theme);
   await ev(`[...document.querySelectorAll("button")].find((x) => /Back/.test(x.textContent)).click()`);
   check("Back membuka #/chat", !!(await waitFor(() => ev(`location.hash.startsWith("#/chat")`), 5000)));

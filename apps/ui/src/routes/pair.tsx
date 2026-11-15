@@ -46,6 +46,8 @@ function PairPage() {
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-3 px-4 py-10 text-center">
       {state === "working" ? <p className="text-muted-foreground">Connecting…</p> : null}
       {state === "missing" ? (
+        <>
+        <h3 className="text-headline font-semibold text-foreground">Pair this device</h3>
         <EmptyState
           icon={Smartphone}
           action={
@@ -56,6 +58,7 @@ function PairPage() {
         >
           Nothing to pair yet. Open <b className="font-medium text-foreground">Settings › Remote</b> on your computer, then scan the QR code or open the pairing link.
         </EmptyState>
+        </>
       ) : null}
       {state === "failed" ? <p role="alert" className="text-destructive-text">This code was not accepted. It may have expired or been used. Create a new one on your computer and try again.</p> : null}
     </div>

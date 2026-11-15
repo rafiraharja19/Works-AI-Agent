@@ -35,6 +35,7 @@ describe("#/pair", () => {
     stubBackend({});
     const router = renderAt("/pair");
     expect(await screen.findByText(/Nothing to pair yet/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Pair this device" })).toBeTruthy();
     expect(document.querySelector("[data-empty-tile]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/chat"));
