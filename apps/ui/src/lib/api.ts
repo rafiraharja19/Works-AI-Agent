@@ -64,6 +64,8 @@ export type DesktopBridge = {
   /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
   pickFile(filter?: "all" | "documents" | "images", defaultPath?: string): Promise<string | null>;
   restartBackend(): Promise<void>;
+  /** Ekspor PDF (L3.15b): dialog simpan sistem lalu printToPDF di proses utama; `saved: false` bila dibatalkan. */
+  exportPdf?(request: { html: string; filename: string }): Promise<{ saved: boolean }>;
   /** Jendela OS side chat (L1.6). Argumen hanya id tab / boolean; proses utama memvalidasi ulang dan menolak pengirim tak tepercaya. */
   openSideChatWindow?(tabId: string): Promise<boolean>;
   /** Hanya dari jendela side chat itu sendiri. */

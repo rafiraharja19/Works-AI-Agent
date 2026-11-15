@@ -140,7 +140,7 @@ try {
     apiBase = info.base;
     assert.match(info.base, /^http:\/\/127\.0\.0\.1:\d+$/);
     assert.ok(info.token >= 40);
-    assert.deepEqual(info.keys, ["checkUpdates", "getSettings", "getTheme", "getUpdateStatus", "installUpdate", "notify", "onCommand", "onSideChatSentToMain", "onSideChatWindowClosed", "onUpdateStatus", "openFolder", "openSideChatWindow", "openTerminal", "pickFile", "pickFolder", "platform", "quit", "restartBackend", "sendSideChatToMain", "setSettings", "setSideChatOnTop", "setTheme", "setTitleBarDim", "testNotification", "version"]);
+    assert.deepEqual(info.keys, ["checkUpdates", "exportPdf", "getSettings", "getTheme", "getUpdateStatus", "installUpdate", "notify", "onCommand", "onSideChatSentToMain", "onSideChatWindowClosed", "onUpdateStatus", "openFolder", "openSideChatWindow", "openTerminal", "pickFile", "pickFolder", "platform", "quit", "restartBackend", "sendSideChatToMain", "setSettings", "setSideChatOnTop", "setTheme", "setTitleBarDim", "testNotification", "version"]);
     assert.deepEqual([info.require, info.process, info.module], ["undefined", "undefined", "undefined"]);
   });
 
@@ -325,6 +325,7 @@ try {
     for (const bad of ["'../x'", "''", "'a b'", "42", "({})"]) assert.match(await reject(`window.works.desktop.openSideChatWindow(${bad})`), /id tab tidak valid/, bad);
     assert.match(await reject("window.works.desktop.setSideChatOnTop(true)"), /bukan jendela side chat/); // jendela utama bukan jendela side chat
     assert.match(await reject("window.works.desktop.sendSideChatToMain()"), /bukan jendela side chat/);
+    for (const bad of ["null", "({})", "({ html: '', filename: 'a' })", "({ html: '<p>x</p>', filename: 3 })"]) assert.match(await reject(`window.works.desktop.exportPdf(${bad})`), /tidak valid/, bad); // L3.15b: ditolak sebelum dialog simpan
     assert.equal(await page.evaluate("window.works.desktop.openSideChatWindow('e2e-tab-1')"), true);
     await waitFor(async () => (await listTargets(debugPort)).some((target) => target.url.includes("#/side-chat-window?tab=e2e-tab-1")), { timeout: 20_000, label: "jendela side chat" });
     const side = await connectPage(debugPort, { urlIncludes: "#/side-chat-window" });

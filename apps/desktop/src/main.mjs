@@ -6,6 +6,8 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appMenuTemplate } from "./app-menu.mjs";
@@ -16,6 +18,7 @@ import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
 import { permissionAllowed } from "./permissions.mjs";
+import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
 import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -200,6 +203,27 @@ function createWindow() {
   if (!startHidden) window.once("ready-to-show", () => window.show());
   state.window = window;
   return window;
+}
+
+/** Render HTML ekspor ke PDF di jendela tersembunyi: tanpa JavaScript, tanpa jaringan, tanpa navigasi; berkas sementara dihapus sesudahnya. */
+async function renderPdf(html) {
+  const dir = await mkdtemp(join(tmpdir(), "works-export-"));
+  const file = join(dir, "export.html");
+  await writeFile(file, html, "utf8");
+  const window = new BrowserWindow({
+    show: false,
+    webPreferences: { javascript: false, sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, partition: `export-pdf-${Date.now()}` },
+  });
+  try {
+    window.webContents.session.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !/^file:/i.test(details.url) && !/^data:/i.test(details.url) }));
+    window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    window.webContents.on("will-navigate", (event) => event.preventDefault());
+    await window.loadFile(file);
+    return await window.webContents.printToPDF({ printBackground: true, pageSize: "A4" });
+  } finally {
+    window.destroy();
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
 }
 
 /** Jendela OS side chat (L1.6): konfigurasi sama ketatnya dengan jendela utama; hanya memuat UI tepercaya dengan rute `side-chat-window`. */
@@ -689,6 +713,15 @@ function registerIpc() {
   ipcMain.handle("desktop:set-theme", (event, choice) => (assertTrusted(event), setTheme(choice)));
   ipcMain.handle("desktop:set-title-bar-dim", (event, dim) => (assertTrusted(event), setTitleBarDim(dim)));
   // Side chat (L1.6): argumen hanya id tab (open-window) atau boolean (set-on-top); jendela sasaran = jendela pengirim.
+  ipcMain.handle("export:pdf", (event, request) => (assertTrusted(event), exportPdf(request, {
+    chooseTarget: async (name) => {
+      if (!app.isPackaged && process.env.WORKS_TEST_PDF_PATH) return process.env.WORKS_TEST_PDF_PATH; // uji Electron: dialog sistem tidak bisa diklik lewat CDP
+      const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) ?? undefined, { defaultPath: join(app.getPath("documents"), name), filters: [{ name: "PDF", extensions: ["pdf"] }] });
+      return result.canceled ? null : (result.filePath ?? null);
+    },
+    render: renderPdf,
+    write: (path, data) => writeFile(path, data),
+  })));
   ipcMain.handle("side-chat:open-window", (event, tabId) => (assertTrusted(event), sideChatWindows.open(tabId)));
   ipcMain.handle("side-chat:set-on-top", (event, onTop) => (assertTrusted(event), sideChatWindows.setOnTop(BrowserWindow.fromWebContents(event.sender), onTop)));
   ipcMain.handle("side-chat:send-to-main", (event) => (assertTrusted(event), sideChatWindows.sendToMain(BrowserWindow.fromWebContents(event.sender))));

@@ -858,6 +858,8 @@ const en = {
   "bot.exportFormat": "Format",
   "bot.exportMarkdown": "Markdown",
   "bot.exportMarkdownHint": "Plain text with headings, easy to edit",
+  "bot.exportPdf": "PDF",
+  "bot.exportPdfHint": "Fixed layout, good for sharing and printing",
   "bot.exportHtml": "HTML",
   "bot.exportHtmlHint": "One page you can open in any browser",
   "bot.exportChapters": "Use chapters as headings",
