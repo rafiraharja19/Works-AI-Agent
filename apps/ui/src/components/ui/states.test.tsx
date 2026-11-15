@@ -43,6 +43,16 @@ describe("EmptyState", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("renders an optional h3 title between the tile and the sentence; none by default", () => {
+    const { container, rerender } = render(<EmptyState icon={Inbox}>Sentence.</EmptyState>);
+    expect(screen.queryByRole("heading")).toBeNull();
+    rerender(<EmptyState icon={Inbox} title="Pair this device">Sentence.</EmptyState>);
+    const h = screen.getByRole("heading", { level: 3, name: "Pair this device" });
+    expect(h.previousElementSibling?.hasAttribute("data-empty-tile")).toBe(true);
+    expect(h.nextElementSibling?.textContent).toBe("Sentence.");
+    expect(container.querySelectorAll("h3")).toHaveLength(1);
+  });
+
   it("renders the single action when given", () => {
     render(
       <EmptyState icon={Inbox} action={<button type="button">Create task</button>}>
