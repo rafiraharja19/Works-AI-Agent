@@ -560,7 +560,7 @@ def request_stop(run_id: str) -> bool:
 def prepare_run(profile: dict[str, Any], instruction: str, parent: run_context.RunContext, waiting_for: Optional[str] = None) -> dict[str, Any]:
     """Buat baris run dan daftarkan event Stop-nya. Dengan ``waiting_for`` baris berstatus ``waiting`` (menunggu run lain selesai)."""
     model, _fallback = choose_models(profile)
-    row = store.create_run(parent.task_id, parent.conversation_id, profile, instruction, model, effective_tools(profile), waiting_for_run_id=waiting_for)
+    row = store.create_run(parent.task_id, parent.conversation_id, profile, instruction, model, effective_tools(profile), waiting_for_run_id=waiting_for, message_id=parent.outcome.get(run_context.TURN_MESSAGE_KEY) if parent.task_id else None)
     _STOPS[row["id"]] = threading.Event()
     return row
 

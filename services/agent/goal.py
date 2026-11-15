@@ -68,7 +68,7 @@ def set_goal(conversation_id: str, text: str, *, max_steps: Optional[int] = None
     if db.row("SELECT 1 AS x FROM conversations WHERE id = ?", (conversation_id,)) is None:
         raise GoalError(404, "conversation_not_found", "Conversation not found.")
     now = db.now_iso()
-    db.execute("DELETE FROM conversation_goals WHERE conversation_id = ?", (conversation_id,))
+    db.execute("DELETE FROM conversation_goals WHERE conversation_id = ?", (conversation_id,))  # tujuan baru: message_id kembali NULL
     db.execute(
         "INSERT INTO conversation_goals (conversation_id, text, phase, max_steps, max_tokens, created_at, updated_at) VALUES (?, ?, 'continue', ?, ?, ?, ?)",
         (conversation_id, cleaned, steps, tokens, now, now),
@@ -95,6 +95,14 @@ def is_active(goal: Optional[dict[str, Any]]) -> bool:
 def turn_started(conversation_id: str) -> None:
     """Dipanggil saat giliran dimulai: tujuan yang menunggu lanjutan/jawaban kembali ``working``."""
     db.execute("UPDATE conversation_goals SET phase = 'working', updated_at = ? WHERE conversation_id = ? AND phase IN ('continue', 'waiting')", (db.now_iso(), conversation_id))
+
+
+def anchor_turn(conversation_id: str, message_id: str) -> None:
+    """Tautkan tujuan yang belum bertaut ke pesan pengguna giliran ini (L5.2b): pembatas goal muncul di giliran pertama yang menjalankannya."""
+    db.execute(
+        "UPDATE conversation_goals SET message_id = ? WHERE conversation_id = ? AND message_id IS NULL AND phase IN ('working', 'continue', 'judging', 'waiting')",
+        (message_id, conversation_id),
+    )
 
 
 def mark_waiting(conversation_id: str) -> None:

@@ -56,4 +56,24 @@ describe("pulihkan keadaan sesi saat percakapan dibuka (L5.2)", () => {
     expect(result.current.conversationId).toBe("c1");
     expect(result.current.messages).toHaveLength(2);
   });
+  it("subagen, tugas latar, dan goal menempel ke bot yang menjawab pesan pengguna bertanda; baris lama tanpa message_id tidak ditempel (L5.2b)", async () => {
+    mocks.readConversationChat.mockResolvedValue({ messages: [{ id: "u1", role: "user", text: "a", createdAt: 1 }, bot("b1"), { id: "u2", role: "user", text: "b", createdAt: 2 }, bot("b2")], tree: null });
+    mocks.fetchSessionState.mockResolvedValue({
+      subagents: [
+        { id: "r1", profile_name: "Peneliti", status: "completed", instruction: " cari ", tokens: 12, message_id: "u2" },
+        { id: "r0", profile_name: "Lama", status: "completed", instruction: "x", tokens: null, message_id: null },
+      ],
+      background: [{ id: "g1", title: "Tugas", status: "running", message_id: "u2" }],
+      goal: { phase: "continue", steps: 3, max_steps: 30, reason: null, message_id: "u1" },
+    });
+    const { result } = await open();
+    await waitFor(() => expect(result.current.messages.find((m) => m.id === "b2")?.subagents).toHaveLength(1));
+    const b1 = result.current.messages.find((m) => m.id === "b1")!;
+    const b2 = result.current.messages.find((m) => m.id === "b2")!;
+    expect(b2.subagents?.[0]).toEqual({ runId: "r1", profile: "Peneliti", status: "completed", tokens: 12, task: "cari" });
+    expect(b2.background).toEqual([{ id: "g1", title: "Tugas", status: "running" }]);
+    expect(b1.goal).toEqual({ phase: "continue", step: 3, maxSteps: 30, reason: "" });
+    expect(b1.subagents).toBeUndefined();
+    expect(b2.goal).toBeUndefined();
+  });
 });

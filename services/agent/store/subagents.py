@@ -331,11 +331,12 @@ def create_run(
     model: Optional[str],
     tools: list[str],
     waiting_for_run_id: Optional[str] = None,
+    message_id: Optional[str] = None,
 ) -> dict[str, Any]:
     """Buat baris run. Dengan ``waiting_for_run_id`` run berstatus ``waiting`` sampai run yang ditunggu selesai (11.1l)."""
     values: dict[str, Any] = {
         "parent_task_id": parent_task_id, "conversation_id": conversation_id, "profile_id": profile["id"], "profile_name": profile["name"],
-        "instruction": instruction[:8000], "model": model, "tools": json.dumps(tools),
+        "instruction": instruction[:8000], "model": model, "tools": json.dumps(tools), "message_id": message_id,
     }
     if waiting_for_run_id:
         values.update(status="waiting", waiting_for_run_id=waiting_for_run_id)

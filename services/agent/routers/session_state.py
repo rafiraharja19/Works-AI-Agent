@@ -13,9 +13,9 @@ from store import chat_data, db
 
 router = APIRouter()
 
-_RUN_COLUMNS = "id, parent_task_id, profile_id, profile_name, status, instruction, tokens, error, created_at, finished_at"
-_BG_PUBLIC = ("id", "kind", "title", "status", "conversation_id", "source_conversation_id", "error", "created_at", "finished_at", "seen_at")
-_GOAL_PUBLIC = ("text", "phase", "steps", "tokens", "max_steps", "max_tokens", "reason", "updated_at")
+_RUN_COLUMNS = "id, parent_task_id, profile_id, profile_name, status, instruction, tokens, error, created_at, finished_at, message_id"
+_BG_PUBLIC = ("id", "kind", "title", "status", "conversation_id", "source_conversation_id", "error", "created_at", "finished_at", "seen_at", "message_id")
+_GOAL_PUBLIC = ("text", "phase", "steps", "tokens", "max_steps", "max_tokens", "reason", "updated_at", "message_id")
 
 
 def _collect(conversation_id: str) -> dict[str, Any]:
