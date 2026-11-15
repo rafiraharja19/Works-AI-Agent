@@ -424,7 +424,9 @@ function BotPage() {
     if (!was || isLanding || shouldReduceMotion || prefersReducedMotion()) return;
     const composer = document.querySelector<HTMLElement>("[data-chat-area] [data-chat-composer]");
     const delta = landingSnapshot.composerTop - (composer?.getBoundingClientRect().top ?? 0);
-    if (composer && delta) animate(composer, { y: [delta, 0] }, TWEEN_BASE);
+    // Seluruh dock ikut bergeser (baris Reconnecting/notice tetap menempel di atas composer selama animasi).
+    const dock = composer?.closest<HTMLElement>("[data-chat-dock]");
+    if (dock && delta) animate(dock, { y: [delta, 0] }, TWEEN_BASE);
     if (landingSnapshot.greeting) setGreetingGhost(landingSnapshot.greeting);
   }, [isLanding, shouldReduceMotion]);
   useEffect(() => {
@@ -804,7 +806,7 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <div className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
+          <div data-chat-dock="" className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : undefined} onHintClick={() => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" })}>
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
