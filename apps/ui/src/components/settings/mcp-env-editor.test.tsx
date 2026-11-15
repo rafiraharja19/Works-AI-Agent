@@ -54,6 +54,7 @@ describe("MCP server environment values (15.9-c)", () => {
   it("shows which variables have a value without ever showing the value", async () => {
     backend();
     renderWithApp(<AccessSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
     expect(await screen.findByText("WEATHER_TOKEN")).toBeTruthy();
     expect(screen.getByText("Has a value")).toBeTruthy();
     expect(screen.getByText("No value yet")).toBeTruthy();
@@ -65,6 +66,7 @@ describe("MCP server environment values (15.9-c)", () => {
   it("saves a value for one variable, then clears the fields", async () => {
     const calls = backend({ "PUT /api/mcp/servers/weather/env/SERVICE_TOKEN": { env: [], reconnected: false } });
     renderWithApp(<AccessSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
     await screen.findByText("WEATHER_TOKEN");
     const save = screen.getByRole("button", { name: "Save value" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true); // butuh nama variabel dan nilai
@@ -80,6 +82,7 @@ describe("MCP server environment values (15.9-c)", () => {
   it("rejects a variable name that is not valid before calling the API", async () => {
     backend();
     renderWithApp(<AccessSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
     await screen.findByText("WEATHER_TOKEN");
     fireEvent.change(screen.getByLabelText("Variable"), { target: { value: "1 bad" } });
     fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: "x" } });
@@ -89,6 +92,7 @@ describe("MCP server environment values (15.9-c)", () => {
   it("removes only a value stored for this server, after confirming", async () => {
     const calls = backend({ "DELETE /api/mcp/servers/weather/env/WEATHER_TOKEN": { removed: true } });
     renderWithApp(<AccessSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Configure" })); // env ada di dialog rincian
     await screen.findByText("WEATHER_TOKEN");
     const removeButtons = screen.getAllByRole("button", { name: "Remove" });
     expect(removeButtons).toHaveLength(1); // REGION menunjuk env host: tidak ada tombol Remove
