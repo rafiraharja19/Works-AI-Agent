@@ -1,14 +1,12 @@
 import { RouteError } from "@/components/route-pages";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { MemoryTab } from "@/components/knowledge/memory-tab";
-import { SearchTab } from "@/components/knowledge/search-tab";
 import { PageShell } from "@/components/page-shell";
 import { AppToolbar } from "@/components/app-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 const TABS = [
   { id: "memory", label: "Memory", component: MemoryTab },
-  { id: "search", label: "Search", component: SearchTab },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
