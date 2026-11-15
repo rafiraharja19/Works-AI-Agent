@@ -123,6 +123,21 @@ describe("Recents (14b.2b)", () => {
     expect(container.querySelector("[data-conv-spinner], .conv-lamp")).toBeNull();
   });
 
+  it("judul memudar (title-fade) hanya pada percakapan waiting (L7.4)", async () => {
+    stubBackend({
+      "GET /api/conversations": {
+        conversations: [
+          row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }),
+          row("b", "Beta chat", { ai_status: "awaiting_input", ai_status_at: new Date().toISOString() }),
+        ],
+      },
+    });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Alpha chat");
+    expect(screen.getByText("Beta chat").className).toContain("title-fade");
+    expect(screen.getByText("Alpha chat").className).not.toContain("title-fade");
+  });
+
   it("baris terpilih memakai surface-2 rata tanpa penanda aktif", () => {
     const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
     expect(recents).not.toContain("shadow-active-bar");

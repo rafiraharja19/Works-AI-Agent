@@ -664,6 +664,26 @@ svg.lucide {
   background: var(--status-info-text);
   animation: conv-lamp-blink 1.1s ease-in-out infinite;
 }
+/* Judul percakapan menunggu input (L7.4): pudar 1 -> .45 -> 1. Reduced motion = judul statis (titik waiting tetap jadi penanda). */
+:root {
+  --title-fade-duration: 1200ms;
+}
+.title-fade {
+  animation: title-fade var(--title-fade-duration) ease-in-out infinite;
+}
+@keyframes title-fade {
+  50% {
+    opacity: 0.45;
+  }
+}
+:root[data-motion="reduced"] .title-fade {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .title-fade {
+    animation: none;
+  }
+}
 @keyframes conv-lamp-blink {
   0%,
   100% {
