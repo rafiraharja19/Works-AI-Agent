@@ -23,6 +23,7 @@ import {
   toggleConversationPinned,
   useChatStore,
 } from "@/lib/chat-store";
+import { RecentsSkeleton } from "@/components/chat-skeletons";
 import { listMessages, type ConversationRow } from "@/lib/conversations";
 import { lampFor, type ConversationLamp } from "@/lib/conversation-status";
 import {
@@ -98,7 +99,7 @@ function channelGroupOf(conversation: ConversationRow): ChannelGroup {
 export function SidebarRecents() {
   const { lang, t } = useI18n();
   const navigate = useNavigate();
-  const { conversations, conversationId, liveConversationIds } = useChatStore();
+  const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(
@@ -366,7 +367,9 @@ export function SidebarRecents() {
         className="space-y-0.5 px-3 pb-4"
         deps={conversations.length}
       >
-        {conversations.length === 0 ? (
+        {conversations.length === 0 && !conversationsLoaded ? (
+          <RecentsSkeleton />
+        ) : conversations.length === 0 ? (
           <p className="py-6 text-center text-footnote text-muted-foreground">
             {t("bot.emptyHistory")}
           </p>

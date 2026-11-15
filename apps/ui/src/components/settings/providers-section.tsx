@@ -465,7 +465,6 @@ function RoleEditor({ role, models, registered, entries, onSetPrice }: { role: s
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <p className="mt-1 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached. Changes are saved as you go.</p>
     </div>
   );
 }
@@ -524,7 +523,7 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
             <RoleRow key={row.role} {...row} models={roles[row.role] ?? []} registered={registered} entries={models.data ?? null} onSetPrice={onSetPrice} />
           ))}
         </ul>
-        <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used. Roles without a model use the built-in defaults.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached. Roles without a model use the built-in defaults. Changes are saved as you go.</p>
       </QueryState>
     </PaneCard>
   );

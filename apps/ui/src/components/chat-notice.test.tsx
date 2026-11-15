@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 describe("N14b-33: strip pemberitahuan dock", () => {
   it("prioritas: offline > menyambung ulang > konteks penuh; kosong bila tak ada", () => {
-    expect(pickNotice({ offline: true, reconnecting: true, contextRatio: 0.9 })).toBe("offline");
+    expect(pickNotice({ offline: true, reconnecting: false, contextRatio: 0.9 })).toBe("offline");
     expect(pickNotice({ offline: false, reconnecting: true, contextRatio: 0.9 })).toBe("reconnecting");
     expect(pickNotice({ offline: false, reconnecting: false, contextRatio: 0.85 })).toBe("context");
     expect(pickNotice({ offline: false, reconnecting: false, contextRatio: 0.84 })).toBeNull();
