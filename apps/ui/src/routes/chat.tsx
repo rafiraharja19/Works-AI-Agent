@@ -673,9 +673,6 @@ function BotPage() {
     document.querySelector<HTMLElement>("[data-composer-input]")?.focus();
     window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-composer-input]")?.focus());
   };
-  // Alias lama untuk Ctrl+N (shortcut global); tanpa deskripsi supaya bantuan tidak memuat dua baris New chat.
-  // Berpenanda modifier, jadi aman dipakai saat composer sedang fokus (composer kini fokus otomatis, 14b.10a-R).
-  useShortcut("mod+shift+o", () => startNewConversation(), { allowInInput: true });
   useShortcut("mod+shift+a", () => setArchiveOpen(true), { allowInInput: true, description: t("bot.archiveTitle") });
   useShortcut("mod+;", () => openBtw(), { allowInInput: true, description: t("bot.sideChatOpen") });
   useShortcut("/", focusComposer, {
