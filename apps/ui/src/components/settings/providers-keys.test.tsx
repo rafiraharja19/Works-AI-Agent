@@ -71,8 +71,18 @@ describe("Provider key pool", () => {
     renderWithApp(<ProvidersSection />);
     expect(await screen.findByText("Cooling down (42 s)")).toBeTruthy();
     expect(screen.getByText("Disabled (HTTP 401)")).toBeTruthy();
-    expect(screen.getByText("env:GROQ_KEY_2")).toBeTruthy();
+    expect(screen.queryByText("env:GROQ_KEY_2")).toBeNull(); // ref env: hanya di Developer mode (L3.10)
+    expect(screen.getByText("Key 2")).toBeTruthy();
+    expect(screen.getByText("secret:groq_three")).toBeTruthy();
     expect(screen.getAllByText("Re-enable keys")).toHaveLength(1); // hanya provider yang punya kunci tidak aktif
+  });
+
+  it("shows env: references in Developer mode only", async () => {
+    window.localStorage.setItem("works.developerMode", "1");
+    stubBackend({ "GET /api/providers": { providers: [POOL] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection />);
+    expect(await screen.findByText("env:GROQ_KEY_2")).toBeTruthy();
+    window.localStorage.setItem("works.developerMode", "0");
   });
 
   it("re-enables the keys of a provider", async () => {
