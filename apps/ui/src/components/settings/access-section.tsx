@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { PathPicker } from "@/components/ui/path-picker";
 import { foldersApi, mcpApi, outsideApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
 import { Badge, Field, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Folder, FolderX, Plug, Settings } from "lucide-react";
@@ -78,7 +79,7 @@ function FoldersCard() {
             }}
           >
             <FormRow label="Folder path" htmlFor="allowed-folder-path">
-              <input id="allowed-folder-path" className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder={"D:\\Projects\\notes"} />
+              <PathPicker id="allowed-folder-path" mode="folder" value={path} onChange={setPath} placeholder={"D:\\Projects\\notes"} />
             </FormRow>
             <Row label="Access">
               <Select

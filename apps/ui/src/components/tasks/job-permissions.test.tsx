@@ -58,4 +58,16 @@ describe("Job permissions", () => {
     fireEvent.click(await screen.findByLabelText("Run commands"));
     expect(screen.getByText("Commands it may run")).toBeTruthy();
   });
+
+  it("adds a typed folder as a new line on Enter (L3.13a); approval still needs Review", async () => {
+    stubBackend({ "GET /api/schedule/jobs/j1/envelope": { envelope: null, hash: null, approved: false, approved_at: null, summary: null } });
+    renderWithApp(<JobPermissions job={JOB} />);
+    const add = (await screen.findByLabelText("Add a folder it may read")) as HTMLInputElement;
+    add.focus();
+    fireEvent.change(add, { target: { value: "d:/docs" } });
+    fireEvent.keyDown(add, { key: "Enter" });
+    await waitFor(() => expect((screen.getByLabelText(/^Folders it may read/) as HTMLTextAreaElement).value).toBe("d:/docs"));
+    expect(add.value).toBe("");
+    expect(screen.queryByRole("button", { name: "Approve permissions" })).toBeNull();
+  });
 });

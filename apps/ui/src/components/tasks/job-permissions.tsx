@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
+import { PathPicker } from "@/components/ui/path-picker";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { envelopeApi, ENVELOPE_TOOLS, type EnvelopeInput, type EnvelopeTool, type ScheduleJob } from "@/lib/tasks-api";
 
@@ -26,6 +27,24 @@ const SORT_TEMPLATE: EnvelopeInput = {
 };
 
 const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+
+/** Isian "tambah folder" (L3.13a): Browse atau ketik lalu Enter/blur menambahkan satu baris ke daftar; persetujuan tetap lewat Review dan Approve. */
+function AddFolder({ label, onAdd }: { label: string; onAdd: (path: string) => void }) {
+  const [value, setValue] = useState("");
+  return (
+    <PathPicker
+      mode="folder"
+      aria-label={label}
+      value={value}
+      onChange={setValue}
+      onCommit={(picked) => {
+        if (picked.trim()) onAdd(picked.trim());
+        setValue("");
+      }}
+      placeholder="Add a folder"
+    />
+  );
+}
 
 /**
  * Izin di depan untuk satu jadwal (Fase 18.5b): pemilik menyetujui SEKALI folder, tool, pola perintah, dan batas aksi. Di dalam amplop job berjalan tanpa kartu;
@@ -54,9 +73,11 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
         <PaneQuery query={status}>
           <FormRow label="Folders it may read" description="One folder per line." htmlFor={`${uid}-read`}>
             <textarea id={`${uid}-read`} className={pageTextarea} value={form.read_folders.join("\n")} onChange={(e) => set("read_folders", lines(e.target.value))} spellCheck={false} placeholder="D:\Downloads" />
+            <AddFolder label="Add a folder it may read" onAdd={(path) => set("read_folders", [...form.read_folders, path])} />
           </FormRow>
           <FormRow label="Folders it may change" description="One folder per line. Never a whole drive." htmlFor={`${uid}-write`}>
             <textarea id={`${uid}-write`} className={pageTextarea} value={form.write_folders.join("\n")} onChange={(e) => set("write_folders", lines(e.target.value))} spellCheck={false} placeholder="D:\Downloads&#10;D:\Sorted" />
+            <AddFolder label="Add a folder it may change" onAdd={(path) => set("write_folders", [...form.write_folders, path])} />
           </FormRow>
           <PaneBlock>
             <fieldset>
