@@ -10,6 +10,6 @@ Branch `fase-14b-l3-2-alias-section`. Uji: vitest (routing); tanpa Electron.
 ## Pemanggil `section=keys` yang diubah
 Tidak ada. `rg` di `apps/ui/src`, `apps/desktop`, `services` hanya menemukan komentar/tes di `settings.tsx` dan tes lama. Semua tautan sudah memakai `models`.
 
-## Beda perilaku (butuh keputusan pemilik)
-- Fallback lama section tak dikenal = `models`; brief/rencana 4f meminta "pane pertama" = `chat` (PANES[0]). Dipakai `chat`.
-- `docs/design/apple-design.md:229` masih menyebut `Ctrl+Shift+O` sebagai alias boleh dipertahankan; tidak diubah (di luar batas brief).
+## Keputusan pemilik (PR 573)
+- Fallback section tak dikenal tetap Chat (pane pertama); sebelumnya `models`.
+- `docs/design/apple-design.md`: baris tabel shortcut `Ctrl+Shift+O` dihapus (New chat tetap lewat `Ctrl+N`, baris 224). Hanya baris itu yang diubah.

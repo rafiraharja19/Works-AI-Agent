@@ -226,7 +226,6 @@ Sub-fase yang membangun komponen menulis tesnya; sub-fase sesudahnya wajib memak
 | `Ctrl+1` … `Ctrl+4` | Chat, Inbox, Knowledge, Tasks | global |
 | `Ctrl+\` | Putar sidebar: expanded, rail, hidden | global |
 | `Ctrl+K` | Search: percakapan dan memori (modal di `__root.tsx`) | global |
-| `Ctrl+Shift+O` | New chat (sudah ada; `Ctrl+N` menjadi shortcut utama, `Ctrl+Shift+O` boleh dipertahankan sebagai alias) | Chat |
 | `Ctrl+Shift+A` | Buka arsip percakapan (sudah ada) | Chat |
 | `/` | Fokus ke composer (sudah ada) | Chat |
 | `Ctrl+/` | Bantuan shortcut (sudah ada; dialog pindah ke `__root.tsx` di 14.4-d) | global |
