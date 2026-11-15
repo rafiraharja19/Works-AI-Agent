@@ -137,7 +137,7 @@ export function ToolList({
                   >
                     {expanded ? <ChevronDown aria-hidden="true" className="icon-sm text-muted-foreground" /> : <ChevronRight aria-hidden="true" className="icon-sm text-muted-foreground" />}
                     <span className="truncate">{group.label}</span>
-                    {group.badge ? <span className="rounded-sm bg-secondary px-1.5 text-caption font-normal text-muted-foreground">{group.badge}</span> : null}
+                    {group.badge ? <span className="rounded-sm bg-surface-2 px-1.5 text-caption font-normal text-muted-foreground">{group.badge}</span> : null}
                     <span className="whitespace-nowrap text-footnote font-normal text-muted-foreground">{items.length} tools</span>
                   </button>
                   <Box checked={count === names.length} mixed={count > 0 && count < names.length} onChange={(on) => setMany(names, on)} label={`Select all in ${group.label}`} />
