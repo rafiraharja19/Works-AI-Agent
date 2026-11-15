@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 export function PathPicker({
   value,
   onChange,
+  onCommit,
   mode = "folder",
   filter = "all",
   placeholder,
@@ -21,6 +22,8 @@ export function PathPicker({
 }: {
   value: string;
   onChange: (path: string) => void;
+  /** Simpan otomatis (L3.13b): dipanggil setelah Browse memilih jalur, dan saat isian kehilangan fokus atau Enter dengan nilai yang berubah. */
+  onCommit?: (path: string) => void;
   mode?: "folder" | "file";
   /** Hanya untuk mode berkas; kunci dari daftar tetap di proses utama. */
   filter?: "all" | "documents" | "images";
@@ -33,6 +36,7 @@ export function PathPicker({
   const desktop = typeof window === "undefined" ? undefined : window.works?.desktop;
   const canBrowse = Boolean(mode === "folder" ? desktop?.pickFolder : desktop?.pickFile);
   const [busy, setBusy] = React.useState(false);
+  const focusValue = React.useRef(value);
 
   async function browse() {
     if (!desktop) return;
@@ -40,7 +44,10 @@ export function PathPicker({
     try {
       const start = value.trim() || undefined;
       const picked = mode === "folder" ? await desktop.pickFolder(start) : await desktop.pickFile(filter, start);
-      if (picked) onChange(picked);
+      if (picked) {
+        onChange(picked);
+        onCommit?.(picked);
+      }
     } catch {
       // dialog gagal dibuka: isian teks tetap bisa dipakai
     } finally {
@@ -60,6 +67,18 @@ export function PathPicker({
         spellCheck={false}
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
+        onFocus={() => {
+          focusValue.current = value;
+        }}
+        onBlur={(event) => {
+          if (onCommit && event.target.value !== focusValue.current) onCommit(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          if (onCommit && event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
         className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-body text-foreground disabled:opacity-50"
       />
       {canBrowse ? (

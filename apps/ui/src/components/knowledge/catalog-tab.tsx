@@ -7,6 +7,7 @@ import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useA
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
 import { CircleCheck, Sparkles } from "lucide-react";
+import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { autoApproveApi, catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type SyncResult, type UpdateCheck } from "@/lib/knowledge-api";
 import { RISK, catalogApprovalText } from "@/lib/catalog";
@@ -314,24 +315,17 @@ function AutoApproveCard() {
                   }}
                 />
               </Row>
-              <form
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  if (await run(() => autoApproveApi.save({ folder: folder.trim() || null }), folder.trim() ? "Folder saved" : "Folder reset")) {
-                    setFolder("");
-                    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
-                  }
-                }}
-              >
-                <FormRow label="Manifest folder" description="Absolute path. Leave empty to use the default." htmlFor={`${uid}-folder`}>
-                  <input id={`${uid}-folder`} className={pageInput} value={folder} onChange={(event) => setFolder(event.target.value)} spellCheck={false} />
-                </FormRow>
-                <PaneBlock className="flex flex-wrap justify-end gap-2">
-                  <Button type="submit" size="page" variant="secondary" disabled={busy}>
-                    Save folder
-                  </Button>
-                </PaneBlock>
-              </form>
+              <FormRow label="Manifest folder" description="Absolute path. Leave empty to use the default." htmlFor={`${uid}-folder`}>
+                <PathPicker
+                  id={`${uid}-folder`}
+                  value={folder}
+                  onChange={setFolder}
+                  onCommit={async (path) => {
+                    // Simpan otomatis (L3.13b): setelah Browse, atau saat isian kehilangan fokus/Enter.
+                    if (await run(() => autoApproveApi.save({ folder: path.trim() || null }), path.trim() ? "Folder saved" : "Folder reset")) await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+                  }}
+                />
+              </FormRow>
               {data.errors.length > 0 ? (
                 <PaneBlock>
                   <ul className="space-y-0.5 text-footnote text-warning-text">

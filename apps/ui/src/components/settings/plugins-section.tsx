@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
 import { CircleCheck, Puzzle } from "lucide-react";
+import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { pluginsApi } from "@/lib/plugins-api";
@@ -138,7 +139,11 @@ export function PluginsWaiting() {
             />
           </Row>
           <FormRow label={source === "git" ? "Repository URL" : "Path"} description={source === "git" ? "Only https:// URLs; no hooks are run." : "Full path on this computer."} htmlFor="plugin-location">
-            <input id="plugin-location" className={paneInput} value={location} onChange={(event) => setLocation(event.target.value)} placeholder={source === "git" ? "https://github.com/owner/plugin" : "C:\\plugins\\my-plugin"} autoCapitalize="none" spellCheck={false} required />
+            {source === "git" ? (
+              <input id="plugin-location" className={paneInput} value={location} onChange={(event) => setLocation(event.target.value)} placeholder="https://github.com/owner/plugin" autoCapitalize="none" spellCheck={false} required />
+            ) : (
+              <PathPicker id="plugin-location" mode={source === "zip" ? "file" : "folder"} value={location} onChange={setLocation} placeholder="C:\plugins\my-plugin" />
+            )}
           </FormRow>
           <PaneBlock>
             <Button size="sm" type="submit" disabled={busy || !location.trim()}>
