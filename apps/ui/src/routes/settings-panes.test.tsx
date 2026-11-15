@@ -44,7 +44,7 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Data & backups", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Browser & vault", "Data & backups", "Diagnostics"]);
   });
 
   it("shows Developer in the list only while Developer mode is on, and section=developer falls back to Diagnostics", async () => {
@@ -63,7 +63,7 @@ describe("Settings pane list", () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "NotificationsNew", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "NotificationsNew", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
   });
 
   it("keeps the old section=desktop deep link working next to the new Notifications pane", async () => {
@@ -74,11 +74,11 @@ describe("Settings pane list", () => {
     expect(within(nav).getByRole("link", { name: /Notifications/ }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("groups the panes as the mockup does, and the old section=plugins link opens Connectors", async () => {
-    await renderAt("/settings?section=plugins");
+  it("groups the panes as the mockup does", async () => {
+    await renderAt("/settings?section=automations");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     for (const group of ["General", "Models", "Safety", "Work", "Devices"]) expect(nav.textContent).toContain(group);
-    expect(within(nav).getByRole("link", { name: "Connectors" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).queryByRole("link", { name: "Connectors" })).toBeNull();
   });
 
   it("marks the current pane and shows its content", async () => {
