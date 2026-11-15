@@ -20,28 +20,26 @@ const catalogItems = [
 describe("Tools card", () => {
   const base = {};
 
-  it("lists every kind of tool with its permission level and status, and filters them", async () => {
+  it("groups tools by source in a read-only ToolList, with tier subgroups and no checkboxes", async () => {
     stubBackend({ ...base, "GET /api/tools-catalog": { items: catalogItems, counts: { builtin: 2, mcp: 1, authored: 1 } } });
     renderWithApp(<ToolsCard />);
+    expect(await screen.findByRole("region", { name: "Built-in" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "gh" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Created" })).toBeTruthy();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(await screen.findByText("run_shell")).toBeTruthy();
-    expect(screen.getAllByText("exec · asks first")).toHaveLength(2);
-    expect(screen.getByText("2 built-in · 1 from MCP servers · 1 created")).toBeTruthy();
-    expect(screen.getByText("Version 2")).toBeTruthy();
-    pickOption("Show", "Created");
-    await waitFor(() => expect(screen.queryByText("run_shell")).toBeNull());
-    expect(screen.getByText("adder")).toBeTruthy();
+    expect(screen.getByText("Write tools")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^gh, 1 tools/ }));
+    expect(await screen.findByText("issue_search")).toBeTruthy();
+    expect(screen.getByText("MCP tool from gh · MCP server gh")).toBeTruthy();
   });
 
-  it("withdraws a created tool only after confirmation", async () => {
-    const calls = stubBackend({ ...base, "GET /api/tools-catalog": { items: catalogItems, counts: { builtin: 2, mcp: 1, authored: 1 } }, "POST /api/supervisor/registry/adder/withdraw": { withdrawn: true, restored: null } });
+  it("searches the tool list", async () => {
+    stubBackend({ ...base, "GET /api/tools-catalog": { items: catalogItems, counts: {} } });
     renderWithApp(<ToolsCard />);
-    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-    vi.stubGlobal("confirm", confirm);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw adder" }));
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
-    expect(calls.some((call) => call.key === "POST /api/supervisor/registry/adder/withdraw")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Withdraw adder" }));
-    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/supervisor/registry/adder/withdraw")).toBe(true));
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search tools" }), { target: { value: "adder" } });
+    expect(await screen.findByText("adder")).toBeTruthy();
+    expect(screen.queryByText("run_shell")).toBeNull();
   });
 
   it("submits a new tool through the form and nothing else", async () => {
