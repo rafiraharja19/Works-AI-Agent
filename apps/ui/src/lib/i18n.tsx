@@ -477,6 +477,8 @@ const en = {
   "bot.sideChatFill": "Fill",
   "bot.sideChatSplit": "Split",
   "bot.sideChatFloat": "Float",
+  "bot.sideChatOpenWindow": "Open in window",
+  "bot.sideChatKeepOnTop": "Keep on top",
   "bot.sideChatResize": "Resize Side Chat",
   "bot.sideChatMoveWindow": "Move Side Chat window (arrow keys move, Shift+arrows resize)",
   "bot.sideChatNewTab": "New side chat",

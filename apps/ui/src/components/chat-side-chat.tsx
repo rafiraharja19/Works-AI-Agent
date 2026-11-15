@@ -262,7 +262,7 @@ function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTa
   );
 }
 
-function SideChatTabBody({
+export function SideChatTabBody({
   tab,
   userName,
   draft,

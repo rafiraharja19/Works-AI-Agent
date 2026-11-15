@@ -172,6 +172,37 @@ export function reopenSideChatTab(tab: SideChatTab): void {
   void persistTab(restored.id, epoch);
 }
 
+/**
+ * Pindahkan tab ke jendela OS (L5.5): tab keluar dari panel tanpa menghapus barisnya di server; stream yang berjalan dibatalkan
+ * dan jawaban yang belum selesai dibuang (seperti `reopenSideChatTab`). Mengembalikan tab untuk diserahkan ke jendela; null bila tak ada.
+ */
+export function detachSideChatTab(tabId: string): { conversationId: string; tab: SideChatTab } | null {
+  const state = snapshot;
+  const tab = findTab(tabId);
+  if (!state || !tab) return null;
+  controllers.get(tabId)?.abort();
+  controllers.delete(tabId);
+  emit(removeTab(state, tabId));
+  return { conversationId: state.conversationId, tab: { ...tab, pending: false, messages: tab.messages.filter((message) => !message.streaming) } };
+}
+
+/** Tab kembali dari jendela OS: menggantikan tab dengan id yang sama (atau ditambahkan), lalu diaktifkan dan panel dibuka. */
+export function attachSideChatTab(tab: SideChatTab): void {
+  const state = snapshot;
+  if (!state) return;
+  const exists = state.tabs.some((current) => current.id === tab.id);
+  if (!exists && !canAddTab(state)) return;
+  const base = exists ? patchTab(state, tab.id, tab) : addTab(state, tab);
+  emit({ ...base, activeTabId: tab.id, panelOpen: true });
+}
+
+/** Jendela OS: pasang satu tab milik percakapan itu sebagai seluruh isi store jendela (panel dianggap terbuka). */
+export function seedSideChatWindow(conversationId: string, tab: SideChatTab): void {
+  abortAll();
+  epoch += 1;
+  emit({ ...addTab(emptyState(conversationId), tab), panelOpen: true });
+}
+
 /** Simpan tab: POST bila belum punya baris di server, selain itu PATCH. Gagal → `saved: false` (dicoba lagi giliran berikutnya). */
 async function persistTab(tabId: string, forEpoch: number): Promise<void> {
   const state = snapshot;
