@@ -1,0 +1,12 @@
+#!/bin/sh
+# Pre-push cepat untuk berkas UI yang berubah: lint + design-tokens + a11y-14-5-a.
+# Pasang (opsional): cp .githooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"
+# Tanpa node_modules: dilewati dengan pesan, tidak pernah gagal karenanya. Lewati sekali: git push --no-verify
+root=$(git rev-parse --show-toplevel) || exit 0
+cd "$root" || exit 0
+if [ ! -d node_modules ]; then echo "pre-push: node_modules tidak ada, cek UI dilewati (npm ci untuk mengaktifkan)"; exit 0; fi
+base=$(git merge-base HEAD origin/main 2>/dev/null) || { echo "pre-push: origin/main tidak ada, cek UI dilewati"; exit 0; }
+if ! git diff --name-only "$base" HEAD | grep -q '^apps/ui/'; then exit 0; fi
+echo "pre-push: berkas UI berubah, lint + design-tokens + a11y-14-5-a"
+npm run lint -w @works/ui || exit 1
+npm test -w @works/ui -- src/design-tokens.test.ts src/a11y-14-5-a.test.tsx || exit 1
