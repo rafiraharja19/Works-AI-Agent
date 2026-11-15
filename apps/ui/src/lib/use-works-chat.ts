@@ -41,6 +41,7 @@ export function useWorksChat() {
     incognito,
     activeQuestion,
     fileReferences,
+    openingConversationId,
   } = useChatStore();
   const pending = streamingPending || treeBusy || treeStale;
 
@@ -106,6 +107,7 @@ export function useWorksChat() {
   return {
     userName,
     chatStreaming: streamingPending,
+    openingConversation: openingConversationId !== null,
     tree,
     selectConversationBranch,
     forkConversationAt,
