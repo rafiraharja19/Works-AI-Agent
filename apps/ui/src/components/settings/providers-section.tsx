@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { providersApi, type KeyStrategy, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
-import { Badge, FormRow, PaneCard, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
@@ -291,6 +291,7 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
   const { busy, run } = useAction();
   // Hanya `vision` yang dibaca backend (provider_router: `vision: false` menolak gambar); chip lain tidak ditampilkan (keputusan pemilik 2026-11-10).
   const vision = model.capabilities.vision !== false;
+  const maxOutput = model.capabilities.max_output_tokens;
   return (
     <PaneCard
       title={model.model_id}
@@ -347,6 +348,10 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
         >
           Vision
         </Button>
+      </div>
+      <div role="group" aria-label="Capabilities">
+        <PaneRow label="Vision">{vision ? "On" : "Off"}</PaneRow>
+        {typeof maxOutput === "number" ? <PaneRow label="Max output">{maxOutput}</PaneRow> : null}
       </div>
     </PaneCard>
   );

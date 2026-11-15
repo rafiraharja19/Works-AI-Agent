@@ -143,3 +143,17 @@ describe("Models & keys pane (8.2b)", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["beta/two", "alpha/one"] }));
   });
 });
+
+describe("Model capabilities list (L3.3)", () => {
+  const MODEL = { model_id: "alpha/one", provider_id: "solo", remote_name: "alpha/one", capabilities: { max_output_tokens: 8192 }, input_usd_per_mtok: null, output_usd_per_mtok: null };
+  it("shows capabilities as label + value rows, not raw JSON", async () => {
+    stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection />);
+    const group = await screen.findByRole("group", { name: "Capabilities" });
+    expect(within(group).getByText("Vision")).toBeTruthy();
+    expect(within(group).getByText("On")).toBeTruthy();
+    expect(within(group).getByText("Max output")).toBeTruthy();
+    expect(within(group).getByText("8192")).toBeTruthy();
+    expect(group.textContent).not.toContain("{");
+  });
+});
