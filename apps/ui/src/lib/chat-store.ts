@@ -130,6 +130,8 @@ let state: ChatState = {
   conversations: [],
   liveConversationIds: [],
   initialized: false,
+  conversationsLoaded: false,
+  openingConversationId: null,
 };
 
 const listeners = new Set<() => void>();
@@ -741,6 +743,7 @@ export async function refreshConversationList() {
     setState({
       ...state,
       conversations: rows.filter((conversation) => !deletedConversationIds.has(conversation.id)),
+      conversationsLoaded: true,
     });
     const activeId = state.conversationId;
     if (activeId) {
@@ -755,6 +758,7 @@ export async function refreshConversationList() {
     }
   } catch {
     // Sidebar riwayat boleh kosong jika metadata tidak dapat dimuat.
+    if (requestId === conversationListRequestId && !state.conversationsLoaded) setState({ ...state, conversationsLoaded: true });
   } finally {
     if (--listRequestsInFlight === 0) rowChanges.clear();
   }
@@ -934,6 +938,7 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     await refreshConversationList();
     return;
   }
+  setState({ ...state, openingConversationId: conversationId });
   try {
     const [initialLoaded, metadata] = await withLoadRetry(() =>
       Promise.all([readConversationChat(conversationId), getConversation(conversationId)]),
@@ -954,10 +959,15 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     const restored = loaded.tree
       ? { messages: loaded.messages, activeQuestion: null, treeStale: false }
       : await withRestoredQuestion(conversationId, loaded.messages, loaded.tree);
-    if (!isCurrent(ticket) || deletedConversationIds.has(conversationId)) return;
+    if (!isCurrent(ticket)) return;
+    if (deletedConversationIds.has(conversationId)) {
+      setState({ ...state, openingConversationId: null });
+      return;
+    }
     detachAttachedRun();
     setState({
       ...state,
+      openingConversationId: null,
       conversationId,
       tree: loaded.tree,
       treeStale: Boolean(restored.treeStale),
@@ -979,6 +989,9 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
   } catch (error) {
     console.error("[chat] failed to load the conversation", { conversationId, error });
     if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
+  } finally {
+    // Semua jalan keluar (basi, dihapus, galat) melepas skeleton; jalan sukses sudah mengosongkannya.
+    if (state.openingConversationId === conversationId) setState({ ...state, openingConversationId: null });
   }
 }
 

@@ -166,4 +166,8 @@ export type ChatState = {
   /** Percakapan yang streamnya sedang berjalan di tab ini (sinyal lokal untuk lampu sidebar, tanpa menunggu Realtime). */
   liveConversationIds: string[];
   initialized: boolean;
+  /** Daftar riwayat sudah dimuat sekali (L6.2): sebelum itu sidebar menampilkan skeleton, bukan "kosong". */
+  conversationsLoaded: boolean;
+  /** Percakapan yang sedang dibuka dari riwayat (L6.2): permukaan chat menampilkan skeleton sampai pesan tiba. */
+  openingConversationId: string | null;
 };
