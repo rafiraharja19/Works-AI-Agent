@@ -7,7 +7,7 @@ import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
-import { DIM_ALPHA, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
+import { DIM_ALPHA, LOGO_W_PATH, SPLASH_FADE_MS, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
@@ -15,7 +15,7 @@ import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { inboxCountFrom, trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
-import { buildCsp } from "../src/csp.mjs";
+import { SPLASH_CSP, buildCsp } from "../src/csp.mjs";
 import { normalizeNotifyRequest, notificationText, isQuietNow, parseSse, shouldShowNotification, watchNotifications } from "../src/notifications.mjs";
 import { createSideChatWindows, validateTabId } from "../src/side-chat-window.mjs";
 import { permissionAllowed } from "../src/permissions.mjs";
@@ -539,6 +539,42 @@ test("tema: splash memakai warna token dan men-escape pesan", () => {
   const hostile = decodeURIComponent(splashHtml("<img src=x onerror=alert(1)>", "<b>&", "dark"));
   assert.ok(!hostile.includes("<img"));
   assert.ok(hostile.includes("&lt;img"));
+});
+
+test("splash: logo W sama dengan assets/icon.svg (path, goresan, gradien)", () => {
+  const icon = readFileSync(new URL("../assets/icon.svg", import.meta.url), "utf8");
+  assert.equal(icon.match(/<path d="([^"]+)"/)[1], LOGO_W_PATH);
+  const html = decodeURIComponent(splashHtml("x", "", "light"));
+  assert.ok(html.includes(`<path d="${LOGO_W_PATH}"`));
+  for (const piece of ['stroke-width="112"', 'rx="230"', 'stop-color="#0a84ff"', 'stop-color="#0066d6"', 'stroke-linecap="round"']) {
+    assert.ok(icon.includes(piece) && html.includes(piece), piece);
+  }
+});
+
+test("splash: animasi 1,2 dtk, reduced motion = denyut, fade keluar 250 ms, galat diam, terang + gelap", () => {
+  assert.equal(SPLASH_FADE_MS, 250);
+  for (const theme of ["light", "dark", "tasku-light"]) {
+    const html = decodeURIComponent(splashHtml("Starting Works…", "d", theme));
+    assert.match(html, new RegExp(`background:${THEME_COLORS[theme].background}`));
+    assert.match(html, /animation:wspin 1\.2s/);
+    assert.match(html, /translateY\(-14px\) rotateY\(180deg\)/);
+    assert.match(html, /@media \(prefers-reduced-motion:reduce\)\{\.logo\{animation:wpulse 1\.2s/);
+    assert.match(html, /main\{[^}]*transition:opacity 250ms/);
+    assert.match(html, /body\.out main\{opacity:0\}/);
+  }
+  const failed = decodeURIComponent(splashHtml("Works could not start", "e", "dark", true));
+  assert.ok(!/\.logo\{[^}]*animation:wspin/.test(failed));
+  assert.match(failed, /\.logo\{[^}]*opacity:\.5/);
+});
+
+test("splash: CSP lewat meta, tanpa skrip dan jaringan; CSP aplikasi utama tidak memuat style splash", () => {
+  const html = decodeURIComponent(splashHtml("x", "y", "dark"));
+  assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${SPLASH_CSP}">`));
+  assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<style>"));
+  assert.ok(!/<script|<img|<link|<iframe|src=/i.test(html));
+  assert.match(SPLASH_CSP, /^default-src 'none'; /);
+  assert.ok(!/script-src|connect-src/.test(SPLASH_CSP));
+  assert.equal(buildCsp({ backendOrigin: ORIGIN }).includes("img-src 'self' data: blob:"), true);
 });
 
 test("tema: pilihan tersimpan di desktop-state.json, nilai rusak jatuh ke System", () => {

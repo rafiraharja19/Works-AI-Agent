@@ -66,6 +66,8 @@ cpSync(join(repoRoot, "services", "agent"), join(target, "resources", "agent"), 
   },
 });
 cpSync(join(desktop, "build", "python"), join(target, "resources", "python"), { recursive: true });
+// Sama dengan extraResources `../ui/src/lib/subagent-icons.json` -> `agent/subagent-icons.json` (electron-builder.yml); tanpa ini subagents.py gagal start.
+cpSync(join(repoRoot, "apps", "ui", "src", "lib", "subagent-icons.json"), join(target, "resources", "agent", "subagent-icons.json"));
 
 const count = (folder) => readdirSync(folder, { recursive: true }).length;
 console.log(`Tersusun di ${target}\n  app:${count(app)} ui:${count(join(target, "resources", "ui"))} agent:${count(join(target, "resources", "agent"))} python:${count(join(target, "resources", "python"))} berkas`);

@@ -64,6 +64,24 @@ describe("apiFetch / apiJson", () => {
     expect(error).toMatchObject({ kind: "http", status: 409, code: "archive_conflict", message: "berubah" });
   });
 
+  it("422 mentah (detail[]) dipetakan per kolom", async () => {
+    const detail = [
+      { loc: ["body", "name"], msg: "Field required", type: "missing" },
+      { loc: ["body", "env", "KEY"], msg: "Too short", type: "x" },
+      { loc: ["body", "name"], msg: "Kedua", type: "x" },
+      { loc: ["body"], msg: "Bad body", type: "x" },
+    ];
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail }), { status: 422 }));
+    const error = await apiFetch("/api/x").catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 422, code: "validation_error", fields: { name: "Field required", "env.KEY": "Too short", "": "Bad body" } });
+  });
+
+  it("422 terbungkus backend ({code, errors}) dipetakan per kolom", async () => {
+    const detail = { code: "validation_error", message: "The request is not valid.", errors: [{ loc: ["query", "limit"], msg: "Too big" }] };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail }), { status: 422 }));
+    await expect(apiFetch("/api/x")).rejects.toMatchObject({ code: "validation_error", fields: { limit: "Too big" } });
+  });
+
   it("jaringan putus menjadi ApiError offline", async () => {
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("Failed to fetch");

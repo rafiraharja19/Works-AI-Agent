@@ -146,6 +146,8 @@ export class ApiError extends Error {
     message: string,
     readonly status?: number,
     readonly code?: string,
+    /** 422: kolom → pesan (`loc` tanpa `body`/`query`/`path`); `""` bila galat tingkat badan. */
+    readonly fields?: Record<string, string>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -173,16 +175,32 @@ export function apiUrl(path: string): string {
   return `${getConnection().apiBase}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** `detail[]` FastAPI (422) → kolom → pesan pertama per kolom. */
+export function fieldsFromDetail(items: unknown): Record<string, string> | undefined {
+  if (!Array.isArray(items)) return undefined;
+  const fields: Record<string, string> = {};
+  for (const item of items as { loc?: unknown; msg?: unknown }[]) {
+    const loc = Array.isArray(item?.loc) ? item.loc.filter((part) => !["body", "query", "path"].includes(String(part))).join(".") : "";
+    if (typeof item?.msg === "string" && !(loc in fields)) fields[loc] = item.msg;
+  }
+  return Object.keys(fields).length ? fields : undefined;
+}
+
 async function errorFrom(response: Response): Promise<ApiError> {
   let code: string | undefined;
+  let fields: Record<string, string> | undefined;
   let message = `Request failed (${response.status})`;
   try {
     const body = (await response.clone().json()) as { detail?: unknown };
     const detail = body.detail;
     if (typeof detail === "string") message = detail;
-    else if (detail && typeof detail === "object") {
-      const record = detail as { code?: string; message?: string };
+    else if (Array.isArray(detail)) {
+      code = "validation_error";
+      fields = fieldsFromDetail(detail);
+    } else if (detail && typeof detail === "object") {
+      const record = detail as { code?: string; message?: string; errors?: unknown };
       code = record.code;
+      fields = fieldsFromDetail(record.errors);
       message = record.message ?? code ?? message;
     }
   } catch {
@@ -190,10 +208,10 @@ async function errorFrom(response: Response): Promise<ApiError> {
   }
   if (response.status === 401) {
     notify();
-    return new ApiError("unauthorized", message, response.status, code);
+    return new ApiError("unauthorized", message, response.status, code, fields);
   }
-  if (response.status === 503) return new ApiError("unavailable", message, response.status, code); // backend hidup tetapi menolak (mis. data dibuat versi lebih baru)
-  return new ApiError("http", message, response.status, code);
+  if (response.status === 503) return new ApiError("unavailable", message, response.status, code, fields); // backend hidup tetapi menolak (mis. data dibuat versi lebih baru)
+  return new ApiError("http", message, response.status, code, fields);
 }
 
 /** fetch ke backend dengan token sesi. Melempar `ApiError` (offline / unauthorized / http); tidak pernah mengembalikan respons gagal. */
