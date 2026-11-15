@@ -1,6 +1,6 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { Fragment, type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Info } from "lucide-react";
 import { DockHint } from "@/components/dock-hint";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
@@ -176,14 +176,19 @@ function BotPage() {
   const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
+  // Umpan balik perintah slash lewat DockHint (14b-L L6.5), bukan toast; hilang begitu pengguna mengetik lagi.
+  const [slashHint, setSlashHint] = useState<string | null>(null);
   const runModel = async (arg?: string): Promise<void> => {
+    if (!arg) {
+      setSlashHint("Type a model name after /model");
+      return;
+    }
     if (incognito || !conversationId) {
       notify.error(t("bot.modelNeedsConversation"));
       return;
     }
     try {
       const state = await getConversationModel(conversationId);
-      if (!arg) return;
       const choice = resolveModelArg(arg, state.available);
       if (choice.kind === "unknown") {
         notify.error(t("bot.modelUnknown"));
@@ -212,7 +217,10 @@ function BotPage() {
   };
   // `/learn <folder|URL>` (15.4-d): hanya mengusulkan skill ke antrean persetujuan; tidak mengirim pesan ke percakapan.
   const runLearn = async (source?: string): Promise<void> => {
-    if (!source) return;
+    if (!source) {
+      setSlashHint("Type a folder or URL after /learn");
+      return;
+    }
     try {
       await learnFromSource(source);
     } catch (error) {
@@ -221,6 +229,10 @@ function BotPage() {
   };
   // `/goal [tujuan|clear]` (15.5-b): tujuan tersimpan per percakapan; ChatGoalBar yang menggerakkan giliran lanjutan.
   const runGoal = async (command: GoalCommand): Promise<void> => {
+    if (command.kind === "status") {
+      setSlashHint("Type a goal after /goal");
+      return;
+    }
     if (incognito || !conversationId) {
       notify.error(t("bot.goalNeedsConversation"));
       return;
@@ -238,7 +250,10 @@ function BotPage() {
   };
   // `/bg <tugas>` (15.5-f): sesi agent di percakapan baru; hasilnya lewat notifikasi dan Inbox, chat ini tidak terganggu.
   const runBackground = async (instruction?: string): Promise<void> => {
-    if (!instruction) return;
+    if (!instruction) {
+      setSlashHint("Type a task after /bg");
+      return;
+    }
     try {
       await backgroundApi.start(instruction, incognito ? null : conversationId);
       await queryClient.invalidateQueries({ queryKey: ["inbox"] });
@@ -267,6 +282,10 @@ function BotPage() {
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
+    if (pending || activeQuestion) {
+      setSlashHint("Wait for this answer to finish before compacting");
+      return;
+    }
     if (incognito || !conversationId) {
       notify.error(t("bot.compactNeedsConversation"));
       return;
@@ -804,7 +823,7 @@ function BotPage() {
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
           <div data-chat-dock="" className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
-          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : undefined} onHintClick={() => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" })}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined}>
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
@@ -820,6 +839,7 @@ function BotPage() {
               onSend={send}
               onSideChat={() => openBtw()}
               onCompact={runCompact}
+              onDraftChange={(value) => { if (value) setSlashHint(null); }}
               onModel={runModel}
               modelConversationId={incognito ? undefined : conversationId}
               modeConversationId={incognito ? undefined : conversationId}
