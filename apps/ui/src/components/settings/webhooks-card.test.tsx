@@ -92,5 +92,18 @@ describe("Incoming webhooks card", () => {
       fireEvent.change(box, { target: { value: "zzz" } });
       expect(screen.getByText("No results")).toBeTruthy();
     });
+
+    it("filters by Last result and combines with search (R3)", async () => {
+      const status = ["failed", "completed", null];
+      stubBackend({ "GET /api/hooks": { hooks: Array.from({ length: 11 }, (_, i) => ({ ...HOOK, id: `id${i}`, name: `Hook ${i}`, last_status: status[i % 3], path: `/api/hooks/id${i}` })), rate_limit_per_minute: 30 } });
+      renderWithApp(<WebhooksCard />);
+      fireEvent.pointerDown(await screen.findByRole("button", { name: "Last result" }), { button: 0, ctrlKey: false });
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "Failed" }));
+      expect(screen.getByText("4 of 11")).toBeTruthy(); // i = 0,3,6,9
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Last result (filter active)" }), { button: 0, ctrlKey: false });
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "Not run yet" }));
+      expect(screen.getByText("3 of 11")).toBeTruthy(); // i = 2,5,8
+      expect(screen.queryByText("Hook 0")).toBeNull();
+    });
   });
 });
