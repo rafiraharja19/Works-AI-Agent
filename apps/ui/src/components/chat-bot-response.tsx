@@ -25,6 +25,7 @@ type BotMessage = {
   images?: ImageResult[];
   streamStatus?: StreamStatus;
   errorMessage?: string;
+  errorCode?: string;
   versionNumber?: number;
   versions?: ResponseVersion[];
   source?: "local";
@@ -209,6 +210,7 @@ export function ChatBotResponse({
         <ChatStreamStatus
           status={message.streamStatus}
           errorMessage={message.errorMessage}
+          errorCode={message.errorCode}
           canRetry={canRetry}
           onRetry={onRetry}
           versionNumber={message.versionNumber}

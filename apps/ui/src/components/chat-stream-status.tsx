@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { describeCode } from "@/lib/describe-error";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResponseVersion, StreamStatus } from "@/lib/stream-status";
 import { WarningCard, type WarningTone } from "@/components/warning-card";
@@ -40,12 +41,14 @@ const CARD: Record<"interrupted" | "cancelled" | "failed", { tone: WarningTone; 
 export function ChatStreamStatus({
   status,
   errorMessage,
+  errorCode,
   canRetry,
   onRetry,
   versionNumber,
 }: {
   status: StreamStatus | undefined;
   errorMessage?: string;
+  errorCode?: string;
   canRetry: boolean;
   onRetry: () => void;
   versionNumber?: number;
@@ -66,6 +69,12 @@ export function ChatStreamStatus({
     return undefined;
   }, [status, t]);
 
+  // L6.3: galat berkode dikenal → judul + saran dari describeError; timeout punya judul sendiri; kode tak dikenal tetap judul generik.
+  const known = status === "failed" && errorCode ? describeCode(errorCode) : null;
+  const cause = known?.known ? known : null;
+  const failTitle = errorCode === "timeout" ? t("bot.status.timeout") : cause?.title;
+  const detail = cause?.hint ?? errorMessage;
+
   const card = status === "interrupted" || status === "cancelled" || status === "failed" ? CARD[status] : null;
 
   return (
@@ -81,7 +90,7 @@ export function ChatStreamStatus({
           data-stream-status={status}
           title={
             <>
-              {t(STATUS_LABEL[status])}
+              {failTitle ?? t(STATUS_LABEL[status])}
               {typeof versionNumber === "number" && versionNumber > 1 && (
                 <span className="ml-2 text-footnote font-normal opacity-80">
                   {t("bot.version.current", { n: String(versionNumber) })}
@@ -89,7 +98,7 @@ export function ChatStreamStatus({
               )}
             </>
           }
-          detail={errorMessage}
+          detail={detail}
           action={
             canRetry
               ? { label: t(status === "cancelled" ? "bot.status.retryStopped" : "bot.status.retry"), onClick: onRetry, icon: RotateCcw }

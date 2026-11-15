@@ -291,6 +291,7 @@ const en = {
   "bot.status.cancelled": "You stopped this response.",
   "bot.status.failed": "Could not produce an answer",
   "bot.status.final": "Answer complete",
+  "bot.status.timeout": "Took longer than 15 min",
   "bot.status.retry": "Try again",
   "bot.status.retryStopped": "Retry",
   "bot.version.current": "Version {n}",
