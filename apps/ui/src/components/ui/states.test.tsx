@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Inbox } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ArtifactLoadFailed, ImageLoadFailed } from "@/components/ui/load-failed";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { vi } from "vitest";
 
 afterEach(cleanup);
 
@@ -49,9 +52,45 @@ describe("EmptyState", () => {
     expect(screen.getByRole("button", { name: "Create task" })).toBeTruthy();
   });
 
+  it("puts the icon in a 30 px tile", () => {
+    const { container } = render(<EmptyState icon={Inbox}>Empty.</EmptyState>);
+    const tile = container.querySelector("[data-empty-tile]");
+    expect(tile?.className).toMatch(/size-\[30px\]/);
+    expect(tile?.querySelector("svg")).toBeTruthy();
+  });
+
   it("has no dashed box", () => {
     const { container } = render(<EmptyState icon={Inbox}>Empty.</EmptyState>);
     expect(container.innerHTML).not.toMatch(/border-dashed/);
+  });
+});
+
+describe("Skeleton", () => {
+  it("is hidden from assistive tech and pulses only without reduced motion", () => {
+    const { container } = render(<Skeleton className="w-24" />);
+    const bar = container.querySelector("[data-skeleton]");
+    expect(bar?.getAttribute("aria-hidden")).toBe("true");
+    expect(bar?.className).toMatch(/motion-safe:animate-\[pulse_1\.2s/);
+    expect(bar?.className).toMatch(/w-24/);
+  });
+});
+
+describe("keadaan gagal", () => {
+  it("image: replacement box with message and Retry", () => {
+    const onRetry = vi.fn();
+    render(<ImageLoadFailed message="Couldn't load this image." retryLabel="Retry" onRetry={onRetry} />);
+    expect(screen.getByRole("img", { name: "Couldn't load this image." })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("artifact: titled card with an alert and Retry", () => {
+    const onRetry = vi.fn();
+    render(<ArtifactLoadFailed title="Revenue by quarter" message="This artifact couldn't be shown." retryLabel="Retry" onRetry={onRetry} />);
+    expect(screen.getByText("Revenue by quarter")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("This artifact couldn't be shown.");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
 
