@@ -1,3 +1,4 @@
+import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useRef, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
@@ -65,6 +66,7 @@ const PANES = [
 type PaneId = (typeof PANES)[number]["id"];
 
 export const Route = createFileRoute("/settings")({
+  errorComponent: RouteError,
   validateSearch: (search: Record<string, unknown>): { section: PaneId } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal (termasuk `keys` lama) membuka pane pertama; URL dinormalkan di SettingsPage.

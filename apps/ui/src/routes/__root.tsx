@@ -4,6 +4,7 @@ import { MotionConfig } from "framer-motion";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
+import { NotFoundPage } from "@/components/route-pages";
 import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { isRemoteBrowser } from "@/lib/api";
@@ -29,19 +30,7 @@ function RootError({ error }: ErrorComponentProps) {
   );
 }
 
-function RootNotFound() {
-  return (
-    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
-      <p role="heading" aria-level={1} className="text-title font-semibold">Page not found</p>
-      <p className="max-w-sm text-body text-muted-foreground">There is nothing at this address.</p>
-      <a href="#/chat" className="text-body font-semibold text-accent-link hover:underline">
-        Go to Chat
-      </a>
-    </div>
-  );
-}
-
-export const Route = createRootRoute({ component: RootLayout, errorComponent: RootError, notFoundComponent: RootNotFound });
+export const Route = createRootRoute({ component: RootLayout, errorComponent: RootError, notFoundComponent: NotFoundPage });
 
 /** Router latar modal Settings (14b 8.1): hanya isi halaman, tanpa shell, lihat `RootLayout`. */
 const BackgroundContext = createContext(false);

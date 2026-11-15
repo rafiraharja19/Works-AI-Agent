@@ -1,4 +1,5 @@
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { RouteError } from "@/components/route-pages";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Info } from "lucide-react";
 import { DockHint } from "@/components/dock-hint";
@@ -34,7 +35,7 @@ import { sideChatsReady, useSideChat } from "@/lib/side-chat/store";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { notify } from "@/lib/notify";
 import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
-import { listMessages } from "@/lib/conversations";
+import { getConversation, listMessages } from "@/lib/conversations";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { compactConversation } from "@/lib/compact-command";
@@ -115,6 +116,7 @@ export function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMod
 }
 
 export const Route = createFileRoute("/chat")({
+  errorComponent: RouteError,
   // q = pesan awal; c = buka percakapan itu (tautan dari Inbox, notifikasi, dan riwayat tugas)
   validateSearch: (search: Record<string, unknown>): { q?: string; c?: string } => ({
     q: typeof search.q === "string" ? search.q : undefined,
@@ -138,6 +140,7 @@ function BotPage() {
   // Giliran dihentikan saat kartu terbuka: kartu menciut menjadi baris "Cancelled · <pertanyaan>".
   const [cancelledQuestion, setCancelledQuestion] = useState<{ scope: string; botMessageId: string; question: string } | null>(null);
   const search = useSearch({ from: "/chat" });
+  const navigate = useNavigate({ from: "/chat" });
   const {
     messages,
     pending,
@@ -462,7 +465,10 @@ function BotPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (search.c && search.c !== conversationId) void loadConversation(search.c);
+    const c = search.c;
+    if (!c || c === conversationId) return;
+    // Percakapan tak dikenal (404): tetap di landing dan bersihkan ?c= dari URL; galat lain ditangani loadConversation.
+    void getConversation(c).then((row) => (row ? loadConversation(c) : navigate({ to: "/chat", search: (prev) => ({ ...prev, c: undefined }), replace: true })), () => loadConversation(c));
     // Hanya saat parameter ?c= berubah: bergantung pada `conversationId` akan memuat ulang setiap kali percakapan aktif berganti dari dalam.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.c]);

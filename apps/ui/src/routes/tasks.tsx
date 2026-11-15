@@ -1,3 +1,4 @@
+import { RouteError } from "@/components/route-pages";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ActivityTab } from "@/components/tasks/activity-tab";
 import { JobsTab } from "@/components/tasks/jobs-tab";
@@ -20,6 +21,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/tasks")({
+  errorComponent: RouteError,
   validateSearch: (search: Record<string, unknown>): { tab: TabId } => ({
     tab: TABS.some((tab) => tab.id === search.tab) ? (search.tab as TabId) : "scheduled",
   }),
