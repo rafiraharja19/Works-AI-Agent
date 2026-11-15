@@ -7,7 +7,6 @@ import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useA
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
 import { CircleCheck, Sparkles } from "lucide-react";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/empty-state";
 import { autoApproveApi, catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type SyncResult, type UpdateCheck } from "@/lib/knowledge-api";
 import { RISK, catalogApprovalText } from "@/lib/catalog";
@@ -391,7 +390,6 @@ function RecommendedView() {
 
   return (
     <>
-      <AutoApproveCard />
       <PaneHeading note="Skills, servers and plugins checked by the Works team and pinned to an exact version.">Recommended</PaneHeading>
       <PaneCard>
         <PaneNote>Install only queues an item; you still review and approve it before anything runs.</PaneNote>
@@ -438,32 +436,34 @@ function RecommendedView() {
   );
 }
 
-type CatalogView = "recommended" | "queued" | "installed";
-
-export function CatalogTab() {
-  const [view, setView] = useState<CatalogView>("recommended");
-  const queued = useQuery({ queryKey: ["catalog", "queued"], queryFn: () => catalogApi.list("queued") });
-  const approved = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => catalogApi.list("approved") });
+/** Isi tab Catalog / Waiting / Sources di halaman Skills & tools (L4.4b). Catalog = daftar rekomendasi + yang terpasang dari katalog; Waiting = antrean tinjauan; Sources = folder manifest + impor repositori. */
+export function CatalogTab({ view }: { view: "catalog" | "waiting" | "sources" }) {
+  const queued = useQuery({ queryKey: ["catalog", "queued"], queryFn: () => catalogApi.list("queued"), enabled: view === "waiting" });
+  const approved = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => catalogApi.list("approved"), enabled: view === "catalog" });
   const [lastImport, setLastImport] = useState<CatalogImport | null>(null);
 
   return (
     <div>
-      <div className="mb-3">
-        <SegmentedControl
-          label="Catalog sections"
-          variant="pane"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "recommended", label: "Recommended" },
-            { value: "queued", label: `Queued${queued.data?.length ? ` (${queued.data.length})` : ""}` },
-            { value: "installed", label: "Installed" },
-          ]}
-        />
-      </div>
-      {view === "recommended" ? <RecommendedView /> : null}
-      {view === "queued" ? (
+      {view === "catalog" ? (
         <>
+          <RecommendedView />
+          <PaneHeading note="Scripts of an installed skill may reach the hosts listed, and only inside the sandbox.">Installed from the catalog{approved.data?.length ? ` (${approved.data.length})` : ""}</PaneHeading>
+          <PaneCard>
+            <PaneQuery query={approved}>
+              {approved.data && approved.data.length > 0 ? (
+                approved.data.map((item) => <ItemCard key={item.id} item={item} />)
+              ) : (
+                <PaneBlock>
+                  <EmptyState icon={CircleCheck}>Nothing installed from the catalog yet.</EmptyState>
+                </PaneBlock>
+              )}
+            </PaneQuery>
+          </PaneCard>
+        </>
+      ) : null}
+      {view === "sources" ? (
+        <>
+          <AutoApproveCard />
           <PaneHeading note="Nothing is installed until you approve it below.">Import from a repository</PaneHeading>
           <PaneCard>
             <PaneNote>Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says.</PaneNote>
@@ -482,6 +482,10 @@ export function CatalogTab() {
               </PaneBlock>
             ) : null}
           </PaneCard>
+        </>
+      ) : null}
+      {view === "waiting" ? (
+        <>
           <PaneHeading note="Review the risk, what the scripts do, and the contents, then approve or reject.">Waiting for review{queued.data?.length ? ` (${queued.data.length})` : ""}</PaneHeading>
           <PaneCard>
             <PaneQuery query={queued}>
@@ -490,22 +494,6 @@ export function CatalogTab() {
               ) : (
                 <PaneBlock>
                   <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>
-                </PaneBlock>
-              )}
-            </PaneQuery>
-          </PaneCard>
-        </>
-      ) : null}
-      {view === "installed" ? (
-        <>
-          <PaneHeading note="Scripts of an installed skill may reach the hosts listed, and only inside the sandbox.">Installed from the catalog{approved.data?.length ? ` (${approved.data.length})` : ""}</PaneHeading>
-          <PaneCard>
-            <PaneQuery query={approved}>
-              {approved.data && approved.data.length > 0 ? (
-                approved.data.map((item) => <ItemCard key={item.id} item={item} />)
-              ) : (
-                <PaneBlock>
-                  <EmptyState icon={CircleCheck}>Nothing installed from the catalog yet.</EmptyState>
                 </PaneBlock>
               )}
             </PaneQuery>

@@ -96,14 +96,19 @@ function Components({ components }: { components: Components }) {
   );
 }
 
-export function PluginsSection({ query: search = "" }: { query?: string } = {}) {
+function usePlugins() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["plugins"], queryFn: () => apiJson<PluginList>("/api/plugins") });
   const { busy, run } = useAction();
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["plugins"] }), queryClient.invalidateQueries({ queryKey: ["skills"] }), queryClient.invalidateQueries({ queryKey: ["mcp-servers"] })]);
+  return { query, busy, run, refresh };
+}
+
+/** Tab Waiting: form "Add a plugin" dan antrean persetujuan plugin. */
+export function PluginsWaiting() {
+  const { query, busy, run, refresh } = usePlugins();
   const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
   const [location, setLocation] = useState("");
-  const matches = (plugin: PluginRow) => !search.trim() || `${plugin.name} ${plugin.description}`.toLowerCase().includes(search.trim().toLowerCase());
-  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["plugins"] }), queryClient.invalidateQueries({ queryKey: ["skills"] }), queryClient.invalidateQueries({ queryKey: ["mcp-servers"] })]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -145,8 +150,7 @@ export function PluginsSection({ query: search = "" }: { query?: string } = {}) 
 
       <PaneQuery query={query}>
         {query.data ? (
-          <>
-            <PaneCard title="Waiting for approval">
+          <PaneCard title="Waiting for approval">
               <PaneNote>Read what each plugin will install. MCP servers start programs on your computer.</PaneNote>
               {query.data.proposals.length === 0 ? (
                 <PaneBlock>
@@ -177,6 +181,20 @@ export function PluginsSection({ query: search = "" }: { query?: string } = {}) 
               )}
             </PaneCard>
 
+        ) : null}
+      </PaneQuery>
+    </div>
+  );
+}
+
+/** Tab Installed: plugin terpasang; `query` menyaring nama/deskripsi. */
+export function PluginsInstalled({ query: search = "" }: { query?: string } = {}) {
+  const { query, busy, run, refresh } = usePlugins();
+  const matches = (plugin: PluginRow) => !search.trim() || `${plugin.name} ${plugin.description}`.toLowerCase().includes(search.trim().toLowerCase());
+
+  return (
+    <PaneQuery query={query}>
+      {query.data ? (
             <PaneCard title="Installed plugins">
               {query.data.installed.filter(matches).length === 0 ? (
                 <PaneBlock>
@@ -209,9 +227,7 @@ export function PluginsSection({ query: search = "" }: { query?: string } = {}) 
                 ))
               )}
             </PaneCard>
-          </>
-        ) : null}
-      </PaneQuery>
-    </div>
+      ) : null}
+    </PaneQuery>
   );
 }

@@ -1,7 +1,7 @@
 // IPC jalur (3.9 + A4): buka folder, buka terminal, pilih folder/berkas. Semua argumen dari renderer divalidasi DI SINI (proses utama);
 // jalur tidak pernah diinterpolasi ke string perintah. Dependensi (shell, spawn, dialog) diinjeksi agar bisa diuji tanpa Electron.
-import { statSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
+import { realpathSync, statSync } from "node:fs";
+import { extname, isAbsolute, relative, resolve } from "node:path";
 
 const MAX_PATH = 4096;
 
@@ -47,6 +47,34 @@ const target = (deps, path) => validatePath(path === undefined ? deps.home : pat
 
 export function openFolder(deps, path) {
   return deps.shell.openPath(target(deps, path)); // "" bila sukses, selain itu teks galat
+}
+
+/** Jenis berkas yang boleh dibuka dari kartu Output (L5.7). Daftar putih: berkas yang dieksekusi shell (exe, bat, ps1, lnk, js...) tidak pernah dibuka. */
+export const OPENABLE_EXTENSIONS = new Set([".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".md", ".csv", ".rtf", ".json", ".log", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"]);
+
+const inside = (root, path) => {
+  const rel = relative(root, path);
+  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+};
+
+/**
+ * Buka berkas dengan aplikasi bawaan (L5.7). `roots` = folder kerja + folder izin, diambil proses utama dari backend (bukan dari renderer).
+ * Berkas harus ada, ekstensinya di daftar putih, dan jalur nyatanya (symlink/`..` diselesaikan) berada di dalam salah satu root.
+ * Mengembalikan "" bila sukses, selain itu teks galat dari shell.
+ */
+export function openFileInRoots(deps, path, roots) {
+  const file = validatePath(path, "file");
+  if (!OPENABLE_EXTENSIONS.has(extname(file).toLowerCase())) throw new Error("jenis berkas tidak boleh dibuka");
+  const real = realpathSync(file);
+  const ok = roots.some((root) => {
+    try {
+      return inside(realpathSync(validatePath(root, "dir")), real);
+    } catch {
+      return false;
+    }
+  });
+  if (!ok) throw new Error("berkas di luar folder kerja/izin");
+  return deps.shell.openPath(real);
 }
 
 /** Argumen tetap; jalur hanya lewat `cwd` dan variabel lingkungan WORKS_CWD, dibaca PowerShell sebagai data. */

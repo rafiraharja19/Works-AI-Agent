@@ -144,7 +144,7 @@ export function GitRow({ conversationId, pending, folder }: { conversationId: st
       </div>
       {pr?.github === "not_connected" ? (
         <RailRow icon={Github}>
-          <UnstyledButton type="button" className="rounded-control text-caption text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/knowledge", search: { tab: "catalog", item: pr.catalog_id } })}>
+          <UnstyledButton type="button" className="rounded-control text-caption text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/skills-tools", search: { tab: "catalog", item: pr.catalog_id } })}>
             Connect GitHub
           </UnstyledButton>
         </RailRow>
