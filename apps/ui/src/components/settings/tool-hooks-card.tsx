@@ -7,8 +7,11 @@ import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { confirmAction } from "@/lib/confirm";
 import { splitCommand, toolHooksApi, type HookTestResult, type ToolHook } from "@/lib/tool-hooks-api";
 import { Select } from "@/components/ui/select";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Switch } from "@/components/ui/switch";
-import { PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
+
+const SEARCH_MIN_ROWS = 10; // aturan 13e: kolom cari hanya bila daftar > 10 baris
 
 const DECISION_TEXT: Record<HookTestResult["decision"], string> = { none: "No decision (the tool would run as usual)", block: "Would block the tool", ask: "Would ask you to approve the tool" };
 
@@ -80,6 +83,9 @@ export function ToolHooksCard() {
   const [command, setCommand] = useState("");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["tool-hooks"] });
   const argv = splitCommand(command);
+  const [search, setSearch] = useState("");
+  const all = query.data?.hooks ?? [];
+  const shown = all.filter((hook) => `${hook.name} ${hook.argv.join(" ")} ${hook.tools.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <PaneCard title="Tool hooks" note="moved from Approvals">
@@ -92,8 +98,17 @@ export function ToolHooksCard() {
           onCheckedChange={async (enabled) => (await run(() => toolHooksApi.setEnabled(enabled), enabled ? "Tool hooks on" : "Tool hooks off")) && (await refresh())}
         />
         <PaneNote>Run your own script before or after the agent uses a tool. A script can block a tool, make Works ask you first, or just log. It can never allow something that your approval rules, blocked actions, or approval cards would stop.</PaneNote>
-        {query.data && query.data.hooks.length > 0 ? (
-          query.data.hooks.map((hook) => <HookRow key={hook.id} hook={hook} onChange={refresh} />)
+        {all.length > SEARCH_MIN_ROWS ? (
+          <PaneBlock>
+            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search hooks" placeholder="Search hooks…" count={`${shown.length} of ${all.length}`} />
+          </PaneBlock>
+        ) : null}
+        {all.length > 0 && shown.length === 0 ? (
+          <PaneBlock>
+            <p className="text-callout text-muted-foreground">No results</p>
+          </PaneBlock>
+        ) : all.length > 0 ? (
+          shown.map((hook) => <HookRow key={hook.id} hook={hook} onChange={refresh} />)
         ) : (
           <PaneNote>No hooks yet.</PaneNote>
         )}
