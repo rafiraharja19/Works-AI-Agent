@@ -4,7 +4,7 @@
 - Branch / worktree: main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`; pembaruan ini di branch `fase-14b-l-checkpoint-2026-11-15b` (PR dokumen)
 - Langkah terakhir selesai: gelombang 1–3b, CI-1, lalu batch 3c-1 sebagian: L6.4 (PR 571) dan L4.3 (PR 572) merge; L3.2 (PR 573) terbuka, CI merah
 - Langkah berikutnya: selesaikan PR 573 (§6), cek CI `main`, lalu **berhenti** (pemilik: "setelah tiga pekerjaan ini selesai stop dulu"). Sisa 3c hanya setelah aba-aba pemilik
-- Menunggu: diagnosis CI PR 573; izin merge 573 sudah diberikan pemilik (berlaku bila CI hijau tanpa perubahan kode di luar brief); aba-aba sisa 3c
+- Menunggu: perbaikan tes Electron di PR 573 (§6); izin merge 573 sudah diberikan pemilik (berlaku bila CI hijau tanpa perubahan kode di luar brief); aba-aba sisa 3c
 - Rencana disetujui: [rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md), urutan paralel [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md)
 - Bahan: status alur [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (tabel sub-phase dengan PR + commit), brief [penugasan/README.md](penugasan/README.md) (256), laporan `docs/status/uji-14b-l/<id>/laporan.md`, skrip [../serah-terima/skrip-main-chat/](../serah-terima/skrip-main-chat/)
 - Aturan khusus alur: §3 di bawah, ditambah serah-terima [11-14](serah-terima-2026-11-14.md), [11-11](serah-terima-2026-11-11.md), [11-08](serah-terima-2026-11-08.md)
@@ -75,9 +75,11 @@ Pemilik: "Lanjutkan semua pekerjaan", lalu memilih batch kecil 3c-1 (3 sesi, Son
 - Bila hasilnya "goyah" atau "sudah rusak di main": jangan ubah 573; rusak di main = sub-phase perbaikan terpisah (tanya pemilik). Bila "akibat 573": perbaiki di 573.
 - Merge 573 hanya bila `ci-ok` hijau; watcher: `bash docs/serah-terima/skrip-main-chat/automerge.sh 573` (latar) **setelah** cek CI terdaftar.
 
+**Diagnosis (sesi L3.2, sore):** akar = 13 tes `apps/desktop/test/*.mjs` membuka chat baru dengan `Ctrl+Shift+O` (`code: "KeyO"`), shortcut yang dihapus 573 (mis. `activity-interaksi.mjs:218` `newChat()`). `origin/main` 96/96 lulus; branch 573 90/96. Keputusan pemilik: perbaiki di PR 573 (ganti ke `Ctrl+N`/`mod+n`, atau klik New chat bila CDP tidak memicu `Ctrl+N`). Sesi L3.2 sedang mengerjakan; setelah push, cek `ci-ok` lalu merge (izin sudah ada).
+
 ### CI `main`
 - Run merge 568 (43677207166) merah dua kali: percobaan 1 job backend dibatalkan di menit ±10 (kemungkinan proses dimatikan saat pembersihan `supervisor.process`); percobaan 2 gagal `test_pdf_isolation ... test_pdf_endpoint_returns_a_real_pdf_and_docx_is_unaffected` (`AssertionError: 504 != 200`, backend 32 menit di mesin sibuk). Dugaan goyah karena beban; belum terbukti.
-- Run merge 571 (43685894761) dan 572 (43686118191) berjalan dengan tes penuh. Akun baru memeriksa hasilnya: hijau = backend sehat; merah di tes yang sama = sub-phase perbaikan (tanya pemilik).
+- Run merge 571 (43685894761) **hijau** dengan tes penuh, jadi kegagalan run 568 dianggap goyah. Run merge 572 (43686118191) masih berjalan saat serah-terima; akun baru memeriksanya.
 
 ### Aturan tambahan sesi ini
 - `automerge.sh` me-merge PR "no checks reported" seketika. Setelah push baru ke PR, cek CI bisa belum terdaftar beberapa detik: jalankan watcher hanya setelah `gh pr checks N` menampilkan `changes`.
