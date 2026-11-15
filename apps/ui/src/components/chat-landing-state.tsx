@@ -1,10 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { APPEARANCE_EVENT, prefersReducedMotion } from "@/lib/appearance";
+import { motion } from "framer-motion";
+import { TWEEN_BASE } from "@/lib/motion";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
 
+/** Posisi sapaan + composer saat landing ditutup; dipakai routes/chat.tsx untuk transisi composer turun (L4.1). */
+export const landingSnapshot: { composerTop: number; greeting: { top: number; left: number; width: number; height: number; text: string } | null } = {
+  composerTop: 0,
+  greeting: null,
+};
+
 export function ChatLandingState() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const greetingRef = useRef<HTMLHeadingElement>(null);
   const { t } = useI18n();
   const {
     send,
@@ -47,9 +57,21 @@ export function ChatLandingState() {
     };
   }, [animatedPlaceholders.length]);
 
+  // Cleanup layout-effect jalan sebelum node dilepas, jadi posisi terakhir masih terbaca.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const greeting = greetingRef.current;
+    return () => {
+      const composer = root?.querySelector("[data-chat-composer]");
+      const g = greeting?.getBoundingClientRect();
+      landingSnapshot.composerTop = composer?.getBoundingClientRect().top ?? 0;
+      landingSnapshot.greeting = g ? { top: g.top, left: g.left, width: g.width, height: g.height, text: greeting?.textContent ?? "" } : null;
+    };
+  }, []);
+
   return (
-    <div className="flex w-full max-w-3xl flex-col items-center justify-center gap-6 px-3 py-12 text-center sm:px-6 sm:py-16">
-      <h2 className="font-display text-large-title font-semibold text-foreground sm:text-large-title">
+    <div ref={rootRef} className="flex w-full max-w-(--chat-column-width) flex-col items-center justify-center gap-6 py-12 text-center sm:py-16">
+      <h2 ref={greetingRef} className="font-display text-large-title font-semibold text-foreground sm:text-large-title">
         {t("bot.landingGreetingNeutral")}
       </h2>
 
@@ -64,5 +86,22 @@ export function ChatLandingState() {
         placeholder={animatedPlaceholders[placeholderIndex]}
       />
     </div>
+  );
+}
+
+/** Sapaan yang memudar saat pesan pertama terkirim (mockup L0.1: opacity .25s). */
+export function LandingGreetingGhost({ box, onDone }: { box: NonNullable<typeof landingSnapshot.greeting>; onDone: () => void }) {
+  return (
+    <motion.h2
+      aria-hidden
+      className="pointer-events-none fixed text-center font-display text-large-title font-semibold text-foreground"
+      style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
+      initial={{ opacity: 1 }}
+      animate={{ opacity: 0 }}
+      transition={TWEEN_BASE}
+      onAnimationComplete={onDone}
+    >
+      {box.text}
+    </motion.h2>
   );
 }

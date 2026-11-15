@@ -1,5 +1,5 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { DockHint } from "@/components/dock-hint";
 import { useI18n } from "@/lib/i18n";
@@ -50,7 +50,8 @@ import { ChatRunStatus } from "@/components/activity/chat-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
-import { ChatLandingState } from "@/components/chat-landing-state";
+import { prefersReducedMotion } from "@/lib/appearance";
+import { ChatLandingState, LandingGreetingGhost, landingSnapshot } from "@/components/chat-landing-state";
 import { SetupBanner } from "@/components/setup-banner";
 import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-dialog";
 import { ChatForkOrigin } from "@/components/chat-fork-origin";
@@ -83,7 +84,7 @@ import {
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import { NO_MOTION, TWEEN_BASE, TWEEN_FAST } from "@/lib/motion";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
@@ -414,6 +415,18 @@ function BotPage() {
     }
   }, [messages, artifactEntries, conversationId, activeArtifact]);
   const isLanding = messages.length === 0 && !chatStreaming ;
+  // Landing -> percakapan (L4.1): composer turun dari posisi tengah, sapaan memudar; reduced motion tanpa animasi.
+  const wasLandingRef = useRef(isLanding);
+  const [greetingGhost, setGreetingGhost] = useState<typeof landingSnapshot.greeting>(null);
+  useLayoutEffect(() => {
+    const was = wasLandingRef.current;
+    wasLandingRef.current = isLanding;
+    if (!was || isLanding || shouldReduceMotion || prefersReducedMotion()) return;
+    const composer = document.querySelector<HTMLElement>("[data-chat-area] [data-chat-composer]");
+    const delta = landingSnapshot.composerTop - (composer?.getBoundingClientRect().top ?? 0);
+    if (composer && delta) animate(composer, { y: [delta, 0] }, TWEEN_BASE);
+    if (landingSnapshot.greeting) setGreetingGhost(landingSnapshot.greeting);
+  }, [isLanding, shouldReduceMotion]);
   useEffect(() => {
     // Percakapan baru/kosong: preview file dari percakapan sebelumnya ikut ditutup.
     if (isLanding) closeFilePreview();
@@ -708,6 +721,7 @@ function BotPage() {
           {turnInBackground ? t("bot.turnInBackground") : t("bot.treeUnanswered")}
         </p>
       )}
+      {greetingGhost && <LandingGreetingGhost box={greetingGhost} onDone={() => setGreetingGhost(null)} />}
       {isLanding && (
         <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center p-4">
           <ChatLandingState />
