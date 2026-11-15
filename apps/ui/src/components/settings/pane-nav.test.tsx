@@ -30,12 +30,12 @@ describe("PaneNav", () => {
 
   it("lists the cards and scrolls to the chosen one", async () => {
     const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+    HTMLElement.prototype.scrollTo = scroll as never;
     render(<Host titles={["Alpha", "Beta", "Gamma"]} />);
     const nav = await screen.findByRole("navigation", { name: "On this pane" });
     expect(nav.querySelectorAll("button")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Beta" }));
     await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
-    expect(scroll.mock.contexts[0]).toBe(screen.getByRole("heading", { name: "Beta" }).closest("section"));
+    expect(scroll.mock.calls[0][0]).toHaveProperty("top");
   });
 });

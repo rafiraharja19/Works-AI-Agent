@@ -34,8 +34,9 @@ export function PaneNav({ body, paneId }: { body: RefObject<HTMLElement | null>;
     if (!root || !card) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const bar = root.querySelector<HTMLElement>("[data-pane-nav]");
-    card.style.scrollMarginTop = `${(bar?.offsetHeight ?? 0) + 8}px`;
-    card.scrollIntoView?.({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    // Gulir `root` sendiri: scrollIntoView ikut menggeser dialog induk yang overflow-hidden.
+    const top = card.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - (bar?.offsetHeight ?? 0) - 8;
+    root.scrollTo?.({ top: Math.max(0, top), behavior: reduced ? "auto" : "smooth" });
   };
 
   return (
