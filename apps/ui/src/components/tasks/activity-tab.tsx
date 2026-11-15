@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { ListChecks } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -60,6 +61,16 @@ const FILTERS: { id: "all" | ActivityStatus; label: string }[] = [
   { id: "waiting", label: "Waiting" },
   { id: "running", label: "Running" },
   { id: "failed", label: "Failed" },
+];
+
+type Category = "all" | "chat" | "job" | "sub" | "code";
+
+const CATEGORIES: { id: Category; label: string; sources: readonly string[] }[] = [
+  { id: "all", label: "All", sources: [] },
+  { id: "chat", label: "Chats", sources: ["task"] },
+  { id: "job", label: "Jobs", sources: ["job_run", "workflow_run", "background_run"] },
+  { id: "sub", label: "Subagents", sources: ["subagent_run"] },
+  { id: "code", label: "Coding agents", sources: ["agent_run"] },
 ];
 
 const READABLE = new Set(["task", "job_run", "subagent_run", "background_run", "workflow_run", "agent_run"]);
@@ -140,12 +151,18 @@ export function ActivityTab() {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
+  const [category, setCategory] = useState<Category>("all");
+  const [search, setSearch] = useState("");
   const query = useQuery({
     queryKey: ["activity"],
     queryFn: () => activityApi.list(100),
     refetchInterval: (q) => (q.state.data?.items.some((item) => item.status === "running" || item.status === "waiting") ? 2000 : 8000),
   });
-  const items = (query.data?.items ?? []).filter((item) => filter === "all" || item.status === filter);
+  const all = query.data?.items ?? [];
+  const needle = search.trim().toLowerCase();
+  const matching = all.filter((item) => (filter === "all" || item.status === filter) && (!needle || `${item.title} ${item.summary}`.toLowerCase().includes(needle)));
+  const inCategory = (item: ActivityItem, id: Category) => id === "all" || (CATEGORIES.find((c) => c.id === id)?.sources.includes(item.source) ?? false);
+  const items = matching.filter((item) => inCategory(item, category));
   const unread = (query.data?.items ?? []).filter((item) => item.unread && READABLE.has(item.source));
   return (
     <div>
@@ -168,6 +185,17 @@ export function ActivityTab() {
             Mark read
           </Button>
         </PaneBlock>
+        <PaneBlock>
+          <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search activity" placeholder="Search activity…" count={`${items.length} of ${all.length}`} />
+        </PaneBlock>
+        <PaneBlock className="flex flex-wrap items-center gap-2" role="group" aria-label="Activity category">
+          {CATEGORIES.map((entry) => (
+            <Button key={entry.id} size="page" variant="secondary" aria-pressed={category === entry.id} className={category === entry.id ? "border-accent bg-accent/15" : undefined} onClick={() => setCategory(entry.id)}>
+              {entry.label}{" "}
+              <span className="text-muted-foreground">{matching.filter((item) => inCategory(item, entry.id)).length}</span>
+            </Button>
+          ))}
+        </PaneBlock>
       </PaneCard>
       <PaneCard>
         <PaneQuery query={query}>
@@ -175,7 +203,7 @@ export function ActivityTab() {
             items.map((item) => <ActivityRow key={`${item.source}:${item.id}`} item={item} />)
           ) : (
             <PaneBlock>
-              <EmptyState icon={ListChecks}>{filter === "all" ? "Nothing has run yet." : "Nothing here right now."}</EmptyState>
+              <EmptyState icon={ListChecks}>{all.length === 0 ? "Nothing has run yet." : needle || category !== "all" ? "No results" : "Nothing here right now."}</EmptyState>
             </PaneBlock>
           )}
         </PaneQuery>

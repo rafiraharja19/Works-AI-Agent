@@ -86,4 +86,52 @@ describe("Activity tab", () => {
     expect(await screen.findByText("1 file changed")).toBeTruthy();
     expect(calls.some((call) => call.key === "GET /api/agent-runs/a1/diff")).toBe(true);
   });
+
+  describe("category chips and search", () => {
+    const mixed = () =>
+      stubBackend({
+        "GET /api/activity": feed([
+          item({ id: "t1", title: "Refactor export" }),
+          item({ source: "job_run", id: "j1", title: "Nightly backup" }),
+          item({ source: "workflow_run", id: "w1", title: "Weekly report", status: "failed" }),
+          item({ source: "subagent_run", id: "s1", title: "Research pricing" }),
+          item({ source: "agent_run", id: "a1", title: "Codex refactor" }),
+        ]),
+      });
+    it("shows a count per category and filters by chip", async () => {
+      mixed();
+      renderWithApp(<ActivityTab />);
+      expect(await screen.findByText("Refactor export")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Jobs 2" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "All 5" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Jobs 2" }));
+      expect(screen.getByText("Nightly backup")).toBeTruthy();
+      expect(screen.getByText("Weekly report")).toBeTruthy();
+      expect(screen.queryByText("Refactor export")).toBeNull();
+      expect(screen.getByRole("status").textContent).toBe("2 of 5");
+    });
+    it("searches by title and combines with a chip and the status filter", async () => {
+      mixed();
+      renderWithApp(<ActivityTab />);
+      await screen.findByText("Refactor export");
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search activity" }), { target: { value: "refactor" } });
+      expect(screen.getByText("Codex refactor")).toBeTruthy();
+      expect(screen.queryByText("Nightly backup")).toBeNull();
+      expect(screen.getByRole("status").textContent).toBe("2 of 5");
+      expect(screen.getByRole("button", { name: "Coding agents 1" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Coding agents 1" }));
+      expect(screen.queryByText("Refactor export")).toBeNull();
+      expect(screen.getByRole("status").textContent).toBe("1 of 5");
+      fireEvent.click(screen.getByRole("button", { name: "Failed" }));
+      expect(screen.getByText("No results")).toBeTruthy();
+    });
+    it("says No results when nothing matches the search", async () => {
+      mixed();
+      renderWithApp(<ActivityTab />);
+      await screen.findByText("Refactor export");
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search activity" }), { target: { value: "zzz" } });
+      expect(screen.getByText("No results")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe("0 of 5");
+    });
+  });
 });
