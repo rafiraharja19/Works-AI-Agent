@@ -74,6 +74,17 @@ def answer_error_code(exc: BaseException, configured: bool = True) -> str:
     return "unknown"
 
 
+def error_frame_code(exc: BaseException) -> str:
+    """`code` untuk frame galat stream (L1.4): 'belum ada penyedia berkunci' didahulukan (kunci placeholder membuat Google menolak dengan 400)."""
+    try:
+        from routers.inbox import setup_status
+
+        configured = bool(setup_status()["ready"])
+    except Exception:  # noqa: BLE001 - gagal membaca status tidak boleh menutupi galat aslinya
+        configured = True
+    return answer_error_code(exc, configured)
+
+
 def classify_error(exc: BaseException) -> str:
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     text = str(exc).lower()

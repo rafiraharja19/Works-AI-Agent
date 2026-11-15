@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 import threading
+from providers.errors import error_frame_code
 import run_context
 from store import db
 from store import tasks as task_store
@@ -202,23 +203,23 @@ class RunManager:
             if budget is not None and budget.expired():
                 status, error = "budget_exceeded", "max_seconds"
                 await self._mark_partial(run, "timeout")  # 14b.B4e: jawaban parsial yang tersimpan Stop-nya diganti "timeout"
-                await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "The task hit its time limit."}))
+                await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "code": "budget_exceeded", "message": "The task hit its time limit."}))
             else:  # TimeoutError dari dalam stream (mis. provider), bukan anggaran waktu tugas (21.6-10, H-20)
                 status, error = "failed", type(exc).__name__
                 logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
-                await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Sorry, something went wrong while processing your message."}))
+                await self._emit(run, _frame({"type": "task_status", "status": "failed", "code": "timeout", "message": "Sorry, something went wrong while processing your message."}))
         except asyncio.CancelledError:
             run.cancel_event.set()
             if run.stop_requested:
                 status = "cancelled"
-                await self._emit(run, _frame({"type": "task_status", "status": "cancelled", "message": "The task was stopped."}))
+                await self._emit(run, _frame({"type": "task_status", "status": "cancelled", "code": "cancelled", "message": "The task was stopped."}))
             else:  # shutdown aplikasi
                 status, error = "interrupted", "shutdown"
-                await self._emit(run, _frame({"type": "task_status", "status": "interrupted", "message": "The task was interrupted."}))
+                await self._emit(run, _frame({"type": "task_status", "status": "interrupted", "code": "interrupted", "message": "The task was interrupted."}))
         except Exception as exc:
             status, error = "failed", type(exc).__name__
             logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
-            await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Sorry, something went wrong while processing your message."}))
+            await self._emit(run, _frame({"type": "task_status", "status": "failed", "code": await asyncio.to_thread(error_frame_code, exc), "message": "Sorry, something went wrong while processing your message."}))
         finally:
             activity.touch()
             run.cancel_event.set()  # menghentikan pekerjaan turunan (subagent) yang mungkin masih berjalan di thread
@@ -343,7 +344,7 @@ class RunManager:
             await asyncio.to_thread(task_store.mark_interrupted, run_id)
             row = await asyncio.to_thread(task_store.get, run_id)
         if row["status"] == "interrupted" and int(row["last_seq"]) >= last_event_id:
-            yield sse_event(int(row["last_seq"]) + 1, _frame({"type": "task_status", "status": "interrupted", "message": "The task was interrupted because the app restarted."}))
+            yield sse_event(int(row["last_seq"]) + 1, _frame({"type": "task_status", "status": "interrupted", "code": "interrupted", "message": "The task was interrupted because the app restarted."}))
 
 
 manager = RunManager()
