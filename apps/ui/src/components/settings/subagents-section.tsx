@@ -16,6 +16,8 @@ import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { Combobox, Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
 import { FilePickButton } from "@/components/ui/file-pick-button";
+import { ToolList } from "@/components/ui/tool-list";
+import { groupTools } from "@/lib/tool-groups";
 
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
@@ -157,8 +159,6 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
 
   const numbers = [form.max_seconds, form.max_steps, form.max_result_chars].map(toInt);
   const invalid = numbers.some((n) => !Number.isInteger(n) || n < 1) || !form.name.trim() || !form.instruction.trim() || (!editing && !PROFILE_ID_RE.test(form.id));
-  const selectable = tools.filter((tool) => tool.selectable);
-  const locked = tools.filter((tool) => !tool.selectable);
 
   return (
     <form
@@ -245,26 +245,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
       <PaneBlock>
       <fieldset>
         <legend className="text-callout font-medium">Tools</legend>
-        <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
-          {selectable.map((tool) => (
-            <Checkbox
-              key={tool.name}
-              checked={form.tools.includes(tool.name)}
-              onChange={(checked) => set("tools", checked ? [...form.tools, tool.name] : form.tools.filter((name) => name !== tool.name))}
-              label={
-                <span>
-                  <span className="font-mono">{tool.name}</span> {tool.approval ? <Badge tone="warn">needs approval</Badge> : null}
-                  <span className="block text-footnote text-muted-foreground">{tool.description}</span>
-                </span>
-              }
-            />
-          ))}
-        </div>
-        {locked.length > 0 ? (
-          <p className="mt-2 text-footnote text-muted-foreground">
-            Not available to subagents: {locked.map((tool) => tool.name).join(", ")}.
-          </p>
-        ) : null}
+        <ToolList className="mt-1" groups={groupTools(tools.map((tool) => (tool.selectable ? tool : { ...tool, source: "locked" })))} selected={form.tools} onChange={(next) => set("tools", next)} />
         {warnings.map((warning) => (
           <p key={warning.code} role="alert" className="mt-2 text-callout text-warning-text">
             ⚠ {warning.message}

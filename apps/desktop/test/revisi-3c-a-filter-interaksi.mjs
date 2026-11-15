@@ -1,0 +1,163 @@
+/**
+ * Uji interaksi 14b-L revisi 3c A (filter Webhooks dan Tool hooks) di Electron nyata lewat CDP, terang dan gelap. Data seed SEMENTARA.
+ * Backend tanpa penyedia AI tidak bisa menjawab, jadi hanya `POST /api/chat/stream` yang diganti stream terkendali di halaman;
+ * simpan/muat tab (`/side-chats`) tetap lewat backend sungguhan.
+ *
+ *   node test/revisi-3c-a-cari-webhooks-interaksi.mjs   (butuh `npm run build` di apps/ui dan Python backend)
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { connectPage, freePort } from "./cdp.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const desktopDir = join(here, "..");
+const repoRoot = join(desktopDir, "..", "..");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"].find((p) => p && existsSync(p));
+if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)");
+
+const dataDir = mkdtempSync(join(tmpdir(), "works-revisi-3c-a-"));
+execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+const port = await freePort();
+const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
+delete env.ELECTRON_RUN_AS_NODE;
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok, detail });
+  console.log(`  ${ok ? "OK  " : "GAGAL"} ${name}${detail ? ` — ${detail}` : ""}`);
+};
+const outDir = join(here, "out", "shots");
+mkdirSync(outDir, { recursive: true });
+let page;
+
+async function waitFor(fn, timeout = 20_000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try {
+      const value = await fn();
+      if (value) return value;
+    } catch {
+      /* ulangi */
+    }
+    await sleep(150);
+  }
+  return null;
+}
+const ev = (expression) => page.evaluate(expression);
+const shot = async (name) => writeFileSync(join(outDir, `revisi-3c-a-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+
+/** Tombol sungguhan lewat Input (melewati menu aplikasi Electron seperti pengguna). */
+async function key(keyName, { ctrl = false, shift = false, code = keyName, vk = 0, text } = {}) {
+  const modifiers = (ctrl ? 2 : 0) | (shift ? 8 : 0);
+  await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", modifiers, key: keyName, code, windowsVirtualKeyCode: vk, text });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key: keyName, code, windowsVirtualKeyCode: vk });
+}
+const ctrlSemicolon = () => key(";", { ctrl: true, code: "Semicolon", vk: 186 });
+const ctrlW = () => key("w", { ctrl: true, code: "KeyW", vk: 87 });
+const enter = () => key("Enter", { code: "Enter", vk: 13, text: "\r" });
+
+async function mouse(type, x, y, buttons = 1) {
+  await page.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, clickCount: 1 });
+}
+async function click(selectorExpr) {
+  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; el.scrollIntoView?.({ block: "nearest" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  if (!rect) return false;
+  await mouse("mouseMoved", rect.x, rect.y, 0);
+  await mouse("mousePressed", rect.x, rect.y);
+  await mouse("mouseReleased", rect.x, rect.y, 0);
+  return true;
+}
+async function drag(selectorExpr, dx, dy) {
+  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  if (!rect) return false;
+  await mouse("mouseMoved", rect.x, rect.y, 0);
+  await mouse("mousePressed", rect.x, rect.y);
+  for (let i = 1; i <= 8; i++) await mouse("mouseMoved", rect.x + (dx * i) / 8, rect.y + (dy * i) / 8);
+  await mouse("mouseReleased", rect.x + dx, rect.y + dy, 0);
+  return true;
+}
+
+
+
+const outDirDocs = join(repoRoot, "docs", "status", "uji-14b-l", "revisi-3c-a");
+mkdirSync(outDirDocs, { recursive: true });
+const docShot = async (name) => writeFileSync(join(outDirDocs, `${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+
+async function reloadTo(hash) {
+  await ev(`location.hash = ${JSON.stringify(hash)}`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector("button")`), 30_000);
+  await sleep(1500);
+}
+const api = (method, path, json) => ev(`(async () => { const c = window.works; const r = await fetch(c.apiBase + ${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { Authorization: "Bearer " + c.token, "Content-Type": "application/json" }, body: ${JSON.stringify(json === undefined ? null : JSON.stringify(json))} }); return r.status; })()`);
+
+const HOOKS = { hooks: Array.from({ length: 12 }, (_, i) => ({ id: `wh${i + 1}`, name: `Webhook ${i + 1}`, instruction: `Summarise result ${i + 1} ${["deploy", "backup", "alert"][i % 3]}.`, enabled: true, created_at: "2026-10-25T00:00:00+00:00", last_triggered_at: null, last_status: [null, "failed", "completed"][i % 3], trigger_count: 0, path: `/api/hooks/wh${i + 1}` })), rate_limit_per_minute: 30 };
+const TOOL_HOOKS = { enabled: true, max_hooks: 20, hooks: Array.from({ length: 12 }, (_, i) => ({ id: `th${i + 1}`, name: `Guard ${i + 1}`, event: i % 2 ? "post_tool" : "pre_tool", tools: ["run_shell"], argv: ["python", `C:\Scripts\check${i + 1}.py`], timeout: 5, enabled: false, approved_at: null, script_hashes: {} })) };
+
+async function installMock() {
+  await ev(`(() => {
+    const realFetch = window.fetch.bind(window);
+    const mocks = { "/api/hooks": ${JSON.stringify(HOOKS)}, "/api/tool-hooks": ${JSON.stringify(TOOL_HOOKS)} };
+    window.fetch = (input, init) => {
+      const url = new URL(typeof input === "string" ? input : input.url, location.href).pathname;
+      if (url in mocks && (!init || !init.method || init.method === "GET")) return Promise.resolve(new Response(JSON.stringify(mocks[url]), { status: 200, headers: { "Content-Type": "application/json" } }));
+      return realFetch(input, init);
+    };
+  })()`);
+}
+const type = async (label, text) => {
+  await ev(`(() => { const el = document.querySelector('input[aria-label=${JSON.stringify(label)}]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await sleep(250);
+};
+const status = (label) => ev(`document.querySelector('input[aria-label=${JSON.stringify(label)}]')?.closest('[role=search]')?.querySelector('[role=status]')?.textContent ?? null`);
+const noResults = () => ev(`[...document.querySelectorAll("p")].some((p) => p.textContent.trim() === "No results")`);
+
+async function suite(theme) {
+  console.log(`
+== tema ${theme} ==`);
+  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  const menuItem = (name) => `[...document.querySelectorAll('[role=menuitemradio]')].find((i) => i.textContent.trim() === ${JSON.stringify(name)})`;
+  for (const [search, button, item, expected] of [
+    ["Search webhooks", "Last result", "Failed", "4 of 12"],
+    ["Search hooks", "Event", "After a tool", "6 of 12"],
+  ]) {
+    await reloadTo("#/settings?section=chat");
+    await installMock();
+    await ev(`location.hash = "#/settings?section=automations"`);
+    check(`${theme}: ${search} tampil`, !!(await waitFor(() => ev(`!!document.querySelector('input[aria-label=${JSON.stringify(search)}]')`), 15_000)));
+    await ev(`document.querySelector('input[aria-label=${JSON.stringify(search)}]')?.scrollIntoView({ block: "center" })`);
+    await click(`document.querySelector('button[aria-label=${JSON.stringify(button)}]')`);
+    check(`${theme}: menu ${button} memuat "${item}"`, !!(await waitFor(() => ev(`!!(${menuItem(item)})`), 5_000)));
+    await docShot(`${theme}-${button.toLowerCase().replace(" ", "-")}-menu`);
+    await click(menuItem(item));
+    await sleep(300);
+    check(`${theme}: filter ${button} = ${item} -> ${expected}`, (await status(search)) === expected, String(await status(search)));
+    await docShot(`${theme}-${button.toLowerCase().replace(" ", "-")}`);
+  }
+}
+
+try {
+  page = await waitFor(() => connectPage(port), 90_000);
+  if (!page) throw new Error("halaman app://works tidak muncul dalam 90 dtk");
+  await page.send("Runtime.enable");
+  await page.send("Page.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+  await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  for (const theme of ["light", "dark"]) await suite(theme);
+} catch (error) {
+  check("skrip berjalan tanpa galat", false, error.stack?.split(String.fromCharCode(10)).slice(0, 3).join(" | "));
+} finally {
+  electron.kill();
+}
+const failed = results.filter((r) => !r.ok);
+console.log(`
+${results.length - failed.length}/${results.length} lulus`);
+for (const item of failed) console.log(`  GAGAL: ${item.name} ${item.detail}`);
+process.exit(failed.length ? 1 : 0);

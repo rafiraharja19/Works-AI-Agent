@@ -4,11 +4,14 @@ import { Webhook } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Switch } from "@/components/ui/switch";
 import { PaneBlock, PaneNote, PaneQuery, paneInput, paneTextarea } from "@/components/settings/pane-form";
 import { getConnection } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { hooksApi, type HookCreated } from "@/lib/settings-api";
+
+const SEARCH_MIN_ROWS = 10; // aturan 13e: kolom cari hanya bila daftar > 10 baris
 
 const STATUS_TEXT: Record<string, string> = { running: "Running", completed: "Finished", failed: "Failed", needs_approval: "Needs approval" };
 
@@ -34,6 +37,10 @@ export function WebhooksCard() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["hooks"] });
   const base = getConnection().apiBase;
   const hooks = query.data?.hooks ?? [];
+  const [search, setSearch] = useState("");
+  const [resultFilter, setResultFilter] = useState("all");
+  const needle = search.trim().toLowerCase();
+  const shown = hooks.filter((hook) => (resultFilter === "all" || (hook.last_status ?? "never") === resultFilter) && `${hook.name} ${hook.instruction}`.toLowerCase().includes(needle));
 
   const copy = async (text: string) => {
     try {
@@ -75,10 +82,22 @@ export function WebhooksCard() {
           </div>
           </PaneBlock>
         ) : null}
+        {hooks.length > SEARCH_MIN_ROWS ? (
+          <PaneBlock>
+            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search webhooks" placeholder="Search webhooks…"
+              count={`${shown.length} of ${hooks.length}`}
+              filter={{ label: "Last result", groups: [{ label: "Last result", value: resultFilter, all: "all", onChange: setResultFilter, options: [{ value: "all", label: "All" }, ...Object.entries(STATUS_TEXT).map(([value, label]) => ({ value, label })), { value: "never", label: "Not run yet" }] }] }}
+            />
+          </PaneBlock>
+        ) : null}
         {hooks.length === 0 ? (
           <PaneNote>No webhooks yet.</PaneNote>
+        ) : shown.length === 0 ? (
+          <PaneBlock>
+            <p className="text-callout text-muted-foreground">No results</p>
+          </PaneBlock>
         ) : (
-          hooks.map((hook) => {
+          shown.map((hook) => {
             const last = ago(hook.last_triggered_at);
             return (
               <Fragment key={hook.id}>

@@ -21,7 +21,7 @@ function ReviewLink({ item }: { item: InboxItem }) {
   const label = item.actionable ? (item.kind === "skill" ? "Review and install" : item.kind === "question" ? "Open chat" : "Review") : "Details";
   const linkClass = btnClass;
   if (link.route === "chat") return <Link to="/chat" search={{ c: link.conversation }} className={linkClass}>{label}</Link>;
-  if (link.route === "knowledge") return <Link to="/knowledge" search={{ tab: (link.tab ?? "skills") as "skills" }} className={linkClass}>{label}</Link>;
+  if (link.route === "knowledge") return link.tab && link.tab !== "skills" ? <Link to="/knowledge" search={{ tab: link.tab as "memory" }} className={linkClass}>{label}</Link> : <Link to="/skills-tools" search={{ tab: "installed" }} className={linkClass}>{label}</Link>;
   if (link.route === "tasks") return <Link to="/tasks" search={{ tab: (link.tab ?? "scheduled") as "scheduled" }} className={linkClass}>{label}</Link>;
   return <Link to="/settings" search={{ section: (link.section ?? "models") as "models" }} className={linkClass}>{label}</Link>;
 }

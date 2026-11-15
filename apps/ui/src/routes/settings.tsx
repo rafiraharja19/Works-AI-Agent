@@ -1,11 +1,12 @@
 import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Plug, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
+import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
+import { PaneNav } from "@/components/settings/pane-nav";
 import { AutomationsSection } from "@/components/settings/automations-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
@@ -16,7 +17,6 @@ import { DeveloperSection } from "@/components/settings/developer-section";
 import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
 import { KeysSection } from "@/components/settings/keys-section";
 import { NotificationsSection } from "@/components/settings/notifications-section";
-import { PluginsSection } from "@/components/settings/plugins-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
@@ -55,7 +55,6 @@ const PANES = [
   { id: "automations", label: "Automations", group: "Work", icon: Zap, component: AutomationsSection },
   { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection },
   { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection },
-  { id: "plugins", label: "Connectors", group: "Work", icon: Plug, component: PluginsSection },
   { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },
   { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true },
   { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection },
@@ -63,6 +62,9 @@ const PANES = [
   { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
   { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },
 ] as const satisfies readonly Pane[];
+
+/** Pane panjang yang mendapat navigasi antarkartu (14g). Developer menyusul setelah L4.5 (berkasnya sedang dikerjakan jalur B). */
+const LONG_PANES: ReadonlySet<string> = new Set(["models", "access", "subagents"]);
 
 type PaneId = (typeof PANES)[number]["id"];
 
@@ -75,7 +77,12 @@ export const Route = createFileRoute("/settings")({
   validateSearch: (search: Record<string, unknown>): { section: PaneId } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal (termasuk `keys` lama) membuka pane pertama; URL dinormalkan di SettingsPage.
+    // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
+    if (raw === "plugins") return { section: raw as PaneId };
     return { section: PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id };
+  },
+  beforeLoad: ({ search }) => {
+    if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { tab: "installed" }, replace: true });
   },
   component: SettingsPage,
 });
@@ -236,6 +243,7 @@ function SettingsPage() {
               </DialogPrimitive.Close>
             </div>
             <div ref={body} className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
+              {LONG_PANES.has(active.id) ? <PaneNav body={body} paneId={active.id} /> : null}
               <Active />
             </div>
           </div>

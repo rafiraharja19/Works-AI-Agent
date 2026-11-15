@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { PathPicker } from "@/components/ui/path-picker";
 import { foldersApi, mcpApi, outsideApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
 import { Badge, Field, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Folder, FolderX, Plug, Settings } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
@@ -46,7 +48,7 @@ function FoldersCard() {
             return (
               <PaneRow key={folder.path} label={name} hint={parent}>
                 <Folder aria-hidden="true" className="icon-md order-first text-muted-foreground" />
-                <Badge tone={folder.access === "readwrite" ? "warn" : "good"}>{folder.access === "readwrite" ? "Read and write" : "Read only"}</Badge>
+                <Badge tone={folder.access === "readwrite" ? "warn" : "neutral"}>{folder.access === "readwrite" ? "Read and write" : "Read only"}</Badge>
                 <Button
                   size="sm"
                   variant="secondary"
@@ -77,7 +79,7 @@ function FoldersCard() {
             }}
           >
             <FormRow label="Folder path" htmlFor="allowed-folder-path">
-              <input id="allowed-folder-path" className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder={"D:\\Projects\\notes"} />
+              <PathPicker id="allowed-folder-path" mode="folder" value={path} onChange={setPath} placeholder={"D:\\Projects\\notes"} />
             </FormRow>
             <Row label="Access">
               <Select
@@ -235,59 +237,121 @@ export function McpForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Nilai env milik satu server stdio: disimpan di brankas, tidak pernah ditampilkan lagi (hanya "Has a value"). */
-function McpEnvEditor({ server, onChanged }: { server: McpServer; onChanged: () => Promise<unknown> | void }) {
+/** Satu baris variabel di dialog (pola VariableRow): nama + pill Set/Missing, input rahasia, hint di bawah. */
+function VariableRow({ server, item, onChanged }: { server: McpServer; item: { name: string; ref: string; set: boolean; per_server: boolean }; onChanged: () => Promise<unknown> | void }) {
   const { busy, run } = useAction();
-  const [variable, setVariable] = useState("");
   const [value, setValue] = useState("");
-  const env = server.manifest?.env ?? [];
-  const valid = /^[A-Za-z_][A-Za-z0-9_]*$/.test(variable.trim()) && value.length > 0;
-
+  const id = `mcp-var-${server.id}-${item.name}`;
   return (
-    <>
-      {env.map((item) => (
-        <div key={item.name} className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote">
-          <span className="font-mono">{item.name}</span>
-          <Badge tone={item.set ? "good" : "warn"}>{item.set ? "Has a value" : "No value yet"}</Badge>
-          <span className="text-muted-foreground">{item.per_server ? "Stored for this server only" : item.ref}</span>
-          {item.per_server ? (
-            <Button
-              className="ml-auto"
-              size="sm"
-              variant="secondary"
-              disabled={busy}
-              onClick={async () => {
-                if (!(await confirmAction(`The stored value of ${item.name} for "${server.id}" is deleted. The server restarts without it.`, { title: "Remove value?", confirmLabel: "Remove", destructive: true }))) return;
-                if (await run(() => mcpApi.clearEnv(server.id, item.name), "Value removed")) await onChanged();
-              }}
-            >
-              Remove
-            </Button>
-          ) : null}
-        </div>
-      ))}
+    <div className="flex flex-col gap-1.5 border-t-[0.5px] border-border py-2.5 first:border-t-0">
+      <div className="flex items-center gap-2">
+        <label htmlFor={id} className="font-mono text-callout text-foreground">{item.name}</label>
+        <Badge tone={item.set ? "good" : "warn"}>{item.set ? "Set" : "Missing"}</Badge>
+        {item.per_server && item.set ? (
+          <Button
+            className="ml-auto"
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              if (!(await confirmAction(`The stored value of ${item.name} for "${server.id}" is deleted. The server restarts without it.`, { title: "Remove value?", confirmLabel: "Remove", destructive: true }))) return;
+              if (await run(() => mcpApi.clearEnv(server.id, item.name), "Value removed")) await onChanged();
+            }}
+          >
+            Remove
+          </Button>
+        ) : null}
+      </div>
       <form
+        className="flex items-center gap-2"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (await run(() => mcpApi.setEnv(server.id, variable.trim(), value), "Value saved")) {
-            setVariable("");
+          if (await run(() => mcpApi.setEnv(server.id, item.name, value), "Value saved")) {
             setValue("");
             await onChanged();
           }
         }}
       >
-        <FormRow label="Variable" htmlFor={`mcp-env-name-${server.id}`}>
-          <input id={`mcp-env-name-${server.id}`} className={inputClass} value={variable} onChange={(e) => setVariable(e.target.value)} placeholder="SERVICE_TOKEN" spellCheck={false} autoComplete="off" />
-        </FormRow>
-        <FormRow label="Value" description="Stored encrypted for this server only. It is never shown again." htmlFor={`mcp-env-value-${server.id}`}>
-          <input id={`mcp-env-value-${server.id}`} className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" />
-        </FormRow>
-        <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-          <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
-            Save value
-          </Button>
-        </div>
+        <input id={id} className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder={item.set ? "Enter a new value" : "Paste the value"} autoComplete="new-password" spellCheck={false} />
+        <Button type="submit" size="sm" variant="secondary" disabled={busy || value.length === 0}>
+          Save value
+        </Button>
       </form>
+      <p className="text-footnote leading-[1.45] text-muted-foreground">{item.per_server ? "Stored encrypted for this server only. It is never shown again." : `Now read from ${item.ref}. Saving a value here stores one for this server only.`}</p>
+    </div>
+  );
+}
+
+/** Dialog Configure (14b, pola custom connector): satu baris per variabel yang dideklarasikan; "Add variable…" terlipat di Advanced. */
+function McpConfigureDialog({ server, open, onClose, onChanged }: { server: McpServer; open: boolean; onClose: () => void; onChanged: () => Promise<unknown> | void }) {
+  const { busy, run } = useAction();
+  const [advanced, setAdvanced] = useState(false);
+  const [variable, setVariable] = useState("");
+  const [value, setValue] = useState("");
+  const env = server.manifest?.env ?? [];
+  const valid = /^[A-Za-z_][A-Za-z0-9_]*$/.test(variable.trim()) && value.length > 0;
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Configure {server.id}</DialogTitle>
+          <DialogDescription>Values are stored encrypted on this computer and are never shown again.</DialogDescription>
+        </DialogHeader>
+        <div className="max-h-[60vh] overflow-y-auto">
+          {env.map((item) => (
+            <VariableRow key={item.name} server={server} item={item} onChanged={onChanged} />
+          ))}
+          <div className="border-t-[0.5px] border-border pt-2.5">
+            <Button size="sm" variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((o) => !o)}>
+              Advanced
+            </Button>
+            {advanced ? (
+              <form
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (await run(() => mcpApi.setEnv(server.id, variable.trim(), value), "Value saved")) {
+                    setVariable("");
+                    setValue("");
+                    await onChanged();
+                  }
+                }}
+              >
+                <FormRow label="Add variable…" htmlFor={`mcp-env-name-${server.id}`}>
+                  <input id={`mcp-env-name-${server.id}`} className={inputClass} value={variable} onChange={(e) => setVariable(e.target.value)} placeholder="SERVICE_TOKEN" spellCheck={false} autoComplete="off" />
+                </FormRow>
+                <FormRow label="Value" description="Stored encrypted for this server only. It is never shown again." htmlFor={`mcp-env-value-${server.id}`}>
+                  <input id={`mcp-env-value-${server.id}`} className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" />
+                </FormRow>
+                <div className="flex justify-end pt-2">
+                  <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
+                    Add variable
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Ringkasan env di rincian server + tombol Configure; tersembunyi bila server tidak mendeklarasikan env. */
+function McpEnvEditor({ server, onChanged }: { server: McpServer; onChanged: () => Promise<unknown> | void }) {
+  const [open, setOpen] = useState(false);
+  const env = server.manifest?.env ?? [];
+  if (env.length === 0) return null;
+  const missing = env.filter((item) => !item.set).length;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote">
+        <span className="text-muted-foreground">{env.length === 1 ? "1 variable" : `${env.length} variables`}</span>
+        <Badge tone={missing ? "warn" : "good"}>{missing ? `${missing} missing` : "All set"}</Badge>
+        <Button className="ml-auto" size="sm" variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          Configure variables
+        </Button>
+      </div>
+      <McpConfigureDialog server={server} open={open} onClose={() => setOpen(false)} onChanged={onChanged} />
     </>
   );
 }

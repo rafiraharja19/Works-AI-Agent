@@ -57,6 +57,8 @@ export type DesktopBridge = {
   testNotification(): Promise<void>;
   /** "data"/"logs" membuka folder aplikasi; jalur absolut membuka folder itu di File Explorer ("" bila berhasil, selain itu teks galat). */
   openFolder(which?: string): Promise<string>;
+  /** Buka berkas (daftar putih jenis) dengan aplikasi bawaan; hanya di dalam folder kerja/izin, divalidasi proses utama ("" bila berhasil). */
+  openFile(path: string, conversationId?: string | null): Promise<string>;
   /** Terminal PowerShell di folder; tanpa argumen = folder home (jalur tidak pernah masuk string perintah). */
   openTerminal(path?: string): Promise<{ pid: number | null }>;
   /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
@@ -64,16 +66,18 @@ export type DesktopBridge = {
   /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
   pickFile(filter?: "all" | "documents" | "images", defaultPath?: string): Promise<string | null>;
   restartBackend(): Promise<void>;
+  /** Ekspor PDF (L3.15b): dialog simpan sistem lalu printToPDF di proses utama; `saved: false` bila dibatalkan. */
+  exportPdf?(request: { html: string; filename: string }): Promise<{ saved: boolean }>;
   /** Jendela OS side chat (L1.6). Argumen hanya id tab / boolean; proses utama memvalidasi ulang dan menolak pengirim tak tepercaya. */
   openSideChatWindow?(tabId: string): Promise<boolean>;
   /** Hanya dari jendela side chat itu sendiri. */
   setSideChatOnTop?(onTop: boolean): Promise<boolean>;
   /** Hanya dari jendela side chat: kembalikan tab ke panel jendela utama dan tutup jendela ini. */
-  sendSideChatToMain?(): Promise<boolean>;
+  sendSideChatToMain?(text?: string): Promise<boolean>;
   /** Jendela utama: jendela OS sebuah tab ditutup → tab kembali ke panel. */
   onSideChatWindowClosed?(listener: (tabId: string) => void): () => void;
   /** Jendela utama: pengguna memilih "kembali ke chat utama" di jendela OS. */
-  onSideChatSentToMain?(listener: (tabId: string) => void): () => void;
+  onSideChatSentToMain?(listener: (tabId: string, text?: string) => void): () => void;
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;
   getUpdateStatus(): Promise<UpdateStatus>;

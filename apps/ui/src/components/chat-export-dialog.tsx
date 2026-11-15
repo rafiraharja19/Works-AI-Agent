@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, FileCode2, FileText, Loader2 } from "lucide-react";
+import { Download, FileCode2, FileText, FileType, Loader2 } from "lucide-react";
 import { apiJson } from "@/lib/api";
 import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
 import { listMessages } from "@/lib/conversations";
@@ -28,8 +28,10 @@ type ChatExportDialogProps = {
   onReturnFocus?: () => void;
 };
 
+type DialogFormat = ConversationExportFormat | "pdf";
 const FORMATS = [
   { value: "markdown", icon: FileText, ext: ".md", name: "bot.exportMarkdown", hint: "bot.exportMarkdownHint" },
+  { value: "pdf", icon: FileType, ext: ".pdf", name: "bot.exportPdf", hint: "bot.exportPdfHint" },
   { value: "html", icon: FileCode2, ext: ".html", name: "bot.exportHtml", hint: "bot.exportHtmlHint" },
 ] as const;
 const optionClass =
@@ -40,7 +42,7 @@ const numberClass =
 /** Dialog Export (L0.7/L3.15): memuat pesan + chapter sendiri, membangun berkas di klien, tanpa mengirim ke backend. */
 export function ChatExportDialog({ open, onOpenChange, conversationId, title, onReturnFocus }: ChatExportDialogProps) {
   const { t } = useI18n();
-  const [format, setFormat] = useState<ConversationExportFormat>("markdown");
+  const [format, setFormat] = useState<DialogFormat>("markdown");
   const [useChapters, setUseChapters] = useState(true);
   const [scope, setScope] = useState<"all" | "range">("all");
   const [from, setFrom] = useState(1);
@@ -76,6 +78,8 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
     };
   }, [open, conversationId]);
 
+  // PDF hanya di aplikasi desktop (proses utama yang mencetak).
+  const formats = FORMATS.filter((f) => f.value !== "pdf" || !!window.works?.desktop?.exportPdf);
   const total = rows.length;
   const hasChapters = chapters.some((c) => rows.some((r) => r.id === c.message_id));
   const rangeValid = scope === "all" || (from >= 1 && to >= from && to <= total);
@@ -86,12 +90,17 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
     setBusy(true);
     setFailed(false);
     try {
-      downloadExport(
-        buildConversationExport(title || t("bot.newChatTitle"), rows, "en", format, {
-          chapters: useChapters && hasChapters ? chapters : undefined,
-          range: scope === "range" ? { from, to } : undefined,
-        }),
-      );
+      const exported = buildConversationExport(title || t("bot.newChatTitle"), rows, "en", format === "pdf" ? "html" : format, {
+        chapters: useChapters && hasChapters ? chapters : undefined,
+        range: scope === "range" ? { from, to } : undefined,
+      });
+      if (format === "pdf") {
+        // PDF dibuat proses utama Electron: dialog simpan sistem, lalu printToPDF. Dibatalkan = dialog tetap terbuka, tanpa galat.
+        const result = await window.works?.desktop?.exportPdf?.({ html: exported.content, filename: exported.filename });
+        if (!result?.saved) return;
+      } else {
+        downloadExport(exported);
+      }
       onOpenChange(false);
     } catch {
       setFailed(true);
@@ -128,8 +137,8 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
           ) : null}
           <fieldset>
             <legend className="mb-1.5 text-footnote font-semibold text-muted-foreground">{t("bot.exportFormat")}</legend>
-            <RadioGroup value={format} onValueChange={(v) => setFormat(v as ConversationExportFormat)} aria-label={t("bot.exportFormat")} className="gap-1.5">
-              {FORMATS.map(({ value, icon: Icon, ext, name, hint }, index) => (
+            <RadioGroup value={format} onValueChange={(v) => setFormat(v as DialogFormat)} aria-label={t("bot.exportFormat")} className="gap-1.5">
+              {formats.map(({ value, icon: Icon, ext, name, hint }, index) => (
                 <label key={value} className={optionClass}>
                   <RadioGroupItem ref={index === 0 ? firstRef : undefined} value={value} aria-label={t(name)} />
                   <Icon className="icon-md text-muted-foreground" aria-hidden="true" />

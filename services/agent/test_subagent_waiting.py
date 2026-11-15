@@ -37,8 +37,8 @@ class MigrationTests(unittest.TestCase):
             before_events = conn.execute("SELECT id, run_id, payload, created_at FROM subagent_run_events ORDER BY id").fetchall()
             self.assertEqual(migrate.migrate(conn), migrate.latest_version())
             columns = [row[1] for row in conn.execute("PRAGMA table_info(subagent_runs)")]
-            self.assertEqual(columns[-1], "waiting_for_run_id")
-            after_runs = conn.execute(f"SELECT {', '.join(columns[:-1])} FROM subagent_runs ORDER BY id").fetchall()
+            self.assertEqual(columns[-2:], ["waiting_for_run_id", "message_id"])  # message_id: 0074 (L5.2b)
+            after_runs = conn.execute(f"SELECT {', '.join(columns[:-2])} FROM subagent_runs ORDER BY id").fetchall()
             self.assertEqual(after_runs, before_runs)
             self.assertEqual(conn.execute("SELECT id, run_id, payload, created_at FROM subagent_run_events ORDER BY id").fetchall(), before_events)
             self.assertIsNone(conn.execute("SELECT waiting_for_run_id FROM subagent_runs WHERE id = 'r-running'").fetchone()[0])

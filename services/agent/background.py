@@ -20,6 +20,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
+import run_context
 import run_status
 from secret_redaction import redact_secrets
 from store import audit, db
@@ -70,8 +71,8 @@ def _create(kind: str, instruction: str, source: Optional[str]) -> dict[str, Any
         raise BackgroundError(409, "too_many_active", f"At most {MAX_ACTIVE} background tasks can run at once. Wait for one to finish.")
     run_id = str(uuid.uuid4())
     db.execute(
-        "INSERT INTO background_runs (id, kind, title, instruction, source_conversation_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (run_id, kind, _title(text), text, source, db.now_iso()),
+        "INSERT INTO background_runs (id, kind, title, instruction, source_conversation_id, created_at, message_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (run_id, kind, _title(text), text, source, db.now_iso(), run_context.turn_message_id()),
     )
     return get(run_id)  # type: ignore[return-value]
 

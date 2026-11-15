@@ -14,7 +14,7 @@ import {
 } from "./chat-foundation/references";
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
-import { fetchSessionState, preferencesByMessage } from "@/lib/session-state";
+import { fetchSessionState, preferencesByMessage, turnRestoreByUserMessage } from "@/lib/session-state";
 import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activity/learned";
 import { applyReasoningFrame, type ReasoningState } from "@/lib/activity/reasoning";
 import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
@@ -130,6 +130,8 @@ let state: ChatState = {
   conversations: [],
   liveConversationIds: [],
   initialized: false,
+  conversationsLoaded: false,
+  openingConversationId: null,
 };
 
 const listeners = new Set<() => void>();
@@ -720,6 +722,7 @@ export async function initChat() {
       activeQuestion: restored.activeQuestion,
     });
     if (loaded.tree) await restoreQuestionInBackground(latest.id, loaded);
+    void restoreSessionState(latest.id); // muat ulang aplikasi memulihkan percakapan terakhir lewat jalur ini, bukan loadConversation (L5.2b)
   } catch (error) {
     console.error("[chat] failed to load the last conversation", error);
     if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
@@ -741,6 +744,7 @@ export async function refreshConversationList() {
     setState({
       ...state,
       conversations: rows.filter((conversation) => !deletedConversationIds.has(conversation.id)),
+      conversationsLoaded: true,
     });
     const activeId = state.conversationId;
     if (activeId) {
@@ -755,6 +759,7 @@ export async function refreshConversationList() {
     }
   } catch {
     // Sidebar riwayat boleh kosong jika metadata tidak dapat dimuat.
+    if (requestId === conversationListRequestId && !state.conversationsLoaded) setState({ ...state, conversationsLoaded: true });
   } finally {
     if (--listRequestsInFlight === 0) rowChanges.clear();
   }
@@ -934,6 +939,7 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     await refreshConversationList();
     return;
   }
+  setState({ ...state, openingConversationId: conversationId });
   try {
     const [initialLoaded, metadata] = await withLoadRetry(() =>
       Promise.all([readConversationChat(conversationId), getConversation(conversationId)]),
@@ -954,10 +960,15 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     const restored = loaded.tree
       ? { messages: loaded.messages, activeQuestion: null, treeStale: false }
       : await withRestoredQuestion(conversationId, loaded.messages, loaded.tree);
-    if (!isCurrent(ticket) || deletedConversationIds.has(conversationId)) return;
+    if (!isCurrent(ticket)) return;
+    if (deletedConversationIds.has(conversationId)) {
+      setState({ ...state, openingConversationId: null });
+      return;
+    }
     detachAttachedRun();
     setState({
       ...state,
+      openingConversationId: null,
       conversationId,
       tree: loaded.tree,
       treeStale: Boolean(restored.treeStale),
@@ -979,19 +990,32 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
   } catch (error) {
     console.error("[chat] failed to load the conversation", { conversationId, error });
     if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
+  } finally {
+    // Semua jalan keluar (basi, dihapus, galat) melepas skeleton; jalan sukses sudah mengosongkannya.
+    if (state.openingConversationId === conversationId) setState({ ...state, openingConversationId: null });
   }
 }
 
 /** Pulihkan preferensi tersimpan ke pesan bot (L5.2). Galat/kosong diabaikan: percakapan tetap bisa dipakai. */
 async function restoreSessionState(conversationId: string) {
   const ticket = sessionTicket(); // sesudah setState percakapan, seperti reattachLiveTask
-  const byMessage = await fetchSessionState(conversationId).then(preferencesByMessage, () => null);
-  if (!byMessage?.size || !isCurrent(ticket) || state.conversationId !== conversationId) return;
+  const session = await fetchSessionState(conversationId).then((value) => value, () => null);
+  const byMessage = session ? preferencesByMessage(session) : null;
+  const byTurn = session ? turnRestoreByUserMessage(session) : null;
+  if (!session || (!byMessage?.size && !byTurn?.size) || !isCurrent(ticket) || state.conversationId !== conversationId) return;
   setState({
     ...state,
-    messages: state.messages.map((message) => {
-      const restored = message.role === "bot" && !message.savedPreferences?.length ? byMessage.get(message.id) : undefined;
-      return restored ? { ...message, savedPreferences: restored } : message;
+    messages: state.messages.map((message, index) => {
+      if (message.role !== "bot") return message;
+      let next = message;
+      const prefs = !message.savedPreferences?.length ? byMessage?.get(message.id) : undefined;
+      if (prefs) next = { ...next, savedPreferences: prefs };
+      // Baris delegasi/goal ditempel ke bot yang menjawab pesan pengguna bertanda (L5.2b); yang sudah ada dari stream tidak ditimpa.
+      const turn = state.messages[index - 1]?.role === "user" ? byTurn?.get(state.messages[index - 1]!.id) : undefined;
+      if (turn?.subagents && !message.subagents?.length) next = { ...next, subagents: turn.subagents };
+      if (turn?.background && !message.background?.length) next = { ...next, background: turn.background };
+      if (turn?.goal && !message.goal) next = { ...next, goal: turn.goal };
+      return next;
     }),
   });
 }
@@ -1333,8 +1357,18 @@ export function clearChatAttachments() {
   setState({ ...state, attachments: [] });
 }
 
-export function setChatPrefill(prefill: string | null) {
+let prefillAppend = false;
+/** `append`: composer menambahkan `prefill` di bawah teks yang sudah ada, bukan menimpanya (R1, Send to main chat dari jendela OS). */
+export function setChatPrefill(prefill: string | null, options?: { append?: boolean }) {
+  prefillAppend = Boolean(options?.append);
   setState({ ...state, prefill });
+}
+
+/** Dibaca composer sekali saat mengonsumsi prefill. */
+export function consumePrefillAppend(): boolean {
+  const append = prefillAppend;
+  prefillAppend = false;
+  return append;
 }
 
 /** Lingkup unik draft sementara, juga membedakan sesi incognito dan akun. */

@@ -17,7 +17,7 @@ const skill = (name: string, over: Record<string, unknown> = {}) => ({ name, des
 
 const BASE = {
   "GET /api/subagents/settings": settings,
-  "GET /api/subagents/tools": { tools: [tool("web_search"), tool("read_file"), tool("delegate", false)] },
+  "GET /api/subagents/tools": { tools: [tool("web_search"), tool("read_file"), { ...tool("delegate", false), source: "locked", tier: null, description: "A reason from the backend." }] },
   "GET /api/skills": { skills: [skill("sp-systematic-debugging"), skill("off-skill", { enabled: false }), skill("hurt-skill", { tampered: true })] },
   "GET /api/models": [],
   "GET /api/subagents/tool-warnings": { warnings: [] },
@@ -30,6 +30,26 @@ function pick(file: File) {
 
 const draft = (profiles: unknown[]) => new File([JSON.stringify({ version: 1, profiles })], "profiles.json", { type: "application/json" });
 const imported = { id: "analis-kode", name: "Code analyst", description: "Reads code.", instruction: "Read and report.", model: null, tools: ["read_file", "ghost_tool"], skills: ["sp-systematic-debugging", "gone-skill"], max_seconds: 300, max_steps: 10, max_result_chars: 4000 };
+
+describe("Subagents: tool picker (ToolList)", () => {
+  it("groups the selectable tools, shows the chosen ones checked, and saves a changed selection", async () => {
+    const calls = stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile()] }, "PATCH /api/subagents/profiles/peneliti": profile({ tools: ["web_search", "read_file"] }) });
+    renderWithApp(<SubagentsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(await screen.findByRole("region", { name: "Built-in" })).toBeTruthy();
+    expect((screen.getByRole("checkbox", { name: "web_search" }) as HTMLInputElement).checked).toBe(true);
+    const locked = screen.getByRole("checkbox", { name: "delegate" }) as HTMLInputElement;
+    expect(locked.disabled).toBe(true);
+    expect(locked.checked).toBe(false);
+    expect(document.getElementById(locked.getAttribute("aria-describedby") ?? "")?.textContent).toBe("A reason from the backend.");
+    expect(screen.getByRole("region", { name: "Not available to subagents" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "read_file" }));
+    expect(screen.getByText("2 of 2 selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/subagents/profiles/peneliti")).toBeTruthy());
+    expect((calls.find((call) => call.key === "PATCH /api/subagents/profiles/peneliti")?.body as { tools: string[] }).tools.sort()).toEqual(["read_file", "web_search"]);
+  });
+});
 
 describe("Subagents: skill picker", () => {
   it("lists only enabled, untampered skills and saves the chosen ones with the profile", async () => {

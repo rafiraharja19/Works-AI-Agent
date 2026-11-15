@@ -41,3 +41,28 @@ describe("PathPicker", () => {
     expect((screen.getByLabelText("Folder") as HTMLInputElement).value).toBe("C:/work");
   });
 });
+
+describe("PathPicker onCommit", () => {
+  it("commits after Browse, and on blur or Enter only when the text changed", async () => {
+    const pickFolder = vi.fn().mockResolvedValue("E:/picked");
+    (window as { works?: unknown }).works = { desktop: { pickFolder, pickFile: vi.fn() } };
+    const commit = vi.fn();
+    function Auto() {
+      const [value, setValue] = React.useState("C:/work");
+      return <PathPicker aria-label="Folder" value={value} onChange={setValue} onCommit={commit} />;
+    }
+    render(<Auto />);
+    const input = screen.getByLabelText("Folder") as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "D:/typed" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.blur(input);
+    expect(commit).toHaveBeenCalledWith("D:/typed");
+    commit.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Browse…" }));
+    await waitFor(() => expect(commit).toHaveBeenCalledWith("E:/picked"));
+  });
+});

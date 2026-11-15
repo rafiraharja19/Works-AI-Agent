@@ -27,6 +27,15 @@ class RunContext:
     artifact_sources: list = field(default_factory=list)  # (type, nama) skill/plugin yang dimuat di run ini; artifact web-app berikutnya membawanya sebagai `source` (14b.B3f)
 
 
+TURN_MESSAGE_KEY = "turn_user_message_id"
+
+
+def turn_message_id() -> Optional[str]:
+    """Id pesan pengguna giliran yang sedang berjalan (L5.2b); None di luar giliran chat atau tanpa pesan tersimpan (incognito)."""
+    context = current()
+    return context.outcome.get(TURN_MESSAGE_KEY) if context.task_id else None
+
+
 _current: ContextVar[RunContext] = ContextVar("works_run_context", default=RunContext())
 
 

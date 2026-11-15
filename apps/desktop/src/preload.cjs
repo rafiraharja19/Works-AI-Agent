@@ -5,7 +5,8 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 const subscribe = (channel, listener) => {
-  const handler = (_event, tabId) => listener(String(tabId));
+  // Argumen kedua (teks untuk composer, hanya dari "Send to main chat") diteruskan bila string.
+  const handler = (_event, tabId, text) => listener(String(tabId), typeof text === "string" ? text : undefined);
   ipcRenderer.on(channel, handler);
   return () => ipcRenderer.removeListener(channel, handler);
 };
@@ -27,6 +28,7 @@ contextBridge.exposeInMainWorld("works", {
     notify: (request) => ipcRenderer.invoke("desktop:notify", request),
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
+    openFile: (path, conversationId) => ipcRenderer.invoke("desktop:open-file", path, conversationId),
     openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),
     pickFolder: (defaultPath) => ipcRenderer.invoke("desktop:pick-folder", defaultPath),
     pickFile: (filter, defaultPath) => ipcRenderer.invoke("desktop:pick-file", filter, defaultPath),
@@ -40,10 +42,12 @@ contextBridge.exposeInMainWorld("works", {
       ipcRenderer.on("desktop:update-status", handler);
       return () => ipcRenderer.removeListener("desktop:update-status", handler);
     },
+    // Ekspor PDF (L3.15b): hanya { html, filename }; jalur tujuan dipilih pengguna di dialog simpan sistem. Hasil { saved }.
+    exportPdf: (request) => ipcRenderer.invoke("export:pdf", request),
     // Jendela OS side chat (L1.6): argumen hanya id tab / boolean; proses utama memvalidasi ulang.
     openSideChatWindow: (tabId) => ipcRenderer.invoke("side-chat:open-window", tabId),
     setSideChatOnTop: (onTop) => ipcRenderer.invoke("side-chat:set-on-top", onTop),
-    sendSideChatToMain: () => ipcRenderer.invoke("side-chat:send-to-main"),
+    sendSideChatToMain: (text) => ipcRenderer.invoke("side-chat:send-to-main", text),
     // Jendela utama: tab kembali ke panel (jendela ditutup / "kembali ke chat utama"); listener hanya menerima id tab.
     onSideChatWindowClosed: (listener) => subscribe("side-chat:window-closed", listener),
     onSideChatSentToMain: (listener) => subscribe("side-chat:returned-to-main", listener),

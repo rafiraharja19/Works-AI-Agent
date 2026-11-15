@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { CircleCheck, Sparkles } from "lucide-react";
+import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
+import { ToolsCard } from "@/components/knowledge/tools-card";
+import { PluginsInstalled, PluginsWaiting } from "@/components/settings/plugins-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
@@ -246,7 +249,11 @@ function InstallForm() {
         />
       </Row>
       <FormRow label={locationLabel} htmlFor={`${uid}-location`}>
-        <input id={`${uid}-location`} className={pageInput} value={location} onChange={(e) => setLocation(e.target.value)} required placeholder={source === "git" ? "https://github.com/user/skill" : "D:\\skills\\my-skill"} />
+        {source === "git" ? (
+          <input id={`${uid}-location`} className={pageInput} value={location} onChange={(e) => setLocation(e.target.value)} required placeholder="https://github.com/user/skill" />
+        ) : (
+          <PathPicker id={`${uid}-location`} mode={source === "zip" ? "file" : "folder"} value={location} onChange={setLocation} placeholder="D:\skills\my-skill" />
+        )}
       </FormRow>
       {source === "git" ? (
         <FormRow label="Subfolder" description="Optional: where the skill lives inside the repository." htmlFor={`${uid}-subdir`}>
@@ -263,15 +270,21 @@ function InstallForm() {
   );
 }
 
-export function SkillsTab() {
+/** Tab Waiting (L4.4b): antrean skill, form Install, antrean tool agen, dan plugin (form tambah + antrean). */
+export function SkillsWaiting() {
   const proposals = useQuery({ queryKey: ["skill-proposals"], queryFn: skillsApi.proposals, refetchInterval: 8000 });
-  const skills = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
   const [installing, setInstalling] = useState(false);
 
   return (
     <div>
       <PaneHeading note="New skills and updates, including ones the agent proposes, stay here until you approve them.">Waiting for your approval{proposals.data?.length ? ` (${proposals.data.length})` : ""}</PaneHeading>
       <PaneCard>
+        <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
+          <Button size="page" onClick={() => setInstalling(!installing)}>
+            {installing ? "Close" : "Install a skill"}
+          </Button>
+        </Row>
+        {installing ? <InstallForm /> : null}
         <PaneQuery query={proposals}>
           {proposals.data && proposals.data.length > 0 ? (
             proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)
@@ -282,18 +295,27 @@ export function SkillsTab() {
           )}
         </PaneQuery>
       </PaneCard>
-      <ToolsSection />
+      <ToolsSection part="waiting" />
+      <PluginsWaiting />
+    </div>
+  );
+}
+
+/** Tab Installed (L4.4a): tool, skill terpasang, plugin terpasang. `query` menyaring daftar. */
+export function SkillsTab({ query = "" }: { query?: string } = {}) {
+  const skills = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
+  const needle = query.trim().toLowerCase();
+  const shownSkills = (skills.data ?? []).filter((skill) => !needle || `${skill.name} ${skill.description}`.toLowerCase().includes(needle));
+
+  return (
+    <div>
+      <ToolsSection part="in-use" />
+      <ToolsCard query={query} />
       <PaneHeading note="Reusable know-how in the agentskills.io format that the agent loads when a task matches.">Installed skills</PaneHeading>
       <PaneCard>
-        <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
-          <Button size="page" onClick={() => setInstalling(!installing)}>
-            {installing ? "Close" : "Install a skill"}
-          </Button>
-        </Row>
-        {installing ? <InstallForm /> : null}
         <PaneQuery query={skills}>
-          {skills.data && skills.data.length > 0 ? (
-            skills.data.map((skill) => <SkillRow key={skill.name} skill={skill} />)
+          {shownSkills.length > 0 ? (
+            shownSkills.map((skill) => <SkillRow key={skill.name} skill={skill} />)
           ) : (
             <PaneBlock>
               <EmptyState icon={Sparkles}>No skills installed yet.</EmptyState>
@@ -302,6 +324,7 @@ export function SkillsTab() {
         </PaneQuery>
       </PaneCard>
       <DeletedSkills />
+      <PluginsInstalled query={query} />
     </div>
   );
 }

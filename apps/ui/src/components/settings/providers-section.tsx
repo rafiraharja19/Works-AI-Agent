@@ -11,6 +11,7 @@ import { Badge, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textare
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
+import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
@@ -32,6 +33,7 @@ function toNumberOrNull(text: string): number | null {
 }
 
 function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => void }) {
+  const dev = useDeveloperMode(); // 14c: referensi env: hanya di Developer mode
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const editing = Boolean(initial);
@@ -86,8 +88,8 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
       <FormRow label="Base URL" description={form.kind === "openai_compat" ? "Required, e.g. https://api.groq.com/openai/v1" : "Optional"}>
         <input aria-label="Base URL" className={inputClass} value={form.base_url} onChange={(e) => set("base_url", e.target.value)} required={form.kind === "openai_compat"} inputMode="url" placeholder="https://api.groq.com/openai/v1" />
       </FormRow>
-      <FormRow label="Key reference" description="env:NAME reads the saved key (or .env); secret:name reads only the saved key. See the API keys tab.">
-        <input aria-label="Key reference" className={inputClass} value={form.api_key_ref} onChange={(e) => set("api_key_ref", e.target.value)} placeholder="env:GROQ_API_KEY" />
+      <FormRow label="Key reference" description={dev ? "env:NAME reads the saved key (or .env); secret:name reads only the saved key. See the API keys tab." : "secret:name reads a key saved under API keys."}>
+        <input aria-label="Key reference" className={inputClass} value={form.api_key_ref} onChange={(e) => set("api_key_ref", e.target.value)} placeholder={dev ? "env:GROQ_API_KEY" : "secret:groq_api_key"} />
       </FormRow>
       <FormRow label="Extra keys (rotation)" description="Optional, one reference per line (up to 7). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it.">
         <textarea aria-label="Extra keys (rotation)" className={textareaClass} rows={3} value={form.extra_keys} onChange={(e) => set("extra_keys", e.target.value)} spellCheck={false} placeholder={"env:GROQ_API_KEY_2\nsecret:groq_key_3"} />
@@ -128,6 +130,7 @@ function providerRejected(provider: Provider) {
 }
 
 function ProvidersCard() {
+  const dev = useDeveloperMode();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const { busy, run } = useAction();
@@ -156,9 +159,9 @@ function ProvidersCard() {
                   </span>
                   {count > 1 ? (
                     <ul className="mt-1 space-y-1" aria-label={`Keys of ${provider.name}`}>
-                      {provider.keys.map((key) => (
+                      {provider.keys.map((key, index) => (
                         <li key={key.ref} className="flex flex-wrap items-center gap-2 text-footnote">
-                          <span className="font-mono text-muted-foreground">{key.ref}</span>
+                          {dev || key.ref.startsWith("secret:") ? <span className="font-mono text-muted-foreground">{key.ref}</span> : <span className="text-muted-foreground">{`Key ${index + 1}`}</span>}
                           {key.state === "active" ? (
                             <Badge tone={key.has_key ? "good" : "warn"}>{key.has_key ? "Ready" : "No key"}</Badge>
                           ) : key.state === "cooldown" ? (
@@ -465,7 +468,6 @@ function RoleEditor({ role, models, registered, entries, onSetPrice }: { role: s
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <p className="mt-1 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached. Changes are saved as you go.</p>
     </div>
   );
 }
@@ -524,7 +526,7 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
             <RoleRow key={row.role} {...row} models={roles[row.role] ?? []} registered={registered} entries={models.data ?? null} onSetPrice={onSetPrice} />
           ))}
         </ul>
-        <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used. Roles without a model use the built-in defaults.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached. Roles without a model use the built-in defaults. Changes are saved as you go.</p>
       </QueryState>
     </PaneCard>
   );

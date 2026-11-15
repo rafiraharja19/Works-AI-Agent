@@ -53,14 +53,21 @@ describe("AppToolbar tabs slot", () => {
 
 describe("Knowledge page", () => {
   it("shows its sections as a segmented control in the toolbar and switches with the URL", async () => {
-    const router = await renderAt("/knowledge?tab=skills");
+    const router = await renderAt("/knowledge?tab=memory");
     const group = await screen.findByRole("radiogroup", { name: "Knowledge sections" });
-    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Memory", "Skills", "Catalog", "Search"]);
-    expect(within(group).getByRole("radio", { name: "Skills" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Memory", "Skills & tools"]);
+    expect(within(group).getByRole("radio", { name: "Memory" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("heading", { level: 1 }).closest("header")!.contains(group)).toBe(true);
-    fireEvent.click(within(group).getByRole("radio", { name: "Search" }));
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "search" }));
-    expect(within(group).getByRole("radio", { name: "Search" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(group).getByRole("radio", { name: "Skills & tools" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
+  });
+
+  it("the removed Search tab link falls back to Memory", async () => {
+    const router = await renderAt("/knowledge?tab=search");
+    const group = await screen.findByRole("radiogroup", { name: "Knowledge sections" });
+    expect(within(group).queryByRole("radio", { name: "Search" })).toBeNull();
+    expect(within(group).getByRole("radio", { name: "Memory" }).getAttribute("aria-checked")).toBe("true");
+    expect(router.state.location.pathname).toBe("/knowledge");
   });
 
   it("has no underlined tab strip any more", async () => {

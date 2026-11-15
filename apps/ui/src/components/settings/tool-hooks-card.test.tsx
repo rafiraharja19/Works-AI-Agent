@@ -70,4 +70,37 @@ describe("Tool hooks card", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Test" }));
     expect(await screen.findByText(/Would block the tool: no deletes/)).toBeTruthy();
   });
+
+  describe("search (L3.7b)", () => {
+    const many = (n: number) => ({ enabled: true, max_hooks: 20, hooks: Array.from({ length: n }, (_, i) => ({ ...HOOK, id: `h${i}`, name: i === 3 ? "Alpha guard" : `Hook ${i}` })) });
+
+    it("shows no search box at 10 rows", async () => {
+      stubBackend({ "GET /api/tool-hooks": many(10) });
+      renderWithApp(<ToolHooksCard />);
+      await screen.findByText("Hook 0");
+      expect(screen.queryByPlaceholderText("Search hooks…")).toBeNull();
+    });
+
+    it("shows search at 11 rows, filters with N of M, and says No results", async () => {
+      stubBackend({ "GET /api/tool-hooks": many(11) });
+      renderWithApp(<ToolHooksCard />);
+      const box = await screen.findByPlaceholderText("Search hooks…");
+      expect(screen.getByText("11 of 11")).toBeTruthy();
+      fireEvent.change(box, { target: { value: "alpha" } });
+      expect(screen.getByText("1 of 11")).toBeTruthy();
+      fireEvent.change(box, { target: { value: "zzz" } });
+      expect(screen.getByText("No results")).toBeTruthy();
+    });
+
+    it("filters by Event (R3)", async () => {
+      const list = { enabled: true, max_hooks: 20, hooks: Array.from({ length: 11 }, (_, i) => ({ ...HOOK, id: `h${i}`, name: `Hook ${i}`, event: i % 2 ? "post_tool" : "pre_tool" })) };
+      stubBackend({ "GET /api/tool-hooks": list });
+      renderWithApp(<ToolHooksCard />);
+      fireEvent.pointerDown(await screen.findByRole("button", { name: "Event" }), { button: 0, ctrlKey: false });
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "After a tool" }));
+      expect(screen.getByText("5 of 11")).toBeTruthy();
+      expect(screen.queryByText("Hook 0")).toBeNull();
+      expect(screen.getByText("Hook 1")).toBeTruthy();
+    });
+  });
 });

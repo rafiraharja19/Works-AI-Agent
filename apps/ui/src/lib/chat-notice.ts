@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 
 export type ChatNoticeKind = "offline" | "reconnecting" | "context";
 
-/** Prioritas strip dock (N14b-33): hanya satu yang tampil. Offline > menyambung ulang > konteks hampir penuh. */
-export function pickNotice({ offline, reconnecting, contextRatio }: { offline: boolean; reconnecting: boolean; contextRatio: number | null }): ChatNoticeKind | null {
-  if (offline) return "offline";
+/**
+ * Prioritas strip dock (N14b-33, L6.2): hanya satu yang tampil. Saat giliran berjalan, putusnya stream hanya menjadi
+ * "Reconnecting…" (baris aktivitas giliran); banner offline hanya untuk backend tak terjangkau di luar giliran.
+ */
+export function pickNotice({ offline, reconnecting, turnActive = false, contextRatio }: { offline: boolean; reconnecting: boolean; turnActive?: boolean; contextRatio: number | null }): ChatNoticeKind | null {
   if (reconnecting) return "reconnecting";
+  if (offline && !turnActive) return "offline";
   if (contextRatio !== null && contextRatio >= 0.85) return "context";
   return null;
 }

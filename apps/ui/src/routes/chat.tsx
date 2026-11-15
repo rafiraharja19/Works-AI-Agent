@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Info } from "lucide-react";
 import { DockHint } from "@/components/dock-hint";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
-import { ChatMessageViewport } from "@/components/chat-message-viewport";
+import { ChatMessageViewport, VIRTUALIZE_AFTER } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
@@ -22,6 +22,8 @@ import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { ChatDock } from "@/components/chat-dock";
 import { ChatNotice } from "@/components/chat-notice";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
+import { useHealth } from "@/components/settings/diagnostics-section";
+import { OpeningChatSkeleton } from "@/components/chat-skeletons";
 import { contextApi } from "@/lib/context-usage";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
@@ -154,6 +156,7 @@ function BotPage() {
     respondToAction,
     activeQuestion,
     chatStreaming,
+    openingConversation,
     respondToAskUserQuestion,
     closeActiveQuestion,
     cancelStream,
@@ -163,11 +166,14 @@ function BotPage() {
   const sideChatState = useSideChat();
   useSideChatLifecycle(incognito ? null : conversationId);
   const queryClient = useQueryClient();
-  const offline = useOffline();
+  // Offline = peramban tanpa jaringan atau /health backend gagal (L6.2); polling 5 dtk dibagi dengan Settings > Diagnostics.
+  const health = useHealth();
+  const offline = useOffline() || health.isError;
   const contextUsage = useQuery({ queryKey: ["context", conversationId], queryFn: () => contextApi.get(conversationId as string), enabled: Boolean(conversationId) && !incognito, staleTime: 30_000, retry: false }).data;
   const contextRatio = contextUsage?.limit_tokens ? contextUsage.used_tokens / contextUsage.limit_tokens : null;
   const reconnecting = messages.some((m) => m.role === "bot" && m.streaming && m.reconnecting);
-  const noticeKind = pickNotice({ offline, reconnecting, contextRatio });
+  // Menunggu jawaban pengguna bukan stream yang bisa putus: offline tetap tampil.
+  const noticeKind = pickNotice({ offline, reconnecting, turnActive: chatStreaming && !activeQuestion, contextRatio });
   // Giliran yang dipindah ke latar (5.7c): kueri sama dengan kartu Background tasks (cache bersama).
   const turnInBackground = useQuery({
     queryKey: ["background", conversationId],
@@ -750,12 +756,15 @@ function BotPage() {
         </p>
       )}
       {greetingGhost && <LandingGreetingGhost box={greetingGhost} onDone={() => setGreetingGhost(null)} />}
-      {isLanding && (
+      {openingConversation && <OpeningChatSkeleton />}
+      {/* Landing tidak punya dock: banner offline (backend tak terjangkau) tampil di atas sapaan. */}
+      {isLanding && !openingConversation && noticeKind === "offline" && <div className="pt-3"><ChatNotice kind="offline" /></div>}
+      {isLanding && !openingConversation && (
         <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center p-4">
           <ChatLandingState />
         </div>
       )}
-      {!isLanding && (
+      {!isLanding && !openingConversation && (
         <>
           <ChapterToc wide={tocWide} onNavigate={goToChapter} />
           <div
@@ -780,6 +789,8 @@ function BotPage() {
                   <Fragment key={m.renderKey ?? m.id}>
                     {showDivider ? <ChapterDivider chapter={chapter} /> : null}
                     <ChatMessageViewport
+                      messageId={m.id}
+                      virtualize={messages.length > VIRTUALIZE_AFTER}
                       active={Boolean(m.streaming || index === messages.length - 1)}
                     >
                       <ChatMessageItem

@@ -70,4 +70,40 @@ describe("Incoming webhooks card", () => {
     expect(await screen.findByText("runs in Manual · last 2h ago")).toBeTruthy();
     expect(screen.getByText("runs in Manual")).toBeTruthy();
   });
+
+  describe("search (L3.7b)", () => {
+    const many = (n: number) => ({ hooks: Array.from({ length: n }, (_, i) => ({ ...HOOK, id: `id${i}`, name: i === 3 ? "Alpha hook" : `Hook ${i}`, path: `/api/hooks/id${i}` })), rate_limit_per_minute: 30 });
+
+    it("shows no search box at 10 rows", async () => {
+      stubBackend({ "GET /api/hooks": many(10) });
+      renderWithApp(<WebhooksCard />);
+      await screen.findByText("Hook 0");
+      expect(screen.queryByPlaceholderText("Search webhooks…")).toBeNull();
+    });
+
+    it("shows search at 11 rows, filters with N of M, and says No results", async () => {
+      stubBackend({ "GET /api/hooks": many(11) });
+      renderWithApp(<WebhooksCard />);
+      const box = await screen.findByPlaceholderText("Search webhooks…");
+      expect(screen.getByText("11 of 11")).toBeTruthy();
+      fireEvent.change(box, { target: { value: "alpha" } });
+      expect(screen.getByText("1 of 11")).toBeTruthy();
+      expect(screen.queryByText("Hook 0")).toBeNull();
+      fireEvent.change(box, { target: { value: "zzz" } });
+      expect(screen.getByText("No results")).toBeTruthy();
+    });
+
+    it("filters by Last result and combines with search (R3)", async () => {
+      const status = ["failed", "completed", null];
+      stubBackend({ "GET /api/hooks": { hooks: Array.from({ length: 11 }, (_, i) => ({ ...HOOK, id: `id${i}`, name: `Hook ${i}`, last_status: status[i % 3], path: `/api/hooks/id${i}` })), rate_limit_per_minute: 30 } });
+      renderWithApp(<WebhooksCard />);
+      fireEvent.pointerDown(await screen.findByRole("button", { name: "Last result" }), { button: 0, ctrlKey: false });
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "Failed" }));
+      expect(screen.getByText("4 of 11")).toBeTruthy(); // i = 0,3,6,9
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Last result (filter active)" }), { button: 0, ctrlKey: false });
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "Not run yet" }));
+      expect(screen.getByText("3 of 11")).toBeTruthy(); // i = 2,5,8
+      expect(screen.queryByText("Hook 0")).toBeNull();
+    });
+  });
 });
