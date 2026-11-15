@@ -1,0 +1,23 @@
+import { useQuery } from "@tanstack/react-query";
+import { catalogApi, skillsApi } from "@/lib/knowledge-api";
+import { apiJson } from "@/lib/api";
+import { toolsCatalogApi } from "@/lib/settings-api";
+import { toolsApi } from "@/lib/tools-api";
+
+/**
+ * Hitungan di label tab Skills & tools (revisi 3c R4, mockup "Installed · 14", "Waiting · 2").
+ * Installed = skill + tool aktif + plugin terpasang; Waiting = antrean skill, tool agen, plugin, dan katalog.
+ * Memakai kunci query yang sama dengan isi tab, jadi tidak ada permintaan tambahan setelah tab dibuka.
+ */
+export function useSkillsToolsCounts(): { installed: number; waiting: number } {
+  const skills = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
+  const tools = useQuery({ queryKey: ["tools-catalog"], queryFn: toolsCatalogApi.list, refetchInterval: 20000 });
+  const plugins = useQuery({ queryKey: ["plugins"], queryFn: () => apiJson<{ installed: unknown[]; proposals: unknown[] }>("/api/plugins") });
+  const skillQueue = useQuery({ queryKey: ["skill-proposals"], queryFn: skillsApi.proposals, refetchInterval: 8000 });
+  const toolQueue = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
+  const catalogQueue = useQuery({ queryKey: ["catalog", "queued"], queryFn: () => catalogApi.list("queued") });
+  return {
+    installed: (skills.data?.length ?? 0) + (tools.data?.items.filter((item) => item.status === "active" || item.status === "available").length ?? 0) + (plugins.data?.installed.length ?? 0),
+    waiting: (skillQueue.data?.length ?? 0) + (toolQueue.data?.waiting.length ?? 0) + (plugins.data?.proposals.length ?? 0) + (catalogQueue.data?.length ?? 0),
+  };
+}

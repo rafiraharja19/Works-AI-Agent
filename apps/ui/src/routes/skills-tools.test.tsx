@@ -50,7 +50,7 @@ async function renderAt(url: string) {
 describe("Skills & tools page", () => {
   it("shows the four tabs and Installed lists skills, tools and plugins", async () => {
     await renderAt("/skills-tools");
-    for (const name of ["Installed", "Catalog", "Waiting", "Sources"]) expect(await screen.findByRole("radio", { name })).toBeTruthy();
+    for (const name of [/^Installed/, "Catalog", /^Waiting/, "Sources"]) expect(await screen.findByRole("radio", { name })).toBeTruthy();
     expect(await screen.findByText("pdf")).toBeTruthy();
     expect(await screen.findByText("web_fetch")).toBeTruthy();
     expect(await screen.findByText("github-plugin")).toBeTruthy();
@@ -88,6 +88,22 @@ describe("Skills & tools page", () => {
     await renderAt("/skills-tools?tab=sources");
     expect(await screen.findByText("Your manifest folder")).toBeTruthy();
     expect(screen.getByText("Import from a repository")).toBeTruthy();
+  });
+});
+
+describe("tab counts and Tools card link", () => {
+  it("shows counts in the Installed and Waiting labels (skills + tools + plugins; queues)", async () => {
+    await renderAt("/skills-tools");
+    // 1 skill + 1 tool + 1 plugin installed; waiting: 1 skill + 1 plugin
+    expect(await screen.findByRole("radio", { name: "Installed · 3" })).toBeTruthy();
+    expect(await screen.findByRole("radio", { name: "Waiting · 2" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Catalog" })).toBeTruthy();
+  });
+
+  it("Tools card links to Settings › Access", async () => {
+    await renderAt("/skills-tools");
+    const link = await screen.findByRole("link", { name: "Manage MCP servers" });
+    expect(link.getAttribute("href")).toContain("section=access");
   });
 });
 

@@ -17,7 +17,7 @@ const skill = (name: string, over: Record<string, unknown> = {}) => ({ name, des
 
 const BASE = {
   "GET /api/subagents/settings": settings,
-  "GET /api/subagents/tools": { tools: [tool("web_search"), tool("read_file"), tool("delegate", false)] },
+  "GET /api/subagents/tools": { tools: [tool("web_search"), tool("read_file"), { ...tool("delegate", false), source: "locked", tier: null, description: "A reason from the backend." }] },
   "GET /api/skills": { skills: [skill("sp-systematic-debugging"), skill("off-skill", { enabled: false }), skill("hurt-skill", { tampered: true })] },
   "GET /api/models": [],
   "GET /api/subagents/tool-warnings": { warnings: [] },
@@ -38,8 +38,11 @@ describe("Subagents: tool picker (ToolList)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("region", { name: "Built-in" })).toBeTruthy();
     expect((screen.getByRole("checkbox", { name: "web_search" }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.queryByRole("checkbox", { name: "delegate" })).toBeNull();
-    expect(screen.getByText(/Not available to subagents: delegate/)).toBeTruthy();
+    const locked = screen.getByRole("checkbox", { name: "delegate" }) as HTMLInputElement;
+    expect(locked.disabled).toBe(true);
+    expect(locked.checked).toBe(false);
+    expect(document.getElementById(locked.getAttribute("aria-describedby") ?? "")?.textContent).toBe("A reason from the backend.");
+    expect(screen.getByRole("region", { name: "Not available to subagents" })).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "read_file" }));
     expect(screen.getByText("2 of 2 selected")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));

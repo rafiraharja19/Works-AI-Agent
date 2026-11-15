@@ -7,6 +7,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SkillsTab, SkillsWaiting } from "@/components/knowledge/skills-tab";
 import { CatalogTab } from "@/components/knowledge/catalog-tab";
+import { useSkillsToolsCounts } from "@/components/knowledge/tab-counts";
 
 const TABS = [
   { id: "installed", label: "Installed" },
@@ -31,6 +32,8 @@ function SkillsToolsPage() {
   const { tab } = Route.useSearch();
   const navigate = useNavigate({ from: "/skills-tools" });
   const [query, setQuery] = useState("");
+  const counts = useSkillsToolsCounts();
+  const countOf = (id: TabId) => (id === "installed" ? counts.installed : id === "waiting" ? counts.waiting : 0);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -40,7 +43,7 @@ function SkillsToolsPage() {
           <SegmentedControl
             label="Skills and tools sections"
             value={tab}
-            options={TABS.map(({ id, label }) => ({ value: id, label }))}
+            options={TABS.map(({ id, label }) => ({ value: id, label: countOf(id) > 0 ? `${label} · ${countOf(id)}` : label }))}
             onChange={(id) => void navigate({ search: { tab: id }, replace: true })}
             variant="pane"
             className="page-scale min-w-max"

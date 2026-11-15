@@ -159,8 +159,6 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
 
   const numbers = [form.max_seconds, form.max_steps, form.max_result_chars].map(toInt);
   const invalid = numbers.some((n) => !Number.isInteger(n) || n < 1) || !form.name.trim() || !form.instruction.trim() || (!editing && !PROFILE_ID_RE.test(form.id));
-  const selectable = tools.filter((tool) => tool.selectable);
-  const locked = tools.filter((tool) => !tool.selectable);
 
   return (
     <form
@@ -247,12 +245,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
       <PaneBlock>
       <fieldset>
         <legend className="text-callout font-medium">Tools</legend>
-        <ToolList className="mt-1" groups={groupTools(selectable)} selected={form.tools} onChange={(next) => set("tools", next)} />
-        {locked.length > 0 ? (
-          <p className="mt-2 text-footnote text-muted-foreground">
-            Not available to subagents: {locked.map((tool) => tool.name).join(", ")}.
-          </p>
-        ) : null}
+        <ToolList className="mt-1" groups={groupTools(tools.map((tool) => (tool.selectable ? tool : { ...tool, source: "locked" })))} selected={form.tools} onChange={(next) => set("tools", next)} />
         {warnings.map((warning) => (
           <p key={warning.code} role="alert" className="mt-2 text-callout text-warning-text">
             ⚠ {warning.message}

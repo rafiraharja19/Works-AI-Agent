@@ -22,3 +22,16 @@ describe("groupTools", () => {
     expect(groups[3].items[0]).toMatchObject({ description: "Version 2", tier: "write" });
   });
 });
+
+describe("groupTools locked", () => {
+  it("puts locked tools in a last, disabled group keeping the backend reason as description", () => {
+    const groups = groupTools([
+      { name: "delegate", source: "locked", tier: null, description: "Subagents cannot create more subagents." },
+      { name: "read_file", source: "builtin", tier: "read" },
+      { name: "adder", source: "authored", tier: "exec" },
+    ]);
+    expect(groups.map((g) => g.label)).toEqual(["Built-in", "Created", "Not available to subagents"]);
+    expect(groups[2].items[0]).toMatchObject({ name: "delegate", disabled: true, description: "Subagents cannot create more subagents." });
+    expect(groups[0].items[0].disabled).toBeUndefined();
+  });
+});

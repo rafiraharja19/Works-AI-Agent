@@ -129,3 +129,22 @@ describe("ToolList readOnly", () => {
     expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
   });
 });
+
+describe("ToolList disabled items", () => {
+  const groups: ToolListGroup[] = [
+    { id: "a", label: "Built-in", items: [{ name: "read_file", tier: "read" }] },
+    { id: "locked", label: "Not available to subagents", items: [{ name: "delegate", disabled: true, description: "Subagents cannot create more subagents." }, { name: "todo", disabled: true, description: "Only for the main model." }] },
+  ];
+  it("shows locked rows greyed out, unselectable, with the reason read by assistive tech, and skips them in counts and Select all", () => {
+    const onChange = vi.fn();
+    render(<ToolList groups={groups} selected={[]} onChange={onChange} />);
+    const box = screen.getByRole("checkbox", { name: "delegate" }) as HTMLInputElement;
+    expect(box.disabled).toBe(true);
+    expect(document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Subagents cannot create more subagents.");
+    expect(screen.getByText("0 of 1 selected")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Select all in Not available to subagents" })).toBeNull();
+    expect(screen.queryByText("Read-only tools in Not available to subagents")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Select all in Built-in" }));
+    expect(onChange).toHaveBeenCalledWith(["read_file"]);
+  });
+});

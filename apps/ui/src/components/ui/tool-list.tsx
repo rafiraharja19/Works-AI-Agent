@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, Minus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,6 +12,8 @@ export type ToolListItem = {
   description?: string;
   /** "write" = subgrup "Write tools"; selain itu "Read-only tools". */
   tier?: "read" | "write";
+  /** Tidak bisa dipilih (mis. tool terkunci untuk subagen); `description` memuat alasannya dan dibaca lewat `aria-describedby`. */
+  disabled?: boolean;
 };
 export type ToolListGroup = { id: string; label: string; badge?: string; items: readonly ToolListItem[] };
 
@@ -50,9 +52,9 @@ export function ToolList({
   const [query, setQuery] = useState("");
   const [show, setShow] = useState<Show>("all");
   const [sort, setSort] = useState<SortKey>("source");
-  const [open, setOpen] = useState<Set<string>>(() => new Set(groups[0] ? [groups[0].id] : []));
+  const [open, setOpen] = useState<Set<string>>(() => new Set(groups.filter((g, i) => i === 0 || g.items.every((x) => x.disabled)).map((g) => g.id)));
   const chosen = useMemo(() => new Set(selected), [selected]);
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const total = groups.reduce((n, g) => n + g.items.filter((i) => !i.disabled).length, 0);
   const needle = query.trim().toLowerCase();
   const filtering = needle !== "" || show !== "all";
 
@@ -123,7 +125,7 @@ export function ToolList({
         <div className="max-h-[60vh] overflow-y-auto rounded-md border-hairline bg-surface-2">
           {view.length === 0 ? <p className="px-3 py-4 text-footnote text-muted-foreground">No tools match.</p> : null}
           {view.map(({ group, items }) => {
-            const names = items.map((i) => i.name);
+            const names = items.filter((i) => !i.disabled).map((i) => i.name);
             const count = names.filter((n) => chosen.has(n)).length;
             // Saat mencari/menyaring, grup berisi hasil dibuka otomatis.
             const expanded = filtering || open.has(group.id);
@@ -143,7 +145,7 @@ export function ToolList({
                     {group.badge ? <span className="rounded-sm bg-surface-2 px-1.5 text-caption font-normal text-muted-foreground">{group.badge}</span> : null}
                     <span className="whitespace-nowrap text-footnote font-normal text-muted-foreground">{items.length} tools</span>
                   </button>
-                  {readOnly ? null : (
+                  {readOnly || names.length === 0 ? null : (
                     <>
                       <Box checked={count === names.length} mixed={count > 0 && count < names.length} onChange={(on) => setMany(names, on)} label={`Select all in ${group.label}`} />
                       <TextAction onClick={() => setMany(names, true)} label={`Select all in ${group.label}`}>Select all</TextAction>
@@ -152,17 +154,18 @@ export function ToolList({
                   )}
                 </div>
                 {expanded
-                  ? (["read", "write"] as const).map((tier) => {
-                      const rows = items.filter((i) => (i.tier ?? "read") === tier);
+                  ? (items.every((i) => i.disabled) ? (["flat"] as const) : (["read", "write"] as const)).map((tier) => {
+                      const flat = tier === "flat";
+                      const rows = flat ? items : items.filter((i) => !i.disabled && (i.tier ?? "read") === tier);
                       if (rows.length === 0) return null;
-                      const heading = tier === "read" ? "Read-only tools" : "Write tools";
-                      const rowNames = rows.map((r) => r.name);
+                      const heading = tier === "write" ? "Write tools" : "Read-only tools";
+                      const rowNames = rows.filter((r) => !r.disabled).map((r) => r.name);
                       return (
-                        <div key={tier} role="group" aria-label={`${heading} in ${group.label}`}>
-                          <div className="flex items-center pb-1 pl-8 pr-2.5 pt-2 text-caption text-muted-foreground">
+                        <div key={tier} role="group" aria-label={flat ? group.label : `${heading} in ${group.label}`}>
+                          {flat ? null : <div className="flex items-center pb-1 pl-8 pr-2.5 pt-2 text-caption text-muted-foreground">
                             {heading}
                             {readOnly ? null : <TextAction className="ml-auto" onClick={() => setMany(rowNames, true)} label={`Select all ${heading.toLowerCase()} in ${group.label}`}>Select all</TextAction>}
-                          </div>
+                          </div>}
                           {rows.map((item) => (
                             <ToolRow key={item.name} item={item} readOnly={readOnly} checked={chosen.has(item.name)} onChange={(on) => setMany([item.name], on)} />
                           ))}
@@ -191,10 +194,11 @@ export function ToolList({
 
 function ToolRow({ item, checked, onChange, readOnly }: { item: ToolListItem; checked: boolean; onChange: (on: boolean) => void; readOnly?: boolean }) {
   const shownName = item.label ?? item.name;
+  const reasonId = useId();
   const name = <span className="min-w-0 max-w-[40%] shrink-0 truncate font-mono text-footnote">{clipToolName(shownName)}</span>;
   return (
-    <label className={cn("flex h-[30px] items-center gap-2 pl-8 pr-2.5 text-footnote", readOnly ? "" : "cursor-pointer")}>
-      {readOnly ? null : <Box checked={checked} onChange={onChange} label={item.name} bare />}
+    <label className={cn("flex h-[30px] items-center gap-2 pl-8 pr-2.5 text-footnote", item.disabled ? "cursor-not-allowed text-muted-foreground" : readOnly ? "" : "cursor-pointer")}>
+      {readOnly ? null : <Box checked={item.disabled ? false : checked} onChange={onChange} label={item.name} bare disabled={item.disabled} describedBy={item.disabled && item.description ? reasonId : undefined} />}
       {shownName.length > SHORT_NAME ? (
         <Tooltip>
           <TooltipTrigger asChild>{name}</TooltipTrigger>
@@ -203,7 +207,7 @@ function ToolRow({ item, checked, onChange, readOnly }: { item: ToolListItem; ch
       ) : (
         name
       )}
-      {item.description ? <span className="min-w-0 flex-1 truncate text-muted-foreground">{item.description}</span> : null}
+      {item.description ? <span id={reasonId} className="min-w-0 flex-1 truncate text-muted-foreground">{item.description}</span> : null}
     </label>
   );
 }
@@ -217,7 +221,7 @@ function TextAction({ children, onClick, label, muted, className }: { children: 
 }
 
 /** Kotak centang 16 px (gaya `Checkbox`) dengan keadaan campuran; input asli disembunyikan (`sr-only`). `bare` = label baris yang membungkusnya. */
-function Box({ checked, mixed, onChange, label, bare }: { checked: boolean; mixed?: boolean; onChange: (on: boolean) => void; label: string; bare?: boolean }) {
+function Box({ checked, mixed, onChange, label, bare, disabled, describedBy }: { checked: boolean; mixed?: boolean; onChange: (on: boolean) => void; label: string; bare?: boolean; disabled?: boolean; describedBy?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = !!mixed;
@@ -225,11 +229,11 @@ function Box({ checked, mixed, onChange, label, bare }: { checked: boolean; mixe
   const on = checked || !!mixed;
   const box = (
     <>
-      <input ref={ref} type="checkbox" aria-label={label} className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input ref={ref} type="checkbox" aria-label={label} aria-describedby={describedBy} disabled={disabled} className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span
         aria-hidden="true"
         data-checkbox-box=""
-        className={cn("inline-flex size-4 shrink-0 items-center justify-center rounded-sm border text-primary-foreground", on ? "border-primary bg-primary" : "border-border-strong bg-background")}
+        className={cn("inline-flex size-4 shrink-0 items-center justify-center rounded-sm border text-primary-foreground", disabled ? "border-border bg-surface opacity-60" : on ? "border-primary bg-primary" : "border-border-strong bg-background")}
       >
         {mixed ? (
           <Minus className="icon-sm" />
