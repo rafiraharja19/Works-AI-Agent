@@ -28,8 +28,8 @@ Keputusan pemilik 2026-11-15 (mengubah urutan di `rencana-14b-lanjutan.md` §1 d
 | 3c-1 | L3.2, L4.3, L6.4 (batch kecil pilihan pemilik, menguji alur CI-1) | ☑ merge (571, 572, 573) |
 | 3c-2 | L3.3, L4.2, L5.1, L6.5, L7.4 | ☑ merge (578–582) |
 | 3c-3 | L3.6, L3.8, L4.7a, L6.1 (+L6.1b), L6.3 | ☑ merge (584–588, 590) |
-| 3c-4 | L3.7a, L3.11, L3.15, L5.2, L5.4 (brief `p14bl-l3-7a-*`, `l3-11`, `l3-15`, `l5-2`, `l5-4`) | ☐ brief disiapkan; mulai atas aba-aba pemilik |
-| 3c sisa | L3.5, L3.7b/c, L3.9–L3.10, L3.12–L3.14, L4.4–L4.6, L4.7b, L4.8, L5.5, L5.7, L6.2, L7.2, L7.3 | ☐ |
+| 3c-4 | L3.7a, L3.11, L3.15, L5.2, L5.4 (brief `p14bl-l3-7a-*`, `l3-11`, `l3-15`, `l5-2`, `l5-4`) | ☑ merge (592–596) |
+| 3c sisa | L3.5, L3.7b/c, L3.9–L3.10, L3.12–L3.14, L4.4–L4.6, L4.7b, L4.8, L5.5, L5.7, L6.2, L7.2, L7.3; baru: Export PDF, Notifications → Settings, chip/Search Activity | ☐ |
 
 Catatan urutan untuk 3c:
 - L3.2 menyentuh `routes/chat.tsx` (shortcut `mod+shift+o`); jangan paralel dengan sub-phase lain yang memegang `routes/chat.tsx` (mis. L6.1 parameter `c`).

@@ -113,4 +113,4 @@ PR 573 merge dan CI main 571–573 hijau. Pemilik: "Lanjutkan Sisa gelombang 3c"
 - T-11 (`chat-slash-hint.test.tsx` gagal di CI 584–587): lulus sendiri 4/4, waktu tidak berubah sebelum/sesudah 584/586, tanpa impor eager baru. Kesimpulan: goyah karena beban mesin (runner CI di laptop yang sama). Tanpa perubahan kode; laporan di branch `claude/fase-14b-t11-slash-hint-169bad` (tidak di-merge).
 - Laptop pemilik mati (`VIDEO_TDR_FAILURE`) sekitar 10:00 UTC saat beberapa sesi + 4 runner CI berjalan; run main 588 terputus lalu di-rerun. Sejak itu berlaku aturan §3 no. 13.
 - Pemilik membuka batas jumlah sesi worktree paralel; batas uji Electron bersamaan tetap 3.
-- Berikutnya: brief batch 3c-4 (L3.7a, L3.11, L3.15, L5.2, L5.4; `docs/status/penugasan/p14bl-l3-7a-*`, `-l3-11-*`, `-l3-15-*`, `-l5-2-*`, `-l5-4-*`); mulai hanya atas aba-aba pemilik.
+- Batch 3c-4 (L3.7a 592, L3.11 593, L5.4 594, L3.15 595, L5.2 596) merge, CI main hijau. Keputusan pemilik: semua rekomendasi; PDF Export ditunda. Berikutnya: brief batch berikutnya atas aba-aba pemilik.

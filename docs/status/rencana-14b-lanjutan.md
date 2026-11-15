@@ -1,10 +1,10 @@
 # Rencana lanjutan 14b (L0–L10)
-- Status: berjalan; L0–L2 selesai; batch 3c-1, 3c-2, 3c-3 selesai (merge s.d. PR 590); brief 3c-4 disiapkan, menunggu aba-aba pemilik
+- Status: berjalan; L0–L2 selesai; batch 3c-1 s.d. 3c-4 selesai (merge s.d. PR 596); menunggu aba-aba pemilik untuk batch berikutnya
 - Diperbarui: 2026-11-15 (main chat 14b, Opus 5.5 medium, sesi `60483b07`)
 - Branch / worktree: satu branch per sub-phase `fase-14b-l<id>-<slug>` dari `origin/main`; main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`
-- Langkah terakhir selesai: batch 3c-2 (578–582) dan 3c-3 (584–588) merge; L6.1b (590) memperbaiki regresi muat ulang `?c=` dari 586; T-11 (tes `chat-slash-hint` goyah di bawah beban) tanpa perubahan kode
-- Langkah berikutnya: batch 3c-4 (L3.7a, L3.11, L3.15, L5.2, L5.4) **hanya setelah aba-aba pemilik**; brief sudah di `docs/status/penugasan/`
-- Menunggu: aba-aba pemilik untuk batch 3c-4
+- Langkah terakhir selesai: batch 3c-4 (592–596) merge, CI main hijau (run 43727022182); sebelumnya 3c-2 (578–582), 3c-3 (584–588), L6.1b (590), T-11 tanpa perubahan kode
+- Langkah berikutnya: brief batch berikutnya dari sisa 3c **hanya setelah aba-aba pemilik**
+- Menunggu: aba-aba pemilik untuk batch berikutnya
 - Rencana disetujui: [docs/design/rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md); urutan paralel [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md)
 - Bahan: checkpoint [serah-terima-2026-11-15.md](serah-terima-2026-11-15.md); laporan per sub-phase `docs/status/uji-14b-l/<id>/laporan.md`; brief `docs/status/penugasan/p14bl-*.md`
 - Aturan khusus alur: lihat checkpoint 2026-11-15 §3 (aturan kerja terbaru), ditambah K15 dan aturan rencana pasca-audit
@@ -46,7 +46,10 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik.
 | L3.3 | Nama ramah di Settings | ☑ | 579 | `491290ae` | vitest + Electron | Usage: nama provider + ID di tooltip; Vision = Switch |
 | L3.6 | Daftar MCP ringkas + filter | ☑ | 585 | `11b22c79` | vitest + Electron terang/gelap | rincian dibuka di tempat (pemilik: opsi 1) |
 | L3.8 | Search settings | ☑ | 584 | `68bcb546` | vitest + Electron | "No results", tanpa petunjuk Ctrl K |
-| L3.5, L3.7, L3.9–L3.15 | Settings sisa | ☐ | | | | L3.9/L3.10/L3.12 keamanan |
+| L3.7a | Cari/filter Approvals, Browser sites, Vault | ☑ | 592 | `7cbc903f` | vitest + Electron 24/24 | teks "Search rules/sites/vault…" + filter Kind disetujui pemilik |
+| L3.11 | Urutan model + Combobox | ☑ | 593 | `8da8a4ce` | vitest + Electron 22/22 | simpan otomatis, "Changes are saved as you go.", Order by cost di ⋯ tanpa Undo (pemilik setuju) |
+| L3.15 | Dialog Export | ☑ | 595 | `f8e386a6` | vitest + Electron 18/18 | Markdown/HTML, chapters → heading, rentang; Plain text dihapus; **PDF ditunda** (pemilik) = sub-phase baru; Checkbox masuk pengecualian `controls-gate` |
+| L3.5, L3.7b/c, L3.9, L3.10, L3.12–L3.14 | Settings sisa | ☐ | | | | L3.9/L3.10/L3.12 keamanan |
 | L4.1 | Landing | ☑ | 560 | `ba2961ce` | Electron 12/12 + activity-interaksi | cabang `isLanding` tidak disatukan (diterima pemilik) |
 | L4.2 | Hapus wizard setup | ☑ | 578 | `39b39889` | vitest + Electron | |
 | L4.3 | Keadaan kosong `#/pair` | ☑ | 572 | `cb5c7581` | vitest + Electron terang/gelap | `EmptyState` prop `title`; h3 15 px (mockup 17 px) |
@@ -55,7 +58,9 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik.
 | L5.3 | Baris delegasi "Profil · tugas" | ☑ | 564 | `2a9e307d` | Electron 8/8 | avatar 16 px, ikon 13 px (diterima pemilik) |
 | L5.6 | WebAppFrame UI | ☑ | 566 | `f99b86f5` | Electron 12/12 | komponen sudah sesuai 10b-4; hanya tes |
 | L5.1 | Ringkasan giliran "Worked for Ns" | ☑ | 582 | `4b74df91` | vitest + backend + Electron | diperluas: frame `done` membawa token + `cost_usd` |
-| L5.2, L5.4, L5.5, L5.7 | Chat sisa | ☐ | | | | L5.7 keamanan |
+| L5.2 | Pulihkan keadaan sesi | ☑ | 596 | `780a3b08` | vitest + Electron | hanya preferensi tersimpan yang pulih; subagen/tugas latar/goal butuh kolom id pesan (skema baru, keputusan pemilik, belum) |
+| L5.4 | Menu tata letak side chat | ☑ | 594 | `ef029ea1` | Electron 40/40 | sesuai mockup; "Open in window" ke L5.5 |
+| L5.5, L5.7 | Chat sisa | ☐ | | | | L5.7 keamanan |
 | L6.1 | NotFound + errorComponent per route | ☑ | 586, 590 | `c5bf6546`, `9650a846` | vitest + Electron | 586 ter-merge saat CI merah (celah watcher, sudah diperbaiki); 590 memperbaiki muat ulang `?c=` |
 | L6.3 | Kotak galat chat `describeError` | ☑ | 587 | `28c76786` | vitest + Electron | |
 | L6.5 | Slash lewat DockHint | ☑ | 581 | `3c52553e` | vitest + Electron | teks hint disetujui pemilik |
