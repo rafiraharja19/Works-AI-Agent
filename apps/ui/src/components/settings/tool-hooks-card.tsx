@@ -84,8 +84,9 @@ export function ToolHooksCard() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["tool-hooks"] });
   const argv = splitCommand(command);
   const [search, setSearch] = useState("");
+  const [eventFilter, setEventFilter] = useState("all");
   const all = query.data?.hooks ?? [];
-  const shown = all.filter((hook) => `${hook.name} ${hook.argv.join(" ")} ${hook.tools.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const shown = all.filter((hook) => (eventFilter === "all" || hook.event === eventFilter) && `${hook.name} ${hook.argv.join(" ")} ${hook.tools.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <PaneCard title="Tool hooks" note="moved from Approvals">
@@ -100,7 +101,10 @@ export function ToolHooksCard() {
         <PaneNote>Run your own script before or after the agent uses a tool. A script can block a tool, make Works ask you first, or just log. It can never allow something that your approval rules, blocked actions, or approval cards would stop.</PaneNote>
         {all.length > SEARCH_MIN_ROWS ? (
           <PaneBlock>
-            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search hooks" placeholder="Search hooks…" count={`${shown.length} of ${all.length}`} />
+            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search hooks" placeholder="Search hooks…"
+              count={`${shown.length} of ${all.length}`}
+              filter={{ label: "Event", groups: [{ label: "Event", value: eventFilter, all: "all", onChange: setEventFilter, options: [{ value: "all", label: "All" }, { value: "pre_tool", label: "Before a tool" }, { value: "post_tool", label: "After a tool" }] }] }}
+            />
           </PaneBlock>
         ) : null}
         {all.length > 0 && shown.length === 0 ? (

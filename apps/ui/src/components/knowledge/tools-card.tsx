@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Wrench } from "lucide-react";
@@ -91,9 +92,14 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
     <PaneCard
       title="Tools"
       actions={
-        <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
-          Create tool
-        </Button>
+        <div className="flex items-center gap-3">
+          <Link to="/settings" search={{ section: "access" }} className="text-footnote text-accent-link hover:underline">
+            Manage MCP servers
+          </Link>
+          <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
+            Create tool
+          </Button>
+        </div>
       }
     >
       <PaneNote>Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first.</PaneNote>
