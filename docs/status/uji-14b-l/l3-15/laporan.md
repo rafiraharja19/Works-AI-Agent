@@ -19,9 +19,10 @@
 - Opsi "Plain text (.txt)" dihapus dari dialog (mockup hanya Markdown/PDF/HTML); `format: "text"` tetap ada di `chat-export.ts`.
 - HTML: teks pesan dirender `white-space: pre-wrap` (bukan Markdown ter-render); ditandai `shortcut:` di kode.
 
-## Perlu keputusan pemilik
-1. **PDF**: tambah via Electron `printToPDF` (IPC baru di `apps/desktop`) atau backend, atau tunda? Dialog sekarang tanpa PDF.
-2. Hapus "Plain text" dari dialog (sudah dilakukan mengikuti mockup) — konfirmasi.
+## Keputusan pemilik (via main chat)
+- **PDF ditunda** ke sub-fase terpisah; dialog tetap tanpa PDF.
+- **"Plain text" tetap dihapus** dari dialog.
+- Kotak centang "Use chapters as headings" mengikuti mockup, jadi `chat-export-dialog.tsx` masuk daftar pengecualian `controls-gate.test.tsx`.
 
 ## Uji
 - vitest: `chat-export.test.ts` (chapters → heading, rentang, HTML), `conversation-menu.test.tsx`, `sidebar-recents` (18), `design-tokens`+`motion` (121) hijau; `npm run lint` 0 galat; `tsc` bersih.
