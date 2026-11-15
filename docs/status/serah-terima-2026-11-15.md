@@ -43,6 +43,8 @@ Keputusan pemilik per PR (visual/teks) tercatat di kolom "Beda tersisa" tabel st
 10. **Kuota sesi:** sesi bisa berhenti di "You've hit your 5-hour limit"; lanjutkan dengan pesan ke sesi setelah reset (minta cek `git status` + `git log origin/main..HEAD`).
 11. **Proses sisa tes:** tes supervisor (`test_supervisor_host`) yang dijalankan sesi lokal bisa meninggalkan `python -m supervisor.process` dari venv checkout utama dan memicu bentrok port (`[Errno 10048]`) di CI (runner di mesin yang sama). Pemilik mengizinkan mematikannya (2026-11-15); jangan sentuh proses di `D:\actions-runner\...` (milik job CI berjalan).
 12. **Batas API GitHub** 5.000/jam dibagi semua sesi; bila habis, `gh api rate_limit` lalu tunggu reset.
+13. **Uji bertahap (pemilik, 2026-11-15, setelah laptop mati `VIDEO_TDR_FAILURE`):** semua pengujian dipecah menjadi fase kecil berurutan, tidak paralel. Urutan: tes yang diubah per berkas, lalu vitest per folder (`src/lib`, `src/components`, `src/routes`, ...) dengan `--maxWorkers=2`; suite penuh diserahkan ke CI. Uji Electron per skenario, satu jendela sekali jalan. Hasil tiap fase dicatat di laporan dan di-commit+push. Brief sesi wajib menulis fase uji ini.
+14. **Watcher `automerge.sh`** sejak 2026-11-15 hanya merge bila `ci-ok` pass atau PR tanpa cek sama sekali. Versi lama ("tanpa pending") me-merge PR 586 saat merah karena job `ci-ok` belum terdaftar.
 
 ## 4. Lokal (di luar repo)
 - Watcher merge: [skrip-main-chat/automerge.sh](../serah-terima/skrip-main-chat/automerge.sh) (salinan dari scratchpad sesi; cara pakai di README folder itu).
