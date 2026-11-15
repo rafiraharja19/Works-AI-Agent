@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (274)
+## Penugasan (279)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -285,6 +285,11 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-15 | [p14bl-l3-15-dialog-export](p14bl-l3-15-dialog-export.md) | 14b-L L3.15 Dialog Export percakapan | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l5-2-pulihkan-sesi](p14bl-l5-2-pulihkan-sesi.md) | 14b-L L5.2 Pulihkan keadaan sesi | claude-sonnet-5-5 | high | — | — |
 | 2026-11-15 | [p14bl-l5-4-menu-side-chat](p14bl-l5-4-menu-side-chat.md) | 14b-L L5.4 Menu tata letak side chat | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l4-4a-skills-tools](p14bl-l4-4a-skills-tools.md) | 14b-L L4.4a Halaman Skills & tools: kerangka + Installed | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l3-7b-cari-webhooks-hooks](p14bl-l3-7b-cari-webhooks-hooks.md) | 14b-L L3.7b Cari/filter Webhooks + Tool hooks | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l6-2-skeleton-offline](p14bl-l6-2-skeleton-offline.md) | 14b-L L6.2 Skeleton, EmptyState, banner offline | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l5-5-jendela-side-chat](p14bl-l5-5-jendela-side-chat.md) | 14b-L L5.5 Jendela OS side chat | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l4-7c-activity-chip-cari](p14bl-l4-7c-activity-chip-cari.md) | 14b-L L4.7c Activity: chip kategori + cari | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
