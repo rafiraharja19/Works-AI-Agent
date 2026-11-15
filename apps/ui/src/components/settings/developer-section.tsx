@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Inbox, Wrench } from "lucide-react";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneTextarea } from "@/components/settings/pane-form";
-import { McpForm } from "@/components/settings/access-section";
 import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";

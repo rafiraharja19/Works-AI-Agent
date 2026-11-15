@@ -64,10 +64,18 @@ describe("Tools card", () => {
     }));
   });
 
-  it("opens the MCP server form from the tools card", async () => {
+  it("has no MCP server form: servers are registered only in Access (L4.5)", async () => {
     stubBackend({ ...base, "GET /api/tools-catalog": { items: [], counts: {} } });
     renderWithApp(<ToolsCard />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add MCP server" }));
-    expect(await screen.findByText("Local program (stdio)")).toBeTruthy();
+    await screen.findByRole("button", { name: "Create tool" });
+    expect(screen.queryByRole("button", { name: "Add MCP server" })).toBeNull();
+  });
+});
+
+describe("MCP form single place (L4.5)", () => {
+  it("only access-section renders McpForm", async () => {
+    const files = import.meta.glob(["../**/*.tsx", "!../**/*.test.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const users = Object.entries(files).filter(([path, src]) => /<McpForm\b/.test(src)).map(([path]) => path);
+    expect(users).toEqual(["../settings/access-section.tsx"]);
   });
 });
