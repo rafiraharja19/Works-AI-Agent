@@ -4,6 +4,8 @@
  * Nilai warna harus sama dengan token di apps/ui/src/styles.css (docs/design/apple-design.md §2.1).
  */
 
+import { SPLASH_CSP } from "./csp.mjs";
+
 export const THEME_CHOICES = Object.freeze(["system", "light", "dark", "tasku-light"]);
 
 export const THEME_COLORS = Object.freeze({
@@ -61,13 +63,38 @@ export function windowBackground(choice, osPrefersDark) {
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
-/** Halaman splash (data URL) berwarna sesuai tema; pesan di-escape karena dapat memuat teks galat. */
-export function splashHtml(message, detail = "", resolved = "dark") {
+/** Lama fade keluar splash (ms); sama dengan mockup 14b-L L0.5 dan `--duration` transisi keluar. */
+export const SPLASH_FADE_MS = 250;
+
+/** Logo W: ubin biru + huruf putih. Path dan gradien harus sama dengan assets/icon.svg (dikunci tes). */
+export const LOGO_W_PATH = "M250 290 L380 730 L512 440 L644 730 L774 290";
+const LOGO_SVG =
+  '<svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#0066d6"/></linearGradient></defs>' +
+  `<rect width="1024" height="1024" rx="230" fill="url(#g)"/><path d="${LOGO_W_PATH}" fill="none" stroke="#ffffff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/**
+ * Halaman splash (data URL) berwarna sesuai tema; pesan di-escape karena dapat memuat teks galat.
+ * Logo berputar 360° + lompat 14 px + bayangan (1,2 dtk); reduced motion = denyut opasitas. `failed`: logo redup dan diam.
+ * Kelas `out` pada body (ditambah proses utama saat UI siap) memudarkan isi 250 ms; latar tetap, jadi tanpa kilatan.
+ */
+export function splashHtml(message, detail = "", resolved = "dark", failed = false) {
   const { background, foreground, muted } = THEME_COLORS[themeKey(resolved)];
+  const css =
+    `body{margin:0;height:100vh;display:grid;place-items:center;background:${background};color:${foreground};font:15px system-ui,sans-serif}` +
+    `.drag{position:fixed;top:0;left:0;right:0;height:${TOOLBAR_HEIGHT}px;-webkit-app-region:drag}` +
+    `main{max-width:32rem;padding:2rem;text-align:center;perspective:400px;transition:opacity ${SPLASH_FADE_MS}ms cubic-bezier(.2,0,0,1)}` +
+    `body.out main{opacity:0}` +
+    `.logo{width:64px;height:64px;margin:0 auto;${failed ? "opacity:.5" : "animation:wspin 1.2s cubic-bezier(.2,0,0,1) infinite"}}.logo svg{width:100%;height:100%;display:block}` +
+    `.sh{width:48px;height:7px;border-radius:50%;background:#000;margin:8px auto 0;opacity:${failed ? 0 : 0.25};${failed ? "" : "animation:wshadow 1.2s cubic-bezier(.2,0,0,1) infinite"}}` +
+    `h1{font-size:1.4rem;margin:1rem 0 .5rem}p{color:${muted};white-space:pre-wrap;word-break:break-word}` +
+    `@keyframes wspin{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-14px) rotateY(180deg)}100%{transform:translateY(0) rotateY(360deg)}}` +
+    `@keyframes wshadow{0%,100%{transform:scale(1);opacity:.25}50%{transform:scale(.6);opacity:.12}}` +
+    `@keyframes wpulse{50%{opacity:.45}}` +
+    `@media (prefers-reduced-motion:reduce){.logo{animation:${failed ? "none" : "wpulse 1.2s ease-in-out infinite"}}.sh{animation:none}}`;
   return (
     "data:text/html;charset=utf-8," +
     encodeURIComponent(
-      `<!doctype html><meta charset="utf-8"><title>Works</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:${background};color:${foreground};font:15px system-ui,sans-serif}main{max-width:32rem;padding:2rem;text-align:center}h1{font-size:1.4rem;margin:0 0 .5rem}p{color:${muted};white-space:pre-wrap;word-break:break-word}</style><div style="position:fixed;top:0;left:0;right:0;height:${TOOLBAR_HEIGHT}px;-webkit-app-region:drag"></div><main><h1>${escapeHtml(message)}</h1><p>${escapeHtml(detail)}</p></main>`,
+      `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${SPLASH_CSP}"><title>Works</title><style>${css}</style><div class="drag"></div><main><div class="logo">${LOGO_SVG}</div><div class="sh"></div><h1>${escapeHtml(message)}</h1><p>${escapeHtml(detail)}</p></main>`,
     )
   );
 }
