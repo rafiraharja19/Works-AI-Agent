@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ActivityTab } from "@/components/tasks/activity-tab";
 import { JobsTab } from "@/components/tasks/jobs-tab";
-import { AuditTab } from "@/components/tasks/log-tabs";
+import { AuditTab, NotificationsTab } from "@/components/tasks/log-tabs";
 import { RemindersTab } from "@/components/tasks/reminders-tab";
 import { WorkflowsTab } from "@/components/tasks/workflows-tab";
 import { PageShell } from "@/components/page-shell";
@@ -14,6 +14,7 @@ const TABS = [
   { id: "reminders", label: "Reminders", component: RemindersTab },
   { id: "workflows", label: "Workflows", component: WorkflowsTab },
   { id: "activity", label: "Activity", component: ActivityTab },
+  { id: "notifications", label: "Notifications", component: NotificationsTab },
   { id: "audit", label: "Audit log", component: AuditTab },
 ] as const;
 

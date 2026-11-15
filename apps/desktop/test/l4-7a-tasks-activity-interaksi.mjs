@@ -58,8 +58,8 @@ async function suite(theme) {
   await page.send("Page.reload");
   const ok = await waitFor(() => ev(`/Subagent: /.test(document.body.innerText) && /Agent: claude/.test(document.body.innerText)`));
   check("Activity memuat run subagen + agent coding", !!ok);
-  const seg = await ev(`[...document.querySelectorAll('[aria-label="Task sections"] [role=radio]')].map((x) => x.textContent).join("|")`);
-  check("4 segmen tanpa Audit log (Developer mode mati)", seg === "Scheduled|Reminders|Workflows|Activity", seg);
+  const seg = await waitFor(() => ev(`[...document.querySelectorAll('[aria-label="Task sections"] [role=radio]')].map((x) => x.textContent).join("|")`));
+  check("5 segmen tanpa Audit log (Developer mode mati)", seg === "Scheduled|Reminders|Workflows|Activity|Notifications", seg);
   await shot("activity-" + theme);
   await ev(`[...document.querySelectorAll("button")].find((x) => /Review changes/.test(x.textContent)).click()`);
   const dlg = await waitFor(() => ev(`!!document.querySelector('[role=dialog]') && /1 file changed/.test(document.querySelector('[role=dialog]').innerText) && /dict/.test(document.querySelector('[role=dialog]').innerText)`));
@@ -71,7 +71,7 @@ async function suite(theme) {
   await ev(`localStorage.setItem("works.developerMode", "1")`);
   await page.send("Page.reload");
   const seg2 = await waitFor(() => ev(`(() => { const t = [...document.querySelectorAll('[aria-label="Task sections"] [role=radio]')].map((x) => x.textContent).join("|"); return /Audit log/.test(t) ? t : ""; })()`));
-  check("Developer mode menambah Audit log", seg2 === "Scheduled|Reminders|Workflows|Activity|Audit log", seg2);
+  check("Developer mode menambah Audit log", seg2 === "Scheduled|Reminders|Workflows|Activity|Notifications|Audit log", seg2);
   await ev(`localStorage.removeItem("works.developerMode")`);
 }
 try {
