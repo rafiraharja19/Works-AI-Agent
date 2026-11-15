@@ -23,6 +23,8 @@ import {
 import { confirmAction } from "@/lib/confirm";
 import { JobPermissions } from "@/components/tasks/job-permissions";
 import { Select } from "@/components/ui/select";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField, TimeField } from "@/components/ui/date-time-field";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
@@ -281,15 +283,33 @@ export function JobsTab() {
   const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<ScheduleJob | "new" | null>(null);
   const [openRuns, setOpenRuns] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["jobs"] });
+  const all = query.data ?? [];
+  const needle = search.trim().toLowerCase();
+  const jobs = all.filter((job) => (statusFilter === "all" || job.status === statusFilter) && matchText(needle, job.name, job.instruction));
+  const filtering = needle !== "" || statusFilter !== "all";
 
   return (
     <div>
       <PaneHeading note="The agent runs these on its own while the app is open and tells you how they went.">Scheduled tasks</PaneHeading>
       <PaneCard>
         <PaneQuery query={query}>
-          {query.data && query.data.length > 0 ? (
-            query.data.map((job) => (
+          {all.length > LIST_TOOLBAR_MIN || filtering ? (
+            <PaneBlock>
+              <ListToolbar
+                query={search}
+                onQueryChange={setSearch}
+                searchLabel="Search scheduled tasks"
+                placeholder="Search scheduled tasks…"
+                filter={{ label: "Status", groups: [{ label: "Status", value: statusFilter, all: "all", onChange: setStatusFilter, options: [{ value: "all", label: "All" }, { value: "active", label: "Active" }, { value: "paused", label: "Paused" }, { value: "done", label: "Done" }] }] }}
+                count={`${jobs.length} of ${all.length}`}
+              />
+            </PaneBlock>
+          ) : null}
+          {jobs.length > 0 ? (
+            jobs.map((job) => (
               <div key={job.id} className="border-t-[0.5px] border-border first:border-t-0">
                 <Row
                   label={
@@ -355,7 +375,7 @@ export function JobsTab() {
             ))
           ) : (
             <PaneBlock>
-              <EmptyState icon={CalendarClock}>No scheduled tasks yet. Create one to have the agent work on a schedule.</EmptyState>
+              <EmptyState icon={CalendarClock}>{all.length === 0 ? "No scheduled tasks yet. Create one to have the agent work on a schedule." : "No results"}</EmptyState>
             </PaneBlock>
           )}
           <PaneBlock className="flex justify-end">
