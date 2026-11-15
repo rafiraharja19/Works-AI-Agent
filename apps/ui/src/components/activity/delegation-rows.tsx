@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Clock, Loader2, Network, X } from "lucide-react";
 import { useState } from "react";
+import { SubagentAvatar } from "@/components/ui/subagent-avatar";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { backgroundApi } from "@/lib/bg-command";
 import { useI18n } from "@/lib/i18n";
+import { subagentsApi } from "@/lib/settings-api";
 import { setHighlightedSubagent } from "@/lib/subagent-highlight";
 import type { BackgroundTask, SubagentRun } from "@/lib/activity/run-state";
 
@@ -21,6 +23,7 @@ function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
   const [manual, setManual] = useState<boolean | null>(null);
   const live = runs.some((run) => run.status === "running" || run.status === "started");
   const open = manual ?? live;
+  const profiles = useQuery({ queryKey: ["subagent-profiles"], queryFn: () => subagentsApi.profiles(), staleTime: 60_000 });
   return (
     <section aria-label={t("act.subagents.label")} data-activity-subagents="" className="space-y-1">
       <UnstyledButton
@@ -35,16 +38,21 @@ function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
       </UnstyledButton>
       {open ? (
         <ul className="ml-5">
-          {runs.map((run) => (
+          {runs.map((run) => {
+            const running = run.status === "running" || run.status === "started";
+            const profile = profiles.data?.find((p) => p.name === run.profile);
+            const label = run.task ? `${run.profile} · ${run.task}` : run.profile;
+            return (
             <li key={run.runId} data-subagent-row="" data-status={run.status}>
               <UnstyledButton type="button" onClick={() => setHighlightedSubagent(run.runId)} className="flex w-full cursor-pointer items-center gap-2 rounded-md py-1 text-left activity-text text-muted-foreground hover:bg-surface hover:text-foreground">
-                <StatusIcon status={run.status} />
-                <span className="min-w-0 flex-1 truncate">{run.profile}</span>
+                <SubagentAvatar name={run.profile} icon={profile?.icon} tint={profile?.tint} running={running} className="size-4" />
+                <span className="min-w-0 flex-1 truncate" title={label}>{label}</span>
                 {run.tokens ? <span className="shrink-0 tabular-nums">{t("act.subagents.tokens", { n: run.tokens.toLocaleString("en-US") })}</span> : null}
                 {FAILED.has(run.status) ? <span className="shrink-0 text-destructive-text">{t("act.subagents.failed")}</span> : null}
               </UnstyledButton>
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : null}
     </section>
