@@ -57,4 +57,18 @@ describe("/compact in the composer", () => {
     fireEvent.keyDown(editor, { key: "Enter" });
     await waitFor(() => expect(onSend).toHaveBeenCalledWith("/compact"));
   });
+
+  it("hands /compact to the handler while the agent is busy, and neither queues nor clears it", async () => {
+    const onCompact = vi.fn(async () => undefined);
+    const onQueue = vi.fn();
+    const onSend = vi.fn(async () => true);
+    renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={onSend} onCompact={onCompact} onQueue={onQueue} streaming />);
+    const editor = await screen.findByRole("textbox");
+    await type(editor, "/compact fokus");
+    fireEvent.keyDown(editor, { key: "Enter" });
+    await waitFor(() => expect(onCompact).toHaveBeenCalledWith("fokus"));
+    expect(onQueue).not.toHaveBeenCalled();
+    expect(onSend).not.toHaveBeenCalled();
+    expect(editor.textContent).toBe("/compact fokus");
+  });
 });

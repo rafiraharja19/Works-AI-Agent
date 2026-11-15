@@ -273,6 +273,12 @@ export function ChatComposer({
     }
     if ((!value && !attachments.length) || blocked || compressing) return;
     if (streaming) {
+      // `/compact` saat sibuk: penangan memberi petunjuk di dock (L6.5); teks tetap di kolom tulis.
+      const busyCompact = onCompact ? parseCompactCommand(value) : null;
+      if (busyCompact && onCompact) {
+        await onCompact(busyCompact.focus);
+        return;
+      }
       // Agent masih bekerja (AS-32): teks biasa diantre dan terkirim setelah giliran selesai; perintah dan lampiran menunggu.
       if (onQueue && value && !value.startsWith("/") && !attachments.length) {
         onQueue(value);
