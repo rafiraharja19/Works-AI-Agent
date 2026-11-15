@@ -97,3 +97,20 @@ L3.3, L3.5–L3.15, L4.2, L4.4–L4.8, L5.1/L5.2/L5.4/L5.5/L5.7, L6.1–L6.3, L6
 - Worktree sesi 3c-1: `D:\VSCode\Works-AI-Agent\.claude\worktrees\` (cabang `claude/fase-14b-l3-2-alias-section-*`, `claude/fase-14b-l4-3-pair-kosong-*`, `claude/fase-14b-l6-4-auto-warning-*`). 571/572 merge: worktree-nya aman dihapus (`git worktree remove`, tanpa `--force`) setelah dicek bersih. 573 disisakan.
 - Memori Claude disalin ke `docs/serah-terima/memori-claude/` (versi 2026-11-15). Akun baru: salin isi folder itu ke `C:\Users\<user>\.claude\projects\D--VSCode-Works-AI-Agent\memory\` bila memori kosong.
 - Skrip watcher: `docs/serah-terima/skrip-main-chat/automerge.sh`.
+
+## 7. Akun baru 2026-11-15 sore–malam (batch 3c-2, 3c-3)
+PR 573 merge dan CI main 571–573 hijau. Pemilik: "Lanjutkan Sisa gelombang 3c".
+
+| Batch | PR merge | Catatan |
+|---|---|---|
+| Brief 3c-2 | 577 `0441e557` | |
+| 3c-2 | 578 L4.2, 579 L3.3, 580 L7.4, 581 L6.5, 582 L5.1 | keputusan pemilik tercatat di tabel `rencana-14b-lanjutan.md` |
+| Brief 3c-3 | 583 `d95f6816` | |
+| 3c-3 | 584 L3.8, 585 L3.6, 586 L6.1, 587 L6.3, 588 L4.7a | izin pemilik "merge semua yang hijau", kecuali keputusan desain UI (tetap ditanyakan dengan tangkapan layar) |
+| Perbaikan | 590 L6.1b `9650a846` | 586 ter-merge saat CI merah oleh watcher lama; muat ulang `?c=` membersihkan parameter sebelum percakapan dimuat (`activity-interaksi.mjs` 93/100 di main) |
+| Dokumen | 589 | aturan §3 no. 13 (uji bertahap) dan no. 14 (watcher wajib `ci-ok` pass) |
+
+- T-11 (`chat-slash-hint.test.tsx` gagal di CI 584–587): lulus sendiri 4/4, waktu tidak berubah sebelum/sesudah 584/586, tanpa impor eager baru. Kesimpulan: goyah karena beban mesin (runner CI di laptop yang sama). Tanpa perubahan kode; laporan di branch `claude/fase-14b-t11-slash-hint-169bad` (tidak di-merge).
+- Laptop pemilik mati (`VIDEO_TDR_FAILURE`) sekitar 10:00 UTC saat beberapa sesi + 4 runner CI berjalan; run main 588 terputus lalu di-rerun. Sejak itu berlaku aturan §3 no. 13.
+- Pemilik membuka batas jumlah sesi worktree paralel; batas uji Electron bersamaan tetap 3.
+- Berikutnya: brief batch 3c-4 (L3.7a, L3.11, L3.15, L5.2, L5.4; `docs/status/penugasan/p14bl-l3-7a-*`, `-l3-11-*`, `-l3-15-*`, `-l5-2-*`, `-l5-4-*`); mulai hanya atas aba-aba pemilik.

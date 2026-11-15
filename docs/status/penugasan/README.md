@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (269)
+## Penugasan (274)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -280,6 +280,11 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-15 | [p14bl-l4-7a-tasks-activity](p14bl-l4-7a-tasks-activity.md) | 14b-L L4.7a Tasks segmen + Activity | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l6-1-notfound](p14bl-l6-1-notfound.md) | 14b-L L6.1 NotFound + errorComponent per route | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l6-3-kotak-galat](p14bl-l6-3-kotak-galat.md) | 14b-L L6.3 Kotak galat chat memakai describeError | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l3-7a-cari-approvals-browser](p14bl-l3-7a-cari-approvals-browser.md) | 14b-L L3.7a Cari/filter aturan Approvals + Browser sites/Vault | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l3-11-urutan-model](p14bl-l3-11-urutan-model.md) | 14b-L L3.11 Urutan model + Combobox | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l3-15-dialog-export](p14bl-l3-15-dialog-export.md) | 14b-L L3.15 Dialog Export percakapan | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l5-2-pulihkan-sesi](p14bl-l5-2-pulihkan-sesi.md) | 14b-L L5.2 Pulihkan keadaan sesi | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l5-4-menu-side-chat](p14bl-l5-4-menu-side-chat.md) | 14b-L L5.4 Menu tata letak side chat | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
