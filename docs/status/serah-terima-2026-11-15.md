@@ -1,10 +1,10 @@
 # Checkpoint main chat 14b-L (2026-11-15)
-- Status: menunggu pemilik
-- Diperbarui: 2026-11-15 (main chat 14b, Opus 5.5 medium, sesi `60483b07`)
-- Branch / worktree: main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`; dokumen ini di branch `fase-14b-l-checkpoint-2026-11-15` (PR dokumen)
-- Langkah terakhir selesai: gelombang 1, 2a, 2b, 3a, 3b dan CI-1 merge (PR 532–568); tidak ada PR terbuka
-- Langkah berikutnya: gelombang 3c (sisa L3–L7) setelah aba-aba pemilik; sisa gerbang P11 (demo ulang keempat, laporan 11.3)
-- Menunggu: aba-aba pemilik untuk gelombang 3c
+- Status: menunggu pemilik (pindah akun Claude)
+- Diperbarui: 2026-11-15 sore (main chat 14b, Opus 5.5 medium, sesi `60483b07`; serah-terima akun, lihat §6)
+- Branch / worktree: main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`; pembaruan ini di branch `fase-14b-l-checkpoint-2026-11-15b` (PR dokumen)
+- Langkah terakhir selesai: gelombang 1–3b, CI-1, lalu batch 3c-1 sebagian: L6.4 (PR 571) dan L4.3 (PR 572) merge; L3.2 (PR 573) terbuka, CI merah
+- Langkah berikutnya: selesaikan PR 573 (§6), cek CI `main`, lalu **berhenti** (pemilik: "setelah tiga pekerjaan ini selesai stop dulu"). Sisa 3c hanya setelah aba-aba pemilik
+- Menunggu: diagnosis CI PR 573; izin merge 573 sudah diberikan pemilik (berlaku bila CI hijau tanpa perubahan kode di luar brief); aba-aba sisa 3c
 - Rencana disetujui: [rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md), urutan paralel [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md)
 - Bahan: status alur [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (tabel sub-phase dengan PR + commit), brief [penugasan/README.md](penugasan/README.md) (256), laporan `docs/status/uji-14b-l/<id>/laporan.md`, skrip [../serah-terima/skrip-main-chat/](../serah-terima/skrip-main-chat/)
 - Aturan khusus alur: §3 di bawah, ditambah serah-terima [11-14](serah-terima-2026-11-14.md), [11-11](serah-terima-2026-11-11.md), [11-08](serah-terima-2026-11-08.md)
@@ -57,3 +57,39 @@ Keputusan pemilik per PR (visual/teks) tercatat di kolom "Beda tersisa" tabel st
 - Demo ulang keempat P11 (temuan → L-G) dan laporan akhir 11.3.
 - Median waktu CI sesudah CI-1 untuk PR satu lapisan belum terukur (isi di `docs/status/uji-14b-l/ci-1/laporan.md` setelah ada).
 - L7.1: `npm run dist` (installer NSIS) belum dijalankan; dijalankan di L9.
+
+## 6. Sesi kedua 2026-11-15 (batch 3c-1) dan pindah akun
+Pemilik: "Lanjutkan semua pekerjaan", lalu memilih batch kecil 3c-1 (3 sesi, Sonnet medium) untuk menguji CI-1, lalu "setelah tiga pekerjaan ini selesai stop dulu".
+
+| Sub-phase | PR | Keadaan | Keputusan pemilik |
+|---|---|---|---|
+| Brief 3c-1 | 570 | ☑ merge `9236b835` | |
+| Checkpoint pagi | 569 | ☑ merge `2e6102e9` | |
+| L6.4 Peringatan Auto ke `app_settings` | 571 | ☑ merge `5ec93301` | merge saat hijau (tanpa keputusan visual) |
+| L4.3 Keadaan kosong `#/pair` | 572 | ☑ merge `cb5c7581` | ikuti mockup: h3 "Pair this device" + Back 12 px ber-ikon panah; `EmptyState` (L2.6) mendapat prop `title` opsional supaya urutan ikon, h3, teks; h3 15 px (`text-headline`, mockup 17 px, skala token hanya 15/20) |
+| L3.2 Alias section Settings | 573 | ◐ terbuka, CI merah dua kali | fallback section tak dikenal = pane pertama (Chat); baris `Ctrl+Shift+O` di `apple-design.md` dihapus; **izin merge sudah diberikan** ("Ya, merge 573") |
+
+### PR 573: yang harus dilakukan akun baru
+- CI gagal dua kali (run 43684738505, job `ui-desktop`) di `npm run test:activity-interaksi` (apps/desktop): 90/96; tiga uji sama di kedua percobaan: "narasi memutus grup: teks, grup, teks, grup", "setelah selesai urutan narasi dan grup tetap", "baris reasoning ada di posisinya (di atas teks, offset 0)". Diff 573 hanya menghapus `useShortcut("mod+shift+o")` dan alias `section=keys`, jadi hubungannya belum jelas.
+- Sesi [L3.2](#local_3b74dd02-59e1-44ff-8079-0458b19863d5) (`local_3b74dd02-59e1-44ff-8079-0458b19863d5`, branch `fase-14b-l3-2-alias-section`) diminta: `git merge origin/main`, jalankan `test:activity-interaksi` lokal di branch-nya dan di `origin/main`, lalu lapor (goyah / akibat 573 / sudah rusak di main). Head PR terakhir terlihat `8c11c752` (3 commit). Sesi ini terikat akun lama; di akun baru, buka sesi baru dengan brief `docs/status/penugasan/p14bl-l3-2-alias-section.md` + catatan ini bila sesi lama tidak bisa dipakai.
+- Bila hasilnya "goyah" atau "sudah rusak di main": jangan ubah 573; rusak di main = sub-phase perbaikan terpisah (tanya pemilik). Bila "akibat 573": perbaiki di 573.
+- Merge 573 hanya bila `ci-ok` hijau; watcher: `bash docs/serah-terima/skrip-main-chat/automerge.sh 573` (latar) **setelah** cek CI terdaftar.
+
+### CI `main`
+- Run merge 568 (43677207166) merah dua kali: percobaan 1 job backend dibatalkan di menit ±10 (kemungkinan proses dimatikan saat pembersihan `supervisor.process`); percobaan 2 gagal `test_pdf_isolation ... test_pdf_endpoint_returns_a_real_pdf_and_docx_is_unaffected` (`AssertionError: 504 != 200`, backend 32 menit di mesin sibuk). Dugaan goyah karena beban; belum terbukti.
+- Run merge 571 (43685894761) dan 572 (43686118191) berjalan dengan tes penuh. Akun baru memeriksa hasilnya: hijau = backend sehat; merah di tes yang sama = sub-phase perbaikan (tanya pemilik).
+
+### Aturan tambahan sesi ini
+- `automerge.sh` me-merge PR "no checks reported" seketika. Setelah push baru ke PR, cek CI bisa belum terdaftar beberapa detik: jalankan watcher hanya setelah `gh pr checks N` menampilkan `changes`.
+- Tes goyah di CI saat mesin dibebani sesi + Electron: `eslint-rules.test.ts` "raw palette colors are errors" (timeout 30 dtk; lulus saat rerun), `test_pdf_isolation` (504). Rerun sekali dulu sebelum menyalahkan PR.
+- Sesi yang mengakhiri giliran sebelum push ("menunggu vitest selesai"): kirim pesan "lanjutkan sampai push dalam satu giliran".
+- Pesan ke sesi bisa "not delivered within 20s"; pesan tetap antre dan diambil saat sesi aktif.
+- Penyimpangan visual kecil yang dilaporkan sesi tetap ditanyakan ke pemilik, dengan tangkapan layar (pemilik memilih "Tambah slot judul" setelah melihat opsi).
+
+### Sisa 3c (belum dimulai; tunggu aba-aba pemilik)
+L3.3, L3.5–L3.15, L4.2, L4.4–L4.8, L5.1/L5.2/L5.4/L5.5/L5.7, L6.1–L6.3, L6.5, L7.2–L7.4. Usulan batch berikut (belum disetujui): L3.3 nama ramah, L5.1 ringkasan giliran (Electron), L5.7 buka berkas dari kartu Output (Electron, tinjauan keamanan). `routes/chat.tsx` dipegang bergantian: L4.2, L6.1, L6.2 tidak paralel satu sama lain. Keputusan teks deskripsi tool (sisa L2.2) dibutuhkan sebelum L3.5.
+
+### Lokal
+- Worktree sesi 3c-1: `D:\VSCode\Works-AI-Agent\.claude\worktrees\` (cabang `claude/fase-14b-l3-2-alias-section-*`, `claude/fase-14b-l4-3-pair-kosong-*`, `claude/fase-14b-l6-4-auto-warning-*`). 571/572 merge: worktree-nya aman dihapus (`git worktree remove`, tanpa `--force`) setelah dicek bersih. 573 disisakan.
+- Memori Claude disalin ke `docs/serah-terima/memori-claude/` (versi 2026-11-15). Akun baru: salin isi folder itu ke `C:\Users\<user>\.claude\projects\D--VSCode-Works-AI-Agent\memory\` bila memori kosong.
+- Skrip watcher: `docs/serah-terima/skrip-main-chat/automerge.sh`.

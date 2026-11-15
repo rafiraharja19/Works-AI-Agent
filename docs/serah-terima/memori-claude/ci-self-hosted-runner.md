@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 21073ad8-fb41-40e4-b915-95b4034fee95
-  modified: 2026-11-06T10:11:07.323Z
+  modified: 2026-11-15T04:39:43.667Z
 ---
 
 `.github/workflows/ci.yml` memilih runner lewat repo variable `CI_RUNNER`: `self` → `["self-hosted","Windows","X64"]`, selain itu `windows-latest`.
@@ -22,3 +22,7 @@ metadata:
 - Run `run.cmd` mati bila komputer restart/jendela ditutup → CI antre. Cek `gh api repos/rafiraharja19/Works-AI-Agent/actions/runners`, nyalakan lagi bila offline.
 - Kembali ke hosted: `gh variable delete CI_RUNNER` (atau set nilai lain). Run yang sudah antre tidak pindah; jalankan ulang.
 - Paths-ignore hanya `docs/**` dan `*.md` di akar.
+
+2026-11-15 (CI-1, PR 568): runner kini 4 (`-4` ditambah). Path filter: PR UI saja tidak menjalankan backend dan sebaliknya; berkas lintas lapisan memicu keduanya. Job `ci-ok` satu-satunya sinyal (job `skipped` bukan gagal). Di runner Windows jangan pakai `shell: bash` (memanggil stub WSL). Runner GitHub-hosted tidak tersedia (tagihan gagal). Tes supervisor lokal bisa meninggalkan `python -m supervisor.process` yang membuat CI gagal `[Errno 10048]`; pemilik izinkan mematikan proses dari venv checkout (bukan `D:\actions-runner\...`).
+
+Watcher `automerge.sh` me-merge PR tanpa cek ("no checks reported") seketika: jalankan hanya setelah `gh pr checks N` menampilkan `changes`. Tes goyah saat mesin dibebani sesi + Electron: `eslint-rules.test.ts` (timeout 30 dtk), `test_pdf_isolation` (504); rerun sekali dulu.

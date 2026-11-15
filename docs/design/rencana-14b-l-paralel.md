@@ -25,7 +25,7 @@ Keputusan pemilik 2026-11-15 (mengubah urutan di `rencana-14b-lanjutan.md` §1 d
 | 3a | L2.7, L7.1, L3.1, L4.1 | ☑ merge (558–561) |
 | 3b | L5.6, L5.3, L3.4 | ☑ merge (564–566) |
 | CI-1 | percepat CI | ☑ merge (568) |
-| 3c-1 | L3.2, L4.3, L6.4 (batch kecil pilihan pemilik, menguji alur CI-1) | ◐ mulai 2026-11-15 |
+| 3c-1 | L3.2, L4.3, L6.4 (batch kecil pilihan pemilik, menguji alur CI-1) | ◐ L6.4 ☑ 571, L4.3 ☑ 572, L3.2 ◐ 573 (CI merah) |
 | 3c sisa | L3.3, L3.5–L3.15, L4.2, L4.4–L4.8, L5.1/L5.2/L5.4/L5.5/L5.7, L6.1–L6.3, L6.5, L7.2–L7.4 | ☐ setelah 3c-1 merge + aba-aba pemilik |
 
 Catatan urutan untuk 3c:

@@ -1,10 +1,10 @@
 # Rencana lanjutan 14b (L0–L10)
-- Status: berjalan; L0 selesai, L1 selesai, L2 selesai, L3.1/L3.4/L4.1/L5.3/L5.6/L7.1 dan CI-1 merge; menunggu aba-aba pemilik untuk gelombang 3c
+- Status: berjalan; L0–L2 selesai; L3.1/L3.4/L4.1/L4.3/L5.3/L5.6/L6.4/L7.1 dan CI-1 merge; L3.2 (PR 573) terbuka; berhenti setelah 3c-1 (pemilik), pindah akun
 - Diperbarui: 2026-11-15 (main chat 14b, Opus 5.5 medium, sesi `60483b07`)
 - Branch / worktree: satu branch per sub-phase `fase-14b-l<id>-<slug>` dari `origin/main`; main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`
-- Langkah terakhir selesai: CI-1 percepat CI (PR 568, `a6d73adb`); semua PR gelombang 3a/3b merge; tidak ada PR terbuka
-- Langkah berikutnya: gelombang 3c (sisa L3–L7) **hanya setelah pemilik memberi aba-aba**; brief ditulis dulu ke `docs/status/penugasan/`
-- Menunggu: aba-aba pemilik untuk gelombang 3c
+- Langkah terakhir selesai: batch 3c-1: L6.4 (571), L4.3 (572) merge; L3.2 (573) CI merah, lihat checkpoint §6
+- Langkah berikutnya: selesaikan PR 573 lalu berhenti; sisa 3c **hanya setelah pemilik memberi aba-aba**; brief ditulis dulu ke `docs/status/penugasan/`
+- Menunggu: diagnosis CI 573; aba-aba pemilik untuk sisa 3c
 - Rencana disetujui: [docs/design/rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md); urutan paralel [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md)
 - Bahan: checkpoint [serah-terima-2026-11-15.md](serah-terima-2026-11-15.md); laporan per sub-phase `docs/status/uji-14b-l/<id>/laporan.md`; brief `docs/status/penugasan/p14bl-*.md`
 - Aturan khusus alur: lihat checkpoint 2026-11-15 §3 (aturan kerja terbaru), ditambah K15 dan aturan rencana pasca-audit
@@ -42,13 +42,17 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik.
 | L2.10 | Logo loader | ☑ | 550 | `9495e3df` | vitest | |
 | L3.1 | Pemilih ikon/tint subagen | ☑ | 559 | `fb9462ef` | vitest + Electron terang/gelap | |
 | L3.4 | Tool activity Collapsed/Expanded | ☑ | 565 | `9767247d` | Electron 24/24 | "Show timestamps"/"Show reasoning" di mockup tidak dibuat (pemilik: tidak) |
-| L3.2, L3.3, L3.5–L3.15 | Settings sisa | ☐ | | | | L3.2 menyentuh `routes/chat.tsx` |
+| L3.2 | Alias section Settings | ◐ | 573 | | vitest | CI merah 2x di `test:activity-interaksi` (sebab belum jelas); izin merge sudah ada; fallback = Chat |
+| L3.3, L3.5–L3.15 | Settings sisa | ☐ | | | | |
 | L4.1 | Landing | ☑ | 560 | `ba2961ce` | Electron 12/12 + activity-interaksi | cabang `isLanding` tidak disatukan (diterima pemilik) |
-| L4.2–L4.8 | Halaman sisa | ☐ | | | | |
+| L4.2 | Hapus wizard setup | ☐ | | | | menyentuh `routes/chat.tsx` |
+| L4.3 | Keadaan kosong `#/pair` | ☑ | 572 | `cb5c7581` | vitest + Electron terang/gelap | `EmptyState` prop `title`; h3 15 px (mockup 17 px) |
+| L4.4–L4.8 | Halaman sisa | ☐ | | | | |
 | L5.3 | Baris delegasi "Profil · tugas" | ☑ | 564 | `2a9e307d` | Electron 8/8 | avatar 16 px, ikon 13 px (diterima pemilik) |
 | L5.6 | WebAppFrame UI | ☑ | 566 | `f99b86f5` | Electron 12/12 | komponen sudah sesuai 10b-4; hanya tes |
 | L5.1, L5.2, L5.4, L5.5, L5.7 | Chat sisa | ☐ | | | | |
-| L6.1–L6.5 | Keadaan, galat, notifikasi | ☐ | | | | L6.3 memakai L2.7 |
+| L6.1–L6.3, L6.5 | Keadaan, galat, notifikasi | ☐ | | | | L6.3 memakai L2.7 |
+| L6.4 | Peringatan Auto ke `app_settings` | ☑ | 571 | `5ec93301` | vitest | migrasi sekali dari localStorage |
 | L7.1 | Splash Electron | ☑ | 561 | `cca15316` | units 80 + Electron | `npm run dist` belum dijalankan |
 | L7.2–L7.4 | Motion, virtualisasi, pudar judul | ☐ | | | | |
 | CI-1 | Percepat CI | ☑ | 568 | `a6d73adb` | run 43675054639 hijau | median sesudah belum terukur di PR satu lapisan |
