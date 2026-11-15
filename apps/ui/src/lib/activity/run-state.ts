@@ -68,7 +68,7 @@ export function taskStatusPatch(
 }
 
 /** Satu run subagen dari delegasi (frame `subagent_activity`, 14b.9c). `status` apa adanya dari backend (completed, failed, ...). */
-export type SubagentRun = { runId: string; profile: string; status: string; tokens: number | null };
+export type SubagentRun = { runId: string; profile: string; status: string; tokens: number | null; task?: string };
 
 export function parseSubagentActivity(raw: unknown): SubagentRun | null {
   if (!isRecord(raw) || typeof raw.run_id !== "string" || !raw.run_id) return null;
@@ -77,6 +77,7 @@ export function parseSubagentActivity(raw: unknown): SubagentRun | null {
     profile: typeof raw.profile === "string" && raw.profile ? raw.profile : "subagent",
     status: typeof raw.status === "string" ? raw.status : "completed",
     tokens: typeof raw.tokens === "number" && Number.isFinite(raw.tokens) ? raw.tokens : null,
+    ...(typeof raw.task === "string" && raw.task.trim() ? { task: raw.task.trim() } : {}),
   };
 }
 

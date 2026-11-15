@@ -63,6 +63,41 @@ describe("DelegationRows (14b.9c)", () => {
     expect(container.querySelectorAll("[data-subagent-row]")).toHaveLength(1);
   });
 
+  it("L5.3: baris 'Profil · tugas' dengan tooltip teks penuh; tanpa task tetap nama profil", async () => {
+    const long = "Bandingkan harga GPU cloud untuk tiga penyedia utama lalu rangkum ".repeat(2).trim();
+    renderWithApp(
+      <DelegationRows
+        conversationId="c1"
+        subagents={[
+          { runId: "r1", profile: "researcher", status: "completed", tokens: null, task: long },
+          { runId: "r2", profile: "coder", status: "completed", tokens: null },
+        ]}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Started 2 subagents/ }));
+    const full = screen.getByText(`researcher · ${long}`);
+    expect(full.getAttribute("title")).toBe(`researcher · ${long}`);
+    expect(full.className).toContain("truncate");
+    expect(screen.getByText("coder").getAttribute("title")).toBe("coder");
+  });
+
+  it("L5.3: avatar memakai ikon/tint profil dan berdenyut hanya saat running; label aksesibel = nama profil", async () => {
+    stubBackend({ "GET /api/subagents/profiles": { profiles: [{ name: "coder", icon: "code", tint: "violet" }] } });
+    const { container } = renderWithApp(
+      <DelegationRows
+        conversationId="c1"
+        subagents={[
+          { runId: "r1", profile: "coder", status: "running", tokens: null, task: "tulis tes" },
+          { runId: "r2", profile: "coder", status: "completed", tokens: null },
+        ]}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector("[role=img].bg-status-pro-bg")).toBeTruthy());
+    const avatars = screen.getAllByRole("img", { name: "coder" });
+    expect(avatars[0].hasAttribute("data-running")).toBe(true);
+    expect(avatars[1].hasAttribute("data-running")).toBe(false);
+  });
+
   it("tugas latar berjalan lalu selesai (status hidup dari /api/background) → Open result ke Inbox", async () => {
     let status = "running";
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
