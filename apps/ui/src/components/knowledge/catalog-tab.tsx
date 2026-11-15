@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
-import { CircleCheck, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleCheck, Sparkles } from "lucide-react";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { PathPicker } from "@/components/ui/path-picker";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { EmptyState } from "@/components/ui/empty-state";
 import { autoApproveApi, catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type SyncResult, type UpdateCheck } from "@/lib/knowledge-api";
 import { RISK, catalogApprovalText } from "@/lib/catalog";
@@ -182,30 +184,24 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
   const canInstall = item.installable && item.state === "available" && item.windows !== "unsupported";
   const canReset = item.state === "rejected" && Boolean(item.catalog_id);
 
+  const [open, setOpen] = useState(false);
+  const detailId = `${item.id}-detail`;
+
   return (
     <div
       ref={ref}
       data-catalog-item={item.id}
       data-active={flash ? "" : undefined}
-      className={cn("outline outline-1 -outline-offset-1 transition-colors duration-(--duration-fast) motion-reduce:transition-none", flash ? "outline-accent" : "outline-transparent")}
+      className={cn("border-t-[0.5px] border-border outline outline-1 -outline-offset-1 transition-colors duration-(--duration-fast) first:border-t-0 motion-reduce:transition-none", flash ? "outline-accent" : "outline-transparent")}
     >
-      <Row
-        label={<span className="font-semibold">{item.id}</span>}
-        description={
-          <>
-            <span className="mb-0.5 flex flex-wrap items-center gap-2">
-              <Badge>{item.kind}</Badge>
-              <Badge>{`Tier ${item.tier}`}</Badge>
-              <Badge>{item.license}</Badge>
-              <Badge tone={item.windows === "ok" ? "good" : item.windows === "unsupported" ? "bad" : "warn"}>{WINDOWS_LABEL[item.windows]}</Badge>
-              <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge>
-              {item.source === "folder" ? <Badge>From your folder</Badge> : null}
-              {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
-            </span>
-            {item.summary ? <span className="block break-words">{item.summary}</span> : null}
-          </>
-        }
-      >
+      <div className="flex min-h-[34px] items-center gap-2 px-3 py-1 text-callout">
+        <UnstyledButton type="button" aria-expanded={open} aria-controls={detailId} aria-label={`Details for ${item.id}`} onClick={() => setOpen(!open)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          {open ? <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" /> : <ChevronRight aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />}
+          <span className="shrink-0 font-semibold">{item.id}</span>
+          <span className="shrink-0 text-footnote text-muted-foreground">{item.kind}</span>
+          {item.summary ? <span className="min-w-0 flex-1 truncate text-footnote text-muted-foreground">{item.summary}</span> : null}
+        </UnstyledButton>
+        {item.state !== "available" ? <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge> : null}
         {canReset ? (
           <Button
             size="page"
@@ -232,15 +228,29 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
             Install
           </Button>
         ) : null}
-      </Row>
-      <PaneNote className="break-all font-mono">
-        {item.repo}
-        {item.path ? ` · ${item.path}` : ""} @ {item.commit_sha.slice(0, 7)}
-      </PaneNote>
-      {item.unmet.length > 0 ? <PaneNote className="text-warning-text">Missing: {item.unmet.map((need) => (need.hint ? `${need.name} (${need.hint})` : need.name)).join(", ")}</PaneNote> : null}
-      {update?.update_available ? <PaneNote>A newer version exists upstream. It arrives with the next app update and must be approved again.</PaneNote> : null}
-      {update?.error ? <PaneNote>Could not reach the repository to check for updates.</PaneNote> : null}
-      {canReset ? <PaneNote>You rejected this item. Reset lets Install and Sync consider it again.</PaneNote> : null}
+      </div>
+      {open ? (
+        <div id={detailId}>
+          <PaneBlock className="flex flex-wrap items-center gap-2">
+            <Badge>{item.kind}</Badge>
+            <Badge>{`Tier ${item.tier}`}</Badge>
+            <Badge>{item.license}</Badge>
+            <Badge tone={item.windows === "ok" ? "good" : item.windows === "unsupported" ? "bad" : "warn"}>{WINDOWS_LABEL[item.windows]}</Badge>
+            <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge>
+            {item.source === "folder" ? <Badge>From your folder</Badge> : null}
+            {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
+          </PaneBlock>
+          {item.summary ? <PaneNote className="break-words">{item.summary}</PaneNote> : null}
+          <PaneNote className="break-all font-mono">
+            {item.repo}
+            {item.path ? ` · ${item.path}` : ""} @ {item.commit_sha.slice(0, 7)}
+          </PaneNote>
+          {item.unmet.length > 0 ? <PaneNote className="text-warning-text">Missing: {item.unmet.map((need) => (need.hint ? `${need.name} (${need.hint})` : need.name)).join(", ")}</PaneNote> : null}
+          {update?.update_available ? <PaneNote>A newer version exists upstream. It arrives with the next app update and must be approved again.</PaneNote> : null}
+          {update?.error ? <PaneNote>Could not reach the repository to check for updates.</PaneNote> : null}
+          {canReset ? <PaneNote>You rejected this item. Reset lets Install and Sync consider it again.</PaneNote> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -379,8 +389,27 @@ function RecommendedView() {
   const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
   const focus = useRouterState({ select: (state) => (state.location.search as { item?: string }).item });
   const queryClient = useQueryClient();
-  const items = recommended.data?.items ?? [];
+  const all = recommended.data?.items ?? [];
   const manifest = recommended.data?.manifest;
+  // Baris ringkas (L4.8): cari + filter jenis/status/Windows/sumber; 30 baris pertama, "Show more" menambah 30.
+  const [search, setSearch] = useState("");
+  const [kind, setKind] = useState("all");
+  const [state, setState] = useState("all");
+  const [windows, setWindows] = useState("all");
+  const [source, setSource] = useState("all");
+  const [limit, setLimit] = useState(30);
+  const needle = search.trim().toLowerCase();
+  const items = all.filter(
+    (item) =>
+      (kind === "all" || item.kind === kind) &&
+      (state === "all" || item.state === state) &&
+      (windows === "all" || item.windows === windows) &&
+      (source === "all" || (item.source ?? "bundled") === source) &&
+      (!needle || `${item.id} ${item.summary ?? ""} ${item.repo} ${item.license}`.toLowerCase().includes(needle)),
+  );
+  const focusAt = focus ? items.findIndex((item) => item.id === focus) : -1;
+  const shown = items.slice(0, Math.max(limit, focusAt + 1));
+  const filtering = needle !== "" || kind !== "all" || state !== "all" || windows !== "all" || source !== "all";
 
   return (
     <>
@@ -417,11 +446,44 @@ function RecommendedView() {
         </PaneBlock>
         <PaneQuery query={recommended}>
           {manifest ? <PaneNote>{manifest.source === "remote" ? `List #${manifest.sequence}, updated from the web and checked against your signing key.` : "List shipped with this version of Works."}</PaneNote> : null}
-          {items.length > 0 ? (
-            items.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />)
+          {all.length > 0 ? (
+            <PaneBlock>
+              <ListToolbar
+                query={search}
+                onQueryChange={(next) => {
+                  setSearch(next);
+                  setLimit(30);
+                }}
+                searchLabel="Search the catalog"
+                filter={{
+                  label: "Filter",
+                  groups: [
+                    { label: "Kind", value: kind, all: "all", onChange: setKind, options: [{ value: "all", label: "All" }, { value: "skill", label: "Skills" }, { value: "mcp", label: "MCP servers" }, { value: "plugin", label: "Plugins" }] },
+                    { label: "Status", value: state, all: "all", onChange: setState, options: [{ value: "all", label: "All" }, ...Object.entries(STATE_LABEL).map(([value, label]) => ({ value, label }))] },
+                    { label: "Windows", value: windows, all: "all", onChange: setWindows, options: [{ value: "all", label: "All" }, ...Object.entries(WINDOWS_LABEL).map(([value, label]) => ({ value, label }))] },
+                    { label: "Source", value: source, all: "all", onChange: setSource, options: [{ value: "all", label: "All" }, { value: "bundled", label: "Bundled" }, { value: "folder", label: "From your folder" }] },
+                  ],
+                }}
+                count={`${filtering ? items.length : all.length} of ${all.length}`}
+              />
+            </PaneBlock>
+          ) : null}
+          {shown.length > 0 ? (
+            <>
+              {shown.map((item) => (
+                <RecommendedRow key={item.id} item={item} update={updates[item.id]} highlight={item.id === focus} />
+              ))}
+              {shown.length < items.length ? (
+                <PaneBlock className="flex justify-end">
+                  <Button size="page" variant="secondary" onClick={() => setLimit(limit + 30)}>
+                    Show more ({shown.length} of {items.length})
+                  </Button>
+                </PaneBlock>
+              ) : null}
+            </>
           ) : (
             <PaneBlock>
-              <EmptyState icon={Sparkles}>No recommended items yet.</EmptyState>
+              <EmptyState icon={Sparkles}>{all.length > 0 ? "Nothing matches." : "No recommended items yet."}</EmptyState>
             </PaneBlock>
           )}
         </PaneQuery>
