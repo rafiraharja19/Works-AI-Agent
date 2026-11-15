@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (248)
+## Penugasan (252)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -259,6 +259,10 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-15 | [p14bl-l2-2-tool-list](p14bl-l2-2-tool-list.md) | 14b-L L2.2 ToolList | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l2-3-reorder-list](p14bl-l2-3-reorder-list.md) | 14b-L L2.3 ReorderList | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-15 | [p14bl-l2-9-subagent-avatar](p14bl-l2-9-subagent-avatar.md) | 14b-L L2.9 SubagentAvatar | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l2-7-describe-error](p14bl-l2-7-describe-error.md) | 14b-L L2.7 describeError + errorFrom 422 | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-15 | [p14bl-l7-1-splash](p14bl-l7-1-splash.md) | 14b-L L7.1 Splash Electron | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l3-1-pemilih-ikon](p14bl-l3-1-pemilih-ikon.md) | 14b-L L3.1 Pemilih ikon/tint subagen | claude-sonnet-5-5 | high | — | — |
+| 2026-11-15 | [p14bl-l4-1-landing](p14bl-l4-1-landing.md) | 14b-L L4.1 Landing | claude-sonnet-5-5 | high | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
