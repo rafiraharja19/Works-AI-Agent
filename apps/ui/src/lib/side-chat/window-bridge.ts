@@ -55,7 +55,7 @@ export async function openActiveSideChatInWindow(): Promise<boolean> {
  * Jendela utama: tab side chat yang dibuka di jendela OS kembali ke panel, baik saat jendelanya ditutup maupun saat pengguna memilih
  * "kembali ke chat utama". Id tab datang dari proses utama (sudah divalidasi); isinya diambil dari serah-terima yang ditulis jendela OS.
  */
-export function useSideChatWindowReturn(): void {
+export function useSideChatWindowReturn(onForwardText?: (text: string) => void): void {
   useEffect(() => {
     const desktop = window.works?.desktop;
     if (!desktop) return;
@@ -69,7 +69,12 @@ export function useSideChatWindowReturn(): void {
       activateSideChatTab(tabId);
       setSideChatPanelOpen(true);
     };
-    const offs = [desktop.onSideChatWindowClosed?.(back), desktop.onSideChatSentToMain?.(back)];
+    // "Send to main chat" membawa teks pesan: tab kembali ke panel, lalu teks masuk ke composer (tidak dikirim otomatis).
+    const sentToMain = (tabId: string, text?: string) => {
+      back(tabId);
+      if (text) onForwardText?.(text);
+    };
+    const offs = [desktop.onSideChatWindowClosed?.((tabId) => back(tabId)), desktop.onSideChatSentToMain?.(sentToMain)];
     return () => offs.forEach((off) => off?.());
-  }, []);
+  }, [onForwardText]);
 }

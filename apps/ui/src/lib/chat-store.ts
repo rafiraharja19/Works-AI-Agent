@@ -1357,8 +1357,18 @@ export function clearChatAttachments() {
   setState({ ...state, attachments: [] });
 }
 
-export function setChatPrefill(prefill: string | null) {
+let prefillAppend = false;
+/** `append`: composer menambahkan `prefill` di bawah teks yang sudah ada, bukan menimpanya (R1, Send to main chat dari jendela OS). */
+export function setChatPrefill(prefill: string | null, options?: { append?: boolean }) {
+  prefillAppend = Boolean(options?.append);
   setState({ ...state, prefill });
+}
+
+/** Dibaca composer sekali saat mengonsumsi prefill. */
+export function consumePrefillAppend(): boolean {
+  const append = prefillAppend;
+  prefillAppend = false;
+  return append;
 }
 
 /** Lingkup unik draft sementara, juga membedakan sesi incognito dan akun. */

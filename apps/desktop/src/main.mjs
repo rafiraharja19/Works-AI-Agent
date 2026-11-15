@@ -724,7 +724,7 @@ function registerIpc() {
   })));
   ipcMain.handle("side-chat:open-window", (event, tabId) => (assertTrusted(event), sideChatWindows.open(tabId)));
   ipcMain.handle("side-chat:set-on-top", (event, onTop) => (assertTrusted(event), sideChatWindows.setOnTop(BrowserWindow.fromWebContents(event.sender), onTop)));
-  ipcMain.handle("side-chat:send-to-main", (event) => (assertTrusted(event), sideChatWindows.sendToMain(BrowserWindow.fromWebContents(event.sender))));
+  ipcMain.handle("side-chat:send-to-main", (event, text) => (assertTrusted(event), sideChatWindows.sendToMain(BrowserWindow.fromWebContents(event.sender), text)));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);

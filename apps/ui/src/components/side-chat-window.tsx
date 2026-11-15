@@ -52,7 +52,7 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
     const next = !onTop;
     void window.works?.desktop?.setSideChatOnTop?.(next).then(() => setOnTop(next));
   };
-  const toMain = () => void window.works?.desktop?.sendSideChatToMain?.();
+  const toMain = (text?: string) => void window.works?.desktop?.sendSideChatToMain?.(text);
 
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-background text-card-foreground" data-side-chat-window={tabId ?? ""} aria-label={t("bot.sideChatTitle")} role="region">
@@ -79,7 +79,7 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   );
 }
 
-function SideChatWindowBody({ tabId, userName, onSendToMain }: { tabId: string; userName: string; onSendToMain: () => void }) {
+function SideChatWindowBody({ tabId, userName, onSendToMain }: { tabId: string; userName: string; onSendToMain: (text?: string) => void }) {
   const state = useSideChat();
   const tab = state?.tabs.find((candidate) => candidate.id === tabId);
   const [draft, setDraft] = useState("");

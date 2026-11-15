@@ -11,6 +11,7 @@ import { isRemoteBrowser } from "@/lib/api";
 import { AppShellProvider, useAppShell } from "@/lib/app-shell";
 import { ConfirmHost } from "@/lib/confirm";
 import { useSideChatWindowReturn } from "@/lib/side-chat/window-bridge";
+import { setChatPrefill } from "@/lib/chat-store";
 import { useDesktopCommands, useGlobalShortcuts } from "@/lib/desktop-commands";
 import { useI18n } from "@/lib/i18n";
 import { useInboxCount } from "@/lib/inbox-api";
@@ -58,7 +59,23 @@ function Shell() {
   const { collapsed, mode, overlayOpen, closeOverlay, cycleMode, searchOpen, setSearchOpen } = useAppShell();
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
   useDesktopCommands(cycleMode, openSearch);
-  useSideChatWindowReturn();
+  const router = useRouter();
+  // "Send to main chat" dari jendela OS (R1): teks masuk ke composer (ditambahkan di bawah isi yang ada, tidak dikirim), halaman Chat dibuka dan composer difokuskan.
+  const forwardToComposer = useCallback(
+    (text: string) => {
+      setChatPrefill(text, { append: true });
+      void router.navigate({ to: "/chat" });
+      let tries = 0;
+      const focus = () => {
+        const input = document.querySelector<HTMLElement>("[data-composer-input]");
+        if (input) input.focus();
+        else if (tries++ < 30) window.requestAnimationFrame(focus);
+      };
+      window.requestAnimationFrame(focus);
+    },
+    [router],
+  );
+  useSideChatWindowReturn(forwardToComposer);
   const { t } = useI18n();
   useGlobalShortcuts(cycleMode, {
     "new-chat": t("shortcut.newChat"),
