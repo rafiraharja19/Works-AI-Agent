@@ -64,4 +64,26 @@ describe("14.5-e: motion", () => {
     expect(css).toMatch(/--duration-base:\s*250ms/);
     expect(css).toMatch(/--ease-standard:\s*cubic-bezier\(0\.2, 0, 0, 1\)/);
   });
+  it("L7.2: deklarasi `animation:` memakai durasi token dan kurva token (steps/ease-in-out hanya untuk loop)", () => {
+    const bad: string[] = [];
+    for (const file of files) {
+      for (const match of file.text.matchAll(/(?<![-\w])animation:\s*([^;}]*)[;}]/g)) {
+        const value = match[1]!.replace(/\s+/g, " ").trim();
+        if (/^none\b/.test(value)) continue;
+        const loop = /\binfinite\b/.test(value); // loop sekitar boleh ease-in-out (mockup pulse/lampu)
+        const raw = value.replace(/var\([^)]*\)/g, "").replace(loop ? /ease-in-out/ : /$^/, "");
+        if (/\b\d*\.?\d+m?s\b/.test(raw)) bad.push(`${file.name}: durasi mentah: ${value.slice(0, 70)}`);
+        if (/\bease(?:-in|-out)?\b|\blinear\b|cubic-bezier/.test(raw)) bad.push(`${file.name}: kurva mentah: ${value.slice(0, 70)}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("L7.2: transisi/animasi bawaan Tailwind memakai token; reduced motion menghentikan loop", () => {
+    const css = files.find((file) => file.name === "styles.css")!.text;
+    expect(css).toMatch(/--default-transition-duration:\s*var\(--duration-fast\)/);
+    expect(css).toMatch(/--default-transition-timing-function:\s*var\(--ease-standard\)/);
+    expect(css).toMatch(/--animate-pulse:\s*pulse var\(--duration-pulse\)/);
+    expect(css.match(/animation-iteration-count:\s*1\s*!important/g)).toHaveLength(2); // data-motion="reduced" + media query
+  });
 });
