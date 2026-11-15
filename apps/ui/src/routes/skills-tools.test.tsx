@@ -27,10 +27,13 @@ const plugin = { name: "github-plugin", version: "1.2", description: "GitHub", l
 async function renderAt(url: string) {
   stubBackend({
     "GET /api/skills": { skills: [skill] },
-    "GET /api/skill-proposals": { proposals: [] },
     "GET /api/skills/deleted": [],
     "GET /api/tools-catalog": { items: [tool], counts: { builtin: 1, mcp: 0, authored: 0 } },
-    "GET /api/plugins": { installed: [plugin], proposals: [] },
+    "GET /api/plugins": { installed: [plugin], proposals: [{ ...plugin, name: "queued-plugin", kind: "new" }] },
+    "GET /api/skill-proposals": { proposals: [{ name: "queued-skill", description: "Wait", kind: "new", proposed_by: "user", source: "folder", origin: null, requested_tools: [], warnings: [] }] },
+    "GET /api/tools": { tools: [], waiting: [] },
+    "GET /api/catalog/recommended": { items: [], manifest: undefined },
+    "GET /api/catalog/auto-approve": { enabled: false, folder: "C:/cat", folder_exists: true, items: 0, errors: [], sync: { status: "idle", total: 0, done: 0, results: [], error: null } },
   });
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) });
   render(
@@ -59,11 +62,29 @@ describe("Skills & tools page", () => {
     expect(screen.getByText("web_fetch")).toBeTruthy();
   });
 
-  it("other tabs are empty frames without the installed lists", async () => {
-    const router = await renderAt("/skills-tools?tab=catalog");
-    await waitFor(() => expect(document.querySelector("[data-empty-tile]")).toBeTruthy());
+  it("Waiting holds the approval queues and the install forms, not Installed", async () => {
+    await renderAt("/skills-tools?tab=waiting");
+    expect(await screen.findByText("queued-skill")).toBeTruthy();
+    expect(await screen.findByText("queued-plugin")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Install a skill" })).toBeTruthy();
+    expect(screen.getByText("Add a plugin")).toBeTruthy();
     expect(screen.queryByText("pdf")).toBeNull();
-    expect(router.state.location.search).toMatchObject({ tab: "catalog" });
+  });
+
+  it("Installed no longer shows the queues", async () => {
+    await renderAt("/skills-tools");
+    await screen.findByText("pdf");
+    expect(screen.queryByText("queued-skill")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Install a skill" })).toBeNull();
+  });
+
+  it("Catalog and Sources show their own cards", async () => {
+    await renderAt("/skills-tools?tab=catalog");
+    expect(await screen.findByText("Recommended")).toBeTruthy();
+    cleanup();
+    await renderAt("/skills-tools?tab=sources");
+    expect(await screen.findByText("Your manifest folder")).toBeTruthy();
+    expect(screen.getByText("Import from a repository")).toBeTruthy();
   });
 });
 
@@ -75,6 +96,12 @@ describe("old links redirect to Skills & tools", () => {
     const router = await renderAt(from);
     await waitFor(() => expect(router.state.location.pathname, JSON.stringify(router.state.location.search)).toBe(to));
     expect(router.state.location.search).toMatchObject({ tab: "installed" });
+  });
+
+  it("/knowledge?tab=catalog&item=github keeps the highlighted item", async () => {
+    const router = await renderAt("/knowledge?tab=catalog&item=github");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
+    expect(router.state.location.search).toMatchObject({ tab: "catalog", item: "github" });
   });
 
   it("Knowledge keeps Memory and links to the new page", async () => {
