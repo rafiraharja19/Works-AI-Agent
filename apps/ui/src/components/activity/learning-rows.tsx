@@ -36,7 +36,7 @@ function PreferenceRow({ saved }: { saved: PreferenceSavedFrame }) {
     );
   };
   if (undo === "done") return <Row icon={Bookmark} text={t("act.pref.undone", { text: `${saved.label}: ${saved.value}` })} />;
-  return <Row icon={Bookmark} text={t("act.pref.saved", { text: `${saved.label}: ${saved.value}` })} action={{ label: t("act.undo"), onClick: run, disabled: undo === "busy" }} />;
+  return <Row icon={Bookmark} text={t("act.pref.saved", { text: `${saved.label}: ${saved.value}` })} action={saved.undoable === false ? undefined : { label: t("act.undo"), onClick: run, disabled: undo === "busy" }} />;
 }
 
 function LearnedRows({ items }: { items: readonly LearnedItem[] }) {

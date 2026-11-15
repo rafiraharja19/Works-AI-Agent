@@ -14,6 +14,7 @@ import {
 } from "./chat-foundation/references";
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { fetchSessionState, preferencesByMessage } from "@/lib/session-state";
 import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activity/learned";
 import { applyReasoningFrame, type ReasoningState } from "@/lib/activity/reasoning";
 import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
@@ -974,10 +975,25 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     });
     if (loaded.tree) await restoreQuestionInBackground(conversationId, loaded);
     void reattachLiveTask(conversationId);
+    void restoreSessionState(conversationId);
   } catch (error) {
     console.error("[chat] failed to load the conversation", { conversationId, error });
     if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
   }
+}
+
+/** Pulihkan preferensi tersimpan ke pesan bot (L5.2). Galat/kosong diabaikan: percakapan tetap bisa dipakai. */
+async function restoreSessionState(conversationId: string) {
+  const ticket = sessionTicket(); // sesudah setState percakapan, seperti reattachLiveTask
+  const byMessage = await fetchSessionState(conversationId).then(preferencesByMessage, () => null);
+  if (!byMessage?.size || !isCurrent(ticket) || state.conversationId !== conversationId) return;
+  setState({
+    ...state,
+    messages: state.messages.map((message) => {
+      const restored = message.role === "bot" && !message.savedPreferences?.length ? byMessage.get(message.id) : undefined;
+      return restored ? { ...message, savedPreferences: restored } : message;
+    }),
+  });
 }
 
 /**

@@ -32,6 +32,8 @@ export type PreferenceSavedFrame = {
   value: string;
   previous_value: string | null;
   version: number;
+  /** `false` = dipulihkan dari server tanpa `previous_value`: Undo tidak ditawarkan. */
+  undoable?: boolean;
 };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
