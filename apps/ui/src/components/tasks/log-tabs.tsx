@@ -7,6 +7,7 @@ import { Badge, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/compo
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { Bell, ScrollText } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { auditFields } from "@/lib/audit-fields";
 import { historyApi, scheduleApi, type AuditEntry } from "@/lib/tasks-api";
 
 export function NotificationsTab() {
@@ -81,12 +82,8 @@ const DECISION_TONE: Record<string, "good" | "warn" | "bad" | "neutral"> = {
 
 function AuditRow({ entry }: { entry: AuditEntry }) {
   const [open, setOpen] = useState(false);
-  let detail = entry.detail;
-  try {
-    detail = entry.detail ? JSON.stringify(JSON.parse(entry.detail), null, 2) : null;
-  } catch {
-    // detail bukan JSON: tampilkan apa adanya
-  }
+  const fields = auditFields(entry.detail);
+  const detail = entry.detail;
   return (
     <>
       <Row
@@ -114,7 +111,24 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
       </Row>
       {detail && open ? (
         <PaneBlock>
-          <CodeView code={detail} language={/^\s*[{[]/.test(detail) ? "json" : undefined} wrap variant="compact" maxHeight="15rem" label="Details" className="rounded-md" />
+          {fields ? (
+            <dl className="space-y-2 text-callout" aria-label="Details">
+              {fields.map((field) => (
+                <div key={field.key} className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:gap-3">
+                  <dt className="text-footnote text-muted-foreground">{field.key}</dt>
+                  <dd className="m-0 min-w-0">
+                    {field.block ? (
+                      <CodeView code={field.value} language={/^\s*[{[]/.test(field.value) ? "json" : undefined} wrap variant="compact" maxHeight="15rem" label={field.key} className="rounded-md" />
+                    ) : (
+                      <span className="break-words">{field.value}</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <CodeView code={detail} wrap variant="compact" maxHeight="15rem" label="Details" className="rounded-md" />
+          )}
         </PaneBlock>
       ) : null}
     </>
