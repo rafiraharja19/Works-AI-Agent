@@ -42,9 +42,9 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       notify.error(describeError(error) || t("bot.modeFailed"));
     }
   };
-  const choose = (next: WorkMode) => {
+  const choose = async (next: WorkMode) => {
     if (next === mode) return;
-    if (next === "auto" && !autoWarningSeen()) setConfirmAuto(true);
+    if (next === "auto" && !(await autoWarningSeen())) setConfirmAuto(true);
     else void apply(next);
   };
 
@@ -78,7 +78,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
             editor.focus();
           }
         }}>
-          <DropdownMenuRadioGroup value={mode} onValueChange={(value) => choose(value as WorkMode)}>
+          <DropdownMenuRadioGroup value={mode} onValueChange={(value) => void choose(value as WorkMode)}>
             {modes.map((item) => (
               <DropdownMenuRadioItem key={item} value={item} className="items-start gap-2">
                 <span className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
         confirmLabel={t("bot.modeAutoConfirm")}
         cancelLabel={t("bot.modeCancel")}
         onConfirm={async () => {
-          markAutoWarningSeen();
+          await markAutoWarningSeen();
           await apply("auto");
         }}
       />

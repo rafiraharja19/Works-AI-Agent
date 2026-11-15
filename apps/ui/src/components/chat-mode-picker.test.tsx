@@ -65,26 +65,53 @@ describe("Chat mode picker (14b.10a-R)", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/work-mode/settings")).toBe(true));
   });
 
-  it("asks once before turning on Auto, and only changes the mode after the owner confirms", async () => {
-    const calls = stubBackend({ "GET /api/conversations/c1/mode": MODE("manual"), "PUT /api/conversations/c1/mode": { mode: "auto" } });
-    renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
+  const openAuto = async () => {
     fireEvent.keyDown(await screen.findByRole("button", { name: /^Work mode:/ }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Auto/ }));
+  };
+  const BASE = { "GET /api/conversations/c1/mode": MODE("manual"), "PUT /api/conversations/c1/mode": { mode: "auto" } };
+
+  it("warns when the server has no ack, and writes the ack to the server only after the owner confirms", async () => {
+    const calls = stubBackend({ ...BASE, "GET /api/ui-settings": { auto_mode_warning_ack: false }, "PUT /api/ui-settings": { auto_mode_warning_ack: true } });
+    renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
+    await openAuto();
     expect(await screen.findByText("Turn on Auto mode?")).toBeTruthy();
     expect(calls.some((call) => call.key.startsWith("PUT"))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Turn on Auto" }));
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/conversations/c1/mode")).toBe(true));
-    expect(window.localStorage.getItem("works.auto-mode-warned")).toBe("1");
+    expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ auto_mode_warning_ack: true });
+    expect(window.localStorage.getItem("works.auto-mode-warned")).toBeNull();
   });
 
-  it("does not warn again after the first time", async () => {
+  it("does not warn again when the server already has the ack, and drops the stale local key", async () => {
     window.localStorage.setItem("works.auto-mode-warned", "1");
-    const calls = stubBackend({ "GET /api/conversations/c1/mode": MODE("manual"), "PUT /api/conversations/c1/mode": { mode: "auto" } });
+    const calls = stubBackend({ ...BASE, "GET /api/ui-settings": { auto_mode_warning_ack: true } });
     renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
-    fireEvent.keyDown(await screen.findByRole("button", { name: /^Work mode:/ }), { key: "Enter" });
-    fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Auto/ }));
+    await openAuto();
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/conversations/c1/mode")).toBe(true));
     expect(screen.queryByText("Turn on Auto mode?")).toBeNull();
+    expect(calls.some((call) => call.key === "PUT /api/ui-settings")).toBe(false);
+    expect(window.localStorage.getItem("works.auto-mode-warned")).toBeNull();
+  });
+
+  it("moves a local \"1\" to the server once, then skips the warning", async () => {
+    window.localStorage.setItem("works.auto-mode-warned", "1");
+    const calls = stubBackend({ ...BASE, "GET /api/ui-settings": { auto_mode_warning_ack: false }, "PUT /api/ui-settings": { auto_mode_warning_ack: true } });
+    renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
+    await openAuto();
+    await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/conversations/c1/mode")).toBe(true));
+    expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ auto_mode_warning_ack: true });
+    expect(screen.queryByText("Turn on Auto mode?")).toBeNull();
+    expect(window.localStorage.getItem("works.auto-mode-warned")).toBeNull();
+  });
+
+  it("still warns, without crashing, when the settings endpoint is unreachable", async () => {
+    window.localStorage.setItem("works.auto-mode-warned", "1");
+    stubBackend({ ...BASE, "GET /api/ui-settings": new Response("{}", { status: 503 }) });
+    renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
+    await openAuto();
+    expect(await screen.findByText("Turn on Auto mode?")).toBeTruthy();
+    expect(window.localStorage.getItem("works.auto-mode-warned")).toBe("1");
   });
 
   it("renders nothing when the backend cannot say (older backend)", async () => {
