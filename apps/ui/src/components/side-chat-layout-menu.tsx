@@ -1,4 +1,4 @@
-import { Columns2, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
+import { Check, Columns2, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import {
   DropdownMenu,
@@ -11,6 +11,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n";
 import { setSideChatLayout, useSideChatLayout, type SideChatPosition } from "@/lib/side-chat/layout";
+
+// Gaya v3 (L0.6): ikon di kiri, centang di kanan; titik radio bawaan disembunyikan.
+const ITEM = "group gap-2.5 pl-2 [&>span:first-child]:hidden";
 
 type Arrange = "fill" | "split" | "float";
 
@@ -41,31 +44,35 @@ export function SideChatLayoutMenu() {
             {layout.fill ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
           </IconButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
-          <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatMove")}</DropdownMenuLabel>
+        <DropdownMenuContent align="end" wide>
+          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">{t("bot.sideChatMove")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={move} onValueChange={(value) => setSideChatLayout({ position: value as SideChatPosition, fill: false })}>
             {MOVES.map(({ value, icon: Icon, key }) => (
-              <DropdownMenuRadioItem key={value} value={value}>
-                <Icon className="icon-md" aria-hidden="true" />
+              <DropdownMenuRadioItem key={value} value={value} className={ITEM}>
+                <Icon className="icon-md text-muted-foreground" aria-hidden="true" />
                 {t(key)}
+              <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatArrange")}</DropdownMenuLabel>
+          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">{t("bot.sideChatArrange")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={arrange} onValueChange={setArrange}>
-            <DropdownMenuRadioItem value="fill">
-              <Maximize2 className="icon-md" aria-hidden="true" />
+            <DropdownMenuRadioItem value="fill" className={ITEM}>
+              <Maximize2 className="icon-md text-muted-foreground" aria-hidden="true" />
               {t("bot.sideChatFill")}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="split">
-              <Columns2 className="icon-md" aria-hidden="true" />
+            <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
+              </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="split" className={ITEM}>
+              <Columns2 className="icon-md text-muted-foreground" aria-hidden="true" />
               {t("bot.sideChatSplit")}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="float">
-              <PictureInPicture2 className="icon-md" aria-hidden="true" />
+            <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
+              </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="float" className={ITEM}>
+              <PictureInPicture2 className="icon-md text-muted-foreground" aria-hidden="true" />
               {t("bot.sideChatFloat")}
-            </DropdownMenuRadioItem>
+            <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
+              </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
