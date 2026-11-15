@@ -136,9 +136,9 @@ describe("Catalog tab: your manifest folder", () => {
     fireEvent.blur(input);
     expect(calls.some((call) => call.key === "PUT /api/catalog/auto-approve")).toBe(false);
     fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: "D:\manifests" } });
+    fireEvent.change(input, { target: { value: "D:/manifests" } });
     fireEvent.blur(input);
-    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/catalog/auto-approve")?.body).toEqual({ folder: "D:\manifests" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/catalog/auto-approve")?.body).toEqual({ folder: "D:/manifests" }));
   });
 
   it("starts a sync and revokes auto-approved items after confirming", async () => {
