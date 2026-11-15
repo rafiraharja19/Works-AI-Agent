@@ -13,7 +13,7 @@ import {
 import { IconButton } from "@/components/icon-button";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResponseVersion, StreamStatus } from "@/lib/stream-status";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { WarningCard, type WarningTone } from "@/components/warning-card";
 
 const STATUS_LABEL: Record<StreamStatus, TranslationKey> = {
   generating: "bot.status.generating",
@@ -25,33 +25,11 @@ const STATUS_LABEL: Record<StreamStatus, TranslationKey> = {
   final: "bot.status.final",
 };
 
-/** Simbol + teks (bukan warna saja) dan warna kontras AA untuk setiap status yang tidak berjalan/tidak final. */
-const STATUS_STYLE: Record<
-  "interrupted" | "cancelled" | "failed" | "awaiting_input",
-  { icon: typeof AlertTriangle; box: string; iconClass: string }
-> = {
-  // Teks selalu text-foreground (kontras >= 4.5:1); warna status hanya pada border dan ikon (komponen non-teks >= 3:1).
-  interrupted: {
-    icon: AlertTriangle,
-    box: "border-status-warning bg-status-warning-bg text-foreground",
-    iconClass: "text-status-warning-text",
-  },
-  // Mockup G4b: banner merah tanpa ikon, "You stopped this response." + tombol Retry kecil.
-  cancelled: {
-    icon: Ban,
-    box: "border-status-danger bg-status-danger-bg text-status-danger-text",
-    iconClass: "",
-  },
-  failed: {
-    icon: XCircle,
-    box: "border-status-danger bg-status-danger-bg text-foreground",
-    iconClass: "text-status-danger-text",
-  },
-  awaiting_input: {
-    icon: MessageCircleQuestion,
-    box: "border-border-strong bg-surface-2 text-foreground",
-    iconClass: "text-foreground",
-  },
+/** Nada + ikon per status (kartu peringatan L2.5); "dihentikan pengguna" memakai nada danger tanpa ikon. */
+const CARD: Record<"interrupted" | "cancelled" | "failed", { tone: WarningTone; icon?: typeof AlertTriangle }> = {
+  interrupted: { tone: "warning", icon: AlertTriangle },
+  cancelled: { tone: "danger" },
+  failed: { tone: "danger", icon: XCircle },
 };
 
 /**
@@ -88,45 +66,36 @@ export function ChatStreamStatus({
     return undefined;
   }, [status, t]);
 
-  const style =
-    status === "interrupted" ||
-    status === "cancelled" ||
-    status === "failed"
-      ? STATUS_STYLE[status]
-      : null;
+  const card = status === "interrupted" || status === "cancelled" || status === "failed" ? CARD[status] : null;
 
   return (
     <>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
       </span>
-      {status && style && (
-        <div
+      {status && card && (
+        <WarningCard
+          tone={card.tone}
+          icon={card.icon}
           role={status === "failed" || status === "interrupted" ? "alert" : "status"}
           data-stream-status={status}
-          className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-body ${style.box}`}
-        >
-          {status !== "cancelled" ? <style.icon className={`size-4 shrink-0 ${style.iconClass}`} aria-hidden="true" /> : null}
-          <span className="min-w-0 flex-1">
-            <span className={status === "cancelled" ? "text-footnote" : "font-semibold"}>{t(STATUS_LABEL[status])}</span>
-            {typeof versionNumber === "number" && versionNumber > 1 && (
-              <span className="ml-2 text-footnote opacity-80">
-                {t("bot.version.current", { n: String(versionNumber) })}
-              </span>
-            )}
-            {errorMessage && <span className="block text-footnote opacity-90">{errorMessage}</span>}
-          </span>
-          {canRetry && status !== "awaiting_input" && (
-            <UnstyledButton
-              type="button"
-              onClick={onRetry}
-              className={status === "cancelled" ? "inline-flex min-h-8 items-center rounded-md border border-current px-3 text-footnote transition-colors hover:bg-background/60" : "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-body font-semibold transition-colors hover:bg-background/60 "}
-            >
-              {status !== "cancelled" ? <RotateCcw className="size-4" aria-hidden="true" /> : null}
-              {t(status === "cancelled" ? "bot.status.retryStopped" : "bot.status.retry")}
-            </UnstyledButton>
-          )}
-        </div>
+          title={
+            <>
+              {t(STATUS_LABEL[status])}
+              {typeof versionNumber === "number" && versionNumber > 1 && (
+                <span className="ml-2 text-footnote font-normal opacity-80">
+                  {t("bot.version.current", { n: String(versionNumber) })}
+                </span>
+              )}
+            </>
+          }
+          detail={errorMessage}
+          action={
+            canRetry
+              ? { label: t(status === "cancelled" ? "bot.status.retryStopped" : "bot.status.retry"), onClick: onRetry, icon: RotateCcw }
+              : undefined
+          }
+        />
       )}
     </>
   );
