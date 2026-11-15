@@ -120,7 +120,9 @@ async function suite(theme) {
   const found = await waitFor(() => ev(`!!document.querySelector('[role=group][aria-label="Capabilities"]')`), 15_000);
   check(`${theme}: daftar kapabilitas tampil`, !!found);
   const text = await ev(`document.querySelector('[role=group][aria-label="Capabilities"]')?.innerText ?? ""`);
-  check(`${theme}: label dan nilai`, /Vision/.test(text) && /On/.test(text) && /Max output/.test(text) && /8192/.test(text), JSON.stringify(text));
+  check(`${theme}: label dan nilai`, /Vision/.test(text) && /Max output/.test(text) && /8192/.test(text), JSON.stringify(text));
+  check(`${theme}: Vision = Switch menyala, chip hilang`, await ev(`document.querySelector('[role=group][aria-label="Capabilities"] [role=switch]')?.getAttribute("aria-checked") === "true" && ![...document.querySelectorAll("button")].some((b) => b.hasAttribute("aria-pressed") && b.textContent.trim() === "Vision")`));
+  check(`${theme}: teks bantuan tanpa Click to toggle`, await ev(`document.body.innerText.includes("What this model can do.") && !document.body.innerText.includes("Click to toggle")`));
   check(`${theme}: tanpa JSON mentah`, !/[{}]/.test(text));
   await ev(`document.querySelector('[role=group][aria-label="Capabilities"]')?.scrollIntoView({ block: "center" })`);
   await sleep(400);

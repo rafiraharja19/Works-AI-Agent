@@ -319,38 +319,33 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
       }
     >
       <p className="border-t-[0.5px] border-border px-3.5 pt-[9px] pb-2 text-footnote text-muted-foreground">
-        What this model can do. Click to toggle.
+        What this model can do.
         {model.remote_name !== model.model_id ? ` · ${model.remote_name}` : ""}
         {model.input_usd_per_mtok !== null || model.output_usd_per_mtok !== null ? ` · $${model.input_usd_per_mtok ?? "?"} / $${model.output_usd_per_mtok ?? "?"} per M tokens` : ""}{" "}
         {model.cost_label ? <Badge tone={COST_TEXT[model.cost_label].tone}>{COST_TEXT[model.cost_label].label}</Badge> : null}
       </p>
-      <div className="flex flex-wrap gap-1.5 px-3.5 pb-[9px]">
-        <Button
-          size="sm"
-          variant="plain"
-          aria-pressed={vision}
-          disabled={busy}
-          className={`h-6 rounded-full border-hairline px-2 text-caption font-normal ${vision ? "border-accent bg-accent/12 text-accent-link" : "bg-surface-2 text-muted-foreground"}`}
-          onClick={async () => {
-            const saved = await run(
-              () =>
-                providersApi.saveModel(model.model_id, {
-                  provider_id: model.provider_id,
-                  remote_name: model.remote_name,
-                  capabilities: { ...model.capabilities, vision: !vision },
-                  input_usd_per_mtok: model.input_usd_per_mtok,
-                  output_usd_per_mtok: model.output_usd_per_mtok,
-                }),
-              "Model updated",
-            );
-            if (saved) await queryClient.invalidateQueries({ queryKey: ["models"] });
-          }}
-        >
-          Vision
-        </Button>
-      </div>
       <div role="group" aria-label="Capabilities">
-        <PaneRow label="Vision">{vision ? "On" : "Off"}</PaneRow>
+        <Row label="Vision" htmlFor={`vision-${model.model_id}`}>
+          <Switch
+            id={`vision-${model.model_id}`}
+            checked={vision}
+            disabled={busy}
+            onCheckedChange={async () => {
+              const saved = await run(
+                () =>
+                  providersApi.saveModel(model.model_id, {
+                    provider_id: model.provider_id,
+                    remote_name: model.remote_name,
+                    capabilities: { ...model.capabilities, vision: !vision },
+                    input_usd_per_mtok: model.input_usd_per_mtok,
+                    output_usd_per_mtok: model.output_usd_per_mtok,
+                  }),
+                "Model updated",
+              );
+              if (saved) await queryClient.invalidateQueries({ queryKey: ["models"] });
+            }}
+          />
+        </Row>
         {typeof maxOutput === "number" ? <PaneRow label="Max output">{maxOutput}</PaneRow> : null}
       </div>
     </PaneCard>
