@@ -7,6 +7,9 @@ import { PROFILE_ID_RE, importPayload, parseProfileFile, planImport, type Import
 import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneNumber, paneTextarea } from "@/components/settings/pane-form";
 import { Bot } from "lucide-react";
+import { SubagentAvatar } from "@/components/ui/subagent-avatar";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { SubagentIconPicker } from "@/components/settings/subagent-icon-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
@@ -91,7 +94,7 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
   );
 }
 
-const EMPTY_PROFILE = { id: "", name: "", description: "", instruction: "", model: "", tools: [] as string[], skills: [] as string[], max_seconds: "120", max_steps: "6", max_result_chars: "2000" };
+const EMPTY_PROFILE = { id: "", name: "", description: "", instruction: "", model: "", tools: [] as string[], skills: [] as string[], max_seconds: "120", max_steps: "6", max_result_chars: "2000", icon: "bot", tint: "neutral" };
 
 /** Skill yang bisa dimuat ke subagen: aktif dan tidak berubah dari yang disetujui. Skill terpilih yang sudah tidak ada tetap tampil agar bisa dilepas. */
 function SkillPicker({ selected, skills, onChange }: { selected: string[]; skills: Skill[]; onChange: (next: string[]) => void }) {
@@ -133,9 +136,10 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
   const editing = Boolean(initial) && !suggestion; // "Edit then create": diisi dari usulan tetapi tetap membuat profil baru (selalu mati)
   const [form, setForm] = useState(
     initial
-      ? { id: initial.id, name: initial.name, description: initial.description, instruction: initial.instruction, model: initial.model ?? "", tools: initial.tools, skills: initial.skills, max_seconds: String(initial.max_seconds), max_steps: String(initial.max_steps), max_result_chars: String(initial.max_result_chars) }
+      ? { id: initial.id, name: initial.name, description: initial.description, instruction: initial.instruction, model: initial.model ?? "", tools: initial.tools, skills: initial.skills, max_seconds: String(initial.max_seconds), max_steps: String(initial.max_steps), max_result_chars: String(initial.max_result_chars), icon: initial.icon ?? "bot", tint: initial.tint ?? "neutral" }
       : EMPTY_PROFILE,
   );
+  const [pickingIcon, setPickingIcon] = useState(false);
   const [warnings, setWarnings] = useState<ToolWarning[]>(initial?.warnings ?? []);
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
   const toolKey = form.tools.join(",");
@@ -172,9 +176,10 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
           max_steps: numbers[1],
           max_result_chars: numbers[2],
         };
+        const identity = { icon: form.icon, tint: form.tint };
         const action = suggestion
           ? () => subagentsApi.createFromProposal(suggestion.proposalId, { id: form.id.trim(), ...input, model: input.model ?? undefined })
-          : () => (editing ? subagentsApi.update(form.id, input) : subagentsApi.create(form.id.trim(), input));
+          : () => (editing ? subagentsApi.update(form.id, { ...input, ...identity }) : subagentsApi.create(form.id.trim(), { ...input, ...identity }));
         const ok = await run(action, suggestion ? "Profile created and turned off" : editing ? "Profile saved" : "Profile created");
         if (ok) {
           await Promise.all([queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] }), queryClient.invalidateQueries({ queryKey: ["subagent-proposals"] }), queryClient.invalidateQueries({ queryKey: ["inbox"] })]);
@@ -188,6 +193,30 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
       <FormRow label="Name" htmlFor="profile-name">
         <input id="profile-name" className={paneInput} value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} />
       </FormRow>
+      {suggestion ? null : (
+        <Row label="Icon">
+          <UnstyledButton
+            type="button"
+            aria-label="Change icon"
+            onClick={() => setPickingIcon(true)}
+            className="flex cursor-pointer items-center gap-2 rounded-lg border-[0.5px] border-border bg-surface py-[3px] pl-1 pr-2 text-footnote hover:bg-surface-2"
+          >
+            <SubagentAvatar name={form.name || "Preview"} icon={form.icon} tint={form.tint} className="size-[26px]" />
+            Change…
+          </UnstyledButton>
+          <SubagentIconPicker
+            open={pickingIcon}
+            name={form.name}
+            icon={form.icon}
+            tint={form.tint}
+            onCancel={() => setPickingIcon(false)}
+            onDone={(icon, tint) => {
+              setForm((current) => ({ ...current, icon, tint }));
+              setPickingIcon(false);
+            }}
+          />
+        </Row>
+      )}
       <FormRow label="Description" htmlFor="profile-description">
         <input id="profile-description" className={paneInput} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={300} />
       </FormRow>
@@ -486,6 +515,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
         {shown.map((profile) => (
           <PaneBlock key={profile.id} className={profile.enabled ? "" : "opacity-70"}>
             <div className="flex flex-wrap items-center gap-2">
+              <SubagentAvatar name={profile.name} icon={profile.icon} tint={profile.tint} />
               <span className="text-callout font-medium">{profile.name}</span>
               <span className="font-mono text-footnote text-muted-foreground">{profile.id}</span>
               {profile.builtin ? <Badge>Built-in</Badge> : null}

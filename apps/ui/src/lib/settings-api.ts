@@ -261,7 +261,7 @@ export type SubagentProposal = {
   availability_warnings?: { code: string; message: string }[];
 };
 
-export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars"> & { enabled?: boolean };
+export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars" | "icon" | "tint"> & { enabled?: boolean };
 
 export const subagentsApi = {
   settings: () => apiJson<SubagentSettings>("/api/subagents/settings"),
