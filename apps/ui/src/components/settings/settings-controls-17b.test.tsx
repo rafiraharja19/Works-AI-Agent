@@ -39,16 +39,14 @@ describe("Providers pane controls (14b.17b)", () => {
       "GET /api/providers": { providers: [PROVIDER] },
       "GET /api/models": { models: [{ model_id: "alpha/one", provider_id: "groq", remote_name: "alpha/one", capabilities: {}, input_usd_per_mtok: null, output_usd_per_mtok: null }, { model_id: "beta/two", provider_id: "groq", remote_name: "beta/two", capabilities: {}, input_usd_per_mtok: null, output_usd_per_mtok: null }] },
       "GET /api/roles": { roles: { light: [] } },
+      "PUT /api/roles/light": { models: [] },
     });
     renderWithApp(<ProvidersSection />);
     const light = (await screen.findByText("Fast tasks, titles and risk check")).closest("li") as HTMLElement;
     fireEvent.click(within(light).getByRole("button", { name: "Fallbacks" }));
     await screen.findByRole("combobox", { name: "Add a model to light" });
     expect(selectedLabel("Add a model to light")).toBe("Add a model…");
-    expect((within(light).getByRole("button", { name: "Add" }) as HTMLButtonElement).disabled).toBe(true);
     pickOption("Add a model to light", "beta/two", { filter: "beta" });
-    expect(selectedLabel("Add a model to light")).toBe("beta/two");
-    fireEvent.click(within(light).getByRole("button", { name: "Add" }));
     expect(await screen.findByLabelText("Remove beta/two")).toBeTruthy();
     expect(selectedLabel("Add a model to light")).toBe("Add a model…");
   });

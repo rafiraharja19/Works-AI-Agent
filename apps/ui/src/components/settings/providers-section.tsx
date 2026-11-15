@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, X, Cpu } from "lucide-react";
+import { MoreHorizontal, X, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/icon-button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ReorderList } from "@/components/ui/reorder-list";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { providersApi, type KeyStrategy, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
 import { Badge, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -322,7 +326,7 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
         What this model can do.
         {model.remote_name !== model.model_id ? ` · ${model.remote_name}` : ""}
         {model.input_usd_per_mtok !== null || model.output_usd_per_mtok !== null ? ` · $${model.input_usd_per_mtok ?? "?"} / $${model.output_usd_per_mtok ?? "?"} per M tokens` : ""}{" "}
-        {model.cost_label ? <Badge tone={COST_TEXT[model.cost_label].tone}>{COST_TEXT[model.cost_label].label}</Badge> : null}
+        {model.cost_label ? <CostBadge model={model.model_id} entries={[model]} onSetPrice={() => onEdit()} /> : null}
       </p>
       <div role="group" aria-label="Capabilities">
         <Row label="Vision" htmlFor={`vision-${model.model_id}`}>
@@ -352,10 +356,11 @@ function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; provide
   );
 }
 
-function ModelsCards() {
+type Editing = ModelEntry | "new" | null;
+
+function ModelsCards({ editing, setEditing }: { editing: Editing; setEditing: (value: Editing) => void }) {
   const providers = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const query = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
-  const [editing, setEditing] = useState<ModelEntry | "new" | null>(null);
 
   return (
     <QueryState query={query}>
@@ -387,83 +392,85 @@ const ROLE_ROWS: Array<{ role: string; label: string; hint?: string }> = [
   { role: "subagent", label: "Subagents" },
 ];
 
-function RoleEditor({ role, models, registered, entries }: { role: string; models: string[]; registered: string[]; entries: ModelEntry[] | null }) {
+/** Lencana biaya; "No price set" menjadi tombol yang membuka form model (tempat mengisi harga). */
+function CostBadge({ model, entries, onSetPrice }: { model: string; entries: ModelEntry[]; onSetPrice?: (entry: ModelEntry) => void }) {
+  const label = costOf(model, entries);
+  const entry = entries.find((item) => item.model_id === model);
+  const badge = <Badge tone={COST_TEXT[label].tone}>{COST_TEXT[label].label}</Badge>;
+  if (label !== "unpriced" || !entry || !onSetPrice) return badge;
+  return (
+    <UnstyledButton type="button" aria-label={`Set a price for ${model}`} onClick={() => onSetPrice(entry)} className="rounded-full">
+      {badge}
+    </UnstyledButton>
+  );
+}
+
+function RoleEditor({ role, models, registered, entries, onSetPrice }: { role: string; models: string[]; registered: string[]; entries: ModelEntry[] | null; onSetPrice: (entry: ModelEntry) => void }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
-  const [draft, setDraft] = useState(models);
-  const [adding, setAdding] = useState("");
-  const dirty = draft.join("|") !== models.join("|");
-  const move = (index: number, delta: number) =>
-    setDraft((current) => {
-      const next = [...current];
-      const target = index + delta;
-      if (target < 0 || target >= next.length) return current;
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
+  const [order, setOrder] = useState(models);
+  // Simpan otomatis (L2.3): tiap perubahan urutan langsung disimpan; gagal = kembali ke urutan terakhir yang tersimpan.
+  const save = async (next: string[]) => {
+    const previous = order;
+    setOrder(next);
+    if (await run(() => providersApi.saveRole(role, next), `Role "${role}" saved`)) await queryClient.invalidateQueries({ queryKey: ["roles"] });
+    else setOrder(previous);
+  };
+  const orderedByCost = entries ? orderByCost(order, entries) : order;
+  const sorted = orderedByCost.join("|") === order.join("|");
 
   return (
     <div className="border-t-[0.5px] border-border pt-2">
-      <ol className="mt-2 space-y-1">
-        {draft.map((model, index) => (
-          <li key={model} className="flex items-center gap-1 rounded-md bg-surface-2/60 px-2 py-1 text-body">
-            <span className="w-5 text-footnote text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
-            <span className="min-w-0 flex-1 break-all">{model}</span>
-            {entries ? <Badge tone={COST_TEXT[costOf(model, entries)].tone}>{COST_TEXT[costOf(model, entries)].label}</Badge> : null}
-            <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} up`} disabled={index === 0} onClick={() => move(index, -1)}>
-              <ArrowUp />
-            </Button>
-            <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} down`} disabled={index === draft.length - 1} onClick={() => move(index, 1)}>
-              <ArrowDown />
-            </Button>
-            <Button type="button" size="icon" variant="plain" aria-label={`Remove ${model}`} onClick={() => setDraft((current) => current.filter((item) => item !== model))}>
-              <X />
-            </Button>
-          </li>
-        ))}
-        {draft.length === 0 ? <li className="text-body text-muted-foreground">No models: the built-in default is used.</li> : null}
-      </ol>
+      {order.length > 0 ? (
+        <ReorderList
+          label={`Models for ${role}`}
+          items={order}
+          getId={(model) => model}
+          getLabel={(model) => model}
+          onReorder={(next) => void save(next)}
+          renderItem={(model) => (
+            <>
+              <span className="min-w-0 flex-1 break-all">{model}</span>
+              {entries ? <CostBadge model={model} entries={entries} onSetPrice={onSetPrice} /> : null}
+              <IconButton size="sm" label={`Remove ${model}`} disabled={busy} onClick={() => void save(order.filter((item) => item !== model))}>
+                <X />
+              </IconButton>
+            </>
+          )}
+        />
+      ) : (
+        <p className="text-body text-muted-foreground">No models: the built-in default is used.</p>
+      )}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-48">
           <Combobox
             aria-label={`Add a model to ${role}`}
             placeholder="Add a model…"
-            value={adding}
-            onValueChange={setAdding}
-            options={registered.filter((model) => !draft.includes(model)).map((model) => ({ value: model, label: model }))}
+            value=""
+            disabled={busy}
+            onValueChange={(value) => value && void save([...order, value])}
+            options={registered.filter((model) => !order.includes(model)).map((model) => ({ value: model, label: model }))}
           />
         </div>
-        <Button size="sm"
-          type="button"
-          variant="secondary"
-          disabled={!adding}
-          onClick={() => {
-            setDraft((current) => [...current, adding]);
-            setAdding("");
-          }}
-        >
-          Add
-        </Button>
-        <Button size="sm" type="button" variant="secondary" disabled={!entries || draft.length < 2 || orderByCost(draft, entries).join("|") === draft.join("|")} title="Cheapest first. Nothing changes until you save." onClick={() => entries && setDraft((current) => orderByCost(current, entries))}>
-          Order by cost
-        </Button>
-        <Button size="sm"
-          type="button"
-          variant="secondary"
-          disabled={busy || !dirty}
-          onClick={async () => {
-            if (await run(() => providersApi.saveRole(role, draft), `Role "${role}" saved`)) await queryClient.invalidateQueries({ queryKey: ["roles"] });
-          }}
-        >
-          Save order
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton size="sm" label={`More actions for ${role}`}>
+              <MoreHorizontal />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled={busy || !entries || order.length < 2 || sorted} onSelect={() => void save(orderedByCost)}>
+              Order by cost
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      <p className="mt-1 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached.</p>
+      <p className="mt-1 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached. Changes are saved as you go.</p>
     </div>
   );
 }
 
-function RoleRow({ role, label, hint, models, registered, entries }: { role: string; label: string; hint?: string; models: string[]; registered: string[]; entries: ModelEntry[] | null }) {
+function RoleRow({ role, label, hint, models, registered, entries, onSetPrice }: { role: string; label: string; hint?: string; models: string[]; registered: string[]; entries: ModelEntry[] | null; onSetPrice: (entry: ModelEntry) => void }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const [open, setOpen] = useState(false);
@@ -494,14 +501,14 @@ function RoleRow({ role, label, hint, models, registered, entries }: { role: str
       </span>
       {open ? (
         <div className="basis-full">
-          <RoleEditor key={models.join("|")} role={role} models={models} registered={registered} entries={entries} />
+          <RoleEditor key={models.join("|")} role={role} models={models} registered={registered} entries={entries} onSetPrice={onSetPrice} />
         </div>
       ) : null}
     </li>
   );
 }
 
-function RolesCard() {
+function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) {
   const models = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
   const query = useQuery({ queryKey: ["roles"], queryFn: providersApi.roles });
   const registered = models.data?.map((model) => model.model_id) ?? [];
@@ -514,7 +521,7 @@ function RolesCard() {
       <QueryState query={query}>
         <ul>
           {rows.map((row) => (
-            <RoleRow key={row.role} {...row} models={roles[row.role] ?? []} registered={registered} entries={models.data ?? null} />
+            <RoleRow key={row.role} {...row} models={roles[row.role] ?? []} registered={registered} entries={models.data ?? null} onSetPrice={onSetPrice} />
           ))}
         </ul>
         <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used. Roles without a model use the built-in defaults.</p>
@@ -524,11 +531,12 @@ function RolesCard() {
 }
 
 export function ProvidersSection() {
+  const [editing, setEditing] = useState<Editing>(null);
   return (
     <div className="flex flex-col gap-3">
       <ProvidersCard />
-      <ModelsCards />
-      <RolesCard />
+      <ModelsCards editing={editing} setEditing={setEditing} />
+      <RolesCard onSetPrice={setEditing} />
     </div>
   );
 }

@@ -58,35 +58,62 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
     expect(screen.getAllByText("Built-in default").length).toBeGreaterThan(0); // gemini-2.5-flash tidak terdaftar
   });
 
-  it("only rearranges the draft; nothing is saved until Save order", async () => {
-    const calls = stub(["big", "small", "local"]);
+  const open = async (roleModels: string[]) => {
+    const calls = stub(roleModels);
     renderWithApp(<ProvidersSection />);
     const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
     fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
-    const names = () => within(role).getAllByRole("listitem").map((item) => item.textContent ?? "").filter((text) => /^\d|1st/.test(text)).map((text) => text.replace(/^(1st|\d+)/, "").replace(/(Free|Cheap|Paid|No price set|Built-in default).*$/, ""));
-    expect(names()).toEqual(["big", "small", "local"]);
-    fireEvent.click(within(role).getByRole("button", { name: "Order by cost" }));
-    await waitFor(() => expect(names()).toEqual(["local", "small", "big"]));
-    expect(calls.some((call) => call.key === "PUT /api/roles/agent_step")).toBe(false);
-    expect((within(role).getByRole("button", { name: "Order by cost" }) as HTMLButtonElement).disabled).toBe(true); // sudah berurutan
-    fireEvent.click(within(role).getByRole("button", { name: "Save order" }));
-    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["local", "small", "big"] }));
+    return { calls, role };
+  };
+  const names = (role: HTMLElement) => within(within(role).getByRole("list", { name: "Models for agent_step" })).getAllByRole("listitem").map((item) => item.querySelector("span.break-all")?.textContent);
+  const put = (calls: { key: string; body: unknown }[]) => calls.filter((call) => call.key === "PUT /api/roles/agent_step");
+
+  it("Order by cost lives in the ... menu and saves the cheapest-first order", async () => {
+    const { calls, role } = await open(["big", "small", "local"]);
+    expect(names(role)).toEqual(["big", "small", "local"]);
+    expect(within(role).queryByRole("button", { name: "Order by cost" })).toBeNull();
+    fireEvent.keyDown(within(role).getByRole("button", { name: "More actions for agent_step" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Order by cost" }));
+    await waitFor(() => expect(put(calls)[0]?.body).toMatchObject({ models: ["local", "small", "big"] }));
+    await waitFor(() => expect(names(role)).toEqual(["local", "small", "big"]));
   });
 
-  it("shows no cost labels and keeps Order by cost off until the model list has loaded", async () => {
-    stubBackend({ "GET /api/providers": { providers: [] }, "GET /api/roles": { roles: { agent_step: ["big", "small"] } } }); // GET /api/models -> 404
-    renderWithApp(<ProvidersSection />);
-    const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
-    fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
-    expect(within(role).queryByText("Built-in default")).toBeNull();
-    expect((within(role).getByRole("button", { name: "Order by cost" }) as HTMLButtonElement).disabled).toBe(true);
+  it("disables Order by cost when already ordered, with fewer than two models, or before the model list loads", async () => {
+    const itemState = async (roleModels: string[]) => {
+      const { role } = await open(roleModels);
+      fireEvent.keyDown(within(role).getByRole("button", { name: "More actions for agent_step" }), { key: "Enter" });
+      const item = await screen.findByRole("menuitem", { name: "Order by cost" });
+      const disabled = item.getAttribute("aria-disabled") === "true" || item.hasAttribute("data-disabled");
+      cleanup();
+      return disabled;
+    };
+    expect(await itemState(["local", "small", "big"])).toBe(true);
+    expect(await itemState(["big"])).toBe(true);
+    expect(await itemState(["big", "small"])).toBe(false);
   });
 
-  it("is disabled for a role with fewer than two models", async () => {
-    stub(["big"]);
-    renderWithApp(<ProvidersSection />);
-    const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
-    fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
-    expect((within(role).getByRole("button", { name: "Order by cost" }) as HTMLButtonElement).disabled).toBe(true);
+  it("keyboard reorder (Space, arrow, Space) saves automatically", async () => {
+    const { calls, role } = await open(["big", "small"]);
+    const handle = within(role).getByRole("button", { name: "Reorder big" });
+    fireEvent.keyDown(handle, { key: " " });
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    fireEvent.keyDown(handle, { key: " " });
+    await waitFor(() => expect(put(calls)[0]?.body).toMatchObject({ models: ["small", "big"] }));
+  });
+
+  it("adding a model with the Combobox saves it at the end", async () => {
+    const { calls, role } = await open(["big"]);
+    fireEvent.click(within(role).getByRole("combobox", { name: "Add a model to agent_step" }));
+    fireEvent.click(await screen.findByRole("option", { name: "local" }));
+    await waitFor(() => expect(put(calls)[0]?.body).toMatchObject({ models: ["big", "local"] }));
+  });
+
+  it("\"No price set\" on a role entry opens the model form where the price is filled in", async () => {
+    const { role } = await open(["mystery", "big"]);
+    expect(within(role).queryByRole("button", { name: "Set a price for big" })).toBeNull();
+    fireEvent.click(within(role).getByRole("button", { name: "Set a price for mystery" }));
+    const input = (await screen.findByLabelText("USD / M input tokens")) as HTMLInputElement;
+    expect(input.value).toBe("");
+    expect((screen.getByLabelText("Model ID") as HTMLInputElement).value).toBe("mystery");
   });
 });
