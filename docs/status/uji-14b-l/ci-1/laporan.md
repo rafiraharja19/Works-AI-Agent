@@ -28,7 +28,7 @@ Temuan: `concurrency` lama `cancel-in-progress: true` untuk semua ref, termasuk 
 Sebelum: lihat tabel (PR apa pun: backend ±21 mnt + ui ±7 mnt paralel, ditambah antre). Sesudah: PR UI saja = ±7 mnt dan tanpa slot backend; PR backend saja = ±21 mnt tanpa slot ui; lintas lapisan = sama seperti sebelumnya. Angka sesudah di PR nyata: **belum diukur** (menunggu run PR ini dan PR berikutnya; isi di sini setelah ada).
 
 ## Bukti PR percobaan
-PR ini sendiri menyentuh `.github/workflows/**` (lintas lapisan), jadi harus memicu `backend` dan `ui-desktop` + `ci-ok`. Tautan run: lihat PR.
+PR ini sendiri menyentuh `.github/workflows/**` (lintas lapisan), jadi harus memicu `backend` dan `ui-desktop` + `ci-ok`. Terbukti: run 43673529915, job `changes` lulus 11 dtk, `backend` dan `ui-desktop` keduanya terpicu (filter + anchor YAML bekerja). Hasil akhir tes dan `ci-ok`: lihat checks PR #568.
 
 ## Catatan untuk main chat
 - Watcher auto-merge harus membedakan `cancelled`/`skipped` dari `failure`; gunakan job `ci-ok` sebagai satu-satunya sinyal.
@@ -39,5 +39,5 @@ PR ini sendiri menyentuh `.github/workflows/**` (lintas lapisan), jadi harus mem
 Tes backend (±21 mnt) paling besar: pecah per matrix (2–3 shard `run_offline_tests.py`) memakai lebih banyak runner paralel dari 4 yang ada; efektif hanya bila runner tidak penuh. Retry tes goyah maks 1x tercatat; cache dependensi tidak perlu (venv/node_modules sudah di disk runner).
 
 ## Belum/Tidak dicek
-- Perilaku `dorny/paths-filter` dengan anchor YAML dan skip PR UI-saja/backend-saja belum dibuktikan di run nyata.
+- Skip PR UI-saja/backend-saja belum dibuktikan di run nyata (hanya kasus lintas lapisan).
 - Median sesudah belum ada. Tidak menyentuh runner, branch protection, `CI_RUNNER`.
