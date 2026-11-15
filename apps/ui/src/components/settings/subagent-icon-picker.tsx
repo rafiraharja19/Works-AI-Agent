@@ -68,7 +68,7 @@ export function SubagentIconPicker({ open, name, icon, tint, onCancel, onDone }:
                 onFocus={() => setFocused(index)}
                 onKeyDown={(event) => move(event, index)}
                 onClick={() => setDraftIcon(id)}
-                className="cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                className="cursor-pointer rounded-md"
               >
                 <SubagentAvatar name={id} icon={id} tint={on ? draftTint : "neutral"} className={cn("size-7", on ? "ring-1 ring-current" : "bg-transparent hover:bg-surface")} />
               </UnstyledButton>
@@ -86,7 +86,7 @@ export function SubagentIconPicker({ open, name, icon, tint, onCancel, onDone }:
                 aria-checked={id === draftTint}
                 aria-label={TINTS[id]?.label ?? id}
                 onClick={() => setDraftTint(id)}
-                className={cn("size-6 cursor-pointer rounded-full ring-offset-2 ring-offset-background focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent", TINTS[id]?.swatch, id === draftTint && "ring-2")}
+                className={cn("size-6 cursor-pointer rounded-full ring-offset-2 ring-offset-background", TINTS[id]?.swatch, id === draftTint && "ring-2")}
               />
             ))}
           </div>
