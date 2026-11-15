@@ -4,11 +4,33 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
 import { confirmAction } from "@/lib/confirm";
 import { browserApi, vaultApi, type BrowserMode } from "@/lib/settings-api";
+
+const SEARCH_MIN_ROWS = 10; // aturan 13e: kolom cari hanya bila daftar > 10 baris
+
+/** Kolom cari + hitungan "N of M" di atas daftar panjang; null bila daftar <= 10 baris. */
+function useListSearch<T>(all: T[], text: (item: T) => string, label: string) {
+  const [search, setSearch] = useState("");
+  const shown = all.filter((item) => text(item).toLowerCase().includes(search.trim().toLowerCase()));
+  const toolbar =
+    all.length > SEARCH_MIN_ROWS ? (
+      <PaneBlock>
+        <ListToolbar query={search} onQueryChange={setSearch} searchLabel={`Search ${label}`} placeholder={`Search ${label}…`} count={`${shown.length} of ${all.length}`} />
+      </PaneBlock>
+    ) : null;
+  return { shown, toolbar, empty: all.length > 0 && shown.length === 0 };
+}
+
+const NO_RESULTS = (
+  <PaneBlock>
+    <p className="text-callout text-muted-foreground">No results</p>
+  </PaneBlock>
+);
 
 const EXTENSION_URL = "https://chromewebstore.google.com/detail/mmlmfjhmonkocbjadbfplnigmagldckm";
 
@@ -165,6 +187,7 @@ function SitesCard() {
   const { busy, run } = useAction();
   const [site, setSite] = useState("");
   const data = query.data;
+  const list = useListSearch(data?.sites ?? [], (item) => item, "sites");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["browser"] });
 
   async function addSite() {
@@ -178,8 +201,10 @@ function SitesCard() {
   return (
     <PaneCard title="Allowed sites">
       <PaneQuery query={query}>
+        {list.toolbar}
+        {list.empty ? NO_RESULTS : null}
         {data && data.sites.length > 0 ? (
-          data.sites.map((item) => (
+          list.shown.map((item) => (
             <Row key={item} label={<span className="break-all font-mono">{item}</span>}>
               <Button
                 size="sm"
@@ -224,6 +249,7 @@ function VaultCard() {
   const [name, setName] = useState("");
   const [domain, setDomain] = useState("");
   const [value, setValue] = useState("");
+  const list = useListSearch(query.data ?? [], (entry) => `${entry.name} ${entry.domain}`, "vault");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["vault"] });
 
   async function save() {
@@ -240,8 +266,10 @@ function VaultCard() {
     <PaneCard title="Vault">
       <PaneNote>Passwords for sites the assistant signs in to. The assistant only sees an entry&apos;s name; Works fills the field itself, and only on the site the entry is for.</PaneNote>
       <PaneQuery query={query}>
+        {list.toolbar}
+        {list.empty ? NO_RESULTS : null}
         {query.data && query.data.length > 0 ? (
-          query.data.map((entry) => (
+          list.shown.map((entry) => (
             <Row key={entry.name} label={entry.name} description={entry.domain}>
               <Button
                 size="sm"

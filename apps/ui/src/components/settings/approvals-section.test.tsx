@@ -66,4 +66,24 @@ describe("Learning moved out of Approvals (8.2d)", () => {
     expect(screen.queryByText("Learning")).toBeNull();
     expect(screen.queryByRole("switch", { name: "Learn from my work in the background" })).toBeNull();
   });
+  it("searches and filters rules only when there are more than 10", async () => {
+    const rule = (id: number, over: Record<string, unknown> = {}) => ({ ...POLICY.rules[0], id, pattern: `^cmd${id}`, note: "", ...over });
+    const ten = Array.from({ length: 10 }, (_, i) => rule(i + 1));
+    stubBackend({ "GET /api/approval-policy": { ...POLICY, rules: ten } });
+    renderWithApp(<ApprovalsSection />);
+    await screen.findByText("^cmd1");
+    expect(screen.queryByRole("searchbox", { name: "Search rules" })).toBeNull();
+    cleanup();
+    const many = [...ten, rule(11, { pattern: "rm -rf build", action: "deny" })];
+    stubBackend({ "GET /api/approval-policy": { ...POLICY, rules: many } });
+    renderWithApp(<ApprovalsSection />);
+    const box = await screen.findByRole("searchbox", { name: "Search rules" });
+    expect(screen.getByRole("status").textContent).toBe("11 of 11");
+    fireEvent.change(box, { target: { value: "build" } });
+    expect(screen.getByText("rm -rf build")).toBeTruthy();
+    expect(screen.queryByText("^cmd1")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("1 of 11");
+    fireEvent.change(box, { target: { value: "zzz" } });
+    expect(screen.getByText("No results")).toBeTruthy();
+  });
 });
