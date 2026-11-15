@@ -6,12 +6,12 @@ Hasil tinjauan pemilik atas [keputusan-3c.md](../status/keputusan-3c.md). Satu P
 
 | No | Jalur | Asal | Revisi |
 |---|---|---|---|
-| R1 | C | L5.5 | "Send to main chat" di jendela side chat terpisah juga meneruskan teks ke composer main chat (selain mengembalikan tab dan memfokuskan jendela utama). Composer tidak dikirim otomatis. |
+| R1 | C | L5.5 | "Send to main chat" di jendela side chat terpisah juga meneruskan teks ke composer main chat (selain mengembalikan tab dan memfokuskan jendela utama). Composer tidak dikirim otomatis. **Selesai: PR 626.** |
 | R2 | C | L7.2 | Durasi sorot pesan 2 dtk → 1,5 dtk (mockup), lewat token `--duration-highlight`. **Selesai: PR 623.** |
-| R3 | A | L3.7b | Filter `ListToolbar`: "Event" di Tool hooks, "Last result" di Webhooks. |
-| R4 | B | L4.4b | Hitungan di label tab Skills & tools sesuai mockup ("Installed · 14", "Waiting · 2"). |
-| R5 | B | L4.5 | Tautan "Manage MCP servers" di kartu Tools ke Access › MCP servers. |
-| R6 | B | L3.5 | Tool terkunci tampil abu-abu di ToolList Subagents dengan alasan dari backend (`tool_registry.locked_reasons`), tidak bisa dipilih. |
+| R3 | A | L3.7b | Filter `ListToolbar`: "Event" di Tool hooks, "Last result" di Webhooks. **Selesai: PR 624.** |
+| R4 | B | L4.4b | Hitungan di label tab Skills & tools sesuai mockup ("Installed · 14", "Waiting · 2"). **Selesai: PR 625.** |
+| R5 | B | L4.5 | Tautan "Manage MCP servers" di kartu Tools ke Access › MCP servers. **Selesai: PR 625.** |
+| R6 | B | L3.5 | Tool terkunci tampil abu-abu di ToolList Subagents dengan alasan dari backend (`tool_registry.locked_reasons`), tidak bisa dipilih. **Selesai: PR 625.** |
 
 ## Disetujui apa adanya
 L3.9, L3.10, L3.12, L3.13a, L5.7 (keamanan), L6.2, serta keputusan lain di keputusan-3c.md yang tidak disebut di sini.
