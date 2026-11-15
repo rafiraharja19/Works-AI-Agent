@@ -1,7 +1,8 @@
 import { Fragment, useRef, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Plug, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
+import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { AutomationsSection } from "@/components/settings/automations-section";
@@ -41,6 +42,7 @@ type Pane = { id: string; label: string; group: Group; icon: LucideIcon; compone
  * tetap jalan. Notifications (14b.21k) hanya di aplikasi desktop; Developer tampil hanya saat Developer mode nyala (Diagnostics).
  */
 const PANES = [
+  { id: "chat", label: "Chat", group: "General", icon: MessageSquare, component: ChatSection },
   { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
   { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, isNew: true },
   { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },

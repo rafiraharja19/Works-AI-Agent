@@ -44,7 +44,7 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Data & backups", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Data & backups", "Diagnostics"]);
   });
 
   it("shows Developer in the list only while Developer mode is on, and section=developer falls back to Diagnostics", async () => {
@@ -63,7 +63,7 @@ describe("Settings pane list", () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "NotificationsNew", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "NotificationsNew", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Connectors", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
   });
 
   it("keeps the old section=desktop deep link working next to the new Notifications pane", async () => {

@@ -103,6 +103,26 @@ describe("ActivityGroup (14b.9b)", () => {
     expect(screen.getByText("(×2)")).toBeTruthy();
   });
 
+  it("setelan Tool activity = expanded: grup selesai OK mulai terbuka, galat tetap terbuka, klik per giliran tetap menutup (L3.4)", async () => {
+    stubBackend({ "GET /api/ui-settings": { tool_activity_view: "expanded" } });
+    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "ok", duration_ms: 1000 })]} streaming={false} />);
+    const header = await screen.findByRole("button", { name: /Ran 1 command/ });
+    await waitFor(() => expect(header.getAttribute("aria-expanded")).toBe("true"));
+    expect(container.querySelector("[data-activity-row]")).not.toBeNull();
+    fireEvent.click(header);
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(header);
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("setelan Tool activity = collapsed (bawaan): grup selesai OK mulai tertutup (L3.4)", async () => {
+    stubBackend({ "GET /api/ui-settings": { tool_activity_view: "collapsed" } });
+    renderWithApp(<ActivityGroup items={[item("a", { status: "ok", duration_ms: 1000 })]} streaming={false} />);
+    const header = await screen.findByRole("button", { name: /Ran 1 command/ });
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("Collapse all menutup grup dan baris, Expand all membukanya; pilihan manual sesudahnya menang (N14b-28)", async () => {
     const same = (id: string) => item(id, { kind: "read", name: "read_file", summary: "Read a.txt", target: "a.txt" });
     const { container } = renderWithApp(<ActivityGroup items={[same("1"), same("2")]} streaming={false} />);
