@@ -179,4 +179,25 @@ describe("Browser mode (your own browser)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save folder" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ profile_dir_name: "Profile 1" }));
   });
+  it("searches allowed sites and vault only above 10 rows", async () => {
+    const sites = Array.from({ length: 11 }, (_, i) => `site${i}.com`);
+    const entries = Array.from({ length: 11 }, (_, i) => entry({ name: `e${i}`, domain: `d${i}.org` }));
+    stubBackend({ "GET /api/browser": status({ sites: sites.slice(0, 10) }), "GET /api/vault": { entries: entries.slice(0, 10), limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    await screen.findByText("site0.com");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    cleanup();
+    stubBackend({ "GET /api/browser": status({ sites }), "GET /api/vault": { entries, limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    const box = await screen.findByRole("searchbox", { name: "Search sites" });
+    fireEvent.change(box, { target: { value: "site10" } });
+    expect(screen.getByText("site10.com")).toBeTruthy();
+    expect(screen.queryByText("site0.com")).toBeNull();
+    fireEvent.change(box, { target: { value: "zzz" } });
+    expect(screen.getByText("No results")).toBeTruthy();
+    const vbox = await screen.findByRole("searchbox", { name: "Search vault" });
+    fireEvent.change(vbox, { target: { value: "d3.org" } });
+    expect(screen.getByText("e3")).toBeTruthy();
+    expect(screen.queryByText("e4")).toBeNull();
+  });
 });

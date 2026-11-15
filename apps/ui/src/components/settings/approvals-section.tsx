@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, FormRow, PaneCard, QueryState, Row, inputClass, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
@@ -16,6 +17,8 @@ const TOOL_HINT: Record<ApprovalRule["tool"], string> = {
   mcp_call: "Matched against server:tool.",
 };
 
+const SEARCH_MIN_ROWS = 10; // aturan 13e: kolom cari hanya bila daftar > 10 baris
+
 function RulesCard() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["approval-policy"], queryFn: approvalsApi.get });
@@ -24,15 +27,45 @@ function RulesCard() {
   const [tool, setTool] = useState<ApprovalRule["tool"]>("run_shell");
   const [pattern, setPattern] = useState("");
   const [note, setNote] = useState("");
+  const [search, setSearch] = useState("");
+  const [actionFilter, setActionFilter] = useState("all");
+  const [toolFilter, setToolFilter] = useState("all");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["approval-policy"] });
+  const all = query.data?.rules ?? [];
+  const needle = search.trim().toLowerCase();
+  const shown = all.filter(
+    (rule) =>
+      (actionFilter === "all" || rule.action === actionFilter) &&
+      (toolFilter === "all" || rule.tool === toolFilter) &&
+      (rule.pattern + " " + rule.note).toLowerCase().includes(needle),
+  );
 
   return (
     <PaneCard title="Rules">
       <QueryState query={query}>
         <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Allow rules run matching actions without asking. Deny rules always refuse them and win over allow rules. Patterns are regular expressions, case-insensitive.</p>
-        {query.data && query.data.rules.length > 0 ? (
+        {all.length > SEARCH_MIN_ROWS ? (
+          <div className="border-t-[0.5px] border-border px-3.5 py-2">
+            <ListToolbar
+              query={search}
+              onQueryChange={setSearch}
+              searchLabel="Search rules"
+              placeholder="Search rules…"
+              count={`${shown.length} of ${all.length}`}
+              filter={{
+                groups: [
+                  { label: "Action", value: actionFilter, onChange: setActionFilter, all: "all", options: [{ value: "all", label: "All" }, { value: "allow", label: "Allow" }, { value: "deny", label: "Deny" }] },
+                  { label: "Applies to", value: toolFilter, onChange: setToolFilter, all: "all", options: [{ value: "all", label: "All" }, ...Object.entries(TOOL_LABEL).map(([value, label]) => ({ value, label }))] },
+                ],
+              }}
+            />
+          </div>
+        ) : null}
+        {all.length > 0 && shown.length === 0 ? (
+          <p className="border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground">No results</p>
+        ) : all.length > 0 ? (
           <ul>
-            {query.data.rules.map((rule) => (
+            {shown.map((rule) => (
               <li key={rule.id} className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="flex flex-wrap items-center gap-2 text-body">
