@@ -6,6 +6,7 @@ import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageS
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
+import { PaneNav } from "@/components/settings/pane-nav";
 import { AutomationsSection } from "@/components/settings/automations-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
@@ -61,6 +62,9 @@ const PANES = [
   { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
   { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },
 ] as const satisfies readonly Pane[];
+
+/** Pane panjang yang mendapat navigasi antarkartu (14g). Developer menyusul setelah L4.5 (berkasnya sedang dikerjakan jalur B). */
+const LONG_PANES: ReadonlySet<string> = new Set(["models", "access", "subagents"]);
 
 type PaneId = (typeof PANES)[number]["id"];
 
@@ -239,6 +243,7 @@ function SettingsPage() {
               </DialogPrimitive.Close>
             </div>
             <div ref={body} className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
+              {LONG_PANES.has(active.id) ? <PaneNav body={body} paneId={active.id} /> : null}
               <Active />
             </div>
           </div>
