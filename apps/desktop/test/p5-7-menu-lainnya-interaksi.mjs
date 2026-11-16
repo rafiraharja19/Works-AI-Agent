@@ -72,7 +72,7 @@ const openChat = async (id) => {
   await sleep(1500);
 };
 
-const EXPECT = ["Side chat", "Background tasks", "Plan", "Set goal", "Run in background", "Compact", "Keep computer awake", "Export", "Rename", "Fork", "Archive", "New incognito chat"];
+const EXPECT = ["Side chat", "Background tasks", "Plan", "Chapters", "Set goal", "Run in background", "Compact", "Keep computer awake", "Export", "Rename", "Fork", "Archive", "New incognito chat"];
 const keyEsc = async () => {
   for (const type of ["rawKeyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await sleep(400);
@@ -88,7 +88,7 @@ async function suite(theme, width) {
   await click(btn("More actions"));
   await sleep(600);
   const rows = await ev(`[...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((i) => i.textContent.replace(/Ctrl[+];|Only while this chat runs/, "").trim())`);
-  check("urutan item sesuai mockup, tanpa Chapters/Collapse/Expand", JSON.stringify(rows) === JSON.stringify(EXPECT), JSON.stringify(rows));
+  check("urutan item sesuai mockup, Chapters (7.7), tanpa Collapse/Expand", JSON.stringify(rows) === JSON.stringify(EXPECT), JSON.stringify(rows));
   const awake = `document.querySelector('[role="menuitemcheckbox"]')`;
   const state = () => ev(`[${awake}.getAttribute("aria-checked"), ${awake}.querySelector('[role="switch"]').getAttribute("aria-checked"), !!document.querySelector('[role="menu"]')]`);
   const first = await state();
