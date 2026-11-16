@@ -1,1 +1,4 @@
-[]
+[
+  { "id": "kontras-nonaktif", "scenario": "kontras-render:*", "kind": "kontras-pengecualian", "selector": "[disabled], [aria-disabled=\"true\"]", "reason": "Teks nonaktif dikecualikan dari 4,5:1 (WCAG 1.4.3 inactive component; token disabled-fg di apple-design §2.1 dan §2.2)" },
+  { "id": "kontras-dekoratif", "scenario": "kontras-render:*", "kind": "kontras-pengecualian", "selector": "[aria-hidden=\"true\"], .sr-only", "reason": "Dekoratif atau hanya untuk pembaca layar: bukan teks yang harus dibaca (apple-design §2.2, 'tertiary' hanya dekorasi)" }
+]

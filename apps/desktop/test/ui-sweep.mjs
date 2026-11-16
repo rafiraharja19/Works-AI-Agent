@@ -1,7 +1,7 @@
 /**
  * Sapuan UI (14b.T, K11): menyalakan Electron + backend dengan data seed SEMENTARA, lalu memeriksa tata letak di Chromium nyata lewat CDP.
  *
- *   npm run test:ui-sweep -- [--tier quick|full] [--scope nama,nama] [--fullscreen] [--shots] [--strict-known] [--list]
+ *   npm run test:ui-sweep -- [--tier quick|full|kontras] [--scope nama,nama] [--fullscreen] [--shots] [--strict-known] [--list]
  *
  * Prasyarat: `npm run build` di apps/ui dan Python backend (WORKS_PYTHON atau services/agent/.venv). Tidak butuh internet.
  * Keluaran: ringkasan di konsol dan JSON di test/out/ (gitignore). Kode keluar 0 bila semua kegagalan tercatat di ui-sweep-known.json
@@ -34,8 +34,8 @@ const scope = option("scope", "all");
 const fullscreen = flag("fullscreen");
 const shots = flag("shots");
 const strictKnown = flag("strict-known");
-if (!["quick", "full"].includes(tier)) {
-  console.error("--tier harus quick atau full");
+if (!["quick", "full", "kontras"].includes(tier)) {
+  console.error("--tier harus quick, full, atau kontras");
   process.exit(2);
 }
 
@@ -160,9 +160,10 @@ async function main() {
     return;
   }
 
-  const themes = tier === "full" ? ["light", "dark"] : ["dark"];
+  // tier "kontras" (19e): alat ukur kontras, terang + gelap, satu lebar (1280), skala 1; bukan gerbang CI.
+  const themes = tier === "full" || tier === "kontras" ? ["light", "dark"] : ["dark"];
   const scales = tier === "full" ? [1, 1.25] : [1];
-  const widths = fullscreen ? [0] : widthsFor(tier);
+  const widths = fullscreen ? [0] : tier === "kontras" ? [1280] : widthsFor(tier);
 
   for (const scenario of scenarios) {
     const conversationId = scenario.title ? byTitle.get(scenario.title) : undefined;
@@ -275,7 +276,8 @@ if (failedToRun) {
 
 // --- bandingkan dengan kegagalan yang dikenal ---------------------------------------------------------------------
 const knownPath = join(here, "ui-sweep-known.json");
-const known = existsSync(knownPath) ? JSON.parse(readFileSync(knownPath, "utf8")) : [];
+// Entri kind "kontras-pengecualian" bukan kegagalan yang dikenal: itu daftar pengecualian skenario kontras-render (dibaca ui-sweep-scenarios.mjs).
+const known = (existsSync(knownPath) ? JSON.parse(readFileSync(knownPath, "utf8")) : []).filter((entry) => entry.kind !== "kontras-pengecualian");
 const scenarioMatches = (entry, scenarioName) => entry.scenario === scenarioName || (entry.scenario.endsWith("*") && scenarioName.startsWith(entry.scenario.slice(0, -1)));
 const matches = (entry, failure) => scenarioMatches(entry, failure.scenario) && entry.kind === failure.kind;
 const fresh = failures.filter((failure) => !known.some((entry) => matches(entry, failure)));
@@ -284,6 +286,10 @@ const inScope = (entry) => scenarios.some((scenario) => scenarioMatches(entry, s
 const stale = known.filter((entry) => inScope(entry) && !failures.some((failure) => matches(entry, failure)));
 
 mkdirSync(outDir, { recursive: true });
+for (const m of metrics.filter((item) => item.kontras)) {
+  console.log(`  kontras ${m.scenario.replace("kontras-render:", "")} ${m.theme}: ${m.kontras.checked} teks diukur (${m.kontras.skipped} dilewati: animasi/opasitas < 1), ${m.kontras.findings.length} di bawah ambang`);
+  for (const f of m.kontras.findings) console.log(`    ${f.ratio}:1 (perlu ${f.need}) ${f.el} "${f.text}" ${f.color}`);
+}
 const reportPath = join(outDir, `ui-sweep-${tier}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
 writeFileSync(reportPath, JSON.stringify({ tier, scope, fullscreen, failures, metrics, a11yWarnings, known: { reproduced: reproduced.map((entry) => entry.id), stale: stale.map((entry) => entry.id) } }, null, 2));
 

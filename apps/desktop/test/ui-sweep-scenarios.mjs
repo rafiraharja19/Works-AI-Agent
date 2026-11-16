@@ -4,6 +4,8 @@
  * Semua pengukuran memakai Chromium nyata (Electron); jsdom tidak dipakai untuk layout.
  */
 
+import { readFileSync } from "node:fs";
+
 /** Dipasang sekali per halaman; mengembalikan fungsi ukur yang dipakai skenario. */
 export const PAGE_HELPERS = `(() => {
   const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
@@ -33,6 +35,65 @@ export const PAGE_HELPERS = `(() => {
       }
       return failures;
     },
+    /**
+     * 19e: kontras dari warna yang dirender. Warna apa pun (oklab, color-mix, rgb beralfa) dinormalkan ke sRGB lewat canvas:
+     * digambar di atas hitam dan putih, alfa = 1 - (putih - hitam)/255, warna = hitam/alfa (presisi alfa kecil terjaga).
+     */
+    srgb(css) {
+      const c = (window.__sweepCanvas ||= document.createElement("canvas").getContext("2d", { willReadFrequently: true }));
+      const paint = (base) => { c.clearRect(0, 0, 1, 1); c.fillStyle = base; c.fillRect(0, 0, 1, 1); c.fillStyle = css; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data; };
+      const k = paint("#000"), w = paint("#fff");
+      const a = Math.min(1, Math.max(0, 1 - (w[0] - k[0] + w[1] - k[1] + w[2] - k[2]) / (3 * 255)));
+      return a < 0.001 ? [0, 0, 0, 0] : [k[0] / a, k[1] / a, k[2] / a, a];
+    },
+    over(top, bottom) {
+      const a = top[3] + bottom[3] * (1 - top[3]);
+      return a === 0 ? [0, 0, 0, 0] : [0, 1, 2].map((i) => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a).concat([a]);
+    },
+    lum([r, g, b]) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); },
+    ratio(fg, bg) { const x = this.lum(fg), y = this.lum(bg); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); },
+    /** Teks dan latar efektif: latar dikomposisikan dari elemen ke leluhur sampai solid (dasar putih), opasitas leluhur ikut mengalikan alfa teks. Latar gambar/gradasi tidak diukur. */
+    effective(el) {
+      let opacity = 1, bg = [0, 0, 0, 0], animating = false;
+      for (let n = el; n; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        if (n.getAnimations().some((a) => a.playState !== "idle" && a.effect.getComputedTiming().iterations !== Infinity)) animating = true;
+        opacity *= parseFloat(s.opacity);
+        if (bg[3] < 0.999) bg = this.over(bg, this.srgb(s.backgroundColor));
+      }
+      const back = this.over(bg, [255, 255, 255, 1]);
+      const fg = this.srgb(getComputedStyle(el).color);
+      fg[3] *= opacity;
+      return { fg: this.over(fg, back).slice(0, 3), bg: back.slice(0, 3), raw: getComputedStyle(el).color, opacity, animating };
+    },
+    /** Teks besar (WCAG): >= 24 px, atau >= 18.66 px dan tebal. */
+    isLarge(el) { const s = getComputedStyle(el); const px = parseFloat(s.fontSize); return px >= 24 || (px >= 18.66 && parseInt(s.fontWeight, 10) >= 600); },
+    /** Teks terlihat dengan rasio di bawah ambang (4.5, atau 3 untuk teks besar). skip = selektor pengecualian dari ui-sweep-known.json. */
+    contrastFindings(root, skip, limit = 40) {
+      const out = [], seen = new Set();
+      let checked = 0, skipped = 0;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.nodeValue.trim()) continue;
+        const el = node.parentElement;
+        if (!el || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(el.tagName) || !visible(el) || (skip && el.closest(skip))) continue;
+        const range = document.createRange(); range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) continue;
+        const { fg, bg, raw, opacity, animating } = this.effective(el);
+        if (opacity < 0.05) continue; // tak terlihat (mis. aksi yang muncul saat hover)
+        if (animating || opacity < 0.999) { skipped++; continue; } // animasi, transisi masuk, atau teks nonaktif beropasitas: warna belum final / dikecualikan aturan §2.2
+        checked++;
+        const ratio = this.ratio(fg, bg);
+        const need = this.isLarge(el) ? 3 : 4.5;
+        if (ratio >= need) continue;
+        const key = el.tagName + "|" + String(el.className).slice(0, 60) + "|" + raw;
+        if (seen.has(key) || out.length >= limit) continue;
+        seen.add(key);
+        out.push({ el: el.tagName.toLowerCase() + (el.className ? "." + String(el.className).trim().split(" ").slice(0, 3).join(".") : ""), text: node.nodeValue.trim().slice(0, 30), color: raw, ratio: Math.round(ratio * 100) / 100, need });
+      }
+      return { checked, skipped, findings: out };
+    },
     column() {
       const el = document.querySelector("[data-chat-column]");
       if (!el) return null;
@@ -51,6 +112,69 @@ export const PAGE_HELPERS = `(() => {
   };
   return true;
 })()`;
+
+/** Pengecualian kontras tertulis dan beralasan (ui-sweep-known.json, kind "kontras-pengecualian"): selector + reason wajib. */
+const KONTRAS_SKIP = JSON.parse(readFileSync(new URL("./ui-sweep-known.json", import.meta.url), "utf8"))
+  .filter((entry) => entry.kind === "kontras-pengecualian")
+  .map((entry) => {
+    if (!entry.selector || !entry.reason) throw new Error(`pengecualian kontras ${entry.id} wajib punya selector dan reason`);
+    return entry.selector;
+  })
+  .join(", ");
+
+/** Temuan kontras = ukuran (metric) sampai alat stabil dua kali berturut-turut; SWEEP_KONTRAS_GATE=1 menjadikannya kegagalan `kontras-rendah`. */
+const kontrasScenario = (name, base) => ({
+  name: `kontras-render:${name}`,
+  ...base,
+  heights: [800],
+  quickWidths: [1280],
+  tiers: ["kontras"],
+  required: [],
+  check: `(() => {
+    const { checked, skipped, findings } = window.__sweep.contrastFindings(document.body, ${JSON.stringify(KONTRAS_SKIP)});
+    if (${process.env.SWEEP_KONTRAS_GATE === "1"}) return findings.length ? [{ kind: "kontras-rendah", detail: findings }] : [];
+    return [{ kind: "metric", detail: { kontras: { checked, skipped, findings } } }];
+  })()`,
+});
+
+/** Uji alat sendiri: elemen uji berrasio diketahui (oklab, color-mix, alfa, komposisi leluhur, opasitas) harus terukur benar; kontras rendah harus dilaporkan. */
+const kontrasAlat = {
+  name: "kontras-render:alat",
+  route: "#/chat",
+  heights: [800],
+  quickWidths: [1280],
+  tiers: ["kontras"],
+  required: [],
+  check: `(() => {
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:0;top:0;z-index:9999";
+    document.body.append(host);
+    const out = [];
+    const measure = (el) => { const { fg, bg } = window.__sweep.effective(el); return window.__sweep.ratio(fg, bg); };
+    const expect = (name, got, want) => { if (Math.abs(got - want) > 0.12) out.push({ kind: "alat-kontras-salah", detail: name + ": ukur " + got.toFixed(2) + ", seharusnya " + want }); };
+    // oklab(0.5 0 0) = abu netral luminans 0,125: di atas putih 1,05/0,175 = 6,00; 50% hitam di atas putih = 3,95
+    for (const [name, css, want] of [
+      ["oklab di atas putih", "color:oklab(0.5 0 0);background:#fff", 6.0],
+      ["latar oklab", "color:#fff;background:oklab(0.5 0 0)", 6.0],
+      ["rgb beralfa", "color:rgba(0,0,0,.5);background:#fff", 3.95],
+      ["color-mix beralfa", "color:color-mix(in srgb, #000 50%, transparent);background:#fff", 3.95],
+      ["putih di atas hitam", "color:#fff;background:#000", 21],
+    ]) {
+      const el = document.createElement("span"); el.style.cssText = css; el.textContent = "x"; host.append(el);
+      expect(name, measure(el), want);
+    }
+    const parent = document.createElement("div"); parent.style.background = "#000";
+    const child = document.createElement("span"); child.style.cssText = "color:#fff;background:transparent"; child.textContent = "x"; parent.append(child); host.append(parent);
+    expect("komposisi leluhur", measure(child), 21);
+    const faded = document.createElement("div"); faded.style.cssText = "opacity:.5;background:#fff";
+    const t = document.createElement("span"); t.style.color = "#000"; t.textContent = "x"; faded.append(t); host.append(faded);
+    expect("opasitas leluhur", measure(t), 3.95);
+    const low = document.createElement("p"); low.style.cssText = "color:#bbb;background:#fff"; low.textContent = "kontras rendah"; host.append(low);
+    if (!window.__sweep.contrastFindings(host, "").findings.some((f) => f.text === "kontras rendah")) out.push({ kind: "alat-kontras-salah", detail: "elemen berkontras rendah tidak dilaporkan" });
+    host.remove();
+    return out;
+  })()`,
+};
 
 const ASK_TITLES = [
   "persetujuan kode", "persetujuan shell panjang", "persetujuan path panjang", "persetujuan diff", "pilihan tunggal",
@@ -423,6 +547,8 @@ export const SCENARIOS = [
     check: `(() => [{ kind: "metric", detail: { domNodes: document.querySelectorAll("*").length } }])()`,
   },
   ...ASK_TITLES.map(askCard),
+  kontrasAlat,
+  ...[["chat", { route: "#/chat" }], ["audit-ascii", { title: "Audit · ASCII diagram" }], ["inbox", { route: "#/inbox" }], ["knowledge", { route: "#/knowledge" }], ["tasks", { route: "#/tasks" }], ["settings", { route: "#/settings" }]].map(([name, base]) => kontrasScenario(name, base)),
 ];
 
 /** Matriks lebar per tingkat (K11): cepat = titik kunci; penuh = 600–2400 langkah 40. */
