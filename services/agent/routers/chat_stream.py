@@ -1,6 +1,7 @@
 """Endpoint chat SSE: `POST /api/chat/stream` (Phase 266)."""
 
 import asyncio
+import run_context
 from chat_pipeline.stream_response import (
     _cleanup_chat_preparation,
     _prepare_chat_stream,
@@ -54,6 +55,8 @@ async def chat_stream(
 
     # Menunggu notifikasi hasil menjaga task persiapan tetap hidup saat request dibatalkan.
     preparation: asyncio.Task[dict] = asyncio.create_task(asyncio.to_thread(
+        run_context.run_in_channel,
+        principal_for(request).channel,
         _prepare_chat_stream,
         message=message,
         conversation_id=conversation_id,

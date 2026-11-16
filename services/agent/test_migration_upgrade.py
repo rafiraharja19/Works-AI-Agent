@@ -160,6 +160,28 @@ class PreMigrationBackupTests(unittest.TestCase):
         db.reset(":memory:")
         self.assertEqual(self.backups(), [])
 
+    def test_failed_backup_leaves_no_empty_file_and_aborts_open(self):
+        # insiden 2026-11-17: VACUUM INTO pada DB rusak membuat berkas 0 byte lalu gagal; berkas itu bukan backup.
+        build_v1_database(self.path)
+
+        class Damaged:
+            def __init__(self, real):
+                self.real = real
+
+            def execute(self, sql, params=()):
+                if sql.startswith("VACUUM INTO"):
+                    Path(params[0]).touch()
+                    raise sqlite3.DatabaseError("database disk image is malformed")
+                return self.real.execute(sql, params)
+
+        real = sqlite3.connect(str(self.path))
+        try:
+            with self.assertRaises(sqlite3.DatabaseError):
+                db.pre_migration_backup(Damaged(real), self.path)  # type: ignore[arg-type]
+        finally:
+            real.close()
+        self.assertEqual(self.backups(), [])
+
 
 class UpgradeFromMiddleVersionTests(unittest.TestCase):
     """12.3: bukan hanya dari v1; DB di versi tengah (mis. 0010) naik ke terbaru tanpa kehilangan data dan dengan backup pra-migrasi."""
