@@ -9,7 +9,6 @@ import { downloadChatFile, downloadStoredFile, type ChatFileDownloadResult } fro
 import { previewKind, type PreviewTarget } from "@/lib/file-preview";
 import { SaveMenu } from "@/components/files/save-menu";
 import { downloadBlob } from "@/lib/files/save-file";
-import { useI18n } from "@/lib/i18n";
 import { useDimLayer } from "@/lib/title-bar-dim";
 import { CodeView } from "@/components/code-view";
 import { normalizeCodeLanguage } from "@/lib/code-block-meta";
@@ -60,7 +59,6 @@ export function ChatFilePreviewPanel({
   /** Injeksi loader untuk fixture dev; produksi tetap memakai unduhan Storage. */
   loader?: (fileId: string) => Promise<ChatFileDownloadResult>;
 }) {
-  const { t } = useI18n();
   const panelRef = useRef<HTMLElement>(null);
   const headingId = useId();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -123,10 +121,10 @@ export function ChatFilePreviewPanel({
     state.status !== "error"
       ? null
       : {
-          expired: t("bot.previewError.expired"),
-          forbidden: t("bot.previewError.forbidden"),
-          network: t("bot.previewError.network"),
-          unknown: t("bot.previewError.unknown"),
+          expired: "This file has expired or was deleted. Upload it again to continue.",
+          forbidden: "You do not have permission to open this file.",
+          network: "The connection failed while loading this file. Check it and try again.",
+          unknown: "This file could not be loaded because of an unknown error.",
         }[state.error];
 
   const card = (
@@ -143,19 +141,19 @@ export function ChatFilePreviewPanel({
         subtitle={extensionLabel(file.name)}
         headingId={headingId}
         onClose={onClose}
-        closeLabel={t("bot.previewClose")}
+        closeLabel="Close file preview"
         closeVariant="close"
         actions={
           <>
             <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
               {() => (
-                <IconButton label={t("bot.previewDownload")} size="sm" variant="secondary" showTooltip>
+                <IconButton label="Download file" size="sm" variant="secondary" showTooltip>
                   <Download aria-hidden="true" />
                 </IconButton>
               )}
             </SaveMenu>
             <IconButton
-              label={expanded ? t("bot.previewCollapse") : t("bot.previewExpand")}
+              label={expanded ? "Collapse preview" : "Expand preview"}
               size="sm"
               variant="secondary"
               showTooltip
@@ -175,7 +173,7 @@ export function ChatFilePreviewPanel({
             className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground"
           >
             <Loader2 className="size-4 animate-spin" aria-hidden />
-            {t("bot.previewLoading")}
+            Loading file…
           </div>
         )}
 
@@ -191,7 +189,7 @@ export function ChatFilePreviewPanel({
                 onClick={() => setAttempt((count) => count + 1)}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
-                {t("bot.previewRetry")}
+                Try again
               </UnstyledButton>
             )}
             {state.error === "expired" && (
@@ -200,7 +198,7 @@ export function ChatFilePreviewPanel({
                 onClick={onReupload}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
-                {t("bot.previewReupload")}
+                Upload again
               </UnstyledButton>
             )}
             {state.error === "forbidden" && (
@@ -209,7 +207,7 @@ export function ChatFilePreviewPanel({
                 onClick={onClose}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
-                {t("common.close")}
+                Close
               </UnstyledButton>
             )}
             {state.error === "unknown" && (
@@ -218,7 +216,7 @@ export function ChatFilePreviewPanel({
                 onClick={() => setAttempt((count) => count + 1)}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
-                {t("bot.previewRetry")}
+                Try again
               </UnstyledButton>
             )}
           </div>
@@ -260,7 +258,7 @@ export function ChatFilePreviewPanel({
             fallback={
               <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
                 <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-                {t("bot.officePreviewLoading")}
+                Preparing Office preview…
               </div>
             }
           >
@@ -285,14 +283,14 @@ export function ChatFilePreviewPanel({
         {ready && kind === "unsupported" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center">
             <FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-16 w-auto" />
-            <p className="max-w-xs text-body text-muted-foreground">{t("bot.previewUnsupported")}</p>
+            <p className="max-w-xs text-body text-muted-foreground">This file type cannot be shown here yet. Download it to open it on your device.</p>
             <UnstyledButton
               type="button"
               onClick={handleDownload}
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
               <Download className="icon-sm" aria-hidden />
-              {t("bot.previewDownload")}
+              Download file
             </UnstyledButton>
           </div>
         )}

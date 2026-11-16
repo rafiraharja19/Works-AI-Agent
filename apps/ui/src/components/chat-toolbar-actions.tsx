@@ -45,7 +45,6 @@ export function ChatToolbarActions({
   running?: boolean;
   menu: ReactNode;
 }) {
-  const { t } = useI18n();
   const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
   const folder =
     useQuery({
@@ -69,25 +68,25 @@ export function ChatToolbarActions({
   return (
     <>
       <IconButton
-        label={t("bot.tbShowBrowser")}
+        label="Show browser"
         showTooltip
-        onClick={() => void showBrowser().catch((error) => notify.error(t("bot.tbBrowserFailed"), { cause: error }))}
+        onClick={() => void showBrowser().catch((error) => notify.error("Could not show the browser.", { cause: error }))}
       >
         <Globe aria-hidden="true" />
       </IconButton>
       <IconButton
-        label={t("bot.tbOpenFolder")}
-        tooltip={folder ? t("bot.tbOpenFolder") : t("bot.tbOpenHome")}
+        label="Open work folder"
+        tooltip={folder ? "Open work folder" : "Open home folder"}
         {...disabledProps(canOpen)}
-        onClick={guard(t("bot.tbFolderFailed"), (path) => bridge!.openFolder(path))}
+        onClick={guard("Could not open the folder.", (path) => bridge!.openFolder(path))}
       >
         <Folder aria-hidden="true" />
       </IconButton>
       <IconButton
-        label={t("bot.tbOpenTerminal")}
-        tooltip={folder ? t("bot.tbOpenTerminal") : t("bot.tbOpenTerminalHome")}
+        label="Open terminal"
+        tooltip={folder ? "Open terminal" : "Open terminal in home"}
         {...disabledProps(canOpen)}
-        onClick={guard(t("bot.tbTerminalFailed"), (path) => bridge!.openTerminal(path))}
+        onClick={guard("Could not open the terminal.", (path) => bridge!.openTerminal(path))}
       >
         <SquareTerminal aria-hidden="true" />
       </IconButton>

@@ -3,7 +3,6 @@ import { Bookmark, ChevronDown } from "lucide-react";
 import { apiJson } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n } from "@/lib/i18n";
 
 /** Chapters (14b 7.7, mockup side-chat `.chap` / `.toc`): API 3.4 di `conversations.py`. */
 export type Chapter = { message_id: string; title: string };
@@ -26,7 +25,6 @@ export const ChaptersProvider = ChaptersContext.Provider;
 
 /** Daftar chapter percakapan; urutan mengikuti `order` (jalur aktif), cabang tidak aktif disaring. Update optimistik, rollback + toast saat galat. */
 export function useChaptersState(conversationId: string | null, order: string[], titleOf: (messageId: string) => string): ChaptersApi {
-  const { t } = useI18n();
   const [all, setAll] = useState<Chapter[]>([]);
   const [tocOpen, setTocOpen] = useState(false);
   const allRef = useRef(all);
@@ -63,10 +61,10 @@ export function useChaptersState(conversationId: string | null, order: string[],
         await request();
       } catch {
         setAll(before);
-        notify.error(t("chapters.failed"));
+        notify.error("Chapter could not be saved.");
       }
     },
-    [t],
+    [],
   );
 
   const toggle = useCallback(
@@ -75,10 +73,10 @@ export function useChaptersState(conversationId: string | null, order: string[],
       const path = `/api/messages/${encodeURIComponent(messageId)}/chapter`;
       if (current.some((c) => c.message_id === messageId))
         return mutate(current.filter((c) => c.message_id !== messageId), () => apiJson(path, { method: "DELETE" }));
-      const title = titleOf(messageId).trim().slice(0, 80) || t("chapters.untitled");
+      const title = titleOf(messageId).trim().slice(0, 80) || "Chapter";
       return mutate([...current, { message_id: messageId, title }], () => apiJson(path, { method: "PUT", json: { title } }));
     },
-    [mutate, t, titleOf],
+    [mutate, titleOf],
   );
 
   const rename = useCallback(
@@ -99,7 +97,6 @@ export function useChaptersState(conversationId: string | null, order: string[],
 
 /** Divider di atas giliran yang di-pin. Dobel-klik judul = rename (Enter simpan, Esc batal). */
 export function ChapterDivider({ chapter }: { chapter: Chapter }) {
-  const { t } = useI18n();
   const api = useChapters();
   const [editing, setEditing] = useState(false);
   const commit = (value: string) => {
@@ -116,7 +113,7 @@ export function ChapterDivider({ chapter }: { chapter: Chapter }) {
         {editing ? (
           <input
             autoFocus
-            aria-label={t("chapters.rename")}
+            aria-label="Rename chapter"
             defaultValue={chapter.title}
             maxLength={80}
             onFocus={(e) => e.currentTarget.select()}
@@ -128,7 +125,7 @@ export function ChapterDivider({ chapter }: { chapter: Chapter }) {
             className="w-[200px] rounded-control border-[0.5px] border-border-strong bg-background px-1.5 py-px font-[inherit] text-foreground outline-none"
           />
         ) : (
-          <b title={t("chapters.rename")} onDoubleClick={() => setEditing(true)} className="truncate font-medium">
+          <b title="Rename chapter" onDoubleClick={() => setEditing(true)} className="truncate font-medium">
             {chapter.title}
           </b>
         )}
@@ -139,7 +136,6 @@ export function ChapterDivider({ chapter }: { chapter: Chapter }) {
 
 /** Daftar `.toc`: kolom ≥ 860px selalu terbuka tanpa latar; lebih sempit = tombol "Chapters · N". */
 export function ChapterToc({ wide, onNavigate }: { wide: boolean; onNavigate: (messageId: string) => void }) {
-  const { t } = useI18n();
   const api = useChapters();
   if (!api || api.chapters.length === 0) return null;
   const { chapters, tocOpen, setTocOpen } = api;
@@ -163,13 +159,13 @@ export function ChapterToc({ wide, onNavigate }: { wide: boolean; onNavigate: (m
           className="inline-flex h-7 items-center gap-1.5 rounded-control border-[0.5px] border-border bg-background px-2.5 text-footnote text-muted-foreground hover:bg-surface hover:text-foreground"
         >
           <Bookmark className="icon-sm" aria-hidden />
-          {t("chapters.title")} · {chapters.length}
+          Chapters · {chapters.length}
           <ChevronDown className="icon-sm" aria-hidden />
         </UnstyledButton>
       )}
       {(wide || tocOpen) && (
         <nav
-          aria-label={t("chapters.title")}
+          aria-label="Chapters"
           className={wide ? "w-[200px] p-1" : "absolute top-full mt-0.5 w-[200px] rounded-xl border-[0.5px] border-border-strong bg-background p-1"}
         >
           {chapters.map((c) => (

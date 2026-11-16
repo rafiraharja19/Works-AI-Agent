@@ -223,23 +223,23 @@ export function ChatComposer({
   useShortcut("escape", () => onStop?.(), {
     enabled: canStop && !showSlashMenu,
     allowInInput: true,
-    description: t("bot.stop"),
+    description: "Stop answer",
   });
   const blocked = attachments.some((attachment) => attachment.issue);
   const blockedLimits = attachments.filter((attachment) => attachment.issue && attachment.file).map((attachment) => maxProcessBytes(attachment.file as File));
   const blockedMaxMB = (blockedLimits.length > 0 ? Math.min(...blockedLimits) : MAX_PROCESS_FILE_BYTES) / MB;
   const compressing = attachments.some((attachment) => attachment.compressing);
   const commands: Array<{ label: string; insertText?: string; run?: () => void }> = [
-    { label: t("bot.slashCreateReminder"), insertText: t("bot.slashCreateReminderText") },
-    { label: t("bot.slashMyReminders"), insertText: t("bot.slashMyRemindersText") },
-    { label: t("bot.slashExplain"), insertText: t("bot.slashExplainText") },
-    ...(onSideChat ? [{ label: t("bot.slashBtw"), run: onSideChat }] : []),
-    ...(onCompact ? [{ label: t("bot.slashCompact"), insertText: "/compact " }] : []),
-    ...(onModel ? [{ label: t("bot.slashModel"), insertText: "/model " }] : []),
-    ...(onLearn ? [{ label: t("bot.slashLearn"), insertText: "/learn " }] : []),
-    ...(onGoal ? [{ label: t("bot.slashGoal"), insertText: "/goal " }] : []),
-    ...(onBackground ? [{ label: t("bot.slashBg"), insertText: "/bg " }] : []),
-    ...(onMode ? [{ label: t("bot.slashPlan"), insertText: "/plan" }, { label: t("bot.slashManual"), insertText: "/manual" }, { label: t("bot.slashAuto"), insertText: "/auto" }] : []),
+    { label: "Create a reminder", insertText: "Remind me tomorrow at 9am to " },
+    { label: "My personal reminders", insertText: "What personal reminders of mine are still pending?" },
+    { label: "Explain something", insertText: "Explain about " },
+    ...(onSideChat ? [{ label: "/btw: side question", run: onSideChat }] : []),
+    ...(onCompact ? [{ label: "/compact: summarize earlier messages", insertText: "/compact " }] : []),
+    ...(onModel ? [{ label: "/model: choose the model for this chat", insertText: "/model " }] : []),
+    ...(onLearn ? [{ label: "/learn: learn a skill from a folder or web page", insertText: "/learn " }] : []),
+    ...(onGoal ? [{ label: "/goal: keep working until a goal is done", insertText: "/goal " }] : []),
+    ...(onBackground ? [{ label: "/bg: run a task in the background", insertText: "/bg " }] : []),
+    ...(onMode ? [{ label: "/plan: research and plan, change nothing", insertText: "/plan" }, { label: "/manual: ask before every risky action", insertText: "/manual" }, { label: "/auto: run safe actions on its own", insertText: "/auto" }] : []),
     ...(pluginCommands ?? []).map((item) => ({ label: item.description ? `${item.command}: ${item.description}` : item.command, insertText: `${item.command} ` })),
   ];
   const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
@@ -410,7 +410,7 @@ export function ChatComposer({
       webkitSpeechRecognition?: SpeechRecognitionConstructor;
     };
     const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-    if (!Recognition) return void notify.error(t("bot.micUnsupported"));
+    if (!Recognition) return void notify.error("This browser does not support voice input.");
     const recognition = new Recognition();
     recognitionRef.current = recognition;
     dictationBaseRef.current = input;
@@ -429,8 +429,8 @@ export function ChatComposer({
       setListening(false);
       notify.error(
         event.error === "not-allowed" || event.error === "service-not-allowed"
-          ? t("bot.micPermissionDenied")
-          : t("bot.micError", { reason: event.error ?? "unknown" }),
+          ? "Microphone permission was denied. Allow microphone access in your browser settings to record voice."
+          : `The microphone cannot be used: ${event.error ?? "unknown"}`,
       );
     };
     setListening(true);
@@ -460,10 +460,10 @@ export function ChatComposer({
         onOpenChange={(open) => {
           if (!open) setSuggestion(null);
         }}
-        title={t("bot.artifactDraftReplace")}
-        description={t("bot.artifactDraftReplaceDescription", { text: suggestion?.text ?? "" })}
-        confirmLabel={t("bot.artifactDraftConfirm")}
-        cancelLabel={t("common.cancel")}
+        title="Replace your draft with the artifact suggestion?"
+        description={`Your draft will be replaced with: ${suggestion?.text ?? ""}`}
+        confirmLabel="Replace draft"
+        cancelLabel="Cancel"
         onConfirm={() => {
           if (suggestion) applyArtifactDraft(suggestion);
           setSuggestion(null);
@@ -477,7 +477,7 @@ export function ChatComposer({
           <div
             id="slash-commands"
             role="listbox"
-            aria-label={t("bot.slashHint")}
+            aria-label="Type / for quick commands"
             aria-activedescendant={
               filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
             }
@@ -510,33 +510,27 @@ export function ChatComposer({
                   key={`${attachment.name ?? "file"}-${index}`}
                   attachment={attachment}
                   onRemove={() => (onRemoveAttachment ? onRemoveAttachment(index) : removeChatAttachment(index))}
-                  removeLabel={t("bot.removeFile")}
-                  busyLabel={t("bot.fileCompressing")}
+                  removeLabel="Remove attachment"
+                  busyLabel="Compressing…"
                   compressionLabel={
                     attachment.file && attachment.originalSize
-                      ? t("bot.compressionResult", {
-                          before: formatSize(attachment.originalSize),
-                          after: formatSize(attachment.file.size),
-                        })
+                      ? `${formatSize(attachment.originalSize)} → ${formatSize(attachment.file.size)}`
                       : undefined
                   }
                   errorLabel={
                     !attachment.issue
                       ? undefined
                       : attachment.file && attachment.file.size > maxProcessBytes(attachment.file)
-                        ? t("bot.fileSizeOver", {
-                            size: formatMB(attachment.file.size),
-                            max: maxProcessBytes(attachment.file) / MB,
-                          })
-                        : t("bot.fileRejectedServer")
+                        ? `${formatMB(attachment.file.size)} MB (max ${maxProcessBytes(attachment.file) / MB})`
+                        : "Rejected by server"
                   }
                 />
               ))}
             </div>
             {blocked && (
               <p role="alert" className="mt-2 text-footnote text-destructive-text">
-                <span className="font-semibold">{t("bot.fileTooLarge")}.</span>{" "}
-                {t("bot.fileTooLargeHint", { max: blockedMaxMB })}
+                <span className="font-semibold">File is too large to process.</span>{" "}
+                {`Max ${blockedMaxMB} MB per file. Compress it first or pick another file.`}
               </p>
             )}
           </div>
@@ -547,12 +541,12 @@ export function ChatComposer({
             className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
           >
             <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
-            {t("bot.micListening")}
+            Listening…
           </span>
         )}
         {artifactHint && (
           <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
-            {t("bot.artifactDraftHint")}
+            An artifact suggested this message; press Send to send it.
           </p>
         )}
         <form
@@ -569,9 +563,9 @@ export function ChatComposer({
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
-              placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder"))}
-              linkHint={t("bot.composerLinkHint")}
-              aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder")}
+              placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? "Queue a message for after this turn" : "Reply to Works…")}
+              linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
+              aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? "Queue a message for after this turn" : "Reply to Works…"}
               aria-controls={showSlashMenu ? "slash-commands" : undefined}
               aria-expanded={showSlashMenu}
               aria-activedescendant={
@@ -586,19 +580,16 @@ export function ChatComposer({
               onFiles={addFiles}
               accept={CHAT_ATTACHMENT_ACCEPT}
               maxFiles={Math.max(0, MAX_FILES_PER_MESSAGE - attachments.length)}
-              label={t(variant === "side" ? "bot.sideChatAttach" : "bot.attach")}
+              label={variant === "side" ? "Attach file" : "Attach a file"}
               describedBy="attachment-help"
-              modeSectionLabel={t("bot.attachModeSection")}
-              title={t("bot.attachHelp", {
-                max: MAX_PROCESS_FILE_BYTES / MB,
-                n: MAX_FILES_PER_MESSAGE,
-              })}
+              modeSectionLabel="Mode"
+              title={`Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to ${MAX_PROCESS_FILE_BYTES / MB} MB after compression per file (25 MB for audio and video), with ${MAX_FILES_PER_MESSAGE} files per message.`}
               className={iconButton}
             >
               <Plus className="size-4" aria-hidden />
             </AttachMenu>
             <span id="attachment-help" className="sr-only">
-              {t("bot.attachHelp", { max: MAX_PROCESS_FILE_BYTES / MB, n: MAX_FILES_PER_MESSAGE })}
+              {`Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to ${MAX_PROCESS_FILE_BYTES / MB} MB after compression per file (25 MB for audio and video), with ${MAX_FILES_PER_MESSAGE} files per message.`}
             </span>
             {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
             <span className="min-w-0 flex-1" aria-hidden />
@@ -608,7 +599,7 @@ export function ChatComposer({
                 type="button"
                 data-hit
                 onClick={dictate}
-                aria-label={t("bot.mic")}
+                aria-label="Voice input"
                 aria-pressed={listening}
                 className={controlButton(listening ? "bg-send text-send-foreground hover:bg-send/90" : "")}
               >
@@ -620,8 +611,8 @@ export function ChatComposer({
                 type="button"
                 onClick={onStop}
                 data-hit
-                aria-label={t("bot.stop")}
-                title={t("bot.stop")}
+                aria-label="Stop answer"
+                title="Stop answer"
                 className={controlButton(sendButton)}
               >
                 <Square className="size-4 fill-current" aria-hidden />
@@ -631,8 +622,8 @@ export function ChatComposer({
                 type="submit"
                 data-hit
                 disabled={!canSubmit}
-                aria-label={t(variant === "side" ? "bot.sideChatSend" : "bot.send")}
-                title={blocked ? t("bot.sendBlocked") : undefined}
+                aria-label={variant === "side" ? "Send" : "Send"}
+                title={blocked ? "Fix or remove the problem file first" : undefined}
                 className={controlButton(sendButton)}
               >
                 <ArrowUp className="size-4" aria-hidden />

@@ -54,21 +54,21 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
   };
 
   const pct = goal.max_steps > 0 ? Math.min(100, Math.round((goal.steps / goal.max_steps) * 100)) : 0;
-  const goalText = t("bot.goalLine", { text: goal.text });
+  const goalText = `Goal: ${goal.text}`;
 
   // Mockup chat-changes (.goal, .prog): satu baris 12px; chevron membuka kartu detail (status, alasan, hentikan) di atasnya.
   return (
-    <section aria-label={t("bot.goalTitle")} data-goal-bar className="mx-auto mb-1.5 w-full max-w-(--chat-column-width)">
+    <section aria-label="Goal" data-goal-bar className="mx-auto mb-1.5 w-full max-w-(--chat-column-width)">
       {open ? (
         <div id="goal-detail" data-goal-detail className="mb-1.5 flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-body">
           <div className="min-w-0 flex-1">
             <p className="break-words font-semibold">{goal.text}</p>
             <p className="mt-0.5 text-footnote text-muted-foreground">
-              {t(`bot.goal_${goal.phase}`)} · {t("bot.goalStep", { steps: goal.steps, max: goal.max_steps })}
+              {t(`bot.goal_${goal.phase}`)} · {`step ${goal.steps} of ${goal.max_steps}`}
               {goal.reason ? ` · ${goal.reason}` : ""}
             </p>
           </div>
-          <IconButton label={active ? t("bot.goalStop") : t("bot.goalDismiss")} onClick={() => void stop()}>
+          <IconButton label={active ? "Stop goal" : "Dismiss goal"} onClick={() => void stop()}>
             <X className="size-4" aria-hidden />
           </IconButton>
         </div>
@@ -76,11 +76,11 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
       <div className="flex items-center gap-2 px-2.5 text-footnote text-muted-foreground">
         <Target className="icon-sm shrink-0" aria-hidden />
         <span className="min-w-0 truncate" title={goal.text}>{goalText}</span>
-        <span data-goal-prog role="progressbar" aria-valuemin={0} aria-valuemax={goal.max_steps} aria-valuenow={goal.steps} aria-label={t("bot.goalTitle")} className="h-[3px] w-[60px] shrink-0 overflow-hidden rounded-xs bg-surface-2">
+        <span data-goal-prog role="progressbar" aria-valuemin={0} aria-valuemax={goal.max_steps} aria-valuenow={goal.steps} aria-label="Goal" className="h-[3px] w-[60px] shrink-0 overflow-hidden rounded-xs bg-surface-2">
           <span className="block h-full bg-success" style={{ width: `${pct}%` }} />
         </span>
-        <span className="shrink-0">{t("bot.goalSteps", { steps: goal.steps, max: goal.max_steps })}</span>
-        <UnstyledButton type="button" aria-expanded={open} aria-controls="goal-detail" aria-label={t("bot.goalDetail")} onClick={() => setOpen((v) => !v)} className="ml-auto inline-flex shrink-0 items-center rounded text-muted-foreground hover:text-foreground">
+        <span className="shrink-0">{`${goal.steps} of ${goal.max_steps} steps`}</span>
+        <UnstyledButton type="button" aria-expanded={open} aria-controls="goal-detail" aria-label="Goal details" onClick={() => setOpen((v) => !v)} className="ml-auto inline-flex shrink-0 items-center rounded text-muted-foreground hover:text-foreground">
           <ChevronUp className={`icon-sm transition-transform duration-(--duration-base) motion-reduce:transition-none ${open ? "" : "rotate-180"}`} aria-hidden />
         </UnstyledButton>
       </div>

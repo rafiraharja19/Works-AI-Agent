@@ -89,7 +89,7 @@ export function ChatHistorySearchModal({
     memories?: (query: string) => Promise<Memory[]>;
   };
 }) {
-  const { lang, t } = useI18n();
+  const { lang } = useI18n();
   const [query, setQuery] = useState("");
   const [titleResults, setTitleResults] = useState<ConversationTitleMatch[]>([]);
   const [contentResults, setContentResults] = useState<MessageContentMatch[]>([]);
@@ -242,7 +242,7 @@ export function ChatHistorySearchModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
-        <DialogTitle>{t("bot.historySearchModalTitle")}</DialogTitle>
+        <DialogTitle>Search conversations</DialogTitle>
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
@@ -254,8 +254,8 @@ export function ChatHistorySearchModal({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={t("bot.historySearchPlaceholder")}
-            aria-label={t("bot.historySearchPlaceholder")}
+            placeholder="Search conversations..."
+            aria-label="Search conversations..."
             aria-controls="history-search-results"
             aria-activedescendant={
               results[activeIndex] ? `history-search-option-${activeIndex}` : undefined
@@ -272,28 +272,28 @@ export function ChatHistorySearchModal({
               className="size-4 animate-spin motion-reduce:animate-none"
               aria-hidden="true"
             />
-            {t("bot.historySearchLoading")}
+            Loading conversations…
           </p>
         ) : error ? (
           <div role="alert" className="space-y-3 py-6 text-center">
-            <p className="font-mono text-footnote text-destructive-text">{t("bot.historySearchError")}</p>
+            <p className="font-mono text-footnote text-destructive-text">History search failed. Try again.</p>
             <UnstyledButton
               type="button"
               onClick={() => setRetryToken((token) => token + 1)}
               className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
-              {t("bot.historySearchRetry")}
+              Try again
             </UnstyledButton>
           </div>
         ) : results.length === 0 ? (
           <p className="py-6 text-center font-mono text-footnote text-muted-foreground">
-            {query.trim() ? t("bot.historyNoResults") : t("bot.historyNoRecent")}
+            {query.trim() ? "No matching conversations." : "No recent conversations yet."}
           </p>
         ) : (
           <div
             id="history-search-results"
             role="listbox"
-            aria-label={t("bot.historySearchResults")}
+            aria-label="Conversation search results"
             className="space-y-1"
           >
             {results.map((result, index) => (
@@ -317,11 +317,11 @@ export function ChatHistorySearchModal({
                         Memory
                       </span>
                     ) : (
-                      highlightMatch(result.title || t("bot.newChatTitle"), query)
+                      highlightMatch(result.title || "New chat", query)
                     )}
                     {result.archived && (
                       <span className="ml-2 rounded border border-border px-1.5 text-footnote text-muted-foreground">
-                        {t("bot.archivedBadge")}
+                        Archived
                       </span>
                     )}
                   </span>

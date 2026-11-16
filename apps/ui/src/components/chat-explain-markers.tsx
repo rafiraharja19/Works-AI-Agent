@@ -123,14 +123,13 @@ function Skeleton() {
 }
 
 function Working({ onCancel }: { onCancel: () => void }) {
-  const { t } = useI18n();
   return (
     <>
       <Skeleton />
       <div className="mt-2 flex items-center justify-between gap-2 text-footnote text-muted-foreground">
-        <span role="status">{t("bot.explainWorking")}</span>
+        <span role="status">Explaining…</span>
         <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onCancel}>
-          {t("bot.explainCancel")}
+          Cancel
         </Button>
       </div>
     </>
@@ -148,7 +147,7 @@ function Failure({ code, onRetry }: { code: string; onRetry: () => void }) {
       {RETRYABLE.has(code) || !(code in ERROR_KEY) ? (
         <div className="mt-2.5 flex gap-1.5">
           <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onRetry}>
-            {t("bot.explainRetry")}
+            Retry
           </Button>
         </div>
       ) : null}
@@ -157,11 +156,10 @@ function Failure({ code, onRetry }: { code: string; onRetry: () => void }) {
 }
 
 function CardTitle() {
-  const { t } = useI18n();
   return (
     <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">
       <Sparkles className="icon-sm" aria-hidden="true" />
-      {t("bot.explainRun")}
+      Explain
     </h3>
   );
 }
@@ -169,7 +167,6 @@ function CardTitle() {
 type Phase = { kind: "idle" } | { kind: "loading" } | { kind: "error"; code: string };
 
 function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; at: OpenAt["at"]; onClose: () => void; onDelete: (target: Target) => Promise<void>; onAgain: (target: Target) => Promise<ExplainResult> }) {
-  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const { note } = target;
@@ -188,7 +185,7 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
   };
   const idle = phase.kind === "idle";
   return (
-    <CardShell at={at} label={idle ? stripInlineMarkdown(version.title) : t("bot.explainRun")} id={note.id} onClose={onClose}>
+    <CardShell at={at} label={idle ? stripInlineMarkdown(version.title) : "Explain"} id={note.id} onClose={onClose}>
       {idle ? <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">{stripInlineMarkdown(version.title)}</h3> : <CardTitle />}
       {phase.kind === "loading" ? <Working onCancel={() => setPhase({ kind: "idle" })} /> : null}
       {phase.kind === "error" ? <Failure code={phase.code} onRetry={again} /> : null}
@@ -198,16 +195,16 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-footnote text-muted-foreground">
             {note.versions.length > 1 ? (
               <span className="flex items-center whitespace-nowrap" data-explain-versions>
-                <IconButton label={t("bot.explainPrev")} size="sm" variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
+                <IconButton label="Previous version" size="sm" variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
                   <ChevronLeft aria-hidden="true" />
                 </IconButton>
-                <span>{t("bot.explainVersionOf", { i: shown + 1, n: note.versions.length })}</span>
-                <IconButton label={t("bot.explainNext")} size="sm" variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
+                <span>{`${shown + 1} of ${note.versions.length}`}</span>
+                <IconButton label="Next version" size="sm" variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
                   <ChevronRight aria-hidden="true" />
                 </IconButton>
               </span>
             ) : null}
-            <span className="whitespace-nowrap">{age ? `${t("bot.explainBy")} · ${age}` : t("bot.explainBy")}</span>
+            <span className="whitespace-nowrap">{age ? `${"Explained by Works"} · ${age}` : "Explained by Works"}</span>
           </div>
         </>
       ) : null}
@@ -215,7 +212,7 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
         <div className="mt-2.5 flex gap-1.5">
           {idle ? (
             <Button type="button" variant="plain" size="sm" disabled={busy} className="border-hairline-strong font-normal" onClick={again}>
-              {t("bot.explainAgain")}
+              Explain again
             </Button>
           ) : null}
           <Button
@@ -230,7 +227,7 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
               setBusy(false);
             }}
           >
-            {t("bot.explainDelete")}
+            Delete note
           </Button>
         </div>
       ) : null}
@@ -241,9 +238,8 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
 type Pending = { id: number; messageId: string; quote: string; at: { x: number; y: number }; phase: Exclude<Phase, { kind: "idle" }> };
 
 function PendingCard({ pending, onClose, onRetry }: { pending: Pending; onClose: () => void; onRetry: () => void }) {
-  const { t } = useI18n();
   return (
-    <CardShell at={pending.at} label={t("bot.explainRun")} id="pending" onClose={onClose}>
+    <CardShell at={pending.at} label="Explain" id="pending" onClose={onClose}>
       <CardTitle />
       {pending.phase.kind === "loading" ? <Working onCancel={onClose} /> : <Failure code={pending.phase.code} onRetry={onRetry} />}
     </CardShell>
