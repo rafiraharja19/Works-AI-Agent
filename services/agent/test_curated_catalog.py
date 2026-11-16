@@ -350,7 +350,8 @@ class McpInstallTests(Case):
         queued = curated_catalog.install("g", self.git, [item])["queued"][0]
         self.assertEqual((queued["kind"], queued["name"], queued["review_status"], queued["risk"], queued["license"]), ("mcp", "g", "queued", "medium", "MIT"))
         self.assertEqual((queued["env_names"], queued["api_hosts"], queued["runtimes"]), (["GOOGLE_TOKEN"], ["gmail.googleapis.com"], ["python"]))
-        self.assertIn("uvx workspace-mcp==1.2.3", queued["summary"])
+        self.assertEqual(queued["summary"], "MCP server over stdio: runs a command on this computer; needs GOOGLE_TOKEN.")  # perintah tidak diulang di ringkasan (L9.6c)
+        self.assertNotIn("uvx", queued["summary"])
         self.assertEqual(mcp_store.list_servers(), [])  # belum ada server
         shown = catalog_import.detail(queued["id"])
         self.assertIn('"command": "uvx"', shown["content"])
