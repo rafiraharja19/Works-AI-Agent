@@ -71,6 +71,9 @@ const openChat = async (id) => {
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
   await sleep(1500);
+  await waitFor(() => ev(`!!document.querySelector("[data-session-rail] section[aria-label]")`), 15_000);
+  await ev(`document.querySelectorAll("[data-session-rail] section[aria-label] > div > button[aria-expanded=false]").forEach((b) => b.click())`); // 11.1i: kartu rail tertutup bawaan (hanya Sources terbuka)
+  await sleep(600);
 };
 
 async function suite(theme, width) {

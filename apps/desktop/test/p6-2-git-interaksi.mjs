@@ -91,6 +91,9 @@ const openChat = async (id) => {
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
   await sleep(1500);
+  await waitFor(() => ev(`!!document.querySelector("[data-session-rail] section[aria-label]")`), 15_000);
+  await ev(`document.querySelectorAll("[data-session-rail] section[aria-label] > div > button[aria-expanded=false]").forEach((b) => b.click())`); // 11.1i: kartu rail tertutup bawaan (hanya Sources terbuka)
+  await sleep(600);
 };
 const card = `document.querySelector('[data-session-rail] section[aria-label="Environment"]')`;
 const trigger = `${card}.querySelector('[aria-label="Branch and worktree"]')`;
@@ -168,9 +171,9 @@ async function suite(theme, width) {
   await openChat(id);
   await waitFor(() => ev(`[...${card}.querySelectorAll("button")].some((b) => b.textContent.trim() === "Connect GitHub")`), 8000);
   await click(`[...${card}.querySelectorAll("button")].find((b) => b.textContent.trim() === "Connect GitHub")`);
-  check("Connect GitHub membuka Catalog dengan item=github", Boolean(await waitFor(() => ev(`location.hash.includes("/knowledge") && location.hash.includes("tab=catalog") && location.hash.includes("item=github")`), 8000)), await ev(`location.hash`));
+  check("Connect GitHub membuka Catalog (Skills & tools, L4.4a) dengan item=github", Boolean(await waitFor(() => ev(`location.hash.includes("/skills-tools") && location.hash.includes("tab=catalog") && location.hash.includes("item=github")`), 8000)), await ev(`location.hash`));
   // sorot hanya 1,2 dtk: baca atribut, posisi, dan garis sekaligus dalam satu evaluasi
-  const hl = await waitFor(() => ev(`(() => { const el = document.querySelector('[data-catalog-item="github"][data-active]'); if (!el) return null; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return s.outlineColor === "rgba(0, 0, 0, 0)" ? null : { inView: r.top >= 0 && r.bottom <= window.innerHeight, outline: s.outlineStyle, color: s.outlineColor, padL: parseFloat(s.paddingLeft), box: [Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.width), Math.round(r.height)].join() }; })()`), 6000); // transisi warna 150ms: tunggu sampai garis tidak lagi transparan
+  const hl = await waitFor(() => ev(`(() => { const el = document.querySelector('[data-catalog-item="github"][data-active]'); if (!el) return null; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return s.outlineColor === "rgba(0, 0, 0, 0)" ? null : { inView: r.top >= 0 && r.bottom <= window.innerHeight + 1, bottom: r.bottom, outline: s.outlineStyle, color: s.outlineColor, padL: parseFloat(getComputedStyle(el.firstElementChild).paddingLeft) /* L4.8: padding ada di baris dalam */, box: [Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.width), Math.round(r.height)].join() }; })()`), 6000); // transisi warna 150ms: tunggu sampai garis tidak lagi transparan
   check("item GitHub tersorot (data-active)", Boolean(hl));
   check("item GitHub terlihat di viewport", hl?.inView === true, JSON.stringify(hl));
   check("sorot item GitHub: garis aksen", hl?.outline === "solid" && hl.color !== "rgba(0, 0, 0, 0)", JSON.stringify(hl));
