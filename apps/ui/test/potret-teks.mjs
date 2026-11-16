@@ -153,7 +153,7 @@ try {
       await sleep(250);
       await ev(SCROLL_BOTTOM); // posisi gulir menentukan "Jump to latest" dan isi daftar; selalu ke dasar
       const now = JSON.stringify(await ev(COLLECT));
-      const busy = await ev(`/(^|\n)Loading/.test(document.body.innerText) || !!document.querySelector('[role="status"], [aria-busy="true"]')`);
+      const busy = await ev(`/Loading/.test(document.body.innerText) || !!document.querySelector('[aria-busy="true"]')`);
       same = now === last && !busy ? same + 1 : 0;
       last = now;
     }
@@ -251,6 +251,9 @@ try {
     ["not-found", "#/rute-yang-tidak-ada"],
   ];
   await ev(`localStorage.setItem("works.developerMode", "true")`).catch(() => {});
+  // Pemanasan: kunjungan pertama ke tiap layar memicu muat data pertama kali (backend dingin); dibuang agar potret tidak bergantung pada itu.
+  for (const [, hash] of main) await go(hash);
+  await sleep(3000);
   for (const [name, hash] of main) {
     if (!want(name) && !want(name.split(":")[0])) continue;
     await go(hash);
@@ -258,6 +261,8 @@ try {
     await popups(name);
   }
 
+  for (const { id } of convs) await go(`#/chat?c=${id}`); // pemanasan juga untuk percakapan
+  await sleep(3000);
   // Percakapan seed (tiap percakapan, terurut menurut id).
   for (const [n, { id, title }] of convs.entries()) {
     const name = `chat:${String(n + 1).padStart(2, "0")} ${title.slice(0, 40)}`;
