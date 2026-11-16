@@ -90,7 +90,7 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {code ? (
           <div className="min-w-0">
-            <CodeView code={code} variant="compact" label="Command" className="rounded-card" />
+            <CodeView code={code} variant="compact" label="Command" className="rounded-lg" />
           </div>
         ) : null}
         <AlertDialogFooter>
