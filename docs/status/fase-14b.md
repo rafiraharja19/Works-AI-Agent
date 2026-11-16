@@ -1,6 +1,6 @@
 # Fase 14b: rombakan GUI Works (rilis 1.10.0)
-- Status: berjalan; 14b.1, 14b.T, 14b.B1–B4, 14b.6, 14b.2, 14b.5, 14b.16, 14b.10a sebagian (PR 212), dan 14b.10b (PR 214) di-merge; 14b.10c (revisi pemilik 2026-11-03) sedang dikerjakan di `fase-14b-10c-side-tab`
-- Diperbarui: 2026-11-04. **Mulai dari [serah-terima-2026-11-04.md](serah-terima-2026-11-04.md)** (keadaan terkini, keputusan yang menunggu, peta pekerjaan). Baris di bawah yang menyebut "PR dibuka" untuk 14b.9 dan 14b.10 sudah merge.
+- Status: selesai; rilis 1.10.0 terbit di R2 (2026-11-16), tag `v1.10.0` di merge PR 650 `d1915ba5`, auto-update 1.9.8 → 1.10.0 dikonfirmasi pemilik 2026-11-17. Sisa tindak lanjut: bagian "Penutup 14b-L (L9.5)" di bawah
+- Diperbarui: 2026-11-17 (L9.5). Daftar ID audit dan statusnya: [audit-14b-status.md](audit-14b-status.md). Baris di bawah yang berstatus "berjalan" atau "PR dibuka" adalah jejak sejarah (semua sudah merge); serah-terima lama: [serah-terima-2026-11-04.md](serah-terima-2026-11-04.md)
 - Branch / worktree: `fase-14b-5-rail` di `D:/VSCode/Works-AI-Agent-Uji/wt-14b-b1`
 - Branch / worktree: `fase-14b-16-dock` di `D:/VSCode/Works-AI-Agent-Uji/wt-14b-b1`
 - Catatan terbuka N14b-12 (milik 14b.9, belum dikerjakan): tampilkan pemakaian per pesan (token, biaya, durasi, status akhir; kolom `messages` dari B3g) di Chat Stream Agentic Activity di Main Chat dan di kartu Subagents Session rail; lihat rencana-14b.md §14b.9.
@@ -45,6 +45,16 @@ Rencana: [rencana-revisi-audit-14b.md](../design/rencana-revisi-audit-14b.md). L
 - Gerbang §3.6 tidak diubah; keputusan pemilik.
 - **N14b-22 ditutup (L8.8, 2026-11-16):** 6f selesai di 14b.18; `lib/i18n.tsx` dihapus, `src` tanpa `useI18n`/`t(`, gerbang lint `works/no-i18n-layer`, potret teks sebelum = sesudah (`docs/design/potret-teks/`). Detail: `docs/status/uji-14b-l/l8-5` sampai `l8-8`.
 - **N14b-23 ditutup (L8.4, 2026-11-16):** 14b.19a/b selesai sebelumnya, 19c di L8.1 (PR 627), 19e di L8.2 (PR 631); tautan markdown gelap N14b-35 di L8.3 (PR 628, 3,14 → 6,48:1). Detail: `docs/status/uji-14b-l/L8.1`–`L8.3` dan `docs/status/keputusan-l8/`.
+
+## Penutup 14b-L (L9.5, 2026-11-17)
+- **Rilis 1.10.0 selesai.** Sapuan penuh L9.2 (PR 644), uji manual L9.3 (PR 646, 90/133 lulus) dan triase L9.3b (PR 648; 41 dari 43 gagal lulus setelah skrip diperbarui), integrasi ke `main` (PR 649), rilis PR 650 (merge `d1915ba5`), tag `v1.10.0`. Auto-update 1.9.8 → 1.10.0 dikonfirmasi pemilik 2026-11-17.
+- **Insiden DB sesudah update:** DB lama pemilik sudah rusak sebelum 17 Nov (bukan karena migrasi 1.10.0); dipulihkan manual. Perbaikan bug backup pra-migrasi 0 byte: PR 651 (rincian di `docs/status/insiden-db-1-10-0.md` setelah PR itu di-merge).
+- **Sisa tindak lanjut** (rincian dan sumber di [audit-14b-status.md](audit-14b-status.md) bagian "Masih terbuka"):
+  - N14b-17 (kartu Context: ukuran percakapan vs `input_tokens`), N14b-52 (dokumen spesifikasi composer tidak ada).
+  - Cacat UI C1 (popover kalender Reminders terpotong di zoom 150%, `date-time-field.tsx:198`), butuh pemilik.
+  - 21 uji tangan (H) dari [l9-3-uji-manual.md](l9-3-uji-manual.md) dan bagian Run di `p9-9b` (butuh jaringan): ditunda ke pemilik.
+  - Skrip `audit-14b-c-activity.mjs` usang (usul hapus). Pembersihan disk dan branch: `docs/status/l9-5-bersih.md` (L9.5b/c, sesi lain).
+  - Fase 14c (AS-38 s.d. AS-44, rilis 1.11.0): belum dimulai.
 
 ## Catatan
 - Migrasi berikutnya 0070 (0063 B1a, 0064 B3, 0065-0068 B4, 0069 drop `ai_response_feedback`).
