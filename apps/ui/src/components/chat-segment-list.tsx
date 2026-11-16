@@ -1,5 +1,4 @@
 import { ChatCalcScope } from "@/components/chat-calc";
-import { useI18n } from "@/lib/i18n";
 import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { NO_MOTION, STAGGER_S, TWEEN_BASE } from "@/lib/motion";
@@ -146,7 +145,6 @@ export function ChatSegmentList({
   onOpenPanel: (artifact: Record<string, unknown>) => void;
   onRespondToAction: (decisions: ActionDecisionInput[]) => Promise<ActionResult>;
 }) {
-  const { t } = useI18n();
   const segments = segmentsForMessage(message);
   const entries = interleaveInserts(segments, inserts);
   const lastMarkdownIndex = entries.reduce(
@@ -205,9 +203,9 @@ export function ChatSegmentList({
                 <p className="font-semibold">
                   {typeof artifact.title === "string"
                     ? artifact.title
-                    : t("bot.reading.interactive")}
+                    : "Interactive content"}
                 </p>
-                <p className="text-muted-foreground">{t("bot.reading.interactiveNote")}</p>
+                <p className="text-muted-foreground">Interactions are available in the original answer.</p>
               </div>
             </ChatBubble>
           );

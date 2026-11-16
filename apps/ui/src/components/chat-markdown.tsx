@@ -317,7 +317,6 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   renderMode?: "full" | "progressive";
   sectionScope?: string;
 }) {
-  const { t } = useI18n();
   // Phase 309: blok ```calc disembunyikan; token rumus interaktif menjadi fence/tautan yang dirender komponen khusus.
   const calc = useCalc();
   const prepared = prepareMarkdownText(
@@ -389,7 +388,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         if (isMermaid && !streaming && raw.trim()) {
           return (
             <ChatArtifactDiagram
-              artifact={{ title: t("bot.mermaidFenceTitle"), content: raw }}
+              artifact={{ title: "Diagram", content: raw }}
               variant="inline"
             />
           );
@@ -450,7 +449,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         );
       },
     }),
-    [t, webSources, images, streaming, files, sectionScope],
+    [webSources, images, streaming, files, sectionScope],
   );
   const blocks =
     streaming && renderMode === "progressive" ? splitStreamingMarkdown(normalized) : [normalized];

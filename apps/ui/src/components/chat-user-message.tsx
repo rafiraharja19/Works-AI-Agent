@@ -5,7 +5,6 @@ import { ChatBubble } from "@/components/chat-markdown";
 import { IconButton } from "@/components/icon-button";
 import { LinkifiedText } from "@/components/inline-link";
 import { MessageTimestamp } from "@/lib/format-message-time";
-import { useI18n } from "@/lib/i18n";
 import type { ChatMessage, EditAndResendResult } from "@/lib/chat-store";
 import { setEditNotice } from "@/lib/edit-notice";
 import { useWorksChat } from "@/lib/use-works-chat";
@@ -30,7 +29,6 @@ export function ChatUserMessage({
   initialEditing = false,
   onEditAndResend,
 }: ChatUserMessageProps) {
-  const { t } = useI18n();
   const worksChat = useWorksChat();
   const [editing, setEditing] = useState(initialEditing);
   const [draft, setDraft] = useState(message.text);
@@ -43,7 +41,7 @@ export function ChatUserMessage({
   const canEdit = canEditOverride ?? worksChat.canEditMessage(message.id);
   const editBlockedReason = editBlockedReasonOverride ?? worksChat.editBlockedReason(message.id);
   const attachmentEditBlocked = editBlockedReason === "unrestorable_attachments";
-  const editDisabledLabel = t("bot.editAttachmentNotStored");
+  const editDisabledLabel = "The attachment was not stored; send a new message with that file";
   const resend = onEditAndResend ?? worksChat.editAndResend;
 
   useEffect(() => {
@@ -73,7 +71,7 @@ export function ChatUserMessage({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      notify.error(t("bot.copyFailed"));
+      notify.error("Could not copy the text.");
     }
   };
 
@@ -97,7 +95,7 @@ export function ChatUserMessage({
       return;
     }
     if (typeof result === "object" && result.reason === "attachment_expired" && result.name) {
-      setEditError(t("bot.editAttachmentExpired", { name: result.name }));
+      setEditError(`Attachment ${result.name} has expired; attach it again`);
       return;
     }
     if (
@@ -105,11 +103,11 @@ export function ChatUserMessage({
       (result.reason === "scope_changed" || result.reason === "delete_failed")
     ) {
       setEditError(
-        t(result.reason === "scope_changed" ? "bot.editScopeChanged" : "bot.editDeleteFailed"),
+        result.reason === "scope_changed" ? "Edit cancelled because the conversation or mode changed." : "Could not delete history. Messages remain visible and the edit was not sent.",
       );
       return;
     }
-    setEditError(t("bot.editFailed"));
+    setEditError("The message could not be resent.");
   };
 
   if (editing) {
@@ -118,9 +116,9 @@ export function ChatUserMessage({
         {message.attachments?.length ? (
           <div className="rounded-lg border border-border bg-surface/60 px-3 py-2">
             <p className="mb-1 text-footnote text-muted-foreground">
-              {t("bot.editAttachmentsWillResend")}
+              This attachment will be sent again
             </p>
-            <ul className="space-y-1" aria-label={t("bot.editAttachmentsWillResend")}>
+            <ul className="space-y-1" aria-label="This attachment will be sent again">
               {message.attachments.map((attachment, index) => (
                 <li key={`${attachment.name}-${index}`} className="flex items-center gap-2 text-body">
                   <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -149,11 +147,11 @@ export function ChatUserMessage({
               void submit();
             }
           }}
-          aria-label={t("bot.editMessageInput")}
+          aria-label="Edited message text"
           className="input-field w-full resize-none text-[length:var(--chat-body-size)] motion-reduce:transition-none"
         />
         <p className="text-footnote text-muted-foreground">
-          {t(worksChat.tree ? "bot.treeEditNote" : "bot.editReplaceNote")}
+          {worksChat.tree ? "This message creates a new branch. The previous version and continuation are preserved." : "Messages after this one will be replaced"}
         </p>
         {editError ? (
           <p className="text-body text-destructive-text" role="alert">
@@ -162,7 +160,7 @@ export function ChatUserMessage({
         ) : null}
         <div className="flex flex-wrap justify-end gap-2">
           <UnstyledButton type="button" className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 rounded-lg px-3 text-body" })} onClick={cancel}>
-            {t("common.cancel")}
+            Cancel
           </UnstyledButton>
           <UnstyledButton
             type="button"
@@ -170,7 +168,7 @@ export function ChatUserMessage({
             disabled={!draft.trim() || submitting}
             onClick={() => void submit()}
           >
-            {submitting ? t("common.processing") : t("bot.editResend")}
+            {submitting ? "Processing…" : "Resend"}
           </UnstyledButton>
         </div>
       </div>
@@ -186,7 +184,7 @@ export function ChatUserMessage({
         <div className="flex opacity-100 transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 group-hover/user-message:opacity-100 group-focus-within/user-message:opacity-100">
           {leadingAction}
           <IconButton
-            label={t("bot.copyMessage")}
+            label="Copy message"
             size="sm"
             pressed={copied}
             onClick={() => void copy()}
@@ -196,7 +194,7 @@ export function ChatUserMessage({
           {(canEdit || attachmentEditBlocked) && (
             <IconButton
               ref={editButtonRef}
-              label={t("bot.editMessage")}
+              label="Edit message"
               size="sm"
               aria-disabled={attachmentEditBlocked || undefined}
               aria-describedby={attachmentEditBlocked ? editAttachmentDescriptionId : undefined}
@@ -219,7 +217,7 @@ export function ChatUserMessage({
         </span>
       ) : null}
       <span className="sr-only" role="status" aria-live="polite">
-        {copied ? t("bot.copiedText") : ""}
+        {copied ? "✓ Copied" : ""}
       </span>
     </div>
   );

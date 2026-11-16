@@ -3,12 +3,10 @@ import type { ChatNoticeKind } from "@/lib/chat-notice";
 import { Gauge, Loader2, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Strip pemberitahuan tepat di atas composer. `role="status"`; offline tidak bisa ditutup, yang lain bisa. */
 export function ChatNotice({ kind, contextPercent, onCompact }: { kind: ChatNoticeKind | null; contextPercent?: number | null; onCompact?: () => void }) {
-  const { t } = useI18n();
   const [dismissed, setDismissed] = useState<ChatNoticeKind | null>(null);
   // Keadaan pulih lalu muncul lagi: tampilkan lagi.
   useEffect(() => {
@@ -21,7 +19,7 @@ export function ChatNotice({ kind, contextPercent, onCompact }: { kind: ChatNoti
       <div className="mx-auto flex w-full max-w-(--chat-column-width) justify-center px-4 pb-1">
         <div role="status" data-reconnecting="" className="flex min-h-6 items-center gap-1.5 text-footnote text-muted-foreground">
           <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-          <span>{t("act.reconnecting")}</span>
+          <span>Reconnecting…</span>
         </div>
       </div>
     );

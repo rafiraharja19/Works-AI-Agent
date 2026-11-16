@@ -25,7 +25,7 @@ export function ChatSectionHeading({
     try {
       await navigator.clipboard.writeText(section.markdown);
     } catch {
-      notify.error(t("bot.copyFailed"));
+      notify.error("Could not copy the text.");
     }
   };
   const send = (action: SectionAction) => {
@@ -40,7 +40,7 @@ export function ChatSectionHeading({
         <DropdownMenuTrigger asChild>
           <UnstyledButton
             type="button"
-            aria-label={t("bot.section.actions", { title: section.title })}
+            aria-label={`Section actions: ${section.title}`}
             className="mt-4 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/section:opacity-100 [@media(hover:hover)]:focus:opacity-100 data-[state=open]:opacity-100"
           >
             <Ellipsis className="size-4" aria-hidden="true" />
@@ -49,7 +49,7 @@ export function ChatSectionHeading({
         <DropdownMenuContent align="end" className="w-[min(20rem,calc(100vw-1rem))]">
           <DropdownMenuItem className="min-h-11" onSelect={() => void copy()}>
             <Copy aria-hidden="true" />
-            {t("bot.section.copy")}
+            Copy section
           </DropdownMenuItem>
           <DropdownMenuItem
             className="min-h-11"
@@ -57,7 +57,7 @@ export function ChatSectionHeading({
             onSelect={() => send("simple")}
           >
             <Lightbulb aria-hidden="true" />
-            {t("bot.section.simple")}
+            Explain more simply
           </DropdownMenuItem>
           <DropdownMenuItem
             className="min-h-11"
@@ -65,7 +65,7 @@ export function ChatSectionHeading({
             onSelect={() => send("deeper")}
           >
             <ListPlus aria-hidden="true" />
-            {t("bot.section.deeper")}
+            Explore this section further
           </DropdownMenuItem>
           <DropdownMenuItem
             className="min-h-11"
@@ -73,7 +73,7 @@ export function ChatSectionHeading({
             onSelect={() => send("diagram")}
           >
             <GitBranch aria-hidden="true" />
-            {t("bot.section.diagram")}
+            Create a diagram for this section
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

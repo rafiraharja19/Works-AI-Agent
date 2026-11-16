@@ -72,7 +72,7 @@ export function ChatDropZone({
       {dragging && (
         <div className="pointer-events-none absolute inset-0 z-(--z-raised) flex items-center justify-center rounded-3xl border-2 border-dashed border-primary bg-primary/10 backdrop-blur-[2px]">
           <span className="rounded-2xl bg-surface/90 px-4 py-2 text-body font-semibold text-primary">
-            {t("bot.dropHere")}
+            Drop your file here to analyse it
           </span>
         </div>
       )}
