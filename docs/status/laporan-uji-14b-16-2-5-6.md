@@ -69,9 +69,9 @@ Perubahan kesesuaian mockup (strip "Waiting for your answer" di bawah kartu, bar
 | T6-3 | **Primitif baru tidak dipakai di mana pun:** 0 `Switch` dan 0 `Select`/`Combobox` di semua pane. `<select>` native masih ada di 8 tempat (Models 4, Developer 2, Approvals, Access, Subagents, Plugins, Knowledge 1 masing-masing). Akibatnya interaksi primitif hanya teruji lewat vitest, bukan di aplikasi. Lint `<select>` mentah (6e) belum menangkap semuanya, atau ada pengecualian. | audit `nativeSelect` + `dbg6b` | Adopsi di 14b.4/14b.14; lalu uji interaksi |
 | T6-4 | **Source Serif 4 sudah dibundel dan dideklarasikan, tetapi jawaban chat masih Inter** (font berstatus `unloaded`). Sesuai pembagian rencana (penerapan di 10a-3), tetapi pemilik perlu tahu serif belum terlihat. | `dbg6` fontfaces | 10a-3 |
 | T6-5 | Badge berprioritas (6c) belum diterapkan: baris provider menampilkan tiga lencana sekaligus ("Built-in", "On", "No key"). | `s6-settings-models-light.png` | 4g/13d |
-| T6-6 | Target klik filter kanal 21 px (sama dengan S2-1). | audit | lihat S2-1 |
-| T6-7 | `PromptDialog` tidak teruji: "New profile" di Subagents tidak membuka `[role=dialog]` (form inline). | `phase-14b6` | Uji setelah 14g mengganti `window.prompt` |
-| T6-8 | Keterbatasan alat: audit kontras tema gelap tidak dapat diandalkan (warna `oklab()` tidak terurai: rasio 1,13 palsu pada chip chat). Kontras gelap perlu diukur ulang (mis. normalisasi lewat canvas). | audit dark | Perbaiki skrip sebelum dipakai sebagai gerbang |
+| T6-6 | Target klik filter kanal 21 px (sama dengan S2-1). | audit | **Selesai** (PR `fase-14b-qf-kontras-esc`: chip 21 → 28 px, lihat S2-1 di §8) |
+| T6-7 | `PromptDialog` tidak teruji: "New profile" di Subagents tidak membuka `[role=dialog]` (form inline). | `phase-14b6` | **Dipindah ke 14b.17 irisan 17f** (uji interaksi `PromptDialog`: Duplicate profile, Rename conversation, Set a goal; catatan "New profile" salah sasaran karena memang form inline) |
+| T6-8 | Keterbatasan alat: audit kontras tema gelap tidak dapat diandalkan (warna `oklab()` tidak terurai: rasio 1,13 palsu pada chip chat). Kontras gelap perlu diukur ulang (mis. normalisasi lewat canvas). | audit dark | **Dikerjakan di L8.2** (skenario sapuan `kontras-render`, normalisasi lewat canvas; `docs/status/uji-14b-l/L8.2/laporan.md`) |
 
 ## 6. Catatan alat dan batas uji
 
