@@ -33,3 +33,6 @@ Sumber jumlah: `curated_catalog.load()` = **20** item bawaan (`catalog/curated.j
 ## Tidak diperiksa
 - Sapuan Electron tidak dijalankan (Catalog dengan 143 item ada di seed, tetapi belum ada skenario sapuan khusus Catalog; rute `#/knowledge` ada di daftar kontrol-seragam). Pemakaian di L9.2.
 - Suite vitest penuh dan Electron: hanya di CI / L9.2.
+
+## Diambil dari T-12
+Commit `0e18dccc` (T-12, PR 629: `autoCodeSplitting: !process.env["VITEST"]` di `apps/ui/vite.config.ts`) di-cherry-pick agar CI main stabil: `chat-slash-hint.test.tsx` goyah di CI PR ini, bukan karena perubahan L9.1.
