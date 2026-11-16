@@ -1,0 +1,8 @@
+== 2b-side-chat-ulang: --tier full --scope side-chat-open
+ui-sweep tier=full scope=side-chat-open
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-tgDi3d
+  side-chat-open: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T09-21-28-215Z.json
+exit 0
