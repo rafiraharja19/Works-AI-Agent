@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
 import { useAiImageUrl } from "@/lib/ai-images";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -12,19 +11,18 @@ function isImageArtifact(artifact: Record<string, unknown>): artifact is ImageAr
 }
 
 export function ChatArtifactImage({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   // URL bertanda tangan dibuat ulang dari storage_path (artifact baru); artifact lama memakai url apa adanya.
   const src = useAiImageUrl(artifact);
 
   if (!isImageArtifact(artifact) || !src) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const title =
     typeof artifact.title === "string" && artifact.title
       ? artifact.title
-      : t("bot.artifactTypeImage");
+      : "Image";
   const alt = typeof artifact.alt === "string" && artifact.alt ? artifact.alt : title;
 
   return (
@@ -48,7 +46,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
         className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
       >
         <Download className="icon-sm" aria-hidden="true" />
-        {t("bot.artifactDownload")}
+        Download
       </a>
       {lightboxOpen && (
         <ChatImageLightbox

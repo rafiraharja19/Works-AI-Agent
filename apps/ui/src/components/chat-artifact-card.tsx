@@ -52,7 +52,7 @@ export function ChatArtifactCard({
       ? artifact.title
       : artifactTypeLabel(type, t);
   const typeLabel = artifactTypeLabel(type, t);
-  const openLabel = t("bot.artifactOpenNamed", { title });
+  const openLabel = `Open ${title} in panel`;
 
   if (type === "image") {
     return <ImageThumbnailCard artifact={artifact} title={title} typeLabel={typeLabel} openLabel={openLabel} onOpen={onOpen} />;

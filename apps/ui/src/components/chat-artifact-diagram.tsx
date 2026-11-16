@@ -15,7 +15,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import { useDimLayer } from "@/lib/title-bar-dim";
 /** Kode rincian peristiwa visual (tidak lagi dicatat; prop onEvent dipertahankan untuk pemanggil). */
 type VisualDetail = string;
@@ -245,7 +244,6 @@ export function ChatArtifactDiagram({
     detail?: VisualDetail,
   ) => void;
 }) {
-  const { t } = useI18n();
   const showLineNumbers = useShowLineNumbers();
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
@@ -388,21 +386,21 @@ export function ChatArtifactDiagram({
   const fittedSvg = useMemo(() => (svg ? fitSvgToWrapper(svg) : null), [svg]);
 
   if (!valid) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
   if (renderError) {
     return (
       <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-        <p className="text-footnote text-destructive-text">{t("bot.artifactDiagramError")}</p>
+        <p className="text-footnote text-destructive-text">The diagram failed to render.</p>
         <details>
           <summary className="cursor-pointer text-footnote font-semibold text-foreground">
-            {t("bot.artifactDiagramSource")}
+            View diagram source code
           </summary>
-          <CodeView code={content} language="mermaid" variant="compact" lineNumbers={showLineNumbers} label={t("bot.artifactDiagramSource")} className="mt-2 rounded-md border border-border" />
+          <CodeView code={content} language="mermaid" variant="compact" lineNumbers={showLineNumbers} label="View diagram source code" className="mt-2 rounded-md border border-border" />
         </details>
         {onRepair && (
           <Button variant="secondary" size="sm" onClick={() => onRepair(content, renderErrorMessage || undefined)}>
-            {t("bot.artifactDiagramRepair")}
+            Ask AI to fix the diagram
           </Button>
         )}
       </div>
@@ -470,7 +468,7 @@ export function ChatArtifactDiagram({
       >
         {() => (
           <IconButton variant="secondary"
-            label={t("bot.artifactSaveAs", { format: "SVG" })}
+            label={`Save as ${"SVG"}`}
           >
             <Download />
           </IconButton>
@@ -479,8 +477,8 @@ export function ChatArtifactDiagram({
       <SaveMenu getBlob={getPngBlob} name={pngFileName} disabled={!svg}>
         {() => (
           <IconButton variant="secondary"
-            label={t("bot.artifactSaveAs", { format: "PNG" })}
-            title={t("bot.artifactSaveAs", { format: "PNG" })}
+            label={`Save as ${"PNG"}`}
+            title={`Save as ${"PNG"}`}
           >
             <ImageDown />
           </IconButton>
@@ -488,26 +486,26 @@ export function ChatArtifactDiagram({
       </SaveMenu>
       <IconButton variant="secondary"
         onClick={() => void copySource()}
-        label={t("bot.artifactCopySource")}
-        title={copied ? t("bot.copiedText") : t("bot.artifactCopySource")}
+        label="Copy diagram code"
+        title={copied ? "✓ Copied" : "Copy diagram code"}
       >
         {copied ? <Check /> : <Copy />}
       </IconButton>
       <IconButton variant="secondary"
         onClick={() => setZoom((zoomLevel) => Math.max(0.5, zoomLevel - 0.25))}
-        label={t("bot.artifactZoomOut")}
+        label="Zoom out on diagram"
       >
         <ZoomOut />
       </IconButton>
       <IconButton variant="secondary"
         onClick={() => setZoom((zoomLevel) => Math.min(3, zoomLevel + 0.25))}
-        label={t("bot.artifactZoomIn")}
+        label="Zoom in on diagram"
       >
         <ZoomIn />
       </IconButton>
       <IconButton variant="secondary"
         onClick={() => setZoom(1)}
-        label={t("bot.artifactZoomReset")}
+        label="Reset zoom"
       >
         <RotateCcw />
       </IconButton>
@@ -516,7 +514,7 @@ export function ChatArtifactDiagram({
           if (!fullscreen) onEventRef.current?.("expand", "fullscreen");
           setFullscreen((value) => !value);
         }}
-        label={fullscreen ? t("bot.artifactFullscreenExit") : t("bot.artifactFullscreenEnter")}
+        label={fullscreen ? "Exit fullscreen" : "Expand to fullscreen"}
       >
         {fullscreen ? <Minimize2 /> : <Maximize2 />}
       </IconButton>
@@ -524,8 +522,8 @@ export function ChatArtifactDiagram({
         <IconButton variant="secondary"
           ref={exitFullscreenRef}
           onClick={() => setFullscreen(false)}
-          label={t("bot.artifactFullscreenExit")}
-          title={t("bot.artifactFullscreenExit")}
+          label="Exit fullscreen"
+          title="Exit fullscreen"
           className="border-accent text-foreground hover:bg-accent/10"
         >
           <X />
@@ -558,7 +556,7 @@ export function ChatArtifactDiagram({
             />
           </>
         ) : (
-          <p className="m-auto text-footnote text-muted-foreground">{t("bot.artifactDiagramLoading")}</p>
+          <p className="m-auto text-footnote text-muted-foreground">Loading diagram…</p>
         )}
       </div>
     </div>
@@ -571,8 +569,8 @@ export function ChatArtifactDiagram({
           {onExpand && (
             <IconButton variant="secondary"
               onClick={onExpand}
-              label={t("bot.artifactExpandPanel")}
-              title={t("bot.artifactExpandPanel")}
+              label="Expand to panel"
+              title="Expand to panel"
               className="bg-background/80 backdrop-blur-sm"
             >
               <Maximize2 />
@@ -585,8 +583,8 @@ export function ChatArtifactDiagram({
           >
             {() => (
               <IconButton variant="secondary"
-                label={t("bot.artifactSaveAs", { format: "SVG" })}
-                title={t("bot.artifactSaveAs", { format: "SVG" })}
+                label={`Save as ${"SVG"}`}
+                title={`Save as ${"SVG"}`}
                 className="bg-background/80 backdrop-blur-sm"
               >
                 <Download />
@@ -596,8 +594,8 @@ export function ChatArtifactDiagram({
           <SaveMenu getBlob={getPngBlob} name={pngFileName} disabled={!svg}>
             {() => (
               <IconButton variant="secondary"
-                label={t("bot.artifactSaveAs", { format: "PNG" })}
-                title={t("bot.artifactSaveAs", { format: "PNG" })}
+                label={`Save as ${"PNG"}`}
+                title={`Save as ${"PNG"}`}
                 className="bg-background/80 backdrop-blur-sm"
               >
                 <ImageDown />
@@ -606,8 +604,8 @@ export function ChatArtifactDiagram({
           </SaveMenu>
           <IconButton variant="secondary"
             onClick={() => void copySource()}
-            label={t("bot.artifactCopySource")}
-            title={copied ? t("bot.copiedText") : t("bot.artifactCopySource")}
+            label="Copy diagram code"
+            title={copied ? "✓ Copied" : "Copy diagram code"}
             className="bg-background/80 backdrop-blur-sm"
           >
             {copied ? <Check /> : <Copy />}
@@ -634,7 +632,7 @@ export function ChatArtifactDiagram({
               </>
             ) : (
               <p className="m-auto text-footnote text-muted-foreground">
-                {t("bot.artifactDiagramLoading")}
+                Loading diagram…
               </p>
             )}
           </div>
@@ -647,7 +645,7 @@ export function ChatArtifactDiagram({
             onClick={() => setInlineFit((value) => !value)}
             aria-pressed={inlineFit}
           >
-            {t("bot.diagramFit")}
+            Fit to screen
           </Button>
         )}
       </div>
@@ -664,7 +662,7 @@ export function ChatArtifactDiagram({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={title ?? t("bot.artifactDiagramHint")}
+        aria-label={title ?? "Click a node to highlight it."}
         className="fixed inset-0 z-(--z-modal) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
         onClick={() => setFullscreen(false)}
       >
@@ -679,7 +677,7 @@ export function ChatArtifactDiagram({
                   {title}
                 </h2>
               )}
-              <p className="text-footnote text-muted-foreground">{t("bot.artifactFullscreenHint")}</p>
+              <p className="text-footnote text-muted-foreground">Press Esc or the exit button at the top right to go back.</p>
             </div>
             {toolbar}
           </div>
@@ -692,7 +690,7 @@ export function ChatArtifactDiagram({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-footnote text-muted-foreground">{t("bot.artifactDiagramHint")}</p>
+        <p className="min-w-0 text-footnote text-muted-foreground">Click a node to highlight it.</p>
         {toolbar}
       </div>
       {canvas}

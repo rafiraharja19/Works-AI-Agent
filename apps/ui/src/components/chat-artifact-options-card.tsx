@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useI18n } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type OptionsCardOptionData = { title: string; description: string; bullets: string[] };
@@ -28,10 +27,9 @@ function isOptionsCardArtifact(
 const FOLD_BULLETS = 4;
 
 export function ChatArtifactOptionsCard({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   if (!isOptionsCardArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const foldable = artifact.options.some((option) => option.bullets.length > FOLD_BULLETS);
@@ -69,7 +67,7 @@ export function ChatArtifactOptionsCard({ artifact }: { artifact: Record<string,
         onClick={() => setExpanded((value) => !value)}
         className="min-h-6 text-footnote text-accent-link hover:underline"
       >
-        {expanded ? t("bot.artifactShowLess") : t("bot.artifactShowMore")}
+        {expanded ? "Show less" : "Show more"}
       </UnstyledButton>
     )}
     </div>

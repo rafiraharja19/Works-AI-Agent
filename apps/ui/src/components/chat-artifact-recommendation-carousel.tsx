@@ -6,7 +6,6 @@ import {
   CarouselItem,
   type CarouselApi,
 } from "@/components/ui/carousel";
-import { useI18n } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type RecommendationItemData = {
@@ -43,7 +42,6 @@ function RecommendationCarouselControls({
   count: number;
   current: number;
 }) {
-  const { t } = useI18n();
   if (count <= 1 || !api) return null;
   const controlBtn =
     "flex items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-footnote font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-40";
@@ -56,7 +54,7 @@ function RecommendationCarouselControls({
         className={controlBtn}
       >
         <ArrowLeft className="icon-sm" aria-hidden="true" />
-        {t("bot.carouselPrevLabel")}
+        Back
       </UnstyledButton>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: count }).map((_, index) => (
@@ -72,7 +70,7 @@ function RecommendationCarouselControls({
         disabled={!api.canScrollNext()}
         className={controlBtn}
       >
-        {t("bot.carouselNextLabel")}
+        Next
         <ArrowRight className="icon-sm" aria-hidden="true" />
       </UnstyledButton>
     </div>
@@ -84,7 +82,6 @@ export function ChatArtifactRecommendationCarousel({
 }: {
   artifact: Record<string, unknown>;
 }) {
-  const { t } = useI18n();
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
   const [count, setCount] = useState(0);
@@ -99,7 +96,7 @@ export function ChatArtifactRecommendationCarousel({
   }, [api]);
 
   if (!valid) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   return (
@@ -124,7 +121,7 @@ export function ChatArtifactRecommendationCarousel({
                       className="flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
                     >
                       <ExternalLink className="icon-sm" aria-hidden="true" />
-                      {t("bot.artifactFeaturedCardVisit")}
+                      Visit
                     </a>
                   )}
                 </div>
@@ -137,7 +134,7 @@ export function ChatArtifactRecommendationCarousel({
       </Carousel>
       {count > 0 && (
         <p className="text-center text-footnote text-muted-foreground">
-          {t("bot.artifactRecommendationStep", { current: String(current + 1), total: String(count) })}
+          {`Recommendation ${String(current + 1)} of ${String(count)}`}
         </p>
       )}
     </div>

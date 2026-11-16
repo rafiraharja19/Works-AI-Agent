@@ -15,7 +15,6 @@ import {
 } from "@/lib/chat-store";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
-import { useI18n } from "@/lib/i18n";
 import { Spinner } from "@/components/ui/spinner";
 
 export type ArchiveServices = {
@@ -44,7 +43,6 @@ export function ChatArchiveDialog({
   onOpenChange: (open: boolean) => void;
   services?: ArchiveServices;
 }) {
-  const { t } = useI18n();
   const { archiveRevision, conversationId, liveConversationIds } = useChatStore();
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<ConversationRow[]>([]);
@@ -113,7 +111,7 @@ export function ChatArchiveDialog({
       await operation();
       if (startedOwner === owner.current) refresh();
     } catch {
-      if (startedOwner === owner.current) notify.error(t("bot.archiveFailed"));
+      if (startedOwner === owner.current) notify.error("Archive change failed. Try again.");
     } finally {
       if (startedOwner === owner.current) setBusy(false);
     }
@@ -134,12 +132,12 @@ export function ChatArchiveDialog({
           }}
           className="flex max-h-[85dvh] min-w-0 flex-col gap-3 sm:max-w-2xl"
         >
-          <DialogTitle className="pr-10">{t("bot.archiveTitle")}</DialogTitle>
+          <DialogTitle className="pr-10">Archived conversations</DialogTitle>
           <input
             type="search"
             value={query}
-            aria-label={t("bot.archiveSearch")}
-            placeholder={t("bot.archiveSearch")}
+            aria-label="Search archives"
+            placeholder="Search archives"
             className={`${field} w-full bg-background`}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -148,25 +146,25 @@ export function ChatArchiveDialog({
           />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" className="min-h-10" disabled={busy} onClick={() => setBulkTarget(false)}>
-              {t("bot.restoreAll")}
+              Restore all
             </Button>
             <Button variant="secondary" className="min-h-10" disabled={busy} onClick={() => setBulkTarget(true)}>
-              {t("bot.archiveAll")}
+              Archive all conversations
             </Button>
           </div>
-          <p className="text-footnote text-muted-foreground">{t("bot.archiveRetention")}</p>
+          <p className="text-footnote text-muted-foreground">Attachments retain their 7-day retention. Upload again if expired.</p>
           <div className="min-h-0 overflow-y-auto overscroll-contain" aria-busy={loading || busy}>
             {failed && (
               <div role="alert" className="space-y-2">
-                <p>{t("bot.historySearchError")}</p>
+                <p>History search failed. Try again.</p>
                 <Button variant="secondary" className="min-h-10" onClick={refresh}>
-                  {t("bot.historySearchRetry")}
+                  Try again
                 </Button>
               </div>
             )}
             {!loading && !failed && !rows.length && (
               <p className="py-6 text-center text-body text-muted-foreground">
-                {t("bot.archiveEmpty")}
+                No archived conversations.
               </p>
             )}
             <ul className="space-y-2">
@@ -176,15 +174,7 @@ export function ChatArchiveDialog({
                   liveIds: liveConversationIds,
                   now: Date.now(),
                 });
-                const label = t(
-                  lamp === "generating"
-                    ? "bot.statusGenerating"
-                    : lamp === "awaiting_input"
-                      ? "bot.statusAwaitingInput"
-                      : lamp === "unread"
-                        ? "bot.statusUnread"
-                        : "bot.statusIdle",
-                );
+                const label = lamp === "generating" ? "Writing an answer" : lamp === "awaiting_input" ? "Waiting for your answer" : lamp === "unread" ? "New answer not read yet" : "Not answering";
                 return (
                   <li
                     key={row.id}
@@ -195,7 +185,7 @@ export function ChatArchiveDialog({
                     {row.pinned && (
                       <Pin
                         className="size-4 shrink-0 text-muted-foreground"
-                        aria-label={t("bot.pinnedSection")}
+                        aria-label="Starred"
                       />
                     )}
                     <Button
@@ -209,13 +199,13 @@ export function ChatArchiveDialog({
                         })
                       }
                     >
-                      <span className="truncate">{row.title || t("bot.newChatTitle")}</span>
+                      <span className="truncate">{row.title || "New chat"}</span>
                     </Button>
                     <IconButton
                       variant="secondary"
                       className="size-10"
                       disabled={busy}
-                      label={`${t("bot.restoreChat")}: ${row.title || t("bot.newChatTitle")}`}
+                      label={`${"Restore"}: ${row.title || "New chat"}`}
                       onClick={() => void mutate(() => services.change(row, false))}
                     >
                       <ArchiveRestore aria-hidden="true" />
@@ -224,7 +214,7 @@ export function ChatArchiveDialog({
                       variant="secondary"
                       className="size-10"
                       disabled={busy}
-                      label={`${t("common.delete")}: ${row.title || t("bot.newChatTitle")}`}
+                      label={`${"Delete"}: ${row.title || "New chat"}`}
                       onClick={() => setDeleteTarget(row)}
                     >
                       <Trash2 aria-hidden="true" />
@@ -243,7 +233,7 @@ export function ChatArchiveDialog({
                 disabled={busy || loading}
                 onClick={() => setOffset(rows.length)}
               >
-                {t("bot.archiveMore")}
+                Load more
               </Button>
             )}
           </div>
@@ -254,10 +244,10 @@ export function ChatArchiveDialog({
         onOpenChange={(value) => {
           if (!value) setBulkTarget(null);
         }}
-        title={t(bulkTarget ? "bot.archiveAll" : "bot.restoreAll")}
-        description={t(bulkTarget ? "bot.archiveAllDescription" : "bot.restoreAllDescription")}
-        confirmLabel={t(bulkTarget ? "bot.archiveAll" : "bot.restoreAll")}
-        cancelLabel={t("common.cancel")}
+        title={bulkTarget ? "Archive all conversations" : "Restore all"}
+        description={bulkTarget ? "Move all active conversations to archives. Messages and pins are kept." : "Return all archived conversations to history, including their pins."}
+        confirmLabel={bulkTarget ? "Archive all conversations" : "Restore all"}
+        cancelLabel="Cancel"
         onConfirm={() =>
           mutate(async () => {
             if (bulkTarget === null) return;
@@ -271,12 +261,10 @@ export function ChatArchiveDialog({
         onOpenChange={(value) => {
           if (!value) setDeleteTarget(null);
         }}
-        title={t("bot.deleteChatDialogTitle")}
-        description={t("bot.deleteChatDialogDescription", {
-          title: deleteTarget?.title || t("bot.newChatTitle"),
-        })}
-        confirmLabel={t("common.delete")}
-        cancelLabel={t("common.cancel")}
+        title="Delete conversation?"
+        description={`Conversation "${deleteTarget?.title || "New chat"}" will be permanently deleted and cannot be undone.`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         destructive
         onConfirm={() =>
           mutate(async () => {
@@ -295,7 +283,6 @@ export function ChatArchiveBanner({
   conversation: ConversationRow | null;
   onRestore?: () => Promise<unknown>;
 }) {
-  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   if (!conversation?.archived) return null;
   return (
@@ -305,7 +292,7 @@ export function ChatArchiveBanner({
       data-archive-banner=""
     >
       <Archive className="size-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">{t("bot.archiveBanner")}</span>
+      <span className="min-w-0 flex-1">This conversation is archived</span>
       <Button
         variant="secondary"
         className="min-h-10"
@@ -313,13 +300,13 @@ export function ChatArchiveBanner({
         onClick={() => {
           setBusy(true);
           void (onRestore ? onRestore() : archiveConversation(conversation, false))
-            .catch(() => notify.error(t("bot.archiveFailed")))
+            .catch(() => notify.error("Archive change failed. Try again."))
             .finally(() => setBusy(false));
         }}
       >
-        {t("bot.restoreChat")}
+        Restore
       </Button>
-      <p className="w-full text-footnote text-muted-foreground">{t("bot.archiveRetention")}</p>
+      <p className="w-full text-footnote text-muted-foreground">Attachments retain their 7-day retention. Upload again if expired.</p>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import { useI18n } from "@/lib/i18n";
 
 type ProgressItemData = { label: string; value: number; caption?: string };
 type ProgressArtifactData = { items: ProgressItemData[] };
@@ -18,9 +17,8 @@ function isProgressArtifact(artifact: Record<string, unknown>): artifact is Prog
 }
 
 export function ChatArtifactProgress({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   if (!isProgressArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   return (
