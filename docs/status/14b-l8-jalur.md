@@ -12,4 +12,4 @@
 | Jalur | Sesi | Sub-fase berjalan | PR |
 |---|---|---|---|
 | K | — | L8.1 | — |
-| I | — | L8.5 | — |
+| I | local_competent-bhabha | L8.8 (L8.5-L8.7 PR 633-640) | lihat laporan `docs/status/uji-14b-l/l8-8` |
