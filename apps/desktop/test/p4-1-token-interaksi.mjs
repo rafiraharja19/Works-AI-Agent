@@ -77,7 +77,7 @@ async function suite(theme) {
   console.log(`
 == tema ${theme} ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
-  await ev(`location.hash = "#/settings"`);
+  await ev(`location.hash = "#/settings?section=models"`);
   await page.send("Page.reload");
   await waitFor(() => ev(`document.readyState === "complete" && document.querySelector("button")`));
   await sleep(1200);
@@ -87,7 +87,8 @@ async function suite(theme) {
   await click(`[...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Collapse sidebar")`);
   await sleep(200);
   const clicked = await ev(FOCUS);
-  check(`${theme}: klik mouse pada tombol tidak menampilkan cincin`, clicked.tag === "button" && !clicked.fv && clicked.st === "none", JSON.stringify(clicked));
+  // Fokus setelah klik bisa dialihkan ke komposer (div contenteditable: :focus-visible selalu true, tetapi tanpa outline — apple-design.md:241); yang diuji: tidak ada outline tergambar.
+  check(`${theme}: klik mouse pada tombol tidak menampilkan cincin`, clicked.st === "none" && (clicked.tag !== "button" || !clicked.fv), JSON.stringify(clicked));
   // Tab: cincin 2px offset 2 pada tombol dan input
   const seen = new Map();
   for (let i = 0; i < 60; i++) {
@@ -114,6 +115,8 @@ async function suite(theme) {
   await shot(`${theme}-tab-input`);
   await key("Escape", { code: "Escape", vk: 27 });
   await sleep(1000);
+  await ev(`location.hash = "#/settings?section=models"`); // 8.1: Settings = modal; Esc menutupnya, buka lagi untuk uji tekan
+  await sleep(1500);
   // Tekan: skala .98
   const rect = await ev(`(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add provider"); b.setAttribute("data-p41", ""); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect.x, y: rect.y, button: "none", buttons: 0 });

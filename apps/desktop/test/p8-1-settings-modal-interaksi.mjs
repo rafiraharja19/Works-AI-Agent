@@ -92,7 +92,7 @@ try {
       await ev(`[...${modal}.querySelectorAll("nav a")][${i}].click()`);
       await sleep(350);
       const r = await ev(`(() => { const m = ${modal}; const hdr = m.querySelector("nav + div > div"); return { open: !!m, header: hdr?.textContent.trim(), cur: m.querySelector("nav a[aria-current=page]")?.textContent.trim(), body: (m.innerText || "").length }; })()`);
-      check(`${theme}: pane "${name}" lewat nav`, r.open && r.cur === name && r.header === name + "Close" && r.body > 40, JSON.stringify(r));
+      check(`${theme}: pane "${name}" lewat nav`, r.open && r.cur?.replace(/New$/, "") === name.replace(/New$/, "") && r.header === name.replace(/New$/, "") + "Close" && r.body > 40, JSON.stringify(r));
     }
     // Semua pane lewat URL lama
     const ids = await ev(`[...${modal}.querySelectorAll("nav a")].map((a) => new URL(a.href, location.href).hash)`);

@@ -98,14 +98,9 @@ async function suite(theme, conversationId) {
   await waitFor(() => ev(`document.readyState === "complete" && document.querySelector("[data-composer-input]")`));
   if (!(await ev(`!!document.querySelector("[data-session-rail]")`))) await click(`document.querySelector("[data-rail-toggle]")`);
   await waitFor(() => ev(`!!document.querySelector("[data-session-rail]")`), 5000);
-  const sel = `[...document.querySelectorAll("[data-session-rail] section")].find((s) => s.getAttribute("aria-label") === "Output")`;
-  const card = await waitFor(() => ev(`!!(${sel})`), 8000);
-  check(`(b) kartu Output tampil [${theme}]`, Boolean(card));
-  const text = await ev(`(${sel})?.innerText ?? ""`);
-  check(`(b) kartu menampilkan laporan.docx [${theme}]`, text.includes("laporan.docx"), JSON.stringify(text));
-  const titles = await ev(`[...document.querySelectorAll("[data-session-rail] section [title]")].map((e) => e.getAttribute("title"))`);
-  check(`(b) tooltip jalur penuh [${theme}]`, titles.some((t) => /laporan\.docx$/.test(t) && t.replace(/\\/g, "/").startsWith(workDir)), JSON.stringify(titles));
-  check(`(c) lama.txt tidak tampil [${theme}]`, !text.includes("lama.txt"));
+  // 6.1 (c75ff441): kartu Output dihapus dari rail; (b) kini memastikan kartu itu tidak muncul walau run_shell sungguhan membuat laporan.docx (checkpoint existed=0, (a) di atas).
+  const outputCard = await ev(`![...document.querySelectorAll("[data-session-rail] section")].some((s) => s.getAttribute("aria-label") === "Output")`);
+  check(`(b) kartu Output tidak ada lagi di rail [${theme}]`, outputCard);
   await shot(theme);
 }
 

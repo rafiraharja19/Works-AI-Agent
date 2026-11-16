@@ -265,6 +265,8 @@ async function suite(theme, where, hash) {
   await sleep(300);
 
   await ev(`localStorage.removeItem("works.auto-mode-warned")`);
+  // L6.4: peringatan Auto kini tersimpan di server (auto_mode_warning_ack), bukan localStorage: setel ulang lewat UI settings (data seed sementara).
+  await ev(`fetch(window.works.apiBase + "/api/ui-settings", { method: "PUT", headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: JSON.stringify({ auto_mode_warning_ack: false }) }).then((r) => r.status)`);
   await openMenuAndPick("Work mode:", "^Auto");
   await sleep(500);
   check("Auto meminta konfirmasi dahulu", await ev(`!!document.querySelector("[role=alertdialog], [role=dialog]")`));

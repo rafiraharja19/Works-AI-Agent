@@ -71,7 +71,7 @@ async function suite(theme) {
   await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
   await sleep(1200);
   const order = await ev(`(() => { const bar = document.querySelector("[data-rail-toggle]")?.parentElement; return bar ? [...bar.children].map((c) => c.getAttribute("aria-label")) : null; })()`);
-  check("N14b-67: urutan Session rail · Side chat · menu ⋯", Boolean(order) && order[0] === "Show session rail" && order[1] === "Side chat" && order.length === 3, JSON.stringify(order));
+  check("N14b-67: toolbar sesuai mockup (browser · folder · terminal · menu ⋯ · Session rail; Side chat di menu ⋯)", JSON.stringify(order) === JSON.stringify(["Show browser", "Open work folder", "Open terminal", "More actions", "Show session rail"]), JSON.stringify(order));
   await shot(`${theme}-1-toolbar`);
   await click(`document.querySelector("[data-rail-toggle]")`);
   check("rail terbuka", Boolean(await waitFor(() => ev(`!!document.querySelector("[data-session-rail]")`), 5000)));
@@ -82,11 +82,11 @@ async function suite(theme) {
   await shot(`${theme}-2-rail`);
   await click(`[...document.querySelectorAll("aside a, aside button, nav a, nav button")].find((e) => /^Side chat/.test(e.textContent.trim()))`);
   await sleep(1500);
-  const canSide = await ev(`!document.querySelector("[data-side-chat-toggle]")?.disabled`);
+  const canSide = await click(`document.querySelector("button[aria-label='More actions']")`) && (await sleep(500), true);
   if (canSide) {
-    await click(`document.querySelector("[data-side-chat-toggle]")`);
-    const open = await waitFor(() => ev(`document.querySelector("[data-side-chat-toggle]")?.getAttribute("aria-pressed") === "true"`), 5000);
-    check("N14b-67: tombol Side chat membuka panel (aria-pressed)", Boolean(open));
+    await click(`[...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].find((i) => /^Side chat/.test(i.textContent.trim()))`); // mockup 14b: Side chat = item pertama menu ⋯ (tombol toolbar dihapus)
+    const open = await waitFor(() => ev(`!!document.querySelector("[data-side-chat]")`), 5000);
+    check("N14b-67: item Side chat di menu ⋯ membuka panel", Boolean(open));
     await shot(`${theme}-3-sidechat`);
   } else {
     check("Side chat nonaktif (tanpa jawaban/percakapan)", true, "dilewati");

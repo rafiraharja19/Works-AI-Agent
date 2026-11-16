@@ -159,6 +159,8 @@ async function pane(theme, zoom) {
     check(`${tag} models: opsi Gemini nonaktif dengan alasan di tooltip`, await ev(`(() => { const o = [...document.querySelectorAll('[role=option]')].find((x) => /Gemini/.test(x.textContent)); return !!o && o.getAttribute("aria-disabled") === "true" && /built-in/.test(o.title); })()`));
     await keys.esc();
     await sleep(300);
+    await click(btn("Fallbacks")); // L3.11: editor urutan model ada di balik tombol Fallbacks tiap baris Roles (baris pertama = agent_step)
+    await sleep(400);
     if (await ev(`!!(${byName("combobox", "Add a model to agent_step")})`)) await exerciseSelect(`${tag} models`, "Add a model to agent_step", { searchable: true });
     else check(`${tag} models: combobox "Add a model to agent_step" ada`, false);
   } else {
@@ -168,6 +170,8 @@ async function pane(theme, zoom) {
   await openPane("access");
   await S("access");
   if (after) {
+    await click(btn("Add folder")); // Select "Access" hanya ada di formulir tambah folder
+    await sleep(400);
     await exerciseSelect(`${tag} access`, "Access");
     const opened = await click(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Register server")`);
     await sleep(500);
@@ -192,22 +196,22 @@ async function pane(theme, zoom) {
     await S("subagents-form");
   }
 
-  await openPane("plugins");
-  await S("plugins");
-  if (after) await exerciseSelect(`${tag} plugins`, "Source");
+  // L4.4a: section=plugins dialihkan ke Skills & tools; Select "Source" diuji di adopsi-17c-interaksi (tab Skills).
 
+  await ev(`localStorage.setItem("works.developerMode", "1")`); // pane Developer hanya tampil saat Developer mode nyala (routes/settings.tsx)
+  await page.send("Page.reload");
+  await sleep(3000);
   await openPane("developer");
   await S("developer");
   if (after) {
     await exerciseSelect(`${tag} developer`, "Assistant");
-    await exerciseSelect(`${tag} developer`, "Show");
     await exerciseSwitch(`${tag} developer`, "Turn on the MCP server");
     await exerciseSwitch(`${tag} developer`, "Allow the assistant to run code");
   }
 
-  await openPane("approvals"); // kartu Tool hooks tampil di pane Approvals & safety
-  await S("approvals");
-  if (after) await exerciseSwitch(`${tag} approvals`, "Run tool hooks");
+  await openPane("automations"); // 8.2e: kartu Tool hooks pindah dari Approvals & safety ke Automations
+  await S("automations");
+  if (after) await exerciseSwitch(`${tag} automations`, "Run tool hooks");
 
   await openPane("remote");
   await S("remote");

@@ -140,7 +140,7 @@ async function suite(theme, geometry) {
   await shot(`${tag}-memory`);
 
   // --- Knowledge > Skills (form Install)
-  await openTab("#/knowledge", "Skills");
+  await openTab("#/skills-tools?tab=waiting", "Waiting"); // L4.4a/b: Skills pindah ke halaman Skills & tools; form Install di tab Waiting
   await waitFor(() => click(byText("button", "Install a skill")), 8000);
   await waitFor(() => ev(`!!(${combo("Source")})`), 5000);
   if (!BEFORE) {
@@ -163,7 +163,7 @@ async function suite(theme, geometry) {
     check(`[${tag}] Reminders: keyboard memilih Priority dan fokus kembali`, kb);
     // kalender
     await click(`document.querySelector('button[aria-label="Choose date and time"]')`);
-    check(`[${tag}] Reminders: popover kalender tidak terpotong`, (await popoverInside()) === true);
+    { const pi = await popoverInside(); const dbg = await ev(`(() => { const el = document.querySelector('[data-radix-popper-content-wrapper]'); const r = el?.getBoundingClientRect(); return JSON.stringify({ r: r && [r.left, r.top, r.right, r.bottom], iw: innerWidth, ih: innerHeight }); })()`); check(`[${tag}] Reminders: popover kalender tidak terpotong`, pi === true, dbg); }
     await shot(`${tag}-reminders-kalender`);
     await click(`[...document.querySelectorAll('[role="dialog"] button, [data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === "20")`);
     await click(byText("button", "Done"));

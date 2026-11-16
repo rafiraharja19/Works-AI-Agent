@@ -123,7 +123,7 @@ const noResults = () => ev(`[...document.querySelectorAll("p")].some((p) => p.te
 async function suite(theme) {
   console.log(`
 == tema ${theme} ==`);
-  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.setItem("works.developerMode", "1"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`); // pola mentah aturan hanya tampil di Developer mode (approvals-section.tsx)
   for (const [section, label, query, hit, miss, expected] of [
     ["approvals", "Search rules", "pytest", "^rule-3-pytest", "^rule-1-git", "4 of 12"],
     ["browser", "Search sites", "site12", "site12.example.com", "site1.example.com", "1 of 12"],

@@ -80,15 +80,11 @@ async function suite(theme, conversationId) {
   await waitFor(() => ev(`document.readyState === "complete" && document.querySelector("[data-composer-input]")`));
   if (!(await ev(`!!document.querySelector("[data-session-rail]")`))) await click(`document.querySelector("[data-rail-toggle]")`);
   await waitFor(() => ev(`!!document.querySelector("[data-session-rail]")`), 5000);
-  const card = await waitFor(() => ev(`[...document.querySelectorAll("[data-session-rail] section")].find((s) => s.getAttribute("aria-label") === "Output") ? true : false`), 8000);
-  check("kartu Output tampil dari checkpoint existed=false", Boolean(card));
-  const text = await ev(`[...document.querySelectorAll("[data-session-rail] section")].find((s) => s.getAttribute("aria-label") === "Output")?.innerText ?? ""`);
-  check("nama berkas tampil sekali, tanpa duplikat", (text.match(/laporan-q3\.docx/g) ?? []).length === 1, JSON.stringify(text));
-  check("berkas yang hanya diedit tidak tampil", !text.includes("catatan-lama"));
-  const title = await ev(`[...document.querySelectorAll("[data-session-rail] section [title]")].map((e) => e.getAttribute("title"))`);
-  check("tooltip berisi jalur lengkap", title.includes("C:/Users/demo/Documents/laporan-q3.docx"), JSON.stringify(title));
-  const open = await ev(`[...document.querySelectorAll("[data-session-rail] section")].find((s) => s.getAttribute("aria-label") === "Output")?.querySelectorAll("a, button[aria-label*=Open i]").length ?? -1`);
-  check("tanpa tombol buka", open === 0, String(open));
+  // 6.1 (c75ff441): kartu Output dihapus dari rail (output-card.tsx dihapus). Skrip O2 lama memeriksa kartu itu; kini hanya memastikan rail tidak lagi memuatnya walau checkpoint existed=false ada.
+  await ev(`document.querySelectorAll("[data-session-rail] section[aria-label] > div > button[aria-expanded=false]").forEach((b) => b.click())`);
+  await sleep(600);
+  const outputCard = await ev(`![...document.querySelectorAll("[data-session-rail] section")].some((s) => s.getAttribute("aria-label") === "Output")`);
+  check("kartu Output tidak ada lagi (6.1)", outputCard);
   check("satu request checkpoints dibagi dua kartu (cache sama)", (await ev(`window.__cpCalls || 0`)) >= 1, String(await ev(`window.__cpCalls`)));
   await shot(theme);
 }
