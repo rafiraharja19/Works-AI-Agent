@@ -5,7 +5,6 @@ import { ChatBotResponse } from "./chat-bot-response";
 import { MessageAttachmentTiles } from "./chat-attachment-tile";
 import { ChatBubble } from "./chat-markdown";
 import { IconButton } from "./icon-button";
-import { useI18n } from "@/lib/i18n";
 import { treeSiblings, type ConversationTree, type TreeNode } from "@/lib/chat/tree";
 import { clearEditNotice, useEditNotice } from "@/lib/edit-notice";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -24,10 +23,9 @@ export function ChatForkButton({
   disabled: boolean;
   onFork: (id: string) => Promise<boolean>;
 }) {
-  const { t } = useI18n();
   return (
     <IconButton
-      label={t("bot.treeFork")}
+      label="Continue in a new conversation"
       size="md"
       showTooltip
       disabled={disabled}
@@ -49,13 +47,12 @@ export function ChatBranchControls({
   disabled: boolean;
   onSelect: (id: string) => Promise<boolean>;
 }) {
-  const { t } = useI18n();
   const [compare, setCompare] = useState(false);
   const editedFrom = useEditNotice();
   const siblings = treeSiblings(tree, messageId);
   const index = siblings.findIndex((node) => node.id === messageId);
   if (index < 0 || siblings.length <= 1) return null;
-  const version = t("bot.treeVersion", { n: index + 1, total: siblings.length });
+  const version = `Version ${index + 1}/${siblings.length}`;
   // Catatan hanya di versi hasil suntingan: versi lamanya masih ada di sibling dan bukan versi yang sedang tampil.
   const showEditNote =
     siblings[index].role === "user" && editedFrom !== null && editedFrom !== messageId && siblings.some((node) => node.id === editedFrom);
@@ -68,7 +65,7 @@ export function ChatBranchControls({
           role="status"
           className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-footnote text-foreground"
         >
-          <span>{t("bot.treeEditedNote")}</span>
+          <span>Edited. The previous version is kept.</span>
           <UnstyledButton
             type="button"
             className={button}
@@ -77,9 +74,9 @@ export function ChatBranchControls({
               if (await onSelect(editedFrom)) clearEditNotice();
             }}
           >
-            {t("bot.treeUndoEdit")}
+            Undo
           </UnstyledButton>
-          <UnstyledButton type="button" className={button} onClick={clearEditNotice} aria-label={t("common.close")}>
+          <UnstyledButton type="button" className={button} onClick={clearEditNotice} aria-label="Close">
             ×
           </UnstyledButton>
         </div>
@@ -88,7 +85,7 @@ export function ChatBranchControls({
         type="button"
         className={button}
         disabled={disabled || index === 0}
-        aria-label={t("bot.treePrevious")}
+        aria-label="Previous version"
         onClick={() => void onSelect(siblings[index - 1].id)}
       >
         <ChevronLeft className="size-4" aria-hidden />
@@ -104,7 +101,7 @@ export function ChatBranchControls({
         type="button"
         className={button}
         disabled={disabled || index === siblings.length - 1}
-        aria-label={t("bot.treeNext")}
+        aria-label="Next version"
         onClick={() => void onSelect(siblings[index + 1].id)}
       >
         <ChevronRight className="size-4" aria-hidden />
@@ -116,7 +113,7 @@ export function ChatBranchControls({
         onClick={() => setCompare(true)}
       >
         <Columns2 className="size-4" aria-hidden />
-        {t("bot.treeCompare")}
+        Compare versions
       </UnstyledButton>
       {compare && (
         <ChatBranchComparison
@@ -168,22 +165,21 @@ export function ChatBranchComparison({
   disabled: boolean;
   onSelect: (id: string) => Promise<boolean>;
 }) {
-  const { t } = useI18n();
   const [left, setLeft] = useState(initialId);
   const [right, setRight] = useState(
     siblings.find((node) => node.id !== initialId)?.id ?? initialId,
   );
   const [tab, setTab] = useState<"left" | "right">("left");
   const columns = [
-    { side: "left" as const, id: left, change: setLeft, label: t("bot.treeLeft") },
-    { side: "right" as const, id: right, change: setRight, label: t("bot.treeRight") },
+    { side: "left" as const, id: left, change: setLeft, label: "Left version" },
+    { side: "right" as const, id: right, change: setRight, label: "Right version" },
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto rounded-xl p-4 sm:p-6">
-        <DialogTitle>{t("bot.treeCompare")}</DialogTitle>
-        <DialogDescription>{t("bot.treeCompareNote")}</DialogDescription>
-        <div className="flex gap-2 sm:hidden" role="tablist" aria-label={t("bot.treeCompare")}>
+        <DialogTitle>Compare versions</DialogTitle>
+        <DialogDescription>Compare answers or user messages. Choosing a version opens its branch and continuation.</DialogDescription>
+        <div className="flex gap-2 sm:hidden" role="tablist" aria-label="Compare versions">
           {columns.map((column) => (
             <UnstyledButton
               key={column.side}
@@ -226,7 +222,7 @@ export function ChatBranchComparison({
                     aria-label={column.label}
                     value={column.id}
                     onValueChange={column.change}
-                    options={siblings.map((item, index) => ({ value: item.id, label: t("bot.treeVersion", { n: index + 1, total: siblings.length }) }))}
+                    options={siblings.map((item, index) => ({ value: item.id, label: `Version ${index + 1}/${siblings.length}` }))}
                     className="w-full"
                   />
                 </label>
@@ -239,7 +235,7 @@ export function ChatBranchComparison({
                     if (await onSelect(node.id)) onOpenChange(false);
                   }}
                 >
-                  {t("bot.treeUse")}
+                  Use this version
                 </UnstyledButton>
               </section>
             );

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Check, ChevronDown, Lightbulb, RotateCcw, X } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -54,13 +53,12 @@ function rationaleOf(option: QuizOptionData | undefined): string | null {
 }
 
 export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [finished, setFinished] = useState(false);
 
   if (!isQuizArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const { description, questions } = artifact;
@@ -97,7 +95,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
           <p className="text-large-title font-semibold text-foreground">
             {correctCount} / {questions.length}
           </p>
-          <p className="text-footnote text-muted-foreground">{t("bot.artifactQuizScoreLabel")}</p>
+          <p className="text-footnote text-muted-foreground">Your score</p>
         </div>
         <ul className="space-y-2">
           {questions.map((question, index) => {
@@ -116,7 +114,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                   </span>
                   {!isCorrect && picked && (
                     <span className="block text-footnote text-muted-foreground">
-                      {t("bot.artifactQuizYourAnswer", { answer: picked.text })}
+                      {`Your answer: ${picked.text}`}
                     </span>
                   )}
                 </span>
@@ -126,7 +124,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                     onClick={() => handleReview(index)}
                     className="shrink-0 rounded-md px-2 py-1 text-footnote font-semibold text-foreground underline underline-offset-2 hover:text-accent"
                   >
-                    {t("bot.artifactQuizReview")}
+                    Review
                   </UnstyledButton>
                 )}
               </li>
@@ -139,7 +137,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
           className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
         >
           <RotateCcw className="icon-sm" aria-hidden="true" />
-          {t("bot.artifactQuizRetry")}
+          Try again
         </UnstyledButton>
       </div>
     );
@@ -175,10 +173,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
         isLast={isLast}
       />
       <p className="text-center text-footnote text-muted-foreground">
-        {t("bot.artifactQuizStep", {
-          current: String(step + 1),
-          total: String(questions.length),
-        })}
+        {`Question ${String(step + 1)} of ${String(questions.length)}`}
       </p>
     </div>
   );
@@ -197,7 +192,6 @@ function QuizQuestionStep({
   onNext: () => void;
   isLast: boolean;
 }) {
-  const { t } = useI18n();
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(initialSelected);
   const [showHint, setShowHint] = useState(false);
   const [showOthers, setShowOthers] = useState(false);
@@ -262,7 +256,7 @@ function QuizQuestionStep({
           className="flex items-center gap-1.5 text-footnote text-muted-foreground transition-colors hover:text-foreground"
         >
           <Lightbulb className="icon-sm" aria-hidden="true" />
-          {t("bot.artifactQuizShowHint")}
+          Show hint
         </UnstyledButton>
       )}
       {!isAnswered && showHint && question.hint && (
@@ -281,18 +275,18 @@ function QuizQuestionStep({
               ) : (
                 <X className="size-4" aria-hidden="true" />
               )}
-              {isCorrectPick ? t("bot.artifactQuizCorrect") : t("bot.artifactQuizIncorrect")}
+              {isCorrectPick ? "Correct!" : "Not quite"}
             </p>
             {!isCorrectPick && pickedRationale && (
               <div className="rounded-lg border border-status-danger bg-status-danger-bg/40 p-3">
-                <p className="text-footnote font-semibold text-destructive-text">{t("bot.artifactQuizWhyWrong")}</p>
+                <p className="text-footnote font-semibold text-destructive-text">Why your choice is not quite right</p>
                 <p className="mt-1 text-body text-foreground">{pickedRationale}</p>
               </div>
             )}
             {correctRationale && (
               <div className="rounded-lg border border-status-success bg-status-success-bg/40 p-3">
                 <p className="text-footnote font-semibold text-status-success-text">
-                  {t("bot.artifactQuizWhyCorrect")}
+                  Why this answer is right
                   {!isCorrectPick && correctOption ? `: ${correctOption.text}` : ""}
                 </p>
                 <p className="mt-1 text-body text-foreground">{correctRationale}</p>
@@ -300,7 +294,7 @@ function QuizQuestionStep({
             )}
             {question.explanation.trim() && question.explanation.trim() !== correctRationale && (
               <div>
-                <p className="text-footnote font-semibold text-foreground">{t("bot.artifactQuizExplanation")}</p>
+                <p className="text-footnote font-semibold text-foreground">Explanation</p>
                 <p className="mt-1 text-body text-muted-foreground">{question.explanation}</p>
               </div>
             )}
@@ -315,11 +309,11 @@ function QuizQuestionStep({
                   className={`icon-sm transition-transform motion-reduce:transition-none ${showOthers ? "rotate-180" : ""}`}
                   aria-hidden="true"
                 />
-                {showOthers ? t("bot.artifactQuizHideOthers") : t("bot.artifactQuizShowOthers")}
+                {showOthers ? "Hide the other options" : "See why the other options are right or wrong"}
               </UnstyledButton>
             )}
             <UnstyledButton type="button" onClick={onNext} className={buttonVariants({ variant: "primary", size: "sm", className: "px-3 py-1.5 text-footnote" })}>
-              {isLast ? t("bot.artifactQuizSeeScore") : t("bot.artifactQuizNext")}
+              {isLast ? "See score" : "Next"}
             </UnstyledButton>
           </div>
         )}

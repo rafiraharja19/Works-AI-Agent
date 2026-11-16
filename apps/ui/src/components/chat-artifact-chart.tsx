@@ -57,7 +57,7 @@ const TOOLTIP_STYLE = {
 export const LEGEND_FOLD = 8;
 
 export function ChatArtifactChart({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t, lang } = useI18n();
+  const { lang } = useI18n();
   // Nama series yang di-nonaktifkan lewat klik legend (line/bar saja --
   // pie merepresentasikan satu series lintas kategori, "toggle series"
   // tidak relevan di situ).
@@ -65,12 +65,12 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
   const [legendOpen, setLegendOpen] = useState(false);
 
   if (!isChartArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const kind = artifact.chart_kind ?? "bar";
   const seriesNames = artifact.series.map(
-    (series, index) => series.name ?? `${t("bot.artifactTypeChart")} ${index + 1}`,
+    (series, index) => series.name ?? `${"Chart"} ${index + 1}`,
   );
   const data = artifact.categories.map((category, index) => {
     const point: Record<string, string | number> = { x: category };
@@ -202,7 +202,7 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
             onClick={() => setLegendOpen((value) => !value)}
             className="min-h-6 text-accent-link hover:underline"
           >
-            {legendOpen ? t("bot.artifactShowLess") : t("bot.artifactShowMore")}
+            {legendOpen ? "Show less" : "Show more"}
           </UnstyledButton>
         </div>
       )}

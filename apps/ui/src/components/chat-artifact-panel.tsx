@@ -102,25 +102,25 @@ export function ChatArtifactPanel({
         subtitle={artifactTypeLabel(type, t)}
         headingId={headingId}
         onClose={onClose}
-        closeLabel={t("bot.artifactClose")}
+        closeLabel="Close artifact panel"
         closeVariant="close"
         actions={
           <>
           {entries.length > 1 && (
             <div className="flex items-center gap-1">
-              <IconButton label={t("bot.artifactPrev")} onClick={goPrev} disabled={index <= 0} size="sm" variant="secondary">
+              <IconButton label="Previous artifact" onClick={goPrev} disabled={index <= 0} size="sm" variant="secondary">
                 <ChevronLeft aria-hidden="true" />
               </IconButton>
               <span className="font-mono text-footnote tabular-nums text-muted-foreground">
                 {index + 1}/{entries.length}
               </span>
-              <IconButton label={t("bot.artifactNext")} onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="secondary">
+              <IconButton label="Next artifact" onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="secondary">
                 <ChevronRight aria-hidden="true" />
               </IconButton>
             </div>
           )}
           {onJumpToMessage && (
-            <IconButton label={t("bot.artifactJumpToMessage")} onClick={() => onJumpToMessage(active.messageId)} size="sm" variant="secondary" showTooltip>
+            <IconButton label="Jump to message" onClick={() => onJumpToMessage(active.messageId)} size="sm" variant="secondary" showTooltip>
               <MapPin aria-hidden="true" />
             </IconButton>
           )}

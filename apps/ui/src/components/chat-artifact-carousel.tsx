@@ -5,7 +5,6 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Clock, ListPlus } from "lucide-re
 import { notify } from "@/lib/notify";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { ChatMarkdown } from "@/components/chat-markdown";
-import { useI18n } from "@/lib/i18n";
 import { quickCreateReminder } from "@/lib/chat-sse";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
@@ -26,7 +25,6 @@ function CarouselStepControls({
   count: number;
   current: number;
 }) {
-  const { t } = useI18n();
   if (count <= 1 || !api) return null;
   const controlBtn =
     "flex min-h-10 items-center gap-1 rounded-full border border-border bg-surface/90 px-3.5 py-1.5 text-body font-semibold text-foreground transition-colors hover:border-foreground/40 disabled:opacity-40";
@@ -39,7 +37,7 @@ function CarouselStepControls({
         className={controlBtn}
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        {t("bot.carouselPrevLabel")}
+        Back
       </UnstyledButton>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: count }).map((_, index) => (
@@ -55,7 +53,7 @@ function CarouselStepControls({
         disabled={!api.canScrollNext()}
         className={controlBtn}
       >
-        {t("bot.carouselNextLabel")}
+        Next
         <ArrowRight className="size-4" aria-hidden="true" />
       </UnstyledButton>
     </div>
@@ -91,7 +89,6 @@ function isCarouselArtifact(artifact: Record<string, unknown>): artifact is Caro
 }
 
 export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   const showLineNumbers = useShowLineNumbers();
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
@@ -108,19 +105,19 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
   }, [api]);
 
   if (!valid) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const handleSaveAsTask = async () => {
     setSavingTask(true);
     try {
       const outcome = await quickCreateReminder({
-        title: artifact.title || t("bot.artifactSaveTaskFallbackTitle"),
+        title: artifact.title || "Plan from Works",
         detail: artifact.description ?? null,
       });
-      if (outcome.status !== "applied") notify.error(outcome.detail || t("bot.artifactSaveTaskFailed"));
+      if (outcome.status !== "applied") notify.error(outcome.detail || "Could not save as a task.");
     } catch {
-      notify.error(t("bot.artifactSaveTaskFailed"));
+      notify.error("Could not save as a task.");
     } finally {
       setSavingTask(false);
     }
@@ -141,7 +138,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
           className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-body text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-50"
         >
           <ListPlus className="size-4" aria-hidden="true" />
-          {t("bot.artifactSaveTask")}
+          Save as task
         </UnstyledButton>
       </div>
       <Carousel setApi={setApi} opts={{ align: "start" }}>
@@ -194,7 +191,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
       </Carousel>
       {count > 0 && (
         <p className="text-center text-footnote text-muted-foreground">
-          {t("bot.artifactCarouselStep", { current: String(current + 1), total: String(count) })}
+          {`Step ${String(current + 1)} of ${String(count)}`}
         </p>
       )}
     </div>

@@ -15,7 +15,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useI18n } from "@/lib/i18n";
 import { parseNumericCell } from "@/lib/parse-number";
 import {
   compileSafeExpression,
@@ -77,7 +76,6 @@ export function ChatArtifactParametricChart({
 }: {
   artifact: Record<string, unknown>;
 }) {
-  const { t } = useI18n();
   const valid = isParametricChartArtifact(artifact);
   const series = valid ? artifact.series : [];
   const chartKind = valid ? (artifact.chart_kind ?? "line") : "line";
@@ -233,7 +231,7 @@ export function ChatArtifactParametricChart({
   }, [chartKind, compiledSeries, firstError, JSON.stringify(categories), JSON.stringify(paramValues)]);
 
   if (!valid) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
   if (firstError) {
     return (
@@ -275,7 +273,7 @@ export function ChatArtifactParametricChart({
                 : "border-border text-muted-foreground hover:border-accent hover:text-foreground"
             }`}
           >
-            {t("bot.artifactParametricToggleAnalysis")}
+            Show analysis
           </UnstyledButton>
         </div>
       )}
@@ -434,23 +432,23 @@ export function ChatArtifactParametricChart({
                 {analysis.name}
               </p>
               <p className="text-muted-foreground">
-                {t("bot.artifactParametricRootsLabel")}:{" "}
+                Roots:{" "}
                 {analysis.roots.length > 0
                   ? analysis.roots.map((root) => `x≈${root.x.toFixed(2)}`).join(", ")
-                  : t("bot.artifactParametricNoneFound")}
+                  : "None found in this range"}
               </p>
               <p className="text-muted-foreground">
-                {t("bot.artifactParametricCriticalLabel")}:{" "}
+                Critical points:{" "}
                 {!analysis.derivativeAvailable
-                  ? t("bot.artifactParametricDerivativeUnavailable")
+                  ? "Derivative can't be computed for this function"
                   : analysis.criticalPoints.length > 0
                     ? analysis.criticalPoints
                         .map(
                           (point) =>
-                            `${point.kind === "max" ? t("bot.artifactParametricMaxLabel") : t("bot.artifactParametricMinLabel")} (${point.x.toFixed(2)}, ${point.y.toFixed(2)})`,
+                            `${point.kind === "max" ? "Max" : "Min"} (${point.x.toFixed(2)}, ${point.y.toFixed(2)})`,
                         )
                         .join(", ")
-                    : t("bot.artifactParametricNoneFound")}
+                    : "None found in this range"}
               </p>
             </div>
           ))}

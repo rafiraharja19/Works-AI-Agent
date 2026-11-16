@@ -31,7 +31,7 @@ const STATUS_STYLE: Record<StatusValue, { dot: string; labelKey: TranslationKey 
 export function ChatArtifactStatus({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
   if (!isStatusArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   return (

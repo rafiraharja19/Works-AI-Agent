@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import { claimArtifactPrompt } from "@/lib/chat-foundation/artifact-draft";
 import { getChatDraftScope, isChatArtifactActive, suggestArtifactDraft } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -306,7 +305,6 @@ export function ChatArtifactWebApp({
   onOpenPanel?: () => void;
   variant?: "panel" | "inline";
 }) {
-  const { t } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isInline = variant === "inline";
@@ -417,10 +415,10 @@ export function ChatArtifactWebApp({
   }, [artifact, permission, onSuggestDraft, isInline, widgetHtml]);
 
   if (!isWebAppArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
-  const iframeTitle = artifact.title || t("bot.artifactTypeWebApp");
+  const iframeTitle = artifact.title || "Interactive app";
   const rawSource = (artifact as Record<string, unknown>).source;
   const sourceName =
     typeof rawSource === "object" && rawSource !== null && typeof (rawSource as { name?: unknown }).name === "string"
@@ -428,9 +426,9 @@ export function ChatArtifactWebApp({
       : "";
   const suggestionControl = (
     <div className="flex flex-wrap items-center gap-x-2 text-footnote text-muted-foreground">
-      {sourceName && <span>{t("bot.artifactFromSource", { source: sourceName })}</span>}
+      {sourceName && <span>{`From ${sourceName}`}</span>}
       {sourceName && <span aria-hidden="true">·</span>}
-      <span>{t("bot.artifactSuggestPermission")}</span>
+      <span>{"This app can suggest messages ·"}</span>
       <UnstyledButton
         type="button"
         disabled={enabled}
@@ -439,7 +437,7 @@ export function ChatArtifactWebApp({
         }}
         className="min-h-6 rounded-md px-1.5 text-accent-link hover:underline disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
       >
-        {t(enabled ? "bot.artifactSuggestEnabled" : "bot.artifactSuggestEnable")}
+        {enabled ? "Allowed" : "Allow"}
       </UnstyledButton>
     </div>
   );
@@ -470,7 +468,7 @@ export function ChatArtifactWebApp({
       >
         {timedOut && !loaded ? (
           <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 bg-surface px-4 text-center text-footnote text-muted-foreground">
-            <p>{t("bot.artifactLoadTimeout")}</p>
+            <p>This app took too long to load.</p>
             <div className="flex gap-3">
               <UnstyledButton
                 type="button"
@@ -480,11 +478,11 @@ export function ChatArtifactWebApp({
                   setAttempt((value) => value + 1);
                 }}
               >
-                {t("bot.artifactRetry")}
+                Retry
               </UnstyledButton>
               {onOpenPanel && (
                 <UnstyledButton type="button" className="min-h-6 text-accent-link hover:underline" onClick={onOpenPanel}>
-                  {t("bot.artifactOpenInPanel")}
+                  Open in panel
                 </UnstyledButton>
               )}
             </div>
@@ -512,7 +510,7 @@ export function ChatArtifactWebApp({
           </>
         ) : (
           <div className="flex h-full items-center justify-center text-footnote text-muted-foreground">
-            {t("bot.artifactTypeWebApp")}
+            Interactive app
           </div>
         )}
       </div>
