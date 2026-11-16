@@ -43,12 +43,12 @@ export function SideChatLayoutMenu() {
   return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton label={t("bot.sideChatLayout")} size="sm" showTooltip>
+          <IconButton label="Side Chat layout" size="sm" showTooltip>
             {layout.fill ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" wide>
-          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">{t("bot.sideChatMove")}</DropdownMenuLabel>
+          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">Move</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={move} onValueChange={(value) => setSideChatLayout({ position: value as SideChatPosition, fill: false })}>
             {MOVES.map(({ value, icon: Icon, key }) => (
               <DropdownMenuRadioItem key={value} value={value} className={ITEM}>
@@ -59,21 +59,21 @@ export function SideChatLayoutMenu() {
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">{t("bot.sideChatArrange")}</DropdownMenuLabel>
+          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">Fill and arrange</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={arrange} onValueChange={setArrange}>
             <DropdownMenuRadioItem value="fill" className={ITEM}>
               <Maximize2 className="icon-md text-muted-foreground" aria-hidden="true" />
-              {t("bot.sideChatFill")}
+              Fill
             <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
               </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="split" className={ITEM}>
               <Columns2 className="icon-md text-muted-foreground" aria-hidden="true" />
-              {t("bot.sideChatSplit")}
+              Split
             <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
               </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="float" className={ITEM}>
               <PictureInPicture2 className="icon-md text-muted-foreground" aria-hidden="true" />
-              {t("bot.sideChatFloat")}
+              Float
             <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
               </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
@@ -82,7 +82,7 @@ export function SideChatLayoutMenu() {
               <DropdownMenuSeparator />
               <DropdownMenuItem className="gap-2.5 pl-2" onSelect={() => void openActiveSideChatInWindow()}>
                 <AppWindow className="icon-md text-muted-foreground" aria-hidden="true" />
-                {t("bot.sideChatOpenWindow")}
+                Open in window
               </DropdownMenuItem>
             </>
           )}

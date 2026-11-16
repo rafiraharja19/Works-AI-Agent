@@ -2,17 +2,15 @@ import { useEffect, useId, useState } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { useActivityCommand } from "@/components/activity/activity-group";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n } from "@/lib/i18n";
 import { AUTO_CLOSE_MS } from "@/lib/activity/model";
 import { thoughtSeconds, type ReasoningState } from "@/lib/activity/reasoning";
 
 /** "Thinking…" sebelum token atau aktivitas pertama giliran (R4c); hilang begitu konten datang. */
 export function ThinkingIndicator() {
-  const { t } = useI18n();
   return (
     <div data-thinking="" role="status" className="flex items-center gap-2 py-1 activity-text text-muted-foreground">
       <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-      <span>{t("act.thinking")}</span>
+      <span>Thinking…</span>
     </div>
   );
 }
@@ -22,7 +20,6 @@ export function ThinkingIndicator() {
  * Terbuka selama berpikir ("Thinking…"), menutup sendiri begitu selesai ("Thought for Ns"); pilihan pengguna menang.
  */
 export function ReasoningRow({ reasoning, streaming }: { reasoning: ReasoningState; streaming: boolean }) {
-  const { t } = useI18n();
   const live = streaming && !reasoning.done;
   const [held, setHeld] = useState(live);
   const [manual, setManual] = useState<boolean | null>(null);
@@ -38,7 +35,7 @@ export function ReasoningRow({ reasoning, streaming }: { reasoning: ReasoningSta
   const open = manual ?? held;
   const bodyId = useId();
   const seconds = thoughtSeconds(reasoning.durationMs);
-  const label = live ? t("act.thinking") : seconds === null ? t("act.thought") : t("act.thoughtFor", { n: seconds });
+  const label = live ? "Thinking…" : seconds === null ? "Thought" : `Thought for ${seconds}s`;
   return (
     <section aria-label={label} data-reasoning-row="" data-status={live ? "running" : "ok"} className="activity-enter">
       <UnstyledButton

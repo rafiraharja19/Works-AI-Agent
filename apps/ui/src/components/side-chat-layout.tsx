@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { GripHorizontal } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import {
   clampFloat,
   clampPanelSize,
@@ -54,7 +53,6 @@ function trackPointer(event: ReactPointerEvent<HTMLElement>, move: (dx: number, 
  * dua area berdampingan, panel otomatis menjadi overlay penuh.
  */
 export function SideChatLayout({ open, main, panel }: { open: boolean; main: ReactNode; panel: ReactNode }) {
-  const { t } = useI18n();
   const layout = useSideChatLayout();
   const containerRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -163,7 +161,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
         <div
           role="separator"
           aria-orientation={horizontal ? "vertical" : "horizontal"}
-          aria-label={t("bot.sideChatResize")}
+          aria-label="Resize Side Chat"
           aria-valuenow={size}
           aria-valuemin={horizontal ? 280 : 200}
           tabIndex={0}
@@ -189,7 +187,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
               <div
                 role="button"
                 tabIndex={0}
-                aria-label={t("bot.sideChatMoveWindow")}
+                aria-label="Move Side Chat window (arrow keys move, Shift+arrows resize)"
                 onPointerDown={startMove}
                 onKeyDown={floatKeys}
                 className="flex h-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-t-xl text-muted-foreground hover:bg-surface-2 focus-visible:bg-surface-2 active:cursor-grabbing"

@@ -16,16 +16,15 @@ function Title({ item }: { item: ToolActivityItem }) {
   if (item.kind === "shell") return <span className="font-mono">$ {target}</span>;
   if (item.name === "list_dir") {
     const n = listedCount(item);
-    return <>{t("act.title.listed")} <span className={code}>{target}</span>{n ? ` · ${t(n === 1 ? "act.items.one" : "act.items.many", { n })}` : ""}</>;
+    return <>Listed <span className={code}>{target}</span>{n ? ` · ${n === 1 ? `${n} item` : `${n} items`}` : ""}</>;
   }
-  if (item.kind === "read") return <>{t("act.title.read")} <span className={code}>{target}</span></>;
+  if (item.kind === "read") return <>Read <span className={code}>{target}</span></>;
   if (item.kind === "edit" || item.kind === "write") return <span className={code}>{target}</span>;
   if (item.kind === "mcp") return <>{mcpTitle(item)}</>;
   return <>{item.kind === "search" || item.kind === "fetch" ? target : item.summary}</>;
 }
 
 function CompactRow({ item }: { item: ToolActivityItem }) {
-  const { t } = useI18n();
   const failed = item.status === "error";
   const hasBody = hasCardBody(item);
   const [open, setOpen] = useState(failed);
@@ -35,8 +34,8 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
     <>
       {item.status === "running" ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className={`icon-sm shrink-0 ${failed ? "text-destructive-text" : ""}`} aria-hidden />}
       <span data-activity-summary="" className="min-w-0 truncate"><Title item={item} /></span>
-      {failed ? <span className="shrink-0 font-mono text-destructive-text">{typeof item.exit_code === "number" && item.exit_code !== 0 ? t("act.exit", { code: item.exit_code }) : t("act.failedWith", { code: item.error_code ?? "error" })}</span> : null}
-      {item.status === "cancelled" ? <span className="shrink-0">{t("act.cancelled")}</span> : null}
+      {failed ? <span className="shrink-0 font-mono text-destructive-text">{typeof item.exit_code === "number" && item.exit_code !== 0 ? `exit ${item.exit_code}` : `Failed (${item.error_code ?? "error"})`}</span> : null}
+      {item.status === "cancelled" ? <span className="shrink-0">Stopped — a running command may still finish</span> : null}
       {hasBody ? <ChevronRight className={`icon-sm shrink-0 opacity-70 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden /> : null}
     </>
   );
@@ -61,9 +60,8 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
 
 /** Saat giliran berjalan (mockup chat-stream, keputusan pemilik 2026-11-13): satu baris ringkas per tool, tanpa kartu; sesudah selesai diganti grup + kartu 7.1. */
 export function CompactActivity({ items }: { items: readonly ToolActivityItem[] }) {
-  const { t } = useI18n();
   return (
-    <ul aria-label={t("act.groupLabel")} aria-live="polite" data-activity-compact="" className="py-0.5">
+    <ul aria-label="Agent activity" aria-live="polite" data-activity-compact="" className="py-0.5">
       {items.map((item) => (
         <CompactRow key={item.id} item={item} />
       ))}
