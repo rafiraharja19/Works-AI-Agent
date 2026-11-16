@@ -1,6 +1,6 @@
 # Inventaris temuan N14b-1 s.d. N14b-39 (gerbang §3.6)
 
-- Status: selesai; keputusan pemilik 2026-11-06
+- Status: selesai; keputusan pemilik 2026-11-06 (status akhir per ID sesudah 1.10.0: [audit-14b-status.md](audit-14b-status.md))
 - Diperbarui: 2026-11-06 (sesi inventaris, Haiku 5.5; irisan G0 gerbang §3.6)
 - Branch / worktree: `gerbang-3-6-g0-inventaris` (irisan G0; memuat inventaris dari PR 274, `claude/practical-jennings-5ebb68`)
 - Langkah terakhir selesai: tujuan tertulis untuk setiap ID yang MENGGANTUNG atau TIDAK PASTI, di `docs/design/rencana-14b.md` dan `docs/design/rencana-gerbang-3-6.md`

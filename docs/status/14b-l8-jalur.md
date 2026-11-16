@@ -1,6 +1,6 @@
 # 14b-L L8 end-to-end (2 jalur, cabang integrasi)
-- Status: berjalan
-- Diperbarui: 2026-11-16 (main chat 14b-L, Opus 5.5 medium)
+- Status: selesai (L8 dan L9.2–L9.4 merge; rilis 1.10.0)
+- Diperbarui: 2026-11-17 (L9.5)
 - Branch / worktree: `fase-14b-l8-integrasi` (cabang integrasi); main chat di `.claude/worktrees/fase-14b-works-lanjutan-15334e`
 - Langkah terakhir selesai: cabang integrasi dibuat dari `main` `5c2fb4e4`
 - Langkah berikutnya: jalur I L8.6c → L8.8 tanpa jeda; setelah L8.8 merge, L9.2 (sapuan penuh) langsung dimulai oleh sesi jalur K dari cabang integrasi ini (pemilik 2026-11-16: "langsung lanjutkan"), tanpa menunggu revisi; merge integrasi → `main` tetap hanya atas izin pemilik
@@ -23,4 +23,6 @@
 
 ## L9.4 rilis 1.10.0 (2026-11-17)
 - Branch `rilis-1-10-0`: versi 1.10.0, catatan `docs/releases/1.10.0.md`. dist, `test:packaged`, `test:update-feed` lulus; 1.10.0 terbit di R2 (latest.yml publik memuat sha512 installer baru, installer HTTP 200). `test:installed` tidak dijalankan (pasang ke Windows; aturan memori jebakan build).
-- Menunggu pemilik menekan update di Works dari 1.9.8. PR rilis belum di-merge dan tag `v1.10.0` belum dibuat.
+- **PR 650 di-merge** (`d1915ba5`), **tag `v1.10.0` dipush** (2026-11-17), dan pemilik memastikan auto-update 1.9.8 → 1.10.0 berhasil.
+- **Insiden DB (2026-11-17):** setelah update, DB lama pemilik ternyata sudah rusak sejak sebelum 17 Nov (bukan karena migrasi 1.10.0); dipulihkan manual. Bug backup pra-migrasi 0 byte diperbaiki di PR 651 (`docs/status/insiden-db-1-10-0.md` bila sudah di main).
+- **Penutup L9.5:** status audit di [audit-14b-status.md](audit-14b-status.md), [fase-14b.md](fase-14b.md) selesai. Jalur ini selesai.
