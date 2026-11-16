@@ -19,6 +19,8 @@ type ConfirmDialogProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
+  /** Perintah/jalur panjang: blok monospace yang bergulir mendatar, kartu tidak melebar. */
+  code?: string;
   confirmLabel: string;
   cancelLabel: string;
   destructive?: boolean;
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  code,
   confirmLabel,
   cancelLabel,
   destructive = false,
@@ -80,10 +83,15 @@ export function ConfirmDialog({
           cancelRef.current?.focus();
         }}
       >
-        <AlertDialogHeader>
+        <AlertDialogHeader className="min-w-0">
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription className="whitespace-pre-line">{description}</AlertDialogDescription>
+          <AlertDialogDescription className="whitespace-pre-line [overflow-wrap:anywhere]">{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {code ? (
+          <pre tabIndex={0} aria-label="Command" className="m-0 min-w-0 overflow-x-auto rounded-card bg-[var(--code-bg)] p-3 font-mono text-footnote text-[var(--code-fg)]">
+            {code}
+          </pre>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel ref={cancelRef} disabled={pending}>
             {cancelLabel}

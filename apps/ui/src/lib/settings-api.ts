@@ -191,14 +191,24 @@ export const mcpApi = {
 };
 
 /** Teks kartu persetujuan dari manifes: perintah, paket, env (terisi atau belum), penilaian risiko, dan peringatan. */
+export function mcpCommandLine(server: McpServer): string {
+  return server.manifest?.command_line || (server.transport === "stdio" ? [server.command, ...server.args].join(" ") : (server.url ?? ""));
+}
+
+/** Teks kartu tanpa perintah (perintah tampil di blok kode terpisah lewat `mcpCommandLine`). */
 export function mcpApprovalText(server: McpServer): string {
   const manifest = server.manifest;
-  const lines = [`"${server.id}" will run this on your computer:`, "", manifest?.command_line || (server.transport === "stdio" ? [server.command, ...server.args].join(" ") : (server.url ?? ""))];
+  const lines = [`"${server.id}" will run this on your computer:`];
   if (manifest?.package) lines.push("", `Package: ${manifest.package}`);
   if (manifest && manifest.env.length > 0) lines.push("", "Environment:", ...manifest.env.map((item) => `  ${item.name}: ${item.set ? "has a value" : "no value yet"}`));
-  if (manifest?.catalog) lines.push("", `Risk: ${manifest.catalog.risk}. ${manifest.catalog.summary}`);
+  if (manifest?.catalog) lines.push("", mcpRiskText(manifest.catalog));
   if (manifest && manifest.warnings.length > 0) lines.push("", ...manifest.warnings);
   return lines.join("\n");
+}
+
+/** "Risk: …" tanpa perintah: ringkasan lama yang tersimpan masih memuat `perintah` di antara backtick. */
+export function mcpRiskText(catalog: { risk: string; summary: string }): string {
+  return `Risk: ${catalog.risk}. ${catalog.summary.replace(/`[^`]*`/g, "a command")}`;
 }
 
 // --- subagent -----------------------------------------------------------------------------------------------------------
