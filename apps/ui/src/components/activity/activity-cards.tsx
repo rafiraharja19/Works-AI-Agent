@@ -3,7 +3,6 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { CodeView } from "@/components/code-view";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { apiJson } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
 import type { ToolActivityItem } from "@/lib/activity/model";
 
 const PREVIEW_LINES = 12;
@@ -17,7 +16,6 @@ function Mono({ children }: { children: string }) {
 }
 
 function ShellCard({ item }: { item: ToolActivityItem }) {
-  const { t } = useI18n();
   const preview = (item.result_preview ?? "").replace(/\s+$/, "");
   const lines = preview ? preview.split("\n") : [];
   const [full, setFull] = useState<string | null>(null);
@@ -46,10 +44,10 @@ function ShellCard({ item }: { item: ToolActivityItem }) {
       <div className="flex flex-wrap items-center gap-3 bg-surface px-3 pb-2 activity-detail-text text-muted-foreground">
         {canExpand ? (
           <UnstyledButton type="button" onClick={() => void showAll()} className="cursor-pointer text-accent-link hover:underline">
-            {state === "loading" ? t("act.loadingOutput") : t("act.showAll", { n: Math.max(total, lines.length) })}
+            {state === "loading" ? "Loading output…" : `Show all ${Math.max(total, lines.length)} lines`}
           </UnstyledButton>
         ) : null}
-        {state === "gone" ? <span>{t("act.outputUnavailable")}</span> : null}
+        {state === "gone" ? <span>The full output is no longer available.</span> : null}
       </div>
     </div>
   );

@@ -12,18 +12,17 @@ import {
 } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { describeCode } from "@/lib/describe-error";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResponseVersion, StreamStatus } from "@/lib/stream-status";
 import { WarningCard, type WarningTone } from "@/components/warning-card";
 
-const STATUS_LABEL: Record<StreamStatus, TranslationKey> = {
-  generating: "bot.status.generating",
-  partial: "bot.status.partial",
-  awaiting_input: "bot.status.awaiting",
-  interrupted: "bot.status.interrupted",
-  cancelled: "bot.status.cancelled",
-  failed: "bot.status.failed",
-  final: "bot.status.final",
+const STATUS_LABEL: Record<StreamStatus, string> = {
+  generating: "Composing the answer…",
+  partial: "Partial answer received…",
+  awaiting_input: "Waiting for your answer to continue",
+  interrupted: "Connection lost — the answer is incomplete",
+  cancelled: "You stopped this response.",
+  failed: "Could not produce an answer",
+  final: "Answer complete",
 };
 
 /** Nada + ikon per status (kartu peringatan L2.5); "dihentikan pengguna" memakai nada danger tanpa ikon. */
@@ -53,7 +52,6 @@ export function ChatStreamStatus({
   onRetry: () => void;
   versionNumber?: number;
 }) {
-  const { t } = useI18n();
   const previous = useRef<StreamStatus | undefined>(status);
   const [announcement, setAnnouncement] = useState("");
 
@@ -62,17 +60,17 @@ export function ChatStreamStatus({
     previous.current = status;
     // Umumkan sekali hanya untuk transisi berjalan -> final; riwayat yang dimuat tidak diumumkan.
     if (status === "final" && (before === "generating" || before === "partial")) {
-      setAnnouncement(t("bot.status.final"));
+      setAnnouncement("Answer complete");
       const timer = window.setTimeout(() => setAnnouncement(""), 4000);
       return () => window.clearTimeout(timer);
     }
     return undefined;
-  }, [status, t]);
+  }, [status]);
 
   // L6.3: galat berkode dikenal → judul + saran dari describeError; timeout punya judul sendiri; kode tak dikenal tetap judul generik.
   const known = status === "failed" && errorCode ? describeCode(errorCode) : null;
   const cause = known?.known ? known : null;
-  const failTitle = errorCode === "timeout" ? t("bot.status.timeout") : cause?.title;
+  const failTitle = errorCode === "timeout" ? "Took longer than 15 min" : cause?.title;
   const detail = cause?.hint ?? errorMessage;
 
   const card = status === "interrupted" || status === "cancelled" || status === "failed" ? CARD[status] : null;
@@ -90,10 +88,10 @@ export function ChatStreamStatus({
           data-stream-status={status}
           title={
             <>
-              {failTitle ?? t(STATUS_LABEL[status])}
+              {failTitle ?? STATUS_LABEL[status]}
               {typeof versionNumber === "number" && versionNumber > 1 && (
                 <span className="ml-2 text-footnote font-normal opacity-80">
-                  {t("bot.version.current", { n: String(versionNumber) })}
+                  {`Version ${String(versionNumber)}`}
                 </span>
               )}
             </>
@@ -101,7 +99,7 @@ export function ChatStreamStatus({
           detail={detail}
           action={
             canRetry
-              ? { label: t(status === "cancelled" ? "bot.status.retryStopped" : "bot.status.retry"), onClick: onRetry, icon: RotateCcw }
+              ? { label: status === "cancelled" ? "Retry" : "Try again", onClick: onRetry, icon: RotateCcw }
               : undefined
           }
         />
@@ -130,15 +128,11 @@ export function ChatVersionNavigator({
   position: number;
   onChange: (position: number) => void;
 }) {
-  const { t } = useI18n();
   if (versions.length === 0) return null;
   const safePosition = Math.min(Math.max(position, 0), versions.length - 1);
   const selected = versions[safePosition];
   const StatusIcon = VERSION_STATUS_ICON[selected.status];
-  const announcement = t("bot.versions.announcement", {
-    current: String(safePosition + 1),
-    total: String(versions.length),
-  });
+  const announcement = `Version ${String(safePosition + 1)} of ${String(versions.length)}`;
   return (
     <div
       className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground"
@@ -147,7 +141,7 @@ export function ChatVersionNavigator({
     >
       <div className="flex items-center gap-1">
         <IconButton
-          label={t("bot.versions.previous")}
+          label="Previous version"
           size="sm"
           disabled={safePosition === 0}
           onClick={() => onChange(safePosition - 1)}
@@ -158,7 +152,7 @@ export function ChatVersionNavigator({
           {safePosition + 1} / {versions.length}
         </span>
         <IconButton
-          label={t("bot.versions.next")}
+          label="Next version"
           size="sm"
           disabled={safePosition === versions.length - 1}
           onClick={() => onChange(safePosition + 1)}
@@ -171,7 +165,7 @@ export function ChatVersionNavigator({
           className={`icon-sm ${selected.status === "generating" || selected.status === "partial" ? "motion-safe:animate-spin" : ""}`}
           aria-hidden="true"
         />
-        {t(STATUS_LABEL[selected.status])}
+        {STATUS_LABEL[selected.status]}
       </span>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}

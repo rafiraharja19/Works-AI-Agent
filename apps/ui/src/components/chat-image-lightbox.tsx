@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
-import { useI18n } from "@/lib/i18n";
 import { domainInitial, faviconUrl, faviconsAvailable } from "@/lib/favicon-cache";
 import type { ImageResult } from "@/lib/chat-sse";
 import { useDimLayer } from "@/lib/title-bar-dim";
@@ -21,7 +20,6 @@ export function ChatImageLightbox({
   onIndexChange: (index: number) => void;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const image = images[index];
@@ -57,7 +55,7 @@ export function ChatImageLightbox({
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={image.title || t("bot.imageGalleryView")}
+      aria-label={image.title || "View image"}
       tabIndex={-1}
       className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
       onClick={onClose}
@@ -65,7 +63,7 @@ export function ChatImageLightbox({
       <UnstyledButton
         ref={closeButtonRef}
         type="button"
-        aria-label={t("bot.imageLightboxClose")}
+        aria-label="Close"
         onClick={(event) => {
           event.stopPropagation();
           onClose();
@@ -78,7 +76,7 @@ export function ChatImageLightbox({
       {images.length > 1 && (
         <UnstyledButton
           type="button"
-          aria-label={t("bot.imageLightboxPrev")}
+          aria-label="Previous image"
           onClick={(event) => {
             event.stopPropagation();
             onIndexChange((index - 1 + images.length) % images.length);
@@ -118,7 +116,7 @@ export function ChatImageLightbox({
                 rel="noopener noreferrer"
                 className="flex min-h-11 items-center gap-1 text-accent-link underline underline-offset-2 transition-colors hover:text-foreground "
               >
-                {t("bot.imageGalleryOpenSource")}
+                Open image source
                 <ExternalLink className="icon-sm" aria-hidden="true" />
               </a>
             </>
@@ -129,7 +127,7 @@ export function ChatImageLightbox({
       {images.length > 1 && (
         <UnstyledButton
           type="button"
-          aria-label={t("bot.imageLightboxNext")}
+          aria-label="Next image"
           onClick={(event) => {
             event.stopPropagation();
             onIndexChange((index + 1) % images.length);

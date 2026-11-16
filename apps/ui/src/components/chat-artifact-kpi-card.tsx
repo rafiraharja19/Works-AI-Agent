@@ -1,5 +1,4 @@
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 
 type KpiItemData = {
   label: string;
@@ -30,9 +29,8 @@ const TREND_STYLE = {
 };
 
 export function ChatArtifactKpiCard({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   if (!isKpiCardArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   return (

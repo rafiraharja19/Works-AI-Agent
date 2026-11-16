@@ -23,6 +23,17 @@ const classTokens = {
     };
   },
 };
+/** Lapisan i18n sudah dihapus (14b.18 / L8.8): teks Inggris ditulis langsung. Impor `.../i18n` dan panggilan `useI18n()` kembali = error. */
+const noI18nLayer = {
+  meta: { schema: [] },
+  create(context) {
+    const message = "Lapisan i18n sudah dihapus (14b.18): tulis teks Inggris langsung di komponen. Lihat docs/design/rencana-14b-18-perataan-i18n.md.";
+    return {
+      ImportDeclaration: (node) => /(^|\/)i18n(\.tsx?)?$/.test(String(node.source.value)) && context.report({ node, message }),
+      CallExpression: (node) => node.callee.type === "Identifier" && node.callee.name === "useI18n" && context.report({ node, message }),
+    };
+  },
+};
 const ERROR_CLASSES = [
   {
     pattern: String.raw`\b(text|bg|border|ring|from|to|via|fill|stroke|divide|outline|decoration|shadow)-` + PALETTE + String.raw`-[0-9]{2,3}\b`,
@@ -34,7 +45,7 @@ const ERROR_CLASSES = [
   },
   {
     pattern: String.raw`\brounded(-[a-z]{1,2})?-\[`,
-    message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px, rounded-sm 4px, rounded-md 6px kontrol, rounded-lg 10px kartu, rounded-xl 12px popover). Lihat apple-design.md §2.4.",
+    message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px dan rounded-sm 4px detail kecil, rounded-md 8px kontrol, rounded-lg 12px kartu, rounded-xl 12px popover, rounded-2xl 16px composer samping/bubble, rounded-3xl 20px composer chat). Lihat apple-design.md §2.4.",
   },
 ];
 ERROR_CLASSES.push({
@@ -111,7 +122,7 @@ export default tseslint.config(
       globals: globals.browser,
     },
     plugins: {
-      works: { rules: { "class-tokens-error": classTokens, "class-tokens-warn": classTokens } },
+      works: { rules: { "class-tokens-error": classTokens, "class-tokens-warn": classTokens, "no-i18n-layer": noI18nLayer } },
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
     },
@@ -130,6 +141,7 @@ export default tseslint.config(
         },
       ],
       "works/class-tokens-error": ["error", ERROR_CLASSES],
+      "works/no-i18n-layer": "error",
       "works/class-tokens-warn": ["warn", WARN_CLASSES],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",

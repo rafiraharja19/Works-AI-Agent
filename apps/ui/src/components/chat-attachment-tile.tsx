@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { openFilePreview } from "@/lib/file-preview";
-import { useI18n } from "@/lib/i18n";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { readTextPreview } from "@/lib/files/preview";
 import type { ChatAttachment, MessageAttachment } from "@/lib/chat-store";
@@ -171,7 +170,6 @@ export function MessageAttachmentTiles({
   attachments?: MessageAttachment[];
   fileNames?: string[];
 }) {
-  const { t } = useI18n();
   const items: Array<{
     name: string;
     mimeType?: string | null;
@@ -190,7 +188,7 @@ export function MessageAttachmentTiles({
           name={item.name}
           mimeType={item.mimeType}
           previewUrl={item.previewUrl}
-          storageNotice={item.fileId ? undefined : t("bot.filesNotStored")}
+          storageNotice={item.fileId ? undefined : "Not stored"}
           onOpen={
             item.fileId
               ? () =>

@@ -39,7 +39,6 @@ import {
   downloadExport,
   type ConversationExportFormat,
 } from "@/lib/chat-export";
-import { type Translate, useI18n } from "@/lib/i18n";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
@@ -54,24 +53,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
-function groupLabel(dateIso: string | null, t: Translate): string {
-  if (!dateIso) return t("bot.historyOlder");
+function groupLabel(dateIso: string | null): string {
+  if (!dateIso) return "Older";
   const date = new Date(dateIso);
-  if (isToday(date)) return t("bot.historyToday");
-  if (isYesterday(date)) return t("bot.historyYesterday");
-  if (date > subDays(new Date(), 7)) return t("bot.historyThisWeek");
-  return t("bot.historyOlder");
+  if (isToday(date)) return "Today";
+  if (isYesterday(date)) return "Yesterday";
+  if (date > subDays(new Date(), 7)) return "Previous 7 days";
+  return "Older";
 }
 
 function groupConversations(
   conversations: ConversationRow[],
-  t: Translate,
 ): Map<string, ConversationRow[]> {
   const groups = new Map<string, ConversationRow[]>();
   for (const conversation of conversations) {
     const label = groupLabel(
       conversation.last_message_at ?? conversation.updated_at,
-      t,
     );
     const bucket = groups.get(label) ?? [];
     bucket.push(conversation);
@@ -97,7 +94,6 @@ function channelGroupOf(conversation: ConversationRow): ChannelGroup {
 }
 
 export function SidebarRecents() {
-  const { lang, t } = useI18n();
   const navigate = useNavigate();
   const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -119,10 +115,10 @@ export function SidebarRecents() {
   // Lampu status berubah real time (Realtime `conversations`); kanal dibagi antar pemanggil.
   useEffect(() => startConversationStatusSync(), []);
   const lampLabels: Record<ConversationLamp, string> = {
-    idle: t("bot.statusIdle"),
-    generating: t("bot.statusGenerating"),
-    awaiting_input: t("bot.statusAwaitingInput"),
-    unread: t("bot.statusUnread"),
+    idle: "Not answering",
+    generating: "Writing an answer",
+    awaiting_input: "Waiting for your answer",
+    unread: "New answer not read yet",
   };
   const lampOf = (conversation: ConversationRow): ConversationLamp =>
     lampFor(conversation, {
@@ -149,14 +145,14 @@ export function SidebarRecents() {
         conversation.id === conversationId
       )
         continue;
-      const title = conversation.title || t("bot.newChatTitle");
+      const title = conversation.title || "New chat";
       if (lamp === "unread")
-        setAnnouncement(t("bot.statusAnnounceUnread", { title }));
+        setAnnouncement(`${title}: new answer ready to read`);
       else if (lamp === "awaiting_input")
-        setAnnouncement(t("bot.statusAnnounceAwaiting", { title }));
+        setAnnouncement(`${title}: waiting for your answer`);
     }
     previousLamps.current = next;
-  }, [conversations, conversationId, liveConversationIds, t]);
+  }, [conversations, conversationId, liveConversationIds]);
   const [filter, setFilter] = useState<"all" | ChannelGroup>("all");
   const [collapsed, setCollapsed] = useState<ChannelGroup[]>(
     readCollapsedChannels,
@@ -183,10 +179,10 @@ export function SidebarRecents() {
       return next;
     });
   const groupOrder = [
-    t("bot.historyToday"),
-    t("bot.historyYesterday"),
-    t("bot.historyThisWeek"),
-    t("bot.historyOlder"),
+    "Today",
+    "Yesterday",
+    "Previous 7 days",
+    "Older",
   ];
   const startEdit = (conversation: ConversationRow) => {
     setEditingId(conversation.id);
@@ -203,7 +199,7 @@ export function SidebarRecents() {
     // Daftar sudah diperbarui secara optimistic oleh store: dialog tidak perlu menunggu jaringan
     // (jika tidak, tombol Hapus tetap nonaktif dan penghapusan berikutnya tidak bisa dikonfirmasi).
     void removeConversation(deleteTarget.id).catch(() =>
-      notify.error(t("bot.deleteChatFailed")),
+      notify.error("Could not delete the conversation. Try again."),
     );
   };
   const openExport = (conversation: ConversationRow) => {
@@ -232,7 +228,7 @@ export function SidebarRecents() {
         {editingId === conversation.id ? (
           <input
             autoFocus
-            aria-label={t("bot.renameChat")}
+            aria-label="Rename conversation"
             value={editValue}
             onChange={(event) => setEditValue(event.target.value)}
             onBlur={() => void commitEdit()}
@@ -261,10 +257,10 @@ export function SidebarRecents() {
             }
             className={`min-h-6 min-w-0 flex-1 truncate py-0.5 text-left${lamp === "awaiting_input" ? " title-fade" : ""}`}
           >
-            {conversation.title || t("bot.newChatTitle")}
+            {conversation.title || "New chat"}
             {conversation.forked_from_id ? (
               <span className="ml-2 rounded border border-border px-1 text-caption uppercase tracking-wide text-muted-foreground">
-                {t("bot.treeBranchBadge")}
+                Branch
               </span>
             ) : null}
           </UnstyledButton>
@@ -286,7 +282,7 @@ export function SidebarRecents() {
                   ref={(node) => {
                     exportMenuRefs.current[conversation.id] = node;
                   }}
-                  label={t("bot.historyMenu")}
+                  label="Conversation menu"
                   size="sm"
                 >
                   <MoreVertical className="size-4" />
@@ -316,28 +312,28 @@ export function SidebarRecents() {
                   ) : (
                     <Pin className="size-4" aria-hidden="true" />
                   )}
-                  {conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
+                  {conversation.pinned ? "Unstar" : "Star"}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => startEdit(conversation)}
                   className="gap-2 rounded-lg"
                 >
                   <Pencil className="size-4" aria-hidden="true" />
-                  {t("bot.renameChat")}
+                  Rename conversation
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => openExport(conversation)}
                   className="gap-2 rounded-lg"
                 >
                   <Download className="size-4" aria-hidden="true" />
-                  {t("bot.exportConversation")}
+                  Export conversation
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => void archiveConversation(conversation, true)}
                   className="gap-2 rounded-lg"
                 >
                   <Archive className="size-4" aria-hidden="true" />
-                  {t("bot.archiveChat")}
+                  Archive
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -348,7 +344,7 @@ export function SidebarRecents() {
                   className="gap-2 rounded-lg text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
                 >
                   <Trash2 className="size-4" aria-hidden="true" />
-                  {t("bot.deleteChat")}
+                  Delete conversation
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -371,7 +367,7 @@ export function SidebarRecents() {
           <RecentsSkeleton />
         ) : conversations.length === 0 ? (
           <p className="py-6 text-center text-footnote text-muted-foreground">
-            {t("bot.emptyHistory")}
+            No conversations yet.
           </p>
         ) : (
           <>
@@ -379,7 +375,7 @@ export function SidebarRecents() {
               <div>
                 <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">
                   <Star className="icon-sm shrink-0" aria-hidden="true" />
-                  {t("bot.pinnedSection")}
+                  Starred
                 </p>
                 <div className="space-y-0.5">
                   {pinnedConversations.map((conversation) =>
@@ -417,7 +413,7 @@ export function SidebarRecents() {
                 (conversation) => !conversation.pinned,
               );
               if (rows.length === 0) return null;
-              const groups = groupConversations(rows, t);
+              const groups = groupConversations(rows);
               const grouped = multiChannel && activeFilter === "all";
               const isCollapsed = grouped && collapsed.includes(channel.id);
               return (
@@ -470,12 +466,10 @@ export function SidebarRecents() {
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={t("bot.deleteChatDialogTitle")}
-        description={t("bot.deleteChatDialogDescription", {
-          title: deleteTarget?.title || t("bot.newChatTitle"),
-        })}
-        confirmLabel={t("common.delete")}
-        cancelLabel={t("common.cancel")}
+        title="Delete conversation?"
+        description={`Conversation "${deleteTarget?.title || "New chat"}" will be permanently deleted and cannot be undone.`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         destructive
         onConfirm={handleDelete}
       />

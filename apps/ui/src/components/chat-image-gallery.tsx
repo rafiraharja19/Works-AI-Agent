@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useI18n } from "@/lib/i18n";
 import type { ImageResult } from "@/lib/chat-sse";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -13,7 +12,6 @@ const GRID_COLS_CLASS: Record<number, string> = {
 };
 
 export function ChatImageGallery({ images }: { images: ImageResult[] }) {
-  const { t } = useI18n();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(() => new Set());
 
@@ -44,7 +42,7 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
               key={image.image_url}
               type="button"
               onClick={() => setActiveIndex(index)}
-              aria-label={`${t("bot.imageGalleryView")}: ${image.title}`}
+              aria-label={`${"View image"}: ${image.title}`}
               className="relative aspect-square overflow-hidden rounded-xl transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:z-(--z-raised) hover:shadow-popover"
             >
               <img
@@ -57,7 +55,7 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
               />
               {isLastWithMore && (
                 <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-title font-semibold text-white">
-                  {t("bot.imageGalleryMore", { n: String(remaining) })}
+                  {`+${String(remaining)}`}
                 </span>
               )}
             </UnstyledButton>

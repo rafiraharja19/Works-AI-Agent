@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Eye, RotateCcw, X } from "lucide-react";
 import { ToolbarButton } from "@/components/toolbar-button";
-import { useI18n } from "@/lib/i18n";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
 import { type PreviewKind, withPreviewCsp } from "@/lib/code-block-meta";
 
@@ -21,7 +20,6 @@ export function CodePreviewPanel({
   code: string;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
   const [reloadKey, setReloadKey] = useState(0);
   const srcDoc = useMemo(() => (kind === "html" ? withPreviewCsp(code) : ""), [kind, code]);
   const svgSrc = useMemo(
@@ -33,7 +31,7 @@ export function CodePreviewPanel({
   return (
     <section
       className="border-t border-border text-[var(--code-fg)]"
-      aria-label={t("bot.codePreviewTitle")}
+      aria-label="Preview"
       data-code-preview={kind}
     >
       <div
@@ -42,7 +40,7 @@ export function CodePreviewPanel({
       >
         <span className="flex min-w-0 items-center gap-1.5 font-semibold">
           <Eye className="icon-sm shrink-0" aria-hidden />
-          <span className="truncate">{t("bot.codePreviewTitle")}</span>
+          <span className="truncate">Preview</span>
         </span>
         <span className="flex items-center gap-1">
           {kind === "html" && (
@@ -51,13 +49,13 @@ export function CodePreviewPanel({
               onClick={() => setReloadKey((n) => n + 1)}
             >
               <RotateCcw aria-hidden />
-              <span className="hidden sm:inline">{t("bot.codePreviewReload")}</span>
+              <span className="hidden sm:inline">Reload</span>
             </ToolbarButton>
           )}
           <ToolbarButton
             type="button"
             onClick={onClose}
-            label={t("bot.codePreviewClose")}
+            label="Close preview"
           >
             <X aria-hidden />
           </ToolbarButton>
@@ -70,7 +68,7 @@ export function CodePreviewPanel({
         {kind === "html" ? (
           <iframe
             key={reloadKey}
-            title={t("bot.codePreviewTitle")}
+            title="Preview"
             sandbox="allow-scripts"
             referrerPolicy="no-referrer"
             srcDoc={srcDoc}
@@ -79,13 +77,13 @@ export function CodePreviewPanel({
         ) : (
           <img
             src={svgSrc}
-            alt={t("bot.codePreviewSvgAlt")}
+            alt="SVG image preview"
             className="mx-auto block max-h-96 max-w-full p-3"
           />
         )}
       </div>
       <p className="bg-[var(--code-bg)] px-3 py-1.5 text-caption opacity-70">
-        {t("bot.codePreviewNote")}
+        Runs isolated without internet access; external resources (images, fonts, CDN scripts) are not loaded.
       </p>
     </section>
   );

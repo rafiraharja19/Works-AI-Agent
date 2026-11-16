@@ -7,7 +7,6 @@ import {
   type OfficeSheet,
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
-import { useI18n } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
@@ -33,12 +32,11 @@ function docxSource(html: string, css: string): string {
 }
 
 function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
-  const { t } = useI18n();
   const [sheetIndex, setSheetIndex] = useState(0);
   useEffect(() => setSheetIndex(0), [sheets]);
   const sheet = sheets[sheetIndex] ?? sheets[0];
   if (!sheet)
-    return <p className="p-4 text-body text-muted-foreground">{t("bot.officePreviewEmpty")}</p>;
+    return <p className="p-4 text-body text-muted-foreground">There is no data to show.</p>;
   const rows = sheet.rows.slice(0, MAX_OFFICE_ROWS);
   const headers = rows[0] ?? [];
   const data = rows.slice(1);
@@ -97,12 +95,12 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
           </tbody>
         </table>
         {rows.length === 0 && (
-          <p className="p-4 text-body text-muted-foreground">{t("bot.officePreviewEmpty")}</p>
+          <p className="p-4 text-body text-muted-foreground">There is no data to show.</p>
         )}
       </div>
       {sheet.rows.length > MAX_OFFICE_ROWS && (
         <p className="shrink-0 border-t border-border px-3 py-2 text-footnote text-muted-foreground">
-          {t("bot.officePreviewRowsLimited", { shown: MAX_OFFICE_ROWS, total: sheet.rows.length })}
+          {`Showing ${MAX_OFFICE_ROWS} of ${sheet.rows.length} rows.`}
         </p>
       )}
     </div>
@@ -120,7 +118,6 @@ export function ChatOfficePreview({
   name: string;
   onDownload: () => void;
 }) {
-  const { t } = useI18n();
   const [state, setState] = useState<State>({ status: "loading" });
   const [themeVersion, setThemeVersion] = useState(0);
   useEffect(() => {
@@ -150,7 +147,7 @@ export function ChatOfficePreview({
         className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground"
       >
         <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-        {t("bot.officePreviewLoading")}
+        Preparing Office preview…
       </div>
     );
   }
@@ -161,7 +158,7 @@ export function ChatOfficePreview({
         className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center"
       >
         <p className="max-w-sm text-body text-muted-foreground">
-          {t("bot.officePreviewParseFailed")}
+          This Office file could not be previewed. Download it to open it in a compatible app.
         </p>
         <UnstyledButton
           type="button"
@@ -169,7 +166,7 @@ export function ChatOfficePreview({
           className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground hover:border-accent hover:bg-accent/10"
         >
           <Download className="icon-sm" aria-hidden />
-          {t("bot.previewDownload")}
+          Download file
         </UnstyledButton>
       </div>
     );
@@ -189,11 +186,11 @@ export function ChatOfficePreview({
     return <Spreadsheet sheets={preview.sheets} />;
   return (
     <div className="h-full overflow-auto space-y-3 rounded-lg border border-border bg-background p-3">
-      <p className="text-footnote text-muted-foreground">{t("bot.officePreviewPptxNote")}</p>
+      <p className="text-footnote text-muted-foreground">Images and layout are not shown.</p>
       {preview.slides.map((paragraphs, index) => (
         <article key={index} className="rounded-lg border border-border bg-surface p-4">
           <h3 className="mb-2 text-body font-semibold">
-            {t("bot.officePreviewSlide", { number: index + 1 })}
+            {`Slide ${index + 1}`}
           </h3>
           {paragraphs.length ? (
             paragraphs.map((paragraph, paragraphIndex) => (
@@ -208,7 +205,7 @@ export function ChatOfficePreview({
       ))}
       {preview.truncated && (
         <p className="text-footnote text-muted-foreground">
-          {t("bot.officePreviewSlidesLimited", { count: 100 })}
+          {`Only the first ${100} slides are shown.`}
         </p>
       )}
     </div>

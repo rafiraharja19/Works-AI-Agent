@@ -1,4 +1,3 @@
-import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 type StatusValue = "pending" | "active" | "completed" | "failed";
 type StatusItemData = { label: string; status: StatusValue; detail?: string };
@@ -21,17 +20,16 @@ function isStatusArtifact(artifact: Record<string, unknown>): artifact is Status
   );
 }
 
-const STATUS_STYLE: Record<StatusValue, { dot: string; labelKey: TranslationKey }> = {
-  pending: { dot: "bg-status-warning", labelKey: "bot.artifactStatusPending" },
-  active: { dot: "bg-status-info", labelKey: "bot.artifactStatusActive" },
-  completed: { dot: "bg-status-success", labelKey: "bot.artifactStatusCompleted" },
-  failed: { dot: "bg-status-danger", labelKey: "bot.artifactStatusFailed" },
+const STATUS_STYLE: Record<StatusValue, { dot: string; label: string }> = {
+  pending: { dot: "bg-status-warning", label: "Pending" },
+  active: { dot: "bg-status-info", label: "Active" },
+  completed: { dot: "bg-status-success", label: "Completed" },
+  failed: { dot: "bg-status-danger", label: "Failed" },
 };
 
 export function ChatArtifactStatus({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   if (!isStatusArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   return (
@@ -54,7 +52,7 @@ export function ChatArtifactStatus({ artifact }: { artifact: Record<string, unkn
               )}
             </div>
             <span className="shrink-0 text-footnote text-muted-foreground">
-              {t(style.labelKey)}
+              {style.label}
             </span>
           </div>
         );

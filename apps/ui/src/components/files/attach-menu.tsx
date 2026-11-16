@@ -13,8 +13,7 @@ import {
 import { CameraCaptureHost } from "@/components/files/camera-capture-dialog";
 import { attachTriggerKind } from "@/lib/files/attach-modes";
 import { availableSources } from "@/lib/files/sources";
-import { FileSourceError, type FileSource, type SourceId } from "@/lib/files/types";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { FILE_ERROR_TEXT, FileSourceError, type FileSource, type SourceId } from "@/lib/files/types";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 export type AttachMode = {
@@ -61,7 +60,6 @@ export function AttachMenu({
   modeSectionLabel?: string;
   children: ReactNode;
 }) {
-  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const sources = availableSources(only);
 
@@ -75,7 +73,7 @@ export function AttachMenu({
         multiple: true,
         maxFiles,
         onSkipped: (name, error) =>
-          notify.error(`${name}: ${t(`files.error.${error.code}` as TranslationKey)}`),
+          notify.error(`${name}: ${FILE_ERROR_TEXT[error.code]}`),
       })
       .then((files) => {
         if (files.length) onFiles(files);
@@ -83,12 +81,12 @@ export function AttachMenu({
       .catch((error: unknown) => {
         if (error instanceof FileSourceError) {
           if (error.code !== "cancelled") {
-            notify.error(t(`files.error.${error.code}` as TranslationKey));
+            notify.error(FILE_ERROR_TEXT[error.code]);
           }
           return;
         }
         console.error("[attach-menu]", error);
-        notify.error(t("files.error.unavailable"));
+        notify.error("This file source is not available on this device or browser.");
       })
       .finally(() => {
         setBusy(false);
@@ -143,7 +141,7 @@ export function AttachMenu({
               className="gap-3 px-3 py-3 text-body"
             >
               <source.icon aria-hidden className="size-5 shrink-0" />
-              {t(source.labelKey)}
+              {source.label}
               <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
             </DropdownMenuItem>
           ))}

@@ -48,7 +48,6 @@ import {
 import { availableSinks, preloadSinks } from "@/lib/files/save-file";
 import { useSaveFile } from "@/lib/files/use-save-file";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
-import { useI18n } from "@/lib/i18n";
 import {
   type CodeBlockDescription,
   type CodeBlockKind,
@@ -200,7 +199,6 @@ function CodeBlockMenu({
   /** Buka dialog dengan kotak Cari langsung aktif (blok >= SEARCH_MIN_LINES). */
   onSearch: (opener: HTMLElement) => void;
 }) {
-  const { t } = useI18n();
   const { busy, save } = useSaveFile();
   const trigger = useRef<HTMLButtonElement>(null);
   const expanding = useRef(false);
@@ -222,7 +220,7 @@ function CodeBlockMenu({
         <ToolbarButton
           ref={trigger}
           type="button"
-          label={t("bot.codeMoreActions")}
+          label="More options for this block"
         >
           <MoreHorizontal aria-hidden />
         </ToolbarButton>
@@ -245,12 +243,12 @@ function CodeBlockMenu({
           }}
         >
           <Maximize2 className="size-4" aria-hidden />
-          {t("bot.codeExpand")}
+          Expand
         </DropdownMenuItem>
         {onRun && (
           <DropdownMenuItem className="gap-2" onSelect={() => onRun()}>
             <Play className="size-4" aria-hidden />
-            {t("bot.codeRun")}
+            Run
           </DropdownMenuItem>
         )}
         {options.canSearch && (
@@ -264,7 +262,7 @@ function CodeBlockMenu({
             }}
           >
             <Search className="size-4" aria-hidden />
-            {t("bot.codeSearch")}
+            Search in block
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -273,7 +271,7 @@ function CodeBlockMenu({
           onSelect={() => void save(getBlob, name, "local")}
         >
           <Download className="size-4" aria-hidden />
-          {t("bot.codeDownload")}
+          Download
         </DropdownMenuItem>
         {files && files.length >= 2 && (
           <DropdownMenuItem
@@ -282,7 +280,7 @@ function CodeBlockMenu({
             onSelect={() => void save(() => zipFilesBlob(files), "kode.zip", "local")}
           >
             <FileArchive className="size-4" aria-hidden />
-            {t("bot.codeDownloadAll", { count: String(files.length) })}
+            {`Download all (${String(files.length)} files, .zip)`}
           </DropdownMenuItem>
         )}
         {meta.language === "diff" && (
@@ -290,12 +288,12 @@ function CodeBlockMenu({
             className="gap-2"
             onSelect={() => {
               void copyToClipboard(newVersionFromDiff(code)).then((ok) => {
-                if (!ok) notify.error(t("bot.copyFailed"));
+                if (!ok) notify.error("Could not copy the text.");
               });
             }}
           >
             <Copy className="size-4" aria-hidden />
-            {t("bot.codeCopyNewVersion")}
+            Copy new version
           </DropdownMenuItem>
         )}
         {(meta.kind === "diagram" || meta.role === "tree") && hasAsciiFallback(code) && (
@@ -303,18 +301,18 @@ function CodeBlockMenu({
             className="gap-2"
             onSelect={() => {
               void copyToClipboard(toAsciiDiagram(code)).then((ok) => {
-                if (!ok) notify.error(t("bot.copyFailed"));
+                if (!ok) notify.error("Could not copy the text.");
               });
             }}
           >
             <Copy className="size-4" aria-hidden />
-            {t("bot.codeCopyAscii")}
+            Copy as plain ASCII
           </DropdownMenuItem>
         )}
         {options.canWrap && (overflowed || wrap) && (
           <DropdownMenuCheckboxItem checked={wrap} onCheckedChange={onWrap} className="gap-2">
             <WrapText className="size-4" aria-hidden />
-            {t("bot.codeWrap")}
+            Wrap long lines
           </DropdownMenuCheckboxItem>
         )}
         {options.canLineNumbers && (
@@ -324,7 +322,7 @@ function CodeBlockMenu({
             className="gap-2"
           >
             <ListOrdered className="size-4" aria-hidden />
-            {t("bot.codeLineNumbers")}
+            Line numbers
           </DropdownMenuCheckboxItem>
         )}
       </DropdownMenuContent>
@@ -344,7 +342,6 @@ function CodeBlockToolbar({
   onWrap,
   onLineNumbers,
 }: CodeBlockActionsProps) {
-  const { t } = useI18n();
   const { busy, save } = useSaveFile();
   const options = codeBlockMenuFor(meta, code);
   return (
@@ -352,7 +349,7 @@ function CodeBlockToolbar({
       <ToolbarButton
         type="button"
         disabled={busy}
-        label={t("bot.codeDownload")}
+        label="Download"
         onClick={() =>
           void save(
             async () => new Blob([downloadBlobText(code)], { type: "text/plain;charset=utf-8" }),
@@ -362,18 +359,18 @@ function CodeBlockToolbar({
         }
       >
         <Download aria-hidden />
-        <span className="hidden sm:inline">{t("bot.codeDownload")}</span>
+        <span className="hidden sm:inline">Download</span>
       </ToolbarButton>
       {files && files.length >= 2 && (
         <ToolbarButton
           type="button"
           disabled={busy}
-          label={t("bot.codeDownloadAll", { count: String(files.length) })}
+          label={`Download all (${String(files.length)} files, .zip)`}
           onClick={() => void save(() => zipFilesBlob(files), "kode.zip", "local")}
         >
           <FileArchive aria-hidden />
           <span className="hidden md:inline">
-            {t("bot.codeDownloadAll", { count: String(files.length) })}
+            {`Download all (${String(files.length)} files, .zip)`}
           </span>
         </ToolbarButton>
       )}
@@ -381,22 +378,22 @@ function CodeBlockToolbar({
         <ToolbarButton
           type="button"
           pressed={wrap}
-          label={t("bot.codeWrap")}
+          label="Wrap long lines"
           onClick={() => onWrap(!wrap)}
         >
           <WrapText aria-hidden />
-          <span className="hidden sm:inline">{t("bot.codeWrap")}</span>
+          <span className="hidden sm:inline">Wrap long lines</span>
         </ToolbarButton>
       )}
       {options.canLineNumbers && (
         <ToolbarButton
           type="button"
           pressed={lineNumbers}
-          label={t("bot.codeLineNumbers")}
+          label="Line numbers"
           onClick={() => onLineNumbers(!lineNumbers)}
         >
           <ListOrdered aria-hidden />
-          <span className="hidden sm:inline">{t("bot.codeLineNumbers")}</span>
+          <span className="hidden sm:inline">Line numbers</span>
         </ToolbarButton>
       )}
     </>
@@ -444,14 +441,11 @@ const ROLE_ICON: Record<CodeBlockRole, typeof Code> = {
   terminal: SquareTerminal,
 };
 
-const ROLE_LABEL_KEY: Record<
-  CodeBlockRole,
-  "bot.codeLabelOutput" | "bot.codeLabelError" | "bot.codeLabelTree" | "bot.codeLabelTerminal"
-> = {
-  output: "bot.codeLabelOutput",
-  error: "bot.codeLabelError",
-  tree: "bot.codeLabelTree",
-  terminal: "bot.codeLabelTerminal",
+const ROLE_LABEL: Record<CodeBlockRole, string> = {
+  output: "Output",
+  error: "Error",
+  tree: "Folder structure",
+  terminal: "Terminal",
 };
 
 function CodeBlockHeader({
@@ -482,7 +476,6 @@ function CodeBlockHeader({
   menu?: ReactNode;
   toolbar?: ReactNode;
 }) {
-  const { t } = useI18n();
   const [status, setStatus] = useState<CopyStatus>("idle");
   const timer = useRef<number | undefined>(undefined);
   const Icon = meta.role ? ROLE_ICON[meta.role] : KIND_ICON[meta.kind];
@@ -499,10 +492,10 @@ function CodeBlockHeader({
 
   const buttonText =
     status === "copied"
-      ? t("bot.copied")
+      ? "Code copied."
       : status === "failed"
-        ? t("bot.copyFailed")
-        : t("bot.copy");
+        ? "Could not copy the text."
+        : "Copy code";
 
   return (
     <div
@@ -524,11 +517,11 @@ function CodeBlockHeader({
           <ToolbarButton
             type="button"
             onClick={(event) => onExpand(event.currentTarget)}
-            label={`${t("bot.codeExpand")}: ${label}`}
+            label={`${"Expand"}: ${label}`}
             className={menu ? "hidden sm:flex" : undefined}
           >
             <Maximize2 aria-hidden />
-            <span>{t("bot.codeExpand")}</span>
+            <span>Expand</span>
           </ToolbarButton>
         )}
         {menu}
@@ -536,7 +529,7 @@ function CodeBlockHeader({
         <ToolbarButton
           type="button"
           onClick={() => void onCopy()}
-          label={t("bot.copy")}
+          label="Copy code"
         >
           {status === "copied" ? (
             <Check aria-hidden />
@@ -576,7 +569,6 @@ function PlainTextRenderer({
   /** Id kalimat pengantar sebelum diagram, untuk pembaca layar. */
   describedBy?: string;
 }) {
-  const { t } = useI18n();
   const content = useMemo(() => {
     const searchActive = Boolean(highlights && highlights.matches.length > 0);
     if (!searchActive && !lineHighlight?.size) return code;
@@ -628,7 +620,7 @@ function PlainTextRenderer({
     <pre
       tabIndex={0}
       aria-label={label}
-      aria-roledescription={diagram ? t("bot.codeDiagramRole") : undefined}
+      aria-roledescription={diagram ? "text diagram" : undefined}
       aria-describedby={diagram ? describedBy : undefined}
       className={`m-0 overflow-x-auto bg-[var(--code-bg)] p-4 text-[var(--code-fg)] ${diagram ? "" : "leading-relaxed"}    `}
       style={{
@@ -741,14 +733,13 @@ function CodeSearchBar({
   active: number;
   onStep: (direction: 1 | -1) => void;
 }) {
-  const { t } = useI18n();
   const status = !query
     ? ""
     : total === 0
-      ? t("bot.codeSearchNone")
+      ? "No matches"
       : truncated
-        ? `${t("bot.codeSearchStatus", { current: String(active + 1), total: String(total) })} · ${t("bot.codeSearchTruncated")}`
-        : t("bot.codeSearchStatus", { current: String(active + 1), total: String(total) });
+        ? `${`${String(active + 1)} of ${String(total)}`} · ${"1000+ matches"}`
+        : `${String(active + 1)} of ${String(total)}`;
   return (
     <div
       className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-footnote text-[var(--code-fg)]"
@@ -767,8 +758,8 @@ function CodeSearchBar({
               onStep(event.shiftKey ? -1 : 1);
             }
           }}
-          aria-label={t("bot.codeSearch")}
-          placeholder={t("bot.codeSearch")}
+          aria-label="Search in block"
+          placeholder="Search in block"
           className="min-h-8 w-full min-w-0 bg-transparent text-[var(--code-fg)] placeholder:text-[var(--code-fg)]/50 "
         />
       </label>
@@ -780,7 +771,7 @@ function CodeSearchBar({
           type="button"
           disabled={total === 0}
           onClick={() => onStep(-1)}
-          label={t("bot.codeSearchPrev")}
+          label="Previous match"
         >
           <ChevronUp aria-hidden />
         </ToolbarButton>
@@ -788,7 +779,7 @@ function CodeSearchBar({
           type="button"
           disabled={total === 0}
           onClick={() => onStep(1)}
-          label={t("bot.codeSearchNext")}
+          label="Next match"
         >
           <ChevronDown aria-hidden />
         </ToolbarButton>
@@ -797,7 +788,7 @@ function CodeSearchBar({
           className="font-semibold"
           pressed={caseSensitive}
           onClick={() => onCaseSensitive(!caseSensitive)}
-          label={t("bot.codeSearchCase")}
+          label="Match case"
         >
           Aa
         </ToolbarButton>
@@ -815,11 +806,11 @@ const SEARCH_DEBOUNCE_LINES = 2000;
  * sehingga isi tidak pernah gagal tampil. Block pendek-menengah tampil UTUH; block sangat panjang tampil sebagai
  * pratinjau + fade dan dibuka penuh lewat dialog (tanpa scroll vertikal bersarang di dalam chat).
  */
-function baseLabelFor(meta: CodeBlockDescription, t: ReturnType<typeof useI18n>["t"]): string {
-  if (meta.role) return t(ROLE_LABEL_KEY[meta.role]);
-  if (meta.kind === "diagram") return t("bot.codeLabelDiagram");
-  if (meta.kind === "text") return t("bot.codeLabelText");
-  return meta.languageLabel ?? t("bot.codeLabelText");
+function baseLabelFor(meta: CodeBlockDescription): string {
+  if (meta.role) return ROLE_LABEL[meta.role];
+  if (meta.kind === "diagram") return "Diagram";
+  if (meta.kind === "text") return "Text";
+  return meta.languageLabel ?? "Text";
 }
 
 export function CodeBlock({
@@ -835,7 +826,6 @@ export function CodeBlock({
   /** File bertitle dalam jawaban yang sama (dari ChatMarkdown) untuk navigasi antarfile di dialog. */
   files?: TitledFile[];
 }) {
-  const { t } = useI18n();
   const asciiVisualRef = useRef(false);
   // Phase 206b: tepi kotak diagram yang meleset dirapikan sekali; tampilan, Salin, Unduh, dan Cari memakai hasilnya.
   const code = useMemo(
@@ -982,9 +972,9 @@ export function CodeBlock({
     onLineNumbers: setLineNumbers,
   };
   const canExpand = hints.tall || hints.wide;
-  const baseLabel = baseLabelFor(meta, t);
+  const baseLabel = baseLabelFor(meta);
   const label = title ?? baseLabel;
-  const viewBaseLabel = baseLabelFor(viewMeta, t);
+  const viewBaseLabel = baseLabelFor(viewMeta);
   const viewLabel = viewTitle ?? viewBaseLabel;
   const shown = hints.tall ? previewCode(code) : code;
 
@@ -1005,22 +995,22 @@ export function CodeBlock({
       type="button"
       onClick={() => setPreviewOpen((value) => !value)}
       pressed={previewOpen}
-      label={t("bot.codePreview")}
+      label="Preview"
       data-code-preview-button="true"
     >
       <Eye aria-hidden />
-      <span className="hidden sm:inline">{t("bot.codePreview")}</span>
+      <span className="hidden sm:inline">Preview</span>
     </ToolbarButton>
   ) : undefined;
   const runButton = standalone ? (
     <ToolbarButton
       type="button"
       onClick={startRun}
-      label={t("bot.codeRun")}
+      label="Run"
       data-code-run-button="true"
     >
       <Play aria-hidden />
-      <span className="hidden sm:inline">{t("bot.codeRun")}</span>
+      <span className="hidden sm:inline">Run</span>
     </ToolbarButton>
   ) : undefined;
 
@@ -1141,7 +1131,7 @@ export function CodeBlock({
             className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] "
             style={{ background: HEADER_BG }}
           >
-            {t("bot.codeExpandAll", { count: String(hints.lineCount) })}
+            {`Show all ${String(hints.lineCount)} lines`}
           </ToolbarButton>
         )}
         {previewOpen && previewKind && (
@@ -1205,7 +1195,7 @@ export function CodeBlock({
                   <>
                     <ToolbarButton type="button" onClick={stopEditing}>
                       <X aria-hidden />
-                      <span>{t("bot.codeEditCancel")}</span>
+                      <span>Cancel</span>
                     </ToolbarButton>
                     <ToolbarButton
                       type="button"
@@ -1220,14 +1210,14 @@ export function CodeBlock({
                           ),
                         );
                         setChatPrefill(
-                          `${t("bot.codeEditPrefill")}\n\n${fence}${viewLanguage === "text" ? "" : viewLanguage}\n${editText}\n${fence}`,
+                          `${"Here is my version of the code, please review it:"}\n\n${fence}${viewLanguage === "text" ? "" : viewLanguage}\n${editText}\n${fence}`,
                         );
                         stopEditing();
                         setOpen(false);
                       }}
                     >
                       <Send aria-hidden />
-                      <span className="hidden sm:inline">{t("bot.codeEditSend")}</span>
+                      <span className="hidden sm:inline">Send to message box</span>
                     </ToolbarButton>
                   </>
                 ) : (
@@ -1239,10 +1229,10 @@ export function CodeBlock({
                         setEditing(true);
                         resetSearch();
                       }}
-                      label={t("bot.codeEdit")}
+                      label="Edit"
                     >
                       <Pencil aria-hidden />
-                      <span className="hidden sm:inline">{t("bot.codeEdit")}</span>
+                      <span className="hidden sm:inline">Edit</span>
                     </ToolbarButton>
                     <CodeBlockToolbar {...viewActions} overflowed={dialogOverflow} />
                   </>
@@ -1254,7 +1244,7 @@ export function CodeBlock({
                 className="flex gap-1 overflow-x-auto border-b border-border px-2 py-1.5 text-footnote text-[var(--code-fg)]"
                 style={{ background: HEADER_BG }}
                 role="group"
-                aria-label={t("bot.codeFiles")}
+                aria-label="Files in this answer"
               >
                 {files.map((file, index) => (
                   <ToolbarButton
@@ -1298,7 +1288,7 @@ export function CodeBlock({
                   onChange={(event) => setEditText(event.target.value)}
                   spellCheck={false}
                   autoFocus
-                  aria-label={t("bot.codeEditLabel")}
+                  aria-label="Edit code"
                   data-code-editor="true"
                   className="block h-full min-h-[50vh] w-full resize-none bg-[var(--code-bg)] p-4 text-[var(--code-fg)] "
                   style={{
@@ -1330,10 +1320,9 @@ export function CodeBlock({
 
 /** Phase 202: pasangan sebelum/sesudah — berdampingan mulai lebar `md`, bertumpuk di HP. */
 export function CodeCompare({ payload, files }: { payload: ComparePayload; files?: TitledFile[] }) {
-  const { t } = useI18n();
   const sides = [
-    { key: "before", side: payload.before, fallback: t("bot.codeBefore") },
-    { key: "after", side: payload.after, fallback: t("bot.codeAfter") },
+    { key: "before", side: payload.before, fallback: "Before" },
+    { key: "after", side: payload.after, fallback: "After" },
   ];
   return (
     <div className="not-prose my-2 grid gap-x-3 md:grid-cols-2" data-code-compare="true">

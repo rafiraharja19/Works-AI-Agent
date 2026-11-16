@@ -383,7 +383,7 @@ Baca: rencana inherited-waffle bagian 14b.9 dan bagian F crystalline-honey.
 | 6c | C3.2, S7.2, C4.3, S2.1, M3.2, M3.3, H3, R-D2, R-D10, A8, X1.3 | Primitif:<br>- `Button` (ukuran baru), `IconButton` 32 px, target ≥ 24 px;<br>- `Switch` *(baru)*;<br>- `Select` dan `Combobox` di atas Radix Popover + listbox *(baru)*;<br>- `Checkbox` `items-start`;<br>- `Badge` berprioritas (satu status utama, sisanya teks);<br>- `PromptDialog` *(baru)* | `components/ui/*`, `components/kit.tsx` | Vitest per primitif (keyboard, ARIA). Sapuan: checkbox sejajar baris pertama | Entri S7.2 di `ui-sweep-known` hilang |
 | 6d | A2, A3, A5, R-D3, R-D10, X5.1, X5.2 | Permukaan:<br>- `bg-card`/`bg-secondary`/`bg-muted` → token `surface`;<br>- shadow hanya token;<br>- overlay memakai `--shadow-popover/window` dan token `overlay`;<br>- `bg-white` diberi varian gelap;<br>- hex mentah dihapus (pengecualian terdaftar: ikon berkas, tema diagram);<br>- `z-[…]` → skala z | komponen | Lint hex/`rounded-[…]`/`z-[…]` error | — |
 | 6e | F8, F8.1, R-B10, I9.3 | Semua `<button>` mentah di luar `components/ui` → `Button`/`IconButton`, termasuk `.btn-primary/.btn-secondary` (lalu kelasnya dihapus). Lint jadi **error**: `<button>` mentah, `window.prompt/alert/confirm`, `<select>` mentah, `react-hooks/exhaustive-deps`. Berkas yang dihapus di sub-fase berikutnya (`chat-explain-gutter.tsx`, `setup-page.tsx`) masuk daftar pengecualian sementara dengan sub-fase penghapusnya | `eslint.config.js`, komponen | Perluas `eslint-rules.test.ts` dan `components/raw-buttons.test.tsx` yang sudah ada. Fakta: `<button>` mentah sekarang hanya warn (`eslint.config.js:82-93`); belum ada aturan `window.prompt`/`<select>` (`<select>` dipakai di chat-calc, chat-calc-tools, chat-branch-controls, chat-artifact-action, knowledge/memory-tab) dan belum ada aturan hex | `npm run lint` 0 error |
-| 6f | R-D5, R-ikon §7, X2.2, R-B11 | Tabel ikon §7 diterapkan; `size-3` dihapus. Lapisan `i18n.tsx` dihapus: `t()` diratakan menjadi string Inggris | komponen, `lib/i18n.tsx` (hapus) | `no-indonesian-strings.test.ts` diperluas ke semua `src` | — |
+| 6f | R-D5, R-ikon §7, X2.2, R-B11 | Tabel ikon §7 diterapkan; `size-3` dihapus. Lapisan `i18n.tsx` dihapus: `t()` diratakan menjadi string Inggris (**selesai di 14b.18 / L8.8, 2026-11-16**) | komponen, `lib/i18n.tsx` (hapus) | `no-indonesian-strings.test.ts` diperluas ke semua `src` | — |
 | 6g | E4 | Placeholder memakai contoh nyata tanpa "e.g." | komponen | pemindai sederhana | — |
 
 Uji manual: zoom 150% dan skala Windows 125% (X7), light dan dark.
@@ -755,6 +755,8 @@ Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.
 
 ### 14b.18 Perataan lapisan i18n (N14b-22, janji 6f)
 > **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
+**Selesai 2026-11-16 (L8.5-L8.8, PR 633-640 dan L8.8; cabang integrasi `fase-14b-l8-integrasi`):** `lib/i18n.tsx` terhapus, tidak ada `useI18n`/`t(`/`TranslationKey`/`translate` di `apps/ui/src`, gerbang lint `works/no-i18n-layer`, potret teks sebelum = sesudah (`docs/design/potret-teks/`). N14b-22 ditutup. Laporan: `docs/status/uji-14b-l/l8-5` sampai `l8-8`.
+
 Rencana rinci: [rencana-14b-18-perataan-i18n.md](rencana-14b-18-perataan-i18n.md). `lib/i18n.tsx` (874 baris, 738 panggilan `t()` di 84 berkas) dihapus; teks Inggris ditulis langsung. Tampilan harus identik, dibuktikan potret teks sebelum dan sesudah. **Dikerjakan paling akhir**, setelah 14b.17 dan sub-fase UI lain merge, supaya tidak bentrok.
 | Irisan | Isi |
 |---|---|
@@ -771,6 +773,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | 94 vs 18b | 18b: "Codemod kasus aman, lima PR per kelompok folder"; tujuan: teks Inggris ditulis langsung, tampilan identik. | Teks Roll back dan restore (`chat-file-changes.tsx`) ditulis langsung Inggris (94); dipindah ke 14b.18. | Tidak perlu kerja: setelah lapisan i18n dihapus, string itu sudah selaras. 18a hanya memastikan ia ikut potret teks sebelum dan sesudah. |  |
 
 ### 14b.19 Kebersihan token desain (N14b-23)
+> **Ditutup 2026-11-16 (L8.4):** 19a/19b selesai sebelumnya; 19c L8.1 (PR 627); 19e L8.2 (PR 631); 19d (penutup dokumen) L8.4. N14b-23 selesai; N14b-35 selesai di L8.3 (PR 628).
 > **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Rencana rinci: [rencana-14b-19-kebersihan-token.md](rencana-14b-19-kebersihan-token.md). Kelas `text-composer-muted` dipakai tetapi tokennya tidak ada (teks pendukung composer tidak redup); 22 pemakaian `z-<angka>` di 16 berkas di luar skala z; pesan lint radius dan komentar font basi; alat ukur kontras dari warna yang dirender (T6-8).
 | Irisan | Isi |

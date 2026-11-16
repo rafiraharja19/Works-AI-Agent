@@ -6,9 +6,8 @@ import { describeError } from "@/components/kit";
 import { ChevronDown, Hand, ListOrdered, Zap } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { autoWarningSeen, markAutoWarningSeen, workModeApi, type WorkMode } from "@/lib/work-mode";
+import { autoWarningSeen, markAutoWarningSeen, MODE_HINT, MODE_LABEL, workModeApi, type WorkMode } from "@/lib/work-mode";
 
 /**
  * Pemilih mode pengerjaan (Fase 18.6; dipindah ke baris kontrol composer di 14b.10a-R): Manual / Plan / Auto per percakapan. Label mode selalu terlihat di tombol, juga saat Auto diwarisi.
@@ -16,7 +15,6 @@ import { autoWarningSeen, markAutoWarningSeen, workModeApi, type WorkMode } from
  * (Run in Manual / Run in Auto) langsung tampil.
  */
 export function ChatModePicker({ conversationId, streaming }: { conversationId: string | null; streaming: boolean }) {
-  const { t } = useI18n();
   const queryClient = useQueryClient();
   const key = ["work-mode", conversationId ?? "new"] as const;
   const query = useQuery({
@@ -39,7 +37,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       else await workModeApi.setLastMode(next);
       queryClient.setQueryData(key, next);
     } catch (error) {
-      notify.error(describeError(error) || t("bot.modeFailed"));
+      notify.error(describeError(error) || "Could not change the mode.");
     }
   };
   const choose = async (next: WorkMode) => {
@@ -59,14 +57,14 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
             type="button"
             data-hit
             data-mode-picker=""
-            aria-label={t("bot.modePicker", { mode: t(`bot.mode_${mode}`) })}
+            aria-label={`Work mode: ${MODE_LABEL[mode]}`}
             className={cn(
               "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote transition-colors hover:bg-surface",
               mode === "plan" ? "text-accent-link" : mode === "auto" ? "text-status-warning-text" : "text-composer-muted hover:text-composer-foreground",
             )}
           >
             <ModeIcon className="icon-sm shrink-0" aria-hidden />
-            <span>{t(`bot.mode_${mode}`)}</span>
+            <span>{MODE_LABEL[mode]}</span>
             <ChevronDown className="icon-sm shrink-0" aria-hidden />
           </UnstyledButton>
         </DropdownMenuTrigger>
@@ -82,8 +80,8 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
             {modes.map((item) => (
               <DropdownMenuRadioItem key={item} value={item} className="items-start gap-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-body">{t(`bot.mode_${item}`)}</span>
-                  <span className="block text-footnote text-muted-foreground">{t(`bot.modeHint_${item}`)}</span>
+                  <span className="block text-body">{MODE_LABEL[item]}</span>
+                  <span className="block text-footnote text-muted-foreground">{MODE_HINT[item]}</span>
                 </span>
               </DropdownMenuRadioItem>
             ))}
@@ -93,10 +91,10 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       <ConfirmDialog
         open={confirmAuto}
         onOpenChange={setConfirmAuto}
-        title={t("bot.modeAutoTitle")}
-        description={t("bot.modeAutoText")}
-        confirmLabel={t("bot.modeAutoConfirm")}
-        cancelLabel={t("bot.modeCancel")}
+        title="Turn on Auto mode?"
+        description="In Auto, Works runs safe file and command actions without asking, inside your allowed folders, and keeps a copy so you can roll back. It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. You can stop it at any time."
+        confirmLabel="Turn on Auto"
+        cancelLabel="Cancel"
         onConfirm={async () => {
           await markAutoWarningSeen();
           await apply("auto");

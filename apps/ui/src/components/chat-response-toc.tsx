@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Check, ChevronDown, ChevronUp, ListTree } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import { scrollElementWithinContainer } from "@/lib/scroll-within";
 import { outlineEntries, type OutlineEntry, type ResponseOutline } from "@/lib/chat/outline";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -35,7 +34,6 @@ export function ChatResponseToc({
   outline?: ResponseOutline;
   reduceMotion?: boolean | null;
 }) {
-  const { t } = useI18n();
   const [entries, setEntries] = useState<TocEntry[]>([]);
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
@@ -83,7 +81,7 @@ export function ChatResponseToc({
 
   return (
     <nav
-      aria-label={t(outline ? "bot.outline.navLabel" : "bot.toc.navLabel")}
+      aria-label={outline ? "Outline of the answer being written" : "Answer contents"}
       className="rounded-xl border border-border bg-surface text-body md:sticky md:top-0 md:z-(--z-raised)"
       data-chat-toc=""
       data-chat-outline={outline ? "" : undefined}
@@ -96,7 +94,7 @@ export function ChatResponseToc({
         className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground "
       >
         <ListTree className="size-4 shrink-0" aria-hidden="true" />
-        <span className="flex-1">{t(outline ? "bot.outline.title" : "bot.toc.title")}</span>
+        <span className="flex-1">{outline ? "Answer outline" : "Contents"}</span>
         {/* Kurung agar accessible name pembaca layar tidak menyatukan label dengan angka ("Daftar isi4"). */}
         <span className="text-footnote">&nbsp;({items.length})</span>
         {expanded ? (
@@ -135,7 +133,7 @@ export function ChatResponseToc({
                 {outline && (
                   <span className="sr-only">
                     {" "}
-                    — {t(entry.state === "done" ? "bot.outline.done" : "bot.outline.active")}
+                    — {entry.state === "done" ? "Section written" : "Being written"}
                   </span>
                 )}
               </a>
@@ -146,7 +144,7 @@ export function ChatResponseToc({
                   aria-hidden="true"
                 />
                 {entry.text}
-                <span className="sr-only"> — {t("bot.outline.pending")}</span>
+                <span className="sr-only"> — Waiting to be written</span>
               </span>
             )}
           </li>

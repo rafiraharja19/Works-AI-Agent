@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FolderOpen, ListOrdered, Terminal } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import { CodeView } from "@/components/code-view";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
@@ -204,7 +203,6 @@ export function QuestionCard({
   /** Kartu izin habis waktu: pemanggil menyembunyikan pil "waiting". */
   onExpired?: () => void;
 }) {
-  const { t } = useI18n();
   const [stepIndex, setStepIndex] = useState(0);
   const [answersByStep, setAnswersByStep] = useState<Record<number, StepAnswer>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -375,7 +373,7 @@ export function QuestionCard({
       )}
     >
       <p className="sr-only" aria-live="polite">
-        {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
+        {`Question ${stepIndex + 1} of ${questions.length}`}
       </p>
       {confirmPair || planButtons ? null : <div className={cn("flex shrink-0 items-center justify-between gap-2", kind === "question" && "mb-1")}>
         <span id={toolApproval ? questionId : undefined} className={cn("flex min-w-0 items-center gap-1.5", kind === "question" ? "text-callout" : toolApproval ? "text-callout" : "text-footnote", "text-muted-foreground")}>
@@ -451,19 +449,19 @@ export function QuestionCard({
       )}
       {submitting && (
         <p role="status" className="text-body text-muted-foreground">
-          {t("bot.askUserSending")}
+          Sending answers…
         </p>
       )}
       {!confirmPair && !immediate && !expired ? (
         <div className={cn("flex shrink-0 flex-wrap items-center gap-2", kind === "question" ? "mt-2.5 justify-end text-callout" : "justify-between pt-0.5")}>
           {kind === "question" ? (
             <span role="alert" className="min-w-0 flex-1 text-callout text-destructive-text">
-              {needChoice ? t("bot.askUserQuestionChooseFirst") : null}
+              {needChoice ? "Choose an option first" : null}
             </span>
           ) : null}
           {stepIndex > 0 ? (
             <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={back} className={cn(kind === "question" && "h-8 text-callout font-normal")}>
-              {t("bot.askUserQuestionBack")}
+              Back
             </Button>
           ) : kind === "question" ? null : (
             <span />
@@ -471,7 +469,7 @@ export function QuestionCard({
           <div className="flex flex-wrap items-center justify-end gap-2">
             {kind === "plan" ? (
               <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={skip}>
-                {t("bot.askUserQuestionSkip")}
+                Skip
               </Button>
             ) : null}
             <Button
@@ -482,7 +480,7 @@ export function QuestionCard({
               disabled={locked || (kind !== "question" && !hasSelection(answersByStep[stepIndex]))}
               onClick={advance}
             >
-              {isLast ? t("bot.askUserQuestionFinish") : t("bot.askUserQuestionNext")}
+              {isLast ? "Submit" : "Next"}
               <kbd aria-hidden="true" className="ml-1.5 rounded-sm border-[0.5px] border-current px-1 font-sans text-caption opacity-80">Ctrl ⏎</kbd>
             </Button>
           </div>
@@ -533,7 +531,6 @@ function InputOptions({
   initial?: StepAnswer;
   onChange: (answer: StepAnswer) => void;
 }) {
-  const { t } = useI18n();
   const [value, setValue] = useState<string>(initial?.otherText ?? "");
 
   const handleChange = (next: string) => {
@@ -548,8 +545,8 @@ function InputOptions({
       disabled={disabled}
       value={value}
       onChange={(event) => handleChange(event.target.value)}
-      placeholder={t("bot.askUserQuestionOtherPlaceholder")}
-      aria-label={t("bot.askUserQuestionOtherPlaceholder")}
+      placeholder="Type your answer…"
+      aria-label="Type your answer…"
       className="input-field w-full text-body"
     />
   );
@@ -566,7 +563,6 @@ function RankOptions({
   initial?: StepAnswer;
   onChange: (answer: StepAnswer) => void;
 }) {
-  const { t } = useI18n();
   const [order, setOrder] = useState<string[]>(
     initial?.selected ?? (question.options ?? []).map((option) => option.label),
   );
@@ -589,7 +585,7 @@ function RankOptions({
     setOrder(next);
     onChange({ selected: next, otherText: "" });
     setAnnouncement(
-      t("bot.askUserQuestionRankMoved", { item: order[index], position: String(target + 1) }),
+      `${order[index]} is now at position ${String(target + 1)}`,
     );
   };
 
@@ -624,10 +620,10 @@ function RankOptions({
                 size="sm"
                 disabled={disabled || index === 0}
                 onClick={() => move(index, -1)}
-                aria-label={t("bot.askUserQuestionRankUpItem", { item: option?.label ?? label })}
+                aria-label={`Move up: ${option?.label ?? label}`}
                 className="min-w-8 gap-1 px-2 text-muted-foreground"
               >
-                <span>{t("bot.askUserQuestionRankUp")}</span>
+                <span>Up</span>
                 <ChevronUp aria-hidden />
               </Button>
               <Button
@@ -635,10 +631,10 @@ function RankOptions({
                 size="sm"
                 disabled={disabled || index === order.length - 1}
                 onClick={() => move(index, 1)}
-                aria-label={t("bot.askUserQuestionRankDownItem", { item: option?.label ?? label })}
+                aria-label={`Move down: ${option?.label ?? label}`}
                 className="min-w-8 gap-1 px-2 text-muted-foreground"
               >
-                <span>{t("bot.askUserQuestionRankDown")}</span>
+                <span>Down</span>
                 <ChevronDown aria-hidden />
               </Button>
             </div>
@@ -670,7 +666,6 @@ function SelectOptions({
   initial?: StepAnswer;
   onChange: (answer: StepAnswer) => void;
 }) {
-  const { t } = useI18n();
   // Roving tabindex (16c): hanya satu baris di urutan tab; panah atas/bawah memindahkan fokus.
   const [rovingIndex, setRovingIndex] = useState(0);
   const rows = useRef<Array<HTMLElement | null>>([]);
@@ -804,8 +799,8 @@ function SelectOptions({
           >
             {badge(question.options.length + 1, otherActive)}
             <span className="flex-1">
-              <span className="block text-body text-foreground">{t("bot.askUserQuestionOther")}</span>
-              {composerAnswers ? <span className="block text-callout leading-snug text-muted-foreground">{t("bot.askUserQuestionOtherHint")}</span> : null}
+              <span className="block text-body text-foreground">Other…</span>
+              {composerAnswers ? <span className="block text-callout leading-snug text-muted-foreground">Type your own answer in the composer</span> : null}
             </span>
           </Button>
         )}
@@ -824,8 +819,8 @@ function SelectOptions({
           disabled={disabled}
           value={otherText}
           onChange={(event) => changeOtherText(event.target.value)}
-          placeholder={t("bot.askUserQuestionOtherPlaceholder")}
-          aria-label={t("bot.askUserQuestionOtherPlaceholder")}
+          placeholder="Type your answer…"
+          aria-label="Type your answer…"
           className="input-field w-full text-body"
         />
       )}

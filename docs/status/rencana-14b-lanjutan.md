@@ -1,10 +1,10 @@
 # Rencana lanjutan 14b (L0–L10)
-- Status: berjalan; L0–L2 selesai; batch 3c-1 s.d. 3c-4 selesai (merge s.d. PR 596); menunggu aba-aba pemilik untuk batch berikutnya
-- Diperbarui: 2026-11-15 (main chat 14b, Opus 5.5 medium, sesi `60483b07`)
+- Status: berjalan; L0–L7 selesai (3c lewat PR 622); L8 berjalan lewat cabang integrasi `fase-14b-l8-integrasi`
+- Diperbarui: 2026-11-16 (main chat 14b-L, Opus 5.5 medium)
 - Branch / worktree: satu branch per sub-phase `fase-14b-l<id>-<slug>` dari `origin/main`; main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`
-- Langkah terakhir selesai: batch 3c-4 (592–596) merge, CI main hijau (run 43727022182); sebelumnya 3c-2 (578–582), 3c-3 (584–588), L6.1b (590), T-11 tanpa perubahan kode
-- Langkah berikutnya: brief batch berikutnya dari sisa 3c **hanya setelah aba-aba pemilik**
-- Menunggu: aba-aba pemilik untuk batch berikutnya
+- Langkah terakhir selesai: 3c (L3–L7) + revisi R1–R6 merge ke `main` lewat PR 622 (`5c2fb4e4`), CI main hijau (run 43776989424)
+- Langkah berikutnya: L8 dua jalur ([rencana-l8-jalur.md](../design/rencana-l8-jalur.md), status [14b-l8-jalur.md](14b-l8-jalur.md))
+- Menunggu: tidak ada (revisi pemilik di akhir L8)
 - Rencana disetujui: [docs/design/rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md); urutan paralel [rencana-14b-l-paralel.md](../design/rencana-14b-l-paralel.md)
 - Bahan: checkpoint [serah-terima-2026-11-15.md](serah-terima-2026-11-15.md); laporan per sub-phase `docs/status/uji-14b-l/<id>/laporan.md`; brief `docs/status/penugasan/p14bl-*.md`
 - Aturan khusus alur: lihat checkpoint 2026-11-15 §3 (aturan kerja terbaru), ditambah K15 dan aturan rencana pasca-audit
@@ -49,26 +49,26 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik.
 | L3.7a | Cari/filter Approvals, Browser sites, Vault | ☑ | 592 | `7cbc903f` | vitest + Electron 24/24 | teks "Search rules/sites/vault…" + filter Kind disetujui pemilik |
 | L3.11 | Urutan model + Combobox | ☑ | 593 | `8da8a4ce` | vitest + Electron 22/22 | simpan otomatis, "Changes are saved as you go.", Order by cost di ⋯ tanpa Undo (pemilik setuju) |
 | L3.15 | Dialog Export | ☑ | 595 | `f8e386a6` | vitest + Electron 18/18 | Markdown/HTML, chapters → heading, rentang; Plain text dihapus; **PDF ditunda** (pemilik) = sub-phase baru; Checkbox masuk pengecualian `controls-gate` |
-| L3.5, L3.7b/c, L3.9, L3.10, L3.12–L3.14 | Settings sisa | ☐ | | | | L3.9/L3.10/L3.12 keamanan |
+| L3.5, L3.7b/c, L3.9, L3.10, L3.12–L3.14, L3.15b | Settings sisa | ☑ | 599, 604, 606, 608, 609, 611, 612, 615–617, 619, 624, 625 | `5c2fb4e4` | vitest + Electron per sub-fase | lewat cabang integrasi 3c, PR 622 `5c2fb4e4`; keputusan [keputusan-3c.md](keputusan-3c.md) |
 | L4.1 | Landing | ☑ | 560 | `ba2961ce` | Electron 12/12 + activity-interaksi | cabang `isLanding` tidak disatukan (diterima pemilik) |
 | L4.2 | Hapus wizard setup | ☑ | 578 | `39b39889` | vitest + Electron | |
 | L4.3 | Keadaan kosong `#/pair` | ☑ | 572 | `cb5c7581` | vitest + Electron terang/gelap | `EmptyState` prop `title`; h3 15 px (mockup 17 px) |
 | L4.7a | Tasks segmen + Activity | ☑ | 588 | `e9f0dd0e` | vitest + Electron 10/10 | Notifications tetap di Tasks (pemilik); pindah ke Settings = sub-phase baru |
-| L4.4–L4.6, L4.7b, L4.8 | Halaman sisa | ☐ | | | | |
+| L4.4–L4.6, L4.7b/c, L4.8 | Halaman sisa | ☑ | 600, 603, 605, 609, 613, 618, 620, 625 | `5c2fb4e4` | vitest + Electron per sub-fase | lewat cabang integrasi 3c, PR 622 `5c2fb4e4`; keputusan [keputusan-3c.md](keputusan-3c.md) |
 | L5.3 | Baris delegasi "Profil · tugas" | ☑ | 564 | `2a9e307d` | Electron 8/8 | avatar 16 px, ikon 13 px (diterima pemilik) |
 | L5.6 | WebAppFrame UI | ☑ | 566 | `f99b86f5` | Electron 12/12 | komponen sudah sesuai 10b-4; hanya tes |
 | L5.1 | Ringkasan giliran "Worked for Ns" | ☑ | 582 | `4b74df91` | vitest + backend + Electron | diperluas: frame `done` membawa token + `cost_usd` |
 | L5.2 | Pulihkan keadaan sesi | ☑ | 596 | `780a3b08` | vitest + Electron | hanya preferensi tersimpan yang pulih; subagen/tugas latar/goal butuh kolom id pesan (skema baru, keputusan pemilik, belum) |
 | L5.4 | Menu tata letak side chat | ☑ | 594 | `ef029ea1` | Electron 40/40 | sesuai mockup; "Open in window" ke L5.5 |
-| L5.5, L5.7 | Chat sisa | ☐ | | | | L5.7 keamanan |
+| L5.5, L5.7, L5.2b | Chat sisa | ☑ | 601, 607, 614, 626 | `5c2fb4e4` | vitest + Electron | migrasi 0074 (L5.2b); lewat cabang integrasi 3c, PR 622 `5c2fb4e4`; keputusan [keputusan-3c.md](keputusan-3c.md) |
 | L6.1 | NotFound + errorComponent per route | ☑ | 586, 590 | `c5bf6546`, `9650a846` | vitest + Electron | 586 ter-merge saat CI merah (celah watcher, sudah diperbaiki); 590 memperbaiki muat ulang `?c=` |
 | L6.3 | Kotak galat chat `describeError` | ☑ | 587 | `28c76786` | vitest + Electron | |
 | L6.5 | Slash lewat DockHint | ☑ | 581 | `3c52553e` | vitest + Electron | teks hint disetujui pemilik |
-| L6.2 | Skeleton, EmptyState, banner offline | ☐ | | | | |
+| L6.2 | Skeleton, EmptyState, banner offline | ☑ | 602 | `5c2fb4e4` | vitest + Electron | lewat cabang integrasi 3c, PR 622 `5c2fb4e4`; keputusan [keputusan-3c.md](keputusan-3c.md) |
 | L6.4 | Peringatan Auto ke `app_settings` | ☑ | 571 | `5ec93301` | vitest | migrasi sekali dari localStorage |
 | L7.1 | Splash Electron | ☑ | 561 | `cca15316` | units 80 + Electron | `npm run dist` belum dijalankan |
 | L7.4 | Judul memudar saat menunggu input | ☑ | 580 | `48adaf9a` | vitest + Electron | sidebar + toolbar |
-| L7.2, L7.3 | Motion, virtualisasi | ☐ | | | | L7.2 menyentuh banyak berkas: jalankan sendirian |
+| L7.2, L7.3 | Motion, virtualisasi | ☑ | 610, 621, 623 | `5c2fb4e4` | vitest + Electron | lewat cabang integrasi 3c, PR 622 `5c2fb4e4`; keputusan [keputusan-3c.md](keputusan-3c.md) |
 | CI-1 | Percepat CI | ☑ | 568 | `a6d73adb` | run 43675054639 hijau | median sesudah belum terukur di PR satu lapisan |
 | L8.1–L8.8 | Kebersihan + perataan i18n | ☐ | | | | |
 | L9.1–L9.5 | Rilis 1.10.0 | ☐ | | | | |

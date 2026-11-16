@@ -1,5 +1,4 @@
 import { ExternalLink } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 
 type ComparisonAttributeData = { label: string; value: string };
 type ComparisonItemData = { name: string; url?: string; attributes: ComparisonAttributeData[] };
@@ -30,9 +29,8 @@ function isComparisonCardArtifact(
 }
 
 export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   if (!isComparisonCardArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const labels = artifact.items[0]?.attributes.map((attr) => attr.label) ?? [];

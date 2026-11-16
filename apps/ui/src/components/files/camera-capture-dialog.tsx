@@ -12,7 +12,6 @@ import { captureFrame } from "@/lib/files/camera/capture-frame";
 import { registerCameraHost, type CameraRequest } from "@/lib/files/camera/controller";
 import { useCameraStream } from "@/lib/files/camera/use-camera-stream";
 import { FileSourceError, type FileErrorCode } from "@/lib/files/types";
-import { useI18n } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 interface Shot {
@@ -31,7 +30,6 @@ function CameraView({
   onCancel: () => void;
   onError: (code: FileErrorCode) => void;
 }) {
-  const { t } = useI18n();
   const camera = useCameraStream();
   const [shots, setShots] = useState<Shot[]>([]);
   const [capturing, setCapturing] = useState(false);
@@ -65,7 +63,7 @@ function CameraView({
       const shot = { file, previewUrl: URL.createObjectURL(file) };
       setShots((previous) => [...previous, shot]);
     } catch {
-      notify.error(t("camera.captureFailed"));
+      notify.error("Could not take the photo. Please try again.");
     } finally {
       setCapturing(false);
     }
@@ -79,8 +77,8 @@ function CameraView({
 
   return (
     <>
-      <DialogTitle>{t("camera.title")}</DialogTitle>
-      <DialogDescription>{t("camera.description", { n: maxShots })}</DialogDescription>
+      <DialogTitle>Take a photo</DialogTitle>
+      <DialogDescription>{`Point the camera and take a photo. Up to ${maxShots} photos can be attached.`}</DialogDescription>
 
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-scrim">
         <video
@@ -88,7 +86,7 @@ function CameraView({
           autoPlay
           playsInline
           muted
-          aria-label={t("camera.preview")}
+          aria-label="Camera preview"
           className={`h-full w-full object-cover ${camera.mirrored ? "-scale-x-100" : ""}`}
         />
         {camera.status === "requesting" && (
@@ -97,14 +95,14 @@ function CameraView({
             className="absolute inset-0 flex items-center justify-center gap-2 text-body text-white"
           >
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-            {t("camera.starting")}
+            Starting camera…
           </div>
         )}
         {camera.canSwitch && (
           <UnstyledButton
             type="button"
             onClick={camera.switchCamera}
-            aria-label={t("camera.switch")}
+            aria-label="Switch camera"
             className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-scrim/50 text-white transition-colors hover:bg-scrim/70 "
           >
             <SwitchCamera className="size-4" aria-hidden />
@@ -115,14 +113,14 @@ function CameraView({
       <div className="flex items-center justify-between gap-3">
         <p role="status" aria-live="polite" className="min-w-16 text-footnote text-muted-foreground">
           {full
-            ? t("camera.limitReached")
-            : t("camera.counter", { n: shots.length, max: maxShots })}
+            ? "Photo limit reached"
+            : `${shots.length}/${maxShots} photos`}
         </p>
         <UnstyledButton
           type="button"
           onClick={() => void takePhoto()}
           disabled={shutterDisabled}
-          aria-label={t("camera.capture")}
+          aria-label="Take photo"
           className="flex size-14 items-center justify-center rounded-full border-4 border-foreground/80 bg-foreground/10 text-foreground transition-colors hover:bg-foreground/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Camera className="size-6" aria-hidden />
@@ -131,18 +129,18 @@ function CameraView({
       </div>
 
       {shots.length > 0 && (
-        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label={t("camera.shots")}>
+        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Captured photos">
           {shots.map((shot, index) => (
             <li key={shot.previewUrl} className="relative shrink-0">
               <img
                 src={shot.previewUrl}
-                alt={t("camera.shotAlt", { n: index + 1 })}
+                alt={`Photo ${index + 1}`}
                 className="size-16 rounded-lg object-cover"
               />
               <UnstyledButton
                 type="button"
                 onClick={() => removeShot(index)}
-                aria-label={t("camera.removeShot", { n: index + 1 })}
+                aria-label={`Remove photo ${index + 1}`}
                 className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-foreground text-background"
               >
                 <X className="icon-sm" aria-hidden />
@@ -158,7 +156,7 @@ function CameraView({
           onClick={onCancel}
           className="rounded-lg border border-border px-4 py-2 text-body transition-colors hover:bg-surface-2"
         >
-          {t("camera.cancel")}
+          Cancel
         </UnstyledButton>
         <UnstyledButton
           type="button"
@@ -166,7 +164,7 @@ function CameraView({
           disabled={shots.length === 0}
           className="rounded-lg bg-primary px-4 py-2 text-body font-semibold text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {t("camera.done", { n: shots.length })}
+          {`Done (${shots.length})`}
         </UnstyledButton>
       </DialogFooter>
     </>
