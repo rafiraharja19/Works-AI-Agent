@@ -328,6 +328,9 @@ Berurutan, berkas pane berbeda. Model: Sonnet medium, kecuali disebut lain.
 - **L9.4 Versi dan penerbitan**: CHANGELOG, prosedur PLAN §7.2, penerbitan R2 (izin tetap).
   - **Titik berhenti:** konfirmasi auto-update oleh pemilik.
 - **L9.5 Penutup**: status audit (semua ID → DIPERBAIKI + PR), `docs/status/fase-14b.md` selesai, memori proyek.
+  - **L9.5b Pembersihan disk C dan D** (permintaan pemilik 2026-11-16): inventaris dulu, hapus kemudian. Daftar kandidat dengan ukuran ke `docs/status/l9-5-bersih.md`: worktree selesai di `.claude/worktrees/` dan `D:\VSCode\Works-*`, folder data uji `works-ui-sweep-*` dan sejenisnya di Temp, `node_modules`/`.venv`/build/`out` milik worktree yang sudah dihapus, cache build. **Disk C: tidak ada berkas yang dihapus tanpa izin pemilik per kandidat.** Disk D: hanya kandidat yang aman menurut aturan worktree di `CLAUDE.md`; sisanya ditanyakan. Worktree dilepas dengan `git worktree remove` tanpa `--force`. Tidak menyentuh DB nyata, kunci API, `D:\VSCode\TaskuBuddyWebDevelopment`, checkout utama, maupun folder terkunci (dilaporkan saja).
+  - **L9.5c Pembersihan branch repo**: daftar branch lokal dan remote di `docs/status/l9-5-bersih.md` beserta status (sudah merge ke `main`, PR tertutup/terbuka, dipakai worktree, commit belum di-push). Hapus hanya branch yang sudah merge ke `main`, tanpa PR terbuka, tidak dipakai worktree, dan tanpa commit unik. Penghapusan branch remote hanya setelah pemilik menyetujui daftarnya. `main` dan branch integrasi yang masih aktif tidak disentuh; tanpa force push.
+  - **Selesai bila:** laporan ruang yang dibebaskan (C dan D) dan daftar branch terhapus/tersisa tercatat; semua yang tersisa punya alasan.
 
 ### L10 — Fase 14c, rilis 1.11.0 (L3)
 Urutan dari fondasi ke permukaan. Model: Sonnet high, kecuali disebut lain.
