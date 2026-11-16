@@ -84,9 +84,9 @@ export function MessageTimestamp({
   createdAt: number;
   className?: string;
 }) {
-  const { lang, t } = useI18n();
+  const { lang } = useI18n();
   const { label, full, iso } = formatMessageTime(createdAt, lang, Date.now(), {
-    yesterday: t("bot.messageTimeYesterday"),
+    yesterday: "Yesterday",
   });
 
   return createElement(

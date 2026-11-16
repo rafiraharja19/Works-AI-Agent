@@ -24,7 +24,7 @@ export function useSaveFile() {
           }
         }
       } catch {
-        notify.error(t("files.save.failed"));
+        notify.error("Could not save the file. Please try again.");
       } finally {
         setBusy(false);
       }

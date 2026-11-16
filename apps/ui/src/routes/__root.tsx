@@ -13,7 +13,6 @@ import { ConfirmHost } from "@/lib/confirm";
 import { useSideChatWindowReturn } from "@/lib/side-chat/window-bridge";
 import { setChatPrefill } from "@/lib/chat-store";
 import { useDesktopCommands, useGlobalShortcuts } from "@/lib/desktop-commands";
-import { useI18n } from "@/lib/i18n";
 import { useInboxCount } from "@/lib/inbox-api";
 import { APPEARANCE_EVENT, getAppearance, motionConfigValue } from "@/lib/appearance";
 
@@ -76,19 +75,18 @@ function Shell() {
     [router],
   );
   useSideChatWindowReturn(forwardToComposer);
-  const { t } = useI18n();
   useGlobalShortcuts(cycleMode, {
-    "new-chat": t("shortcut.newChat"),
-    settings: t("shortcut.settings"),
-    "toggle-sidebar": t("shortcut.toggleSidebar"),
-    search: t("bot.shortcutSearch"),
-    "go-chat": t("shortcut.goChat"),
-    "go-inbox": t("shortcut.goInbox"),
-    "go-knowledge": t("shortcut.goKnowledge"),
-    "go-tasks": t("shortcut.goTasks"),
+    "new-chat": "New chat",
+    settings: "Open Settings",
+    "toggle-sidebar": "Cycle sidebar (expanded, rail, hidden)",
+    search: "Search conversations and memory",
+    "go-chat": "Go to Chat",
+    "go-inbox": "Go to Inbox",
+    "go-knowledge": "Go to Knowledge",
+    "go-tasks": "Go to Tasks",
   }, openSearch);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  useShortcut("mod+/", () => setShortcutHelpOpen(true), { scope: "global", allowInInput: true, description: t("bot.shortcutHelp") });
+  useShortcut("mod+/", () => setShortcutHelpOpen(true), { scope: "global", allowInInput: true, description: "View keyboard shortcuts" });
   // Jendela OS side chat: tanpa sidebar dan toolbar aplikasi.
   if (pathname === "/side-chat-window") return <Outlet />;
   return (
