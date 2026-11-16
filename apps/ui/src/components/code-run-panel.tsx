@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Play, RotateCcw, Square, X } from "lucide-react";
 import { ToolbarButton } from "@/components/toolbar-button";
-import { useI18n } from "@/lib/i18n";
 import { CodeView } from "@/components/code-view";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
 import type { RunEvent, RunHandle, RunResult, RunStage } from "@/lib/python-runner";
@@ -36,7 +35,6 @@ export function CodeRunPanel({
   runKey: number;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
   const needsInput = /\binput\s*\(/.test(code);
   const [stdinText, setStdinText] = useState("");
   const [started, setStarted] = useState(!needsInput);
@@ -98,30 +96,30 @@ export function CodeRunPanel({
   const statusText = !started
     ? ""
     : stage === "loading"
-      ? t("bot.codeRunLoading")
+      ? "Loading Python (once, about 10 seconds)…"
       : stage === "packages"
         ? stageDetail === "matplotlib"
-          ? t("bot.codeRunMatplotlib")
-          : t("bot.codeRunPackages")
+          ? "Preparing matplotlib (once, can take up to ~20 seconds)…"
+          : "Loading packages…"
         : stage === "running"
-          ? t("bot.codeRunRunning")
+          ? "Running…"
           : result?.bootFailed
-            ? t("bot.codeRunBootFailed")
+            ? "Python failed to load. Check your internet connection and try again."
             : result?.timedOut
-              ? t("bot.codeRunTimeout")
+              ? "Stopped: took longer than 30 seconds"
               : result?.stopped
-                ? t("bot.codeRunStopped")
+                ? "Stopped"
                 : result?.ok
-                  ? t("bot.codeRunDone", { ms: String(result.durationMs) })
+                  ? `Finished in ${String(result.durationMs)} ms`
                   : result
-                    ? t("bot.codeRunFailed")
+                    ? "Finished with an error"
                     : "";
   const empty = result && !result.bootFailed && chunks.length === 0 && images.length === 0;
 
   return (
     <section
       className="border-t border-border text-[var(--code-fg)]"
-      aria-label={t("bot.codeRunTitle")}
+      aria-label="Actual output — run in your browser"
       data-code-run={result ? (result.ok ? "ok" : "failed") : running ? "running" : "idle"}
     >
       <div
@@ -134,7 +132,7 @@ export function CodeRunPanel({
           ) : (
             <Play className="icon-sm shrink-0" aria-hidden />
           )}
-          <span className="truncate">{t("bot.codeRunTitle")}</span>
+          <span className="truncate">Actual output — run in your browser</span>
         </span>
         <span className="flex items-center gap-1">
           {running ? (
@@ -143,18 +141,18 @@ export function CodeRunPanel({
               onClick={() => handleRef.current?.stop()}
             >
               <Square aria-hidden />
-              <span>{t("bot.codeRunStop")}</span>
+              <span>Stop</span>
             </ToolbarButton>
           ) : started ? (
             <ToolbarButton type="button" onClick={() => setAttempt((n) => n + 1)}>
               <RotateCcw aria-hidden />
-              <span>{t("bot.codeRunAgain")}</span>
+              <span>Run again</span>
             </ToolbarButton>
           ) : null}
           <ToolbarButton
             type="button"
             onClick={onClose}
-            label={t("bot.codeRunClose")}
+            label="Close output"
           >
             <X aria-hidden />
           </ToolbarButton>
@@ -163,7 +161,7 @@ export function CodeRunPanel({
       {!started && (
         <div className="space-y-2 bg-[var(--code-bg)] p-3 text-footnote">
           <label className="block font-semibold" htmlFor={`stdin-${runKey}`}>
-            {t("bot.codeRunStdin")}
+            Input for input() — one line per input()
           </label>
           <textarea
             id={`stdin-${runKey}`}
@@ -178,7 +176,7 @@ export function CodeRunPanel({
             onClick={() => setStarted(true)}
           >
             <Play aria-hidden />
-            <span>{t("bot.codeRunStart")}</span>
+            <span>Run with this input</span>
           </ToolbarButton>
         </div>
       )}
@@ -190,7 +188,7 @@ export function CodeRunPanel({
           {(chunks.length > 0 || empty) && (
             <div className="max-h-80 overflow-auto">
               {empty ? (
-                <CodeView code={t("bot.codeRunNoOutput")} wrap variant="compact" label={t("bot.codeRunTitle")} />
+                <CodeView code="(no output)" wrap variant="compact" label="Actual output — run in your browser" />
               ) : (
                 groupChunks(chunks).map((group, index) => (
                   <div key={index} data-code-run-stderr={group.kind === "stderr" ? "true" : undefined}>
@@ -199,7 +197,7 @@ export function CodeRunPanel({
                       wrap
                       variant="compact"
                       foreground={group.kind === "stderr" ? "var(--status-danger)" : undefined}
-                      label={t("bot.codeRunTitle")}
+                      label="Actual output — run in your browser"
                     />
                   </div>
                 ))
@@ -212,7 +210,7 @@ export function CodeRunPanel({
                 <img
                   key={index}
                   src={src}
-                  alt={t("bot.codeRunFigure", { n: String(index + 1) })}
+                  alt={`Figure ${String(index + 1)} from matplotlib`}
                   className="max-h-96 max-w-full rounded-md bg-paper"
                 />
               ))}

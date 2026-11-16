@@ -8,7 +8,6 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { apiJson } from "@/lib/api";
 import { getConversationModel, setConversationModel, type SelectableModel } from "@/lib/model-command";
 import { peekPendingModel, setPendingModel, subscribePendingModel } from "@/lib/pending-model";
-import { useI18n } from "@/lib/i18n";
 
 /**
  * Pemilih model per percakapan (14b.10a-2): nama + penyedia satu baris + tanda centang, lalu "More models" ke
@@ -16,7 +15,6 @@ import { useI18n } from "@/lib/i18n";
  * tersimpan pemilih dinonaktifkan (model baru bisa dipilih setelah pesan pertama).
  */
 export function ModelPicker({ conversationId, disabled }: { conversationId: string | null | undefined; disabled?: boolean }) {
-  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const key = ["conversation-model", conversationId];
@@ -27,7 +25,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
   const selectable = useQuery({ queryKey: ["selectable-models"], queryFn: () => apiJson<{ selectable?: SelectableModel[] }>("/api/models"), enabled: draft, staleTime: 30_000, retry: false });
   const available = draft ? (selectable.data?.selectable ?? []) : (state.data?.available ?? []);
   const current = draft ? pending : (state.data?.model ?? null);
-  const auto = t("bot.modelAuto");
+  const auto = "Auto";
   const label = current ?? auto;
   const choose = async (next: string | null) => {
     if (draft) return setPendingModel(next);
@@ -37,7 +35,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
       await setConversationModel(conversationId, next);
       await queryClient.invalidateQueries({ queryKey: key });
     } catch (error) {
-      notify.error(t("bot.modelFailed"), { cause: error });
+      notify.error("Could not change the model.", { cause: error });
     } finally {
       setBusy(false);
     }
@@ -50,7 +48,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
           data-hit
           data-model-picker=""
           disabled={disabled || (conversationId === undefined) || busy}
-          aria-label={t("bot.modelPicker", { model: label })}
+          aria-label={`Model: ${label}`}
           className="inline-flex h-7 max-w-40 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote text-composer-muted transition-colors hover:bg-surface hover:text-composer-foreground disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span className="min-w-0 truncate">{label}</span>
@@ -68,7 +66,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
         <DropdownMenuItem className="gap-2" onSelect={() => void choose(null)}>
           <span className="min-w-0 flex-1">
             <span className="block text-body">{auto}</span>
-            <span className="block text-footnote text-muted-foreground">{t("bot.modelAutoHint")}</span>
+            <span className="block text-footnote text-muted-foreground">Works picks the model for each task</span>
           </span>
           {current === null ? <Check className="icon-md shrink-0" aria-hidden /> : null}
         </DropdownMenuItem>
@@ -84,7 +82,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/settings" search={{ section: "models" }} className="text-body">
-            {t("bot.moreModels")}
+            More models…
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
