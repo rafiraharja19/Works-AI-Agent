@@ -20,3 +20,7 @@
 - Cacat UI nyata dari L9.3b dicatat sebagai tindak lanjut pasca-1.10.0, tidak memblokir rilis. Uji tangan yang butuh pemilik ditunda.
 - Titik berhenti: 1.10.0 terbit di R2 (PLAN §7.2 langkah 4). PR rilis tidak di-merge dan tag tidak dibuat sebelum pemilik memastikan auto-update.
 - Status: L9.2 ☑ (PR 644), L9.3 hasil ☑ (PR 646, 90/133 lulus), L9.3b triase berjalan, L9.4 tahap A ☑ (draf catatan rilis lokal).
+
+## L9.4 rilis 1.10.0 (2026-11-17)
+- Branch `rilis-1-10-0`: versi 1.10.0, catatan `docs/releases/1.10.0.md`. dist, `test:packaged`, `test:update-feed` lulus; 1.10.0 terbit di R2 (latest.yml publik memuat sha512 installer baru, installer HTTP 200). `test:installed` tidak dijalankan (pasang ke Windows; aturan memori jebakan build).
+- Menunggu pemilik menekan update di Works dari 1.9.8. PR rilis belum di-merge dan tag `v1.10.0` belum dibuat.
