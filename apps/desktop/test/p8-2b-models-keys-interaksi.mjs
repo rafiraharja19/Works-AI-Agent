@@ -74,7 +74,7 @@ try {
   for (const theme of ["light", "dark"]) {
     for (const width of [1280, 1712]) {
       console.log(`\n== ${theme} ${width} ==`);
-      await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}), location.hash = "#/settings?section=models")`);
+      await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.setItem("works.developerMode", "1"), window.works.desktop.setTheme(${JSON.stringify(theme)}), location.hash = "#/settings?section=models")`);
       await page.send("Page.reload");
       await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await waitFor(() => ev(`!!${modal}?.textContent.includes("Providers")`), 30_000);
@@ -86,10 +86,10 @@ try {
       await shot(theme, width, "awal");
 
       // Chip Vision: toggle dan tersimpan di backend.
-      const chip = `${modal}.querySelector("button[aria-pressed]")`;
-      const before = await ev(`${chip}?.getAttribute("aria-pressed")`);
+      const chip = `${modal}.querySelector("[role=group][aria-label=Capabilities] [role=switch]")`; // L3.3: Vision = Switch di baris kapabilitas
+      const before = await ev(`${chip}?.getAttribute("aria-checked")`);
       await click(chip);
-      await waitFor(() => ev(`${chip}?.getAttribute("aria-pressed") !== ${JSON.stringify(before)}`), 8_000);
+      await waitFor(() => ev(`${chip}?.getAttribute("aria-checked") !== ${JSON.stringify(before)}`), 8_000);
       const models = (await api("GET", "/api/models")).models;
       const alpha = models.find((m) => m.model_id === "test-alpha");
       check(`${theme} ${width}: chip Vision tersimpan, batas output tetap`, alpha?.capabilities.vision === (before !== "true") && alpha?.capabilities.max_output_tokens === 2048, JSON.stringify(alpha?.capabilities));

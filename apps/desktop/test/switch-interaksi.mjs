@@ -125,7 +125,8 @@ async function suite(theme, scale, zoom) {
       continue;
     }
     check(`${id}: ${list.length} sakelar bernama dan ber-aria-checked`, list.every((s) => s.name && (s.checked === "true" || s.checked === "false")), list.map((s) => `${s.name}=${s.checked}${s.disabled ? "(nonaktif)" : ""}`).join(" | "));
-    check(`${id}: trek 36×20 px (pada zoom ${zoom})`, list.filter((s) => s.visible).every((s) => Math.abs(s.w - 36) < 1 && Math.abs(s.h - 20) < 1));
+    // 4.3 (709f3e4b, keputusan pemilik: ikut mockup .tg): bawaan 32×18, size="sm" 28×16 (docs/status/perbaikan-pasca-audit-14b.md:47).
+    check(`${id}: trek 32×18 px (sm 28×16) (pada zoom ${zoom})`, list.filter((s) => s.visible).every((s) => (Math.abs(s.w - 32) < 1 && Math.abs(s.h - 18) < 1) || (Math.abs(s.w - 28) < 1 && Math.abs(s.h - 16) < 1)));
     await shot(`${id}-${tag}${zoom === 1 ? "" : `-zoom${zoom * 100}`}`);
     if (!interact) continue;
     if (id === "settings-browser") continue; // menyalakan peramban membuka jendela sungguhan; dicakup vitest
@@ -178,8 +179,10 @@ async function suite(theme, scale, zoom) {
       const thumb = px(["#000", ...layers, trackColor, getComputedStyle(el.firstElementChild).backgroundColor]);
       return { state: el.getAttribute("aria-checked"), trackBg: ratio(track, page).toFixed(2), thumbTrack: ratio(thumb, track).toFixed(2), track: track.join(","), page: page.join(",") };
     })()`);
-    check(`${id}: kontras trek ≥ 3:1 terhadap latar`, Number(contrast.trackBg) >= 3, `${contrast.state}: trek rgb(${contrast.track}) vs rgb(${contrast.page}) = ${contrast.trackBg}:1`);
-    check(`${id}: kontras bulatan ≥ 3:1 terhadap trek`, Number(contrast.thumbTrack) >= 3, `${contrast.state}: ${contrast.thumbTrack}:1`);
+    // Trek mati memakai --border-strong atas keputusan pemilik 4.3 (kontras ±1,85:1 diterima, perbaikan-pasca-audit-14b.md:47): batas mati 1,5:1; trek nyala tetap ≥ 3:1.
+    const minTrack = contrast.state === "true" ? 3 : 1.5;
+    check(`${id}: kontras trek ≥ ${minTrack}:1 terhadap latar`, Number(contrast.trackBg) >= minTrack, `${contrast.state}: trek rgb(${contrast.track}) vs rgb(${contrast.page}) = ${contrast.trackBg}:1`);
+    check(`${id}: kontras bulatan ≥ ${minTrack}:1 terhadap trek`, Number(contrast.thumbTrack) >= minTrack, `${contrast.state}: ${contrast.thumbTrack}:1`);
   }
 }
 
