@@ -76,6 +76,47 @@ class MigrationBackfillTests(unittest.TestCase):
                 conn.close()
 
 
+class GatewayBackfill0075Tests(unittest.TestCase):
+    def test_refills_desktop_rows_from_tasks_and_maps_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            conn = database_before_0063(tmp)
+            migrate.migrate(conn)  # sampai terbaru; 0075 sudah jalan pada DB kosong, jadi data salah diisi sesudahnya
+            for cid in ("c-tg-task", "c-wa-map", "c-tg-map", "c-em-map", "c-desktop"):
+                conn.execute("INSERT INTO conversations (id, title) VALUES (?, ?)", (cid, cid))
+            conn.execute("INSERT INTO agent_tasks (id, kind, conversation_id, channel, created_at) VALUES ('t1', 'chat', 'c-tg-task', 'telegram', '2026-11-01T10:00:00')")
+            conn.execute("INSERT INTO agent_tasks (id, kind, conversation_id, channel, created_at) VALUES ('t2', 'chat', 'c-desktop', 'desktop', '2026-11-01T10:00:00')")
+            for key, value in (
+                ("telegram_conversations", json.dumps({"1": "c-tg-map"})),
+                ("whatsapp_conversations", json.dumps({"6281": "c-wa-map"})),
+                ("email_conversations", json.dumps({"a@b.c": "c-em-map"})),
+            ):
+                conn.execute("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, '2026-11-01T00:00:00')", (key, value))
+            sql = (migrate.MIGRATIONS_DIR / "0075_origin_channel_gateway_backfill.sql").read_text(encoding="utf-8")
+            try:
+                conn.executescript(sql)
+                got = dict(conn.execute("SELECT id, origin_channel FROM conversations"))
+            finally:
+                conn.close()
+        self.assertEqual(got, {"c-tg-task": "telegram", "c-wa-map": "whatsapp", "c-tg-map": "telegram", "c-em-map": "email", "c-desktop": "desktop"})
+
+
+class GatewayCreationTests(unittest.IsolatedAsyncioTestCase):
+    """Percakapan baru lewat ``ChannelLayer.receive_message`` (jalur nyata gateway) harus memakai kanal prinsipalnya."""
+
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+
+    async def test_new_conversation_from_each_gateway_channel(self):
+        layer = channels.ChannelLayer(mock.Mock())
+        for channel in (channels.CHANNEL_TELEGRAM, channels.CHANNEL_WHATSAPP, channels.CHANNEL_EMAIL, channels.CHANNEL_WEB_REMOTE):
+            with self.subTest(channel=channel), mock.patch.object(channels.ChannelLayer, "start_chat", new=mock.AsyncMock()) as start:
+                await layer.receive_message(channels.Principal(channel, "x"), "halo")
+                created = start.call_args.args[1]["conversation"]["id"]
+                self.assertEqual(db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (created,)), channel)
+        self.assertEqual(run_context.current().channel, "desktop")  # konteks pemanggil tidak bocor
+
+
 class CreationTests(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")

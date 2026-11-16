@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccessSection } from "@/components/settings/access-section";
-import { mcpApprovalText, type McpServer } from "@/lib/settings-api";
+import { mcpApprovalText, mcpCommandLine, mcpRiskText, type McpServer } from "@/lib/settings-api";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 const confirmAction = vi.hoisted(() => vi.fn().mockResolvedValue(true));
@@ -123,7 +123,8 @@ describe("approval card text", () => {
   it("lists the command, package, environment state, risk and warnings", () => {
     const text = mcpApprovalText(SERVER);
     expect(text).toContain('"weather" will run this on your computer:');
-    expect(text).toContain("npx -y weather-mcp@1.2.0");
+    expect(text).not.toContain("npx -y");
+    expect(mcpCommandLine(SERVER)).toContain("npx -y weather-mcp@1.2.0");
     expect(text).toContain("Package: weather-mcp@1.2.0");
     expect(text).toContain("WEATHER_TOKEN: has a value");
     expect(text).toContain("REGION: no value yet");
@@ -133,7 +134,13 @@ describe("approval card text", () => {
 
   it("falls back to the command line for a server without a manifest", () => {
     const text = mcpApprovalText({ ...SERVER, manifest: undefined } as McpServer);
-    expect(text).toContain("npx -y weather-mcp@1.2.0");
+    expect(mcpCommandLine({ ...SERVER, manifest: undefined } as McpServer)).toContain("npx -y weather-mcp@1.2.0");
     expect(text).not.toContain("Risk:");
+  });
+
+  it("drops a stored command from the risk text", () => {
+    expect(mcpRiskText({ risk: "medium", summary: "MCP server over stdio: runs `docker run -i ghcr.io/x@sha256:abc` on this computer; needs TOKEN." })).toBe(
+      "Risk: medium. MCP server over stdio: runs a command on this computer; needs TOKEN.",
+    );
   });
 });

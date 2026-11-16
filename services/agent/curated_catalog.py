@@ -337,7 +337,7 @@ def _mcp_scan(entry: dict[str, Any]) -> tuple[dict[str, Any], str]:
     if entry["transport"] == "stdio":
         command = entry["command"].strip()
         scan = {"risk": "medium", "categories": ["exec", "install"], "findings": [], "runtimes": [_RUNTIME_OF[command.lower()]] if command.lower() in _RUNTIME_OF else [], "env_names": env, "api_hosts": list(entry["api_hosts"]), "has_scripts": True}
-        summary = "MCP server over stdio: runs `" + " ".join([command, *entry.get("args", [])]) + "` on this computer"
+        summary = "MCP server over stdio: runs a command on this computer"  # perintah penuh tampil di kartu persetujuan, tidak diulang di sini (L9.6c)
     else:
         scan = {"risk": "medium", "categories": ["network"], "findings": [], "runtimes": [], "env_names": env, "api_hosts": sorted({*entry["api_hosts"], _url_host(entry["url"])}), "has_scripts": False}
         summary = f"MCP server over HTTP: connects to {_url_host(entry['url'])}" + (" (OAuth sign-in)" if entry.get("auth") == "oauth" else "")

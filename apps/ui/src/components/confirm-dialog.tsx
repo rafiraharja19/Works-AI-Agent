@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { CodeView } from "@/components/code-view";
 import { cn } from "@/lib/utils";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
@@ -19,6 +20,8 @@ type ConfirmDialogProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
+  /** Perintah/jalur panjang: blok monospace yang bergulir mendatar, kartu tidak melebar. */
+  code?: string;
   confirmLabel: string;
   cancelLabel: string;
   destructive?: boolean;
@@ -30,6 +33,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  code,
   confirmLabel,
   cancelLabel,
   destructive = false,
@@ -80,10 +84,15 @@ export function ConfirmDialog({
           cancelRef.current?.focus();
         }}
       >
-        <AlertDialogHeader>
+        <AlertDialogHeader className="min-w-0">
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription className="whitespace-pre-line">{description}</AlertDialogDescription>
+          <AlertDialogDescription className="whitespace-pre-line [overflow-wrap:anywhere]">{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {code ? (
+          <div className="min-w-0">
+            <CodeView code={code} variant="compact" label="Command" className="rounded-lg" />
+          </div>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel ref={cancelRef} disabled={pending}>
             {cancelLabel}
