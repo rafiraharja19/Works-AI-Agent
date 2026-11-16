@@ -1,0 +1,48 @@
+  GAGAL Pin as chapter nonaktif
+  GAGAL Pin as chapter nonaktif
+  GAGAL Pin as chapter nonaktif
+  GAGAL Pin as chapter nonaktif
+  GAGAL: Pin as chapter nonaktif 
+  GAGAL: Pin as chapter nonaktif 
+  GAGAL: Pin as chapter nonaktif 
+  GAGAL: Pin as chapter nonaktif 
+---
+  (hanya satu pesan bot: uji hover pesan lama dilewati)
+  OK   More terbuka dan memuat Fork (Continue in a new conversation) — ["Continue in a new conversation"]
+  OK   Copy: umpan balik 'Copied' — ✓ Copied
+19:28
+  OK   tanpa crash dan tanpa scroll horizontal
+
+== dark · 1280 ==
+  OK   ada baris aksi — {"count":1,"labels":["Copy answer","Regenerate answer","Pin as chapter","Read answer aloud","More actions"],"opacity":"1","gap":"2px","margin":["4px","0px","6px","-8px"],"btn":[28,28],"icon":15,"pinDisabled":false,"timeSize":"11px","timeRight":0,"firstOpacity":null}
+  OK   urutan: Copy, Retry, Pin, Read aloud, More — ["Copy answer","Regenerate answer","Pin as chapter","Read answer aloud","More actions"]
+  OK   tombol 28px, ikon 15px — [[28,28],15]
+  OK   gap 2, margin 4px 0 6px -8px — 2px 4px,0px,6px,-8px
+  OK   pesan terakhir: baris terlihat tanpa hover — 1
+  GAGAL Pin as chapter nonaktif
+  OK   waktu 11px, rata kanan — 11px/0
+  (hanya satu pesan bot: uji hover pesan lama dilewati)
+  OK   More terbuka dan memuat Fork (Continue in a new conversation) — ["Continue in a new conversation"]
+  OK   Copy: umpan balik 'Copied' — ✓ Copied
+19:28
+  OK   tanpa crash dan tanpa scroll horizontal
+
+== dark · 1712 ==
+  OK   ada baris aksi — {"count":1,"labels":["Copy answer","Regenerate answer","Pin as chapter","Read answer aloud","More actions"],"opacity":"1","gap":"2px","margin":["4px","0px","6px","-8px"],"btn":[28,28],"icon":15,"pinDisabled":false,"timeSize":"11px","timeRight":0,"firstOpacity":null}
+  OK   urutan: Copy, Retry, Pin, Read aloud, More — ["Copy answer","Regenerate answer","Pin as chapter","Read answer aloud","More actions"]
+  OK   tombol 28px, ikon 15px — [[28,28],15]
+  OK   gap 2, margin 4px 0 6px -8px — 2px 4px,0px,6px,-8px
+  OK   pesan terakhir: baris terlihat tanpa hover — 1
+  GAGAL Pin as chapter nonaktif
+  OK   waktu 11px, rata kanan — 11px/0
+  (hanya satu pesan bot: uji hover pesan lama dilewati)
+  OK   More terbuka dan memuat Fork (Continue in a new conversation) — ["Continue in a new conversation"]
+  OK   Copy: umpan balik 'Copied' — ✓ Copied
+19:28
+  OK   tanpa crash dan tanpa scroll horizontal
+
+36/40 lulus
+  GAGAL: Pin as chapter nonaktif 
+  GAGAL: Pin as chapter nonaktif 
+  GAGAL: Pin as chapter nonaktif 
+  GAGAL: Pin as chapter nonaktif 

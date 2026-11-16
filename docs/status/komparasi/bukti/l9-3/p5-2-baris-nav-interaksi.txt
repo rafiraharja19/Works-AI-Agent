@@ -1,0 +1,31 @@
+---
+
+== tema light lebar 1280 ==
+  OK   light 1280 expanded: baris 34 px — 34
+  OK   light 1280 expanded: hint Ctrl K tampil
+  OK   light 1280 expanded: teks baris tidak tebal — 400
+  OK   light 1280 rail: hint Ctrl K tidak tampil
+  OK   light 1280 rail: teks baris tidak tebal — 400
+
+== tema light lebar 1712 ==
+  OK   light 1712 expanded: baris 34 px — 34
+  OK   light 1712 expanded: hint Ctrl K tampil
+  OK   light 1712 expanded: teks baris tidak tebal — 400
+  OK   light 1712 rail: hint Ctrl K tidak tampil
+  OK   light 1712 rail: teks baris tidak tebal — 400
+
+== tema dark lebar 1280 ==
+  OK   dark 1280 expanded: baris 34 px — 34
+  OK   dark 1280 expanded: hint Ctrl K tampil
+  OK   dark 1280 expanded: teks baris tidak tebal — 400
+  OK   dark 1280 rail: hint Ctrl K tidak tampil
+  OK   dark 1280 rail: teks baris tidak tebal — 400
+
+== tema dark lebar 1712 ==
+  OK   dark 1712 expanded: baris 34 px — 34
+  OK   dark 1712 expanded: hint Ctrl K tampil
+  OK   dark 1712 expanded: teks baris tidak tebal — 400
+  OK   dark 1712 rail: hint Ctrl K tidak tampil
+  OK   dark 1712 rail: teks baris tidak tebal — 400
+
+20/20 lulus

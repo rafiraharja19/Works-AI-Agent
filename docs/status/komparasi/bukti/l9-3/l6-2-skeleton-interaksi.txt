@@ -1,0 +1,25 @@
+---
+
+== tema light ==
+  OK   memuat riwayat: skeleton sidebar tampil (5 bilah) dan teks 'No conversations yet.' tidak tampil
+  OK   riwayat tiba: skeleton hilang, baris percakapan tampil
+  OK   klik percakapan lain di sidebar
+  OK   membuka percakapan: skeleton chat tampil, landing dan pesan lama tidak tampil
+  OK   permukaan chat memuat hanya lewat skeleton (tanpa spinner berputar di dalamnya)
+  OK   pesan tiba: skeleton hilang, pesan tampil
+  OK   percakapan baru kosong: landing tampil, tanpa skeleton
+  OK   backend tak terjangkau di luar giliran: banner offline tampil, tanpa Reconnecting
+  OK   putus di tengah giliran: 'Reconnecting…' tampil dan banner offline tidak tampil bersamaan
+
+== tema dark ==
+  OK   memuat riwayat: skeleton sidebar tampil (5 bilah) dan teks 'No conversations yet.' tidak tampil
+  OK   riwayat tiba: skeleton hilang, baris percakapan tampil
+  OK   klik percakapan lain di sidebar
+  OK   membuka percakapan: skeleton chat tampil, landing dan pesan lama tidak tampil
+  OK   permukaan chat memuat hanya lewat skeleton (tanpa spinner berputar di dalamnya)
+  OK   pesan tiba: skeleton hilang, pesan tampil
+  OK   percakapan baru kosong: landing tampil, tanpa skeleton
+  OK   backend tak terjangkau di luar giliran: banner offline tampil, tanpa Reconnecting
+  OK   putus di tengah giliran: 'Reconnecting…' tampil dan banner offline tidak tampil bersamaan
+
+18/18 lulus

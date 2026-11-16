@@ -1,0 +1,64 @@
+  GAGAL satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 — {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL selesai: kartu berjalan hilang, grup jadi '2 finished' — Subagents2 finished
+  GAGAL klik baris Finished: kartu muncul lagi dan tersorot (border accent)
+  GAGAL satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 — {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL selesai: kartu berjalan hilang, grup jadi '2 finished' — Subagents2 finished
+  GAGAL klik baris Finished: kartu muncul lagi dan tersorot (border accent)
+  GAGAL satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 — {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL selesai: kartu berjalan hilang, grup jadi '2 finished' — Subagents2 finished
+  GAGAL klik baris Finished: kartu muncul lagi dan tersorot (border accent)
+  GAGAL satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 — {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL selesai: kartu berjalan hilang, grup jadi '2 finished' — Subagents2 finished
+  GAGAL klik baris Finished: kartu muncul lagi dan tersorot (border accent)
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 
+---
+Peneliti B
+900 tokens
+  OK   klik anak baris di chat: kartu subagen di rail muncul dan tersorot — 1759ad92-cb24-4f6a-b3f5-ddd67f85e69a*,c63385fd-5666-493a-9e8a-9ef35fee751b
+  OK   awal kartu tersorot terlihat di viewport
+  OK   sorotan dari chat hilang sendiri
+
+== dark · 1712 ==
+  ukuran: {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 — {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  OK   langkah 'Step N of M' dan log mono maks 150px garis kiri (1.5px dirender mengikuti piksel perangkat) — Step 1 of 6 150px 0.8px
+  OK   grup Finished berisi run selesai bawaan seed — Subagents1 finished
+  OK   log bertambah tanpa muat ulang (polling) — 3
+  OK   tombol stop memanggil POST /api/subagents/runs/{id}/stop — http://127.0.0.1:57087/api/subagents/runs/f05d67fe-4112-4132-a5d9-af402b328265/stop
+  GAGAL selesai: kartu berjalan hilang, grup jadi '2 finished' — Subagents2 finished
+  OK   grup terbuka: baris per run dengan status dan durasi
+  GAGAL klik baris Finished: kartu muncul lagi dan tersorot (border accent)
+  OK   sorotan hilang sendiri (~1,2 dtk)
+  OK   chat: 'Started 2 subagents' dengan 2 anak baris — Started 2 subagents
+Peneliti
+900 tokens
+Peneliti B
+900 tokens
+  OK   klik anak baris di chat: kartu subagen di rail muncul dan tersorot — f05d67fe-4112-4132-a5d9-af402b328265*,345cbb60-71a3-4e8a-8996-c49d2e5d7d68
+  OK   awal kartu tersorot terlihat di viewport
+  OK   sorotan dari chat hilang sendiri
+
+40/52 lulus
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 
+  GAGAL: satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22 {"n":2,"status":"running","head":40,"av":"22x22","stop":"22x22","step":"Step 1 of 6","logLines":1,"logMax":"150px","logBorder":"0.8px","name":"Peneliti"}
+  GAGAL: selesai: kartu berjalan hilang, grup jadi '2 finished' Subagents2 finished
+  GAGAL: klik baris Finished: kartu muncul lagi dan tersorot (border accent) 

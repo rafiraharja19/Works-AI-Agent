@@ -1,0 +1,25 @@
+---
+
+== tema light ==
+  OK   light: kolom Search settings tampil
+  OK   light: hasil muncul
+  OK   light: daftar pane diganti hasil
+  OK   light: teks cocok ditandai
+  OK   light: panah memindah pilihan
+  OK   light: pindah ke pane Chat
+  OK   light: target disorot — {"anim":1,"bg":"oklab(0.602745 -0.0473846 -0.212476 / 0.12)"}
+  OK   light: tanpa hasil → pesan
+  OK   light: Esc mengosongkan, modal tetap
+
+== tema dark ==
+  OK   dark: kolom Search settings tampil
+  OK   dark: hasil muncul
+  OK   dark: daftar pane diganti hasil
+  OK   dark: teks cocok ditandai
+  OK   dark: panah memindah pilihan
+  OK   dark: pindah ke pane Chat
+  OK   dark: target disorot — {"anim":1,"bg":"oklab(0.624235 -0.0514993 -0.199003 / 0.12)"}
+  OK   dark: tanpa hasil → pesan
+  OK   dark: Esc mengosongkan, modal tetap
+
+18/18 lulus

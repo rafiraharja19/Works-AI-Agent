@@ -1,0 +1,15 @@
+== 6-ukuran: --tier full --scope text-size,ui-size,code-size
+ui-sweep tier=full scope=text-size,ui-size,code-size
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-uB4Bwt
+  text-size:xs: 0 kegagalan
+  text-size:sm: 0 kegagalan
+  text-size:md: 0 kegagalan
+  text-size:lg: 0 kegagalan
+  ui-size:small: 0 kegagalan
+  ui-size:large: 0 kegagalan
+  code-size:11: 0 kegagalan
+  code-size:16: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T09-10-50-689Z.json
+exit 0

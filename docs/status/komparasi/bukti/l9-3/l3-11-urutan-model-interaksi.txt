@@ -1,0 +1,35 @@
+  GAGAL light: form model terbuka untuk mengisi harga
+  GAGAL dark: form model terbuka untuk mengisi harga
+  GAGAL: light: form model terbuka untuk mengisi harga 
+  GAGAL: dark: form model terbuka untuk mengisi harga 
+---
+  OK   provider uji dibuat
+  OK   model big dibuat
+  OK   model small dibuat
+  OK   model mystery dibuat
+
+== tema light ==
+  OK   light: urutan awal disetel
+  OK   light: ReorderList tampil — ["big","small","mystery"]
+  OK   light: tanpa tombol Order by cost / Save order / Move up
+  OK   light: reorder keyboard tersimpan otomatis — ["small","big","mystery"]
+  OK   light: seret pegangan mengubah urutan — ["mystery","small","big"]
+  OK   light: Add a model = Combobox
+  OK   light: Order by cost mengurutkan dan menyimpan — ["small","big","mystery"]
+  OK   light: No price set bisa diklik
+  GAGAL light: form model terbuka untuk mengisi harga
+
+== tema dark ==
+  OK   dark: urutan awal disetel
+  OK   dark: ReorderList tampil — ["big","small","mystery"]
+  OK   dark: tanpa tombol Order by cost / Save order / Move up
+  OK   dark: reorder keyboard tersimpan otomatis — ["small","big","mystery"]
+  OK   dark: seret pegangan mengubah urutan — ["mystery","small","big"]
+  OK   dark: Add a model = Combobox
+  OK   dark: Order by cost mengurutkan dan menyimpan — ["small","big","mystery"]
+  OK   dark: No price set bisa diklik
+  GAGAL dark: form model terbuka untuk mengisi harga
+
+20/22 lulus
+  GAGAL: light: form model terbuka untuk mengisi harga 
+  GAGAL: dark: form model terbuka untuk mengisi harga 

@@ -1,0 +1,27 @@
+---
+
+== light · motion full ==
+  OK   composer landing 768 px, radius 20 — {"w":768,"r":"20px","top":414,"canHelp":false,"mono":false,"greet":true}
+  OK   sapaan ada; tanpa kartu Can help/Limits dan catatan mono
+  frames: 0ms top=414 op=1 | 1ms top=414 op=1 | 107ms top=644 op=1 | 116ms top=414 op=0.98965 | 137ms top=418 op=0.955928 | 147ms top=475 op=0.674009 | 152ms top=508 op=0.579607 | 158ms top=519 op=0.503012 | 165ms top=536 op=0.439329 | 172ms top=548 op=0.384057 | 178ms top=560 op=0.339291 | 186ms top=570 op=0.298063 | 192ms top=579 op=0.26298 | 199ms top=585 op=0.23197 | 207ms top=593 op=0.203651 | 214ms top=600 op=0.178116 | 220ms top=605 op=0.157454 | 227ms top=609 op=0.137434
+  OK   composer turun halus (posisi antara terukur) — top distinct=29
+
+== light · motion reduced ==
+  OK   composer landing 768 px, radius 20 — {"w":768,"r":"20px","top":414,"canHelp":false,"mono":false,"greet":true}
+  OK   sapaan ada; tanpa kartu Can help/Limits dan catatan mono
+  frames: 0ms top=414 op=1 | 4ms top=414 op=1 | 97ms top=644 op=null | 105ms top=644 op=null | 126ms top=644 op=null | 135ms top=644 op=null | 142ms top=644 op=null | 148ms top=644 op=null | 155ms top=644 op=null | 162ms top=644 op=null | 169ms top=644 op=null | 176ms top=644 op=null | 183ms top=644 op=null | 190ms top=644 op=null | 197ms top=644 op=null | 204ms top=644 op=null | 211ms top=644 op=null | 218ms top=644 op=null
+  OK   reduced motion: composer langsung di posisi akhir, tanpa animasi — top distinct=2
+
+== dark · motion full ==
+  OK   composer landing 768 px, radius 20 — {"w":768,"r":"20px","top":414,"canHelp":false,"mono":false,"greet":true}
+  OK   sapaan ada; tanpa kartu Can help/Limits dan catatan mono
+  frames: 1ms top=414 op=1 | 64ms top=644 op=1 | 72ms top=414 op=0.991537 | 95ms top=417 op=0.960728 | 103ms top=475 op=0.684438 | 108ms top=502 op=0.588241 | 115ms top=514 op=0.510135 | 121ms top=533 op=0.445297 | 129ms top=546 op=0.389846 | 135ms top=560 op=0.34242 | 142ms top=568 op=0.30188 | 149ms top=577 op=0.266342 | 156ms top=585 op=0.23495 | 163ms top=593 op=0.206297 | 170ms top=599 op=0.181488 | 177ms top=604 op=0.159274 | 184ms top=609 op=0.138793 | 191ms top=614 op=0.120935
+  OK   composer turun halus (posisi antara terukur) — top distinct=31
+
+== dark · motion reduced ==
+  OK   composer landing 768 px, radius 20 — {"w":768,"r":"20px","top":414,"canHelp":false,"mono":false,"greet":true}
+  OK   sapaan ada; tanpa kartu Can help/Limits dan catatan mono
+  frames: 0ms top=414 op=1 | 3ms top=414 op=1 | 73ms top=644 op=null | 79ms top=644 op=null | 104ms top=644 op=null | 114ms top=644 op=null | 121ms top=644 op=null | 127ms top=644 op=null | 134ms top=644 op=null | 141ms top=644 op=null | 148ms top=644 op=null | 155ms top=644 op=null | 162ms top=644 op=null | 169ms top=644 op=null | 176ms top=644 op=null | 183ms top=644 op=null | 190ms top=644 op=null | 197ms top=644 op=null
+  OK   reduced motion: composer langsung di posisi akhir, tanpa animasi — top distinct=2
+
+12/12 lulus

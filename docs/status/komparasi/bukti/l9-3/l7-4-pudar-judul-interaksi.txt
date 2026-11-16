@@ -1,0 +1,24 @@
+  GAGAL full: opacity benar-benar berubah (pudar terjadi) — 10
+---
+
+== light ==
+  hint: true h1: ml-1.5 min-w-0 truncate text-toolbar-title title-fade|L74 menunggu jawaban
+  sidebar: {"cls":"min-h-6 min-w-0 flex-1 truncate py-0.5 text-left title-fade","anim":"title-fade","dur":"1.2s","op":"0.477338"}  toolbar: {"cls":"ml-1.5 min-w-0 truncate text-toolbar-title title-fade","anim":"title-fade","dur":"1.2s","op":"0.450828"}
+  OK   full: judul sidebar + toolbar beranimasi title-fade 1.2s
+  OK   full: opacity benar-benar berubah (pudar terjadi) — 5,7,9,10,6,8
+  hint: true h1: ml-1.5 min-w-0 truncate text-toolbar-title title-fade|L74 menunggu jawaban
+  sidebar: {"cls":"min-h-6 min-w-0 flex-1 truncate py-0.5 text-left title-fade","anim":"none","dur":"1e-05s","op":"1"}  toolbar: {"cls":"ml-1.5 min-w-0 truncate text-toolbar-title title-fade","anim":"none","dur":"1e-05s","op":"1"}
+  OK   reduced: judul statis (tanpa animasi), titik waiting tetap ada
+  OK   chat baru (tidak waiting): toolbar tanpa title-fade
+
+== dark ==
+  hint: true h1: ml-1.5 min-w-0 truncate text-toolbar-title title-fade|L74 menunggu jawaban
+  sidebar: {"cls":"min-h-6 min-w-0 flex-1 truncate py-0.5 text-left title-fade","anim":"title-fade","dur":"1.2s","op":"1"}  toolbar: {"cls":"ml-1.5 min-w-0 truncate text-toolbar-title title-fade","anim":"title-fade","dur":"1.2s","op":"1"}
+  OK   full: judul sidebar + toolbar beranimasi title-fade 1.2s
+  GAGAL full: opacity benar-benar berubah (pudar terjadi) — 10
+  hint: true h1: ml-1.5 min-w-0 truncate text-toolbar-title title-fade|L74 menunggu jawaban
+  sidebar: {"cls":"min-h-6 min-w-0 flex-1 truncate py-0.5 text-left title-fade","anim":"none","dur":"1e-05s","op":"1"}  toolbar: {"cls":"ml-1.5 min-w-0 truncate text-toolbar-title title-fade","anim":"none","dur":"1e-05s","op":"1"}
+  OK   reduced: judul statis (tanpa animasi), titik waiting tetap ada
+  OK   chat baru (tidak waiting): toolbar tanpa title-fade
+
+7/8 OK

@@ -1,0 +1,40 @@
+---
+  OK   sorotan: hover baris 3 menyorot baris dan chip pasangannya
+  OK   jawaban terbaru tanpa sumber: 'No sources for this answer', hitungan 0 — For latest answer
+  OK   tiga jawaban: pilih pertama -> 'Answer 1 of 3', 3 sumber — Answer 1 of 3 3
+
+== dark · 1280 ==
+  OK   bawaan: jawaban terbaru terpilih — 1
+  OK   bawaan: subjudul 'For latest answer', 5 sumber — For latest answer / 5
+  ukuran: {"pad":"6px 10px","bt":"0.8px","fav":"16x16","pill":"11px","head":38,"favTag":"SPAN"}
+  OK   baris .src padding 6px 10px, hairline atas 0.5px — 6px 10px 0.8px
+  OK   favicon 16x16, pill Official (token text-caption 11px, terdekat dari 10px) — 16x16 11px
+  OK   fallback huruf (favicon kosong)
+  OK   klik jawaban 1: 'Answer 1 of 2', 3 sumber — 0 Answer 1 of 2 3
+  OK   hover jawaban tak terpilih: tanpa latar dan tanpa garis tepi (P1)
+  OK   terpilih: tanpa latar dan tanpa garis tepi (P1)
+  OK   fokus keyboard pada jawaban (role=button)
+  OK   Enter memilih jawaban 2: 'For latest answer'
+  OK   Space memilih jawaban 1
+  OK   sorotan: hover baris 3 menyorot baris dan chip pasangannya
+  OK   jawaban terbaru tanpa sumber: 'No sources for this answer', hitungan 0 — For latest answer
+  OK   tiga jawaban: pilih pertama -> 'Answer 1 of 3', 3 sumber — Answer 1 of 3 3
+
+== dark · 1712 ==
+  OK   bawaan: jawaban terbaru terpilih — 1
+  OK   bawaan: subjudul 'For latest answer', 5 sumber — For latest answer / 5
+  ukuran: {"pad":"6px 10px","bt":"0.8px","fav":"16x16","pill":"11px","head":38,"favTag":"SPAN"}
+  OK   baris .src padding 6px 10px, hairline atas 0.5px — 6px 10px 0.8px
+  OK   favicon 16x16, pill Official (token text-caption 11px, terdekat dari 10px) — 16x16 11px
+  OK   fallback huruf (favicon kosong)
+  OK   klik jawaban 1: 'Answer 1 of 2', 3 sumber — 0 Answer 1 of 2 3
+  OK   hover jawaban tak terpilih: tanpa latar dan tanpa garis tepi (P1)
+  OK   terpilih: tanpa latar dan tanpa garis tepi (P1)
+  OK   fokus keyboard pada jawaban (role=button)
+  OK   Enter memilih jawaban 2: 'For latest answer'
+  OK   Space memilih jawaban 1
+  OK   sorotan: hover baris 3 menyorot baris dan chip pasangannya
+  OK   jawaban terbaru tanpa sumber: 'No sources for this answer', hitungan 0 — For latest answer
+  OK   tiga jawaban: pilih pertama -> 'Answer 1 of 3', 3 sumber — Answer 1 of 3 3
+
+56/56 lulus

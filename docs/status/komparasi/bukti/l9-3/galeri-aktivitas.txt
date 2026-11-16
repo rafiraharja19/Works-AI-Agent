@@ -1,0 +1,14 @@
+---
+
+== tema light ==
+  light write-file (tertutup+terbuka)
+  light edit-file (tertutup+terbuka)
+  light delete-file (tertutup+terbuka)
+  light move-file (tertutup+terbuka)
+  light read-file (tertutup+terbuka)
+  light shell-ok (tertutup+terbuka)
+  light shell-gagal (tertutup+terbuka)
+  light shell-panjang (tertutup+terbuka)
+  light shell-ulang (tertutup+terbuka)
+  light search-web (tertutup+terbuka)
+  light search-grep (tertutup+terbuka)

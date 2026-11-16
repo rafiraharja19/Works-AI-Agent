@@ -1,0 +1,40 @@
+---
+  OK   .cite: tinggi 16, lebar >= 16, teks nomor, radius 4, vertical-align 2px — {"h":16,"minW":true,"text":"1","radius":"4px","align":"2px"}
+  OK   rail tertutup sebelum klik
+  OK   klik sitasi 3 (rail tertutup): rail dan kartu Sources terbuka
+  OK   baris sumber 3 disorot — https://katadata.co.id/a3
+  OK   sorotan hilang setelah 1,5 detik
+  OK   kartu Sources bisa ditutup (rail tetap terbuka)
+  OK   klik sitasi 1 (rail terbuka): kartu terbuka lagi dan baris 1 disorot
+
+== light · 1712 ==
+  OK   tiga sitasi .cite tampil sebagai nomor — jumlah=3
+  OK   .cite: tinggi 16, lebar >= 16, teks nomor, radius 4, vertical-align 2px — {"h":16,"minW":true,"text":"1","radius":"4px","align":"2px"}
+  OK   rail tertutup sebelum klik
+  OK   klik sitasi 3 (rail tertutup): rail dan kartu Sources terbuka
+  OK   baris sumber 3 disorot — https://katadata.co.id/a3
+  OK   sorotan hilang setelah 1,5 detik
+  OK   kartu Sources bisa ditutup (rail tetap terbuka)
+  OK   klik sitasi 1 (rail terbuka): kartu terbuka lagi dan baris 1 disorot
+
+== dark · 1280 ==
+  OK   tiga sitasi .cite tampil sebagai nomor — jumlah=3
+  OK   .cite: tinggi 16, lebar >= 16, teks nomor, radius 4, vertical-align 2px — {"h":16,"minW":true,"text":"1","radius":"4px","align":"2px"}
+  OK   rail tertutup sebelum klik
+  OK   klik sitasi 3 (rail tertutup): rail dan kartu Sources terbuka
+  OK   baris sumber 3 disorot — https://katadata.co.id/a3
+  OK   sorotan hilang setelah 1,5 detik
+  OK   kartu Sources bisa ditutup (rail tetap terbuka)
+  OK   klik sitasi 1 (rail terbuka): kartu terbuka lagi dan baris 1 disorot
+
+== dark · 1712 ==
+  OK   tiga sitasi .cite tampil sebagai nomor — jumlah=3
+  OK   .cite: tinggi 16, lebar >= 16, teks nomor, radius 4, vertical-align 2px — {"h":16,"minW":true,"text":"1","radius":"4px","align":"2px"}
+  OK   rail tertutup sebelum klik
+  OK   klik sitasi 3 (rail tertutup): rail dan kartu Sources terbuka
+  OK   baris sumber 3 disorot — https://katadata.co.id/a3
+  OK   sorotan hilang setelah 1,5 detik
+  OK   kartu Sources bisa ditutup (rail tetap terbuka)
+  OK   klik sitasi 1 (rail terbuka): kartu terbuka lagi dan baris 1 disorot
+
+32/32 OK

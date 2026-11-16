@@ -1,0 +1,15 @@
+---
+
+== tema light ==
+  OK   transition bawaan (tanpa durasi eksplisit) = token: 150 ms + kurva standar — ["0.15s","cubic-bezier(0.2, 0, 0, 1)"]
+  OK   animate-pulse = skeleton 1,2 dtk ease-in-out tak berhingga — ["1.2s","ease-in-out"]
+  OK   spinner 1 dtk tak berhingga; lampu 1,1 dtk; sorot pesan 1,5 dtk kurva standar — ["1s","1.1s","1.5s","cubic-bezier(0.2, 0, 0, 1)"]
+  OK   reduced motion: durasi 0,01 ms dan loop berhenti (iterasi 1) untuk spin, pulse, lampu — ["1e-05s","1","1","1","1e-05s"]
+
+== tema dark ==
+  OK   transition bawaan (tanpa durasi eksplisit) = token: 150 ms + kurva standar — ["0.15s","cubic-bezier(0.2, 0, 0, 1)"]
+  OK   animate-pulse = skeleton 1,2 dtk ease-in-out tak berhingga — ["1.2s","ease-in-out"]
+  OK   spinner 1 dtk tak berhingga; lampu 1,1 dtk; sorot pesan 1,5 dtk kurva standar — ["1s","1.1s","1.5s","cubic-bezier(0.2, 0, 0, 1)"]
+  OK   reduced motion: durasi 0,01 ms dan loop berhenti (iterasi 1) untuk spin, pulse, lampu — ["1e-05s","1","1","1","1e-05s"]
+
+8/8 lulus

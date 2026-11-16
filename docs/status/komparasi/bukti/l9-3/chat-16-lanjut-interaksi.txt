@@ -1,0 +1,27 @@
+---
+
+== light · 1280 ==
+  OK   pesan terkirim (stream terkendali terbuka)
+  OK   N14b-30: kartu todo tampil dari frame todo_update
+  OK   N14b-30: tidak ada polling todo (6,5 dtk, streaming) — fetch /todo sebelum=0 sesudah=0
+  OK   N14b-32: kartu rencana terstruktur tampil
+  OK   N14b-32: judul Plan, langkah, meta Touches/Risk/Undo; teks rencana tidak ganda — {"title":true,"steps":true,"touches":true,"risk":true,"undo":true,"duplicates":1}
+  OK   G4b: tanpa pil Waiting di dock; header 'Waiting for you' di toolbar; kartu punya pengumuman aria-live dan ada di atas composer — {"pills":0,"strips":0,"live":true,"header":true,"aboveComposer":true}
+  OK   N14b-31: Enter saat awaitingAnswer tidak mengirim pesan baru — terkirim=1, editor={"disabled":false}
+  OK   N14b-34: kartu izin: Allow/Deny terlihat penuh, detail menggulir, kartu tidak melewati 60% tinggi — {"h":367,"vh":800,"ratio":0.45887500762939454,"detail":true,"detailScrolls":true,"buttonsVisible":true,"cardScrolls":false}
+  OK   N14b-33: strip offline di atas composer, role=status — {"aboveComposer":true,"dismiss":false,"role":"status"}
+  OK   N14b-33: strip hilang saat online lagi
+
+== dark · 1280 ==
+  OK   pesan terkirim (stream terkendali terbuka)
+  OK   N14b-30: kartu todo tampil dari frame todo_update
+  OK   N14b-30: tidak ada polling todo (6,5 dtk, streaming) — fetch /todo sebelum=0 sesudah=0
+  OK   N14b-32: kartu rencana terstruktur tampil
+  OK   N14b-32: judul Plan, langkah, meta Touches/Risk/Undo; teks rencana tidak ganda — {"title":true,"steps":true,"touches":true,"risk":true,"undo":true,"duplicates":1}
+  OK   G4b: tanpa pil Waiting di dock; header 'Waiting for you' di toolbar; kartu punya pengumuman aria-live dan ada di atas composer — {"pills":0,"strips":0,"live":true,"header":true,"aboveComposer":true}
+  OK   N14b-31: Enter saat awaitingAnswer tidak mengirim pesan baru — terkirim=1, editor={"disabled":false}
+  OK   N14b-34: kartu izin: Allow/Deny terlihat penuh, detail menggulir, kartu tidak melewati 60% tinggi — {"h":367,"vh":800,"ratio":0.45887500762939454,"detail":true,"detailScrolls":true,"buttonsVisible":true,"cardScrolls":false}
+  OK   N14b-33: strip offline di atas composer, role=status — {"aboveComposer":true,"dismiss":false,"role":"status"}
+  OK   N14b-33: strip hilang saat online lagi
+
+20/20 OK

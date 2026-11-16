@@ -1,0 +1,12 @@
+---
+file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/e2e-window.mjs:62
+  throw new Error(`timeout menunggu ${label}`);
+        ^
+
+Error: timeout menunggu halaman app://works
+    at waitFor (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/e2e-window.mjs:62:9)
+    at async openApp (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/e2e-window.mjs:70:3)
+    at async launched (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/e2e-window.mjs:125:15)
+    at async file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/e2e-window.mjs:131:17
+
+Node.js v24.19.0

@@ -1,0 +1,16 @@
+  GAGAL light: klik mouse pada tombol tidak menampilkan cincin — {"tag":"div","label":"Reply to Works…","fv":true,"w":"2.4px","st":"none","off":"1.6px","col":"rgb(0, 0, 0)"}
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of undefined (reading 'setAttribute') |     at <anonymous>:1:117 |     at <anonymous>:1:247
+  GAGAL: light: klik mouse pada tombol tidak menampilkan cincin {"tag":"div","label":"Reply to Works…","fv":true,"w":"2.4px","st":"none","off":"1.6px","col":"rgb(0, 0, 0)"}
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of undefined (reading 'setAttribute') |     at <anonymous>:1:117 |     at <anonymous>:1:247
+---
+
+== tema light ==
+  GAGAL light: klik mouse pada tombol tidak menampilkan cincin — {"tag":"div","label":"Reply to Works…","fv":true,"w":"2.4px","st":"none","off":"1.6px","col":"rgb(0, 0, 0)"}
+  OK   light: Tab menampilkan cincin 2px offset 2 --accent di button — {"tag":"button","label":"Attach a file","fv":true,"w":"1.6px","st":"solid","off":"1.6px","col":"rgb(0, 122, 255)"}
+  OK   light: Tab menampilkan cincin 2px offset 2 --accent di input — {"tag":"input","label":"Search conversations...","fv":true,"w":"1.6px","st":"solid","off":"1.6px","col":"rgb(0, 122, 255)"}
+  OK   light: --accent terbaca — #007aff
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of undefined (reading 'setAttribute') |     at <anonymous>:1:117 |     at <anonymous>:1:247
+
+3/5 lulus
+  GAGAL: light: klik mouse pada tombol tidak menampilkan cincin {"tag":"div","label":"Reply to Works…","fv":true,"w":"2.4px","st":"none","off":"1.6px","col":"rgb(0, 0, 0)"}
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of undefined (reading 'setAttribute') |     at <anonymous>:1:117 |     at <anonymous>:1:247

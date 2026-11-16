@@ -1,0 +1,40 @@
+---
+== tema dark lebar 1280 ==
+  OK   expanded 280px — 280
+  OK   tombol lipat ada
+  lebar sampel: 280,236,211,172,144,116,109,97,88,80,71,66,63,60,58,56
+  OK   rail 56px — 56
+  OK   lebar beranimasi (nilai antara ada) — 16 nilai
+  OK   kolom chat tidak melompat (posisi relatif ke main konstan) — rentang 0.01px
+  rail: {"rows":[[36,36],[36,36],[36,36],[36,36],[36,36]],"labelsVisible":false,"recents":false,"badge":{"top":2,"right":0}}
+  OK   baris rail 36x36 — [[36,36],[36,36],[36,36],[36,36],[36,36]]
+  OK   label dan Recents tersembunyi
+  badge: {"top":2,"right":0}
+  OK   tombol buka di rail 36x36 terpusat — {"w":36,"h":36,"centered":true}
+  OK   tombol buka: rail -> expanded
+  OK   pintasan: rail -> expanded
+  OK   kolom chat kembali ke posisi awal — 408.8000183105469->408.8000183105469
+  OK   tombol lipat: expanded -> rail
+  OK   mode rail tersimpan setelah muat ulang
+  OK   Ctrl+Backslash bersiklus rail → hidden → expanded → rail — hidden>expanded>rail
+
+== tema dark lebar 1712 ==
+  OK   expanded 280px — 280
+  OK   tombol lipat ada
+  lebar sampel: 280,171,144,124,115,92,80,68,63,58,57,56
+  OK   rail 56px — 56
+  OK   lebar beranimasi (nilai antara ada) — 12 nilai
+  OK   kolom chat tidak melompat (posisi relatif ke main konstan) — rentang 0.01px
+  rail: {"rows":[[36,36],[36,36],[36,36],[36,36],[36,36]],"labelsVisible":false,"recents":false,"badge":{"top":2,"right":0}}
+  OK   baris rail 36x36 — [[36,36],[36,36],[36,36],[36,36],[36,36]]
+  OK   label dan Recents tersembunyi
+  badge: {"top":2,"right":0}
+  OK   tombol buka di rail 36x36 terpusat — {"w":36,"h":36,"centered":true}
+  OK   tombol buka: rail -> expanded
+  OK   pintasan: rail -> expanded
+  OK   kolom chat kembali ke posisi awal — 624.7999877929688->624.7999877929688
+  OK   tombol lipat: expanded -> rail
+  OK   mode rail tersimpan setelah muat ulang
+  OK   Ctrl+Backslash bersiklus rail → hidden → expanded → rail — hidden>expanded>rail
+
+56/56 lulus

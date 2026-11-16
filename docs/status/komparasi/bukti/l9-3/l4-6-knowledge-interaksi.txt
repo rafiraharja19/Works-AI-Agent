@@ -1,0 +1,19 @@
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  OK   Knowledge: hanya Memory dan Skills & tools — ["Memory","Skills & tools"]
+  OK   Memory aktif dengan tombol Add memory terlipat (form belum terbuka)
+  OK   tautan lama ?tab=search membuka Memory
+  OK   klik Skills & tools
+  OK   membuka halaman Skills & tools
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   Knowledge: hanya Memory dan Skills & tools — ["Memory","Skills & tools"]
+  OK   Memory aktif dengan tombol Add memory terlipat (form belum terbuka)
+  OK   tautan lama ?tab=search membuka Memory
+  OK   klik Skills & tools
+  OK   membuka halaman Skills & tools
+
+12/12 lulus

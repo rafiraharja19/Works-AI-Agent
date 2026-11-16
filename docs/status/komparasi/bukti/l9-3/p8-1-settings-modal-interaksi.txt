@@ -1,0 +1,44 @@
+  GAGAL light: pane "NotificationsNew" lewat nav — {"open":true,"header":"NotificationsClose","cur":"NotificationsNew","body":1110}
+  GAGAL dark: pane "NotificationsNew" lewat nav — {"open":true,"header":"NotificationsClose","cur":"NotificationsNew","body":1110}
+  GAGAL: light: pane "NotificationsNew" lewat nav {"open":true,"header":"NotificationsClose","cur":"NotificationsNew","body":1110}
+  GAGAL: dark: pane "NotificationsNew" lewat nav {"open":true,"header":"NotificationsClose","cur":"NotificationsNew","body":1110}
+---
+  GAGAL dark: pane "NotificationsNew" lewat nav — {"open":true,"header":"NotificationsClose","cur":"NotificationsNew","body":1110}
+  OK   dark: pane "Personal" lewat nav — {"open":true,"header":"PersonalClose","cur":"Personal","body":1532}
+  OK   dark: pane "Models & keys" lewat nav — {"open":true,"header":"Models & keysClose","cur":"Models & keys","body":1710}
+  OK   dark: pane "Usage & budget" lewat nav — {"open":true,"header":"Usage & budgetClose","cur":"Usage & budget","body":1249}
+  OK   dark: pane "Approvals & safety" lewat nav — {"open":true,"header":"Approvals & safetyClose","cur":"Approvals & safety","body":1929}
+  OK   dark: pane "Access" lewat nav — {"open":true,"header":"AccessClose","cur":"Access","body":1400}
+  OK   dark: pane "Automations" lewat nav — {"open":true,"header":"AutomationsClose","cur":"Automations","body":1824}
+  OK   dark: pane "Subagents" lewat nav — {"open":true,"header":"SubagentsClose","cur":"Subagents","body":1820}
+  OK   dark: pane "Coding agents" lewat nav — {"open":true,"header":"Coding agentsClose","cur":"Coding agents","body":1203}
+  OK   dark: pane "Browser & vault" lewat nav — {"open":true,"header":"Browser & vaultClose","cur":"Browser & vault","body":1765}
+  OK   dark: pane "Remote" lewat nav — {"open":true,"header":"RemoteClose","cur":"Remote","body":2892}
+  OK   dark: pane "Data & backups" lewat nav — {"open":true,"header":"Data & backupsClose","cur":"Data & backups","body":1583}
+  OK   dark: pane "Desktop" lewat nav — {"open":true,"header":"DesktopClose","cur":"Desktop","body":1392}
+  OK   dark: pane "Diagnostics" lewat nav — {"open":true,"header":"DiagnosticsClose","cur":"Diagnostics","body":829}
+  OK   dark: URL lama #/settings?section=chat membuka modal di "Chat" — Chat
+  OK   dark: URL lama #/settings?section=appearance membuka modal di "Appearance" — Appearance
+  OK   dark: URL lama #/settings?section=notifications membuka modal di "NotificationsNew" — NotificationsNew
+  OK   dark: URL lama #/settings?section=personal membuka modal di "Personal" — Personal
+  OK   dark: URL lama #/settings?section=models membuka modal di "Models & keys" — Models & keys
+  OK   dark: URL lama #/settings?section=usage membuka modal di "Usage & budget" — Usage & budget
+  OK   dark: URL lama #/settings?section=approvals membuka modal di "Approvals & safety" — Approvals & safety
+  OK   dark: URL lama #/settings?section=access membuka modal di "Access" — Access
+  OK   dark: URL lama #/settings?section=automations membuka modal di "Automations" — Automations
+  OK   dark: URL lama #/settings?section=subagents membuka modal di "Subagents" — Subagents
+  OK   dark: URL lama #/settings?section=external-agents membuka modal di "Coding agents" — Coding agents
+  OK   dark: URL lama #/settings?section=browser membuka modal di "Browser & vault" — Browser & vault
+  OK   dark: URL lama #/settings?section=remote membuka modal di "Remote" — Remote
+  OK   dark: URL lama #/settings?section=data membuka modal di "Data & backups" — Data & backups
+  OK   dark: URL lama #/settings?section=desktop membuka modal di "Desktop" — Desktop
+  OK   dark: URL lama #/settings?section=diagnostics membuka modal di "Diagnostics" — Diagnostics
+  OK   dark: 80x Tab tidak keluar dari modal
+  OK   dark: Esc menutup modal
+  OK   dark: kembali ke halaman sebelumnya — #/chat
+  OK   dark: fokus kembali ke pemicu — A:/index.html#/settings?section=models
+  OK   dark: tombol × menutup modal — 0
+
+86/88 lulus
+  GAGAL: light: pane "NotificationsNew" lewat nav {"open":true,"header":"NotificationsClose","cur":"NotificationsNew","body":1110}
+  GAGAL: dark: pane "NotificationsNew" lewat nav {"open":true,"header":"NotificationsClose","cur":"NotificationsNew","body":1110}

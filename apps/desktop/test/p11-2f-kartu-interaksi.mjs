@@ -51,7 +51,7 @@ async function waitFor(fn, timeout = 20_000) {
 }
 const shot = async (theme, name) => writeFileSync(join(outDir, `p11-2f-${tag}-${theme}-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 const move = (x, y) => page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "none", buttons: 0 });
-const PANES = ["automations", "subagents", "external-agents", "plugins", "browser", "remote", "data", "desktop", "diagnostics", "developer"];
+const PANES = ["automations", "subagents", "external-agents", "browser", "remote", "data", "desktop", "diagnostics", "developer"]; // "plugins" dihapus: section=plugins dialihkan ke Skills & tools (L4.4a), bukan pane Settings lagi
 const BUTTONS = `[...document.querySelectorAll("button[data-variant='plain']")].filter((b) => b.getBoundingClientRect().width > 0)`;
 
 try {
@@ -71,7 +71,13 @@ try {
     out.squareCards = bordered.filter((e) => getComputedStyle(e).borderTopLeftRadius === "0px").length;
     out.badRadius = bordered.filter((e) => getComputedStyle(e).borderTopLeftRadius !== "12px").length;
     out.thick = bordered.filter((e) => parseFloat(getComputedStyle(e).borderTopWidth) >= 1.5).length;
-    out.tinted = bordered.filter((e) => { const c = getComputedStyle(e).backgroundColor; return c !== "rgba(0, 0, 0, 0)" && c !== dbg; }).length;
+    // 11.2y (P24): kartu Settings memakai token grouped-card (Apple grouped), jadi warna itu bukan "abu/biru" liar.
+    const probe = document.createElement("div");
+    probe.style.background = "var(--grouped-card)";
+    document.body.appendChild(probe);
+    const gcard = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    out.tinted = bordered.filter((e) => { const c = getComputedStyle(e).backgroundColor; return c !== "rgba(0, 0, 0, 0)" && c !== dbg && c !== gcard; }).length;
     out.segClipped = [...dialog.querySelectorAll("[role=radio]")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim());
     out.bigHeadings = [...dialog.querySelectorAll("h2, h3")].filter((e) => mine(e) && e.textContent.trim() !== "Settings" && (getComputedStyle(e).fontSize === "15px" || (e.tagName === "H3" && getComputedStyle(e).fontWeight === "600"))).map((e) => e.textContent.trim().slice(0, 30));
     out.tallInputs = [...dialog.querySelectorAll("input[type=text], input[type=password], input:not([type]), textarea")].filter((e) => e.getBoundingClientRect().height > 0 && e.tagName === "INPUT" && Math.round(e.getBoundingClientRect().height) >= 40).length;

@@ -1,0 +1,40 @@
+---
+  OK   dark/panjang: spacer hilang dan sisa gulir di dasar <= 1px — {"top":1271.2,"sh":1852,"ch":581,"rest":-0.2,"minH":null}
+  OK   dark/sedang: saat stream spacer aktif (minHeight terpasang) — {"top":0,"sh":597,"ch":581,"rest":16,"minH":"597px"}
+   sebelum {"top":0,"sh":597,"ch":581,"rest":16,"minH":"597px"} sesudah {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+  OK   dark/sedang: tidak ada lompatan scroll saat spacer dikecilkan — top 0 -> 0
+  OK   dark/sedang: sisa gulir <= 1px di posisi akhir — {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+
+== sidebar dark · 1488 ==
+  OK   dark/1488: lebar sidebar nyata = 280 — {"aside":280,"area":1208,"wide":false,"medium":true}
+  OK   dark/1488: mode dari area chat nyata (medium) = medium = query kode (280) — {"aside":280,"area":1208,"wide":false,"medium":true}
+
+== sidebar dark · 1712 ==
+  OK   dark/1712: lebar sidebar nyata = 280 — {"aside":280,"area":1432,"wide":true,"medium":true}
+  OK   dark/1712: mode dari area chat nyata (wide) = wide = query kode (280) — {"aside":280,"area":1432,"wide":true,"medium":true}
+
+== tema light · 1280 ==
+  OK   light/pendek: saat stream spacer aktif (minHeight terpasang) — {"top":0,"sh":597,"ch":581,"rest":16,"minH":"597px"}
+   sebelum {"top":0,"sh":597,"ch":581,"rest":16,"minH":"597px"} sesudah {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+  OK   light/pendek: tidak ada lompatan scroll saat spacer dikecilkan — top 0 -> 0
+  OK   light/pendek: di posisi akhir sisa gulir <= 1px — {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+  OK   light/pendek: menggulir ke bawah tidak masuk ruang kosong — {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+  OK   light/pendek: gulir ke atas melepas spacer (atau sudah di puncak) — {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+  OK   light/panjang: saat stream spacer aktif (minHeight terpasang) — {"top":0,"sh":1172,"ch":581,"rest":591,"minH":"597px"}
+   sebelum {"top":0,"sh":1172,"ch":581,"rest":591,"minH":"597px"} sesudah {"top":0,"sh":1852,"ch":581,"rest":1271,"minH":null}
+  OK   light/panjang: tidak ada lompatan scroll saat spacer dikecilkan — top 0 -> 0
+  OK   light/panjang: spacer hilang dan sisa gulir di dasar <= 1px — {"top":1271.2,"sh":1852,"ch":581,"rest":-0.2,"minH":null}
+  OK   light/sedang: saat stream spacer aktif (minHeight terpasang) — {"top":0,"sh":597,"ch":581,"rest":16,"minH":"597px"}
+   sebelum {"top":0,"sh":597,"ch":581,"rest":16,"minH":"597px"} sesudah {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+  OK   light/sedang: tidak ada lompatan scroll saat spacer dikecilkan — top 0 -> 0
+  OK   light/sedang: sisa gulir <= 1px di posisi akhir — {"top":0,"sh":581,"ch":581,"rest":0,"minH":"581px"}
+
+== sidebar light · 1488 ==
+  OK   light/1488: lebar sidebar nyata = 280 — {"aside":280,"area":1208,"wide":false,"medium":true}
+  OK   light/1488: mode dari area chat nyata (medium) = medium = query kode (280) — {"aside":280,"area":1208,"wide":false,"medium":true}
+
+== sidebar light · 1712 ==
+  OK   light/1712: lebar sidebar nyata = 280 — {"aside":280,"area":1432,"wide":true,"medium":true}
+  OK   light/1712: mode dari area chat nyata (wide) = wide = query kode (280) — {"aside":280,"area":1432,"wide":true,"medium":true}
+
+30/30 lulus

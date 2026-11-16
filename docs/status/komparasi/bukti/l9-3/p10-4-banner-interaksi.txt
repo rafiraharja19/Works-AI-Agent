@@ -1,0 +1,39 @@
+---
+
+== light · 1280 ==
+  OK   banner tampil: judul, origin + jumlah tab, tombol Stop — "Browser is being controlled by Works\nsupplier.example.com · 2 tabs open\nStop"
+  OK   banner di atas composer, tinggi >= 44px, tombol Stop >= 28px — {"above":true,"h":44.400001525878906,"stop":28}
+  OK   kartu Browser activity: 6 baris, origin, aksi, catatan tanpa isi form — "Browser activity\n6 actions\nTIME\nORIGIN\nACTION\n18:55:11\nsupplier.example.com\nOpened page\n18:55:11\nsupplier.example.com\nClicked “Orders”\n18:55:11\nsupplier.example.com\nTyped in “Search” field\n18:55:11\nsupplier.example.com\nPressed Enter\n18:55:11\ncdn.supplier.example.com\nDownload asked\n18:55:11\ntracking.example.net\nOpened page\nForm values are never recorded."
+  OK   isi form dan query URL tidak muncul di halaman
+  OK   Stop memanggil POST /api/browser/stop
+  OK   banner hilang setelah Stop; jejak tetap
+  OK   keadaan kosong: '0 actions', judul + penjelasan, tanpa banner — "Browser activity\n0 actions\nNo browser actions yet\nPages Works opens and clicks it makes in the browser will be listed here."
+
+== light · 1712 ==
+  OK   banner tampil: judul, origin + jumlah tab, tombol Stop — "Browser is being controlled by Works\nsupplier.example.com · 2 tabs open\nStop"
+  OK   banner di atas composer, tinggi >= 44px, tombol Stop >= 28px — {"above":true,"h":44.400001525878906,"stop":28}
+  OK   kartu Browser activity: 6 baris, origin, aksi, catatan tanpa isi form — "Browser activity\n6 actions\nTIME\nORIGIN\nACTION\n18:55:11\nsupplier.example.com\nOpened page\n18:55:11\nsupplier.example.com\nClicked “Orders”\n18:55:11\nsupplier.example.com\nTyped in “Search” field\n18:55:11\nsupplier.example.com\nPressed Enter\n18:55:11\ncdn.supplier.example.com\nDownload asked\n18:55:11\ntracking.example.net\nOpened page\nForm values are never recorded."
+  OK   isi form dan query URL tidak muncul di halaman
+  OK   Stop memanggil POST /api/browser/stop
+  OK   banner hilang setelah Stop; jejak tetap
+  OK   keadaan kosong: '0 actions', judul + penjelasan, tanpa banner — "Browser activity\n0 actions\nNo browser actions yet\nPages Works opens and clicks it makes in the browser will be listed here."
+
+== dark · 1280 ==
+  OK   banner tampil: judul, origin + jumlah tab, tombol Stop — "Browser is being controlled by Works\nsupplier.example.com · 2 tabs open\nStop"
+  OK   banner di atas composer, tinggi >= 44px, tombol Stop >= 28px — {"above":true,"h":44.400001525878906,"stop":28}
+  OK   kartu Browser activity: 6 baris, origin, aksi, catatan tanpa isi form — "Browser activity\n6 actions\nTIME\nORIGIN\nACTION\n18:55:11\nsupplier.example.com\nOpened page\n18:55:11\nsupplier.example.com\nClicked “Orders”\n18:55:11\nsupplier.example.com\nTyped in “Search” field\n18:55:11\nsupplier.example.com\nPressed Enter\n18:55:11\ncdn.supplier.example.com\nDownload asked\n18:55:11\ntracking.example.net\nOpened page\nForm values are never recorded."
+  OK   isi form dan query URL tidak muncul di halaman
+  OK   Stop memanggil POST /api/browser/stop
+  OK   banner hilang setelah Stop; jejak tetap
+  OK   keadaan kosong: '0 actions', judul + penjelasan, tanpa banner — "Browser activity\n0 actions\nNo browser actions yet\nPages Works opens and clicks it makes in the browser will be listed here."
+
+== dark · 1712 ==
+  OK   banner tampil: judul, origin + jumlah tab, tombol Stop — "Browser is being controlled by Works\nsupplier.example.com · 2 tabs open\nStop"
+  OK   banner di atas composer, tinggi >= 44px, tombol Stop >= 28px — {"above":true,"h":44.400001525878906,"stop":28}
+  OK   kartu Browser activity: 6 baris, origin, aksi, catatan tanpa isi form — "Browser activity\n6 actions\nTIME\nORIGIN\nACTION\n18:55:11\nsupplier.example.com\nOpened page\n18:55:11\nsupplier.example.com\nClicked “Orders”\n18:55:11\nsupplier.example.com\nTyped in “Search” field\n18:55:11\nsupplier.example.com\nPressed Enter\n18:55:11\ncdn.supplier.example.com\nDownload asked\n18:55:11\ntracking.example.net\nOpened page\nForm values are never recorded."
+  OK   isi form dan query URL tidak muncul di halaman
+  OK   Stop memanggil POST /api/browser/stop
+  OK   banner hilang setelah Stop; jejak tetap
+  OK   keadaan kosong: '0 actions', judul + penjelasan, tanpa banner — "Browser activity\n0 actions\nNo browser actions yet\nPages Works opens and clicks it makes in the browser will be listed here."
+
+28/28 lulus

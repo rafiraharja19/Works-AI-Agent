@@ -1,0 +1,33 @@
+  GAGAL side chat terbuka
+  GAGAL side chat terbuka
+  GAGAL: side chat terbuka 
+  GAGAL: side chat terbuka 
+---
+
+== tema light ==
+  OK   percakapan seed ditemukan
+  OK   skala --z-* terbaca — 0,10,40,40,100,90,110
+  OK   rail terbuka
+  OK   rail tidak tertimpa isi chat (z 40) — {"found":true,"onTop":true,"z":"40"}
+  GAGAL side chat terbuka
+  OK   menu dropdown di atas rail dan side chat (z 100) — {"found":true,"onTop":true,"z":"100"}
+  OK   toast tampil
+  OK   modal terbuka
+  OK   modal di atas rail dan side chat (z 90) — {"found":true,"onTop":true,"z":"90"}
+  OK   toast di atas modal (z toaster > z modal) — {"toaster":110,"modal":90}
+
+== tema dark ==
+  OK   percakapan seed ditemukan
+  OK   skala --z-* terbaca — 0,10,40,40,100,90,110
+  OK   rail terbuka
+  OK   rail tidak tertimpa isi chat (z 40) — {"found":true,"onTop":true,"z":"40"}
+  GAGAL side chat terbuka
+  OK   menu dropdown di atas rail dan side chat (z 100) — {"found":true,"onTop":true,"z":"100"}
+  OK   toast tampil
+  OK   modal terbuka
+  OK   modal di atas rail dan side chat (z 90) — {"found":true,"onTop":true,"z":"90"}
+  OK   toast di atas modal (z toaster > z modal) — {"toaster":110,"modal":90}
+
+18/20 lulus
+  GAGAL: side chat terbuka 
+  GAGAL: side chat terbuka 

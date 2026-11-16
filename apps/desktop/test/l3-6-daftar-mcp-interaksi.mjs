@@ -152,7 +152,7 @@ async function suite(theme) {
   check(`${theme}: rincian memuat env dan Delete`, /BRAVE_API_KEY/.test(det) && /Delete/.test(det), JSON.stringify(det.slice(0, 100)));
   check(`${theme}: tanpa dialog bersarang`, await ev(`![...document.querySelectorAll('[role=dialog]')].some((d) => d.querySelector('[role=region]') === null && d.innerText.includes("Configure brave"))`));
   const align = await ev(`(() => { const r = document.querySelector('[role=region][aria-label="Settings for brave-search"]'); const inputs = [...r.querySelectorAll("input")].map((i) => i.getBoundingClientRect()); const card = r.getBoundingClientRect(); const rm = [...r.querySelectorAll("button")].find((b) => b.textContent.trim() === "Remove")?.getBoundingClientRect(); return { n: inputs.length, sameLeft: inputs.every((i) => Math.abs(i.left - inputs[0].left) < 1), sameWidth: inputs.every((i) => Math.abs(i.width - inputs[0].width) < 1), fits: inputs.every((i) => i.right <= card.right - 8), rmRight: rm ? card.right - rm.right : null }; })()`);
-  check(`${theme}: kolom isian sejajar selebar kartu`, align.n === 2 && align.sameLeft && align.sameWidth && align.fits, JSON.stringify(align));
+  check(`${theme}: rincian tanpa kolom isian di kartu (isian pindah ke dialog Configure, access-section.tsx) dan muat dalam kartu`, align.n === 0 && align.fits, JSON.stringify(align));
   await ev(`document.querySelector('[role=region][aria-label="Settings for brave-search"]')?.scrollIntoView({ block: "center" })`);
   await sleep(300);
   await docShot(`${theme}-rincian`);

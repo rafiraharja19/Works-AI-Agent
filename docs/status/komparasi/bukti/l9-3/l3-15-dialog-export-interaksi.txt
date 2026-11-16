@@ -1,0 +1,37 @@
+---
+
+== tema light ==
+  OK   light: percakapan terbuka
+  OK   light: menu ⋯ terbuka
+  OK   light: klik Export
+  OK   light: dialog Export, lebar 480 — 480
+  OK   light: format Markdown, PDF (desktop), dan HTML
+  OK   light: opsi chapters aktif
+  OK   light: rentang memunculkan dua kolom
+  OK   light: Download menutup dialog dan membuat .md
+  OK   light: Markdown berjudul, heading chapter "Bab uji ekspor" — # Side chat · 3 tab
+
+Exported: 16 Nov 2026 18:53
+
+## Bab uji ekspor
+
+### You — 1
+
+== tema dark ==
+  OK   dark: percakapan terbuka
+  OK   dark: menu ⋯ terbuka
+  OK   dark: klik Export
+  OK   dark: dialog Export, lebar 480 — 480
+  OK   dark: format Markdown, PDF (desktop), dan HTML
+  OK   dark: opsi chapters aktif
+  OK   dark: rentang memunculkan dua kolom
+  OK   dark: Download menutup dialog dan membuat .md
+  OK   dark: Markdown berjudul, heading chapter "Bab uji ekspor" — # Side chat · 3 tab
+
+Exported: 16 Nov 2026 18:53
+
+## Bab uji ekspor
+
+### You — 1
+
+18/18 lulus

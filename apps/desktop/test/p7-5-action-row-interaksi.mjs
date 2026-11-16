@@ -1,7 +1,7 @@
 /**
  * Uji interaksi 14b 7.5 (Action row, mockup side-chat `.acts`) di Electron nyata lewat CDP, terang dan gelap, 1280 dan 1712.
  * Data seed SEMENTARA (WORKS_DATA_DIR). Memeriksa urutan tombol, geometri (28px, ikon 15px, gap 2, margin -8), visibilitas
- * (hover/pesan terakhir), Pin as chapter nonaktif, isi More (Fork), waktu 11px.
+ * (hover/pesan terakhir), Pin as chapter aktif (7.7), isi More (Fork), waktu 11px.
  *
  *   node test/p7-5-action-row-interaksi.mjs   (butuh `npm run build` di apps/ui; P75_OUT = folder screenshot)
  */
@@ -108,7 +108,7 @@ async function suite(theme, width) {
   check("tombol 28px, ikon 15px", info.btn[0] === 28 && info.btn[1] === 28 && info.icon === 15, JSON.stringify([info.btn, info.icon]));
   check("gap 2, margin 4px 0 6px -8px", info.gap === "2px" && info.margin.join(" ") === "4px 0px 6px -8px", `${info.gap} ${info.margin}`);
   check("pesan terakhir: baris terlihat tanpa hover", info.opacity === "1", info.opacity);
-  check("Pin as chapter nonaktif", info.pinDisabled === true);
+  check("Pin as chapter aktif (7.7: tombol Chapters aktif)", info.pinDisabled === false, String(info.pinDisabled));
   check("waktu 11px, rata kanan", info.timeSize === "11px" && info.timeRight <= 4, `${info.timeSize}/${info.timeRight}`);
   if (info.count > 1) {
     check("pesan lama: baris tersembunyi tanpa hover", info.firstOpacity === "0", info.firstOpacity);

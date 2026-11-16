@@ -1,0 +1,40 @@
+---
+  OK   Answered: baris 13px tanpa kartu, ikon circle-check, 'Answered · Approach: … · Scope: … Show' — {"text":"Answered · Approach: Split by report type · Scope: No, later Show","fs":"13px","bw":"0px","bg":"rgba(0, 0, 0, 0)","icon":true,"card":false}
+  OK   Answered: pil hilang, placeholder 'Reply to Works…'
+  OK   Answered: 'Show' membuka rincian
+  OK   Expired: 'Run command' + 'Expired' 13px, blok opacity .4, 'The command was not run', tanpa opsi — {"timer":"Expired","clock":true,"tfs":"13px","head":"Run command Expired","op":"0.4","text":"The command was not run","opts":0}
+  OK   Expired: tanpa pil
+  OK   Cancelled: baris 13px, circle-x, 'Cancelled · <pertanyaan>', tanpa kartu — {"text":"Cancelled · How should I restructure the reports module?","fs":"13px","icon":true,"card":false}
+  OK   Cancelled: pil hilang, placeholder 'Reply to Works…'
+
+== dark · 1280 ==
+  OK   choice: pil 'Works is waiting for your answer' (12px, 4px 10px, bulat, hairline, arrow-up, tengah) — {"text":"Works is waiting for your answer","fs":"12px","pad":"4px 10px","rad":"9999px","bw":"0.8px","arrow":true,"centered":true}
+  OK   choice: placeholder 'Reply to Works…' — Reply to Works…
+  OK   confirm: pil 'Works is waiting for your answer' (12px, 4px 10px, bulat, hairline, arrow-up, tengah) — {"text":"Works is waiting for your answer","fs":"12px","pad":"4px 10px","rad":"9999px","bw":"0.8px","arrow":true,"centered":true}
+  OK   confirm: placeholder 'Type your own answer' — Type your own answer
+  OK   approval: pil 'Works is waiting for your answer' (12px, 4px 10px, bulat, hairline, arrow-up, tengah) — {"text":"Works is waiting for your answer","fs":"12px","pad":"4px 10px","rad":"9999px","bw":"0.8px","arrow":true,"centered":true}
+  OK   approval: placeholder 'Tell Works what to do instead' — Tell Works what to do instead
+  OK   Answered: baris 13px tanpa kartu, ikon circle-check, 'Answered · Approach: … · Scope: … Show' — {"text":"Answered · Approach: Split by report type · Scope: No, later Show","fs":"13px","bw":"0px","bg":"rgba(0, 0, 0, 0)","icon":true,"card":false}
+  OK   Answered: pil hilang, placeholder 'Reply to Works…'
+  OK   Answered: 'Show' membuka rincian
+  OK   Expired: 'Run command' + 'Expired' 13px, blok opacity .4, 'The command was not run', tanpa opsi — {"timer":"Expired","clock":true,"tfs":"13px","head":"Run command Expired","op":"0.4","text":"The command was not run","opts":0}
+  OK   Expired: tanpa pil
+  OK   Cancelled: baris 13px, circle-x, 'Cancelled · <pertanyaan>', tanpa kartu — {"text":"Cancelled · How should I restructure the reports module?","fs":"13px","icon":true,"card":false}
+  OK   Cancelled: pil hilang, placeholder 'Reply to Works…'
+
+== dark · 1712 ==
+  OK   choice: pil 'Works is waiting for your answer' (12px, 4px 10px, bulat, hairline, arrow-up, tengah) — {"text":"Works is waiting for your answer","fs":"12px","pad":"4px 10px","rad":"9999px","bw":"0.8px","arrow":true,"centered":true}
+  OK   choice: placeholder 'Reply to Works…' — Reply to Works…
+  OK   confirm: pil 'Works is waiting for your answer' (12px, 4px 10px, bulat, hairline, arrow-up, tengah) — {"text":"Works is waiting for your answer","fs":"12px","pad":"4px 10px","rad":"9999px","bw":"0.8px","arrow":true,"centered":true}
+  OK   confirm: placeholder 'Type your own answer' — Type your own answer
+  OK   approval: pil 'Works is waiting for your answer' (12px, 4px 10px, bulat, hairline, arrow-up, tengah) — {"text":"Works is waiting for your answer","fs":"12px","pad":"4px 10px","rad":"9999px","bw":"0.8px","arrow":true,"centered":true}
+  OK   approval: placeholder 'Tell Works what to do instead' — Tell Works what to do instead
+  OK   Answered: baris 13px tanpa kartu, ikon circle-check, 'Answered · Approach: … · Scope: … Show' — {"text":"Answered · Approach: Split by report type · Scope: No, later Show","fs":"13px","bw":"0px","bg":"rgba(0, 0, 0, 0)","icon":true,"card":false}
+  OK   Answered: pil hilang, placeholder 'Reply to Works…'
+  OK   Answered: 'Show' membuka rincian
+  OK   Expired: 'Run command' + 'Expired' 13px, blok opacity .4, 'The command was not run', tanpa opsi — {"timer":"Expired","clock":true,"tfs":"13px","head":"Run command Expired","op":"0.4","text":"The command was not run","opts":0}
+  OK   Expired: tanpa pil
+  OK   Cancelled: baris 13px, circle-x, 'Cancelled · <pertanyaan>', tanpa kartu — {"text":"Cancelled · How should I restructure the reports module?","fs":"13px","icon":true,"card":false}
+  OK   Cancelled: pil hilang, placeholder 'Reply to Works…'
+
+52/52 lulus

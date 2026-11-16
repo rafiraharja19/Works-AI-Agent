@@ -74,7 +74,7 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    const tabs = await waitFor(() => ev(`JSON.stringify([...document.querySelectorAll('[role=radiogroup][aria-label="Skills and tools sections"] [role=radio]')].map((r) => r.textContent))`));
+    const tabs = await waitFor(() => ev(`JSON.stringify([...document.querySelectorAll('[role=radiogroup][aria-label="Skills and tools sections"] [role=radio]')].map((r) => r.textContent.split(" · ")[0]))`));
     check("empat tab", tabs === JSON.stringify(["Installed", "Catalog", "Waiting", "Sources"]), String(tabs));
     const text = await waitFor(() => ev(`/Installed skills/.test(document.body.innerText) && /Tools/.test(document.body.innerText) && /Installed plugins/.test(document.body.innerText) ? document.body.innerText : ""`));
     check("Installed memuat skill, Tools, dan plugin", Boolean(text));

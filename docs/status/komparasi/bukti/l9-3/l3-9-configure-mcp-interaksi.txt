@@ -1,0 +1,23 @@
+---
+
+== tema light ==
+  OK   light: baris weather tampil
+  OK   light: Configure variables tampil (server dengan env)
+  OK   light: dialog terbuka
+  OK   light: dua baris variabel, Set dan Missing
+  OK   light: Add variable… terlipat di Advanced
+  OK   light: Advanced membuka Add variable…
+  OK   light: Esc menutup dialog
+  OK   light: server tanpa env: Configure variables tersembunyi
+
+== tema dark ==
+  OK   dark: baris weather tampil
+  OK   dark: Configure variables tampil (server dengan env)
+  OK   dark: dialog terbuka
+  OK   dark: dua baris variabel, Set dan Missing
+  OK   dark: Add variable… terlipat di Advanced
+  OK   dark: Advanced membuka Add variable…
+  OK   dark: Esc menutup dialog
+  OK   dark: server tanpa env: Configure variables tersembunyi
+
+16/16 lulus

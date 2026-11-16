@@ -66,7 +66,7 @@ try {
     await ev(`(() => { const m = ${modal}; [...m.querySelectorAll("nav a")].find((a) => a.textContent.trim().startsWith(${JSON.stringify(label)})).click(); })()`);
     await sleep(900);
   };
-  const cards = () => ev(`[...${modal}.querySelectorAll("section > h2")].map((h) => h.textContent.trim())`);
+  const cards = () => ev(`[...${modal}.querySelectorAll("h2")].map((h) => h.textContent.trim()).filter((t) => t !== "Settings")`);
   for (const theme of ["light", "dark"]) {
     console.log(`\n== tema ${theme} ==`);
     await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}), location.hash = "#/chat")`);

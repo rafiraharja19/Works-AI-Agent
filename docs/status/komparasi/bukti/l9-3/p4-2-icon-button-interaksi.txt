@@ -1,0 +1,19 @@
+---
+
+== tema light (sesudah) ==
+  ukuran/radius: {"28x28/8px":36,"30x30/8px":6}
+  OK   light: ada tombol ikon polos di halaman chat — 42
+  OK   light: ukuran hanya 28 atau 30 px (bukan 32) — {"28x28/8px":36,"30x30/8px":6}
+  target {"x":247.1999969482422,"y":28,"label":"Collapse sidebar"}
+  hover "Collapse sidebar": {"bg":"rgba(0, 0, 0, 0)","color":"rgba(60, 60, 67, 0.75)"} -> {"bg":"rgb(242, 242, 247)","color":"rgb(0, 0, 0)","shadow":"none","transform":"none"}
+  OK   light: hover mengubah latar, teks, tanpa shadow/transform
+
+== tema dark (sesudah) ==
+  ukuran/radius: {"28x28/8px":36,"30x30/8px":6}
+  OK   dark: ada tombol ikon polos di halaman chat — 42
+  OK   dark: ukuran hanya 28 atau 30 px (bukan 32) — {"28x28/8px":36,"30x30/8px":6}
+  target {"x":247.1999969482422,"y":28,"label":"Collapse sidebar"}
+  hover "Collapse sidebar": {"bg":"rgba(0, 0, 0, 0)","color":"rgba(235, 235, 245, 0.6)"} -> {"bg":"rgb(44, 44, 46)","color":"rgb(255, 255, 255)","shadow":"none","transform":"none"}
+  OK   dark: hover mengubah latar, teks, tanpa shadow/transform
+
+6/6 lulus

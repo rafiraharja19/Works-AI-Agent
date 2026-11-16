@@ -1,0 +1,31 @@
+---
+
+== tema light lebar 1280 ==
+  OK   light 1280: tiga keadaan titik ada (generating, awaiting_input, unread) — unread,awaiting_input,generating
+  OK   light 1280: titik 8px — [["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"]]
+  OK   light 1280: titik di kanan judul
+  OK   light 1280: titik tanpa animasi kedip — none,none,none,none,none,none,none,none,none,none,none,none,none
+  OK   light 1280: baris terpilih tanpa box-shadow — none
+
+== tema light lebar 1712 ==
+  OK   light 1712: tiga keadaan titik ada (generating, awaiting_input, unread) — unread,awaiting_input,generating
+  OK   light 1712: titik 8px — [["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"]]
+  OK   light 1712: titik di kanan judul
+  OK   light 1712: titik tanpa animasi kedip — none,none,none,none,none,none,none,none,none,none,none,none,none
+  OK   light 1712: baris terpilih tanpa box-shadow — none
+
+== tema dark lebar 1280 ==
+  OK   dark 1280: tiga keadaan titik ada (generating, awaiting_input, unread) — unread,awaiting_input,generating
+  OK   dark 1280: titik 8px — [["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"]]
+  OK   dark 1280: titik di kanan judul
+  OK   dark 1280: titik tanpa animasi kedip — none,none,none,none,none,none,none,none,none,none,none,none,none
+  OK   dark 1280: baris terpilih tanpa box-shadow — none
+
+== tema dark lebar 1712 ==
+  OK   dark 1712: tiga keadaan titik ada (generating, awaiting_input, unread) — unread,awaiting_input,generating
+  OK   dark 1712: titik 8px — [["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"],["8px","8px"]]
+  OK   dark 1712: titik di kanan judul
+  OK   dark 1712: titik tanpa animasi kedip — none,none,none,none,none,none,none,none,none,none,none,none,none
+  OK   dark 1712: baris terpilih tanpa box-shadow — none
+
+20/20 lulus

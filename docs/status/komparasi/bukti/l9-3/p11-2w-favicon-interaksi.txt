@@ -1,0 +1,21 @@
+---
+
+== light · 1280 ==
+[{"text":"Video ulasan ekonomi","img":"blob:app://works/e0de685b-57d1-46e2-9267-7596149fbf2c","w":16,"badge":""},{"text":"Konsumsi rumah tangga jelang akhir tahun","img":"blob:app://works/45a4fb60-d1e6-4ac6-942f-6f2525644838","w":19,"badge":""},{"text":"E","img":null,"w":0,"badge":"e"}]
+  OK   youtube.com: favicon <img src=blob:> terdecode
+  OK   kontan.co.id: favicon <img src=blob:> terdecode
+  OK   example.com: lencana huruf (tanpa gambar) — ["","","e"]
+
+== dark · 1280 ==
+[{"text":"Video ulasan ekonomi","img":"blob:app://works/fb519b4b-e0d9-4f22-948f-3c1f4efbea92","w":16,"badge":""},{"text":"Konsumsi rumah tangga jelang akhir tahun","img":"blob:app://works/74d846c8-6e79-4d94-bc0f-3eb47f416fe4","w":19,"badge":""},{"text":"E","img":null,"w":0,"badge":"e"}]
+  OK   youtube.com: favicon <img src=blob:> terdecode
+  OK   kontan.co.id: favicon <img src=blob:> terdecode
+  OK   example.com: lencana huruf (tanpa gambar) — ["","","e"]
+  OK   renderer memanggil /api/favicon lewat fetch ke backend lokal — Fetch,Fetch,Fetch,Fetch,Fetch,Fetch
+  OK   setiap panggilan favicon membawa header Authorization (fetch, bukan <img>)
+  OK   tidak ada permintaan renderer ke host luar
+  OK   token tidak ada di URL permintaan
+  OK   token tidak ada di berkas data/log/cache (di luar DB)
+  OK   cache disk favicon terisi (positif + negatif) — 4dc3a769398cc02559fd9f4d955613e8.img,72868957710f9db6f7b1a7e0f70cbdb6.img,a379a6f6eeafb9a55e378c118034e275.miss
+
+12/12 lolos

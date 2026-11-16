@@ -98,7 +98,7 @@ async function suite(theme, width, first) {
   await sleep(600);
   const info = await ev(`(() => { const c = ${CARDS}[0]; const head = c.querySelector("button"); const av = head.firstElementChild.getBoundingClientRect(); const stop = c.querySelector('button[aria-label^="Stop"]'); const log = c.querySelector("[data-subagent-log]"); return { n: ${CARDS}.length, status: c.dataset.status, head: head.getBoundingClientRect().height, av: av.width + "x" + av.height, stop: stop ? stop.getBoundingClientRect().width + "x" + stop.getBoundingClientRect().height : null, step: c.querySelector("[data-subagent-steps]")?.textContent, logLines: log.children.length, logMax: getComputedStyle(log).maxHeight, logBorder: getComputedStyle(log).borderLeftWidth, name: c.getAttribute("aria-label") }; })()`);
   console.log("  ukuran:", JSON.stringify(info));
-  check("satu kartu berjalan, header >= 40px, avatar 22x22, stop 22x22", info.n === 1 && info.status === "running" && info.head >= 40 && info.av === "22x22" && info.stop === "22x22", JSON.stringify(info));
+  check("kartu berjalan (+ kartu waiting Penulis dari seed), header >= 40px, avatar 22x22, stop 22x22", info.n === 2 && info.status === "running" && info.head >= 40 && info.av === "22x22" && info.stop === "22x22", JSON.stringify(info));
   check("langkah 'Step N of M' dan log mono maks 150px garis kiri (1.5px dirender mengikuti piksel perangkat)", /^Step 1 of \d+$/.test(info.step ?? "") && info.logMax === "150px" && parseFloat(info.logBorder) >= 0.75 && info.logLines === 1, `${info.step} ${info.logMax} ${info.logBorder}`);
   check("grup Finished berisi run selesai bawaan seed", (await ev(`${GROUP}?.textContent`))?.includes("1 finished") === true, await ev(`${GROUP}?.textContent`));
   await shot(`${tag}-running`);
@@ -111,7 +111,7 @@ async function suite(theme, width, first) {
     await click(`${CARDS}[0].querySelector('button[aria-label^="Stop"]')`);
     check("tombol stop memanggil POST /api/subagents/runs/{id}/stop", !!(await waitFor(() => ev(`window.__stopCalls.length === 1 && window.__stopCalls[0].includes("/api/subagents/runs/")`), 4000)), String(await ev(`window.__stopCalls`)));
     agentPy(`from store import db, subagents as s\nr = db.rows("SELECT id FROM subagent_runs WHERE status = 'running'")[0]["id"]\ns.finish_run(r, "completed", "ok", tokens=900)`);
-    check("selesai: kartu berjalan hilang, grup jadi '2 finished'", !!(await waitFor(() => ev(`${CARDS}.length === 0 && ${GROUP}?.textContent.includes("2 finished")`), 8000)), String(await ev(`${GROUP}?.textContent`)));
+    check("selesai: kartu berjalan hilang (kartu waiting tetap), grup jadi '2 finished'", !!(await waitFor(() => ev(`${CARDS}.length === 1 && ${GROUP}?.textContent.includes("2 finished")`), 8000)), String(await ev(`${GROUP}?.textContent`)));
   }
   await click(`${GROUP}.querySelector("button")`);
   await sleep(300);
@@ -119,7 +119,7 @@ async function suite(theme, width, first) {
   await shot(`${tag}-finished`);
   await click(`${GROUP}.querySelector("[data-subagent-finished]")`);
   await sleep(250);
-  check("klik baris Finished: kartu muncul lagi dan tersorot (border accent)", await ev(`${CARDS}.length === 1 && ${CARDS}[0].hasAttribute("data-active") && getComputedStyle(${CARDS}[0]).borderTopColor !== getComputedStyle(${GROUP}).borderTopColor`));
+  check("klik baris Finished: kartu muncul lagi dan tersorot (border accent)", await ev(`${CARDS}.length === 2 && ${CARDS}.some((c) => c.hasAttribute("data-active")) && getComputedStyle(${CARDS}.find((c) => c.hasAttribute("data-active"))).borderTopColor !== getComputedStyle(${GROUP}).borderTopColor`));
   await shot(`${tag}-sorot`);
   check("sorotan hilang sendiri (~1,2 dtk)", !!(await waitFor(() => ev(`!${CARDS}[0].hasAttribute("data-active")`), 3000)));
   await shot(`${tag}-selesai`);

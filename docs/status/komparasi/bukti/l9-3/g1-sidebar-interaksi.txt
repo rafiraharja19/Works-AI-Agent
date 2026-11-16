@@ -1,0 +1,40 @@
+---
+  OK   dark expanded: label grup 12 px — 12px/null
+  OK   dark expanded: logo W, ikon +, tanpa SquarePen
+  OK   dark expanded: ikon kanal 14 px icon-sm — [{"id":"desktop","w":14,"cls":"lucide lucide-monitor icon-sm shrink-0"},{"id":"whatsapp","w":14,"cls":"icon-sm shrink-0"},{"id":"telegram","w":14,"cls":"icon-sm shrink-0"},{"id":"email","w":14,"cls":"lucide lucide-mail icon-sm shrink-0"}]
+
+== dark-rail-1280 ==
+   {"width":56,"navH":[36,36,36,36,36],"navFont":"14px","rowH":null,"rowFont":null,"grpFont":null,"dayFont":null,"logo":true,"logoText":"W","plus":true,"pen":false,"chan":[]}
+  OK   dark rail: lebar 56 — 56
+  OK   dark rail: logo W
+
+== light-expanded-1280-x1.25 ==
+   {"width":280,"navH":[34,34,34,34,34],"navFont":"14px","rowH":30,"rowFont":"13px","grpFont":"12px","dayFont":null,"logo":true,"logoText":"W","plus":true,"pen":false,"chan":[{"id":"desktop","w":14,"cls":"lucide lucide-monitor icon-sm shrink-0"},{"id":"whatsapp","w":14,"cls":"icon-sm shrink-0"},{"id":"telegram","w":14,"cls":"icon-sm shrink-0"},{"id":"email","w":14,"cls":"lucide lucide-mail icon-sm shrink-0"}]}
+
+== light-expanded-1000 ==
+   {"width":280,"navH":[34,34,34,34,34],"navFont":"14px","rowH":30,"rowFont":"13px","grpFont":"12px","dayFont":null,"logo":true,"logoText":"W","plus":true,"pen":false,"chan":[{"id":"desktop","w":14,"cls":"lucide lucide-monitor icon-sm shrink-0"},{"id":"whatsapp","w":14,"cls":"icon-sm shrink-0"},{"id":"telegram","w":14,"cls":"icon-sm shrink-0"},{"id":"email","w":14,"cls":"lucide lucide-mail icon-sm shrink-0"}]}
+
+== light-expanded-600 ==
+   {"width":0,"navH":[0,0,0,0,0],"navFont":"14px","rowH":0,"rowFont":"13px","grpFont":"12px","dayFont":null,"logo":true,"logoText":"W","plus":true,"pen":false,"chan":[{"id":"desktop","w":0,"cls":"lucide lucide-monitor icon-sm shrink-0"},{"id":"whatsapp","w":0,"cls":"icon-sm shrink-0"},{"id":"telegram","w":0,"cls":"icon-sm shrink-0"},{"id":"email","w":0,"cls":"lucide lucide-mail icon-sm shrink-0"}]}
+
+== dark-expanded-1000 ==
+   {"width":280,"navH":[34,34,34,34,34],"navFont":"14px","rowH":30,"rowFont":"13px","grpFont":"12px","dayFont":null,"logo":true,"logoText":"W","plus":true,"pen":false,"chan":[{"id":"desktop","w":14,"cls":"lucide lucide-monitor icon-sm shrink-0"},{"id":"whatsapp","w":14,"cls":"icon-sm shrink-0"},{"id":"telegram","w":14,"cls":"icon-sm shrink-0"},{"id":"email","w":14,"cls":"lucide lucide-mail icon-sm shrink-0"}]}
+
+== pindahan light ==
+  OK   light: sidebar tanpa chevron "More chat options"
+  OK   light: New chat hanya ikon +
+  OK   light: menu ⋯ memuat New incognito chat
+  OK   light: setelah dipilih, menu berlabel Leave incognito chat
+  OK   light: Settings › Data memuat kartu Archived chats
+  OK   light: dialog Archived chats terbuka dari Settings
+
+== pindahan dark ==
+  OK   dark: sidebar tanpa chevron "More chat options"
+  OK   dark: New chat hanya ikon +
+  OK   dark: menu ⋯ memuat New incognito chat
+  OK   dark: setelah dipilih, menu berlabel Leave incognito chat
+  OK   dark: Settings › Data memuat kartu Archived chats
+  OK   dark: dialog Archived chats terbuka dari Settings
+  scrollbar: [{"tag":"A","cls":"sr-only focus:not-sr-only focus:absolute","btn":"none","sbw":"auto"},{"tag":"DIV","cls":"min-h-0 flex-1 overflow-y-auto [scrollba","btn":"none","sbw":"none"},{"tag":"DIV","cls":"sticky top-0 z-(--z-raised) bg-surface","btn":"none","sbw":"auto"},{"tag":"DIV","cls":"gap-0.5 p-0.5 rounded-control bg-surface","btn":"none","sbw":"auto"},{"tag":"DIV","cls":"flex w-8 shrink-0 items-center gap-0.5 o","btn":"none","sbw":"auto"},{"tag":"DIV","cls":"flex w-8 shrink-0 items-center gap-0.5 o","btn":"none","sbw":"auto"},{"tag":"DIV","cls":"flex w-8 shrink-0 items-center gap-0.5 o","btn":"none","sbw":"auto"},{"tag":"DIV","cls":"flex w-8 shrink-0 items-center gap-0.5 o","btn":"none","sbw":"auto"}]
+
+28/28 OK

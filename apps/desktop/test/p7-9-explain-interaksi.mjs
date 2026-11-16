@@ -99,10 +99,10 @@ async function suite(theme, width, explainId, doDelete) {
   await ev(`(() => { const p = document.querySelector("[data-chat-column] .chat-prose p"); const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true })); })()`);
   check(`${tag}: toolbar seleksi muncul`, Boolean(await waitFor(() => ev(`!!document.querySelector("[data-explain-toolbar]")`), 3000)));
   const labels = await ev(`[...document.querySelectorAll("[data-explain-toolbar] button")].map((b) => b.innerText.trim())`);
-  check(`${tag}: toolbar hanya berisi Copy`, JSON.stringify(labels) === JSON.stringify(["Copy"]), JSON.stringify(labels));
+  check(`${tag}: toolbar berisi Explain dan Copy (Explain ditambah setelah 7.9a)`, JSON.stringify(labels) === JSON.stringify(["Explain", "Copy"]), JSON.stringify(labels));
   await ev(`window.__copied = null; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }`);
   await shot(`${tag}-1-toolbar`);
-  await clickEl(`document.querySelector("[data-explain-toolbar] button")`);
+  await clickEl(`[...document.querySelectorAll("[data-explain-toolbar] button")].find((b) => b.innerText.trim() === "Copy")`);
   const copied = await waitFor(() => ev(`window.__copied`), 3000);
   check(`${tag}: Copy menyalin teks terpilih`, typeof copied === "string" && copied.includes("Berikut cara membaca"), String(copied).slice(0, 40));
   await ev(`getSelection().removeAllRanges()`);
@@ -117,7 +117,7 @@ async function suite(theme, width, explainId, doDelete) {
   check(`${tag}: klik frasa membuka popover`, Boolean(card), String(card));
   await sleep(400);
   const metrics = await ev(`(() => { const c = document.querySelector("[data-explain-card]"); if (!c) return null; return { w: c.offsetWidth, radius: getComputedStyle(c).borderTopLeftRadius, h3: getComputedStyle(c.querySelector("h3")).fontSize, acts: [...c.querySelectorAll("button")].map((b) => b.innerText.trim()) }; })()`);
-  check(`${tag}: popover 300px, radius 12, h3 13px, aksi hanya Delete note`, Boolean(metrics) && metrics.w === 300 && metrics.radius === "12px" && metrics.h3 === "13px" && JSON.stringify(metrics.acts) === JSON.stringify(["Delete note"]), JSON.stringify(metrics));
+  check(`${tag}: popover 300px, radius 12, h3 13px, aksi Explain again + Delete note`, Boolean(metrics) && metrics.w === 300 && metrics.radius === "12px" && metrics.h3 === "13px" && JSON.stringify(metrics.acts) === JSON.stringify(["Explain again", "Delete note"]), JSON.stringify(metrics));
   await shot(`${tag}-2-popover`);
 
   if (doDelete) {

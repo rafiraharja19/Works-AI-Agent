@@ -1,0 +1,40 @@
+---
+  OK   API galat: pin dibatalkan (rollback) dan toast muncul — 2
+  OK   klik pin aktif melepas pin (divider dan daftar berkurang) — ["Rencana migrasi"]
+  OK   semua pin lepas: daftar hilang
+
+== dark · 1280 ==
+  OK   tanpa chapter: tanpa divider dan tanpa daftar
+  OK   pin 2 jawaban: dua divider berjudul dari pertanyaan — ["Pertanyaan 2: bagaimana langkah ke-2?","Pertanyaan 4: bagaimana langkah ke-4?"]
+  OK   divider: margin 22px 0 4px, 12px, garis 0.5px — {"mt":"22px","mb":"4px","fs":"12px","bw":"0.8px","above":""}
+  OK   pin aktif berwarna aksen, label 'Unpin chapter' — rgb(77, 163, 255) vs rgba(235, 235, 245, 0.6)
+  OK   kolom 1000px (≥ 860): daftar terbuka tanpa tombol — {"wide":"true","btn":false,"n":2,"width":200,"area":1000,"fs":"12px","dot":"6px"}
+  OK   klik item daftar menggulir ke divider (di dekat tepi atas) — top=0
+  OK   dobel-klik judul membuka input 200px radius 6
+  OK   Esc membatalkan rename
+  OK   Enter menyimpan rename (divider dan daftar) — [["Rencana migrasi","Pertanyaan 4: bagaimana langkah ke-4?"],["Rencana migrasi","Pertanyaan 4: bagaimana langkah ke-4?"]]
+  OK   rename tersimpan di backend — ["Rencana migrasi","Pertanyaan 4: bagaimana langkah ke-4?"]
+  OK   kolom 720px (< 860): tombol 'Chapters · 2' 28px, daftar tertutup — {"area":720,"insw":0,"wide":"false","btn":{"text":"Chapters · 2","h":28},"open":false}
+  OK   tombol membuka daftar berlatar — {"bg":"rgb(28, 28, 30)","bw":"0.8px","n":2}
+  OK   API galat: pin dibatalkan (rollback) dan toast muncul — 2
+  OK   klik pin aktif melepas pin (divider dan daftar berkurang) — ["Rencana migrasi"]
+  OK   semua pin lepas: daftar hilang
+
+== dark · 1712 ==
+  OK   tanpa chapter: tanpa divider dan tanpa daftar
+  OK   pin 2 jawaban: dua divider berjudul dari pertanyaan — ["Pertanyaan 2: bagaimana langkah ke-2?","Pertanyaan 4: bagaimana langkah ke-4?"]
+  OK   divider: margin 22px 0 4px, 12px, garis 0.5px — {"mt":"22px","mb":"4px","fs":"12px","bw":"0.8px","above":""}
+  OK   pin aktif berwarna aksen, label 'Unpin chapter' — rgb(77, 163, 255) vs rgba(235, 235, 245, 0.6)
+  OK   kolom 1432px (≥ 860): daftar terbuka tanpa tombol — {"wide":"true","btn":false,"n":2,"width":200,"area":1432,"fs":"12px","dot":"6px"}
+  OK   klik item daftar menggulir ke divider (di dekat tepi atas) — top=0
+  OK   dobel-klik judul membuka input 200px radius 6
+  OK   Esc membatalkan rename
+  OK   Enter menyimpan rename (divider dan daftar) — [["Rencana migrasi","Pertanyaan 4: bagaimana langkah ke-4?"],["Rencana migrasi","Pertanyaan 4: bagaimana langkah ke-4?"]]
+  OK   rename tersimpan di backend — ["Rencana migrasi","Pertanyaan 4: bagaimana langkah ke-4?"]
+  OK   kolom 720px (< 860): tombol 'Chapters · 2' 28px, daftar tertutup — {"area":720,"insw":0,"wide":"false","btn":{"text":"Chapters · 2","h":28},"open":false}
+  OK   tombol membuka daftar berlatar — {"bg":"rgb(28, 28, 30)","bw":"0.8px","n":2}
+  OK   API galat: pin dibatalkan (rollback) dan toast muncul — 2
+  OK   klik pin aktif melepas pin (divider dan daftar berkurang) — ["Rencana migrasi"]
+  OK   semua pin lepas: daftar hilang
+
+60/60 lulus

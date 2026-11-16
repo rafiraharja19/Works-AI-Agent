@@ -1,0 +1,12 @@
+GAGAL: Error: TypeError: window.__push is not a function
+---
+
+== light ==
+  profil dengan ikon/tint: [["Researcher","search","blue"],["Summarizer","file-text","green"]]
+
+0/1 OK
+GAGAL: Error: TypeError: window.__push is not a function
+    at <anonymous>:1:8
+    at Object.evaluate (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:114:42)
+    at async suite (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/l5-3-baris-delegasi-interaksi.mjs:106:3)
+    at async file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/l5-3-baris-delegasi-interaksi.mjs:132:42

@@ -1,0 +1,40 @@
+---
+      "w": 584,
+      "h": 92,
+      "radius": "20px"
+    },
+    "sideControls": [
+      "Attach file",
+      "Voice input",
+      "Send"
+    ],
+    "sideEditorFont": "14px",
+    "mainEditorFont": "16px",
+    "disclaimer": false
+  },
+  "dark": {
+    "panel": true,
+    "sideBg": "rgb(28, 28, 30)",
+    "wrapperBg": "rgb(28, 28, 30)",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "bodyBg": "rgb(28, 28, 30)",
+    "sideComposer": {
+      "w": 348,
+      "h": 92,
+      "radius": "16px"
+    },
+    "mainComposer": {
+      "w": 584,
+      "h": 92,
+      "radius": "20px"
+    },
+    "sideControls": [
+      "Attach file",
+      "Voice input",
+      "Send"
+    ],
+    "sideEditorFont": "14px",
+    "mainEditorFont": "16px",
+    "disclaimer": false
+  }
+}

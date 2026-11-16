@@ -80,7 +80,7 @@ try {
         await sleep(500);
         const r = await ev(rect);
         const attr = await ev(`document.documentElement.getAttribute("data-settings-size")`);
-        const ew = Math.min(sw, w - 32), eh = Math.min(sh, h - 32);
+        const ew = Math.min(sw, w - 32), eh = Math.min(sh, h - (key === "large" ? 64 : 32)); // Big: tepi atas 8 px di bawah strip 48 px (styles.css --settings-room)
         check(`${theme} ${w}x${h} ${key}: modal ${ew}x${eh}`, r.w === ew && r.h === eh, `${r.w}x${r.h}`);
         check(`${theme} ${w}x${h} ${key}: atribut`, attr === (key === "medium" ? null : key), String(attr));
         const checked = await ev(`document.querySelector("[role=dialog] [role=radiogroup][aria-label='Settings size'] [aria-checked=true]")?.textContent.trim()`);
@@ -93,7 +93,7 @@ try {
       await waitFor(() => ev(`!!document.querySelector("[role=dialog] [role=radiogroup][aria-label='Settings size']")`), 20_000);
       await sleep(800);
       const rr = await ev(rect);
-      check(`${theme} ${w}x${h}: Big bertahan setelah reload`, rr.w === Math.min(1100, w - 32) && rr.h === Math.min(760, h - 32), `${rr.w}x${rr.h}`);
+      check(`${theme} ${w}x${h}: Big bertahan setelah reload`, rr.w === Math.min(1100, w - 32) && rr.h === Math.min(760, h - 64), `${rr.w}x${rr.h}`);
       await ev(`localStorage.removeItem("works.appearance")`);
       await page.send("Page.reload");
       await waitFor(() => ev(`!!document.querySelector("[role=dialog]")`), 20_000);

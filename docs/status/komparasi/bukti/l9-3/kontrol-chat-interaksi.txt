@@ -1,0 +1,40 @@
+---
+  OK   popover tidak menutup karena streaming
+  OK   popover utuh di dalam jendela (tidak terpotong blok pesan) — {"top":566.7999877929688,"bottom":659.3499908447266,"h":92.55000305175781,"vh":800}
+  OK   memilih satuan lewat mouse mengganti pemicu menjadi g
+  OK   fokus kembali ke pemicu setelah memilih — <button type="button" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Unit" class="inline-flex aborted=undefined
+  OK   keyboard: ArrowDown membuka, panah memilih, Enter menetapkan — lb
+  OK   Esc menutup popover dan fokus kembali ke pemicu — listbox=0 active=<button type="button" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Unit aborted=undefined
+  OK   percakapan seed W7 ditemukan
+  OK   kartu aksi artifact tampil
+  OK   kategori memakai Select Works
+  OK   tidak ada <select> atau datetime-local bawaan
+  OK   tinggi pemilih kategori 28 px — 28
+  OK   kategori Work terpilih
+  OK   fokus kembali ke pemicu kategori — <button type="button" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Category" class="inline-flex w-full min-w-0 
+  OK   ketik tenggat diterima
+  OK   kalender terbuka dari ikon dan utuh di jendela
+
+== tema light ==
+  OK   percakapan seed ditemukan
+  OK   tidak ada <select>/datetime-local bawaan di blok chat
+  OK   pemilih satuan Works tampil (role=combobox)
+  OK   tinggi pemilih satuan 28 px (sm) — 28
+  OK   popover terbuka
+  OK   popover tidak menutup karena streaming
+  OK   popover utuh di dalam jendela (tidak terpotong blok pesan) — {"top":566.7999877929688,"bottom":659.3499908447266,"h":92.55000305175781,"vh":800}
+  OK   memilih satuan lewat mouse mengganti pemicu menjadi g
+  OK   fokus kembali ke pemicu setelah memilih — <button type="button" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Unit" class="inline-flex aborted=undefined
+  OK   keyboard: ArrowDown membuka, panah memilih, Enter menetapkan — lb
+  OK   Esc menutup popover dan fokus kembali ke pemicu — listbox=0 active=<button type="button" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Unit aborted=undefined
+  OK   percakapan seed W7 ditemukan
+  OK   kartu aksi artifact tampil
+  OK   kategori memakai Select Works
+  OK   tidak ada <select> atau datetime-local bawaan
+  OK   tinggi pemilih kategori 28 px — 28
+  OK   kategori Work terpilih
+  OK   fokus kembali ke pemicu kategori — <button type="button" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Category" class="inline-flex w-full min-w-0 
+  OK   ketik tenggat diterima
+  OK   kalender terbuka dari ikon dan utuh di jendela
+
+40/40 lulus

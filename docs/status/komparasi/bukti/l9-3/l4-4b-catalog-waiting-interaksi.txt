@@ -1,0 +1,35 @@
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+  OK   Installed: skill + plugin, tanpa form Install/antrean
+  OK   klik tab Waiting
+  OK   tab Waiting menampilkan isinya
+  OK   klik tab Catalog
+  OK   tab Catalog menampilkan isinya
+  OK   klik tab Sources
+  OK   tab Sources menampilkan isinya
+  OK   tautan lama #/knowledge?tab=skills -> /skills-tools — #/skills-tools?tab=installed
+  OK   tautan lama #/settings?section=plugins -> /skills-tools — #/skills-tools?tab=installed
+  OK   tautan lama #/knowledge?tab=catalog&item=github -> /skills-tools — #/skills-tools?tab=catalog&item=github
+  OK   Knowledge: segmen Skills & tools membuka halaman baru
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+  OK   Installed: skill + plugin, tanpa form Install/antrean
+  OK   klik tab Waiting
+  OK   tab Waiting menampilkan isinya
+  OK   klik tab Catalog
+  OK   tab Catalog menampilkan isinya
+  OK   klik tab Sources
+  OK   tab Sources menampilkan isinya
+  OK   tautan lama #/knowledge?tab=skills -> /skills-tools — #/skills-tools?tab=installed
+  OK   tautan lama #/settings?section=plugins -> /skills-tools — #/skills-tools?tab=installed
+  OK   tautan lama #/knowledge?tab=catalog&item=github -> /skills-tools — #/skills-tools?tab=catalog&item=github
+  OK   Knowledge: segmen Skills & tools membuka halaman baru
+
+24/26 lulus

@@ -1,0 +1,14 @@
+  GAGAL skrip berjalan tanpa galat — Error: osInput click:171,-140: jendela Works bukan yang ada di titik klik; klik dibatalkan. diminta=331308 di titik=0 proses=AggregatorHost /  |     at osInput (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:112:29) |     at realClick (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:135:3)
+  GAGAL: skrip berjalan tanpa galat Error: osInput click:171,-140: jendela Works bukan yang ada di titik klik; klik dibatalkan. diminta=331308 di titik=0 proses=AggregatorHost /  |     at osInput (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:112:29) |     at realClick (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:135:3)
+---
+
+== tema light, lebar 1280 ==
+  innerWidth=1280
+  kalibrasi: screenX=16 screenY=16 dpr=1.25 klik=420,420 inner=1280x854 fokus=true
+  OK   area kosong header sidebar tetap drag — drag
+  OK   semua kontrol interaktif di header sidebar no-drag — [["Collapse sidebar","no-drag"]]
+  OK   mulai dari 280 px — 280
+  GAGAL skrip berjalan tanpa galat — Error: osInput click:171,-140: jendela Works bukan yang ada di titik klik; klik dibatalkan. diminta=331308 di titik=0 proses=AggregatorHost /  |     at osInput (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:112:29) |     at realClick (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:135:3)
+
+3/4 lulus
+  GAGAL: skrip berjalan tanpa galat Error: osInput click:171,-140: jendela Works bukan yang ada di titik klik; klik dibatalkan. diminta=331308 di titik=0 proses=AggregatorHost /  |     at osInput (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:112:29) |     at realClick (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2h-sidebar-no-drag-interaksi.mjs:135:3)

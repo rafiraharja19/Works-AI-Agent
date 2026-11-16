@@ -1,0 +1,40 @@
+---
+1 of 2
+Explained by Works · just now
+Explain again
+Delete note
+  OK   dark-1488: ‹ nonaktif di versi 1
+  OK   dark-1488: catatan seleksi menambah garis bawah — 4 -> 5
+  OK   dark-1488: keadaan galat dengan pesan satu baris + Retry — Couldn’t explain this. Try again.
+  OK   dark-1488: Retry berhasil membuka hasil
+  OK   dark-1488: kolom chat utuh dan tanpa galat halaman
+
+== dark-1712 ==
+  OK   dark-1712: catatan dimuat
+  OK   dark-1712: frasa seleksi ada
+  OK   dark-1712: toolbar seleksi muncul
+  OK   dark-1712: toolbar berisi Explain dan Copy — ["Explain","Copy"]
+  OK   dark-1712: keadaan memuat (skeleton + Explaining… + Cancel) — Explain
+Explaining…
+Cancel
+  OK   dark-1712: hasil tampil di popover — Why folder catatan
+Stubbed explanation of folder catatan from the selection.
+Exp
+  OK   dark-1712: POST create dikirim dengan quote
+  OK   dark-1712: popover 300px, radius 12, di dalam viewport — {"w":300,"radius":"12px","left":954,"right":1246.5482482910156}
+  OK   dark-1712: aksi Explain again + Delete note, tanpa navigasi (1 versi) — ["Explain again","Delete note"]
+  OK   dark-1712: Explain again menambah versi (2 of 2) — [{"messageId":"f2ad0190-130b-428d-91de-5670e271dd92","noteId":null,"body":"{\"quote\":\"folder catatan\"}"},{"messageId":"f2ad0190-130b-428d-91de-5670e271dd92","noteId":"sel-0","body":null}] Second take on folder catatan | A fresh angle: version 2 of this note. | 2 of 2 | Explained by Works · just now | Explai
+  OK   dark-1712: isi versi baru tampil
+  OK   dark-1712: ‹ kembali ke versi 1 (1 of 2) — Why folder catatan
+Stubbed explanation of folder catatan from the selection.
+1 of 2
+Explained by Works · just now
+Explain again
+Delete note
+  OK   dark-1712: ‹ nonaktif di versi 1
+  OK   dark-1712: catatan seleksi menambah garis bawah — 4 -> 5
+  OK   dark-1712: keadaan galat dengan pesan satu baris + Retry — Couldn’t explain this. Try again.
+  OK   dark-1712: Retry berhasil membuka hasil
+  OK   dark-1712: kolom chat utuh dan tanpa galat halaman
+
+109/109 lulus

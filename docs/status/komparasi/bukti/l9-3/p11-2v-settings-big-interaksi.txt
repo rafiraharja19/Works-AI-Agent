@@ -1,0 +1,41 @@
+GAGAL: 0 dari 90
+---
+  OK   dark 1600x1020 large: modal 1100x760 — 1100x760
+  OK   dark 1600x1020 large: tepi atas 56 (strip 48 + 8) — 56
+  OK   dark 1600x1020 large: tepi bawah di dalam jendela — 816
+  OK   dark 1600x1020 large: tombol × di bawah strip (>= 48) — {"top":68,"right":1329}
+  OK   dark 1600x1020 large: atribut — large
+  OK   dark 1600x1020 large: segmented terpilih — Big
+  OK   dark 1600x1020: Big bertahan setelah reload — 1100x760
+  OK   dark 1280x800 small: modal 760x520 — 760x520
+  OK   dark 1280x800 small: tepi atas 140 — 140
+  OK   dark 1280x800 small: atribut — small
+  OK   dark 1280x800 small: segmented terpilih — Small
+  OK   dark 1280x800 medium: modal 900x600 — 900x600
+  OK   dark 1280x800 medium: tepi atas 100 — 100
+  OK   dark 1280x800 medium: atribut — null
+  OK   dark 1280x800 medium: segmented terpilih — Medium
+  OK   dark 1280x800 large: modal 1100x736 — 1100x736
+  OK   dark 1280x800 large: tepi atas 56 (strip 48 + 8) — 56
+  OK   dark 1280x800 large: tepi bawah di dalam jendela — 792
+  OK   dark 1280x800 large: tombol × di bawah strip (>= 48) — {"top":68,"right":1169}
+  OK   dark 1280x800 large: atribut — large
+  OK   dark 1280x800 large: segmented terpilih — Big
+  OK   dark 1280x800: Big bertahan setelah reload — 1100x736
+  OK   dark 1100x560 small: modal 760x520 — 760x520
+  OK   dark 1100x560 small: tepi atas 20 — 20
+  OK   dark 1100x560 small: atribut — small
+  OK   dark 1100x560 small: segmented terpilih — Small
+  OK   dark 1100x560 medium: modal 900x528 — 900x528
+  OK   dark 1100x560 medium: tepi atas 16 — 16
+  OK   dark 1100x560 medium: atribut — null
+  OK   dark 1100x560 medium: segmented terpilih — Medium
+  OK   dark 1100x560 large: modal 1068x496 — 1068x496
+  OK   dark 1100x560 large: tepi atas 56 (strip 48 + 8) — 56
+  OK   dark 1100x560 large: tepi bawah di dalam jendela — 552
+  OK   dark 1100x560 large: tombol × di bawah strip (>= 48) — {"top":68,"right":1063}
+  OK   dark 1100x560 large: atribut — large
+  OK   dark 1100x560 large: segmented terpilih — Big
+  OK   dark 1100x560: Big bertahan setelah reload — 1068x496
+
+GAGAL: 0 dari 90

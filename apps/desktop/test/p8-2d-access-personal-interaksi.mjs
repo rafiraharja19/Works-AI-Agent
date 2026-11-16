@@ -66,7 +66,7 @@ try {
     await ev(`(() => { const m = ${modal}; [...m.querySelectorAll("nav a")].find((a) => a.textContent.trim().startsWith(${JSON.stringify(label)})).click(); })()`);
     await sleep(900);
   };
-  const cards = () => ev(`[...${modal}.querySelectorAll("section > h2")].map((h) => h.textContent.trim())`);
+  const cards = () => ev(`[...${modal}.querySelectorAll("h2")].map((h) => h.textContent.trim()).filter((t) => t !== "Settings")`);
   for (const theme of ["light", "dark"]) {
     console.log(`
 == tema ${theme} ==`);
@@ -82,7 +82,7 @@ try {
     await openPane("Access");
     const titles = await cards();
     check(`${theme}: kartu Allowed folders lalu Outside allowed folders`, titles[0].startsWith("Allowed folders") && titles[1].startsWith("Outside allowed folders"), JSON.stringify(titles));
-    check(`${theme}: Add folder membuka form`, (await clickBtn("Add folder"), await sleep(300), await ev(`!!${modal}.querySelector("form input[required]")`)));
+    check(`${theme}: Add folder membuka form`, (await clickBtn("Add folder"), await sleep(300), await ev(`!!${modal}.querySelector("form #allowed-folder-path")`)));
     const before = await ev(`${sw("Outside allowed folders")}.getAttribute("aria-checked")`);
     await ev(`${sw("Outside allowed folders")}.click()`); await sleep(900);
     const after = await ev(`${sw("Outside allowed folders")}.getAttribute("aria-checked")`);

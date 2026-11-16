@@ -68,7 +68,7 @@ try {
     await ev(`(() => { const m = ${modal}; [...m.querySelectorAll("nav a")].find((a) => a.textContent.trim().startsWith(${JSON.stringify(label)})).click(); })()`);
     await sleep(900);
   };
-  const cards = () => ev(`[...${modal}.querySelectorAll("section > h2")].map((h) => h.textContent.trim())`);
+  const cards = () => ev(`[...${modal}.querySelectorAll("h2")].map((h) => h.textContent.trim()).filter((t) => t !== "Settings")`);
   const prefs = [["Jawab dalam bahasa Indonesia, istilah teknis tetap Inggris", 3], ["Pakai tabel untuk perbandingan", 3], ["Commit dengan nama RAFI RAHARJA", 3]];
   for (const [content, importance] of prefs) await api("POST", "/api/memories", { content, kind: "preference", importance });
   const rows = () => ev(`[...${modal}.querySelectorAll("button[aria-label^='Forget:']")].map((b) => b.getAttribute("aria-label"))`);
@@ -85,7 +85,7 @@ try {
     await openPane("Personal");
     const n0 = (await rows()).length;
     check(`${theme}: kartu memuat baris Forget`, n0 >= 2, String(n0));
-    check(`${theme}: badge New dan ringkasan`, await ev(`(() => { const t = [...${modal}.querySelectorAll("section > h2")].find((h) => h.textContent.startsWith("What Works remembers"))?.textContent ?? ""; return /New/.test(t) && /[0-9]+ preferences?/.test(t); })()`));
+    check(`${theme}: badge New dan ringkasan`, await ev(`(() => { const t = [...${modal}.querySelectorAll("h2")].find((h) => h.textContent.startsWith("What Works remembers"))?.parentElement?.textContent ?? ""; return /New/.test(t) && /[0-9]+ preferences?/.test(t); })()`));
     for (const w of [1280, 1712]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile: false });
       await sleep(500);
@@ -95,9 +95,9 @@ try {
     // Forget lalu Undo
     await forgetFirst();
     await sleep(400);
-    check(`${theme}: Forget menghapus baris dan menampilkan toast Undo`, (await rows()).length === n0 - 1 && (await ev(`!!document.querySelector("[role=status] button")`)));
+    check(`${theme}: Forget menghapus baris dan menampilkan toast Undo`, (await rows()).length === n0 - 1 && (await ev(`!![...document.querySelectorAll("[role=status]")].find((s) => s.textContent.includes("Forgot preference"))?.querySelector("button")`)));
     await shot(theme, "toast-1280");
-    await ev(`document.querySelector("[role=status] button").click()`);
+    await ev(`[...document.querySelectorAll("[role=status]")].find((s) => s.textContent.includes("Forgot preference"))?.querySelector("button").click()`);
     await sleep(300);
     check(`${theme}: Undo mengembalikan baris`, (await rows()).length === n0);
     await sleep(5500);
@@ -105,7 +105,7 @@ try {
     // Forget lalu tunggu 5 detik
     await forgetFirst();
     await sleep(5800);
-    check(`${theme}: toast hilang setelah 5 detik`, !(await ev(`!!document.querySelector("[role=status] button")`)));
+    check(`${theme}: toast hilang setelah 5 detik`, !(await ev(`!![...document.querySelectorAll("[role=status]")].find((s) => s.textContent.includes("Forgot preference"))?.querySelector("button")`)));
     await page.send("Page.reload");
     await waitFor(() => ev(`!!document.querySelector("a")`), 30_000);
     await sleep(1500);

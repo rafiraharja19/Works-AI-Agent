@@ -1,0 +1,40 @@
+---
+  OK   tugas latar: 'Running in background' tampil
+  OK   pembatas goal: Goal, langkah 3 dari 30, alasan lanjut
+  OK   pembatas goal ada di akhir giliran (G3): sesudah ringkasan giliran dan baris belajar
+  OK   memory_search tampil sebagai baris sendiri 'Recalled 2 memories' (G4b), di luar grup, dengan Open Knowledge
+  OK   baris yang berjalan tanpa izin memakai lencana Auto
+  OK   preferensi: 'Saved preference: Language: Indonesian' dengan Undo
+  OK   belajar otomatis ditarik ulang: 'Remembered: Suka kopi' dengan Undo — Saved preference: Language: Indonesian
+Undo
+Remembered: Suka kopi
+Undo
+  OK   izin belum dijawab: tidak ada baris 'Allowed once'
+  OK   izin dijawab: satu baris 'Allowed once' + perintah dari data tool call — ["Allowed once git push origin fix"]
+  OK   muat ulang: percakapan dimuat dari riwayat — 4
+  OK   muat ulang: baris 'Allowed once' tetap ada (satu), hanya di giliran yang dijawab — ["Allowed once git push origin fix"]
+  OK   giliran lain dengan perintah sama tanpa izin: tidak ada baris
+  OK   saat berjalan: baris ringkas (tanpa grup) di antara narasi
+  OK   narasi memutus grup: teks, grup, teks, grup — TGTG
+  OK   dua grup terpisah (Read a file / Edited a file...)
+  OK   baris galat terbuka dengan kartu rincian
+  OK   klik baris galat melipat kartunya — false/true marker=1 hit=BUTTON:edit:flex min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left activity-text te:774,415 btn={"x":418.3999938964844,"y":398.20001220703125,"width":712.7999877929688,"height":35.5,"top":398.20001220703125,"right":1131.1999816894531,"bottom":433.70001220703125,"left":418.3999938964844}
+  OK   klik lagi membuka kartu galat (kode dan rincian)
+  OK   ukuran teks baris = 13px (callout, mockup 7.1) — 13px vs 16px
+  OK   setelah selesai urutan narasi dan grup tetap — TGTG
+  OK   'Thinking…' tampil sebelum token atau aktivitas pertama — Thinking…
+  OK   'Thinking…' memakai ukuran teks baris aktivitas
+  OK   reasoning live: 'Thinking…' polos hilang, baris reasoning terbuka dengan teksnya
+  OK   selesai berpikir: 'Thought for 4s' dan baris melipat sendiri — Thought for 4s
+  OK   baris reasoning ada di posisinya (di atas teks, offset 0) — RT
+  OK   baris reasoning tanpa ikon Sparkles dengan ukuran teks yang sama dengan baris aksi
+  OK   klik membuka teks reasoning; klik lagi melipat
+  OK   kursor 2 px tampil di ujung teks selama streaming — 2px / stream-cursor-blink
+  OK   reduced motion: kursor tidak berkedip — none
+  OK   kursor hilang setelah selesai; baris reasoning tetap
+  OK   stream putus tanpa frame penutup: "Reconnecting…" satu baris di tengah tepat di atas composer (G4b), bukan header atau baris jawaban
+  OK   penyambungan memakai ?after=<id terakhir> — http://127.0.0.1:60954/api/tasks/t-rc/events?after=1
+  OK   pulih: "Reconnecting…" hilang begitu frame berikutnya tiba
+  OK   task_status tak dikenal (N14b-85): giliran berhenti aman sebagai terputus dengan catatan server
+
+100/100 lulus

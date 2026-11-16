@@ -1,0 +1,40 @@
+---
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  },
+  {
+    "label": "splash-dark-reduced-motion",
+    "frames": [
+      1,
+      0.61227,
+      0.243123,
+      0.0942232,
+      0.0322414
+    ],
+    "probe": {
+      "bg": "rgb(28, 28, 30)",
+      "anim": "wpulse",
+      "dur": "1.2s",
+      "svg": true,
+      "h1": "Starting Works…",
+      "p": "Starting the local agent. This can take a few seconds.",
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  },
+  {
+    "label": "splash-galat-dark",
+    "frames": [],
+    "probe": {
+      "bg": "rgb(28, 28, 30)",
+      "anim": "none",
+      "dur": "0s",
+      "svg": true,
+      "h1": "Works could not start",
+      "p": "Python untuk backend tidak ditemukan. Dicari di: C:\\Users\\user\\AppData\\Local\\Temp\\tidak-ada\\python.exe | D:\\VSCode\\Works-AI-Agent\\.claude\\worktrees\\fase-14b-l9-3-uji-manual-c49545\\services\\agent\\.venv\\Scripts\\python.exe",
+      "csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+      "scripts": 0
+    }
+  }
+]

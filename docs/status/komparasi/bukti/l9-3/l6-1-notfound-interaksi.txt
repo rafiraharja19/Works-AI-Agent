@@ -1,0 +1,23 @@
+---
+
+== light � 1280 ==
+  OK   tema light aktif
+  OK   rute acak: NotFound tampil
+  OK   rute acak: sidebar tetap ada
+  OK   Go to Chat -> #/chat — #/chat
+  OK   Go to Chat: composer tampil
+  OK   c acak: composer landing tampil
+  OK   c acak: parameter c dibersihkan — #/chat
+  OK   c acak: bukan NotFound
+
+== dark � 1280 ==
+  OK   tema dark aktif
+  OK   rute acak: NotFound tampil
+  OK   rute acak: sidebar tetap ada
+  OK   Go to Chat -> #/chat — #/chat
+  OK   Go to Chat: composer tampil
+  OK   c acak: composer landing tampil
+  OK   c acak: parameter c dibersihkan — #/chat
+  OK   c acak: bukan NotFound
+
+16/16 lulus

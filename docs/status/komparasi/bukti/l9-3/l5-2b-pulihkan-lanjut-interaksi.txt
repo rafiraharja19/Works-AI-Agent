@@ -1,0 +1,17 @@
+---
+
+== tema light ==
+  OK   buka percakapan seed L52b
+  OK   baris delegasi (subagen + tugas latar) tampil setelah dibuka
+  OK   subagen Peneliti dan tugas latar menempel di jawaban giliran 1 (bukan di giliran 2) — {"count":1,"inFirstBot":true,"hasPeneliti":true,"hasTugas":true,"hasLama":false}
+  OK   run lama tanpa message_id tidak ditempel ke pesan mana pun
+  OK   pembatas goal tampil di jawaban giliran 2 (Goal · step 3/...) — {"text":"Goal · step 3/30 · continue: masih ada yang kurang","idx":3,"n":1}
+
+== tema dark ==
+  OK   buka percakapan seed L52b
+  OK   baris delegasi (subagen + tugas latar) tampil setelah dibuka
+  OK   subagen Peneliti dan tugas latar menempel di jawaban giliran 1 (bukan di giliran 2) — {"count":1,"inFirstBot":true,"hasPeneliti":true,"hasTugas":true,"hasLama":false}
+  OK   run lama tanpa message_id tidak ditempel ke pesan mana pun
+  OK   pembatas goal tampil di jawaban giliran 2 (Goal · step 3/...) — {"text":"Goal · step 3/30 · continue: masih ada yang kurang","idx":3,"n":1}
+
+10/10 lulus

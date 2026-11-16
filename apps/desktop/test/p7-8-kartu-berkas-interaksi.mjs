@@ -76,14 +76,14 @@ async function suite(theme, width) {
   if (!found) return;
   await sleep(1500);
   await waitFor(() => ev(`!!${card}`), 10_000);
-  const geo = await ev(`(() => { const c = ${card}; const r = c.getBoundingClientRect(); const ps = c.querySelectorAll("p"); const svg = c.querySelector("svg").getBoundingClientRect(); const b = c.querySelector("button"); return { w: Math.round(r.width), name: ps[0].textContent, nameFs: getComputedStyle(ps[0]).fontSize, meta: ps[1].textContent, metaFs: getComputedStyle(ps[1]).fontSize, ico: svg.width, btn: b.textContent, btnFs: getComputedStyle(b).fontSize, radius: getComputedStyle(c).borderRadius }; })()`);
+  const geo = await ev(`(() => { const c = ${card}; const r = c.getBoundingClientRect(); const ps = c.querySelectorAll("p"); const svg = c.querySelector("svg").getBoundingClientRect(); const b = [...c.querySelectorAll("button")].find((x) => x.textContent.trim() === "Preview"); /* L5.7: tombol Open (L5.7) mendahului Preview */ return { w: Math.round(r.width), name: ps[0].textContent, nameFs: getComputedStyle(ps[0]).fontSize, meta: ps[1].textContent, metaFs: getComputedStyle(ps[1]).fontSize, ico: svg.width, btn: b.textContent, btnFs: getComputedStyle(b).fontSize, radius: getComputedStyle(c).borderRadius }; })()`);
   console.log("  geo:", JSON.stringify(geo));
   check("nama ci-report.md 13px", geo.name === "ci-report.md" && geo.nameFs === "13px", `${geo.name} ${geo.nameFs}`);
   check("meta 'Markdown · N KB' 12px", /^Markdown · [\d.]+ KB$/.test(geo.meta) && geo.metaFs === "12px", `${geo.meta} ${geo.metaFs}`);
   check("ikon 20px, lebar ≤ 340px, radius 12px", geo.ico === 20 && geo.w <= 340 && geo.radius === "12px", `${geo.ico} ${geo.w} ${geo.radius}`);
   check("tombol Preview 12px", geo.btn === "Preview" && geo.btnFs === "12px", `${geo.btn} ${geo.btnFs}`);
   await shot(`${tag}-1-kartu`);
-  await click(`${card}.querySelector("button")`);
+  await click(`[...${card}.querySelectorAll("button")].find((x) => x.textContent.trim() === "Preview")`);
   const opened = await waitFor(() => ev(`${panel} && ${panel}.innerText.includes("Laporan CI")`), 8000);
   check("tombol Preview membuka preview dengan isi berkas", Boolean(opened));
   await sleep(500);

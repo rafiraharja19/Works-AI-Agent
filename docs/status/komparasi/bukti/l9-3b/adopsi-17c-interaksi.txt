@@ -1,0 +1,154 @@
+
+== light-100 ==
+  OK   [light-100] tema light aktif (data-theme)
+  OK   [light-100] Memory: filter Type tampil sebagai combobox "All"
+  OK   [light-100] Memory: pilih Fact lewat mouse, daftar tidak terpotong — true
+  OK   [light-100] Memory: "All" (nilai kosong) bisa dipilih kembali
+  OK   [light-100] Memory: keyboard (panah+Enter) memilih dan fokus kembali ke pemicu — Fact
+  OK   [light-100] Memory: Esc menutup daftar dan fokus kembali — BUTTON|Type|listbox=false
+  OK   [light-100] Skills: Source memilih Git, label kolom berubah — true
+  OK   [light-100] Reminders: Priority High lewat mouse
+  OK   [light-100] Reminders: Repeat Every week
+  OK   [light-100] Reminders: keyboard memilih Priority dan fokus kembali
+  OK   [light-100] Reminders: popover kalender tidak terpotong — {"r":[881,305,1130.6000061035156,608.2000122070312],"iw":1280,"ih":800}
+  OK   [light-100] Reminders: tanggal dipilih dari kalender tampil di kolom — 2026-11-20 09:00
+  OK   [light-100] Reminders: fokus kembali ke pemicu kalender setelah popover ditutup
+  OK   [light-100] Reminders: pengingat tersimpan
+  OK   [light-100] Reminders: Checkbox Works menandai selesai
+  OK   [light-100] Scheduled: Repeat Once menampilkan kolom When
+  OK   [light-100] Scheduled: Create task nonaktif saat tanggal kosong
+  OK   [light-100] Scheduled: kalender tidak terpotong
+  OK   [light-100] Scheduled: Create task aktif setelah tanggal terisi
+  OK   [light-100] Scheduled: Repeat Every day menampilkan TimeField
+  OK   [light-100] Scheduled: popover jam tidak terpotong
+  OK   [light-100] Scheduled: catch-up Skip
+  OK   [light-100] tidak ada select/datetime-local/time bawaan di layar ini — 0
+
+== light-125 ==
+  OK   [light-125] tema light aktif (data-theme)
+  OK   [light-125] Memory: filter Type tampil sebagai combobox "All"
+  OK   [light-125] Memory: pilih Fact lewat mouse, daftar tidak terpotong — true
+  OK   [light-125] Memory: "All" (nilai kosong) bisa dipilih kembali
+  OK   [light-125] Memory: keyboard (panah+Enter) memilih dan fokus kembali ke pemicu — Fact
+  OK   [light-125] Memory: Esc menutup daftar dan fokus kembali — BUTTON|Type|listbox=false
+  OK   [light-125] Skills: Source memilih Git, label kolom berubah — true
+  OK   [light-125] Reminders: Priority High lewat mouse
+  OK   [light-125] Reminders: Repeat Every week
+  OK   [light-125] Reminders: keyboard memilih Priority dan fokus kembali
+  OK   [light-125] Reminders: popover kalender tidak terpotong — {"r":[740.7999877929688,304.8000183105469,990.3999938964844,608.0000305175781],"iw":1024,"ih":640}
+  OK   [light-125] Reminders: tanggal dipilih dari kalender tampil di kolom — 2026-11-20 09:00
+  OK   [light-125] Reminders: fokus kembali ke pemicu kalender setelah popover ditutup
+  OK   [light-125] Reminders: pengingat tersimpan
+  OK   [light-125] Reminders: Checkbox Works menandai selesai
+  OK   [light-125] Scheduled: Repeat Once menampilkan kolom When
+  OK   [light-125] Scheduled: Create task nonaktif saat tanggal kosong
+  OK   [light-125] Scheduled: kalender tidak terpotong
+  OK   [light-125] Scheduled: Create task aktif setelah tanggal terisi
+  OK   [light-125] Scheduled: Repeat Every day menampilkan TimeField
+  OK   [light-125] Scheduled: popover jam tidak terpotong
+  OK   [light-125] Scheduled: catch-up Skip
+  OK   [light-125] tidak ada select/datetime-local/time bawaan di layar ini — 0
+
+== light-zoom150 ==
+  OK   [light-zoom150] tema light aktif (data-theme)
+  OK   [light-zoom150] Memory: filter Type tampil sebagai combobox "All"
+  OK   [light-zoom150] Memory: pilih Fact lewat mouse, daftar tidak terpotong — true
+  OK   [light-zoom150] Memory: "All" (nilai kosong) bisa dipilih kembali
+  OK   [light-zoom150] Memory: keyboard (panah+Enter) memilih dan fokus kembali ke pemicu — Fact
+  OK   [light-zoom150] Memory: Esc menutup daftar dan fokus kembali — BUTTON|Type|listbox=false
+  OK   [light-zoom150] Skills: Source memilih Git, label kolom berubah — true
+  OK   [light-zoom150] Reminders: Priority High lewat mouse
+  OK   [light-zoom150] Reminders: Repeat Every week
+  OK   [light-zoom150] Reminders: keyboard memilih Priority dan fokus kembali
+  GAGAL [light-zoom150] Reminders: popover kalender tidak terpotong — {"r":[523.3333129882812,-34.66666793823242,772.9333190917969,268.5333442687988],"iw":854,"ih":534}
+  OK   [light-zoom150] Reminders: tanggal dipilih dari kalender tampil di kolom — 2026-11-20 09:00
+  OK   [light-zoom150] Reminders: fokus kembali ke pemicu kalender setelah popover ditutup
+  OK   [light-zoom150] Reminders: pengingat tersimpan
+  OK   [light-zoom150] Reminders: Checkbox Works menandai selesai
+  OK   [light-zoom150] Scheduled: Repeat Once menampilkan kolom When
+  OK   [light-zoom150] Scheduled: Create task nonaktif saat tanggal kosong
+  OK   [light-zoom150] Scheduled: kalender tidak terpotong
+  OK   [light-zoom150] Scheduled: Create task aktif setelah tanggal terisi
+  OK   [light-zoom150] Scheduled: Repeat Every day menampilkan TimeField
+  OK   [light-zoom150] Scheduled: popover jam tidak terpotong
+  OK   [light-zoom150] Scheduled: catch-up Skip
+  OK   [light-zoom150] tidak ada select/datetime-local/time bawaan di layar ini — 0
+
+== dark-100 ==
+  OK   [dark-100] tema dark aktif (data-theme)
+  OK   [dark-100] Memory: filter Type tampil sebagai combobox "All"
+  OK   [dark-100] Memory: pilih Fact lewat mouse, daftar tidak terpotong — true
+  OK   [dark-100] Memory: "All" (nilai kosong) bisa dipilih kembali
+  OK   [dark-100] Memory: keyboard (panah+Enter) memilih dan fokus kembali ke pemicu — Fact
+  OK   [dark-100] Memory: Esc menutup daftar dan fokus kembali — BUTTON|Type|listbox=false
+  OK   [dark-100] Skills: Source memilih Git, label kolom berubah — true
+  OK   [dark-100] Reminders: Priority High lewat mouse
+  OK   [dark-100] Reminders: Repeat Every week
+  OK   [dark-100] Reminders: keyboard memilih Priority dan fokus kembali
+  OK   [dark-100] Reminders: popover kalender tidak terpotong — {"r":[881,305,1130.6000061035156,608.2000122070312],"iw":1280,"ih":800}
+  OK   [dark-100] Reminders: tanggal dipilih dari kalender tampil di kolom — 2026-11-20 09:00
+  OK   [dark-100] Reminders: fokus kembali ke pemicu kalender setelah popover ditutup
+  OK   [dark-100] Reminders: pengingat tersimpan
+  OK   [dark-100] Reminders: Checkbox Works menandai selesai
+  OK   [dark-100] Scheduled: Repeat Once menampilkan kolom When
+  OK   [dark-100] Scheduled: Create task nonaktif saat tanggal kosong
+  OK   [dark-100] Scheduled: kalender tidak terpotong
+  OK   [dark-100] Scheduled: Create task aktif setelah tanggal terisi
+  OK   [dark-100] Scheduled: Repeat Every day menampilkan TimeField
+  OK   [dark-100] Scheduled: popover jam tidak terpotong
+  OK   [dark-100] Scheduled: catch-up Skip
+  OK   [dark-100] tidak ada select/datetime-local/time bawaan di layar ini — 0
+
+== dark-125 ==
+  OK   [dark-125] tema dark aktif (data-theme)
+  OK   [dark-125] Memory: filter Type tampil sebagai combobox "All"
+  OK   [dark-125] Memory: pilih Fact lewat mouse, daftar tidak terpotong — true
+  OK   [dark-125] Memory: "All" (nilai kosong) bisa dipilih kembali
+  OK   [dark-125] Memory: keyboard (panah+Enter) memilih dan fokus kembali ke pemicu — Fact
+  OK   [dark-125] Memory: Esc menutup daftar dan fokus kembali — BUTTON|Type|listbox=false
+  OK   [dark-125] Skills: Source memilih Git, label kolom berubah — true
+  OK   [dark-125] Reminders: Priority High lewat mouse
+  OK   [dark-125] Reminders: Repeat Every week
+  OK   [dark-125] Reminders: keyboard memilih Priority dan fokus kembali
+  OK   [dark-125] Reminders: popover kalender tidak terpotong — {"r":[732.7999877929688,304.8000183105469,982.3999938964844,608.0000305175781],"iw":1024,"ih":640}
+  OK   [dark-125] Reminders: tanggal dipilih dari kalender tampil di kolom — 2026-11-20 09:00
+  OK   [dark-125] Reminders: fokus kembali ke pemicu kalender setelah popover ditutup
+  OK   [dark-125] Reminders: pengingat tersimpan
+  OK   [dark-125] Reminders: Checkbox Works menandai selesai
+  OK   [dark-125] Scheduled: Repeat Once menampilkan kolom When
+  OK   [dark-125] Scheduled: Create task nonaktif saat tanggal kosong
+  OK   [dark-125] Scheduled: kalender tidak terpotong
+  OK   [dark-125] Scheduled: Create task aktif setelah tanggal terisi
+  OK   [dark-125] Scheduled: Repeat Every day menampilkan TimeField
+  OK   [dark-125] Scheduled: popover jam tidak terpotong
+  OK   [dark-125] Scheduled: catch-up Skip
+  OK   [dark-125] tidak ada select/datetime-local/time bawaan di layar ini — 0
+
+== dark-zoom150 ==
+  OK   [dark-zoom150] tema dark aktif (data-theme)
+  OK   [dark-zoom150] Memory: filter Type tampil sebagai combobox "All"
+  OK   [dark-zoom150] Memory: pilih Fact lewat mouse, daftar tidak terpotong — true
+  OK   [dark-zoom150] Memory: "All" (nilai kosong) bisa dipilih kembali
+  OK   [dark-zoom150] Memory: keyboard (panah+Enter) memilih dan fokus kembali ke pemicu — Fact
+  OK   [dark-zoom150] Memory: Esc menutup daftar dan fokus kembali — BUTTON|Type|listbox=false
+  OK   [dark-zoom150] Skills: Source memilih Git, label kolom berubah — true
+  OK   [dark-zoom150] Reminders: Priority High lewat mouse
+  OK   [dark-zoom150] Reminders: Repeat Every week
+  OK   [dark-zoom150] Reminders: keyboard memilih Priority dan fokus kembali
+  GAGAL [dark-zoom150] Reminders: popover kalender tidak terpotong — {"r":[523.3333129882812,-34.66666793823242,772.9333190917969,268.5333442687988],"iw":854,"ih":534}
+  OK   [dark-zoom150] Reminders: tanggal dipilih dari kalender tampil di kolom — 2026-11-20 09:00
+  OK   [dark-zoom150] Reminders: fokus kembali ke pemicu kalender setelah popover ditutup
+  OK   [dark-zoom150] Reminders: pengingat tersimpan
+  OK   [dark-zoom150] Reminders: Checkbox Works menandai selesai
+  OK   [dark-zoom150] Scheduled: Repeat Once menampilkan kolom When
+  OK   [dark-zoom150] Scheduled: Create task nonaktif saat tanggal kosong
+  OK   [dark-zoom150] Scheduled: kalender tidak terpotong
+  OK   [dark-zoom150] Scheduled: Create task aktif setelah tanggal terisi
+  OK   [dark-zoom150] Scheduled: Repeat Every day menampilkan TimeField
+  OK   [dark-zoom150] Scheduled: popover jam tidak terpotong
+  OK   [dark-zoom150] Scheduled: catch-up Skip
+  OK   [dark-zoom150] tidak ada select/datetime-local/time bawaan di layar ini — 0
+
+136/138 lulus
+  GAGAL: [light-zoom150] Reminders: popover kalender tidak terpotong {"r":[523.3333129882812,-34.66666793823242,772.9333190917969,268.5333442687988],"iw":854,"ih":534}
+  GAGAL: [dark-zoom150] Reminders: popover kalender tidak terpotong {"r":[523.3333129882812,-34.66666793823242,772.9333190917969,268.5333442687988],"iw":854,"ih":534}

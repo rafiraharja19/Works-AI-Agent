@@ -1,0 +1,17 @@
+---
+
+== light · 1280 ==
+  OK   Tavily kosong: kalimat penjelasan — Sources | 0 |  | For latest answer |  | Web search is off. Add a Tavily key to see sources here. |  | Add Tavily key
+  OK   Tavily kosong: tidak ada teks bawaan
+  OK   klik aksi membuka Settings › Models & keys › API keys — #/settings?section=models apiKeys=true
+  OK   Tavily terisi tanpa sumber: teks bawaan, tanpa aksi — Sources | 0 |  | For latest answer |  | No sources for this answer
+  OK   dengan 5 sumber: daftar tak berubah — 5
+
+== dark · 1280 ==
+  OK   Tavily kosong: kalimat penjelasan — Sources | 0 |  | For latest answer |  | Web search is off. Add a Tavily key to see sources here. |  | Add Tavily key
+  OK   Tavily kosong: tidak ada teks bawaan
+  OK   klik aksi membuka Settings › Models & keys › API keys — #/settings?section=models apiKeys=true
+  OK   Tavily terisi tanpa sumber: teks bawaan, tanpa aksi — Sources | 0 |  | For latest answer |  | No sources for this answer
+  OK   dengan 5 sumber: daftar tak berubah — 5
+
+10/10 lolos

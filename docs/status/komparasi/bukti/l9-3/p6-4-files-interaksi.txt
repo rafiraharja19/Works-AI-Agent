@@ -1,0 +1,72 @@
+  GAGAL hover: ⋯ muncul — none
+  GAGAL klik kanan membuka menu dengan Lompat ke pesan — []
+  GAGAL fokus keyboard: ⋯ muncul — none
+  GAGAL Tab lalu Enter pada ⋯ membuka menu — null
+  GAGAL hover: ⋯ muncul — none
+  GAGAL klik kanan membuka menu dengan Lompat ke pesan — []
+  GAGAL fokus keyboard: ⋯ muncul — none
+  GAGAL Tab lalu Enter pada ⋯ membuka menu — null
+  GAGAL hover: ⋯ muncul — none
+  GAGAL klik kanan membuka menu dengan Lompat ke pesan — []
+  GAGAL fokus keyboard: ⋯ muncul — none
+  GAGAL Tab lalu Enter pada ⋯ membuka menu — null
+  GAGAL hover: ⋯ muncul — none
+  GAGAL klik kanan membuka menu dengan Lompat ke pesan — []
+  GAGAL fokus keyboard: ⋯ muncul — none
+  GAGAL Tab lalu Enter pada ⋯ membuka menu — null
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null
+---
+== dark · 1280 ==
+  OK   percakapan dengan baris Files ditemukan
+  baris: ["Kalkulator mini\nInteractive app","Tinggi 1800\nInteractive app","Galat  krip\nInteractive app","Lebar 2400\nInteractive app","Panel\nInteractive app"]
+  OK   baris 24px, nama 12px ellipsis, ikon 14px — {"h":24,"fs":"12px","ell":"ellipsis","ico":14}
+  OK   diam: ⋯ tersembunyi — none
+  GAGAL hover: ⋯ muncul — none
+  GAGAL klik kanan membuka menu dengan Lompat ke pesan — []
+  OK   Esc menutup menu
+  GAGAL fokus keyboard: ⋯ muncul — none
+  GAGAL Tab lalu Enter pada ⋯ membuka menu — null
+
+== dark · 1712 ==
+  OK   percakapan dengan baris Files ditemukan
+  baris: ["Kalkulator mini\nInteractive app","Tinggi 1800\nInteractive app","Galat  krip\nInteractive app","Lebar 2400\nInteractive app","Panel\nInteractive app"]
+  OK   baris 24px, nama 12px ellipsis, ikon 14px — {"h":24,"fs":"12px","ell":"ellipsis","ico":14}
+  OK   diam: ⋯ tersembunyi — none
+  GAGAL hover: ⋯ muncul — none
+  GAGAL klik kanan membuka menu dengan Lompat ke pesan — []
+  OK   Esc menutup menu
+  GAGAL fokus keyboard: ⋯ muncul — none
+  GAGAL Tab lalu Enter pada ⋯ membuka menu — null
+
+16/32 lulus
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null
+  GAGAL: hover: ⋯ muncul none
+  GAGAL: klik kanan membuka menu dengan Lompat ke pesan []
+  GAGAL: fokus keyboard: ⋯ muncul none
+  GAGAL: Tab lalu Enter pada ⋯ membuka menu null

@@ -92,7 +92,7 @@ async function suite(theme) {
   console.log("  kartu tanpa ikon depan:", JSON.stringify(iconless));
   // Buka/tutup kartu pertama: tinggi body beranimasi
   const sel = `document.querySelector("[data-session-rail] section[aria-label] button")`;
-  const bodyH = () => ev(`document.querySelector("[data-session-rail] section[aria-label] button").parentElement.children[1].getBoundingClientRect().height`);
+  const bodyH = () => ev(`document.querySelector("[data-session-rail] section[aria-label]").children[1].getBoundingClientRect().height`); // 11.1i: tombol dibungkus div.relative; badan = anak kedua section
   const before = await bodyH();
   await click(sel);
   await sleep(80);
@@ -102,7 +102,7 @@ async function suite(theme) {
   console.log(`  tinggi body: ${before} -> ${mid} (tengah animasi) -> ${after}`);
   check("buka/tutup mengubah tinggi body", before !== after);
   check("tinggi body beranimasi (nilai tengah ada)", mid !== before && mid !== after, `${before}/${mid}/${after}`);
-  check("chevron berputar 90° saat terbuka", await ev(`(() => { const s = document.querySelector("[data-session-rail] section[aria-label]"); const open = s.dataset.state === "open"; const m = new DOMMatrix(getComputedStyle(s.querySelector("button").lastElementChild).transform); return open === (Math.abs(Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI)) === 90); })()`));
+  check("chevron berputar 90° saat terbuka", await ev(`(() => { const s = document.querySelector("[data-session-rail] section[aria-label]"); const open = s.dataset.state === "open"; const cs = getComputedStyle(s.querySelector("button").lastElementChild); const m = new DOMMatrix(cs.transform); const deg = cs.rotate && cs.rotate !== "none" ? parseFloat(cs.rotate) : Math.atan2(m.b, m.a) * 180 / Math.PI; /* Tailwind 4: rotate-90 = properti rotate, bukan transform */ return open === (Math.abs(Math.round(deg)) === 90); })()`));
   await click(sel);
   await sleep(500);
   await shot(`${theme}-2-rail-toggle`);

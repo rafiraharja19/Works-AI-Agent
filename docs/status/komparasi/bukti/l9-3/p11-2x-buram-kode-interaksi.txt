@@ -1,0 +1,19 @@
+---
+
+== light ==
+  OK   pesan terkirim
+  OK   kartu izin tampil
+  OK   bisa digulir (maks 128 px) — {"ch":126,"sh":288}
+  OK   tanpa elemen gradien
+  OK   tengah: tanpa gradien
+  OK   bawah: tanpa gradien
+
+== dark ==
+  OK   pesan terkirim
+  OK   kartu izin tampil
+  OK   bisa digulir (maks 128 px) — {"ch":126,"sh":288}
+  OK   tanpa elemen gradien
+  OK   tengah: tanpa gradien
+  OK   bawah: tanpa gradien
+
+12/12 OK

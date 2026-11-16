@@ -1,0 +1,52 @@
+  GAGAL dark 1712: filter ada
+  GAGAL dark 1712: filter di bawah label Recents, di atas kanal
+  GAGAL dark 1712: margin 2px 6px 6px - null
+  GAGAL dark 1712: satu baris (tanpa wrap) - baris=0
+  GAGAL dark 1712: All terpilih
+  GAGAL skrip berjalan tanpa galat - Error: TypeError: Cannot read properties of null (reading 'querySelectorAll') |     at <anonymous>:1:120 |     at <anonymous>:1:321
+  GAGAL: dark 1712: filter ada 
+  GAGAL: dark 1712: filter di bawah label Recents, di atas kanal 
+  GAGAL: dark 1712: margin 2px 6px 6px null
+  GAGAL: dark 1712: satu baris (tanpa wrap) baris=0
+  GAGAL: dark 1712: All terpilih 
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'querySelectorAll') |     at <anonymous>:1:120 |     at <anonymous>:1:321
+---
+  OK   light 1280: klik Desktop memfilter - {"checked":["Desktop"],"sections":["desktop"]}
+
+== tema light lebar 1712 ==
+  OK   light 1712: filter ada
+  OK   light 1712: filter di bawah label Recents, di atas kanal
+  OK   light 1712: margin 2px 6px 6px - 2px 6px 6px
+  OK   light 1712: satu baris (tanpa wrap) - baris=1
+  OK   light 1712: All terpilih - All
+  OK   light 1712: label 11px - 11px
+  ellipsis light 1712: {"All":false,"Desktop":false,"WhatsApp":false,"Telegram":false}
+  OK   light 1712: filter lengket saat digulir - {"pos":"sticky","offset":0,"bg":"rgb(242, 242, 247)","sidebarBg":"rgba(0, 0, 0, 0)","scrolled":400}
+  OK   light 1712: klik Desktop memfilter - {"checked":["Desktop"],"sections":["desktop"]}
+
+== tema dark lebar 1280 ==
+  OK   dark 1280: filter ada
+  OK   dark 1280: filter di bawah label Recents, di atas kanal
+  OK   dark 1280: margin 2px 6px 6px - 2px 6px 6px
+  OK   dark 1280: satu baris (tanpa wrap) - baris=1
+  OK   dark 1280: All terpilih - All
+  OK   dark 1280: label 11px - 11px
+  ellipsis dark 1280: {"All":false,"Desktop":false,"WhatsApp":false,"Telegram":false}
+  OK   dark 1280: filter lengket saat digulir - {"pos":"sticky","offset":0,"bg":"rgb(44, 44, 46)","sidebarBg":"rgba(0, 0, 0, 0)","scrolled":400}
+  OK   dark 1280: klik Desktop memfilter - {"checked":["Desktop"],"sections":["desktop"]}
+
+== tema dark lebar 1712 ==
+  GAGAL dark 1712: filter ada
+  GAGAL dark 1712: filter di bawah label Recents, di atas kanal
+  GAGAL dark 1712: margin 2px 6px 6px - null
+  GAGAL dark 1712: satu baris (tanpa wrap) - baris=0
+  GAGAL dark 1712: All terpilih
+  GAGAL skrip berjalan tanpa galat - Error: TypeError: Cannot read properties of null (reading 'querySelectorAll') |     at <anonymous>:1:120 |     at <anonymous>:1:321
+
+24/30 lulus
+  GAGAL: dark 1712: filter ada 
+  GAGAL: dark 1712: filter di bawah label Recents, di atas kanal 
+  GAGAL: dark 1712: margin 2px 6px 6px null
+  GAGAL: dark 1712: satu baris (tanpa wrap) baris=0
+  GAGAL: dark 1712: All terpilih 
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'querySelectorAll') |     at <anonymous>:1:120 |     at <anonymous>:1:321

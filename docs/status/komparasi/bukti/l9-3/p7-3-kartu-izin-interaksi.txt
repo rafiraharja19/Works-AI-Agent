@@ -1,0 +1,12 @@
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of null (reading 'firstElementChild') |     at <anonymous>:1:189 |     at <anonymous>:1:882
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'firstElementChild') |     at <anonymous>:1:189 |     at <anonymous>:1:882
+---
+
+== light · 1280 ==
+  OK   kartu: radius 12, padding 14px 16px, hairline — {"radius":"12px","pad":"14px 16px","bw":"0.8px","hdFs":"13px","hdFw":"400","hdIcon":true,"shield":false,"timer":"Expires in 9:44","timerClock":true,"timerColor":"rgba(60, 60, 67, 0.75)","mutedColor":"rgba(60, 60, 67, 0.75)","sep":false}
+  OK   header 13px berat 400, ikon terminal (bukan Shield), tanpa separator
+  OK   timer 'Expires in m:ss' berikon jam, warna muted (bukan warning) — Expires in 9:44 rgba(60, 60, 67, 0.75) vs rgba(60, 60, 67, 0.75)
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of null (reading 'firstElementChild') |     at <anonymous>:1:189 |     at <anonymous>:1:882
+
+3/4 lulus
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'firstElementChild') |     at <anonymous>:1:189 |     at <anonymous>:1:882

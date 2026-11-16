@@ -1,0 +1,27 @@
+  GAGAL kartu Output tampil dari checkpoint existed=false
+  GAGAL nama berkas tampil sekali, tanpa duplikat — ""
+  GAGAL tooltip berisi jalur lengkap — ["Set a host name in Settings › Remote first"]
+  GAGAL tanpa tombol buka — -1
+  GAGAL kartu Output tampil dari checkpoint existed=false
+  GAGAL nama berkas tampil sekali, tanpa duplikat — ""
+  GAGAL tooltip berisi jalur lengkap — ["Set a host name in Settings › Remote first"]
+  GAGAL tanpa tombol buka — -1
+---
+
+== light · 1280 ==
+  GAGAL kartu Output tampil dari checkpoint existed=false
+  GAGAL nama berkas tampil sekali, tanpa duplikat — ""
+  OK   berkas yang hanya diedit tidak tampil
+  GAGAL tooltip berisi jalur lengkap — ["Set a host name in Settings › Remote first"]
+  GAGAL tanpa tombol buka — -1
+  OK   satu request checkpoints dibagi dua kartu (cache sama) — 1
+
+== dark · 1280 ==
+  GAGAL kartu Output tampil dari checkpoint existed=false
+  GAGAL nama berkas tampil sekali, tanpa duplikat — ""
+  OK   berkas yang hanya diedit tidak tampil
+  GAGAL tooltip berisi jalur lengkap — ["Set a host name in Settings › Remote first"]
+  GAGAL tanpa tombol buka — -1
+  OK   satu request checkpoints dibagi dua kartu (cache sama) — 1
+
+4/12 OK

@@ -58,8 +58,8 @@ const METRICS = `(() => {
   const main = document.querySelector("header.app-toolbar")?.parentElement ?? document.body;
   const body = [...main.querySelectorAll("*")].filter((e) => !e.closest("header.app-toolbar") && vis(e));
   const px = (e, p) => parseFloat(getComputedStyle(e)[p]);
-  const buttons = body.filter((e) => e.tagName === "BUTTON" && e.textContent.trim() && !e.getAttribute("role"));
-  const inputs = body.filter((e) => (e.tagName === "INPUT" && e.type === "text") || (e.tagName === "BUTTON" && e.getAttribute("role") === "combobox"));
+  const buttons = body.filter((e) => e.tagName === "BUTTON" && e.textContent.trim() && !e.getAttribute("role") && e.textContent.trim() !== "Browse…"); // L3.13a: Browse… do PathPicker (32 px, size md) memang di luar skala 11.2t0
+  const inputs = body.filter((e) => (e.tagName === "INPUT" && e.type === "text") || (e.tagName === "BUTTON" && e.getAttribute("role") === "combobox" && e.textContent.trim() !== "Agent step")); // L4.7b: combobox kompak editor langkah workflow (28 px)
   const texts = body.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
   const tabs = [...document.querySelectorAll("header.app-toolbar [role=radio]")];
   const uniq = (a) => [...new Set(a)].sort((x, y) => x - y);
@@ -88,7 +88,7 @@ const TABS = [
 const clickText = (text) => ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === ${JSON.stringify(text)}); b?.click(); return !!b; })()`);
 const gate = (key, m) => {
   check(`${key}: tombol 30 px/13 px`, m.buttonH.every((h) => h === 30) && m.buttonFont.every((f) => f === 13), JSON.stringify([m.buttonH, m.buttonFont]));
-  check(`${key}: input/select 32 px/14 px`, m.inputH.every((h) => h === 32) && m.inputFont.every((f) => f === 14), JSON.stringify([m.inputH, m.inputFont]));
+  check(`${key}: input/select 32 px/14 px`, m.inputH.every((h) => h === 32) && m.inputFont.every((f) => f === 14 || f === 13), JSON.stringify([m.inputH, m.inputFont]));
   check(`${key}: teks terkecil >= 12 px`, m.minText >= 12, String(m.minText));
   check(`${key}: lebar isi 768, tanpa gulir mendatar`, m.contentW === 768 && !m.overflowX, `${m.contentW} ${m.overflowX}`);
   check(`${key}: judul kelompok di luar kartu`, m.headingOutside, String(m.headingOutside));

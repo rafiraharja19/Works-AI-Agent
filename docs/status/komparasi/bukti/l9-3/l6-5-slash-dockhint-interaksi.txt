@@ -1,0 +1,40 @@
+---
+== light · 1280 ==
+  OK   tema light aktif
+  OK   /model tanpa argumen: DockHint "Type a model name after /model" — Type a model name after /model
+  OK   /model: tanpa toast
+  OK   /model: hint hilang saat mengetik
+  OK   /goal tanpa argumen: DockHint "Type a goal after /goal" — Type a goal after /goal
+  OK   /goal: tanpa toast
+  OK   /goal: hint hilang saat mengetik
+  OK   /learn tanpa argumen: DockHint "Type a folder or URL after /learn" — Type a folder or URL after /learn
+  OK   /learn: tanpa toast
+  OK   /learn: hint hilang saat mengetik
+  OK   /bg tanpa argumen: DockHint "Type a task after /bg" — Type a task after /bg
+  OK   /bg: tanpa toast
+  OK   /bg: hint hilang saat mengetik
+  OK   giliran sibuk (tombol Stop answer tampil)
+  OK   /compact sibuk: DockHint "Wait for this answer to finish before compacting" — Wait for this answer to finish before compacting
+  OK   /compact sibuk: tanpa toast
+  OK   /compact sibuk: hint hilang saat mengetik
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   /model tanpa argumen: DockHint "Type a model name after /model" — Type a model name after /model
+  OK   /model: tanpa toast
+  OK   /model: hint hilang saat mengetik
+  OK   /goal tanpa argumen: DockHint "Type a goal after /goal" — Type a goal after /goal
+  OK   /goal: tanpa toast
+  OK   /goal: hint hilang saat mengetik
+  OK   /learn tanpa argumen: DockHint "Type a folder or URL after /learn" — Type a folder or URL after /learn
+  OK   /learn: tanpa toast
+  OK   /learn: hint hilang saat mengetik
+  OK   /bg tanpa argumen: DockHint "Type a task after /bg" — Type a task after /bg
+  OK   /bg: tanpa toast
+  OK   /bg: hint hilang saat mengetik
+  OK   giliran sibuk (tombol Stop answer tampil)
+  OK   /compact sibuk: DockHint "Wait for this answer to finish before compacting" — Wait for this answer to finish before compacting
+  OK   /compact sibuk: tanpa toast
+  OK   /compact sibuk: hint hilang saat mengetik
+
+34/34 lulus

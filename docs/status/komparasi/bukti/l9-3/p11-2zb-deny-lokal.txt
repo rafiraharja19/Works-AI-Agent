@@ -1,0 +1,40 @@
+---
+== tema light ==
+  OK   light-deny: percakapan kartu dibuka
+  OK   light-deny: kartu ada (Deny)
+  OK   light-deny: kartu tertutup
+  OK   light-deny: tanpa teks galat
+  OK   light-deny: model tidak dipanggil (tanpa teks provider/galat)
+  OK   light-deny: tepat 1 request jawaban — request=1
+  OK   light-deny: tanpa tombol Retry
+  teks halaman (potongan):  Failed (denied_by_user) The user declined this action. Do not try again unless asked; explain the alternatives. 18:31 Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+  OK   light-expired: percakapan kartu dibuka
+  OK   light-expired: kartu ada (Allow once)
+  OK   light-expired: kartu tertutup
+  OK   light-expired: tanpa teks galat
+  OK   light-expired: model tidak dipanggil (tanpa teks provider/galat)
+  OK   light-expired: tepat 1 request jawaban — request=1
+  OK   light-expired: tanpa tombol Retry
+  OK   light-expired: judul baris "Expired", bukan "Allowed once"
+  teks halaman (potongan): Failed (approval_expired) The approval card expired, so the action was not run. Ask again if it is still needed. 18:32 Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+
+== tema dark ==
+  OK   dark-deny: percakapan kartu dibuka
+  OK   dark-deny: kartu ada (Deny)
+  OK   dark-deny: kartu tertutup
+  OK   dark-deny: tanpa teks galat
+  OK   dark-deny: model tidak dipanggil (tanpa teks provider/galat)
+  OK   dark-deny: tepat 1 request jawaban — request=1
+  OK   dark-deny: tanpa tombol Retry
+  teks halaman (potongan):  Failed (denied_by_user) The user declined this action. Do not try again unless asked; explain the alternatives. 18:32 Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+  OK   dark-expired: percakapan kartu dibuka
+  OK   dark-expired: kartu ada (Allow once)
+  OK   dark-expired: kartu tertutup
+  OK   dark-expired: tanpa teks galat
+  OK   dark-expired: model tidak dipanggil (tanpa teks provider/galat)
+  OK   dark-expired: tepat 1 request jawaban — request=1
+  OK   dark-expired: tanpa tombol Retry
+  OK   dark-expired: judul baris "Expired", bukan "Allowed once"
+  teks halaman (potongan): Failed (approval_expired) The approval card expired, so the action was not run. Ask again if it is still needed. 18:32 Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+
+30/30 lulus

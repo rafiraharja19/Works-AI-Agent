@@ -1,0 +1,41 @@
+GAGAL: 0 dari 84
+---
+  OK   dark 1280 models: segmented tak terpotong
+  dark 1280 approvals: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0.8px"},"desc":["12px","12px"]}
+  OK   dark 1280 approvals: tak ada kartu radius 0
+  OK   dark 1280 approvals: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1280 approvals: segmented tak terpotong
+  dark 1280 access: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0.8px"},"desc":["12px"]}
+  OK   dark 1280 access: tak ada kartu radius 0
+  OK   dark 1280 access: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1280 access: segmented tak terpotong
+  dark 1712 appearance: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0px"},"desc":["12px","12px"]}
+  OK   dark 1712 appearance: tak ada kartu radius 0
+  OK   dark 1712 appearance: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1712 appearance: segmented tak terpotong
+  dark 1712 usage: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0.8px"},"desc":["12px","12px"]}
+  OK   dark 1712 usage: tak ada kartu radius 0
+  OK   dark 1712 usage: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1712 usage: segmented tak terpotong
+  dark 1712 personal: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"TEXTAREA"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"TEXTAREA"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0px"},"desc":["12px","12px"]}
+  OK   dark 1712 personal: tak ada kartu radius 0
+  OK   dark 1712 personal: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1712 personal: segmented tak terpotong
+  dark 1712 notifications: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0.8px"},"desc":["12px","12px"]}
+  OK   dark 1712 notifications: tak ada kartu radius 0
+  OK   dark 1712 notifications: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1712 notifications: segmented tak terpotong
+  dark 1712 models: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0px"},"desc":["12px","12px"]}
+  OK   dark 1712 models: tak ada kartu radius 0
+  OK   dark 1712 models: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1712 models: segmented tak terpotong
+  dark 1712 approvals: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"8px","bw":"0.8px","bg":"rgb(28, 28, 30)","tag":"INPUT"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0.8px"},"desc":["12px","12px"]}
+  OK   dark 1712 approvals: tak ada kartu radius 0
+  OK   dark 1712 approvals: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1712 approvals: segmented tak terpotong
+  dark 1712 access: {"cards":[{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"},{"r":"12px","bw":"0.8px","bg":"rgb(44, 44, 46)","tag":"SECTION"}],"squareCards":0,"surfaceCards":0,"segClipped":[],"row":{"pad":"9px 14px","bt":"0.8px"},"desc":["12px"]}
+  OK   dark 1712 access: tak ada kartu radius 0
+  OK   dark 1712 access: tak ada kartu berlatar surface (11.2e) — 0
+  OK   dark 1712 access: segmented tak terpotong
+
+GAGAL: 0 dari 84

@@ -276,7 +276,7 @@ async function run(theme) {
     const picked = await click(`[...document.querySelectorAll('[role=menuitemradio]')].find((el) => el.textContent.trim() === "${position}")`);
     await sleep(350);
     const box = await panelBox();
-    const ok = position === "Left" ? box.x <= 245 : position === "Top" ? box.y < 140 && box.w > 700 : position === "Bottom" ? box.y + box.h > 780 && box.w > 700 : box.x + box.w > 1270;
+    const ok = position === "Left" ? box.x <= 285 /* sidebar 280 px (G1): panel kiri tepat di sisi kanannya */ : position === "Top" ? box.y < 140 && box.w > 700 : position === "Bottom" ? box.y + box.h > 780 && box.w > 700 : box.x + box.w > 1270;
     check(`menu Move → ${position}`, picked && ok, JSON.stringify(box));
     if (position !== "Right") await shot(`${theme}-4-${position.toLowerCase()}`);
   }

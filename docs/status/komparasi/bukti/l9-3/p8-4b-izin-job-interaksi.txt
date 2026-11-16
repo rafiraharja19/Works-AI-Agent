@@ -1,0 +1,16 @@
+---
+  OK   tanpa scroll horizontal light 1280
+  OK   tanpa scroll horizontal light 1712
+  OK   tanpa scroll horizontal dark 1280
+  OK   tanpa scroll horizontal dark 1712
+  OK   dua izin job membawa usulan — write folder c:\users\user\appdata\local\temp\works-p84b-work-hllpm1\fresh | command ^attrib\ report\.txt$, ^attrib\ \(draft\)\.txt$
+  OK   urutan tombol: Allow once, Add to job permissions, Deny — ["Allow once","Add to job permissions","Deny"]
+  OK   teks 'adds' tampil
+  OK   amplop: hanya folder Fresh ditambahkan — ["c:\\users\\user\\appdata\\local\\temp\\works-p84b-work-hllpm1\\approved","c:\\users\\user\\appdata\\local\\temp\\works-p84b-work-hllpm1\\fresh"]
+  OK   amplop tetap disetujui (hash baru)
+  OK   run berikutnya: tulis di Fresh lolos tanpa kartu, folder induk tidak — {"loaded":true,"fresh_ok":true,"parent_denied":true}
+  OK   amplop: dua pola persis ter-escape ditambahkan — ["^dir$","^attrib\\ report\\.txt$","^attrib\\ \\(draft\\)\\.txt$"]
+  OK   run berikutnya: perintah yang sama lolos; varian lain tidak — {"loaded":true,"same_ok":true,"other_denied":true,"dot_denied":true,"variant_denied":true}
+  INFO sisa item job di backend (model offline: resume gagal, kartu kembali menunggu): 2
+
+Semua 12 pemeriksaan OK

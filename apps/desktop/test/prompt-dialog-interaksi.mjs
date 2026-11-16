@@ -83,11 +83,13 @@ async function click(selectorExpr) {
 const api = (path, init) =>
   ev(`(async () => { const r = await fetch(window.works.apiBase + ${JSON.stringify(path)}, { headers: { Authorization: "Bearer " + window.works.token } }); return r.ok ? await r.json() : { error: r.status }; })()`);
 
-const dialogState = () => ev(`(() => { const d = document.querySelector("[role=dialog]"); return JSON.stringify({ state: d?.getAttribute("data-state"), vis: document.visibilityState, focus: document.hasFocus(), anim: d ? d.getAnimations().map((a) => a.playState).join(",") : "" }); })()`);
-const dialogOpen = () => ev(`!!document.querySelector("[role=dialog]")`);
+// Dialog Settings (8.1) juga role=dialog dan selalu terbuka saat uji Duplicate profile: PromptDialog = dialog tanpa <nav>.
+const PD = '[...document.querySelectorAll("[role=dialog]")].find((d) => !d.querySelector("nav"))';
+const dialogState = () => ev(`(() => { const d = ${PD}; return JSON.stringify({ state: d?.getAttribute("data-state"), vis: document.visibilityState, focus: document.hasFocus(), anim: d ? d.getAnimations().map((a) => a.playState).join(",") : "" }); })()`);
+const dialogOpen = () => ev(`!!(${PD})`);
 const dialogGone = () => waitFor(async () => !(await dialogOpen()), 4000);
 const focusInfo = () =>
-  ev(`(() => { const a = document.activeElement; const d = document.querySelector("[role=dialog]"); return { tag: a?.tagName, inDialog: !!d && d.contains(a), label: a?.getAttribute("aria-label") || (a?.textContent || "").trim().slice(0, 30), value: a?.value }; })()`);
+  ev(`(() => { const a = document.activeElement; const d = ${PD}; return { tag: a?.tagName, inDialog: !!d && d.contains(a), label: a?.getAttribute("aria-label") || (a?.textContent || "").trim().slice(0, 30), value: a?.value }; })()`);
 
 async function loadRoute(hash) {
   await ev(`location.hash = ${JSON.stringify(hash)}`);
@@ -108,7 +110,7 @@ async function exercise(theme, name, { open, trigger, initial, value, observe, s
   check(`${name}: fokus awal di kolom teks`, f.inDialog && f.tag === "INPUT", JSON.stringify(f));
   check(`${name}: nilai awal sesuai`, f.value === (typeof initial === "function" ? await initial() : initial), JSON.stringify(f.value));
   const ring = await ev(`(() => { const s = getComputedStyle(document.activeElement); return { outline: s.outlineStyle + " " + s.outlineWidth, shadow: s.boxShadow }; })()`);
-  check(`${name}: kolom teks tanpa cincin fokus`, ring.outline.startsWith("none") || ring.outline.endsWith(" 0px"), JSON.stringify(ring));
+  check(`${name}: kolom teks memakai cincin fokus :focus-visible (apple-design.md:241, keputusan L1 mencabut O3)`, ring.outline.startsWith("solid") && !ring.outline.endsWith(" 0px"), JSON.stringify(ring));
   await shot(`${name === "Duplicate profile" ? "duplicate" : name === "Rename conversation" ? "rename" : "goal"}-${theme}`);
 
   // Esc: batal tanpa efek, fokus kembali ke pemicu.
@@ -125,7 +127,7 @@ async function exercise(theme, name, { open, trigger, initial, value, observe, s
   await sleep(450);
   await clearField();
   await sleep(150);
-  const submitDisabled = await ev(`(() => { const b = document.querySelector("[role=dialog] button[type=submit]"); return !!b && b.disabled; })()`);
+  const submitDisabled = await ev(`(() => { const b = (${PD})?.querySelector("button[type=submit]"); return !!b && b.disabled; })()`);
   check(`${name}: tombol kirim nonaktif saat kolom kosong`, submitDisabled);
   await enter();
   await sleep(600);
@@ -138,7 +140,7 @@ async function exercise(theme, name, { open, trigger, initial, value, observe, s
   await clearField();
 
   // Tombol Cancel (klik sungguhan) juga membatalkan.
-  const cancelled = await click(`[...document.querySelectorAll("[role=dialog] button")].find((b) => /^cancel$/i.test(b.textContent.trim()))`);
+  const cancelled = await click(`[...((${PD})?.querySelectorAll("button") ?? [])].find((b) => /^cancel$/i.test(b.textContent.trim()))`);
   check(`${name}: tombol Cancel bisa diklik (titik klik tidak tertutup)`, cancelled);
   check(`${name}: Cancel menutup dialog`, (await dialogGone()) === true, await dialogState());
   await sleep(300);
@@ -175,7 +177,7 @@ async function suite(theme) {
   check("Subagents: ada profil untuk diduplikat", Boolean(sourceId), JSON.stringify(ids));
   if (sourceId) {
     const copyId = `${sourceId}-${theme}-x`;
-    const row = `[...document.querySelectorAll("li")].find((li) => li.textContent.includes(${JSON.stringify(sourceId)}) && [...li.querySelectorAll("button")].some((b) => b.textContent.trim() === "Duplicate"))`;
+    const row = `[...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Duplicate").map((b) => b.parentElement.parentElement).find((el) => el.textContent.includes(${JSON.stringify(sourceId)}))` // kartu profil kini div (bukan li)
     const trigger = `[...(${row}).querySelectorAll("button")].find((b) => b.textContent.trim() === "Duplicate")`;
     await exercise(theme, "Duplicate profile", {
       open: () => click(`[...(${row}).querySelectorAll("button")].find((b) => b.textContent.trim() === "Duplicate")`),

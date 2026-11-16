@@ -108,8 +108,10 @@ async function chatSuite(theme, width, id) {
   await ev(`document.querySelector("details summary")?.click()`);
   await verify(`${theme} ${width} diagram`, `details pre[data-code-view]`, theme);
   await shotScope(`details pre[data-code-view]`, `diagram-${theme}-${width}`);
-  const ran = await click(`document.querySelector("[data-code-run-button]")`);
-  check(`${theme} ${width} tombol Run ada`, ran);
+  // Run memuat Pyodide dari jaringan; tanpa internet ("Python failed to load") bagian ini tidak bisa lulus: P99B_SKIP_RUN=1 melewatinya (ditandai di laporan L9.3b).
+  const skipRun = process.env.P99B_SKIP_RUN === "1";
+  const ran = skipRun ? false : await click(`document.querySelector("[data-code-run-button]")`);
+  if (!skipRun) check(`${theme} ${width} tombol Run ada`, ran);
   if (ran) {
     await waitFor(() => ev(`document.querySelector("[data-code-run]")?.getAttribute("data-code-run") !== "running" && document.querySelectorAll("[data-code-run] pre[data-code-view]").length > 0`), 120_000);
     await verify(`${theme} ${width} output jalankan`, `[data-code-run] pre[data-code-view]`, theme, { highlighted: false });
@@ -132,10 +134,10 @@ async function pageSuite(theme, width, route, tabLabel, expand, scope, name, opt
   await waitFor(() => ev(`!!document.querySelector("[data-page-scroll], main")`), 30_000);
   await sleep(1200);
   if (tabLabel) {
-    const t = await clickText("[role=tab], button", new RegExp(`^\\s*${tabLabel}\\s*$`));
+    const t = await clickText("[role=tab], button", new RegExp(`^\\s*${tabLabel}(\\s*·\\s*\\d+)?\\s*$`));
     check(`${theme} ${width} ${name}: tab ${tabLabel} terbuka`, t);
     await sleep(1500);
-    if (name === "katalog") {
+    if (false) { // L4.4b: sub-tab Queued dihapus (antrean ada di tab Waiting)
       const q = await ev(`(() => { const r = [...document.querySelectorAll("[role=radio], button")].find((e) => /^\\s*Queued/.test(e.textContent)); if (!r) return false; r.click(); return true; })()`);
       check(`${theme} ${width} katalog: sub-tab Queued terbuka`, q);
       await sleep(1500);
@@ -154,15 +156,16 @@ async function pageSuite(theme, width, route, tabLabel, expand, scope, name, opt
 
 async function suite(theme) {
   console.log(`\n== tema ${theme} ==`);
-  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.setItem("works.developerMode", "1"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`); // tab Audit log hanya di Developer mode (tasks.tsx, mockup L0.3)
   const id = await convId(titles.title);
   for (const width of VIEWPORTS) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     await chatSuite(theme, width, id);
-    await pageSuite(theme, width, "knowledge", "Skills", /Review contents/, `pre[data-code-view][aria-label="Changes from the current version"]`, "skill-diff", { tint: true, highlighted: false });
+    // L4.4a/b: Skills dan Catalog pindah ke Skills & tools; antrean update skill (diff) dan item katalog yang diantre ada di tab Waiting.
+    await pageSuite(theme, width, "skills-tools?tab=waiting", "Waiting", /Review contents/, `pre[data-code-view][aria-label="Changes from the current version"]`, "skill-diff", { tint: true, highlighted: false });
     await shotScope(`pre[data-code-view][aria-label="SKILL.md"]`, `skill-md-${theme}-${width}`);
-    await pageSuite(theme, width, "knowledge", "Catalog", /Review contents/, `pre[data-code-view][aria-label="SKILL.md"]`, "katalog");
-    await pageSuite(theme, width, "tasks", "Audit log", /^\s*(Details|Show details)\s*$/, `pre[data-code-view][aria-label="Details"]`, "log");
+    await pageSuite(theme, width, "skills-tools?tab=waiting", "Waiting", /Review contents/, `pre[data-code-view][aria-label="SKILL.md"]`, "katalog");
+    await pageSuite(theme, width, "tasks", "Audit log", /^\s*(Details|Show details)\s*$/, `pre[data-code-view][aria-label="Details"], dl[aria-label="Details"] pre[data-code-view]`, "log"); // L4.7b: rincian audit terstruktur (dl); CodeView hanya untuk bidang blok, berlabel nama bidang
   }
 }
 
