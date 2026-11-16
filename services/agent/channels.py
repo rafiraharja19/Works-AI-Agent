@@ -17,6 +17,7 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
+import run_context
 from run_manager import Run, RunManager, manager as default_manager
 
 CHANNEL_DESKTOP = "desktop"
@@ -96,6 +97,8 @@ class ChannelLayer:
         from chat_pipeline.stream_response import _prepare_chat_stream
 
         prepared = await asyncio.to_thread(
+            run_context.run_in_channel,
+            principal.channel,
             _prepare_chat_stream,
             message=text,
             conversation_id=conversation_id,

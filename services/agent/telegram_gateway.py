@@ -415,7 +415,7 @@ class TelegramGateway:
             await self._send(chat_id, "Use /mode plan, /mode manual or /mode auto.")
             return
         if not conversation_id:  # belum ada percakapan: buat sekarang supaya mode berlaku untuk pesan berikutnya
-            conversation_id = (await asyncio.to_thread(db.insert, "conversations", {}))["id"]
+            conversation_id = (await asyncio.to_thread(db.insert, "conversations", {"origin_channel": CHANNEL_TELEGRAM}))["id"]
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, conversation_id)
         if wanted == "auto":
             if await asyncio.to_thread(work_mode.get, conversation_id) == "auto":

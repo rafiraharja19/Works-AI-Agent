@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 
@@ -68,6 +68,13 @@ def origin_channel_for(channel: Optional[str]) -> str:
 
 def current_origin_channel() -> str:
     return origin_channel_for(current().channel)
+
+
+def run_in_channel(channel: str, fn, /, *args, **kwargs):
+    """Jalankan ``fn`` dengan ``channel`` sebagai kanal run. Untuk ``asyncio.to_thread``: persiapan chat membuat percakapan
+    SEBELUM ``RunManager._drive`` mengisi konteks, sehingga tanpa ini percakapan baru dari gateway tercatat ``desktop``."""
+    set_current(replace(current(), channel=channel))  # thread to_thread memegang salinan konteks, jadi tidak bocor ke pemanggil
+    return fn(*args, **kwargs)
 
 
 # Taint per giliran (14b 10.1, 15.7c): hasil browser/web menandai run ini "tercemar"; selama itu aksi tulis/exec/kirim selalu kartu.
