@@ -101,9 +101,11 @@ describe("ToolList", () => {
   });
 
   it("nama dipotong di 120 karakter dengan ellipsis; daftar maks 60vh", () => {
-    expect(clipToolName("a".repeat(TOOL_NAME_LIMIT))).toHaveLength(TOOL_NAME_LIMIT);
+    expect(TOOL_NAME_LIMIT).toBe(120); // S7.1: angka dari audit; tes dulu hanya membandingkan dengan konstanta sendiri
+    expect(clipToolName("a".repeat(120))).toHaveLength(120);
+    expect(clipToolName("a".repeat(121))).toHaveLength(120);
     const clipped = clipToolName("b".repeat(300));
-    expect(clipped).toHaveLength(TOOL_NAME_LIMIT);
+    expect(clipped).toHaveLength(120);
     expect(clipped.endsWith("…")).toBe(true);
     const { container } = setup();
     expect(container.querySelector(".max-h-\\[60vh\\]")).toBeTruthy();

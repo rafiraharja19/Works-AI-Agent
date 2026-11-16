@@ -257,7 +257,7 @@ def seed(data_dir: Path) -> dict[str, int]:
     if Path(db.db_path()).resolve().parent != data_dir.resolve():
         raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
 
-    made = {"channel": 0, "diagram": 0, "ask": 0, "widget": 0, "long": 0, "i9": 0, "explain": 0, "activity": 0, "sidechat": 0, "mcp": 0}
+    made = {"channel": 0, "diagram": 0, "ask": 0, "widget": 0, "long": 0, "i9": 0, "explain": 0, "activity": 0, "sidechat": 0, "mcp": 0, "catalog": 0}
     exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
 
     def chat(title, question, answer, artifacts=None):
@@ -349,7 +349,41 @@ def seed(data_dir: Path) -> dict[str, int]:
                              env_refs={"GOOGLE_OAUTH_CLIENT_ID": "secret:google_oauth_client_id", "GOOGLE_OAUTH_CLIENT_SECRET": "secret:google_oauth_client_secret"})
         mcp_store.set_status(_MCP_ID, "approved")
         made["mcp"] += 1
+    made["catalog"] = _seed_catalog(data_dir)
     return made
+
+
+CATALOG_TOTAL = 143  # N14b-9 / audit P3.2: jumlah item halaman Catalog saat audit; bawaan (curated.json) + folder manifes seed
+
+
+def _seed_catalog(data_dir: Path) -> int:
+    """Isi sisa item (``CATALOG_TOTAL`` dikurangi bawaan) lewat folder manifes pemilik di sebelah ``data_dir`` (di luar data Works). Deterministik; mengembalikan jumlah item baru."""
+    import hashlib
+
+    import catalog_feed
+    import curated_catalog
+
+    folder = data_dir.resolve().parent / f"{data_dir.name}-catalog"
+    folder.mkdir(parents=True, exist_ok=True)
+    if catalog_feed.folder() != folder.resolve():
+        catalog_feed.set_folder(str(folder))
+    target = folder / "seed-catalog.json"
+    if target.exists():
+        return 0
+    tiers, licenses, windows = (1, 2, 3), ("MIT", "Apache-2.0", "BSD-3-Clause", "ISC"), ("ok", "needs_bins", "unsupported")
+    items = []
+    for n in range(CATALOG_TOTAL - len(curated_catalog.load())):
+        digest = hashlib.sha256(f"seed-catalog-{n}".encode()).hexdigest()
+        items.append({
+            "id": f"seed-catalog-{n + 1:03d}", "kind": "skill", "repo": f"https://github.com/seed-owner/seed-skills-{n % 7}", "path": f"skills/item-{n + 1:03d}",
+            "commit_sha": digest[:40], "tree_hash": digest, "license": licenses[n % 4], "tier": tiers[n % 3], "windows": windows[n % 3],
+            "requires": {"bins": ["git", "python"][: n % 3], "env": [], "os": []}, "install_hints": {"git": "winget install Git.Git"} if n % 3 else {},
+            "api_hosts": ["api.example.com"] if n % 4 == 0 else [],
+            "summary": f"Skill seed {n + 1}: " + "ringkasan panjang untuk menguji baris katalog yang meluap " * (1 + n % 4),
+            "suggested_profiles": [],
+        })
+    target.write_text(json.dumps({"version": 1, "items": items}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return len(items)
 
 
 DEMO_GALERI = DEMO + "Galeri activity"
