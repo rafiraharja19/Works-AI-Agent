@@ -40,6 +40,7 @@ Main chat (Opus) hanya merencanakan, mengorkestrasi, dan menyusun rencana penyes
 Peta kode ada di `graphify-out/` (AST lokal, tanpa LLM, tidak di-commit; dibangun ulang otomatis saat commit/checkout bila git hook terpasang (`graphify hook install`)).
 
 - Pertanyaan struktur kode (di mana didefinisikan, siapa memanggil, peta modul): jalankan `graphify query "<pertanyaan>"`, `graphify path "<A>" "<B>"`, atau `graphify explain "<konsep>"` sebelum grep atau membaca file sumber. Baca file mentah hanya untuk baris yang sudah ditemukan.
+- Di worktree (tanpa `graphify-out/` sendiri): tambahkan `--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json` ke `query`/`path`/`explain`. Peta itu mencerminkan checkout utama (`main`), jadi kode yang baru diubah di branch worktree diverifikasi dengan grep/Read.
 - Pencarian konsep atau isi (termasuk dokumen): `zvec_grep_search`. Teks persis: Grep/rg.
 - Baca `graphify-out/GRAPH_REPORT.md` hanya untuk tinjauan arsitektur luas.
 - Jangan jalankan `/graphify` (memakai model sesi). Bila graph basi atau belum ada: `graphify update .`.
