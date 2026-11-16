@@ -254,8 +254,12 @@ try {
   // Pemanasan: kunjungan pertama ke tiap layar memicu muat data pertama kali (backend dingin); dibuang agar potret tidak bergantung pada itu.
   for (const [, hash] of main) await go(hash);
   await sleep(3000);
+  let underSettings = false;
   for (const [name, hash] of main) {
     if (!want(name) && !want(name.split(":")[0])) continue;
+    // Settings adalah modal di atas layar sebelumnya; latar harus sama di setiap run (juga dengan --only): Tasks > Audit log.
+    if (name.startsWith("settings:") && !underSettings) await go("#/tasks?tab=audit");
+    underSettings = name.startsWith("settings:");
     await go(hash);
     await snap(name);
     await popups(name);

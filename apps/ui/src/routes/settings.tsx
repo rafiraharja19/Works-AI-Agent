@@ -23,7 +23,6 @@ import { SubagentsSection } from "@/components/settings/subagents-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
 import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
-import { useI18n } from "@/lib/i18n";
 import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
@@ -90,7 +89,6 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { section } = Route.useSearch();
   const router = useRouter();
-  const { t } = useI18n();
   // Normalkan ?section yang tak dikenal tanpa entri riwayat baru.
   useEffect(() => {
     if (new URLSearchParams(router.history.location.search).get("section") !== section) void router.navigate({ to: "/settings", search: { section }, replace: true });
@@ -239,7 +237,7 @@ function SettingsPage() {
               {active.label}
               <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
                 <X className="size-4" aria-hidden="true" />
-                <span className="sr-only">{t("common.close")}</span>
+                <span className="sr-only">Close</span>
               </DialogPrimitive.Close>
             </div>
             <div ref={body} className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
