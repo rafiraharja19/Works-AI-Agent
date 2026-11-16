@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { CodeView } from "@/components/code-view";
 import { cn } from "@/lib/utils";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
@@ -88,9 +89,9 @@ export function ConfirmDialog({
           <AlertDialogDescription className="whitespace-pre-line [overflow-wrap:anywhere]">{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {code ? (
-          <pre tabIndex={0} aria-label="Command" className="m-0 min-w-0 overflow-x-auto rounded-card bg-[var(--code-bg)] p-3 font-mono text-footnote text-[var(--code-fg)]">
-            {code}
-          </pre>
+          <div className="min-w-0">
+            <CodeView code={code} variant="compact" label="Command" className="rounded-card" />
+          </div>
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel ref={cancelRef} disabled={pending}>

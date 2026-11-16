@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CodeView } from "@/components/code-view";
 import { Button } from "@/components/ui/button";
 import { PathPicker } from "@/components/ui/path-picker";
 import { foldersApi, mcpApi, outsideApi, mcpApprovalText, mcpCommandLine, mcpRiskText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
@@ -406,7 +407,9 @@ function McpDetail({ server, onClose, refresh }: { server: McpServer; onClose: (
   return (
     <div role="region" aria-label={`Settings for ${server.id}`} className="border-t-[0.5px] border-border bg-surface">
       <div className={note}>
-        <pre tabIndex={0} aria-label="Command" className="m-0 min-w-0 overflow-x-auto font-mono text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</pre>
+        <div className="min-w-0">
+          <CodeView code={server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : (server.url ?? "")} variant="compact" label="Command" className="rounded-control" />
+        </div>
       </div>
       <div className={`${note} flex flex-wrap items-center gap-2`}>
         {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
