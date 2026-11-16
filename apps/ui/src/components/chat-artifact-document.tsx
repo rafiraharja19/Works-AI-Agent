@@ -8,7 +8,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { mathKindOf } from "@/lib/math-render";
 import { Check, ChevronDown, Copy, Download, Loader2 } from "lucide-react";
 import { notify } from "@/lib/notify";
-import { useI18n } from "@/lib/i18n";
 import { downloadBlob, downloadTextFile } from "@/lib/download-file";
 import { ExportRequestError, fetchDocumentExport } from "@/lib/chat-sse";
 import { collectTitledFiles } from "@/lib/code-block-meta";
@@ -28,14 +27,13 @@ function isDocumentArtifact(artifact: Record<string, unknown>): artifact is Docu
 }
 
 export function ChatArtifactDocument({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   const [exportingFormat, setExportingFormat] = useState<"pdf" | "docx" | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   if (!isDocumentArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   // Phase 202: file bertitle dalam dokumen untuk navigasi antarfile di dialog code block.
@@ -43,7 +41,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
   const name =
     artifact.title && typeof artifact.title === "string"
       ? artifact.title
-      : t("bot.artifactDocumentFallbackName");
+      : "document";
 
   const handleDownloadMarkdown = () => {
     downloadTextFile(`${name}.md`, artifact.content, "text/markdown;charset=utf-8;");
@@ -59,7 +57,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
     } catch (error) {
       // Pesan ramah dari backend (mis. PDF terlalu panjang -> sarankan Word) lebih berguna daripada galat generik.
       notify.error(
-        error instanceof ExportRequestError && error.detail ? error.detail : t("bot.artifactExportFailed"),
+        error instanceof ExportRequestError && error.detail ? error.detail : "Failed to export document. Please try again.",
       );
     } finally {
       setExportingFormat(null);
@@ -73,7 +71,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      notify.error(t("bot.copyFailed"));
+      notify.error("Could not copy the text.");
     }
   };
 
@@ -86,21 +84,21 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
     );
     const prefill =
       selected && insideDocument
-        ? t("bot.artifactDocumentRevisionSelection", { title: name, quote: selected })
-        : t("bot.artifactDocumentRevision", { title: name });
+        ? `Revise the following part of "${name}": "${selected}" — `
+        : `Revise document "${name}": `;
     setChatPrefill(prefill);
     window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus());
   };
 
   return (
     <div className="space-y-2">
-      <div role="toolbar" aria-label={t("bot.artifactExportOptions")} className="border-b border-border pb-3">
+      <div role="toolbar" aria-label="Export document" className="border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="sm" className="gap-1.5 text-muted-foreground">
                 <Download aria-hidden="true" />
-                {t("bot.artifactDownload")}
+                Download
                 <ChevronDown aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
@@ -129,10 +127,10 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
           </DropdownMenu>
           <Button variant="secondary" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => void handleCopy()}>
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copied ? t("bot.copiedText") : t("bot.artifactCopy")}
+            {copied ? "✓ Copied" : "Copy"}
           </Button>
           <Button variant="secondary" size="sm" className="text-muted-foreground" onClick={handleRequestRevision}>
-            {t("bot.artifactRequestRevision")}
+            Request revision
           </Button>
         </div>
       </div>

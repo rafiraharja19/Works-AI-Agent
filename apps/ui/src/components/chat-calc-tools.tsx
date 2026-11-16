@@ -36,7 +36,7 @@ export function CalcScenarioTabs() {
   if (!calc || calc.scenarios.length < 2) return null;
   return (
     <div className="mb-3 flex flex-wrap items-center gap-1.5">
-      <div role="tablist" aria-label={t("bot.calcScenarios")} className="flex flex-wrap gap-1.5">
+      <div role="tablist" aria-label="Scenarios" className="flex flex-wrap gap-1.5">
         {calc.scenarios.map((view, index) => (
           <UnstyledButton
             key={view.key}
@@ -54,7 +54,7 @@ export function CalcScenarioTabs() {
         ))}
       </div>
       {calc.scenarios[calc.activeScenario]?.custom && (
-        <IconButton label={t("bot.calcScenarioRemove")} size="md" showTooltip onClick={() => calc.removeScenario(calc.activeScenario)}>
+        <IconButton label="Remove this scenario" size="md" showTooltip onClick={() => calc.removeScenario(calc.activeScenario)}>
           <X aria-hidden="true" />
         </IconButton>
       )}
@@ -85,7 +85,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
   return (
     <div className="mt-3 overflow-x-auto">
       <table className="w-full border-collapse text-footnote">
-        <caption className="sr-only">{t("bot.calcScenarioCompare")}</caption>
+        <caption className="sr-only">Scenario comparison</caption>
         <thead>
           <tr>
             <th scope="col" className="px-2 py-1.5 text-left font-normal text-muted-foreground" />
@@ -125,7 +125,6 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
 /** Tombol alat (cari nilai, bandingkan skenario) + panel solver. `targetIds` = variabel hasil yang tampil di kartu. */
 export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onApplied: () => void }) {
   const calc = useCalc();
-  const { t } = useI18n();
   const panelId = useId();
   const [open, setOpen] = useState(false);
   if (!calc?.model || !calc.compiled) return null;
@@ -138,13 +137,13 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
         {solvable.length > 0 && (
           <UnstyledButton type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={buttonClass}>
             <Target aria-hidden="true" className="icon-sm" />
-            {t("bot.calcSolveOpen")}
+            Find a value
           </UnstyledButton>
         )}
         {canAdd && (
           <UnstyledButton type="button" onClick={() => calc.addScenario()} className={buttonClass}>
             <Plus aria-hidden="true" className="icon-sm" />
-            {t("bot.calcScenarioAdd")}
+            Compare scenarios
           </UnstyledButton>
         )}
       </div>
@@ -157,7 +156,6 @@ type SolveMessage = { kind: "ok" | "error"; text: string };
 
 function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied: () => void }) {
   const calc = useCalc();
-  const { t } = useI18n();
   const [targetId, setTargetId] = useState(targetIds[targetIds.length - 1]);
   const [inputId, setInputId] = useState<string | null>(null);
   const [goalText, setGoalText] = useState("");
@@ -174,7 +172,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
   const solve = () => {
     const parsed = isIncompleteCalcInput(goalText) ? null : parseCalcInput(goalText);
     if (parsed === null || !selectedInput) {
-      setMessage({ kind: "error", text: t("bot.calcInvalidNumber") });
+      setMessage({ kind: "error", text: "Enter a valid number." });
       return;
     }
     const outcome = solveForInput(compiled, calc.inputs, { inputId: selectedInput, targetId: target, goal: parsed });
@@ -184,18 +182,13 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       const unit = calc.inputs[selectedInput]?.unit ?? null;
       setMessage({
         kind: "ok",
-        text: t("bot.calcSolveDone", {
-          input: labelOf(selectedInput),
-          value: formatWithUnit(outcome.value, unit),
-          target: labelOf(target),
-          goal: formatWithUnit(parsed, targetUnit),
-        }),
+        text: `${labelOf(selectedInput)} set to ${formatWithUnit(outcome.value, unit)} so that ${labelOf(target)} = ${formatWithUnit(parsed, targetUnit)}.`,
       });
       return;
     }
     setMessage({
       kind: "error",
-      text: outcome.status === "missing" ? t("bot.calcSolveMissing") : t("bot.calcSolveNoRoot", { input: labelOf(selectedInput), target: labelOf(target) }),
+      text: outcome.status === "missing" ? "Fill in the other empty variables first." : `No value of ${labelOf(selectedInput)} near the current one makes ${labelOf(target)} reach that goal (the current value is not negative, so only 0 and above is searched). Try another goal or variable.`,
     });
   };
 
@@ -209,10 +202,10 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
     >
       {targetIds.length > 1 && (
         <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
-          <span>{t("bot.calcSolveTarget")}</span>
+          <span>Result to reach</span>
           <Select
             size="sm"
-            aria-label={t("bot.calcSolveTarget")}
+            aria-label="Result to reach"
             value={target}
             onValueChange={(next) => {
               setTargetId(next);
@@ -224,7 +217,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
         </label>
       )}
       <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
-        <span className="truncate">{t("bot.calcSolveGoal", { target: labelOf(target) })}</span>
+        <span className="truncate">{`Goal for ${labelOf(target)}`}</span>
         <input
           inputMode="text"
           autoComplete="off"
@@ -238,10 +231,10 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       </label>
       {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}
       <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
-        <span>{t("bot.calcSolveInput")}</span>
+        <span>Variable to change</span>
         <Select
           size="sm"
-          aria-label={t("bot.calcSolveInput")}
+          aria-label="Variable to change"
           value={selectedInput}
           onValueChange={(next) => {
             setInputId(next);
@@ -253,7 +246,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       </label>
       <UnstyledButton type="submit" className={cn(buttonClass, "min-h-9 border-accent/50 bg-accent/10 font-semibold")}>
         <Search aria-hidden="true" className="icon-sm" />
-        {t("bot.calcSolveRun")}
+        Find
       </UnstyledButton>
       <p
         role={message?.kind === "error" ? "alert" : "status"}

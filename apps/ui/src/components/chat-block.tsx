@@ -23,7 +23,6 @@ import {
 import { IconButton } from "@/components/icon-button";
 import { Card } from "@/components/kit";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Ikon garis per jenis artifact (K5: ikon jenis + judul di header bingkai). */
@@ -69,7 +68,6 @@ export function ChatBlock({
   className,
   children,
 }: Common & { actions?: ReactNode; onExpand?: () => void; footer?: ReactNode; children: ReactNode }) {
-  const { t } = useI18n();
   const Icon = artifactIcon(type);
   return (
     <Card as="section" aria-label={title} className={cn("group/block w-full max-w-3xl p-4 sm:p-4", className)} data-chat-block={type}>
@@ -83,7 +81,7 @@ export function ChatBlock({
           <div className="flex shrink-0 items-center gap-1 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/block:opacity-100 [@media(hover:hover)]:opacity-0">
             {actions}
             {onExpand && (
-              <IconButton label={t("bot.artifactExpandPanel")} onClick={onExpand} size="sm" variant="secondary" showTooltip>
+              <IconButton label="Expand to panel" onClick={onExpand} size="sm" variant="secondary" showTooltip>
                 <Maximize2 aria-hidden="true" />
               </IconButton>
             )}
@@ -105,9 +103,8 @@ export function ChatBlockPreview({
   preview,
   className,
 }: Common & { onOpen: () => void; preview?: ReactNode }) {
-  const { t } = useI18n();
   const Icon = artifactIcon(type);
-  const openLabel = t("bot.artifactOpenNamed", { title });
+  const openLabel = `Open ${title} in panel`;
   return (
     <UnstyledButton
       type="button"
@@ -128,7 +125,7 @@ export function ChatBlockPreview({
           <span className="block text-footnote text-muted-foreground">{typeLabel}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-footnote text-muted-foreground group-hover/block:text-foreground">
-          {t("bot.artifactOpen")}
+          Open
           <PanelRightOpen className="icon-sm" aria-hidden="true" />
         </span>
       </span>

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useI18n } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type RecipeIngredientData = { name: string; amount?: string };
@@ -34,10 +33,9 @@ const FOLD_INGREDIENTS = 8;
 const FOLD_STEPS = 5;
 
 export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   if (!isRecipeArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const foldable = artifact.ingredients.length > FOLD_INGREDIENTS || artifact.steps.length > FOLD_STEPS;
@@ -51,7 +49,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
       )}
       <div>
         <p className="mb-1 text-footnote font-semibold text-muted-foreground">
-          {t("bot.artifactRecipeIngredients")}
+          Ingredients
         </p>
         <ul className="space-y-1">
           {ingredients.map((ingredient, index) => (
@@ -67,7 +65,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
       </div>
       <div>
         <p className="mb-1 text-footnote font-semibold text-muted-foreground">
-          {t("bot.artifactRecipeSteps")}
+          Steps
         </p>
         <ol className="space-y-2">
           {steps.map((step, index) => (
@@ -90,7 +88,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
           onClick={() => setExpanded((value) => !value)}
           className="min-h-6 text-footnote text-accent-link hover:underline"
         >
-          {expanded ? t("bot.artifactShowLess") : t("bot.artifactShowMore")}
+          {expanded ? "Show less" : "Show more"}
         </UnstyledButton>
       )}
       {artifact.notes && (

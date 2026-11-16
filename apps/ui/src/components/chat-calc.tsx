@@ -3,7 +3,6 @@ import katex from "katex";
 import { RotateCcw } from "lucide-react";
 import { CalcScenarioTable, CalcScenarioTabs, CalcToolbar } from "@/components/chat-calc-tools";
 import { IconButton } from "@/components/icon-button";
-import { useI18n } from "@/lib/i18n";
 import { CalcContext, useCalc, type CalcContextValue, type CalcScenarioView } from "@/lib/calc/context";
 import { MAX_SERIES } from "@/lib/calc/functions";
 import { substitutionLatex } from "@/lib/calc/substitution";
@@ -192,7 +191,6 @@ export function ChatCalcScope({
  */
 export function BoundValue({ id, fallback = "" }: { id: string; fallback?: string }) {
   const calc = useCalc();
-  const { t } = useI18n();
   if (!calc) return fallback ? <>{fallback}</> : null;
   if (!calc.model || !calc.compiled) {
     if (fallback) return <>{fallback}</>;
@@ -212,7 +210,7 @@ export function BoundValue({ id, fallback = "" }: { id: string; fallback?: strin
   return (
     <span
       data-calc-value={resolvedId}
-      title={t("bot.calcBoundHint")}
+      title="This number updates when you change values in the formula."
       className={cn(
         "rounded-sm bg-accent/10 px-1 font-semibold tabular-nums",
         result.status !== "ok" && "text-muted-foreground",
@@ -265,7 +263,6 @@ export function InteractiveEquation({ id }: { id: string }) {
  */
 export function InteractiveSolution({ ids }: { ids: string[] }) {
   const calc = useCalc();
-  const { t } = useI18n();
   const regionId = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const rootRef = useRef<HTMLElement>(null);
@@ -321,7 +318,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
     <section
       ref={rootRef}
       data-calc-equation={equations.map((equation) => equation.id).join(",")}
-      aria-label={t("bot.calcRegion")}
+      aria-label="Interactive formula"
       className="calc-eq my-3"
       onClick={(event) => {
         const target = (event.target as HTMLElement).closest<HTMLElement>("[data-var]");
@@ -349,13 +346,13 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           {substitutions[index] && (
             <div
               className="calc-substitution"
-              aria-label={t("bot.calcSubstitution")}
+              aria-label="Numeric substitution"
               dangerouslySetInnerHTML={{ __html: substitutions[index] }}
             />
           )}
         </div>
       ))}
-      <ul className="mt-4 flex flex-wrap gap-1.5 p-0" style={{ listStyle: "none" }} aria-label={t("bot.calcVariables")}>
+      <ul className="mt-4 flex flex-wrap gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
         {variables.map((variable) => {
           const result = calc.results[variable.id];
           const isDerived = derived.has(variable.id);
@@ -399,11 +396,11 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
         {selectedVariable && <VariableEditor key={`${selectedVariable.id}:${calc.activeScenario}`} variableId={selectedVariable.id} />}
         {variables.some((variable) => calc.results[variable.id]?.status === "error") && (
           <p role="alert" className="mt-2 text-footnote text-destructive-text">
-            {t("bot.calcError")}
+            The formula cannot be computed with these values.
           </p>
         )}
         {variables.some((variable) => calc.results[variable.id]?.status === "missing") && !selectedVariable && (
-          <p className="mt-2 text-footnote text-muted-foreground">{t("bot.calcFillHint")}</p>
+          <p className="mt-2 text-footnote text-muted-foreground">Click a variable to enter its value.</p>
         )}
       </div>
     </section>
@@ -420,7 +417,6 @@ function VariableEditor({ variableId }: { variableId: string }) {
 /** Editor deret (Calc v2 2b): satu kolom per elemen; tambah/hapus elemen sampai 30 data, sel kosong = belum terisi. */
 function SeriesEditor({ variableId }: { variableId: string }) {
   const calc = useCalc();
-  const { t } = useI18n();
   const variable = calc?.model?.variables.find((item) => item.id === variableId);
   const input = calc?.inputs[variableId];
   const unit = input?.unit;
@@ -454,7 +450,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
       <div className="flex flex-wrap items-center gap-2">
         {calc.dirty && (
           <IconButton
-            label={t("bot.calcReset")}
+            label="Restore original values"
             size="md"
             showTooltip
             onClick={() => {
@@ -472,7 +468,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
         {choices.length > 1 && (
           <Select
             size="sm"
-            aria-label={t("bot.calcUnit")}
+            aria-label="Unit"
             value={input.unit ?? choices[0]!}
             onValueChange={(next) => calc.setUnit(variableId, next)}
             options={choices.map((choice) => ({ value: choice, label: choice }))}
@@ -517,7 +513,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           onClick={() => commit([...texts, ""])}
           className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
-          {t("bot.calcSeriesAdd")}
+          Add data
         </UnstyledButton>
         <UnstyledButton
           type="button"
@@ -525,13 +521,13 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           onClick={() => commit(texts.slice(0, -1))}
           className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
-          {t("bot.calcSeriesRemove")}
+          Remove last data
         </UnstyledButton>
         </>
         )}
         {invalidIndex !== null && (
           <p role="alert" className="text-footnote text-destructive-text">
-            {t("bot.calcInvalidNumber")}
+            Enter a valid number.
           </p>
         )}
       </div>
@@ -541,7 +537,6 @@ function SeriesEditor({ variableId }: { variableId: string }) {
 
 function ScalarEditor({ variableId }: { variableId: string }) {
   const calc = useCalc();
-  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const variable = calc?.model?.variables.find((item) => item.id === variableId);
   const input = calc?.inputs[variableId];
@@ -565,7 +560,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
     <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-border p-2">
       {calc.dirty && (
         <IconButton
-          label={t("bot.calcReset")}
+          label="Restore original values"
           size="md"
           showTooltip
           onClick={() => {
@@ -609,10 +604,10 @@ function ScalarEditor({ variableId }: { variableId: string }) {
       </label>
       {choices.length > 1 ? (
         <label className="flex flex-col gap-1 text-footnote text-muted-foreground">
-          <span>{t("bot.calcUnit")}</span>
+          <span>Unit</span>
           <Select
             size="sm"
-            aria-label={t("bot.calcUnit")}
+            aria-label="Unit"
             value={input.unit ?? choices[0]!}
             onValueChange={(next) => {
               calc.setUnit(variableId, next);
@@ -628,7 +623,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
       )}
       {invalid && (
         <p role="alert" className="basis-full text-footnote text-destructive-text">
-          {t("bot.calcInvalidNumber")}
+          Enter a valid number.
         </p>
       )}
     </div>

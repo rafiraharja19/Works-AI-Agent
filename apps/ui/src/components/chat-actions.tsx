@@ -5,7 +5,6 @@ import { notify } from "@/lib/notify";
 import { IconButton } from "@/components/icon-button";
 import { plainCalcText } from "@/lib/calc/plain";
 import { MessageTimestamp } from "@/lib/format-message-time";
-import { useI18n } from "@/lib/i18n";
 import { fetchTtsAudioInfo } from "@/lib/chat-sse";
 import { formatTokens } from "@/lib/context-usage";
 import { useChapters } from "@/components/chat-chapters";
@@ -44,7 +43,6 @@ export function ChatActionBar({
   outputTokens?: number;
   costUsd?: number;
 }) {
-  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const speaking = useSyncExternalStore(subscribeTts, () => isTtsActive(messageId));
   const [loadingAudio, setLoadingAudio] = useState(false);
@@ -60,7 +58,7 @@ export function ChatActionBar({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      notify.error(t("bot.copyFailed"));
+      notify.error("Could not copy the text.");
     }
   };
 
@@ -83,12 +81,12 @@ export function ChatActionBar({
       audio.onerror = () => {
         stopTts(messageId);
         URL.revokeObjectURL(url);
-        notify.error(t("bot.ttsFailed"));
+        notify.error("Failed to play audio. Try again.");
       };
       playTts(messageId, audio);
       await audio.play();
     } catch {
-      notify.error(t("bot.ttsFailed"));
+      notify.error("Failed to play audio. Try again.");
     } finally {
       setLoadingAudio(false);
     }
@@ -98,7 +96,7 @@ export function ChatActionBar({
     setRetrying(true);
     const ok = await onRetry();
     setRetrying(false);
-    if (!ok) notify.error(t("bot.retryFailed"));
+    if (!ok) notify.error("Could not regenerate the answer.");
   };
 
   return (
@@ -114,7 +112,7 @@ export function ChatActionBar({
         <IconButton
           data-hit
           size="sm"
-          label={t("bot.copyText")}
+          label="Copy answer"
           showTooltip
           onClick={() => void copy()}
           className={`${btn} ${copied ? "bg-primary/10 text-primary" : ""}`}
@@ -124,14 +122,14 @@ export function ChatActionBar({
         </IconButton>
         {copied && (
           <span aria-live="polite" className="text-footnote text-primary">
-            {t("bot.copiedText")}
+            {"✓ Copied"}
           </span>
         )}
         {canRetry && (
           <IconButton
             data-hit
             size="sm"
-            label={t("bot.retry")}
+            label="Regenerate answer"
             showTooltip
             disabled={retrying}
             onClick={() => void retry()}
@@ -144,7 +142,7 @@ export function ChatActionBar({
         <IconButton
           data-hit
           size="sm"
-          label={pinned ? t("bot.unpinChapter") : t("bot.pinChapter")}
+          label={pinned ? "Unpin chapter" : "Pin as chapter"}
           showTooltip
           disabled={!chapters}
           aria-pressed={pinned}
@@ -156,7 +154,7 @@ export function ChatActionBar({
         <IconButton
           data-hit
           size="sm"
-          label={loadingAudio ? t("bot.ttsLoading") : speaking ? t("bot.pause") : t("bot.listen")}
+          label={loadingAudio ? "Generating audio..." : speaking ? "Pause audio" : "Read answer aloud"}
           showTooltip
           onClick={() => void speak()}
           disabled={loadingAudio}
@@ -167,7 +165,7 @@ export function ChatActionBar({
         </IconButton>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton data-hit size="sm" label={t("bot.moreActions")} showTooltip className={btn}>
+            <IconButton data-hit size="sm" label="More actions" showTooltip className={btn}>
               <MoreHorizontal aria-hidden />
             </IconButton>
           </DropdownMenuTrigger>
@@ -175,7 +173,7 @@ export function ChatActionBar({
             {onFork && (
               <DropdownMenuItem disabled={forkDisabled} onSelect={() => onFork()}>
                 <GitFork className="icon-md" aria-hidden />
-                {t("bot.treeFork")}
+                Continue in a new conversation
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -183,19 +181,19 @@ export function ChatActionBar({
         {/* `.usage` (mockup): model · token · biaya, tooltip rincian saat hover atau fokus. cost_usd kosong = "$0" + keterangan harga. */}
         {inputTokens !== undefined && outputTokens !== undefined && (
           <span data-usage="" tabIndex={0} className="group/usage relative ml-1.5 cursor-default rounded-md px-1.5 py-0.5 text-caption hover:bg-surface hover:text-foreground focus-visible:bg-surface">
-            {[model, t("usage.tokens", { n: formatTokens(inputTokens + outputTokens) }), `$${costUsd === undefined ? "0" : costUsd < 0.001 ? costUsd.toPrecision(2) : costUsd.toFixed(3)}`].filter(Boolean).join(" · ")}
+            {[model, `${formatTokens(inputTokens + outputTokens)} tokens`, `$${costUsd === undefined ? "0" : costUsd < 0.001 ? costUsd.toPrecision(2) : costUsd.toFixed(3)}`].filter(Boolean).join(" · ")}
             <span
               data-usage-tip=""
               role="tooltip"
               className="pointer-events-none absolute bottom-6 left-0 z-(--z-menu) hidden w-52 rounded-lg border-hairline-strong bg-surface-2 px-2.5 py-2 text-caption leading-relaxed text-muted-foreground group-hover/usage:block group-focus-visible/usage:block"
             >
-              {t("usage.input", { n: formatTokens(inputTokens) })}
+              {`Input ${formatTokens(inputTokens)}`}
               <br />
-              {t("usage.output", { n: formatTokens(outputTokens) })}
+              {`Output ${formatTokens(outputTokens)}`}
               {costUsd === undefined && (
                 <>
                   <br />
-                  {t("usage.priceNotSet")}
+                  Price not set for this model
                 </>
               )}
             </span>
