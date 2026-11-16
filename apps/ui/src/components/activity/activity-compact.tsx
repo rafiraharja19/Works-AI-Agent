@@ -2,17 +2,15 @@ import { useId, useState } from "react";
 import { AppWindow, Brain, Check, ChevronRight, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Square, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
-import { listedCount, mcpTitle } from "@/lib/activity/label";
+import { listedCount, mcpTitle, runningLabel } from "@/lib/activity/label";
 import type { ToolActivityItem, ToolKind } from "@/lib/activity/model";
 
 const ICONS: Record<ToolKind, LucideIcon> = { shell: Terminal, read: FileText, edit: Pencil, write: FilePlus, search: Search, fetch: Globe, mcp: Plug, browser: AppWindow, memory: Brain, preference: SlidersHorizontal, other: Wrench };
 
 function Title({ item }: { item: ToolActivityItem }) {
-  const { t } = useI18n();
   const target = item.target ?? item.summary;
   const code = "font-mono text-accent-link";
-  if (item.status === "running") return <>{t(`act.running.${item.kind}` as TranslationKey)}</>;
+  if (item.status === "running") return <>{runningLabel(item.kind)}</>;
   if (item.kind === "shell") return <span className="font-mono">$ {target}</span>;
   if (item.name === "list_dir") {
     const n = listedCount(item);

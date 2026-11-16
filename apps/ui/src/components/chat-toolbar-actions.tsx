@@ -4,14 +4,12 @@ import { Globe, Folder, PanelRight, SquareTerminal } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { describeError } from "@/components/kit";
 import { apiJson, showBrowser } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
-import { workModeApi } from "@/lib/work-mode";
+import { MODE_LABEL, workModeApi } from "@/lib/work-mode";
 import { cn } from "@/lib/utils";
 
 /** Badge Mode di samping judul (mockup `.mode`): sumber tunggal query `["work-mode"]`; Plan berwarna accent. */
 export function ChatModeBadge({ conversationId, enabled = true }: { conversationId: string | null; enabled?: boolean }) {
-  const { t } = useI18n();
   const mode = useQuery({
     queryKey: ["work-mode", conversationId ?? "new"],
     queryFn: async () => (conversationId ? (await workModeApi.get(conversationId)).mode : (await workModeApi.lastMode()).last_mode),
@@ -21,7 +19,7 @@ export function ChatModeBadge({ conversationId, enabled = true }: { conversation
   if (!mode) return null;
   return (
     <span data-mode-badge={mode} className={cn("ml-2 shrink-0 rounded-full bg-surface px-2 py-px text-caption leading-normal", mode === "plan" ? "text-accent-link" : "text-muted-foreground")}>
-      {t(`bot.mode_${mode}`)}
+      {MODE_LABEL[mode]}
     </span>
   );
 }

@@ -37,17 +37,16 @@ export function hasRightAxis(sides: Record<string, AxisSide>): boolean {
   return Object.values(sides).includes("right");
 }
 
-export function formatAxisNumber(value: unknown, lang: string): string {
+export function formatAxisNumber(value: unknown): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return String(value ?? "");
-  const locale = lang === "en" ? "en-US" : "id-ID";
   const abs = Math.abs(value);
   if (abs >= 1000) {
-    return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+    return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
   }
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 }
 
-export function formatTooltipNumber(value: unknown, lang: string): string {
+export function formatTooltipNumber(value: unknown): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return String(value ?? "");
-  return new Intl.NumberFormat(lang === "en" ? "en-US" : "id-ID", { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 }

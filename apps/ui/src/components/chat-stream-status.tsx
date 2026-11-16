@@ -12,18 +12,17 @@ import {
 } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { describeCode } from "@/lib/describe-error";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResponseVersion, StreamStatus } from "@/lib/stream-status";
 import { WarningCard, type WarningTone } from "@/components/warning-card";
 
-const STATUS_LABEL: Record<StreamStatus, TranslationKey> = {
-  generating: "bot.status.generating",
-  partial: "bot.status.partial",
-  awaiting_input: "bot.status.awaiting",
-  interrupted: "bot.status.interrupted",
-  cancelled: "bot.status.cancelled",
-  failed: "bot.status.failed",
-  final: "bot.status.final",
+const STATUS_LABEL: Record<StreamStatus, string> = {
+  generating: "Composing the answer…",
+  partial: "Partial answer received…",
+  awaiting_input: "Waiting for your answer to continue",
+  interrupted: "Connection lost — the answer is incomplete",
+  cancelled: "You stopped this response.",
+  failed: "Could not produce an answer",
+  final: "Answer complete",
 };
 
 /** Nada + ikon per status (kartu peringatan L2.5); "dihentikan pengguna" memakai nada danger tanpa ikon. */
@@ -53,7 +52,6 @@ export function ChatStreamStatus({
   onRetry: () => void;
   versionNumber?: number;
 }) {
-  const { t } = useI18n();
   const previous = useRef<StreamStatus | undefined>(status);
   const [announcement, setAnnouncement] = useState("");
 
@@ -67,7 +65,7 @@ export function ChatStreamStatus({
       return () => window.clearTimeout(timer);
     }
     return undefined;
-  }, [status, t]);
+  }, [status]);
 
   // L6.3: galat berkode dikenal → judul + saran dari describeError; timeout punya judul sendiri; kode tak dikenal tetap judul generik.
   const known = status === "failed" && errorCode ? describeCode(errorCode) : null;
@@ -90,7 +88,7 @@ export function ChatStreamStatus({
           data-stream-status={status}
           title={
             <>
-              {failTitle ?? t(STATUS_LABEL[status])}
+              {failTitle ?? STATUS_LABEL[status]}
               {typeof versionNumber === "number" && versionNumber > 1 && (
                 <span className="ml-2 text-footnote font-normal opacity-80">
                   {`Version ${String(versionNumber)}`}
@@ -130,7 +128,6 @@ export function ChatVersionNavigator({
   position: number;
   onChange: (position: number) => void;
 }) {
-  const { t } = useI18n();
   if (versions.length === 0) return null;
   const safePosition = Math.min(Math.max(position, 0), versions.length - 1);
   const selected = versions[safePosition];
@@ -168,7 +165,7 @@ export function ChatVersionNavigator({
           className={`icon-sm ${selected.status === "generating" || selected.status === "partial" ? "motion-safe:animate-spin" : ""}`}
           aria-hidden="true"
         />
-        {t(STATUS_LABEL[selected.status])}
+        {STATUS_LABEL[selected.status]}
       </span>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}

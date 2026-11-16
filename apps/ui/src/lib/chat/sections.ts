@@ -2,7 +2,6 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import type { Translate, TranslationKey } from "../i18n";
 
 type AstNode = {
   type: string;
@@ -76,20 +75,19 @@ function boundedText(text: string, limit: number): string {
   if (/[\uD800-\uDBFF]$/.test(prefix)) prefix = prefix.slice(0, -1);
   return prefix.trimEnd() + "…";
 }
-const PROMPT_KEYS: Record<SectionAction, TranslationKey> = {
-  simple: "bot.section.promptSimple",
-  deeper: "bot.section.promptDeeper",
-  diagram: "bot.section.promptDiagram",
+const SECTION_PROMPT: Record<SectionAction, (title: string, excerpt: string) => string> = {
+  simple: (title, excerpt) => `Explain section ${title} from the previous answer more simply. Focus on this section. Context excerpt:
+${excerpt}`,
+  deeper: (title, excerpt) => `Explore section ${title} from the previous answer with relevant detail and examples. Focus on this section. Context excerpt:
+${excerpt}`,
+  diagram: (title, excerpt) => `Create a diagram explaining section ${title} from the previous answer. Focus on this section. Context excerpt:
+${excerpt}`,
 };
 export function buildSectionPrompt(
   section: ResponseSection,
   action: SectionAction,
-  t: Translate,
 ): string {
-  return t(PROMPT_KEYS[action], {
-    title: JSON.stringify(boundedText(section.title, 200)),
-    excerpt: boundedText(section.body, SECTION_CONTEXT_LIMIT),
-  });
+  return SECTION_PROMPT[action](JSON.stringify(boundedText(section.title, 200)), boundedText(section.body, SECTION_CONTEXT_LIMIT));
 }
 
 export function canUseSectionFollowup(guard: {

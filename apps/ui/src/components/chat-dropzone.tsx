@@ -1,8 +1,6 @@
 import { useRef, useState, useEffect } from "react";
-import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { addCompressedChatAttachment, chatAttachmentCount } from "@/lib/chat-store";
-import type { Translate } from "@/lib/i18n";
 import { MAX_FILES_PER_MESSAGE, MAX_RAW_FILE_BYTES, MB } from "@/lib/upload-limits";
 
 /**
@@ -10,13 +8,13 @@ import { MAX_FILES_PER_MESSAGE, MAX_RAW_FILE_BYTES, MB } from "@/lib/upload-limi
  * Di atas batas mentah (50 MB) atau melebihi jumlah file per pesan: ditolak dengan toast (dulu gagal
  * senyap hanya lewat console.error). Gambar/PDF dikompres otomatis di latar; file yang tetap > 10 MB disorot di composer.
  */
-export function attachChatFile(file: File, t: Translate): boolean {
+export function attachChatFile(file: File): boolean {
   if (file.size > MAX_RAW_FILE_BYTES) {
-    notify.error(t("bot.fileRejectedRaw", { max: MAX_RAW_FILE_BYTES / MB }));
+    notify.error(`File is over ${MAX_RAW_FILE_BYTES / MB} MB and cannot be attached.`);
     return false;
   }
   if (chatAttachmentCount() >= MAX_FILES_PER_MESSAGE) {
-    notify.error(t("bot.tooManyFiles", { n: MAX_FILES_PER_MESSAGE }));
+    notify.error(`At most ${MAX_FILES_PER_MESSAGE} files per message.`);
     return false;
   }
   addCompressedChatAttachment(file);
@@ -31,7 +29,6 @@ export function ChatDropZone({
   className?: string;
   children: React.ReactNode;
 }) {
-  const { t } = useI18n();
   const [dragging, setDragging] = useState(false);
   const counter = useRef(0);
 
@@ -57,7 +54,7 @@ export function ChatDropZone({
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     reset();
-    Array.from(e.dataTransfer.files ?? []).forEach((file) => attachChatFile(file, t));
+    Array.from(e.dataTransfer.files ?? []).forEach((file) => attachChatFile(file));
   };
 
   return (

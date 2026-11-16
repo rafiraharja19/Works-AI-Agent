@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router"
 import { Fragment, type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Info } from "lucide-react";
 import { DockHint } from "@/components/dock-hint";
-import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatMessageViewport, VIRTUALIZE_AFTER } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
@@ -128,7 +127,6 @@ export const Route = createFileRoute("/chat")({
 });
 
 function BotPage() {
-  const { lang } = useI18n();
   const shouldReduceMotion = useReducedMotion();
   const { activeConversation, tree, treeStale, treeRecoveryExhausted, treeBusy, incognito } =
     useChatStore();
@@ -285,7 +283,7 @@ function BotPage() {
     if (!activeConversation) return;
     try {
       const rows = await listMessages(activeConversation.id);
-      if (rows.length > 0) downloadExport(buildConversationExport(activeConversation.title || "New chat", rows, lang, format));
+      if (rows.length > 0) downloadExport(buildConversationExport(activeConversation.title || "New chat", rows, format));
     } catch (error) {
       notify.error("Could not export the conversation. Try again.", { cause: error });
     }

@@ -8,7 +8,6 @@ import { downloadChatFile } from "@/lib/conversations";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useSaveFile } from "@/lib/files/use-save-file";
 import { openFilePreview, useFilePreview } from "@/lib/file-preview";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -146,7 +145,6 @@ export function FilesCard({
   onOpenArtifact: (entryId: string) => void;
   onJumpToMessage?: (messageId: string) => void;
 }) {
-  const { t } = useI18n();
   const activePreview = useFilePreview();
   const uploaded = messages.flatMap((message): UploadedItem[] => {
     if (message.role !== "user") return [];
@@ -271,7 +269,7 @@ export function FilesCard({
               <div>
                 {generated.map((entry) => {
                   const type = typeof entry.artifact.type === "string" ? entry.artifact.type : "";
-                  const label = artifactTypeLabel(type, t);
+                  const label = artifactTypeLabel(type);
                   const title =
                     typeof entry.artifact.title === "string" && entry.artifact.title
                       ? entry.artifact.title

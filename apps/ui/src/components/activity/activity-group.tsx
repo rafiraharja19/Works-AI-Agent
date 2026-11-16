@@ -3,7 +3,6 @@ import { AppWindow, Brain, Check, ChevronRight, Copy, FilePlus, FileText, Globe,
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { CompactActivity } from "@/components/activity/activity-compact";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { useToolActivityView } from "@/lib/tool-activity-view";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
@@ -261,7 +260,6 @@ export function ActivityGroup({ items: all, streaming }: { items: readonly ToolA
 
 /** Satu grup tool call berurutan (K12): header chevron + label kerja + durasi; terbuka selama berjalan, menutup sendiri bila selesai tanpa galat. */
 function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolActivityItem[]; streaming: boolean; enter?: boolean }) {
-  const { t } = useI18n();
   const summary = summarizeGroup(items);
   const live = summary.status !== "done";
   const [manual, setManual] = useState<boolean | null>(null);
@@ -296,7 +294,7 @@ function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolAct
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
         <GroupIcon items={items} />
         <span aria-live="polite">
-          {groupLabelParts(items, summary, t).map((part, index) => (
+          {groupLabelParts(items, summary).map((part, index) => (
             <span key={part.text}>
               {index > 0 ? ", " : ""}
               {part.text}

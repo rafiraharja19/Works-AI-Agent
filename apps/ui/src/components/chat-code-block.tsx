@@ -48,7 +48,6 @@ import {
 import { availableSinks, preloadSinks } from "@/lib/files/save-file";
 import { useSaveFile } from "@/lib/files/use-save-file";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
-import { useI18n } from "@/lib/i18n";
 import {
   type CodeBlockDescription,
   type CodeBlockKind,
@@ -442,14 +441,11 @@ const ROLE_ICON: Record<CodeBlockRole, typeof Code> = {
   terminal: SquareTerminal,
 };
 
-const ROLE_LABEL_KEY: Record<
-  CodeBlockRole,
-  "bot.codeLabelOutput" | "bot.codeLabelError" | "bot.codeLabelTree" | "bot.codeLabelTerminal"
-> = {
-  output: "bot.codeLabelOutput",
-  error: "bot.codeLabelError",
-  tree: "bot.codeLabelTree",
-  terminal: "bot.codeLabelTerminal",
+const ROLE_LABEL: Record<CodeBlockRole, string> = {
+  output: "Output",
+  error: "Error",
+  tree: "Folder structure",
+  terminal: "Terminal",
 };
 
 function CodeBlockHeader({
@@ -810,11 +806,11 @@ const SEARCH_DEBOUNCE_LINES = 2000;
  * sehingga isi tidak pernah gagal tampil. Block pendek-menengah tampil UTUH; block sangat panjang tampil sebagai
  * pratinjau + fade dan dibuka penuh lewat dialog (tanpa scroll vertikal bersarang di dalam chat).
  */
-function baseLabelFor(meta: CodeBlockDescription, t: ReturnType<typeof useI18n>["t"]): string {
-  if (meta.role) return t(ROLE_LABEL_KEY[meta.role]);
-  if (meta.kind === "diagram") return t("bot.codeLabelDiagram");
-  if (meta.kind === "text") return t("bot.codeLabelText");
-  return meta.languageLabel ?? t("bot.codeLabelText");
+function baseLabelFor(meta: CodeBlockDescription): string {
+  if (meta.role) return ROLE_LABEL[meta.role];
+  if (meta.kind === "diagram") return "Diagram";
+  if (meta.kind === "text") return "Text";
+  return meta.languageLabel ?? "Text";
 }
 
 export function CodeBlock({
@@ -830,7 +826,6 @@ export function CodeBlock({
   /** File bertitle dalam jawaban yang sama (dari ChatMarkdown) untuk navigasi antarfile di dialog. */
   files?: TitledFile[];
 }) {
-  const { t } = useI18n();
   const asciiVisualRef = useRef(false);
   // Phase 206b: tepi kotak diagram yang meleset dirapikan sekali; tampilan, Salin, Unduh, dan Cari memakai hasilnya.
   const code = useMemo(
@@ -977,9 +972,9 @@ export function CodeBlock({
     onLineNumbers: setLineNumbers,
   };
   const canExpand = hints.tall || hints.wide;
-  const baseLabel = baseLabelFor(meta, t);
+  const baseLabel = baseLabelFor(meta);
   const label = title ?? baseLabel;
-  const viewBaseLabel = baseLabelFor(viewMeta, t);
+  const viewBaseLabel = baseLabelFor(viewMeta);
   const viewLabel = viewTitle ?? viewBaseLabel;
   const shown = hints.tall ? previewCode(code) : code;
 

@@ -7,7 +7,6 @@ import { notify } from "@/lib/notify";
 import { subagentsApi, type SubagentProfile } from "@/lib/settings-api";
 import { setHighlightedSubagent, useHighlightedSubagent } from "@/lib/subagent-highlight";
 import { historyApi, type SubagentEvent, type SubagentRun } from "@/lib/tasks-api";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // Mockup `.nm` = 500 (keputusan main chat 2026-11-09: mockup menang); inline karena kelas berat 500 dilarang `design-tokens.test.ts`.
@@ -47,22 +46,22 @@ function Avatar({ profile }: { profile?: SubagentProfile }) {
 /** Run aktif = masih punya tombol Stop: berjalan, atau menunggu hasil subagen lain (11.1l). */
 export const isActiveRun = (run: Pick<SubagentRun, "status">): boolean => run.status === "running" || run.status === "waiting";
 
-function statusLabel(run: Pick<SubagentRun, "status" | "waiting_for_profile">, t: ReturnType<typeof useI18n>["t"]): string {
+function statusLabel(run: Pick<SubagentRun, "status" | "waiting_for_profile">): string {
   switch (run.status) {
     case "running":
-      return t("subagent.running");
+      return "Running";
     case "waiting":
-      return run.waiting_for_profile ? t("subagent.waitingFor", { name: run.waiting_for_profile.toLowerCase() }) : t("subagent.waiting");
+      return run.waiting_for_profile ? `Waiting for ${run.waiting_for_profile.toLowerCase()}` : "Waiting";
     case "completed":
-      return t("subagent.done");
+      return "Done";
     case "cancelled":
-      return t("subagent.stopped");
+      return "Stopped";
     case "budget_exceeded":
-      return t("subagent.overBudget");
+      return "Over budget";
     case "needs_approval":
-      return t("subagent.needsApproval");
+      return "Needs approval";
     default:
-      return t("subagent.failed");
+      return "Failed";
   }
 }
 
@@ -129,7 +128,6 @@ function RunBody({ run, profile }: { run: SubagentRun; profile?: SubagentProfile
 
 /** Satu kartu per subagen (mockup `.card[data-p]`): avatar per profil, nama, ringkasan status + durasi, stop, log. */
 function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: SubagentProfile; now: number; onStop: (id: string) => void }) {
-  const { t } = useI18n();
   const [open, setOpen] = useState(true);
   const highlighted = useHighlightedSubagent() === run.id;
   const ref = useRef<HTMLElement>(null);
@@ -155,8 +153,8 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
           <Avatar profile={profile} />
           <span className="max-w-[45%] shrink-0 truncate" style={NAME_STYLE}>{name}</span>
           <ChevronRight className={cn("icon-sm shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
-          <span title={statusLabel(run, t)} className="ml-auto min-w-0 truncate whitespace-nowrap text-footnote tabular-nums text-muted-foreground">
-            {statusLabel(run, t)} · {formatElapsed(run, now)}
+          <span title={statusLabel(run)} className="ml-auto min-w-0 truncate whitespace-nowrap text-footnote tabular-nums text-muted-foreground">
+            {statusLabel(run)} · {formatElapsed(run, now)}
           </span>
         </UnstyledButton>
         {running ? (
@@ -182,7 +180,6 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
  * Run yang berjalan menjadi kartu sendiri; yang selesai digabung di grup "Subagents · N finished".
  */
 export function SubagentsCard({ conversationId, pending }: { conversationId: string | null; pending: boolean }) {
-  const { t } = useI18n();
   const client = useQueryClient();
   const runsQuery = useQuery({
     queryKey: ["subagent-runs", conversationId],
@@ -253,7 +250,7 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
                     >
                       <Avatar profile={profile} />
                       <span className="min-w-0 truncate text-foreground" style={NAME_STYLE}>{name}</span>
-                      <span>{statusLabel(run, t)}</span>
+                      <span>{statusLabel(run)}</span>
                       <span className="ml-auto tabular-nums">{formatElapsed(run, now)}</span>
                     </UnstyledButton>
                   </li>

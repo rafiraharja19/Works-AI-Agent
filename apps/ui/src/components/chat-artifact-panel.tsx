@@ -12,7 +12,6 @@ import { ChatArtifactParametricChart } from "@/components/chat-artifact-parametr
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { PanelHeader } from "@/components/panel-header";
 import { IconButton } from "@/components/icon-button";
-import { useI18n } from "@/lib/i18n";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { artifactFallbackText } from "@/lib/chat-segments";
@@ -45,7 +44,6 @@ export function ChatArtifactPanel({
   onSend?: (text: string) => void;
   onJumpToMessage?: (messageId: string) => void;
 }) {
-  const { t } = useI18n();
   const panelRef = useRef<HTMLElement>(null);
   const headingId = useId();
   useModalPanelFocus({
@@ -66,7 +64,7 @@ export function ChatArtifactPanel({
   const title =
     typeof artifact.title === "string" && artifact.title
       ? artifact.title
-      : artifactTypeLabel(type, t);
+      : artifactTypeLabel(type);
 
   const goPrev = () => {
     if (index > 0) onNavigate(entries[index - 1].id);
@@ -99,7 +97,7 @@ export function ChatArtifactPanel({
     >
       <PanelHeader
         title={title}
-        subtitle={artifactTypeLabel(type, t)}
+        subtitle={artifactTypeLabel(type)}
         headingId={headingId}
         onClose={onClose}
         closeLabel="Close artifact panel"

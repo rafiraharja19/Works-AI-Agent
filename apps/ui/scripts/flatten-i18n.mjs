@@ -2,7 +2,8 @@
  * Codemod perataan i18n (14b.18 / L8.6). Mengganti `t("kunci")` dengan teks Inggrisnya, memangkas `useI18n` yang tak terpakai lagi.
  * Hanya kasus aman (rencana-14b-18 §3): kunci literal tanpa/dengan parameter `{n}` dan ternary berkunci literal. Sisanya DILAPORKAN, tidak diubah.
  *
- *   node scripts/flatten-i18n.mjs <berkas-atau-folder>... [--write]     tanpa --write hanya melapor
+ *   node scripts/flatten-i18n.mjs <berkas-atau-folder>... [--write] [--globals=translate,foundationError]     tanpa --write hanya melapor;
+ *   --globals: nama fungsi penerjemah tanpa hook yang panggilan literalnya ikut diratakan
  *
  * Aturan keluaran:
  *   - anak JSX `{t("k")}`            -> teks JSX bila hanya berisi karakter aman, selain itu `{"teks"}`
@@ -77,11 +78,11 @@ const simple = (node) => ts.isIdentifier(node) || ts.isNumericLiteral(node) || t
  * Ubah satu sumber. Mengembalikan { output, replaced, skipped: [{line, reason}], hookRemoved }.
  * Dijalankan berulang sampai tak ada perubahan (panggilan `t` bersarang di dalam parameter).
  */
-export function flattenSource(text, fileName, dict) {
+export function flattenSource(text, fileName, dict, globals = []) {
   let current = text;
   const total = { replaced: 0, skipped: [], hookRemoved: 0 };
   for (let pass = 0; pass < 4; pass++) {
-    const step = flattenOnce(current, fileName, dict);
+    const step = flattenOnce(current, fileName, dict, globals);
     total.skipped = step.skipped;
     total.replaced += step.replaced;
     total.hookRemoved += step.hookRemoved;
@@ -91,7 +92,7 @@ export function flattenSource(text, fileName, dict) {
   return { output: current, ...total };
 }
 
-function flattenOnce(text, fileName, dict) {
+function flattenOnce(text, fileName, dict, globals = []) {
   const sf = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, fileName.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const edits = []; // { start, end, text }
   const skipped = [];
@@ -175,6 +176,26 @@ function flattenOnce(text, fileName, dict) {
       edits.push({ start: hook.pattern.getStart(), end: hook.pattern.getEnd(), text: `{ ${items} }` });
     }
     hookRemoved++;
+  }
+
+  // Penerjemah global tanpa hook (mis. `translate("k")`, pembungkus lokal): panggilan literalnya diganti dengan aturan yang sama.
+  if (globals.length) {
+    const found = [];
+    const findGlobals = (node) => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && globals.includes(node.expression.text)) found.push(node);
+      ts.forEachChild(node, findGlobals);
+    };
+    findGlobals(sf);
+    const nestedIn2 = (inner, outer) => inner !== outer && inner.getStart() >= outer.getStart() && inner.getEnd() <= outer.getEnd();
+    for (const call of found.filter((c) => !found.some((o) => nestedIn2(c, o)))) {
+      const result = convertCall(call, dict);
+      if (result.skip) {
+        skipped.push({ line: lineOf(call), reason: result.skip });
+        continue;
+      }
+      edits.push(...placeEdits(call, result.expr, result.isConditional, result.literalText));
+      replaced++;
+    }
   }
 
   let output = applyEdits(text, edits);
@@ -314,6 +335,8 @@ function* files(path) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
   const write = args.includes("--write");
+  const globalsArg = args.find((a) => a.startsWith("--globals="));
+  const globals = globalsArg ? globalsArg.slice("--globals=".length).split(",") : [];
   const targets = args.filter((a) => !a.startsWith("--"));
   const dict = loadDictionary();
   let replaced = 0;
@@ -323,8 +346,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const file of files(target)) {
       if (file.replaceAll("\\", "/").endsWith("lib/i18n.tsx")) continue;
       const source = readFileSync(file, "utf8");
-      if (!/useI18n/.test(source)) continue;
-      const result = flattenSource(source, file, dict);
+      if (!/useI18n/.test(source) && !globals.some((g) => source.includes(g))) continue;
+      const result = flattenSource(source, file, dict, globals);
       replaced += result.replaced;
       if (result.output !== source) {
         changed++;

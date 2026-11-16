@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { translate as t } from "@/lib/i18n";
 import { groupLabel, groupLabelParts } from "@/lib/activity/label";
 import { cancelRunning, collapseRepeats, formatStepDuration, formatToolDuration, keepsOpen, resultCount, parseToolActivity, parseToolActivityList, summarizeGroup, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
 
@@ -38,7 +37,7 @@ describe("summarizeGroup dan groupLabel (K12)", () => {
     const items = [item("a"), item("b", { kind: "read", status: "running" })];
     const summary = summarizeGroup(items);
     expect(summary.status).toBe("running");
-    expect(groupLabel(items, summary, t)).toBe("Reading files…");
+    expect(groupLabel(items, summary)).toBe("Reading files…");
   });
 
   it("selesai = kalimat lampau per jenis, edit memuat +N −N, galat menambah '· N failed'", () => {
@@ -50,14 +49,14 @@ describe("summarizeGroup dan groupLabel (K12)", () => {
     ];
     const summary = summarizeGroup(items);
     expect(summary).toMatchObject({ status: "done", failed: 1, added: 4, removed: 1 });
-    expect(groupLabel(items, summary, t)).toBe("Ran 2 commands, Edited 2 files +4 −1 · 1 failed");
-    expect(groupLabel([item("x")], summarizeGroup([item("x")]), t)).toBe("Ran 1 command");
+    expect(groupLabel(items, summary)).toBe("Ran 2 commands, Edited 2 files +4 −1 · 1 failed");
+    expect(groupLabel([item("x")], summarizeGroup([item("x")]))).toBe("Ran 1 command");
   });
 
   it("menunggu persetujuan tampil sebagai menunggu", () => {
     const items = [item("a", { status: "waiting_approval" })];
     expect(summarizeGroup(items).status).toBe("waiting");
-    expect(groupLabel(items, summarizeGroup(items), t)).toBe("Waiting for your approval…");
+    expect(groupLabel(items, summarizeGroup(items))).toBe("Waiting for your approval…");
   });
 });
 
@@ -96,12 +95,12 @@ describe("durasi, buka/tutup, dan stop", () => {
 describe("G4a: label grup, durasi, hitungan hasil", () => {
   it("label web dan MCP mengikuti mockup", () => {
     const web = item("w", { kind: "search", name: "web_search", result_preview: "1. a" + NL + "2. b", duration_ms: 1800 });
-    expect(groupLabel([web], summarizeGroup([web]), t)).toBe("Searched the web · 2 results");
+    expect(groupLabel([web], summarizeGroup([web]))).toBe("Searched the web · 2 results");
     const grep = item("g", { kind: "search", name: "search_files", result_preview: "x" });
-    expect(groupLabel([grep], summarizeGroup([grep]), t)).toBe("Searched 1 time");
+    expect(groupLabel([grep], summarizeGroup([grep]))).toBe("Searched 1 time");
     const pr = item("p", { kind: "mcp", name: "mcp_call", server: "GitHub", target: "create_pull_request" });
-    expect(groupLabel([pr], summarizeGroup([pr]), t)).toBe("GitHub · create_pull_request");
-    expect(groupLabelParts([item("a")], summarizeGroup([item("a")]), t)).toEqual([{ text: "Ran 1 command" }]);
+    expect(groupLabel([pr], summarizeGroup([pr]))).toBe("GitHub · create_pull_request");
+    expect(groupLabelParts([item("a")], summarizeGroup([item("a")]))).toEqual([{ text: "Ran 1 command" }]);
   });
 
   it("durasi sub-detik tampil, 0 disembunyikan; hitungan hasil dari JSON atau baris", () => {

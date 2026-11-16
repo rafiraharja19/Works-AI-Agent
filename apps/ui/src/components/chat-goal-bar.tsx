@@ -7,14 +7,22 @@ import { IconButton } from "@/components/icon-button";
 import { describeError } from "@/components/kit";
 import { ACTIVE_PHASES, CONTINUE_TEXT, START_TEXT, goalApi } from "@/lib/goal-command";
 import { syncGoalPhase } from "@/lib/chat-store";
-import { useI18n } from "@/lib/i18n";
 
 /**
  * Status `/goal` (15.5-b) di atas composer. Juga penggerak lintas giliran: saat hakim memutuskan `continue` dan tidak ada giliran berjalan,
  * kirim satu giliran lanjutan lewat jalur kirim biasa (kartu persetujuan tetap berlaku). Pengguna dapat menghentikannya kapan saja.
  */
+const GOAL_PHASE_LABEL: Record<string, string> = {
+  working: "Working",
+  judging: "Checking progress",
+  continue: "Continuing",
+  waiting: "Waiting for your answer",
+  done: "Done",
+  stopped: "Stopped",
+  paused: "Paused",
+};
+
 export function ChatGoalBar({ conversationId, streaming, onContinue }: { conversationId: string | null; streaming: boolean; onContinue: (text: string) => Promise<boolean> }) {
-  const { t } = useI18n();
   const queryClient = useQueryClient();
   const handled = useRef<string>("");
   const [open, setOpen] = useState(false);
@@ -64,7 +72,7 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
           <div className="min-w-0 flex-1">
             <p className="break-words font-semibold">{goal.text}</p>
             <p className="mt-0.5 text-footnote text-muted-foreground">
-              {t(`bot.goal_${goal.phase}`)} · {`step ${goal.steps} of ${goal.max_steps}`}
+              {GOAL_PHASE_LABEL[goal.phase] ?? goal.phase} · {`step ${goal.steps} of ${goal.max_steps}`}
               {goal.reason ? ` · ${goal.reason}` : ""}
             </p>
           </div>
