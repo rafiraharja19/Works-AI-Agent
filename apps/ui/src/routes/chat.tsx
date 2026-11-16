@@ -128,7 +128,7 @@ export const Route = createFileRoute("/chat")({
 });
 
 function BotPage() {
-  const { lang, t } = useI18n();
+  const { lang } = useI18n();
   const shouldReduceMotion = useReducedMotion();
   const { activeConversation, tree, treeStale, treeRecoveryExhausted, treeBusy, incognito } =
     useChatStore();
@@ -193,35 +193,35 @@ function BotPage() {
       return;
     }
     if (incognito || !conversationId) {
-      notify.error(t("bot.modelNeedsConversation"));
+      notify.error("Send a message first. Choosing a model works on a saved conversation, not on incognito chats.");
       return;
     }
     try {
       const state = await getConversationModel(conversationId);
       const choice = resolveModelArg(arg, state.available);
       if (choice.kind === "unknown") {
-        notify.error(t("bot.modelUnknown"));
+        notify.error("That model is not available. Type /model to see the list.");
         return;
       }
       const next = choice.kind === "auto" ? null : choice.id;
       if (next === state.model) return;
       await setConversationModel(conversationId, next);
     } catch (error) {
-      notify.error(t("bot.modelFailed"), { cause: error });
+      notify.error("Could not change the model.", { cause: error });
     }
   };
   // `/plan`, `/manual`, `/auto` (18.6): mengganti mode pengerjaan; tanpa percakapan tersimpan mengatur mode untuk percakapan berikutnya.
   const runMode = async (next: WorkMode): Promise<void> => {
     try {
       if (incognito) {
-        notify.error(t("bot.modeFailed"));
+        notify.error("Could not change the mode.");
         return;
       }
       if (conversationId) await workModeApi.set(conversationId, next);
       else await workModeApi.setLastMode(next);
       await queryClient.invalidateQueries({ queryKey: ["work-mode"] });
     } catch (error) {
-      notify.error(t("bot.modeFailed"), { cause: error });
+      notify.error("Could not change the mode.", { cause: error });
     }
   };
   // `/learn <folder|URL>` (15.4-d): hanya mengusulkan skill ke antrean persetujuan; tidak mengirim pesan ke percakapan.
@@ -233,7 +233,7 @@ function BotPage() {
     try {
       await learnFromSource(source);
     } catch (error) {
-      notify.error(error instanceof Error && error.message ? error.message : t("bot.learnFailed"), { cause: error });
+      notify.error(error instanceof Error && error.message ? error.message : "Could not learn from that source.", { cause: error });
     }
   };
   // `/goal [tujuan|clear]` (15.5-b): tujuan tersimpan per percakapan; ChatGoalBar yang menggerakkan giliran lanjutan.
@@ -243,7 +243,7 @@ function BotPage() {
       return;
     }
     if (incognito || !conversationId) {
-      notify.error(t("bot.goalNeedsConversation"));
+      notify.error("Send a first message, then set the goal.");
       return;
     }
     try {
@@ -254,7 +254,7 @@ function BotPage() {
       }
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
-      notify.error(error instanceof Error && error.message ? error.message : t("bot.goalNone"), { cause: error });
+      notify.error(error instanceof Error && error.message ? error.message : "No goal here. Type /goal followed by what you want finished.", { cause: error });
     }
   };
   // `/bg <tugas>` (15.5-f): sesi agent di percakapan baru; hasilnya lewat notifikasi dan Inbox, chat ini tidak terganggu.
@@ -267,7 +267,7 @@ function BotPage() {
       await backgroundApi.start(instruction, incognito ? null : conversationId);
       await queryClient.invalidateQueries({ queryKey: ["inbox"] });
     } catch (error) {
-      notify.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"), { cause: error });
+      notify.error(error instanceof Error && error.message ? error.message : "Could not start the background task.", { cause: error });
     }
   };
   const moveToBackground = async (): Promise<void> => {
@@ -285,9 +285,9 @@ function BotPage() {
     if (!activeConversation) return;
     try {
       const rows = await listMessages(activeConversation.id);
-      if (rows.length > 0) downloadExport(buildConversationExport(activeConversation.title || t("bot.newChatTitle"), rows, lang, format));
+      if (rows.length > 0) downloadExport(buildConversationExport(activeConversation.title || "New chat", rows, lang, format));
     } catch (error) {
-      notify.error(t("bot.exportConversationFailed"), { cause: error });
+      notify.error("Could not export the conversation. Try again.", { cause: error });
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
@@ -296,17 +296,17 @@ function BotPage() {
       return;
     }
     if (incognito || !conversationId) {
-      notify.error(t("bot.compactNeedsConversation"));
+      notify.error("Send a message first. Compaction works on a saved conversation, not on incognito chats.");
       return;
     }
     try {
       const result = await compactConversation(conversationId, focus);
       if (!result.compacted) {
-        if (result.reason === "summary_rejected") notify.error(t("bot.compactRejected"));
-        else if (result.reason === "summary_disabled") notify.error(t("bot.compactDisabled"));
+        if (result.reason === "summary_rejected") notify.error("The summary was not saved because it left out a decision. Nothing changed; try again.");
+        else if (result.reason === "summary_disabled") notify.error("Conversation summaries are turned off.");
       }
     } catch (error) {
-      notify.error(t("bot.compactFailed"), { cause: error });
+      notify.error("Could not compact this conversation.", { cause: error });
     }
   };
   const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;
@@ -315,7 +315,7 @@ function BotPage() {
     // Panel yang sudah punya tab cukup dibuka; konteks tab baru = jawaban final terakhir saat dibuka (dibekukan).
     const anchor = anchorMessageId ?? latestAnswerId();
     const opened = anchor ? (fresh ? sideChat.openNew(anchor) : sideChat.open(anchor)) : false;
-    if (!opened) notify.error(anchor ? t("bot.sideChatNewTabLimit", { count: 8 }) : t("bot.sideChatOpenNeedsAnswer"));
+    if (!opened) notify.error(anchor ? `Up to ${8} side chats per conversation` : "Send a message first so there is an answer to discuss.");
   };
   // Banner arsip harus menerima perubahan lintas tab meskipun sidebar ditutup.
   // Store berbagi satu kanal melalui refcount dengan sidebar yang sedang terbuka.
@@ -708,10 +708,10 @@ function BotPage() {
     document.querySelector<HTMLElement>("[data-composer-input]")?.focus();
     window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-composer-input]")?.focus());
   };
-  useShortcut("mod+shift+a", () => setArchiveOpen(true), { allowInInput: true, description: t("bot.archiveTitle") });
-  useShortcut("mod+;", () => openBtw(), { allowInInput: true, description: t("bot.sideChatOpen") });
+  useShortcut("mod+shift+a", () => setArchiveOpen(true), { allowInInput: true, description: "Archived conversations" });
+  useShortcut("mod+;", () => openBtw(), { allowInInput: true, description: "Side chat" });
   useShortcut("/", focusComposer, {
-    description: t("bot.shortcutFocusComposer"),
+    description: "Focus the message field",
   });
   const reuploadFile = () => {
     closeRightPanel();
@@ -739,20 +739,20 @@ function BotPage() {
           className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-body"
           role="alert"
         >
-          <span>{t("bot.treeNeedsReload")}</span>
+          <span>Reload the branch before continuing the conversation.</span>
           <UnstyledButton
             type="button"
             className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 px-3" })}
             disabled={treeBusy}
             onClick={() => void loadConversation(conversationId)}
           >
-            {t("bot.treeReload")}
+            Reload branch
           </UnstyledButton>
         </div>
       )}
       {tree && !pending && !activeQuestion && (turnInBackground || messages.at(-1)?.role === "user") && (
         <p className="border-b border-border px-4 py-2 text-body text-muted-foreground" role="status">
-          {turnInBackground ? t("bot.turnInBackground") : t("bot.treeUnanswered")}
+          {turnInBackground ? "This answer is still running in the background. You can send a message when it finishes." : "This branch has no saved answer yet. Edit the last message to continue."}
         </p>
       )}
       {greetingGhost && <LandingGreetingGhost box={greetingGhost} onDone={() => setGreetingGhost(null)} />}
@@ -849,7 +849,7 @@ function BotPage() {
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
-              placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? t("bot.placeholder") : undefined}
+              placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? "Reply to Works…" : undefined}
               streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
               answerTarget={answerTarget}
               onQueue={(text) => setQueued((current) => [...current, text])}
@@ -884,7 +884,7 @@ function BotPage() {
       <AppToolbar
         bare
         titleFade={waitingForAnswer}
-        title={incognito || !activeConversation ? "Chat" : activeConversation.title || t("bot.newConversation")}
+        title={incognito || !activeConversation ? "Chat" : activeConversation.title || "New conversation"}
         status={
           <>
             <ChatModeBadge conversationId={incognito ? null : conversationId} />
@@ -958,7 +958,7 @@ function BotPage() {
               panel={
                 <SideChatPanel
                   className="h-full w-full"
-                  conversationTitle={activeConversation?.title || t("bot.newConversation")}
+                  conversationTitle={activeConversation?.title || "New conversation"}
                   userName={userName}
                   actions={<SideChatLayoutMenu />}
                   onNewTab={() => openBtw(undefined, true)}
@@ -1013,7 +1013,7 @@ function BotPage() {
                   />
                 ) : null}
                 {viewportMode === "wide" && (
-                  <PanelResizeHandle side="left" width={artifactWidth} onChange={setArtifactWidth} label={t("bot.artifactClose")} />
+                  <PanelResizeHandle side="left" width={artifactWidth} onChange={setArtifactWidth} label="Close artifact panel" />
                 )}
               </motion.div>
             )}
