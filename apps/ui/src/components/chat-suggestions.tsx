@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Pencil, Sparkles, X } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
 import type { FileSuggestion } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
@@ -21,7 +20,6 @@ export function ChatSuggestionChips({
   disabled?: boolean;
   onPick: (label: string) => void;
 }) {
-  const { t } = useI18n();
   const [dismissed, setDismissed] = useState(false);
   const [custom, setCustom] = useState<string | null>(null);
 
@@ -34,12 +32,12 @@ export function ChatSuggestionChips({
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-send" aria-hidden />
         <p className="min-w-0 flex-1 truncate text-footnote font-semibold">
-          {t("bot.suggestTitle", { name: fileName ?? "file" })}
+          {`Suggestions for ${fileName ?? "file"}`}
         </p>
         <UnstyledButton
           type="button"
           onClick={() => setDismissed(true)}
-          aria-label={t("bot.suggestClose")}
+          aria-label="Close suggestions"
           className="inline-flex size-9 items-center justify-center rounded-lg text-composer-muted transition-colors hover:bg-composer-foreground/10 hover:text-composer-foreground"
         >
           <X className="icon-sm" aria-hidden />
@@ -74,7 +72,7 @@ export function ChatSuggestionChips({
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-composer-foreground/10">
                 <Pencil className="icon-sm" aria-hidden />
               </span>
-              <span>{t("bot.suggestOther")}</span>
+              <span>Something else</span>
             </UnstyledButton>
           ) : (
             <form
@@ -91,8 +89,8 @@ export function ChatSuggestionChips({
                 autoFocus
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
-                placeholder={t("bot.suggestOtherPh")}
-                aria-label={t("bot.suggestOther")}
+                placeholder="Type your own instruction…"
+                aria-label="Something else"
                 className="min-h-10 min-w-0 flex-1 rounded-xl bg-composer-foreground/10 px-2.5 py-2 text-footnote placeholder:text-composer-muted"
               />
               <UnstyledButton
@@ -100,7 +98,7 @@ export function ChatSuggestionChips({
                 disabled={disabled || !custom.trim()}
                 className="min-h-9 rounded-xl bg-send px-3 py-2 text-footnote font-semibold text-send-foreground disabled:cursor-not-allowed disabled:border disabled:border-emphasis disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
               >
-                {t("bot.send")}
+                Send
               </UnstyledButton>
             </form>
           )}
@@ -115,7 +113,7 @@ export function ChatSuggestionChips({
           onClick={() => setDismissed(true)}
           className="min-h-9 rounded-lg px-3 py-1 text-footnote text-composer-muted transition-colors hover:bg-composer-foreground/10"
         >
-          {t("bot.suggestSkip")}
+          Skip
         </UnstyledButton>
       </div>
     </div>

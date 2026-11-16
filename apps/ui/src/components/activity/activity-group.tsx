@@ -3,7 +3,6 @@ import { AppWindow, Brain, Check, ChevronRight, Copy, FilePlus, FileText, Globe,
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { CompactActivity } from "@/components/activity/activity-compact";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { useToolActivityView } from "@/lib/tool-activity-view";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
@@ -75,7 +74,6 @@ function copyText(item: ToolActivityItem): string {
 }
 
 function CopyButton({ text }: { text: string }) {
-  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -83,18 +81,17 @@ function CopyButton({ text }: { text: string }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      notify.error(t("bot.copyFailed"));
+      notify.error("Could not copy the text.");
     }
   };
   return (
-    <UnstyledButton type="button" onClick={() => void copy()} aria-label={copied ? t("act.copied") : t("act.copy")} data-activity-copy="" className="mr-2 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2/60 hover:text-foreground">
+    <UnstyledButton type="button" onClick={() => void copy()} aria-label={copied ? "Copied" : "Copy"} data-activity-copy="" className="mr-2 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2/60 hover:text-foreground">
       {copied ? <Check className="icon-sm" aria-hidden /> : <Copy className="icon-sm" aria-hidden />}
     </UnstyledButton>
   );
 }
 
 function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }) {
-  const { t } = useI18n();
   const target = item.target ?? item.summary;
   const accent = "font-mono text-accent-link";
   return (
@@ -103,12 +100,12 @@ function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }
         <span className={`font-mono ${item.status === "cancelled" ? "" : "text-foreground"}`}>$ {target}</span>
       ) : item.name === "list_dir" ? (
         <>
-          {t("act.title.listed")} <span className={accent}>{target}</span>
-          {listedCount(item) ? ` · ${t(listedCount(item) === 1 ? "act.items.one" : "act.items.many", { n: listedCount(item) ?? 0 })}` : ""}
+          Listed <span className={accent}>{target}</span>
+          {listedCount(item) ? ` · ${listedCount(item) === 1 ? `${listedCount(item) ?? 0} item` : `${listedCount(item) ?? 0} items`}` : ""}
         </>
       ) : item.kind === "read" ? (
         <>
-          {t("act.title.read")} <span className={accent}>{target}</span>
+          Read <span className={accent}>{target}</span>
         </>
       ) : item.kind === "edit" || item.kind === "write" ? (
         <>
@@ -125,7 +122,6 @@ function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }
 
 /** Satu kartu langsung di bawah grup (G4a): kepala = ikon status, judul, "(×N)", exit/galat, durasi; isi hanya bila ada rincian. */
 function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivityItem; repeat: number; durationMs: number; showTitle: boolean }) {
-  const { t } = useI18n();
   const [open, toggle] = useRowOpen(item);
   const bodyId = useId();
   const hasBody = hasCardBody(item);
@@ -137,8 +133,8 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
   const shellOk = item.kind === "shell" && item.status === "ok";
   const cancelled = item.status === "cancelled";
   const Icon = shellOk ? Check : failed ? X : cancelled ? Square : ICONS[item.kind];
-  const exit = typeof item.exit_code === "number" && item.exit_code !== 0 ? t("act.exit", { code: item.exit_code }) : null;
-  const failure = failed ? (exit ?? t("act.failedWith", { code: item.error_code ?? "error" })) : null;
+  const exit = typeof item.exit_code === "number" && item.exit_code !== 0 ? `exit ${item.exit_code}` : null;
+  const failure = failed ? (exit ?? `Failed (${item.error_code ?? "error"})`) : null;
   const cardClass = `my-1.5 ml-5 overflow-hidden bg-background border-hairline ${failed ? "rounded-l-none rounded-r-lg border-l-3! border-l-destructive!" : "rounded-lg"}`;
   if (!showTitle) {
     // Satu tool MCP dalam grupnya: judul, status, dan durasi sudah di header grup; kartu hanya memuat rincian.
@@ -147,7 +143,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
         <div data-activity-card={item.kind} className={cardClass}>
           <div>
             {failure ? <p className="px-3 pt-2 activity-detail-text font-semibold text-destructive-text">{failure}</p> : null}
-            {cancelled ? <p className="px-3 pt-2 activity-detail-text text-muted-foreground">{t("act.cancelled")}</p> : null}
+            {cancelled ? <p className="px-3 pt-2 activity-detail-text text-muted-foreground">Stopped — a running command may still finish</p> : null}
             <ActivityCardBody item={item} />
           </div>
         </div>
@@ -158,10 +154,10 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
     <>
       {running ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className={`icon-sm shrink-0 ${failed ? "text-destructive-text" : shellOk ? "text-success-text" : ""}`} aria-hidden />}
       <RowTitle item={item} summary={summary} />
-      {repeat > 1 ? <span className="shrink-0 activity-detail-text tabular-nums">{t("act.repeat", { n: repeat })}</span> : null}
+      {repeat > 1 ? <span className="shrink-0 activity-detail-text tabular-nums">{`(×${repeat})`}</span> : null}
       <span className="flex-1" />
       {failure ? <span className="shrink-0 font-mono activity-detail-text text-destructive-text">{failure}</span> : null}
-      {cancelled ? <span className="shrink-0 activity-detail-text">{t("act.cancelled")}</span> : null}
+      {cancelled ? <span className="shrink-0 activity-detail-text">Stopped — a running command may still finish</span> : null}
       {duration ? <span className="shrink-0 activity-detail-text tabular-nums">{duration}</span> : null}
     </>
   );
@@ -198,10 +194,9 @@ function GroupIcon({ items }: { items: readonly ToolActivityItem[] }) {
 
 /** Baris sendiri "Recalled 2 memories" (mockup G4b): ikon memori, di posisi grupnya (di atas narasi bila grup di posisi 0), terpisah dari grup tool lain. */
 function RecalledRow({ item }: { item: ToolActivityItem }) {
-  const { t } = useI18n();
   const running = item.status === "running";
   const n = recalledCount(item);
-  const label = running ? t("act.running.search") : n === 1 ? t("act.recalled.one") : n > 1 ? t("act.recalled.many", { n }) : t("act.recalled.some");
+  const label = running ? "Searching…" : n === 1 ? "Recalled a memory" : n > 1 ? `Recalled ${n} memories` : "Recalled memories";
   const hasBody = Boolean((item.result_preview ?? "").trim());
   const [manual, setManual] = useState<boolean | null>(null);
   useActivityCommand(setManual);
@@ -225,10 +220,10 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
         ) : (
           <div className={headClass}>{head}</div>
         )}
-        {item.auto ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">{t("act.auto")}</span> : null}
+        {item.auto ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">Auto</span> : null}
         {n > 0 ? (
           <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
-            {t("act.recalled.open")}
+            Open Knowledge
           </UnstyledButton>
         ) : null}
       </div>
@@ -265,7 +260,6 @@ export function ActivityGroup({ items: all, streaming }: { items: readonly ToolA
 
 /** Satu grup tool call berurutan (K12): header chevron + label kerja + durasi; terbuka selama berjalan, menutup sendiri bila selesai tanpa galat. */
 function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolActivityItem[]; streaming: boolean; enter?: boolean }) {
-  const { t } = useI18n();
   const summary = summarizeGroup(items);
   const live = summary.status !== "done";
   const [manual, setManual] = useState<boolean | null>(null);
@@ -289,7 +283,7 @@ function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolAct
   if (items.length === 0) return null;
   const rows = collapseRepeats(items);
   return (
-    <section aria-label={t("act.groupLabel")} data-activity-group={summary.status} className={enter ? "activity-enter" : undefined}>
+    <section aria-label="Agent activity" data-activity-group={summary.status} className={enter ? "activity-enter" : undefined}>
       <UnstyledButton
         type="button"
         onClick={() => setManual(!open)}
@@ -300,7 +294,7 @@ function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolAct
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
         <GroupIcon items={items} />
         <span aria-live="polite">
-          {groupLabelParts(items, summary, t).map((part, index) => (
+          {groupLabelParts(items, summary).map((part, index) => (
             <span key={part.text}>
               {index > 0 ? ", " : ""}
               {part.text}
@@ -312,10 +306,10 @@ function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolAct
               {part.note ? <span className="font-normal"> · {part.note}</span> : null}
             </span>
           ))}
-          {summary.status === "done" && summary.failed > 0 ? <span className="text-destructive-text"> · {t("act.failed", { n: summary.failed })}</span> : null}
-          {summary.status === "done" && summary.cancelled > 0 ? <span> · {t("act.stopped")}</span> : null}
+          {summary.status === "done" && summary.failed > 0 ? <span className="text-destructive-text"> · {`${summary.failed} failed`}</span> : null}
+          {summary.status === "done" && summary.cancelled > 0 ? <span> · Stopped</span> : null}
         </span>
-        {items.some((entry) => entry.auto) ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">{t("act.auto")}</span> : null}
+        {items.some((entry) => entry.auto) ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">Auto</span> : null}
         {duration ? <span className="font-normal tabular-nums">· {duration}</span> : null}
       </UnstyledButton>
       {open ? (

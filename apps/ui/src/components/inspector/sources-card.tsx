@@ -7,7 +7,6 @@ import type { ChatMessage } from "@/lib/chat-store";
 import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource, useHighlightedSource, useSourceFocus } from "@/lib/source-highlight";
 import { isSelectableAnswer, setSelectedAnswer, useSelectedAnswer } from "@/lib/source-answer";
-import { useI18n } from "@/lib/i18n";
 import { loadLocalFavicon } from "@/lib/favicon-cache";
 import { secretsApi } from "@/lib/settings-api";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -57,17 +56,16 @@ function Favicon({ item }: { item: WebSource }) {
 
 /** Teks kosong (P10): kunci Tavily kosong -> jelaskan dan tawarkan aksi ke Settings › Models & keys; selain itu teks bawaan. */
 function EmptySources() {
-  const { t } = useI18n();
   const navigate = useNavigate();
   const keys = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
   const tavily = keys.data?.secrets.find((secret) => secret.name === "tavily_api_key");
   const off = tavily !== undefined && tavily.source === "none";
   return (
     <div className="-mx-3 border-t-[0.5px] border-border px-3 pt-1.5 text-footnote text-muted-foreground">
-      <p>{off ? t("sources.searchOff") : t("sources.none")}</p>
+      <p>{off ? "Web search is off. Add a Tavily key to see sources here." : "No sources for this answer"}</p>
       {off ? (
         <UnstyledButton type="button" className="mt-0.5 rounded-control text-footnote text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
-          {t("sources.addKey")}
+          Add Tavily key
         </UnstyledButton>
       ) : null}
     </div>
@@ -76,7 +74,6 @@ function EmptySources() {
 
 /** Kartu Sources (R-A17, 14b 6.5): sumber web dari jawaban terpilih di kolom chat; bawaannya jawaban terbaru. Tampil selama ada jawaban. */
 export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
-  const { t } = useI18n();
   const highlighted = useHighlightedSource();
   const selectedId = useSelectedAnswer();
   const focus = useSourceFocus();
@@ -108,7 +105,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
   const found = answers.findIndex((message) => message.id === selectedId);
   const current = found >= 0 ? found : answers.length - 1;
   const sources = answers[current]!.webSources ?? [];
-  const subtitle = current === answers.length - 1 ? t("sources.forLatest") : t("sources.answerOf", { n: String(current + 1), total: String(answers.length) });
+  const subtitle = current === answers.length - 1 ? "For latest answer" : `Answer ${String(current + 1)} of ${String(answers.length)}`;
   return (
     <InspectorCard title="Sources" icon={Globe} summary={String(sources.length)} defaultOpen key={seq}>
       <p data-sources-for="" className="pb-1.5 text-caption text-muted-foreground">
@@ -140,7 +137,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
                     {item.date_hint ? ` · ${sourceAge(item.date_hint)}` : ""}
                   </span>
                 </span>
-                {item.source_tier === "official" ? <span className="self-center rounded-full bg-status-success-bg px-[5px] text-caption text-status-success-text">{t("sources.officialPill")}</span> : null}
+                {item.source_tier === "official" ? <span className="self-center rounded-full bg-status-success-bg px-[5px] text-caption text-status-success-text">Official</span> : null}
                 <ExternalLink className="icon-sm shrink-0 self-center text-muted-foreground" aria-hidden="true" />
               </a>
             </li>

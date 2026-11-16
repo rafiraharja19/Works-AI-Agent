@@ -3,7 +3,6 @@ import { Download, FileCode2, FileText, FileType, Loader2 } from "lucide-react";
 import { apiJson } from "@/lib/api";
 import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
 import { listMessages } from "@/lib/conversations";
-import { useI18n } from "@/lib/i18n";
 import {
   Dialog,
   DialogContent,
@@ -30,9 +29,9 @@ type ChatExportDialogProps = {
 
 type DialogFormat = ConversationExportFormat | "pdf";
 const FORMATS = [
-  { value: "markdown", icon: FileText, ext: ".md", name: "bot.exportMarkdown", hint: "bot.exportMarkdownHint" },
-  { value: "pdf", icon: FileType, ext: ".pdf", name: "bot.exportPdf", hint: "bot.exportPdfHint" },
-  { value: "html", icon: FileCode2, ext: ".html", name: "bot.exportHtml", hint: "bot.exportHtmlHint" },
+  { value: "markdown", icon: FileText, ext: ".md", name: "Markdown", hint: "Plain text with headings, easy to edit" },
+  { value: "pdf", icon: FileType, ext: ".pdf", name: "PDF", hint: "Fixed layout, good for sharing and printing" },
+  { value: "html", icon: FileCode2, ext: ".html", name: "HTML", hint: "One page you can open in any browser" },
 ] as const;
 const optionClass =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-control border-hairline px-3 py-1.5 text-callout hover:bg-surface";
@@ -41,7 +40,6 @@ const numberClass =
 
 /** Dialog Export (L0.7/L3.15): memuat pesan + chapter sendiri, membangun berkas di klien, tanpa mengirim ke backend. */
 export function ChatExportDialog({ open, onOpenChange, conversationId, title, onReturnFocus }: ChatExportDialogProps) {
-  const { t } = useI18n();
   const [format, setFormat] = useState<DialogFormat>("markdown");
   const [useChapters, setUseChapters] = useState(true);
   const [scope, setScope] = useState<"all" | "range">("all");
@@ -90,7 +88,7 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
     setBusy(true);
     setFailed(false);
     try {
-      const exported = buildConversationExport(title || t("bot.newChatTitle"), rows, "en", format === "pdf" ? "html" : format, {
+      const exported = buildConversationExport(title || "New chat", rows, format === "pdf" ? "html" : format, {
         chapters: useChapters && hasChapters ? chapters : undefined,
         range: scope === "range" ? { from, to } : undefined,
       });
@@ -124,27 +122,27 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
         }}
       >
         <DialogHeader className="px-4 pt-4 pb-3">
-          <DialogTitle className="text-headline">{t("bot.exportConversationDialogTitle")}</DialogTitle>
+          <DialogTitle className="text-headline">Export chat</DialogTitle>
           <DialogDescription className="text-footnote">
-            {t("bot.exportConversationDialogDescription", { title: title || t("bot.newChatTitle") })}
+            {`Download “${title || "New chat"}” as a file. Nothing leaves your computer.`}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 px-4 pb-3">
           {failed ? (
             <div role="alert" className="flex items-center gap-2 rounded-control border border-status-danger bg-status-danger-bg px-3 py-2 text-footnote text-foreground">
-              {t("bot.exportFileFailed")}
+              {"Couldn't create the file. Try again, or pick another format."}
             </div>
           ) : null}
           <fieldset>
-            <legend className="mb-1.5 text-footnote font-semibold text-muted-foreground">{t("bot.exportFormat")}</legend>
-            <RadioGroup value={format} onValueChange={(v) => setFormat(v as DialogFormat)} aria-label={t("bot.exportFormat")} className="gap-1.5">
+            <legend className="mb-1.5 text-footnote font-semibold text-muted-foreground">Format</legend>
+            <RadioGroup value={format} onValueChange={(v) => setFormat(v as DialogFormat)} aria-label="Format" className="gap-1.5">
               {formats.map(({ value, icon: Icon, ext, name, hint }, index) => (
                 <label key={value} className={optionClass}>
-                  <RadioGroupItem ref={index === 0 ? firstRef : undefined} value={value} aria-label={t(name)} />
+                  <RadioGroupItem ref={index === 0 ? firstRef : undefined} value={value} aria-label={name} />
                   <Icon className="icon-md text-muted-foreground" aria-hidden="true" />
                   <span className="flex-1">
-                    {t(name)}
-                    <small className="block text-footnote text-muted-foreground">{t(hint)}</small>
+                    {name}
+                    <small className="block text-footnote text-muted-foreground">{hint}</small>
                   </span>
                   <span className="rounded-full border-hairline px-2 text-caption text-muted-foreground">{ext}</span>
                 </label>
@@ -157,39 +155,39 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
             onChange={setUseChapters}
             label={
               <span>
-                {t("bot.exportChapters")}
+                Use chapters as headings
                 <small className="block text-footnote text-muted-foreground">
-                  {hasChapters ? t("bot.exportChaptersHint") : t("bot.exportNoChapters")}
+                  {hasChapters ? "Pinned chapters become headings in the file." : "This chat has no pinned chapters yet."}
                 </small>
               </span>
             }
           />
           <fieldset>
-            <legend className="mb-1.5 text-footnote font-semibold text-muted-foreground">{t("bot.exportMessages")}</legend>
-            <RadioGroup value={scope} onValueChange={(v) => setScope(v as "all" | "range")} aria-label={t("bot.exportMessages")} className="gap-1.5">
+            <legend className="mb-1.5 text-footnote font-semibold text-muted-foreground">Messages</legend>
+            <RadioGroup value={scope} onValueChange={(v) => setScope(v as "all" | "range")} aria-label="Messages" className="gap-1.5">
               <label className={optionClass}>
-                <RadioGroupItem value="all" aria-label={t("bot.exportAllMessages", { count: total })} />
-                <span>{t("bot.exportAllMessages", { count: total })}</span>
+                <RadioGroupItem value="all" aria-label={`All messages (${total})`} />
+                <span>{`All messages (${total})`}</span>
               </label>
               <label className={optionClass}>
-                <RadioGroupItem value="range" aria-label={t("bot.exportRange")} />
-                <span>{t("bot.exportRange")}</span>
+                <RadioGroupItem value="range" aria-label="Selected range" />
+                <span>Selected range</span>
               </label>
             </RadioGroup>
             {scope === "range" ? (
               <div className="mt-2 ml-7 flex items-center gap-2 text-callout text-muted-foreground">
-                {t("bot.exportRangeFrom")}
-                <input type="number" min={1} max={total} value={from} aria-label={t("bot.exportRangeFrom")} onChange={(e) => setFrom(clamp(e.target.value))} className={numberClass} />
-                {t("bot.exportRangeTo")}
-                <input type="number" min={1} max={total} value={to} aria-label={t("bot.exportRangeTo")} onChange={(e) => setTo(clamp(e.target.value))} className={numberClass} />
-                {t("bot.exportRangeOf", { count: total })}
+                From message
+                <input type="number" min={1} max={total} value={from} aria-label="From message" onChange={(e) => setFrom(clamp(e.target.value))} className={numberClass} />
+                to
+                <input type="number" min={1} max={total} value={to} aria-label="to" onChange={(e) => setTo(clamp(e.target.value))} className={numberClass} />
+                {`of ${total}`}
               </div>
             ) : null}
           </fieldset>
         </div>
         <DialogFooter className="border-t-[0.5px] border-border px-4 py-3">
           <UnstyledButton type="button" disabled={busy} onClick={() => onOpenChange(false)} className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-8" })}>
-            {t("common.cancel")}
+            Cancel
           </UnstyledButton>
           <UnstyledButton
             type="button"
@@ -198,7 +196,7 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
             className={buttonVariants({ variant: "primary", size: "sm", className: "min-h-8" })}
           >
             {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
-            {busy ? t("bot.exportingConversation") : t("bot.exportDownload")}
+            {busy ? "Exporting…" : "Download"}
           </UnstyledButton>
         </DialogFooter>
       </DialogContent>

@@ -10,7 +10,6 @@ import { findPhraseRange, matchNoteToBlock } from "@/lib/explain-anchor";
 import { againExplainNote, createExplainNote, deleteExplainNote, type ExplainResult } from "@/lib/explain-notes-api";
 import { removeExplainNote, upsertExplainNote } from "@/lib/chat-store";
 import { stripInlineMarkdown } from "@/lib/math-text";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ChatMessage } from "@/lib/chat/types";
 import { explainAge, MAX_EXPLAIN_NOTES, type ExplainKind, type ExplainNote } from "@/lib/explain-notes";
 
@@ -22,6 +21,7 @@ import { explainAge, MAX_EXPLAIN_NOTES, type ExplainKind, type ExplainNote } fro
  * himpunan (kunci, elemen) benar-benar berbeda. Titik popover memuat/galat Explain dari seleksi dibaca sekali oleh toolbar.
  */
 const KIND_ICON: Record<ExplainKind, typeof Lightbulb> = { reason: Lightbulb, fun_fact: Sparkles, code_breakdown: SquareCode, context: Puzzle };
+const KIND_LABEL: Record<ExplainKind, string> = { reason: "Why", fun_fact: "Fun fact", code_breakdown: "Code breakdown", context: "Context" };
 const HIGHLIGHT = "explain-note";
 
 type Target = { key: string; messageId: string; note: ExplainNote; host: HTMLElement; range: Range | null };
@@ -52,9 +52,8 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
 
 /** Penanda tombol: dipakai bila frasa tidak ketemu (terlihat) atau sebagai jalur keyboard untuk frasa bergaris (tersembunyi sampai fokus). */
 function Marker({ note, visible, onOpen }: { note: ExplainNote; visible: boolean; onOpen: (el: HTMLElement) => void }) {
-  const { t } = useI18n();
   const Icon = KIND_ICON[note.kind];
-  const kind = t(`bot.explainKind.${note.kind}` as TranslationKey);
+  const kind = KIND_LABEL[note.kind];
   return (
     <IconButton
       label={`${kind}: ${stripInlineMarkdown(note.title)}`}
@@ -103,13 +102,13 @@ function CardShell({ at, label, id, onClose, children }: { at: OpenAt["at"]; lab
 
 /** Galat yang masuk akal dicoba lagi; kode lain (anggaran, kutipan, batas, pesan hilang) tidak berubah dengan Retry. */
 const RETRYABLE = new Set(["explain_model_failed", "explain_invalid_output", "explain_timeout", "offline", "unavailable", "invalid_response"]);
-const ERROR_KEY: Record<string, TranslationKey> = {
-  budget_exceeded: "bot.explainErrBudget",
-  quote_not_in_message: "bot.explainErrQuote",
-  invalid_quote: "bot.explainErrQuote",
-  explain_limit_reached: "bot.explainErrLimit",
-  message_not_found: "bot.explainErrGone",
-  explain_note_not_found: "bot.explainErrGone",
+const ERROR_KEY: Record<string, string> = {
+  budget_exceeded: "The token limit for a task is too low for this. You can change it in Settings.",
+  quote_not_in_message: "Couldn’t match that selection to the answer. Select plain text and try again.",
+  invalid_quote: "Couldn’t match that selection to the answer. Select plain text and try again.",
+  explain_limit_reached: "This answer already has 20 notes. Delete one to add another.",
+  message_not_found: "This answer can no longer be explained.",
+  explain_note_not_found: "This answer can no longer be explained.",
 };
 
 function Skeleton() {
@@ -123,14 +122,13 @@ function Skeleton() {
 }
 
 function Working({ onCancel }: { onCancel: () => void }) {
-  const { t } = useI18n();
   return (
     <>
       <Skeleton />
       <div className="mt-2 flex items-center justify-between gap-2 text-footnote text-muted-foreground">
-        <span role="status">{t("bot.explainWorking")}</span>
+        <span role="status">Explaining…</span>
         <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onCancel}>
-          {t("bot.explainCancel")}
+          Cancel
         </Button>
       </div>
     </>
@@ -138,17 +136,16 @@ function Working({ onCancel }: { onCancel: () => void }) {
 }
 
 function Failure({ code, onRetry }: { code: string; onRetry: () => void }) {
-  const { t } = useI18n();
   return (
     <>
       <div role="alert" className="flex items-center gap-1.5 text-callout text-destructive-text">
         <CircleAlert className="icon-sm shrink-0" aria-hidden="true" />
-        {t(ERROR_KEY[code] ?? "bot.explainErrGeneric")}
+        {ERROR_KEY[code] ?? "Couldn’t explain this. Try again."}
       </div>
       {RETRYABLE.has(code) || !(code in ERROR_KEY) ? (
         <div className="mt-2.5 flex gap-1.5">
           <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onRetry}>
-            {t("bot.explainRetry")}
+            Retry
           </Button>
         </div>
       ) : null}
@@ -157,11 +154,10 @@ function Failure({ code, onRetry }: { code: string; onRetry: () => void }) {
 }
 
 function CardTitle() {
-  const { t } = useI18n();
   return (
     <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">
       <Sparkles className="icon-sm" aria-hidden="true" />
-      {t("bot.explainRun")}
+      Explain
     </h3>
   );
 }
@@ -169,7 +165,6 @@ function CardTitle() {
 type Phase = { kind: "idle" } | { kind: "loading" } | { kind: "error"; code: string };
 
 function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; at: OpenAt["at"]; onClose: () => void; onDelete: (target: Target) => Promise<void>; onAgain: (target: Target) => Promise<ExplainResult> }) {
-  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const { note } = target;
@@ -188,7 +183,7 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
   };
   const idle = phase.kind === "idle";
   return (
-    <CardShell at={at} label={idle ? stripInlineMarkdown(version.title) : t("bot.explainRun")} id={note.id} onClose={onClose}>
+    <CardShell at={at} label={idle ? stripInlineMarkdown(version.title) : "Explain"} id={note.id} onClose={onClose}>
       {idle ? <h3 className="mb-1 flex items-center gap-1.5 text-callout font-semibold">{stripInlineMarkdown(version.title)}</h3> : <CardTitle />}
       {phase.kind === "loading" ? <Working onCancel={() => setPhase({ kind: "idle" })} /> : null}
       {phase.kind === "error" ? <Failure code={phase.code} onRetry={again} /> : null}
@@ -198,16 +193,16 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-footnote text-muted-foreground">
             {note.versions.length > 1 ? (
               <span className="flex items-center whitespace-nowrap" data-explain-versions>
-                <IconButton label={t("bot.explainPrev")} size="sm" variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
+                <IconButton label="Previous version" size="sm" variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
                   <ChevronLeft aria-hidden="true" />
                 </IconButton>
-                <span>{t("bot.explainVersionOf", { i: shown + 1, n: note.versions.length })}</span>
-                <IconButton label={t("bot.explainNext")} size="sm" variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
+                <span>{`${shown + 1} of ${note.versions.length}`}</span>
+                <IconButton label="Next version" size="sm" variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
                   <ChevronRight aria-hidden="true" />
                 </IconButton>
               </span>
             ) : null}
-            <span className="whitespace-nowrap">{age ? `${t("bot.explainBy")} · ${age}` : t("bot.explainBy")}</span>
+            <span className="whitespace-nowrap">{age ? `${"Explained by Works"} · ${age}` : "Explained by Works"}</span>
           </div>
         </>
       ) : null}
@@ -215,7 +210,7 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
         <div className="mt-2.5 flex gap-1.5">
           {idle ? (
             <Button type="button" variant="plain" size="sm" disabled={busy} className="border-hairline-strong font-normal" onClick={again}>
-              {t("bot.explainAgain")}
+              Explain again
             </Button>
           ) : null}
           <Button
@@ -230,7 +225,7 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
               setBusy(false);
             }}
           >
-            {t("bot.explainDelete")}
+            Delete note
           </Button>
         </div>
       ) : null}
@@ -241,9 +236,8 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
 type Pending = { id: number; messageId: string; quote: string; at: { x: number; y: number }; phase: Exclude<Phase, { kind: "idle" }> };
 
 function PendingCard({ pending, onClose, onRetry }: { pending: Pending; onClose: () => void; onRetry: () => void }) {
-  const { t } = useI18n();
   return (
-    <CardShell at={pending.at} label={t("bot.explainRun")} id="pending" onClose={onClose}>
+    <CardShell at={pending.at} label="Explain" id="pending" onClose={onClose}>
       <CardTitle />
       {pending.phase.kind === "loading" ? <Working onCancel={onClose} /> : <Failure code={pending.phase.code} onRetry={onRetry} />}
     </CardShell>

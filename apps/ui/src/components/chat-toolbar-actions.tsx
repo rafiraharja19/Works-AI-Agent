@@ -4,14 +4,12 @@ import { Globe, Folder, PanelRight, SquareTerminal } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { describeError } from "@/components/kit";
 import { apiJson, showBrowser } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
-import { workModeApi } from "@/lib/work-mode";
+import { MODE_LABEL, workModeApi } from "@/lib/work-mode";
 import { cn } from "@/lib/utils";
 
 /** Badge Mode di samping judul (mockup `.mode`): sumber tunggal query `["work-mode"]`; Plan berwarna accent. */
 export function ChatModeBadge({ conversationId, enabled = true }: { conversationId: string | null; enabled?: boolean }) {
-  const { t } = useI18n();
   const mode = useQuery({
     queryKey: ["work-mode", conversationId ?? "new"],
     queryFn: async () => (conversationId ? (await workModeApi.get(conversationId)).mode : (await workModeApi.lastMode()).last_mode),
@@ -21,7 +19,7 @@ export function ChatModeBadge({ conversationId, enabled = true }: { conversation
   if (!mode) return null;
   return (
     <span data-mode-badge={mode} className={cn("ml-2 shrink-0 rounded-full bg-surface px-2 py-px text-caption leading-normal", mode === "plan" ? "text-accent-link" : "text-muted-foreground")}>
-      {t(`bot.mode_${mode}`)}
+      {MODE_LABEL[mode]}
     </span>
   );
 }
@@ -45,7 +43,6 @@ export function ChatToolbarActions({
   running?: boolean;
   menu: ReactNode;
 }) {
-  const { t } = useI18n();
   const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
   const folder =
     useQuery({
@@ -69,25 +66,25 @@ export function ChatToolbarActions({
   return (
     <>
       <IconButton
-        label={t("bot.tbShowBrowser")}
+        label="Show browser"
         showTooltip
-        onClick={() => void showBrowser().catch((error) => notify.error(t("bot.tbBrowserFailed"), { cause: error }))}
+        onClick={() => void showBrowser().catch((error) => notify.error("Could not show the browser.", { cause: error }))}
       >
         <Globe aria-hidden="true" />
       </IconButton>
       <IconButton
-        label={t("bot.tbOpenFolder")}
-        tooltip={folder ? t("bot.tbOpenFolder") : t("bot.tbOpenHome")}
+        label="Open work folder"
+        tooltip={folder ? "Open work folder" : "Open home folder"}
         {...disabledProps(canOpen)}
-        onClick={guard(t("bot.tbFolderFailed"), (path) => bridge!.openFolder(path))}
+        onClick={guard("Could not open the folder.", (path) => bridge!.openFolder(path))}
       >
         <Folder aria-hidden="true" />
       </IconButton>
       <IconButton
-        label={t("bot.tbOpenTerminal")}
-        tooltip={folder ? t("bot.tbOpenTerminal") : t("bot.tbOpenTerminalHome")}
+        label="Open terminal"
+        tooltip={folder ? "Open terminal" : "Open terminal in home"}
         {...disabledProps(canOpen)}
-        onClick={guard(t("bot.tbTerminalFailed"), (path) => bridge!.openTerminal(path))}
+        onClick={guard("Could not open the terminal.", (path) => bridge!.openTerminal(path))}
       >
         <SquareTerminal aria-hidden="true" />
       </IconButton>

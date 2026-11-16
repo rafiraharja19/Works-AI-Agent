@@ -927,7 +927,7 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 | 23 | 14b.8 | Motion dan kinerja | — |
 | 24 | 14b.17 | Adopsi kontrol Works (menu, saklar, tanggal, kotak centang) | N14b-21 |
 | 25 | 14b.19 | Kebersihan token desain (warna redup composer, skala z, kontras) | N14b-23 |
-| 26 | 14b.18 | Perataan lapisan i18n (paling akhir) | N14b-22 |
+| 26 | 14b.18 | Perataan lapisan i18n (paling akhir) | N14b-22 (**selesai 2026-11-16, L8.5-L8.8**) |
 | 27 | 14b.R | Rilis 1.10.0 (sapuan penuh, uji manual Electron, prosedur §7.2) | gerbang akhir |
 
 **Titik BERHENTI pemilik:** akhir setiap sub-fase (tinjauan PR); 14b.1 (dokumen); konfirmasi auto-update 1.10.0.

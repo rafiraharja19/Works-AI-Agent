@@ -1,5 +1,4 @@
 import { useAiImageUrl } from "@/lib/ai-images";
-import { useI18n } from "@/lib/i18n";
 
 function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
@@ -8,7 +7,6 @@ function formatDuration(seconds: number): string {
 
 /** Pemutar audio hasil tool `text_to_speech`. Berkas WAV di `ai-generated/` hanya bisa diambil dengan token sesi, jadi diunduh lalu diputar dari object URL. */
 export function ChatArtifactAudio({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t } = useI18n();
   const url = useAiImageUrl(artifact);
   const text = typeof artifact.text === "string" && artifact.text.trim() ? artifact.text : null;
   const duration = typeof artifact.duration_seconds === "number" ? artifact.duration_seconds : null;
@@ -16,7 +14,7 @@ export function ChatArtifactAudio({ artifact }: { artifact: Record<string, unkno
   if (typeof artifact.storage_path !== "string" || !artifact.storage_path || !url) {
     return (
       <p role="alert" className="text-body text-destructive-text">
-        {t("bot.audioUnavailable")}
+        The audio could not be loaded. It may have been deleted.
       </p>
     );
   }
@@ -25,13 +23,13 @@ export function ChatArtifactAudio({ artifact }: { artifact: Record<string, unkno
     <div className="space-y-2">
       <div className="flex items-center gap-3">
         {/* Suara sintetis dari teks; transkripnya tersedia di bawah, jadi tidak perlu trek caption. */}
-        <audio controls preload="metadata" src={url} aria-label={t("bot.audioLabel")} className="h-10 min-w-0 flex-1" />
+        <audio controls preload="metadata" src={url} aria-label="Spoken audio" className="h-10 min-w-0 flex-1" />
         {duration !== null ? <span className="shrink-0 text-footnote tabular-nums text-muted-foreground">{formatDuration(duration)}</span> : null}
       </div>
       {text ? (
         <details className="text-body">
           <summary className="cursor-pointer text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground ">
-            {t("bot.audioTranscript")}
+            Transcript
           </summary>
           <p className="mt-2 whitespace-pre-wrap text-foreground">{text}</p>
         </details>

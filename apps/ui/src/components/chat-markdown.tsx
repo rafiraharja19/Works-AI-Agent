@@ -9,7 +9,6 @@ import remarkMath from "remark-math";
 import { MathCode } from "@/components/math-code";
 import { SINGLE_LINE_DISPLAY_MATH, displayMathBlock } from "@/lib/math-text";
 import { mathKindOf } from "@/lib/math-render";
-import { type TranslationKey, useI18n } from "@/lib/i18n";
 import { remarkSoftBreaks } from "@/lib/remark-soft-breaks";
 import type { WebSource, ImageResult } from "@/lib/chat-sse";
 import { ChatImageGallery } from "@/components/chat-image-gallery";
@@ -48,12 +47,12 @@ export function normalizeMathDelimiters(input: string): string {
     .join("");
 }
 
-const CALLOUT_LABELS: Record<string, { icon: typeof Info; i18nKey: TranslationKey }> = {
-  note: { icon: Info, i18nKey: "bot.calloutNote" },
-  tip: { icon: Lightbulb, i18nKey: "bot.calloutTip" },
-  warning: { icon: AlertTriangle, i18nKey: "bot.calloutWarning" },
-  important: { icon: AlertCircle, i18nKey: "bot.calloutImportant" },
-  success: { icon: CheckCircle2, i18nKey: "bot.calloutSuccess" },
+const CALLOUT_LABELS: Record<string, { icon: typeof Info; label: string }> = {
+  note: { icon: Info, label: "Note" },
+  tip: { icon: Lightbulb, label: "Tip" },
+  warning: { icon: AlertTriangle, label: "Warning" },
+  important: { icon: AlertCircle, label: "Important" },
+  success: { icon: CheckCircle2, label: "Success" },
 };
 
 /**
@@ -202,7 +201,6 @@ export function normalizeImageMarker(input: string, hasImages: boolean): string 
 }
 
 function ChatCallout({ type, text }: { type: string; text: string }) {
-  const { t } = useI18n();
   const config = CALLOUT_LABELS[type];
   if (!config) return <p className="whitespace-pre-wrap text-body">{text}</p>;
   const Icon = config.icon;
@@ -211,7 +209,7 @@ function ChatCallout({ type, text }: { type: string; text: string }) {
       <Icon className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden="true" />
       <div className="min-w-0">
         <p className="text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
-          {t(config.i18nKey)}
+          {config.label}
         </p>
         <p className="whitespace-pre-wrap text-body text-foreground">{text}</p>
       </div>
@@ -317,7 +315,6 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   renderMode?: "full" | "progressive";
   sectionScope?: string;
 }) {
-  const { t } = useI18n();
   // Phase 309: blok ```calc disembunyikan; token rumus interaktif menjadi fence/tautan yang dirender komponen khusus.
   const calc = useCalc();
   const prepared = prepareMarkdownText(
@@ -389,7 +386,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         if (isMermaid && !streaming && raw.trim()) {
           return (
             <ChatArtifactDiagram
-              artifact={{ title: t("bot.mermaidFenceTitle"), content: raw }}
+              artifact={{ title: "Diagram", content: raw }}
               variant="inline"
             />
           );
@@ -450,7 +447,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         );
       },
     }),
-    [t, webSources, images, streaming, files, sectionScope],
+    [webSources, images, streaming, files, sectionScope],
   );
   const blocks =
     streaming && renderMode === "progressive" ? splitStreamingMarkdown(normalized) : [normalized];

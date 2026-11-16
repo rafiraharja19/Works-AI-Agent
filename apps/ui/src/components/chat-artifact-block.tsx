@@ -1,6 +1,5 @@
 import { FeatureBoundary } from "@/components/feature-boundary";
 import type { ReactNode } from "react";
-import { useI18n } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import { ChatArtifactCard, artifactTypeLabel } from "@/components/chat-artifact-card";
 import { ChatBlock } from "@/components/chat-block";
@@ -95,7 +94,6 @@ export function ChatArtifactBlock({
     decisions: ActionDecisionInput[],
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
 }) {
-  const { t } = useI18n();
   const type = typeof artifact.type === "string" ? artifact.type : "";
   const onOpenPanel = (target: Record<string, unknown>) => {
     openPanelProp(target);
@@ -104,12 +102,12 @@ export function ChatArtifactBlock({
   const title =
     typeof artifact.title === "string" && artifact.title
       ? artifact.title
-      : artifactTypeLabel(type, t);
+      : artifactTypeLabel(type);
   const frame = (content: ReactNode, expandable = false) => (
     <ChatBlock
       type={type}
       title={title}
-      typeLabel={artifactTypeLabel(type, t)}
+      typeLabel={artifactTypeLabel(type)}
       onExpand={expandable ? () => onOpenPanel(artifact) : undefined}
     >
       <FeatureBoundary label={type} resetKey={artifact}>

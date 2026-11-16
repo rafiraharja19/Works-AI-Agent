@@ -12,7 +12,6 @@ import {
   moveReferences,
   type ReferenceMap,
 } from "./chat-foundation/references";
-import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { fetchSessionState, preferencesByMessage, turnRestoreByUserMessage } from "@/lib/session-state";
 import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activity/learned";
@@ -195,11 +194,6 @@ function isCurrent(ticket: SessionTicket) {
   return matchesSession(ticket, sessionTicket());
 }
 
-function foundationError(key: TranslationKey) {
-  const labels = getActionPromptTranslations(key);
-  return labels[0];
-}
-
 function setState(next: ChatState) {
   if (next.incognito || next.tree?.conversationId !== next.conversationId)
     next = { ...next, tree: null };
@@ -242,7 +236,7 @@ function scheduleTreeRecovery(conversationId: string, attempt: number) {
     treeRecovery = null;
     if (state.conversationId === conversationId && state.treeStale) {
       setState({ ...state, treeRecoveryExhausted: true });
-      notify.error(foundationError("bot.treeLoadFailed"));
+      notify.error("Could not load the branch. Try again.");
     }
     return;
   }
@@ -725,7 +719,7 @@ export async function initChat() {
     void restoreSessionState(latest.id); // muat ulang aplikasi memulihkan percakapan terakhir lewat jalur ini, bukan loadConversation (L5.2b)
   } catch (error) {
     console.error("[chat] failed to load the last conversation", error);
-    if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
+    if (isCurrent(ticket)) notify.error("Could not load the conversation. Your current view is unchanged.");
   }
 }
 
@@ -989,7 +983,7 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     void restoreSessionState(conversationId);
   } catch (error) {
     console.error("[chat] failed to load the conversation", { conversationId, error });
-    if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
+    if (isCurrent(ticket)) notify.error("Could not load the conversation. Your current view is unchanged.");
   } finally {
     // Semua jalan keluar (basi, dihapus, galat) melepas skeleton; jalan sukses sudah mengosongkannya.
     if (state.openingConversationId === conversationId) setState({ ...state, openingConversationId: null });
@@ -1101,10 +1095,10 @@ export async function archiveConversation(
       archiveRevision: state.archiveRevision + 1,
     });
     if (undo)
-      notify.undo(foundationError(archived ? "bot.archivedSuccess" : "bot.restoredSuccess"), {
+      notify.undo(archived ? "Conversation archived." : "Conversation restored.", {
         id: `conversation-archive:${owner}:${row.id}`,
         duration: 8000,
-        label: foundationError("bot.archiveUndo"),
+        label: "Undo",
         onClick: () => {
           if (owner === accountId) void archiveConversation(row, !archived, false);
         },
@@ -1113,9 +1107,7 @@ export async function archiveConversation(
   } catch (error) {
     if (owner === accountId) {
       notify.error(
-        foundationError(
-          error instanceof ArchiveConflictError ? "bot.archiveConflict" : "bot.archiveFailed",
-        ),
+        error instanceof ArchiveConflictError ? "The conversation has changed. Refresh before trying again." : "Archive change failed. Try again.",
       );
       setState({ ...state, archiveRevision: state.archiveRevision + 1 });
       void refreshConversationList();
@@ -1134,7 +1126,7 @@ export async function archiveAllConversations(archived: boolean): Promise<number
     await refreshConversationList();
     return owner === accountId ? count : null;
   } catch {
-    if (owner === accountId) notify.error(foundationError("bot.archiveFailed"));
+    if (owner === accountId) notify.error("Archive change failed. Try again.");
     return null;
   }
 }
@@ -2074,9 +2066,7 @@ async function truncateAndResend(options: {
         failedAttachment?.name,
       );
       notify.error(
-        foundationError(
-          ready === "scope_changed" ? "bot.editScopeChanged" : "bot.editDeleteFailed",
-        ),
+        ready === "scope_changed" ? "Edit cancelled because the conversation or mode changed." : "Could not delete history. Messages remain visible and the edit was not sent.",
       );
       return false;
     }
@@ -2232,9 +2222,7 @@ export async function selectConversationBranch(messageId: string): Promise<boole
     if (isCurrent(ticket)) {
       setState({ ...state, treeStale: true });
       notify.error(
-        foundationError(
-          error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
-        ),
+        error instanceof TreeUnavailableError ? "Conversation branches are unavailable. History is preserved." : "Could not load the branch. Try again.",
       );
     }
     return false;
@@ -2269,9 +2257,7 @@ export async function forkConversationAt(messageId: string): Promise<boolean> {
   } catch (error) {
     if (isCurrent(ticket))
       notify.error(
-        foundationError(
-          error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
-        ),
+        error instanceof TreeUnavailableError ? "Conversation branches are unavailable. History is preserved." : "Could not load the branch. Try again.",
       );
     return false;
   } finally {

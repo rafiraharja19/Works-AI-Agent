@@ -4,7 +4,6 @@ import { useState } from "react";
 import { SubagentAvatar } from "@/components/ui/subagent-avatar";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { backgroundApi } from "@/lib/bg-command";
-import { useI18n } from "@/lib/i18n";
 import { subagentsApi } from "@/lib/settings-api";
 import { setHighlightedSubagent } from "@/lib/subagent-highlight";
 import type { BackgroundTask, SubagentRun } from "@/lib/activity/run-state";
@@ -19,13 +18,12 @@ function StatusIcon({ status }: { status: string }) {
 
 /** "Started N subagents": satu baris dengan anak baris per subagen (garis pohon). Terbuka selama ada yang berjalan. */
 function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
-  const { t } = useI18n();
   const [manual, setManual] = useState<boolean | null>(null);
   const live = runs.some((run) => run.status === "running" || run.status === "started");
   const open = manual ?? live;
   const profiles = useQuery({ queryKey: ["subagent-profiles"], queryFn: () => subagentsApi.profiles(), staleTime: 60_000 });
   return (
-    <section aria-label={t("act.subagents.label")} data-activity-subagents="" className="space-y-1">
+    <section aria-label="Subagents" data-activity-subagents="" className="space-y-1">
       <UnstyledButton
         type="button"
         onClick={() => setManual(!open)}
@@ -34,7 +32,7 @@ function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
         <Network className="icon-sm shrink-0" aria-hidden />
-        <span>{runs.length === 1 ? t("act.subagents.one") : t("act.subagents.many", { n: runs.length })}</span>
+        <span>{runs.length === 1 ? "Started a subagent" : `Started ${runs.length} subagents`}</span>
       </UnstyledButton>
       {open ? (
         <ul className="ml-5">
@@ -47,8 +45,8 @@ function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
               <UnstyledButton type="button" onClick={() => setHighlightedSubagent(run.runId)} className="flex w-full cursor-pointer items-center gap-2 rounded-md py-1 text-left activity-text text-muted-foreground hover:bg-surface hover:text-foreground">
                 <SubagentAvatar name={run.profile} icon={profile?.icon} tint={profile?.tint} running={running} className="size-4" />
                 <span className="min-w-0 flex-1 truncate" title={label}>{label}</span>
-                {run.tokens ? <span className="shrink-0 tabular-nums">{t("act.subagents.tokens", { n: run.tokens.toLocaleString("en-US") })}</span> : null}
-                {FAILED.has(run.status) ? <span className="shrink-0 text-destructive-text">{t("act.subagents.failed")}</span> : null}
+                {run.tokens ? <span className="shrink-0 tabular-nums">{`${run.tokens.toLocaleString("en-US")} tokens`}</span> : null}
+                {FAILED.has(run.status) ? <span className="shrink-0 text-destructive-text">Failed</span> : null}
               </UnstyledButton>
             </li>
             );
@@ -61,7 +59,6 @@ function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
 
 /** "Running in background · judul" → "Finished in background · Open result" (ke Inbox). Status hidup dari `GET /api/background` (kunci sama dengan kartu Background tasks). */
 function BackgroundRows({ tasks, conversationId }: { tasks: readonly BackgroundTask[]; conversationId: string | null }) {
-  const { t } = useI18n();
   const query = useQuery({
     queryKey: ["background", conversationId],
     queryFn: () => backgroundApi.list(),
@@ -76,21 +73,21 @@ function BackgroundRows({ tasks, conversationId }: { tasks: readonly BackgroundT
         const title = live?.title || task.title;
         const label =
           status === "running"
-            ? t("act.bg.running", { title })
+            ? `Running in background · ${title}`
             : status === "completed"
-              ? t("act.bg.finished", { title })
+              ? `Finished in background · ${title}`
               : status === "cancelled"
-                ? t("act.bg.stopped", { title })
+                ? `Stopped in background · ${title}`
                 : status === "needs_approval"
-                  ? t("act.bg.needsApproval", { title })
-                  : t("act.bg.failed", { title });
+                  ? `Needs approval in background · ${title}`
+                  : `Failed in background · ${title}`;
         return (
           <li key={task.id} data-background-row="" data-status={status} className="activity-enter flex items-center gap-2 py-1 activity-text text-muted-foreground">
             {status === "completed" || status === "needs_approval" ? <Clock className="icon-sm shrink-0" aria-hidden /> : <StatusIcon status={status} />}
             <span className="min-w-0 truncate">{label}</span>
             {status === "completed" || status === "needs_approval" ? (
               <UnstyledButton type="button" onClick={() => (window.location.hash = "#/inbox")} className="shrink-0 cursor-pointer rounded-md px-1 text-accent-link hover:underline">
-                {t("act.bg.open")}
+                Open result
               </UnstyledButton>
             ) : null}
           </li>

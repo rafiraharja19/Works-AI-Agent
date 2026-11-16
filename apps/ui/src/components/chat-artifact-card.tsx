@@ -3,35 +3,33 @@ import { ImageOff } from "lucide-react";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
 import { ChatBlockPreview } from "@/components/chat-block";
 import { useAiImageUrl } from "@/lib/ai-images";
-import { useI18n, type Translate, type TranslationKey } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
-const ARTIFACT_TYPE_KEYS: Record<string, TranslationKey> = {
-  carousel: "bot.artifactTypeCarousel",
-  table: "bot.artifactTypeTable",
-  diagram: "bot.artifactTypeDiagram",
-  document: "bot.artifactTypeDocument",
-  "web-app": "bot.artifactTypeWebApp",
-  image: "bot.artifactTypeImage",
-  action: "bot.artifactTypeAction",
-  "featured-card": "bot.artifactTypeFeaturedCard",
-  "comparison-card": "bot.artifactTypeComparisonCard",
-  "options-card": "bot.artifactTypeOptionsCard",
-  recipe: "bot.artifactTypeRecipe",
-  chart: "bot.artifactTypeChart",
-  "recommendation-carousel": "bot.artifactTypeRecommendationCarousel",
-  quiz: "bot.artifactTypeQuiz",
-  "kpi-card": "bot.artifactTypeKpiCard",
-  progress: "bot.artifactTypeProgress",
-  status: "bot.artifactTypeStatus",
-  audio: "bot.artifactTypeAudio",
-  file: "bot.artifactTypeFile",
-  "parametric-chart": "bot.artifactTypeParametricChart",
+const ARTIFACT_TYPE_LABELS: Record<string, string> = {
+  carousel: "Guide",
+  table: "Table",
+  diagram: "Diagram",
+  document: "Document",
+  "web-app": "Interactive app",
+  image: "Image",
+  action: "Action",
+  "featured-card": "Recommendation",
+  "comparison-card": "Comparison",
+  "options-card": "Approach Options",
+  recipe: "Recipe",
+  chart: "Chart",
+  "recommendation-carousel": "Recommendations",
+  quiz: "Quiz",
+  "kpi-card": "KPI Summary",
+  progress: "Progress",
+  status: "Status",
+  audio: "Audio",
+  file: "File",
+  "parametric-chart": "Function Curve",
 };
 
-export function artifactTypeLabel(type: string, t: Translate): string {
-  const key = ARTIFACT_TYPE_KEYS[type] ?? "bot.artifactTypeDefault";
-  return t(key);
+export function artifactTypeLabel(type: string): string {
+  return ARTIFACT_TYPE_LABELS[type] ?? "Artifact";
 }
 
 /**
@@ -45,14 +43,13 @@ export function ChatArtifactCard({
   artifact: Record<string, unknown>;
   onOpen: () => void;
 }) {
-  const { t } = useI18n();
   const type = typeof artifact.type === "string" ? artifact.type : "";
   const title =
     typeof artifact.title === "string" && artifact.title
       ? artifact.title
-      : artifactTypeLabel(type, t);
-  const typeLabel = artifactTypeLabel(type, t);
-  const openLabel = t("bot.artifactOpenNamed", { title });
+      : artifactTypeLabel(type);
+  const typeLabel = artifactTypeLabel(type);
+  const openLabel = `Open ${title} in panel`;
 
   if (type === "image") {
     return <ImageThumbnailCard artifact={artifact} title={title} typeLabel={typeLabel} openLabel={openLabel} onOpen={onOpen} />;

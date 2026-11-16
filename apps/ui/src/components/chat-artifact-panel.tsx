@@ -12,7 +12,6 @@ import { ChatArtifactParametricChart } from "@/components/chat-artifact-parametr
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { PanelHeader } from "@/components/panel-header";
 import { IconButton } from "@/components/icon-button";
-import { useI18n } from "@/lib/i18n";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { artifactFallbackText } from "@/lib/chat-segments";
@@ -45,7 +44,6 @@ export function ChatArtifactPanel({
   onSend?: (text: string) => void;
   onJumpToMessage?: (messageId: string) => void;
 }) {
-  const { t } = useI18n();
   const panelRef = useRef<HTMLElement>(null);
   const headingId = useId();
   useModalPanelFocus({
@@ -66,7 +64,7 @@ export function ChatArtifactPanel({
   const title =
     typeof artifact.title === "string" && artifact.title
       ? artifact.title
-      : artifactTypeLabel(type, t);
+      : artifactTypeLabel(type);
 
   const goPrev = () => {
     if (index > 0) onNavigate(entries[index - 1].id);
@@ -99,28 +97,28 @@ export function ChatArtifactPanel({
     >
       <PanelHeader
         title={title}
-        subtitle={artifactTypeLabel(type, t)}
+        subtitle={artifactTypeLabel(type)}
         headingId={headingId}
         onClose={onClose}
-        closeLabel={t("bot.artifactClose")}
+        closeLabel="Close artifact panel"
         closeVariant="close"
         actions={
           <>
           {entries.length > 1 && (
             <div className="flex items-center gap-1">
-              <IconButton label={t("bot.artifactPrev")} onClick={goPrev} disabled={index <= 0} size="sm" variant="secondary">
+              <IconButton label="Previous artifact" onClick={goPrev} disabled={index <= 0} size="sm" variant="secondary">
                 <ChevronLeft aria-hidden="true" />
               </IconButton>
               <span className="font-mono text-footnote tabular-nums text-muted-foreground">
                 {index + 1}/{entries.length}
               </span>
-              <IconButton label={t("bot.artifactNext")} onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="secondary">
+              <IconButton label="Next artifact" onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="secondary">
                 <ChevronRight aria-hidden="true" />
               </IconButton>
             </div>
           )}
           {onJumpToMessage && (
-            <IconButton label={t("bot.artifactJumpToMessage")} onClick={() => onJumpToMessage(active.messageId)} size="sm" variant="secondary" showTooltip>
+            <IconButton label="Jump to message" onClick={() => onJumpToMessage(active.messageId)} size="sm" variant="secondary" showTooltip>
               <MapPin aria-hidden="true" />
             </IconButton>
           )}

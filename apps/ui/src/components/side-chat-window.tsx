@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Eye, Pin } from "lucide-react";
 import { SideChatTabBody } from "@/components/chat-side-chat";
 import { IconButton } from "@/components/icon-button";
-import { useI18n } from "@/lib/i18n";
 import { getConversation } from "@/lib/conversations";
 import { tabTitle } from "@/lib/side-chat/model";
 import { getSideChat, seedSideChatWindow, sendSideChat, useSideChat } from "@/lib/side-chat/store";
@@ -13,7 +12,6 @@ import { readWindowHandoff, writeWindowHandoff } from "@/lib/side-chat/window-br
  * (`window-bridge`); saat jendela ditutup atau tab dikembalikan, keadaan terakhirnya ditulis balik supaya panel melanjutkannya.
  */
 export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
-  const { t } = useI18n();
   const state = useSideChat();
   const [onTop, setOnTop] = useState(false);
   const [ready, setReady] = useState(false);
@@ -45,8 +43,8 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   }, [tabId]);
 
   useEffect(() => {
-    if (tab) document.title = `${t("bot.sideChatTitle")} · ${tabTitle(tab)}`;
-  }, [tab, t]);
+    if (tab) document.title = `${"Side Chat"} · ${tabTitle(tab)}`;
+  }, [tab]);
 
   const toggleOnTop = () => {
     const next = !onTop;
@@ -55,25 +53,25 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   const toMain = (text?: string) => void window.works?.desktop?.sendSideChatToMain?.(text);
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-background text-card-foreground" data-side-chat-window={tabId ?? ""} aria-label={t("bot.sideChatTitle")} role="region">
+    <div className="flex h-dvh min-h-0 flex-col bg-background text-card-foreground" data-side-chat-window={tabId ?? ""} aria-label="Side Chat" role="region">
       {tab && state ? (
         <>
           <div className="flex h-11.5 shrink-0 items-center gap-1 pl-3 pr-1.5">
             <span className="min-w-0 flex-1 truncate text-footnote font-semibold" role="tab" aria-selected="true">
               {tabTitle(tab)}
             </span>
-            <IconButton label={t("bot.sideChatKeepOnTop")} size="sm" showTooltip aria-pressed={onTop} onClick={toggleOnTop} className={onTop ? "bg-accent text-accent-foreground" : undefined}>
+            <IconButton label="Keep on top" size="sm" showTooltip aria-pressed={onTop} onClick={toggleOnTop} className={onTop ? "bg-accent text-accent-foreground" : undefined}>
               <Pin aria-hidden="true" />
             </IconButton>
           </div>
           <p className="mx-4 mb-2.5 mt-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground">
             <Eye className="icon-sm shrink-0" aria-hidden="true" />
-            <span className="truncate">{t("bot.sideChatReads", { title: title || t("bot.newConversation") })}</span>
+            <span className="truncate">{`Reads ${title || "New conversation"} · nothing here is added to it`}</span>
           </p>
-          <SideChatWindowBody tabId={tab.id} userName={t("common.user")} onSendToMain={toMain} />
+          <SideChatWindowBody tabId={tab.id} userName="User" onSendToMain={toMain} />
         </>
       ) : (
-        <p className="m-auto px-6 text-footnote text-muted-foreground">{ready ? t("bot.sideChatNoTabs") : null}</p>
+        <p className="m-auto px-6 text-footnote text-muted-foreground">{ready ? "No side chats yet. Use New side chat to start one." : null}</p>
       )}
     </div>
   );

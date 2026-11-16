@@ -25,7 +25,7 @@ function pickLocal({ accept, multiple = true }: PickOptions): Promise<File[]> {
 
 export const localSource: FileSource = {
   id: "local",
-  labelKey: "files.source.local",
+  label: "Upload files",
   icon: Upload,
   available: () => typeof document !== "undefined",
   pick: pickLocal,

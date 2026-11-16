@@ -1,7 +1,6 @@
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChatStore } from "@/lib/chat-store";
-import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { openFilePreview, previewKind } from "@/lib/file-preview";
 import { formatSize } from "@/lib/upload-limits";
@@ -19,7 +18,6 @@ function kindLabel(name: string): string {
  * Klik kartu atau Preview membuka preview berkas yang ada (`openFilePreview`); jenis tanpa preview hanya menampilkan info.
  */
 export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { name: string; mimeType?: string | null; sizeBytes?: number | null; storagePath: string }) {
-  const { t } = useI18n();
   const meta = [kindLabel(name), typeof sizeBytes === "number" ? formatSize(sizeBytes) : ""].filter(Boolean).join(" · ");
   const canPreview = previewKind(name, mimeType) !== "unsupported";
   const { conversationId } = useChatStore();
@@ -27,8 +25,8 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
   // Membuka dengan aplikasi bawaan (L5.7): proses utama menolak berkas di luar folder kerja/izin atau jenis yang tidak aman ("" = berhasil).
   const openExternally = () => {
     void bridge!.openFile(storagePath, conversationId).then(
-      (error) => error && notify.error(t("bot.fileOpenFailed")),
-      () => notify.error(t("bot.fileOpenFailed")),
+      (error) => error && notify.error("Could not open the file."),
+      () => notify.error("Could not open the file."),
     );
   };
   const open = () => openFilePreview({ fileId: storagePath, name, mimeType, storagePath });
@@ -55,7 +53,7 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
             openExternally();
           }}
         >
-          {t("bot.fileOpen")}
+          Open
         </Button>
       )}
       {canPreview && (
@@ -68,7 +66,7 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
             open();
           }}
         >
-          {t("bot.filePreview")}
+          Preview
         </Button>
       )}
     </div>

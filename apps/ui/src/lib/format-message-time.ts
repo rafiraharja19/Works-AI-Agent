@@ -1,5 +1,4 @@
 import { createElement } from "react";
-import { useI18n, type Lang } from "@/lib/i18n";
 
 type MessageTimeLabels = {
   yesterday?: string;
@@ -19,8 +18,10 @@ function isSameLocalDay(left: Date, right: Date) {
   );
 }
 
-function formatHourMinute(date: Date, locale: string) {
-  const parts = new Intl.DateTimeFormat(locale, {
+const LOCALE = "en-US";
+
+function formatHourMinute(date: Date) {
+  const parts = new Intl.DateTimeFormat(LOCALE, {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -30,8 +31,8 @@ function formatHourMinute(date: Date, locale: string) {
   return `${hour}:${minute}`;
 }
 
-function formatDayMonth(date: Date, locale: string) {
-  const parts = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).formatToParts(
+function formatDayMonth(date: Date) {
+  const parts = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" }).formatToParts(
     date,
   );
   const day = parts.find((part) => part.type === "day")?.value ?? "";
@@ -42,21 +43,19 @@ function formatDayMonth(date: Date, locale: string) {
 /** Format waktu pesan berdasarkan hari lokal pembaca, tanpa dependensi tanggal tambahan. */
 export function formatMessageTime(
   ms: number,
-  lang: Lang,
   now = Date.now(),
   labels: MessageTimeLabels = {},
 ): MessageTime {
   const date = new Date(ms);
   const currentDate = new Date(now);
-  const locale = lang === "id" ? "id-ID" : "en-US";
-  const hourMinute = formatHourMinute(date, locale);
-  const fullDate = new Intl.DateTimeFormat(locale, {
+  const hourMinute = formatHourMinute(date);
+  const fullDate = new Intl.DateTimeFormat(LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   }).format(date);
-  const full = lang === "id" ? `${fullDate} pukul ${hourMinute}` : `${fullDate} at ${hourMinute}`;
+  const full = `${fullDate} at ${hourMinute}`;
   const yesterday = new Date(currentDate);
   yesterday.setDate(currentDate.getDate() - 1);
 
@@ -64,9 +63,9 @@ export function formatMessageTime(
   if (isSameLocalDay(date, currentDate)) {
     label = hourMinute;
   } else if (isSameLocalDay(date, yesterday)) {
-    label = `${labels.yesterday ?? (lang === "id" ? "Kemarin" : "Yesterday")} ${hourMinute}`;
+    label = `${labels.yesterday ?? "Yesterday"} ${hourMinute}`;
   } else {
-    const dayMonth = formatDayMonth(date, locale);
+    const dayMonth = formatDayMonth(date);
     label =
       date.getFullYear() === currentDate.getFullYear()
         ? `${dayMonth}, ${hourMinute}`
@@ -84,9 +83,8 @@ export function MessageTimestamp({
   createdAt: number;
   className?: string;
 }) {
-  const { lang, t } = useI18n();
-  const { label, full, iso } = formatMessageTime(createdAt, lang, Date.now(), {
-    yesterday: t("bot.messageTimeYesterday"),
+  const { label, full, iso } = formatMessageTime(createdAt, Date.now(), {
+    yesterday: "Yesterday",
   });
 
   return createElement(

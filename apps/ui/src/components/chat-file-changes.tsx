@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { translate } from "@/lib/i18n";
 import { CHECKPOINT_REASON_LABEL, checkpointsApi, type CheckpointFile, type CheckpointTurn } from "@/lib/checkpoints-api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -127,9 +126,9 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon", tur
       {variant === "footer" && footerTurn ? (
         <p data-turn-changes="" className="flex flex-wrap items-center gap-x-2.5 px-1 text-footnote text-muted-foreground">
           <FileDiffIcon className="icon-sm shrink-0" aria-hidden="true" />
-          <span>{latestChanged.length === 1 ? translate("act.changed.one") : translate("act.changed.many", { n: latestChanged.length })}</span>
+          <span>{latestChanged.length === 1 ? "Changed 1 file" : `Changed ${latestChanged.length} files`}</span>
           <UnstyledButton type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded-md px-0.5 text-accent-link hover:underline">
-            {translate("act.changed.view")}
+            View changes
           </UnstyledButton>
           <UnstyledButton
             type="button"
@@ -137,7 +136,7 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon", tur
             onClick={() => void onRestore(latestChanged.map((file) => file.id), "turn", latestChanged)}
             className="cursor-pointer rounded-md px-0.5 text-accent-link hover:underline disabled:opacity-50"
           >
-            {translate("act.changed.rollBack")}
+            Roll back
           </UnstyledButton>
         </p>
       ) : variant === "card" ? (

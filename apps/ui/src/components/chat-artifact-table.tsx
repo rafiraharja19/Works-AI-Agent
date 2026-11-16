@@ -21,7 +21,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useI18n } from "@/lib/i18n";
 import { assignAxes, formatAxisNumber, formatTooltipNumber, hasRightAxis } from "@/lib/chart-scale";
 import { parseNumericCell } from "@/lib/parse-number";
 import { SaveMenu } from "@/components/files/save-menu";
@@ -75,11 +74,10 @@ function smartSortingFn(rowA: { getValue: (id: string) => unknown }, rowB: { get
   const numA = parseNumericCell(a);
   const numB = parseNumericCell(b);
   if (numA !== null && numB !== null) return numA - numB;
-  return a.localeCompare(b, "id");
+  return a.localeCompare(b, "en");
 }
 
 export function ChatArtifactTable({ artifact }: { artifact: Record<string, unknown> }) {
-  const { t, lang } = useI18n();
   const valid = isTableArtifact(artifact);
   const columns = valid ? artifact.columns : EMPTY_COLUMNS;
   const rows = valid ? artifact.rows : EMPTY_ROWS;
@@ -140,7 +138,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
   const visibleRows = foldable && !expanded ? allRows.slice(0, TABLE_COLLAPSED_ROWS) : allRows;
 
   if (!valid) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const csvBlob = async () =>
@@ -153,7 +151,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
         {rows.length > 1 ? (
           <div className="relative">
             <label htmlFor={searchId} className="sr-only">
-              {t("bot.artifactTableSearchLabel")}
+              Search table
             </label>
             <Search
               className="pointer-events-none absolute left-2 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
@@ -164,7 +162,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               type="search"
               value={globalFilter}
               onChange={(event) => setGlobalFilter(event.target.value)}
-              placeholder={t("bot.artifactTableSearchPlaceholder")}
+              placeholder="Search table..."
               className="w-40 rounded-lg border border-border bg-surface py-1 pl-7 pr-2 text-footnote text-foreground placeholder:text-muted-foreground focus:border-accent sm:w-56"
             />
           </div>
@@ -179,7 +177,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                 className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
                 <Download className="icon-sm" aria-hidden="true" />
-                {t("bot.artifactSaveAs", { format: "CSV" })}
+                {`Save as ${"CSV"}`}
               </UnstyledButton>
             )}
           </SaveMenu>
@@ -194,7 +192,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                 ) : (
                   <Download className="icon-sm" aria-hidden="true" />
                 )}
-                {t("bot.artifactSaveAs", { format: "Excel" })}
+                {`Save as ${"Excel"}`}
               </UnstyledButton>
             )}
           </SaveMenu>
@@ -202,7 +200,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
       </div>
       {globalFilter && (
         <p className="text-footnote text-muted-foreground" aria-live="polite">
-          {t("bot.artifactTableFilteredRows", { filtered: filteredRowCount, total: rows.length })}
+          {`${filteredRowCount} of ${rows.length} rows`}
         </p>
       )}
       {chartData && chart && (
@@ -212,9 +210,9 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="x" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={56} />
+                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={56} />
                 {rightAxis && (
-                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={48} />
                 )}
                 <Tooltip
                   contentStyle={{
@@ -223,7 +221,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                     border: "1px solid var(--color-border)",
                     fontSize: 12,
                   }}
-                  formatter={(value) => formatTooltipNumber(value, lang)}
+                  formatter={(value) => formatTooltipNumber(value)}
                 />
                 {chart.series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
                 {chart.series.map((name, index) => (
@@ -240,9 +238,9 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="x" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={56} />
+                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={56} />
                 {rightAxis && (
-                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={48} />
                 )}
                 <Tooltip
                   contentStyle={{
@@ -251,7 +249,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                     border: "1px solid var(--color-border)",
                     fontSize: 12,
                   }}
-                  formatter={(value) => formatTooltipNumber(value, lang)}
+                  formatter={(value) => formatTooltipNumber(value)}
                 />
                 {chart.series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
                 {chart.series.map((name, index) => (
@@ -297,10 +295,10 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                         {flexRender(header.column.columnDef.header, header.getContext())}
                         <span className="sr-only">
                           {sortDirection === "asc"
-                            ? t("bot.artifactTableSortAsc")
+                            ? "Sort ascending"
                             : sortDirection === "desc"
-                              ? t("bot.artifactTableSortDesc")
-                              : t("bot.artifactTableSortNone")}
+                              ? "Sort descending"
+                              : "Not sorted"}
                         </span>
                         {sortDirection === "asc" ? (
                           <ArrowUp className="icon-sm" aria-hidden="true" />
@@ -323,7 +321,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                   colSpan={columns.length}
                   className="px-2 py-4 text-center text-muted-foreground"
                 >
-                  {globalFilter ? t("bot.artifactTableEmpty") : t("bot.artifactTableNoRows")}
+                  {globalFilter ? "No rows match." : "No rows"}
                 </td>
               </tr>
             ) : (
@@ -348,8 +346,8 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
           className="min-h-6 text-footnote text-accent-link hover:underline"
         >
           {expanded
-            ? t("bot.artifactShowLess")
-            : t("bot.artifactShowMoreRows", { count: allRows.length - TABLE_COLLAPSED_ROWS })}
+            ? "Show less"
+            : `Show ${allRows.length - TABLE_COLLAPSED_ROWS} more rows`}
         </UnstyledButton>
       )}
     </div>

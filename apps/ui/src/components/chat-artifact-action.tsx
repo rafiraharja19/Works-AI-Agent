@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
-import { useI18n, type Translate } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { Select } from "@/components/ui/select";
@@ -42,15 +41,13 @@ type ActionResponse = {
   results?: Array<{ id: string; status: string; detail?: string }>;
 };
 
-function categoryOptions(t: Translate): Array<{ value: string; label: string }> {
-  return [
-    { value: "pribadi", label: t("cat.pribadi") },
-    { value: "pekerjaan", label: t("cat.work") },
-    { value: "keuangan", label: t("cat.finance") },
-    { value: "kesehatan", label: t("cat.health") },
-    { value: "lainnya", label: t("cat.other") },
-  ];
-}
+const CATEGORY_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "pribadi", label: "Personal" },
+  { value: "pekerjaan", label: "Work" },
+  { value: "keuangan", label: "Finance" },
+  { value: "kesehatan", label: "Health" },
+  { value: "lainnya", label: "Other" },
+];
 
 function toDatetimeLocalValue(value: unknown): string {
   if (typeof value !== "string" || !value) return "";
@@ -60,12 +57,12 @@ function toDatetimeLocalValue(value: unknown): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const ACTION_KIND_LABEL = {
-  create: "bot.actionKindCreate",
-  update: "bot.actionKindUpdate",
-  complete: "bot.actionKindComplete",
-  delete: "bot.actionKindDelete",
-} as const;
+const ACTION_KIND_LABEL: Record<string, string> = {
+  create: "Create",
+  update: "Update",
+  complete: "Complete",
+  delete: "Delete",
+};
 
 export function ChatArtifactAction({
   artifact,
@@ -79,10 +76,8 @@ export function ChatArtifactAction({
   disabled?: boolean;
   onSubmit: (decisions: ActionDecisionInput[]) => Promise<ActionResponse>;
 }) {
-  const { t } = useI18n();
   const queryClient = useQueryClient();
   const storedDecisions = useActionDecisions(messageId);
-  const CATEGORY_OPTIONS = categoryOptions(t);
   const [results, setResults] = useState<Record<string, OperationResult>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Record<string, unknown>>>({});
@@ -91,7 +86,7 @@ export function ChatArtifactAction({
   const [error, setError] = useState(false);
 
   if (!isActionArtifact(artifact)) {
-    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
   const operations = artifact.operations;
   // Keputusan tersimpan menjadi dasar; hasil dari sesi ini menimpanya.
@@ -153,7 +148,7 @@ export function ChatArtifactAction({
           onClick={() => void approveAll()}
           className={buttonVariants({ variant: "primary", size: "sm", className: "w-full text-footnote" })}
         >
-          {t("bot.artifactActionApproveAll")}
+          Approve all
         </UnstyledButton>
       )}
       <div className="space-y-2">
@@ -181,7 +176,7 @@ export function ChatArtifactAction({
               <div className="flex items-start justify-between gap-2">
                 <p className="text-body text-foreground">{op.summary}</p>
                 <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-footnote text-muted-foreground">
-                  {t(ACTION_KIND_LABEL[op.kind] ?? "bot.actionKindCreate")}
+                  {ACTION_KIND_LABEL[op.kind] ?? "Create"}
                 </span>
               </div>
 
@@ -195,9 +190,9 @@ export function ChatArtifactAction({
                         : "text-muted-foreground"
                   }`}
                 >
-                  {result.status === "applied" && t("bot.artifactActionApplied")}
-                  {result.status === "rejected" && t("bot.artifactActionRejected")}
-                  {result.status === "failed" && (result.detail || t("bot.artifactActionFailed"))}
+                  {result.status === "applied" && "✓ Applied"}
+                  {result.status === "rejected" && "Cancelled"}
+                  {result.status === "failed" && (result.detail || "Failed to process")}
                 </p>
               ) : isEditing ? (
                 <div className="space-y-2">
@@ -210,8 +205,8 @@ export function ChatArtifactAction({
                         [op.id]: { ...prev[op.id], title: e.target.value },
                       }))
                     }
-                    placeholder={t("bot.artifactActionFieldTitle")}
-                    aria-label={t("bot.artifactActionFieldTitle")}
+                    placeholder="Title"
+                    aria-label="Title"
                     className="input-field w-full text-footnote"
                   />
                   <textarea
@@ -222,8 +217,8 @@ export function ChatArtifactAction({
                         [op.id]: { ...prev[op.id], detail: e.target.value },
                       }))
                     }
-                    placeholder={t("bot.artifactActionFieldDetail")}
-                    aria-label={t("bot.artifactActionFieldDetail")}
+                    placeholder="Detail (optional)"
+                    aria-label="Detail (optional)"
                     rows={2}
                     className="input-field w-full text-footnote"
                   />
@@ -231,17 +226,17 @@ export function ChatArtifactAction({
                     <Select
                       size="sm"
                       value={categoryValue}
-                      aria-label={t("bot.artifactActionFieldCategory")}
+                      aria-label="Category"
                       onValueChange={(next) =>
                         setOverrides((prev) => ({
                           ...prev,
                           [op.id]: { ...prev[op.id], category: next },
                         }))
                       }
-                      options={[{ value: "", label: t("bot.artifactActionFieldCategoryNone") }, ...CATEGORY_OPTIONS.map((c) => ({ value: c.value, label: c.label }))]}
+                      options={[{ value: "", label: "No category" }, ...CATEGORY_OPTIONS.map((c) => ({ value: c.value, label: c.label }))]}
                     />
                     <DateTimeField
-                      aria-label={t("bot.artifactActionFieldDueDate")}
+                      aria-label="Due date"
                       value={dueAtValue}
                       onChange={(next) =>
                         setOverrides((prev) => ({
@@ -260,14 +255,14 @@ export function ChatArtifactAction({
                     onClick={() => setEditingId(null)}
                     className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full text-footnote" })}
                   >
-                    {t("bot.artifactActionEditDone")}
+                    Done editing
                   </UnstyledButton>
                 </div>
               ) : confirmDeleteId === op.id ? (
                 <div className="flex items-center gap-2">
                   <span className="flex items-center gap-1 text-footnote text-destructive-text">
                     <AlertTriangle className="icon-sm" />
-                    {t("bot.artifactActionConfirmDelete")}
+                    Delete for sure?
                   </span>
                   <UnstyledButton
                     type="button"
@@ -275,14 +270,14 @@ export function ChatArtifactAction({
                     onClick={() => void submitOne(op, "approve")}
                     className={buttonVariants({ variant: "primary", size: "sm", className: "ml-auto shrink-0 px-2 py-1 text-footnote" })}
                   >
-                    {t("bot.artifactActionConfirmYes")}
+                    Yes, delete
                   </UnstyledButton>
                   <UnstyledButton
                     type="button"
                     onClick={() => setConfirmDeleteId(null)}
                     className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0 px-2 py-1 text-footnote" })}
                   >
-                    {t("bot.artifactActionConfirmNo")}
+                    Cancel
                   </UnstyledButton>
                 </div>
               ) : (
@@ -294,7 +289,7 @@ export function ChatArtifactAction({
                       onClick={() => setEditingId(op.id)}
                       className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
                     >
-                      {t("bot.artifactActionEdit")}
+                      Edit
                     </UnstyledButton>
                   )}
                   <UnstyledButton
@@ -307,7 +302,7 @@ export function ChatArtifactAction({
                     }
                     className={buttonVariants({ variant: "primary", size: "sm", className: "px-2 py-1 text-footnote" })}
                   >
-                    {t("bot.artifactActionApprove")}
+                    Approve
                   </UnstyledButton>
                   <UnstyledButton
                     type="button"
@@ -315,7 +310,7 @@ export function ChatArtifactAction({
                     onClick={() => void submitOne(op, "reject")}
                     className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
                   >
-                    {t("bot.artifactActionReject")}
+                    Reject
                   </UnstyledButton>
                 </div>
               )}
@@ -323,7 +318,7 @@ export function ChatArtifactAction({
           );
         })}
       </div>
-      {error && <p className="text-footnote text-destructive-text">{t("bot.artifactActionError")}</p>}
+      {error && <p className="text-footnote text-destructive-text">Failed to send decision, try again.</p>}
     </div>
   );
 }

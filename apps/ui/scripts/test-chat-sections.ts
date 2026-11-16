@@ -57,36 +57,28 @@ await test("CRLF/Unicode offsets and empty section remain bounded correctly", ()
   assert.equal(data.sections[1].body, "");
   assert.equal(data.byPosition.get(`x:${parts[0].text.indexOf("## Kosong")}`)?.title, "Kosong");
 });
-await test("three follow-ups use localized keys, quoted title and <=800 context, full copy stays intact", () => {
+await test("three follow-ups use quoted title and <=800 context, full copy stays intact", () => {
   const section = extractResponseSections('## Judul "aneh"\n\n' + "Isi panjang 🧭 ".repeat(300))[0];
   for (const action of ["simple", "deeper", "diagram"] as const) {
-    let values: Record<string, unknown> = {};
-    const prompt = buildSectionPrompt(section, action, (key, vars) => {
-      values = vars ?? {};
-      return String(key) + "|" + String(vars?.excerpt);
-    });
-    assert.equal(values.title, JSON.stringify(section.title));
-    assert.ok(String(values.excerpt).length <= 800);
+    const prompt = buildSectionPrompt(section, action);
+    const marker = "Context excerpt:\n";
+    const excerpt = prompt.slice(prompt.indexOf(marker) + marker.length);
+    assert.ok(prompt.includes(JSON.stringify(section.title)));
+    assert.ok(excerpt.length <= 800);
     assert.ok(
-      prompt.includes(
-        action === "simple"
-          ? "promptSimple"
-          : action === "deeper"
-            ? "promptDeeper"
-            : "promptDiagram",
+      prompt.startsWith(
+        action === "simple" ? "Explain section" : action === "deeper" ? "Explore section" : "Create a diagram",
       ),
     );
-    assert.ok(!/[\uD800-\uDBFF]…$/.test(String(values.excerpt)));
+    assert.ok(!/[\uD800-\uDBFF]…$/.test(excerpt));
     assert.ok(section.markdown.length > 800);
   }
 });
 await test("long title itself is bounded; empty/short context stays unchanged", () => {
   const section = { title: "x".repeat(500), body: "short", markdown: "", start: 0, end: 0 };
-  buildSectionPrompt(section, "simple", (_key, vars) => {
-    assert.ok(JSON.parse(String(vars?.title)).length <= 200);
-    assert.equal(vars?.excerpt, "short");
-    return "test";
-  });
+  const prompt = buildSectionPrompt(section, "simple");
+  assert.ok(JSON.parse(prompt.match(/section (".*") from/)?.[1] ?? "null").length <= 200);
+  assert.ok(prompt.endsWith("Context excerpt:\nshort"));
 });
 await test("busy/stale/ask_user guards block sends; safe explicit state enables", () => {
   const guard = { enabled: true, pending: false };
@@ -152,7 +144,7 @@ await test("reading export single snapshot preserves canonical segments/source a
     web_sources: [{ title: "Source", url: "https://example.com" }],
   };
   for (const format of ["markdown", "text"]) {
-    const result = buildConversationExport("Snapshot", [row], "en", format);
+    const result = buildConversationExport("Snapshot", [row], format);
     assert.ok(result.content.includes("Canonical content"));
     assert.ok(result.content.includes("https://example.com"));
     assert.ok(!result.content.includes("stale legacy"));
