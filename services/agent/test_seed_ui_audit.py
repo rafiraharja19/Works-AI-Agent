@@ -40,7 +40,7 @@ class SeedUiAuditCase(unittest.TestCase):
 
     def test_creates_every_scenario_and_is_idempotent(self):
         made = self.seed.seed(self.data)
-        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 8, "long": 1, "i9": 1, "explain": 1, "activity": 1, "sidechat": 1, "mcp": 1})
+        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 8, "long": 1, "i9": 1, "explain": 1, "activity": 1, "sidechat": 1, "mcp": 1, "catalog": 123})
         self.assertEqual(Path(db.db_path()).resolve().parent, self.data.resolve())
         self.assertEqual(self.count("title LIKE 'AskUser · %'"), 10)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_calls WHERE status = 'pending'"), 11)  # 10 varian + kartu I9
@@ -52,6 +52,20 @@ class SeedUiAuditCase(unittest.TestCase):
         before = db.scalar("SELECT COUNT(*) FROM conversations")
         self.assertEqual(sum(self.seed.seed(self.data).values()), 0)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversations"), before)
+
+    def test_seed_catalog_totals_143_valid_items_deterministically(self):
+        import catalog_feed
+        import curated_catalog
+
+        self.seed.seed(self.data)
+        _entries, errors = catalog_feed.load_folder()
+        self.assertEqual(errors, [])
+        self.assertEqual(len(curated_catalog.all_items()), 143)  # N14b-9: 20 bawaan + 123 folder seed
+        feed = self.data.parent / "data-catalog" / "seed-catalog.json"
+        first = feed.read_bytes()
+        feed.unlink()
+        self.seed.seed(self.data)
+        self.assertEqual(feed.read_bytes(), first)
 
     def test_approval_variants_use_the_real_card_shape(self):
         for name in ("persetujuan kode", "persetujuan shell panjang", "persetujuan diff"):
