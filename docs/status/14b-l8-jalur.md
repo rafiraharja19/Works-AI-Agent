@@ -13,3 +13,10 @@
 |---|---|---|---|
 | K | — | L8.1 | — |
 | I | local_competent-bhabha | L8.8 (L8.5-L8.7 PR 633-640) | lihat laporan `docs/status/uji-14b-l/l8-8` |
+
+## Arahan pemilik 2026-11-16 (L9 end-to-end)
+- "Jalankan pekerjaan hingga L9.4 selesai dan saya memencet update di Works. Saya izinkan merge. Khusus untuk yang bukan perubahan UI atau Design. Jalankan secara end to end. Berhenti saat terbit R2."
+- Penerapan: PR non-UI (skrip uji, dokumen, backend, rilis) di-merge main chat saat `ci-ok` hijau, termasuk integrasi → `main`. Perubahan UI/desain tidak di-merge tanpa pemilik.
+- Cacat UI nyata dari L9.3b dicatat sebagai tindak lanjut pasca-1.10.0, tidak memblokir rilis. Uji tangan yang butuh pemilik ditunda.
+- Titik berhenti: 1.10.0 terbit di R2 (PLAN §7.2 langkah 4). PR rilis tidak di-merge dan tag tidak dibuat sebelum pemilik memastikan auto-update.
+- Status: L9.2 ☑ (PR 644), L9.3 hasil ☑ (PR 646, 90/133 lulus), L9.3b triase berjalan, L9.4 tahap A ☑ (draf catatan rilis lokal).
