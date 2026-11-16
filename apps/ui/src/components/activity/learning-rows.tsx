@@ -3,7 +3,6 @@ import { useState } from "react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { undoPreference, type PreferenceSavedFrame } from "@/lib/account-memory";
 import { memoriesApi, type LearnedItem } from "@/lib/activity/learned";
-import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 
 type UndoState = "idle" | "busy" | "done";
@@ -23,7 +22,6 @@ function Row({ icon: Icon, text, action }: { icon: LucideIcon; text: string; act
 }
 
 function PreferenceRow({ saved }: { saved: PreferenceSavedFrame }) {
-  const { t } = useI18n();
   const [undo, setUndo] = useState<UndoState>("idle");
   const run = () => {
     setUndo("busy");
@@ -31,30 +29,29 @@ function PreferenceRow({ saved }: { saved: PreferenceSavedFrame }) {
       () => setUndo("done"),
       (error) => {
         setUndo("idle");
-        notify.error(t("act.pref.undoFailed"), { cause: error });
+        notify.error("Can't undo: the preference has changed", { cause: error });
       },
     );
   };
-  if (undo === "done") return <Row icon={Bookmark} text={t("act.pref.undone", { text: `${saved.label}: ${saved.value}` })} />;
-  return <Row icon={Bookmark} text={t("act.pref.saved", { text: `${saved.label}: ${saved.value}` })} action={saved.undoable === false ? undefined : { label: t("act.undo"), onClick: run, disabled: undo === "busy" }} />;
+  if (undo === "done") return <Row icon={Bookmark} text={`Preference restored: ${`${saved.label}: ${saved.value}`}`} />;
+  return <Row icon={Bookmark} text={`Saved preference: ${`${saved.label}: ${saved.value}`}`} action={saved.undoable === false ? undefined : { label: "Undo", onClick: run, disabled: undo === "busy" }} />;
 }
 
 function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
-  const { t } = useI18n();
   const [undo, setUndo] = useState<UndoState>("idle");
   const review = () => (window.location.hash = "#/inbox");
-  if (items.length > 1) return <Row icon={Brain} text={t("act.learned.many", { n: items.length })} action={{ label: t("act.learned.review"), onClick: review }} />;
+  if (items.length > 1) return <Row icon={Brain} text={`Learned ${items.length} things`} action={{ label: "Review", onClick: review }} />;
   const item = items[0]!;
-  if (item.kind === "skill") return <Row icon={Sparkles} text={t("act.learned.suggestedSkill", { text: item.summary })} action={{ label: t("act.learned.review"), onClick: review }} />;
+  if (item.kind === "skill") return <Row icon={Sparkles} text={`Suggested a skill: ${item.summary}`} action={{ label: "Review", onClick: review }} />;
   if (item.status === "approved" && item.memoryId) {
-    if (undo === "done") return <Row icon={Brain} text={t("act.learned.forgot", { text: item.summary })} />;
+    if (undo === "done") return <Row icon={Brain} text={`Forgot: ${item.summary}`} />;
     const memoryId = item.memoryId;
     return (
       <Row
         icon={Brain}
-        text={t("act.learned.remembered", { text: item.summary })}
+        text={`Remembered: ${item.summary}`}
         action={{
-          label: t("act.undo"),
+          label: "Undo",
           disabled: undo === "busy",
           onClick: () => {
             setUndo("busy");
@@ -62,7 +59,7 @@ function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
               () => setUndo("done"),
               (error) => {
                 setUndo("idle");
-                notify.error(t("act.learned.undoFailed"), { cause: error });
+                notify.error("Couldn't remove that memory", { cause: error });
               },
             );
           },
@@ -70,7 +67,7 @@ function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
       />
     );
   }
-  return <Row icon={Brain} text={t("act.learned.suggestedMemory", { text: item.summary })} action={{ label: t("act.learned.review"), onClick: review }} />;
+  return <Row icon={Brain} text={`Suggested a memory: ${item.summary}`} action={{ label: "Review", onClick: review }} />;
 }
 
 /** Baris khas Works di bawah jawaban (14b.9f): preferensi tersimpan dengan Undo, dan hasil belajar otomatis (Remembered/Suggested/Learned N things). */

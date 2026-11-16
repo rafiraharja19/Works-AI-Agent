@@ -195,7 +195,7 @@ export function FilesCard({
       aria-expanded={!collapsed[key]}
       className="flex min-h-8 w-full items-center justify-between rounded-lg px-2 text-footnote font-semibold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground "
     >
-      <span>{t("bot.filesGroupWithCount", { label, count })}</span>
+      <span>{`${label} (${count})`}</span>
       {collapsed[key] ? (
         <ChevronDown className="icon-sm" aria-hidden="true" />
       ) : (
@@ -210,20 +210,20 @@ export function FilesCard({
       <div className="space-y-2">
         {!hasItems && (
           <p className="px-3 py-4 text-center text-footnote text-muted-foreground">
-            {t("bot.filesPanelEmpty")}
+            No files in this conversation yet.
           </p>
         )}
 
         {inProgress.length > 0 && (
           <section>
-            {sectionHeader(t("bot.filesGroupProgress"), inProgress.length, "progress")}
+            {sectionHeader("Processing", inProgress.length, "progress")}
             {!collapsed.progress && (
               <div>
                 {inProgress.map((message, index) => (
                   <FileRow
                     key={message.id}
                     icon={Loader2}
-                    name={t("bot.filesProgressMessage", { number: index + 1, message: message.text || t("bot.filesProgressNoText") })}
+                    name={`Message ${index + 1}: ${message.text || "Message without text"}`}
                     onPrimary={() => onJumpToMessage?.(message.id)}
                     actions={[]}
                     menuLabel=""
@@ -236,16 +236,16 @@ export function FilesCard({
 
         {uploaded.length > 0 && (
           <section>
-            {sectionHeader(t("bot.filesGroupUploaded"), uploaded.length, "uploaded")}
+            {sectionHeader("Uploaded", uploaded.length, "uploaded")}
             {!collapsed.uploaded && (
               <div>
                 {uploaded.map((item) => {
                   const actions: RowAction[] = [];
                   if (item.fileId) {
                     const fileId = item.fileId;
-                    actions.push({ label: t("bot.previewDownload"), icon: Download, run: () => void save(chatFileBlob(fileId), item.name, "local") });
+                    actions.push({ label: "Download file", icon: Download, run: () => void save(chatFileBlob(fileId), item.name, "local") });
                   }
-                  actions.push({ label: t("bot.artifactJumpToMessage"), icon: MapPin, run: () => onJumpToMessage?.(item.messageId) });
+                  actions.push({ label: "Jump to message", icon: MapPin, run: () => onJumpToMessage?.(item.messageId) });
                   return (
                     <FileRow
                       key={item.key}
@@ -255,7 +255,7 @@ export function FilesCard({
                       active={Boolean(item.fileId && activePreview?.fileId === item.fileId)}
                       onPrimary={item.fileId ? () => preview(item) : undefined}
                       actions={actions}
-                      menuLabel={t("bot.filesMoreActions")}
+                      menuLabel="File actions"
                     />
                   );
                 })}
@@ -266,7 +266,7 @@ export function FilesCard({
 
         {generated.length > 0 && (
           <section>
-            {sectionHeader(t("bot.filesGroupGenerated"), generated.length, "generated")}
+            {sectionHeader("Created by AI", generated.length, "generated")}
             {!collapsed.generated && (
               <div>
                 {generated.map((entry) => {
@@ -285,8 +285,8 @@ export function FilesCard({
                       name={title}
                       meta={label}
                       onPrimary={() => onOpenArtifact(entry.id)}
-                      actions={[{ label: t("bot.artifactJumpToMessage"), icon: MapPin, run: () => onJumpToMessage?.(entry.messageId) }]}
-                      menuLabel={t("bot.filesMoreActions")}
+                      actions={[{ label: "Jump to message", icon: MapPin, run: () => onJumpToMessage?.(entry.messageId) }]}
+                      menuLabel="File actions"
                     />
                   );
                 })}
