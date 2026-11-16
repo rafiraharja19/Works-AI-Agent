@@ -222,6 +222,17 @@ describe("radius dan skala z", () => {
     expect([radius("--radius-md"), radius("--radius-lg"), radius("--radius-xl"), radius("--radius-2xl")]).toEqual(["8", "12", "12", "16"]);
   });
 
+  it("pesan lint radius di eslint.config.js cocok dengan nilai token", () => {
+    const lint = readFileSync(new URL("../eslint.config.js", import.meta.url), "utf8");
+    const message = lint.match(/message: "Radius arbitrer dilarang[^"]*"/)?.[0];
+    expect(message).toBeDefined();
+    const pairs = [...message!.matchAll(/rounded-(\w+) (\d+)px/g)];
+    expect(pairs.length).toBeGreaterThanOrEqual(7);
+    for (const [, name, px] of pairs) {
+      expect(css.match(new RegExp(String.raw`--radius-${name}:\s*(\d+)px`))?.[1], `rounded-${name}`).toBe(px);
+    }
+  });
+
   it("styles.css tidak memakai border-radius piksel mentah", () => {
     const raw = [...css.matchAll(/border-radius:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => /^\d+px$/.test(value) && value !== "0px");
     expect(raw).toEqual([]);

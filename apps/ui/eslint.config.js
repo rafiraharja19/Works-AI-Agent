@@ -34,7 +34,7 @@ const ERROR_CLASSES = [
   },
   {
     pattern: String.raw`\brounded(-[a-z]{1,2})?-\[`,
-    message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px, rounded-sm 4px, rounded-md 6px kontrol, rounded-lg 10px kartu, rounded-xl 12px popover). Lihat apple-design.md §2.4.",
+    message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px dan rounded-sm 4px detail kecil, rounded-md 8px kontrol, rounded-lg 12px kartu, rounded-xl 12px popover, rounded-2xl 16px composer samping/bubble, rounded-3xl 20px composer chat). Lihat apple-design.md §2.4.",
   },
 ];
 ERROR_CLASSES.push({
