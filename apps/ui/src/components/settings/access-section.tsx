@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CodeView } from "@/components/code-view";
 import { Button } from "@/components/ui/button";
 import { PathPicker } from "@/components/ui/path-picker";
-import { foldersApi, mcpApi, outsideApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
+import { foldersApi, mcpApi, outsideApi, mcpApprovalText, mcpCommandLine, mcpRiskText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
 import { Badge, Field, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Folder, FolderX, Plug, Settings } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
@@ -393,7 +394,7 @@ type McpFilter = (typeof MCP_FILTERS)[number]["value"];
 
 async function approveServer(server: McpServer, run: ReturnType<typeof useAction>["run"], refresh: () => Promise<unknown>) {
   const changed = server.reapproval ? "It changed since you approved it (its command or its tools).\n\n" : "";
-  if (!(await confirmAction(`${changed}${mcpApprovalText(server)}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
+  if (!(await confirmAction(`${changed}${mcpApprovalText(server)}`, { title: "Approve MCP server?", confirmLabel: "Approve", code: mcpCommandLine(server) }))) return;
   if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
 }
 
@@ -405,8 +406,10 @@ function McpDetail({ server, onClose, refresh }: { server: McpServer; onClose: (
   const note = "border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote";
   return (
     <div role="region" aria-label={`Settings for ${server.id}`} className="border-t-[0.5px] border-border bg-surface">
-      <div className={`${note} flex flex-wrap items-center gap-2`}>
-        <span className="min-w-0 break-all font-mono text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</span>
+      <div className={note}>
+        <div className="min-w-0">
+          <CodeView code={server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : (server.url ?? "")} variant="compact" label="Command" className="rounded-control" />
+        </div>
       </div>
       <div className={`${note} flex flex-wrap items-center gap-2`}>
         {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
@@ -417,7 +420,7 @@ function McpDetail({ server, onClose, refresh }: { server: McpServer; onClose: (
       {server.transport === "stdio" ? <McpEnvEditor server={server} onChanged={refresh} /> : null}
       {server.manifest?.catalog ? (
         <p className={`${note} text-muted-foreground`}>
-          Risk: {server.manifest.catalog.risk}. {server.manifest.catalog.summary}
+          {mcpRiskText(server.manifest.catalog)}
         </p>
       ) : null}
       {state.kind === "error" && state.reason ? <p className={`${note} text-destructive-text`}>{state.reason}</p> : null}
