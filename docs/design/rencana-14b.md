@@ -771,6 +771,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | 94 vs 18b | 18b: "Codemod kasus aman, lima PR per kelompok folder"; tujuan: teks Inggris ditulis langsung, tampilan identik. | Teks Roll back dan restore (`chat-file-changes.tsx`) ditulis langsung Inggris (94); dipindah ke 14b.18. | Tidak perlu kerja: setelah lapisan i18n dihapus, string itu sudah selaras. 18a hanya memastikan ia ikut potret teks sebelum dan sesudah. |  |
 
 ### 14b.19 Kebersihan token desain (N14b-23)
+> **Ditutup 2026-11-16 (L8.4):** 19a/19b selesai sebelumnya; 19c L8.1 (PR 627); 19e L8.2 (PR 631); 19d (penutup dokumen) L8.4. N14b-23 selesai; N14b-35 selesai di L8.3 (PR 628).
 > **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Rencana rinci: [rencana-14b-19-kebersihan-token.md](rencana-14b-19-kebersihan-token.md). Kelas `text-composer-muted` dipakai tetapi tokennya tidak ada (teks pendukung composer tidak redup); 22 pemakaian `z-<angka>` di 16 berkas di luar skala z; pesan lint radius dan komentar font basi; alat ukur kontras dari warna yang dirender (T6-8).
 | Irisan | Isi |

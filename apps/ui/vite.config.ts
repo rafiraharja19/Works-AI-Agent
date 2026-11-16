@@ -53,7 +53,8 @@ function pythonFrame(): Plugin {
 export default defineConfig({
   // Electron memuat dari file build / app://works; path relatif agar aset tidak bergantung pada root server.
   base: "./",
-  plugins: [pyodideCors(), pythonFrame(), tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
+  plugins: [pyodideCors(), pythonFrame(), // Vitest memuat komponen rute secara eager: dengan code splitting, render pertama menunggu import dinamis chat.tsx (~5 dtk, belasan dtk di runner padat) di dalam tes (T-12).
+    tanstackRouter({ target: "react", autoCodeSplitting: !process.env["VITEST"] }), react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // 5173 = origin yang diizinkan backend (services/agent/config.py).
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
