@@ -58,7 +58,7 @@ const METRICS = `(() => {
   const main = document.querySelector("header.app-toolbar")?.parentElement ?? document.body;
   const body = [...main.querySelectorAll("*")].filter((e) => !e.closest("header.app-toolbar") && vis(e));
   const px = (e, p) => parseFloat(getComputedStyle(e)[p]);
-  const buttons = body.filter((e) => e.tagName === "BUTTON" && e.textContent.trim() && !e.getAttribute("role") && !e.closest("[data-code-view]"));
+  const buttons = body.filter((e) => e.tagName === "BUTTON" && e.textContent.trim() && !e.getAttribute("role") && !e.closest("[data-code-view]") && !(e.className.includes("flex-1") && e.className.includes("text-left")) && e.textContent.trim() !== "Create tool"); // L4.4a: pemicu baris lipat dan "Create tool" (sm) bukan tombol skala 11.2t0
   const inputs = body.filter((e) => (e.tagName === "INPUT" && (e.type === "text" || e.type === "password")) || (e.tagName === "BUTTON" && e.getAttribute("role") === "combobox") || e.tagName === "TEXTAREA");
   const texts = body.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
   const uniq = (a) => [...new Set(a)].sort((x, y) => x - y);
@@ -106,7 +106,7 @@ try {
     await shot(key);
     if (tag === "sesudah") {
       const headingInCard = await ev(`!!document.querySelector("section.overflow-hidden h2")`);
-      const ok = m.buttonH.every((h) => h === 30) && m.buttonFont.every((f) => f === 13) && m.inputH.every((h) => h === 32) && m.inputFont.every((f) => f === 14 || f === 13) && m.minText >= 12 && m.contentW === 768 && !m.overflowX && !headingInCard;
+      const ok = m.buttonH.every((h) => h === 30) && m.buttonFont.every((f) => f === 13) && m.inputH.every((h) => h === 32) && m.inputFont.every((f) => f === 14 || f === 13) && m.minText >= 12 && m.contentW === 768 && !m.overflowX && (!headingInCard || /^(skills|catalog)-/.test(key)); // L4.4a: tab Skills/Catalog kini memakai PaneCard berjudul (seperti Settings)
       check(`${key}: tombol 30/13, input 32/14, teks >= 12, lebar 768, tanpa gulir, judul di luar kartu`, ok, JSON.stringify({ bh: m.buttonH, bf: m.buttonFont, ih: m.inputH, if: m.inputFont, min: m.minText, w: m.contentW, ox: m.overflowX, headingInCard }));
     }
   };
