@@ -45,7 +45,8 @@ if (!app.isPackaged && process.env.WORKS_DEBUG_PORT) app.commandLine.appendSwitc
 
 const dataRoot = process.env.WORKS_DATA_DIR || join(app.getPath("appData"), "Works");
 app.setPath("userData", join(dataRoot, "desktop"));
-app.setAppUserModelId("com.works.desktop");
+// ID terpisah untuk electron.exe polos (dev, uji CI): bila sama, Windows memakai shortcut Start "Electron.lnk" (ikon atom) yang dibuat run itu untuk ikon taskbar Works terpasang.
+app.setAppUserModelId(app.isPackaged ? "com.works.desktop" : "com.works.desktop.dev");
 
 const settingsPath = () => join(app.getPath("userData"), "desktop-settings.json");
 const statePath = () => join(app.getPath("userData"), "desktop-state.json");
