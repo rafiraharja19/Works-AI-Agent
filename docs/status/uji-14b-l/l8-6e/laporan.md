@@ -8,4 +8,4 @@ Cabang `fase-14b-l8-6e-routes-lib`, base `fase-14b-l8-integrasi`.
 ## Verifikasi
 - `npm run typecheck` lulus; `npm run lint` 0 galat (39 peringatan lama).
 - vitest per folder `--maxWorkers=2`: `routes` 7 berkas/49 tes, `hooks` 1/8, `lib/format`+`use-works`+`chat` 10/74 lulus (`lib/files` tanpa berkas tes).
-- Potret teks penuh (156 layar) vs `sebelum.json`: lihat bagian bawah.
+- Potret teks penuh (156 layar) vs `sebelum.json`: **selisih nol** kecuali pengecualian yang diterima `tasks:activity`.
