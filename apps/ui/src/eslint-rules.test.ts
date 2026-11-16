@@ -105,3 +105,20 @@ describe("other control rules (since 14b.6e)", () => {
     expect((await severities(code, COMPONENT))["react-hooks/exhaustive-deps"]).toBe(2);
   });
 });
+
+describe("i18n layer is gone (14b.18 / L8.8)", () => {
+  it("importing lib/i18n or calling useI18n is an error (mutation check)", async () => {
+    const mutated = 'import { useI18n } from "@/lib/i18n";\nexport const A = () => { const { t } = useI18n(); return <p>{t("x")}</p>; };';
+    const found = await severities(mutated, COMPONENT);
+    expect(found["works/no-i18n-layer"]).toBe(2);
+    for (const source of ["./i18n", "../lib/i18n", "@/lib/i18n"]) {
+      const f = await severities(`import { translate } from "${source}";\nexport const x = translate("a");`, "src/lib/example.ts");
+      expect(f["works/no-i18n-layer"], source).toBe(2);
+    }
+  });
+
+  it("plain English text and unrelated imports are fine", async () => {
+    const found = await severities('import { cn } from "@/lib/utils";\nexport const A = () => <p className={cn("x")}>Close</p>;', COMPONENT);
+    expect(found["works/no-i18n-layer"]).toBeUndefined();
+  });
+});

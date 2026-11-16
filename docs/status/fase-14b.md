@@ -43,6 +43,7 @@ Rencana: [rencana-revisi-audit-14b.md](../design/rencana-revisi-audit-14b.md). L
 - **Masih terbuka**: berkas buatan `execute_code`, `run_skill_script` (sandbox sementara), `run_shell` background, dan MCP tidak tercatat di kartu Output. Membuka berkas dari kartu Output ditunda ke 14b.20 Folder kerja.
 - **Dipindah ke sub-fase lain**: lihat tabel komparasi di `rencana-14b.md` dan bagian B rencana revisi (14b.12, 14b.3, 10c PR 3, 14b.15, Folder kerja per percakapan, 14b.8, 14b.19, 14b.R, 14b.18).
 - Gerbang §3.6 tidak diubah; keputusan pemilik.
+- **N14b-22 ditutup (L8.8, 2026-11-16):** 6f selesai di 14b.18; `lib/i18n.tsx` dihapus, `src` tanpa `useI18n`/`t(`, gerbang lint `works/no-i18n-layer`, potret teks sebelum = sesudah (`docs/design/potret-teks/`). Detail: `docs/status/uji-14b-l/l8-5` sampai `l8-8`.
 - **N14b-23 ditutup (L8.4, 2026-11-16):** 14b.19a/b selesai sebelumnya, 19c di L8.1 (PR 627), 19e di L8.2 (PR 631); tautan markdown gelap N14b-35 di L8.3 (PR 628, 3,14 → 6,48:1). Detail: `docs/status/uji-14b-l/L8.1`–`L8.3` dan `docs/status/keputusan-l8/`.
 
 ## Catatan

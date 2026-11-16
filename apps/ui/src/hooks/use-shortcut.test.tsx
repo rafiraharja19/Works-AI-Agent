@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatShortcut, listShortcuts, matches, useShortcut } from "@/hooks/use-shortcut";
@@ -24,7 +23,6 @@ describe("formatShortcut", () => {
 
   it("never prints the raw Mod+ prefix", () => {
     expect(formatShortcut("mod+k", false)).not.toMatch(/Mod\+/);
-    expect(readFileSync("src/lib/i18n.tsx", "utf8")).not.toMatch(/Mod\+/);
   });
 });
 
