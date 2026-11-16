@@ -1,0 +1,17 @@
+---
+
+== tema light ==
+  OK   light: Skills & tools memuat Create tool
+  OK   light: Skills & tools tanpa Add MCP server
+  OK   light: Developer tanpa form MCP (Register server / Add MCP server)
+  OK   light: Access punya Register server
+  OK   light: form MCP terbuka di Access
+
+== tema dark ==
+  OK   dark: Skills & tools memuat Create tool
+  OK   dark: Skills & tools tanpa Add MCP server
+  OK   dark: Developer tanpa form MCP (Register server / Add MCP server)
+  OK   dark: Access punya Register server
+  OK   dark: form MCP terbuka di Access
+
+10/10 lulus

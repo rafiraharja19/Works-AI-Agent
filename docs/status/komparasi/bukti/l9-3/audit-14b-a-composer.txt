@@ -1,0 +1,40 @@
+---
+  OK   Auto meminta konfirmasi dahulu
+  OK   memilih Plan mengganti label di tombol
+  OK   Enter mengirim pesan — {"sent":1,"text":"","active":"DIV.composer-input min-w-0 overflow-y-auto b","menu":false,"dialog":false,"toasts":[]}
+  OK   fokus tetap di area tulis setelah kirim
+
+== light · awal ==
+  OK   area tulis di atas baris kontrol; tidak ada bar mode lama — {"editorAbove":true,"controls":["Attach a file","Work mode: Manual","Model: Auto","Voice input","Send"],"oldBar":false,"disclaimer":false}
+  OK   baris kontrol memuat suara, model, mode, kirim; tanpa kalimat peringatan — Attach a file|Work mode: Manual|Model: Auto|Voice input|Send
+  OK   halaman awal: composer langsung fokus
+  OK   ikon Enter tidak ada saat ada teks
+  OK   Send aktif dan suara tetap ada
+  OK   area tulis berhenti tumbuh di batas dan menggulir di dalam — {"h":200,"scroll":true}
+  OK   gambar = foto, PDF = ikon ekstensi — ["image","icon"]
+  OK   semua tile lampiran persegi dan berukuran sama — [[80,80],[80,80]]
+  OK   X pada thumbnail hanya membuang gambar itu — ["icon"]
+  OK   Auto meminta konfirmasi dahulu
+  OK   memilih Plan mengganti label di tombol
+  OK   Enter mengirim pesan — {"sent":1,"text":"","active":"DIV.composer-input min-w-0 overflow-y-auto b","menu":false,"dialog":false,"toasts":[]}
+  OK   fokus tetap di area tulis setelah kirim
+
+== light · chat ==
+  OK   area tulis di atas baris kontrol; tidak ada bar mode lama — {"editorAbove":true,"controls":["Attach a file","Work mode: Manual","Model: Auto","Voice input","Send"],"oldBar":false,"disclaimer":false}
+  OK   baris kontrol memuat suara, model, mode, kirim; tanpa kalimat peringatan — Attach a file|Work mode: Manual|Model: Auto|Voice input|Send
+  OK   ikon Enter tidak ada saat ada teks
+  OK   Send aktif dan suara tetap ada
+  OK   area tulis berhenti tumbuh di batas dan menggulir di dalam — {"h":200,"scroll":true}
+  OK   gambar = foto, PDF = ikon ekstensi — ["image","icon"]
+  OK   semua tile lampiran persegi dan berukuran sama — [[80,80],[80,80]]
+  OK   X pada thumbnail hanya membuang gambar itu — ["icon"]
+  OK   Auto meminta konfirmasi dahulu
+  OK   memilih Plan mengganti label di tombol
+  OK   Enter mengirim pesan — {"sent":1,"text":"","active":"DIV.composer-input min-w-0 overflow-y-auto b","menu":false,"dialog":false,"toasts":[]}
+  OK   fokus tetap di area tulis setelah kirim
+
+== model pilihan di halaman awal (backend sungguhan) ==
+  OK   pilihan model di halaman awal tampil di tombol — Model: gemini-3.1-flash-lite
+  OK   percakapan baru memakai model yang dipilih di halaman awal — {"id":"b011ae21-183c-4a22-9618-f401d6ece4f1","model":"gemini-3.1-flash-lite"}
+
+52/52 lulus

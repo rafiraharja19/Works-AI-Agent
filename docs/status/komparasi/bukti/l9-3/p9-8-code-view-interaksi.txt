@@ -1,0 +1,23 @@
+---
+
+== tema light ==
+  OK   light 1280: blok kode chat disorot Shiki — {"theme":"claude-light","hl":"true","bg":"rgb(255, 255, 255)","colors":5,"hscroll":false}
+  OK   light 1280: tema bawaan mode (claude-light) dan token berwarna — {"theme":"claude-light","hl":"true","bg":"rgb(255, 255, 255)","colors":5,"hscroll":false}
+  OK   light 1280: tanpa scroll halaman horizontal
+  OK   light 1280: baris Show line numbers ada dan menyala bawaan — true
+  OK   light 1712: blok kode chat disorot Shiki — {"theme":"claude-light","hl":"true","bg":"rgb(255, 255, 255)","colors":5,"hscroll":false}
+  OK   light 1712: tema bawaan mode (claude-light) dan token berwarna — {"theme":"claude-light","hl":"true","bg":"rgb(255, 255, 255)","colors":5,"hscroll":false}
+  OK   light 1712: tanpa scroll halaman horizontal
+  OK   light 1712: baris Show line numbers ada dan menyala bawaan — true
+
+== tema dark ==
+  OK   dark 1280: blok kode chat disorot Shiki — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","colors":5,"hscroll":false}
+  OK   dark 1280: tema bawaan mode (claude-dark) dan token berwarna — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","colors":5,"hscroll":false}
+  OK   dark 1280: tanpa scroll halaman horizontal
+  OK   dark 1280: baris Show line numbers ada dan menyala bawaan — true
+  OK   dark 1712: blok kode chat disorot Shiki — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","colors":5,"hscroll":false}
+  OK   dark 1712: tema bawaan mode (claude-dark) dan token berwarna — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","colors":5,"hscroll":false}
+  OK   dark 1712: tanpa scroll halaman horizontal
+  OK   dark 1712: baris Show line numbers ada dan menyala bawaan — true
+
+16/16 lulus

@@ -1,0 +1,44 @@
+  GAGAL menu Move → Left — {"x":280,"y":103.5999984741211,"w":456,"h":696.4000244140625}
+  GAGAL menu Move → Left — {"x":280,"y":103.5999984741211,"w":456,"h":696.4000244140625}
+  GAGAL: menu Move → Left {"x":280,"y":103.5999984741211,"w":456,"h":696.4000244140625}
+  GAGAL: menu Move → Left {"x":280,"y":103.5999984741211,"w":456,"h":696.4000244140625}
+---
+  OK   composer .scmp: radius 16 (token terdekat 14), placeholder 'Reply in side chat…' — {"radius":"16px","ph":"Reply in side chat…"}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":560,"comp":584}
+
+== R6 composer side: tema dark, lebar 1712 ==
+  OK   split kanan: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 692.4/692.4, bawah 784.0/784.0, lebar 348/768
+  OK   split kiri: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 692.4/692.4, bawah 784.0/784.0, lebar 348/768
+  OK   composer side: Shift+Enter melanjutkan daftar bernomor — "1. satu\n2. "
+  OK   composer side: Enter mengirim
+  OK   bubble user .sum: 13px, radius 16 (token terdekat 14), latar surface, maks 85% — {"size":"13px","radius":"16px","bgIsSurface":true,"ratio":0.5377573798684513}
+  OK   jawaban serif 14px, line-height 1,6 — {"family":"\"Source Serif 4\", \"Iowan Old Style\", \"Palatino Linotype\", Georgia, \"Times New Roman\", serif","size":"14px","lh":1.5999999999999999}
+  OK   tab bar 46px tanpa garis bawah; tab 30px, maks 150px, radius 8, 12px; × 18px; ikon mata di Reads — {"bar":46,"barBorder":"0px","h":30,"maxW":"150px","radius":"8px","fs":"12px","x":18,"eye":true}
+  OK   composer .scmp: radius 16 (token terdekat 14), placeholder 'Reply in side chat…' — {"radius":"16px","ph":"Reply in side chat…"}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":768,"comp":768}
+
+== R6 composer side: tema light, lebar 1280 ==
+  OK   split kanan: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 692.4/692.4, bawah 784.0/784.0, lebar 348/584
+  OK   split kiri: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 692.4/692.4, bawah 784.0/784.0, lebar 348/584
+  OK   composer side: Shift+Enter melanjutkan daftar bernomor — "1. satu\n2. "
+  OK   composer side: Enter mengirim
+  OK   bubble user .sum: 13px, radius 16 (token terdekat 14), latar surface, maks 85% — {"size":"13px","radius":"16px","bgIsSurface":true,"ratio":0.5377573798684513}
+  OK   jawaban serif 14px, line-height 1,6 — {"family":"\"Source Serif 4\", \"Iowan Old Style\", \"Palatino Linotype\", Georgia, \"Times New Roman\", serif","size":"14px","lh":1.5999999999999999}
+  OK   tab bar 46px tanpa garis bawah; tab 30px, maks 150px, radius 8, 12px; × 18px; ikon mata di Reads — {"bar":46,"barBorder":"0px","h":30,"maxW":"150px","radius":"8px","fs":"12px","x":18,"eye":true}
+  OK   composer .scmp: radius 16 (token terdekat 14), placeholder 'Reply in side chat…' — {"radius":"16px","ph":"Reply in side chat…"}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":560,"comp":584}
+
+== R6 composer side: tema light, lebar 1712 ==
+  OK   split kanan: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 692.4/692.4, bawah 784.0/784.0, lebar 348/768
+  OK   split kiri: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 692.4/692.4, bawah 784.0/784.0, lebar 348/768
+  OK   composer side: Shift+Enter melanjutkan daftar bernomor — "1. satu\n2. "
+  OK   composer side: Enter mengirim
+  OK   bubble user .sum: 13px, radius 16 (token terdekat 14), latar surface, maks 85% — {"size":"13px","radius":"16px","bgIsSurface":true,"ratio":0.5377573798684513}
+  OK   jawaban serif 14px, line-height 1,6 — {"family":"\"Source Serif 4\", \"Iowan Old Style\", \"Palatino Linotype\", Georgia, \"Times New Roman\", serif","size":"14px","lh":1.5999999999999999}
+  OK   tab bar 46px tanpa garis bawah; tab 30px, maks 150px, radius 8, 12px; × 18px; ikon mata di Reads — {"bar":46,"barBorder":"0px","h":30,"maxW":"150px","radius":"8px","fs":"12px","x":18,"eye":true}
+  OK   composer .scmp: radius 16 (token terdekat 14), placeholder 'Reply in side chat…' — {"radius":"16px","ph":"Reply in side chat…"}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":768,"comp":768}
+
+138/140 lulus
+  GAGAL: menu Move → Left {"x":280,"y":103.5999984741211,"w":456,"h":696.4000244140625}
+  GAGAL: menu Move → Left {"x":280,"y":103.5999984741211,"w":456,"h":696.4000244140625}

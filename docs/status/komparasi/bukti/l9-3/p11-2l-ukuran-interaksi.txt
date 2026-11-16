@@ -1,0 +1,49 @@
+  GAGAL light 1280x800 large: modal 1100x760 — 1100x736
+  GAGAL light 1280x800: Big bertahan setelah reload — 1100x736
+  GAGAL light 1024x700 large: modal 992x668 — 992x636
+  GAGAL light 1024x700: Big bertahan setelah reload — 992x636
+  GAGAL dark 1280x800 large: modal 1100x760 — 1100x736
+  GAGAL dark 1280x800: Big bertahan setelah reload — 1100x736
+  GAGAL dark 1024x700 large: modal 992x668 — 992x636
+  GAGAL dark 1024x700: Big bertahan setelah reload — 992x636
+GAGAL: 8 dari 60
+---
+  OK   light 1024x700 medium: segmented terpilih — Medium
+  GAGAL light 1024x700 large: modal 992x668 — 992x636
+  OK   light 1024x700 large: atribut — large
+  OK   light 1024x700 large: segmented terpilih — Big
+  GAGAL light 1024x700: Big bertahan setelah reload — 992x636
+
+== tema dark ==
+  OK   dark 1280x800 small: modal 760x520 — 760x520
+  OK   dark 1280x800 small: atribut — small
+  OK   dark 1280x800 small: segmented terpilih — Small
+  OK   dark 1280x800 medium: modal 900x600 — 900x600
+  OK   dark 1280x800 medium: atribut — null
+  OK   dark 1280x800 medium: segmented terpilih — Medium
+  GAGAL dark 1280x800 large: modal 1100x760 — 1100x736
+  OK   dark 1280x800 large: atribut — large
+  OK   dark 1280x800 large: segmented terpilih — Big
+  GAGAL dark 1280x800: Big bertahan setelah reload — 1100x736
+  OK   dark 1712x900 small: modal 760x520 — 760x520
+  OK   dark 1712x900 small: atribut — small
+  OK   dark 1712x900 small: segmented terpilih — Small
+  OK   dark 1712x900 medium: modal 900x600 — 900x600
+  OK   dark 1712x900 medium: atribut — null
+  OK   dark 1712x900 medium: segmented terpilih — Medium
+  OK   dark 1712x900 large: modal 1100x760 — 1100x760
+  OK   dark 1712x900 large: atribut — large
+  OK   dark 1712x900 large: segmented terpilih — Big
+  OK   dark 1712x900: Big bertahan setelah reload — 1100x760
+  OK   dark 1024x700 small: modal 760x520 — 760x520
+  OK   dark 1024x700 small: atribut — small
+  OK   dark 1024x700 small: segmented terpilih — Small
+  OK   dark 1024x700 medium: modal 900x600 — 900x600
+  OK   dark 1024x700 medium: atribut — null
+  OK   dark 1024x700 medium: segmented terpilih — Medium
+  GAGAL dark 1024x700 large: modal 992x668 — 992x636
+  OK   dark 1024x700 large: atribut — large
+  OK   dark 1024x700 large: segmented terpilih — Big
+  GAGAL dark 1024x700: Big bertahan setelah reload — 992x636
+
+GAGAL: 8 dari 60

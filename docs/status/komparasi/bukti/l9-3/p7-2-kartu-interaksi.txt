@@ -1,0 +1,40 @@
+---
+  OK   Confirm: deskripsi tampil
+
+== dark · 1280 ==
+  OK   kartu: tanpa min-height; radius 12; padding 14px 16px; hairline — {"minH":"0px","radius":"12px","pad":"14px 16px","bw":"0.8px","optBw":"0.8px","optRad":"8px","optPad":"8px 10px","gap":"6px","numW":20,"numRad":"8px","closeBtn":false,"hdr":"Approach 1 of 2"}
+  OK   opsi: tombol terpisah hairline radius 8, padding, jarak 6px; nomor 20px radius 8 (token kontrol; mockup 6 tanpa token) — {"minH":"0px","radius":"12px","pad":"14px 16px","bw":"0.8px","optBw":"0.8px","optRad":"8px","optPad":"8px 10px","gap":"6px","numW":20,"numRad":"8px","closeBtn":false,"hdr":"Approach 1 of 2"}
+  OK   judul pertanyaan berat 500 (mockup)
+  OK   header berisi label + '1 of 2'; tanpa × skip — Approach 1 of 2
+  OK   langkah 1: 'Other…' ada; tanpa Back — Question 1 of 2 Approach 1 of 2 How should I restructure the reports module? 1 Split by report type One file per report; smallest diff per file 2 Shared base class Less duplication, touches every report 3 Other… Next Ctrl ⏎
+  OK   Next tanpa pilihan: galat inline 'Choose an option first', tetap di langkah 1
+  OK   memilih opsi: terpilih (aria-checked), galat hilang, label tidak tebal
+  OK   terpilih: latar tint accent (bukan putih/hitam polos) — {"border":"rgb(10, 132, 255)","bg":"rgba(10, 132, 255, 0.12)"}
+  OK   Next: langkah 2 ('2 of 2', Back, Submit)
+  OK   Back: langkah 1 dengan pilihan tersimpan
+  OK   Submit tanpa pilihan langkah 2: galat inline, kartu tetap
+  OK   angka 2 memilih opsi ke-2 (kartu terfokus)
+  OK   Confirm: judul 15px, tombol utama 'Open PR' + 'Ctrl ⏎' dan 'Not now', tanpa baris opsi — {"btns":["Open PR Ctrl ⏎","Not now"],"titleSize":"15px","radios":0,"minH":"0px"}
+  OK   Confirm: 'Not now' latar transparan
+  OK   Confirm: judul berat 500
+  OK   Confirm: deskripsi tampil
+
+== dark · 1712 ==
+  OK   kartu: tanpa min-height; radius 12; padding 14px 16px; hairline — {"minH":"0px","radius":"12px","pad":"14px 16px","bw":"0.8px","optBw":"0.8px","optRad":"8px","optPad":"8px 10px","gap":"6px","numW":20,"numRad":"8px","closeBtn":false,"hdr":"Approach 1 of 2"}
+  OK   opsi: tombol terpisah hairline radius 8, padding, jarak 6px; nomor 20px radius 8 (token kontrol; mockup 6 tanpa token) — {"minH":"0px","radius":"12px","pad":"14px 16px","bw":"0.8px","optBw":"0.8px","optRad":"8px","optPad":"8px 10px","gap":"6px","numW":20,"numRad":"8px","closeBtn":false,"hdr":"Approach 1 of 2"}
+  OK   judul pertanyaan berat 500 (mockup)
+  OK   header berisi label + '1 of 2'; tanpa × skip — Approach 1 of 2
+  OK   langkah 1: 'Other…' ada; tanpa Back — Question 1 of 2 Approach 1 of 2 How should I restructure the reports module? 1 Split by report type One file per report; smallest diff per file 2 Shared base class Less duplication, touches every report 3 Other… Next Ctrl ⏎
+  OK   Next tanpa pilihan: galat inline 'Choose an option first', tetap di langkah 1
+  OK   memilih opsi: terpilih (aria-checked), galat hilang, label tidak tebal
+  OK   terpilih: latar tint accent (bukan putih/hitam polos) — {"border":"rgb(10, 132, 255)","bg":"rgba(10, 132, 255, 0.12)"}
+  OK   Next: langkah 2 ('2 of 2', Back, Submit)
+  OK   Back: langkah 1 dengan pilihan tersimpan
+  OK   Submit tanpa pilihan langkah 2: galat inline, kartu tetap
+  OK   angka 2 memilih opsi ke-2 (kartu terfokus)
+  OK   Confirm: judul 15px, tombol utama 'Open PR' + 'Ctrl ⏎' dan 'Not now', tanpa baris opsi — {"btns":["Open PR Ctrl ⏎","Not now"],"titleSize":"15px","radios":0,"minH":"0px"}
+  OK   Confirm: 'Not now' latar transparan
+  OK   Confirm: judul berat 500
+  OK   Confirm: deskripsi tampil
+
+64/64 lulus

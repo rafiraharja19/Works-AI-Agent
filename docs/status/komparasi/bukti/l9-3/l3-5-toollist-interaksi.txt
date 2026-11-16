@@ -1,0 +1,21 @@
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  OK   Installed: ToolList read-only (grup Built-in, tanpa kotak centang)
+  OK   ToolList menampilkan subgrup Read-only/Write
+  OK   Subagents terbuka
+  OK   klik New profile
+  OK   ToolList di form profil
+  OK   pilih satu tool: hitungan '1 of'
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   Installed: ToolList read-only (grup Built-in, tanpa kotak centang)
+  OK   ToolList menampilkan subgrup Read-only/Write
+  OK   Subagents terbuka
+  OK   klik New profile
+  OK   ToolList di form profil
+  OK   pilih satu tool: hitungan '1 of'
+
+14/14 lulus

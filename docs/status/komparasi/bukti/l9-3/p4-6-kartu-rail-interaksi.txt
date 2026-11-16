@@ -1,0 +1,45 @@
+  GAGAL buka/tutup mengubah tinggi body
+  GAGAL tinggi body beranimasi (nilai tengah ada) — 28/28/28
+  GAGAL chevron berputar 90° saat terbuka
+  GAGAL buka/tutup mengubah tinggi body
+  GAGAL tinggi body beranimasi (nilai tengah ada) — 28/28/28
+  GAGAL chevron berputar 90° saat terbuka
+  GAGAL: buka/tutup mengubah tinggi body 
+  GAGAL: tinggi body beranimasi (nilai tengah ada) 28/28/28
+  GAGAL: chevron berputar 90° saat terbuka 
+  GAGAL: buka/tutup mengubah tinggi body 
+  GAGAL: tinggi body beranimasi (nilai tengah ada) 28/28/28
+  GAGAL: chevron berputar 90° saat terbuka 
+---
+
+== tema light ==
+  OK   percakapan seed ditemukan
+  OK   rail terbuka
+  kartu: [{"title":"Environment","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Context","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Connectors","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Files","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Sources","h":38,"firstSvg":true,"lastSvg":true,"icon":15}]
+  OK   ada kartu di rail
+  OK   header 38px dan chevron paling akhir — [["Environment",38],["Context",38],["Connectors",38],["Files",38],["Sources",38]]
+  kartu tanpa ikon depan: []
+  tinggi body: 28 -> 28 (tengah animasi) -> 28
+  GAGAL buka/tutup mengubah tinggi body
+  GAGAL tinggi body beranimasi (nilai tengah ada) — 28/28/28
+  GAGAL chevron berputar 90° saat terbuka
+
+== tema dark ==
+  OK   percakapan seed ditemukan
+  OK   rail terbuka
+  kartu: [{"title":"Environment","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Context","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Connectors","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Files","h":38,"firstSvg":true,"lastSvg":true,"icon":15},{"title":"Sources","h":38,"firstSvg":true,"lastSvg":true,"icon":15}]
+  OK   ada kartu di rail
+  OK   header 38px dan chevron paling akhir — [["Environment",38],["Context",38],["Connectors",38],["Files",38],["Sources",38]]
+  kartu tanpa ikon depan: []
+  tinggi body: 28 -> 28 (tengah animasi) -> 28
+  GAGAL buka/tutup mengubah tinggi body
+  GAGAL tinggi body beranimasi (nilai tengah ada) — 28/28/28
+  GAGAL chevron berputar 90° saat terbuka
+
+8/14 lulus
+  GAGAL: buka/tutup mengubah tinggi body 
+  GAGAL: tinggi body beranimasi (nilai tengah ada) 28/28/28
+  GAGAL: chevron berputar 90° saat terbuka 
+  GAGAL: buka/tutup mengubah tinggi body 
+  GAGAL: tinggi body beranimasi (nilai tengah ada) 28/28/28
+  GAGAL: chevron berputar 90° saat terbuka 

@@ -1,0 +1,17 @@
+---
+
+== tema light ==
+  OK   buka percakapan seed P99b
+  OK   kartu berkas tampil dengan tombol Open dan Preview
+  OK   klik Open pada .py (jenis tidak diizinkan): toast galat, tidak ada aplikasi terbuka
+  OK   IPC menolak berkas .txt nyata di luar folder kerja/izin — Error invoking remote method 'desktop:open-file': Error: berkas di luar folder kerja/izin
+  OK   IPC menolak relatif di luar ai-generated, traversal, dan UNC
+
+== tema dark ==
+  OK   buka percakapan seed P99b
+  OK   kartu berkas tampil dengan tombol Open dan Preview
+  OK   klik Open pada .py (jenis tidak diizinkan): toast galat, tidak ada aplikasi terbuka
+  OK   IPC menolak berkas .txt nyata di luar folder kerja/izin — Error invoking remote method 'desktop:open-file': Error: berkas di luar folder kerja/izin
+  OK   IPC menolak relatif di luar ai-generated, traversal, dan UNC
+
+10/10 lulus

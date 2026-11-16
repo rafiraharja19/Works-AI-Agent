@@ -1,0 +1,11 @@
+---
+== light ==
+  OK   keadaan kosong tampil (ubin + kalimat)
+  OK   ubin 30 px, tombol Back, teks tebal Settings › Remote, h3 judul, Back 12 px — {"tile":30,"back":true,"bold":true,"title":true,"fs":"12px"}
+  OK   Back membuka #/chat
+== dark ==
+  OK   keadaan kosong tampil (ubin + kalimat)
+  OK   ubin 30 px, tombol Back, teks tebal Settings › Remote, h3 judul, Back 12 px — {"tile":30,"back":true,"bold":true,"title":true,"fs":"12px"}
+  OK   Back membuka #/chat
+
+6/6 lulus

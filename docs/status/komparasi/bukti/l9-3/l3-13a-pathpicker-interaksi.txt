@@ -1,0 +1,15 @@
+---
+
+== tema light ==
+  OK   light: Access memuat tombol Add folder
+  OK   light: Access: kolom Folder path + Browse…
+  (jembatan Electron beku: Browse tidak diganti; hanya keberadaan tombol diperiksa)
+  OK   light: Developer: Import dengan kolom Folder + Browse…
+
+== tema dark ==
+  OK   dark: Access memuat tombol Add folder
+  OK   dark: Access: kolom Folder path + Browse…
+  (jembatan Electron beku: Browse tidak diganti; hanya keberadaan tombol diperiksa)
+  OK   dark: Developer: Import dengan kolom Folder + Browse…
+
+6/6 lulus

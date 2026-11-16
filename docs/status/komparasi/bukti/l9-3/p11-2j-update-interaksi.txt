@@ -1,0 +1,2 @@
+---
+dilewati: butuh Windows dan P112J_EXE=<Works.exe hasil stage-app/win-unpacked>

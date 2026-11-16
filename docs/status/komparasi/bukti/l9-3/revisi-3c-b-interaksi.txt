@@ -1,0 +1,19 @@
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  OK   R4: label tab 'Installed · N' — ["Installed · 13","Catalog","Waiting","Sources"]
+  OK   R5: tautan Manage MCP servers
+  OK   R5: tautan membuka Settings › Access
+  OK   klik New profile
+  OK   R6: grup 'Not available to subagents' dengan tool terkunci tak bisa dipilih
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   R4: label tab 'Installed · N' — ["Installed · 13","Catalog","Waiting","Sources"]
+  OK   R5: tautan Manage MCP servers
+  OK   R5: tautan membuka Settings › Access
+  OK   klik New profile
+  OK   R6: grup 'Not available to subagents' dengan tool terkunci tak bisa dipilih
+
+12/12 lulus

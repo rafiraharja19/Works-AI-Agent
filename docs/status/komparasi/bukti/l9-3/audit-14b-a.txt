@@ -1,0 +1,40 @@
+---
+      "botLeading": "26.4px/16px",
+      "thumbs": 0,
+      "actionLabels": [
+        "Copy answer",
+        "Regenerate answer",
+        "Pin as chapter",
+        "Read answer aloud",
+        "More actions"
+      ],
+      "disclaimer": false,
+      "toasts": 0,
+      "aiPill": false
+    },
+    "userHover": [
+      "Copy message",
+      "Edit message",
+      "Copy code",
+      "Copy answer"
+    ],
+    "afterCopy": {
+      "toasts": 0,
+      "toaster": false,
+      "labels": [
+        "Copy answer",
+        "Regenerate answer",
+        "Pin as chapter",
+        "Read answer aloud",
+        "More actions"
+      ]
+    },
+    "modelMenu": "Auto\nWorks picks the model for each task\ngemini-3.1-flash-lite\ngemini\ngemini-3.5-flash-lite\ngemini\nMore models…",
+    "modeMenu": "Manual\nEvery risky action asks you first.\nPlan\nWorks only researches and writes a plan. Nothing is changed until you approve it.\nAuto\nWorks runs safe actions on its own. Anything risky still asks you.",
+    "focus": {
+      "outline": "solid 1.6px",
+      "shadow": "none"
+    }
+  },
+  "error": "Error: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'. |     at <anonymous>:1:136 |     at <anonymous>:1:230 |     at Object.evaluate (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:114:42)"
+}

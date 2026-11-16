@@ -1,0 +1,80 @@
+  GAGAL hover baris: Change… muncul — 0 hover=false
+  GAGAL fokus keyboard: Change… muncul — 0
+  GAGAL Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya)
+  GAGAL kartu menampilkan folder baru tanpa muat ulang
+  GAGAL switch Remote control berubah — false -> false
+  GAGAL hover baris: Change… muncul — 0 hover=false
+  GAGAL fokus keyboard: Change… muncul — 0
+  GAGAL Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya)
+  GAGAL kartu menampilkan folder baru tanpa muat ulang
+  GAGAL switch Remote control berubah — false -> false
+  GAGAL hover baris: Change… muncul — 0 hover=false
+  GAGAL fokus keyboard: Change… muncul — 0
+  GAGAL Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya)
+  GAGAL kartu menampilkan folder baru tanpa muat ulang
+  GAGAL switch Remote control berubah — false -> false
+  GAGAL hover baris: Change… muncul — 0 hover=false
+  GAGAL fokus keyboard: Change… muncul — 0
+  GAGAL Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya)
+  GAGAL kartu menampilkan folder baru tanpa muat ulang
+  GAGAL switch Remote control berubah — false -> false
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false
+---
+  OK   urutan kartu sesuai (yang tampil) — ["Environment","Context","Connectors","Files","Sources"]
+  OK   kartu Output tidak ada
+  baris: ["Auto","work -p61-kerja-MMKnTA\nC:\\U er \\u er\\AppData\\Local\\Temp\nChange…","Change…","Remote control"]
+  OK   baris model, folder, Remote control — ["Auto","work -p61-kerja-MMKnTA\nC:\\U er \\u er\\AppData\\Local\\Temp\nChange…","Change…","Remote control"]
+  OK   ikon settings di header
+  OK   folder awal tampil
+  OK   diam: Change… tersembunyi — 0
+  OK   diam: path induk tampil
+  GAGAL hover baris: Change… muncul — 0 hover=false
+  GAGAL fokus keyboard: Change… muncul — 0
+  GAGAL Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya)
+  GAGAL kartu menampilkan folder baru tanpa muat ulang
+  OK   toolbar Folder/Terminal aktif — [null,null]
+  OK   Terminal membuka proses PowerShell baru — [25024,32800]
+  switch: false disabled: false
+  GAGAL switch Remote control berubah — false -> false
+  OK   switch dikembalikan ke mati
+
+40/60 lulus
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false
+  GAGAL: hover baris: Change… muncul 0 hover=false
+  GAGAL: fokus keyboard: Change… muncul 0
+  GAGAL: Change… -> PUT work-folder (backend = folder B, sumber cwd giliran berikutnya) 
+  GAGAL: kartu menampilkan folder baru tanpa muat ulang 
+  GAGAL: switch Remote control berubah false -> false

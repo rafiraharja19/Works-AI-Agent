@@ -1,0 +1,37 @@
+GAGAL: 0 dari 25
+---
+  OK   queryLocalFonts tersedia
+
+== tema light ==
+  light 1280: ["Default (JetBrains Mono)","Cascadia Code","Cascadia Mono","Consolas","Courier New","DejaVu Sans Mono","JetBrainsMono Nerd Font","JetBrainsMono Nerd Font Mono","JetBrainsMono Nerd Font Propo","JetBrainsMonoNL Nerd Font","JetBrainsMonoNL Nerd Font Mono","JetBrainsMonoNL Nerd Font Propo","Liberation Mono","Lucida Console","Lucida Sans Typewriter","Marlett","MingLiU-ExtB","Miriam Mono CLM","MS Gothic","NSimSun","OCR A","SimSun","SimSun-ExtB","SimSun-ExtG","Wingdings 2"]
+  OK   light 1280: Default di urutan pertama
+  OK   light 1280: ada font monospace terpasang (Consolas/Cascadia/Courier)
+  OK   light 1280: font proporsional tersaring
+  OK   light 1280: baris opsi berpratinjau font
+  OK   light: memilih Consolas memasang --font-code-user — {"v":"\"Consolas\"","a":"","f":"\"Consolas\", \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, \"Cascadia Code\", monospace","btn":"Consolas"}
+  OK   light: --font-code memakai font pilihan — "Consolas", "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", monospace
+  OK   light: tombol menampilkan font pilihan — Consolas
+  OK   light: nilai lama tak terpasang tampil '(not installed)' — ["Wingdings 2","Font Hantu (not installed)"]
+  light 1712: ["Default (JetBrains Mono)","Cascadia Code","Cascadia Mono","Consolas","Courier New","DejaVu Sans Mono","JetBrainsMono Nerd Font","JetBrainsMono Nerd Font Mono","JetBrainsMono Nerd Font Propo","JetBrainsMonoNL Nerd Font","JetBrainsMonoNL Nerd Font Mono","JetBrainsMonoNL Nerd Font Propo","Liberation Mono","Lucida Console","Lucida Sans Typewriter","Marlett","MingLiU-ExtB","Miriam Mono CLM","MS Gothic","NSimSun","OCR A","SimSun","SimSun-ExtB","SimSun-ExtG","Wingdings 2"]
+  OK   light 1712: Default di urutan pertama
+  OK   light 1712: ada font monospace terpasang (Consolas/Cascadia/Courier)
+  OK   light 1712: font proporsional tersaring
+  OK   light 1712: baris opsi berpratinjau font
+
+== tema dark ==
+  dark 1280: ["Default (JetBrains Mono)","Cascadia Code","Cascadia Mono","Consolas","Courier New","DejaVu Sans Mono","JetBrainsMono Nerd Font","JetBrainsMono Nerd Font Mono","JetBrainsMono Nerd Font Propo","JetBrainsMonoNL Nerd Font","JetBrainsMonoNL Nerd Font Mono","JetBrainsMonoNL Nerd Font Propo","Liberation Mono","Lucida Console","Lucida Sans Typewriter","Marlett","MingLiU-ExtB","Miriam Mono CLM","MS Gothic","NSimSun","OCR A","SimSun","SimSun-ExtB","SimSun-ExtG","Wingdings 2"]
+  OK   dark 1280: Default di urutan pertama
+  OK   dark 1280: ada font monospace terpasang (Consolas/Cascadia/Courier)
+  OK   dark 1280: font proporsional tersaring
+  OK   dark 1280: baris opsi berpratinjau font
+  OK   dark: memilih Consolas memasang --font-code-user — {"v":"\"Consolas\"","a":"","f":"\"Consolas\", \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, \"Cascadia Code\", monospace","btn":"Consolas"}
+  OK   dark: --font-code memakai font pilihan — "Consolas", "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", monospace
+  OK   dark: tombol menampilkan font pilihan — Consolas
+  OK   dark: nilai lama tak terpasang tampil '(not installed)' — ["Wingdings 2","Font Hantu (not installed)"]
+  dark 1712: ["Default (JetBrains Mono)","Cascadia Code","Cascadia Mono","Consolas","Courier New","DejaVu Sans Mono","JetBrainsMono Nerd Font","JetBrainsMono Nerd Font Mono","JetBrainsMono Nerd Font Propo","JetBrainsMonoNL Nerd Font","JetBrainsMonoNL Nerd Font Mono","JetBrainsMonoNL Nerd Font Propo","Liberation Mono","Lucida Console","Lucida Sans Typewriter","Marlett","MingLiU-ExtB","Miriam Mono CLM","MS Gothic","NSimSun","OCR A","SimSun","SimSun-ExtB","SimSun-ExtG","Wingdings 2"]
+  OK   dark 1712: Default di urutan pertama
+  OK   dark 1712: ada font monospace terpasang (Consolas/Cascadia/Courier)
+  OK   dark 1712: font proporsional tersaring
+  OK   dark 1712: baris opsi berpratinjau font
+
+GAGAL: 0 dari 25

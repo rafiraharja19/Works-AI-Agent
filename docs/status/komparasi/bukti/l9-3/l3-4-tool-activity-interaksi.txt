@@ -1,0 +1,35 @@
+---
+
+== tema light ==
+  OK   light: pane Chat terbuka
+  OK   light: Expanded terpilih dan pratinjau mengikuti
+  OK   light: Expanded tersimpan setelah muat ulang
+  OK   light: Expanded: grup giliran baru terbuka — Ran 2 commands
+· 3.6s
+  OK   light: Expanded: toggle per giliran menutup
+  OK   light: Expanded + galat: tetap terbuka
+  OK   light: pane Chat terbuka
+  OK   light: Collapsed terpilih dan pratinjau mengikuti
+  OK   light: Collapsed tersimpan setelah muat ulang
+  OK   light: Collapsed: grup giliran baru tertutup — Ran 2 commands
+· 3.6s
+  OK   light: Collapsed: toggle per giliran membuka
+  OK   light: Collapsed + galat: terbuka
+
+== tema dark ==
+  OK   dark: pane Chat terbuka
+  OK   dark: Expanded terpilih dan pratinjau mengikuti
+  OK   dark: Expanded tersimpan setelah muat ulang
+  OK   dark: Expanded: grup giliran baru terbuka — Ran 2 commands
+· 3.6s
+  OK   dark: Expanded: toggle per giliran menutup
+  OK   dark: Expanded + galat: tetap terbuka
+  OK   dark: pane Chat terbuka
+  OK   dark: Collapsed terpilih dan pratinjau mengikuti
+  OK   dark: Collapsed tersimpan setelah muat ulang
+  OK   dark: Collapsed: grup giliran baru tertutup — Ran 2 commands
+· 3.6s
+  OK   dark: Collapsed: toggle per giliran membuka
+  OK   dark: Collapsed + galat: terbuka
+
+24/24 lulus

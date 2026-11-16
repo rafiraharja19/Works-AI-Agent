@@ -1,0 +1,15 @@
+---
+== light ==
+  OK   Activity memuat run subagen + agent coding
+  OK   5 segmen tanpa Audit log (Developer mode mati) — Scheduled|Reminders|Workflows|Activity|Notifications
+  OK   dialog detail kode menampilkan diff — Agent: claude · Refactor modul ekspor 1 file changed 1 file changed 1 1 def export(rows): 2 − return rows 2 + return [dict(r) for r in rows] Close
+  OK   Esc menutup dialog
+  OK   Developer mode menambah Audit log — Scheduled|Reminders|Workflows|Activity|Notifications|Audit log
+== dark ==
+  OK   Activity memuat run subagen + agent coding
+  OK   5 segmen tanpa Audit log (Developer mode mati) — Scheduled|Reminders|Workflows|Activity|Notifications
+  OK   dialog detail kode menampilkan diff — Agent: claude · Refactor modul ekspor 1 file changed 1 file changed 1 1 def export(rows): 2 − return rows 2 + return [dict(r) for r in rows] Close
+  OK   Esc menutup dialog
+  OK   Developer mode menambah Audit log — Scheduled|Reminders|Workflows|Activity|Notifications|Audit log
+
+10/10 lulus

@@ -1,0 +1,40 @@
+---
+  OK   terang 1280 inbox: toolbar 48 px — {"left":12,"hh":48}
+  OK   terang 1280 tasks: tombol toolbar tidak ada — 0
+  OK   terang 1280 tasks: toolbar 48 px — {"left":12,"hh":48}
+  OK   terang 1280 knowledge: tombol toolbar tidak ada — 0
+  OK   terang 1280 knowledge: toolbar 48 px — {"left":12,"hh":48}
+  OK   terang 800 inbox: tombol toolbar ada — 1
+  OK   terang 800 inbox: toolbar 48 px — {"left":48,"hh":48}
+  OK   terang 800 inbox: sidebar tertutup sebelum klik — 0
+  OK   terang 800 inbox: klik membuka overlay — 256
+  OK   terang 800 tasks: tombol toolbar ada — 1
+  OK   terang 800 tasks: toolbar 48 px — {"left":48,"hh":48}
+  OK   terang 800 tasks: sidebar tertutup sebelum klik — 0
+  OK   terang 800 tasks: klik membuka overlay — 256
+  OK   terang 800 knowledge: tombol toolbar ada — 1
+  OK   terang 800 knowledge: toolbar 48 px — {"left":48,"hh":48}
+  OK   terang 800 knowledge: sidebar tertutup sebelum klik — 0
+  OK   terang 800 knowledge: klik membuka overlay — 256
+
+== tema gelap ==
+  OK   gelap 1280 inbox: tombol toolbar tidak ada — 0
+  OK   gelap 1280 inbox: toolbar 48 px — {"left":12,"hh":48}
+  OK   gelap 1280 tasks: tombol toolbar tidak ada — 0
+  OK   gelap 1280 tasks: toolbar 48 px — {"left":12,"hh":48}
+  OK   gelap 1280 knowledge: tombol toolbar tidak ada — 0
+  OK   gelap 1280 knowledge: toolbar 48 px — {"left":12,"hh":48}
+  OK   gelap 800 inbox: tombol toolbar ada — 1
+  OK   gelap 800 inbox: toolbar 48 px — {"left":48,"hh":48}
+  OK   gelap 800 inbox: sidebar tertutup sebelum klik — 0
+  OK   gelap 800 inbox: klik membuka overlay — 256
+  OK   gelap 800 tasks: tombol toolbar ada — 1
+  OK   gelap 800 tasks: toolbar 48 px — {"left":48,"hh":48}
+  OK   gelap 800 tasks: sidebar tertutup sebelum klik — 0
+  OK   gelap 800 tasks: klik membuka overlay — 256
+  OK   gelap 800 knowledge: tombol toolbar ada — 1
+  OK   gelap 800 knowledge: toolbar 48 px — {"left":48,"hh":48}
+  OK   gelap 800 knowledge: sidebar tertutup sebelum klik — 0
+  OK   gelap 800 knowledge: klik membuka overlay — 256
+
+36/36 lulus

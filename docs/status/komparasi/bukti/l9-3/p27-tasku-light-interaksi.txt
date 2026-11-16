@@ -1,0 +1,29 @@
+GAGAL: 0 dari 25
+---
+  OK   Theme punya 4 pilihan termasuk Tasku light — ["System","Light","Dark","Tasku light","Small","Default","Large","Very small","Small","Medium","Large","Narrow","Medium","Wide","Small","Medium","Big","System","Reduced","Full"]
+  OK   klik Tasku light memasang data-theme + color-scheme light — {"theme":"tasku-light","scheme":"light","bg":"#f3ecdc","accent":"#c2410c","link":"#a8360a","body":"rgb(243, 236, 220)"}
+  OK   token --bg/--accent/--accent-link sesuai — {"theme":"tasku-light","scheme":"light","bg":"#f3ecdc","accent":"#c2410c","link":"#a8360a","body":"rgb(243, 236, 220)"}
+  OK   latar body krem — rgb(243, 236, 220)
+  OK   tersimpan di localStorage
+  OK   proses utama menyimpan pilihan
+  OK   setelah reload tetap tasku-light
+  OK   chat 1280: tidak ada teks sewarna latar — 0
+  OK   settings-appearance 1280: tidak ada teks sewarna latar — 0
+  OK   settings-general 1280: tidak ada teks sewarna latar — 0
+  OK   tasks 1280: tidak ada teks sewarna latar — 0
+  OK   knowledge 1280: tidak ada teks sewarna latar — 0
+  OK   inbox 1280: tidak ada teks sewarna latar — 0
+  OK   chat 1712: tidak ada teks sewarna latar — 0
+  OK   settings-appearance 1712: tidak ada teks sewarna latar — 0
+  OK   settings-general 1712: tidak ada teks sewarna latar — 0
+  OK   tasks 1712: tidak ada teks sewarna latar — 0
+  OK   knowledge 1712: tidak ada teks sewarna latar — 0
+  OK   inbox 1712: tidak ada teks sewarna latar — 0
+  OK   Light 1280: data-theme=light, token Apple utuh — {"theme":"light","scheme":"light","bg":"#fff","accent":"#007aff","link":"#0062cc","body":"rgb(255, 255, 255)"}
+  OK   Light 1712: data-theme=light, token Apple utuh — {"theme":"light","scheme":"light","bg":"#fff","accent":"#007aff","link":"#0062cc","body":"rgb(255, 255, 255)"}
+  OK   Dark 1280: data-theme=dark, token Apple utuh — {"theme":"dark","scheme":"dark","bg":"#1c1c1e","accent":"#0a84ff","link":"#4da3ff","body":"rgb(28, 28, 30)"}
+  OK   Dark 1712: data-theme=dark, token Apple utuh — {"theme":"dark","scheme":"dark","bg":"#1c1c1e","accent":"#0a84ff","link":"#4da3ff","body":"rgb(28, 28, 30)"}
+  OK   System 1280: memilih light atau dark Apple, bukan Tasku — dark
+  OK   System 1712: memilih light atau dark Apple, bukan Tasku — dark
+
+GAGAL: 0 dari 25

@@ -1,0 +1,29 @@
+  GAGAL Enter membuka popover (Branches + Worktrees)
+  GAGAL popover di dalam jendela (tidak terpotong)
+  GAGAL panah memindahkan fokus ke item menu
+  GAGAL Esc menutup dan fokus kembali ke pemicu
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of null (reading 'querySelector') |     at <anonymous>:1:100 |     at <anonymous>:1:277
+  GAGAL: Enter membuka popover (Branches + Worktrees) 
+  GAGAL: popover di dalam jendela (tidak terpotong) 
+  GAGAL: panah memindahkan fokus ke item menu 
+  GAGAL: Esc menutup dan fokus kembali ke pemicu 
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'querySelector') |     at <anonymous>:1:100 |     at <anonymous>:1:277
+---
+
+== light · 1024 ==
+  OK   baris Git tampil dengan cabang main
+  OK   Connect GitHub tampil (server belum terpasang)
+  GAGAL Enter membuka popover (Branches + Worktrees)
+  GAGAL popover di dalam jendela (tidak terpotong)
+  GAGAL panah memindahkan fokus ke item menu
+  GAGAL Esc menutup dan fokus kembali ke pemicu
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of null (reading 'querySelector') |     at <anonymous>:1:100 |     at <anonymous>:1:277
+
+2/7 lulus
+  GAGAL: Enter membuka popover (Branches + Worktrees) 
+  GAGAL: popover di dalam jendela (tidak terpotong) 
+  GAGAL: panah memindahkan fokus ke item menu 
+  GAGAL: Esc menutup dan fokus kembali ke pemicu 
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'querySelector') |     at <anonymous>:1:100 |     at <anonymous>:1:277
+warning: in the working copy of 'a.txt', LF will be replaced by CRLF the next time Git touches it
+Preparing worktree (new branch 'feat-wt')

@@ -1,0 +1,23 @@
+---
+
+== tema light ==
+  OK   light/biasa: daftar kunci tampil
+  OK   light/biasa: …abcd tampil, tanpa nilai kunci
+  OK   light/biasa: nama internal + .env tersembunyi
+  OK   light: menu ⋯ berisi Replace, Test, Remove
+  OK   light: Replace membuka kolom tempel (password)
+  OK   light/dev: daftar kunci tampil
+  OK   light/dev: …abcd tampil, tanpa nilai kunci
+  OK   light/dev: nama internal + .env tampil
+
+== tema dark ==
+  OK   dark/biasa: daftar kunci tampil
+  OK   dark/biasa: …abcd tampil, tanpa nilai kunci
+  OK   dark/biasa: nama internal + .env tersembunyi
+  OK   dark: menu ⋯ berisi Replace, Test, Remove
+  OK   dark: Replace membuka kolom tempel (password)
+  OK   dark/dev: daftar kunci tampil
+  OK   dark/dev: …abcd tampil, tanpa nilai kunci
+  OK   dark/dev: nama internal + .env tampil
+
+16/16 lulus

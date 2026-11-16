@@ -1,0 +1,30 @@
+---
+  OK   seed memuat percakapan "I9 · Explain tanpa kartu"
+
+== Explain, tema light ==
+  OK   percakapan Explain memuat penanda catatan
+  OK   klik penanda membuka popover Explain
+  OK   fokus awal berada di kartu (bukan tombol Copy)
+  OK   Esc pertama menutup popover Explain
+  OK   tidak ada tooltip tersisa setelah Esc pertama
+
+== Tugas latar, tema light ==
+  OK   baris tugas latar tampil dari frame background_update — {"status":"running","text":"Running in background · Uji latar"}
+  OK   baris berubah ke Finished in background setelah id percakapan tersedia — {"status":"completed","text":"Finished in background · Uji latar Open result"}
+  OK   tombol Open result tampil pada baris selesai
+  OK   GET /api/background dipanggil setelah id tersedia — 1 panggilan
+
+== Explain, tema dark ==
+  OK   percakapan Explain memuat penanda catatan
+  OK   klik penanda membuka popover Explain
+  OK   fokus awal berada di kartu (bukan tombol Copy)
+  OK   Esc pertama menutup popover Explain
+  OK   tidak ada tooltip tersisa setelah Esc pertama
+
+== Tugas latar, tema dark ==
+  OK   baris tugas latar tampil dari frame background_update — {"status":"running","text":"Running in background · Uji latar"}
+  OK   baris berubah ke Finished in background setelah id percakapan tersedia — {"status":"completed","text":"Finished in background · Uji latar Open result"}
+  OK   tombol Open result tampil pada baris selesai
+  OK   GET /api/background dipanggil setelah id tersedia — 1 panggilan
+
+19/19 lulus

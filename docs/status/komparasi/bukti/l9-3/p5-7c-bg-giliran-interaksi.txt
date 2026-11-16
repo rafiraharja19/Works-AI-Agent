@@ -1,0 +1,34 @@
+---
+  setup provider: 200 
+  setup model: 200 
+  setup peran: 200 
+
+== light · 1280 ==
+  OK   tanpa giliran: item nonaktif [light]
+  OK   tanpa giliran: tooltip [light] — Only available while a reply is running in this chat.
+  OK   giliran berjalan (tombol Stop) [light]
+  OK   giliran berjalan: item aktif [light]
+  OK   toast "Moved to background" [light] — Moved to background View task
+  OK   bubble menjadi catatan, composer bebas [light]
+  OK   kartu Background tasks memuat "Moved turn" [light] — Environment Auto Auto Context About 38 tokens Compact Background tasks 1 running jelaskan migrasi data secara panjang Moved turn · Running 0s Files No files in this conversation yet. Sources 0 For lat
+  OK   keterangan giliran di latar menggantikan "no saved answer" [light]
+  OK   kirim tidak sampai ke model (tidak ada giliran kedua) [light] — hits 1 -> 1; toast: The previous answer in this conversation is still running. Wait for it to finish, or stop it, before sending another message.|Moved to background View task
+  OK   teks composer tetap [light] — "pesan kedua saat berjalan"
+  OK   buka ulang: giliran menyambung (Stop tampil) [light]
+  OK   buka ulang: item aktif lagi [light]
+
+== dark · 1280 ==
+  OK   tanpa giliran: item nonaktif [dark]
+  OK   tanpa giliran: tooltip [dark] — Only available while a reply is running in this chat.
+  OK   giliran berjalan (tombol Stop) [dark]
+  OK   giliran berjalan: item aktif [dark]
+  OK   toast "Moved to background" [dark] — Moved to background View task
+  OK   bubble menjadi catatan, composer bebas [dark]
+  OK   kartu Background tasks memuat "Moved turn" [dark] — Environment Auto Auto Context About 367 tokens Compact Background tasks 1 running jelaskan migrasi data secara panjang Moved turn · Running 0s Files No files in this conversation yet. Sources 0 For la
+  OK   keterangan giliran di latar menggantikan "no saved answer" [dark]
+  OK   kirim tidak sampai ke model (tidak ada giliran kedua) [dark] — hits 2 -> 2; toast: The previous answer in this conversation is still running. Wait for it to finish, or stop it, before sending another message.|Moved to background View task
+  OK   teks composer tetap [dark] — "pesan kedua saat berjalan"
+  OK   buka ulang: giliran menyambung (Stop tampil) [dark]
+  OK   buka ulang: item aktif lagi [dark]
+
+24/24 OK

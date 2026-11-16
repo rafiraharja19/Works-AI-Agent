@@ -1,0 +1,40 @@
+  GAGAL light: kartu Webhooks, Proactive checks, Tool hooks berurutan — []
+  GAGAL dark: kartu Webhooks, Proactive checks, Tool hooks berurutan — []
+  GAGAL: light: kartu Webhooks, Proactive checks, Tool hooks berurutan []
+  GAGAL: dark: kartu Webhooks, Proactive checks, Tool hooks berurutan []
+---
+
+== tema light ==
+  OK   light: modal terbuka
+  GAGAL light: kartu Webhooks, Proactive checks, Tool hooks berurutan — []
+  OK   light: note Automations
+  OK   light: subjudul moved from
+  OK   light: Add webhook membuka form
+  OK   light: Create webhook memunculkan token sekali
+  OK   light: baris webhook "runs in Manual"
+  OK   light: switch webhook berubah — true -> false
+  OK   light: switch Proactive berubah
+  OK   light: jadwal Proactive tampil
+  OK   light 1280: Automations tanpa gulir horizontal
+  OK   light 1712: Automations tanpa gulir horizontal
+  OK   light: Subagents tanpa Webhooks/Proactive
+  OK   light: Approvals tanpa Tool hooks
+
+== tema dark ==
+  OK   dark: modal terbuka
+  GAGAL dark: kartu Webhooks, Proactive checks, Tool hooks berurutan — []
+  OK   dark: note Automations
+  OK   dark: subjudul moved from
+  OK   dark: Add webhook membuka form
+  OK   dark: baris webhook "runs in Manual"
+  OK   dark: switch webhook berubah — true -> false
+  OK   dark: switch Proactive berubah
+  OK   dark: jadwal Proactive tampil
+  OK   dark 1280: Automations tanpa gulir horizontal
+  OK   dark 1712: Automations tanpa gulir horizontal
+  OK   dark: Subagents tanpa Webhooks/Proactive
+  OK   dark: Approvals tanpa Tool hooks
+
+25/27 lulus
+  GAGAL: light: kartu Webhooks, Proactive checks, Tool hooks berurutan []
+  GAGAL: dark: kartu Webhooks, Proactive checks, Tool hooks berurutan []

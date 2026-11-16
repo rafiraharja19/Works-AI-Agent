@@ -1,0 +1,27 @@
+---
+
+== tema light ==
+  OK   light: percakapan terbuka
+  OK   light: menu ⋯ terbuka
+  OK   light: klik Export
+  OK   light: dialog Export, lebar 480
+  OK   light: urutan format Markdown, PDF, HTML — ["Markdown","PDF","HTML"]
+  OK   light: pilih PDF
+  OK   light: hint PDF tampil
+  OK   light: Download menutup dialog
+  OK   light: berkas .pdf dibuat — 25899 byte
+  OK   light: isi diawali %PDF- — %PDF-
+
+== tema dark ==
+  OK   dark: percakapan terbuka
+  OK   dark: menu ⋯ terbuka
+  OK   dark: klik Export
+  OK   dark: dialog Export, lebar 480
+  OK   dark: urutan format Markdown, PDF, HTML — ["Markdown","PDF","HTML"]
+  OK   dark: pilih PDF
+  OK   dark: hint PDF tampil
+  OK   dark: Download menutup dialog
+  OK   dark: berkas .pdf dibuat — 25899 byte
+  OK   dark: isi diawali %PDF- — %PDF-
+
+20/20 lulus

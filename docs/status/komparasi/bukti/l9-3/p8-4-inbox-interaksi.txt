@@ -1,0 +1,17 @@
+---
+  OK   tanpa scroll horizontal light 1280
+  OK   tanpa scroll horizontal light 1712
+  OK   tanpa scroll horizontal dark 1280
+  OK   tanpa scroll horizontal dark 1712
+  OK   item izin membawa data keputusan — 6 item
+  OK   tombol izin = opsi kartu (3 tombol) — ["Allow once","Allow for this chat","Deny"]
+  OK   Inbox: item menjadi Done (redup, label Done)
+  OK   Inbox: Done redup + tanpa tombol
+  INFO backend setelah Allow once: [{"actionable":true}]
+  OK   chat asal terbuka tanpa galat render
+  OK   Inbox: Deny -> Done
+  OK   kartu sisa untuk uji arah chat -> Inbox — 5
+  OK   chat: jawaban lewat endpoint kartu diterima — status 200
+  OK   Inbox: keputusan di chat -> Done redup tanpa tombol — {"done":true,"buttons":0,"opacity":"0.45"}
+
+Semua 13 pemeriksaan OK

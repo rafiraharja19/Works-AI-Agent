@@ -1,0 +1,21 @@
+  GAGAL urutan item sesuai mockup, tanpa Chapters/Collapse/Expand — ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]
+  GAGAL urutan item sesuai mockup, tanpa Chapters/Collapse/Expand — ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]
+  GAGAL: urutan item sesuai mockup, tanpa Chapters/Collapse/Expand ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]
+  GAGAL: urutan item sesuai mockup, tanpa Chapters/Collapse/Expand ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]
+---
+
+== light · 1280 ==
+  GAGAL urutan item sesuai mockup, tanpa Chapters/Collapse/Expand — ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]
+  OK   Keep awake: aria-checked baris = switch — ["false","false",true]
+  OK   klik baris membalik switch, menu tetap terbuka — ["true","true",true]
+  OK   klik lagi mengembalikan
+
+== dark · 1280 ==
+  GAGAL urutan item sesuai mockup, tanpa Chapters/Collapse/Expand — ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]
+  OK   Keep awake: aria-checked baris = switch — ["false","false",true]
+  OK   klik baris membalik switch, menu tetap terbuka — ["true","true",true]
+  OK   klik lagi mengembalikan
+
+6/8 lulus
+  GAGAL: urutan item sesuai mockup, tanpa Chapters/Collapse/Expand ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]
+  GAGAL: urutan item sesuai mockup, tanpa Chapters/Collapse/Expand ["Side chat","Background tasks","Plan","Chapters","Set goal","Run in background","Compact","Keep computer awake","Export","Rename","Fork","Archive","New incognito chat"]

@@ -1,0 +1,25 @@
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  OK   Catalog memuat baris ringkas (maks 30 pertama) — 30
+  total item: 144
+  OK   baris satu baris (tinggi <= 48 px) — 38.79999923706055
+  OK   URL/SHA tidak tampil di daftar
+  OK   halaman < 3 viewport (800 px) — 1710
+  OK   buka detail baris pertama
+  OK   detail menampilkan repo @ SHA
+  OK   cari menyaring daftar
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   Catalog memuat baris ringkas (maks 30 pertama) — 30
+  total item: 144
+  OK   baris satu baris (tinggi <= 48 px) — 38.79999923706055
+  OK   URL/SHA tidak tampil di daftar
+  OK   halaman < 3 viewport (800 px) — 1710
+  OK   buka detail baris pertama
+  OK   detail menampilkan repo @ SHA
+  OK   cari menyaring daftar
+
+16/16 lulus

@@ -1,0 +1,29 @@
+---
+
+== tema light ==
+  OK   buka percakapan Perf · 300 pesan
+  metrik: pembungkus=300, node DOM diam=1076, terlepas=293
+  OK   long-300 diam di bawah: < 5.000 node DOM — 1076
+  metrik: node maks saat gulir=1436, frame p95=55.3 ms (387 frame)
+  OK   gulir 300 pesan ke atas: node DOM tetap < 5.000 — 1436
+  OK   tinggi gulir stabil (±3%) setelah menyapu seluruh thread — 89487 → 89487
+  OK   setiap pesan tetap punya elemen id msg-* (anchor/sorot) — 300
+  OK   scrollIntoView ke penampung memasang isinya (tidak lagi kosong)
+  metrik: gulir halus frame p95=35.6 ms, maks=90.5 ms (537 frame)
+  OK   gulir halus 300 pesan: frame p95 < 100 ms — 35.6
+  OK   kembali ke bawah: node DOM < 5.000 dan pesan terakhir terlihat — 1076
+
+== tema dark ==
+  OK   buka percakapan Perf · 300 pesan
+  metrik: pembungkus=300, node DOM diam=1076, terlepas=293
+  OK   long-300 diam di bawah: < 5.000 node DOM — 1076
+  metrik: node maks saat gulir=1436, frame p95=90.4 ms (224 frame)
+  OK   gulir 300 pesan ke atas: node DOM tetap < 5.000 — 1436
+  OK   tinggi gulir stabil (±3%) setelah menyapu seluruh thread — 89487 → 89487
+  OK   setiap pesan tetap punya elemen id msg-* (anchor/sorot) — 300
+  OK   scrollIntoView ke penampung memasang isinya (tidak lagi kosong)
+  metrik: gulir halus frame p95=55.7 ms, maks=97.2 ms (441 frame)
+  OK   gulir halus 300 pesan: frame p95 < 100 ms — 55.7
+  OK   kembali ke bawah: node DOM < 5.000 dan pesan terakhir terlihat — 1076
+
+16/16 lulus

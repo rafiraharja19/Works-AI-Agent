@@ -1,0 +1,40 @@
+---
+  OK   terpilih: Right + Split — ["Right","Split"]
+  OK   pilih Left: mode split — split
+  OK   Left: tercentang di menu — ["Left","Split"]
+  OK   pilih Top: mode split — split
+  OK   Top: tercentang di menu — ["Top","Split"]
+  OK   pilih Bottom: mode split — split
+  OK   Bottom: tercentang di menu — ["Bottom","Split"]
+  OK   pilih Right: mode split — split
+  OK   Right: tercentang di menu — ["Right","Split"]
+  OK   pilih Fill: mode fill — fill
+  OK   Fill: tercentang di menu — ["Right","Fill"]
+  OK   pilih Split: mode split — split
+  OK   Split: tercentang di menu — ["Right","Split"]
+  OK   pilih Float: mode float — float
+  OK   Float: tercentang di menu — ["Float"]
+
+== tema dark ==
+  OK   panel terbuka (split kanan)
+  OK   menu terbuka
+  OK   lebar menu 250 px — {"w":250,"ckVisible":"visible","ckX":208,"offVisible":"hidden","dotHidden":"none"}
+  OK   centang di kanan, terlihat pada pilihan aktif saja — {"w":250,"ckVisible":"visible","ckX":208,"offVisible":"hidden","dotHidden":"none"}
+  OK   titik radio bawaan disembunyikan
+  OK   terpilih: Right + Split — ["Right","Split"]
+  OK   pilih Left: mode split — split
+  OK   Left: tercentang di menu — ["Left","Split"]
+  OK   pilih Top: mode split — split
+  OK   Top: tercentang di menu — ["Top","Split"]
+  OK   pilih Bottom: mode split — split
+  OK   Bottom: tercentang di menu — ["Bottom","Split"]
+  OK   pilih Right: mode split — split
+  OK   Right: tercentang di menu — ["Right","Split"]
+  OK   pilih Fill: mode fill — fill
+  OK   Fill: tercentang di menu — ["Right","Fill"]
+  OK   pilih Split: mode split — split
+  OK   Split: tercentang di menu — ["Right","Split"]
+  OK   pilih Float: mode float — float
+  OK   Float: tercentang di menu — ["Float"]
+
+40/40 lulus

@@ -1,0 +1,40 @@
+---
+  OK   Folder/Terminal tanpa toast galat
+  OK   menu ⋯ terbuka
+  OK   toggle rail membuka rail (pressed) — true
+  OK   toggle rail menutup lagi
+  percakapan tanpa folder: {"work_folder":null,"is_default":true} aria-disabled: [null,null]
+
+== dark · 1280 ==
+  PUT work-folder: 200
+  OK   urutan tombol — ["Show browser","Open work folder","Open terminal","More actions","Show session rail"]
+  OK   toolbar 46 px, tanpa border, tombol 30x30, tanpa tombol sidebar/Side chat — {"h":46,"border":"0px","btn":[30,30],"sidebarBtn":false,"side":false,"badge":"Manual","title":"Side chat · 3 tab"}
+  OK   judul toolbar 14px / 500 — ["500","14px"]
+  OK   badge Mode tampil — Side chat · 3 tab / Manual
+  OK   Folder/Terminal aktif pada folder kerja — [null,null]
+  OK   tombol terakhir tidak menimpa tombol jendela — {"last":1144,"overlayRight":1144}
+  OK   Globe: POST /api/browser/show -> toast berkode — Could not show the browser. (browser_disabled)
+  OK   Terminal: proses PowerShell baru muncul — [14072,25768]
+  OK   Folder/Terminal tanpa toast galat
+  OK   menu ⋯ terbuka
+  OK   toggle rail membuka rail (pressed) — true
+  OK   toggle rail menutup lagi
+  percakapan tanpa folder: {"work_folder":null,"is_default":true} aria-disabled: [null,null]
+
+== dark · 1712 ==
+  PUT work-folder: 200
+  OK   urutan tombol — ["Show browser","Open work folder","Open terminal","More actions","Show session rail"]
+  OK   toolbar 46 px, tanpa border, tombol 30x30, tanpa tombol sidebar/Side chat — {"h":46,"border":"0px","btn":[30,30],"sidebarBtn":false,"side":false,"badge":"Manual","title":"Side chat · 3 tab"}
+  OK   judul toolbar 14px / 500 — ["500","14px"]
+  OK   badge Mode tampil — Side chat · 3 tab / Manual
+  OK   Folder/Terminal aktif pada folder kerja — [null,null]
+  OK   tombol terakhir tidak menimpa tombol jendela — {"last":1144,"overlayRight":1144}
+  OK   Globe: POST /api/browser/show -> toast berkode — Could not show the browser. (browser_disabled)
+  OK   Terminal: proses PowerShell baru muncul — [2644,19484,32188]
+  OK   Folder/Terminal tanpa toast galat
+  OK   menu ⋯ terbuka
+  OK   toggle rail membuka rail (pressed) — true
+  OK   toggle rail menutup lagi
+  percakapan tanpa folder: {"work_folder":null,"is_default":true} aria-disabled: [null,null]
+
+48/48 lulus
