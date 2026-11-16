@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Copy, Info, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useI18n } from "@/lib/i18n";
 
 /**
  * Toolbar seleksi Explain (14b 7.9a, `.tb` di mockup): muncul di atas teks jawaban yang dipilih. Posisi dihitung sekali saat
@@ -27,7 +26,6 @@ export function ChatSelectionToolbar({
   statusOf: (messageId: string) => ExplainStatus;
   onExplain: (request: ExplainRequest) => void;
 }) {
-  const { t } = useI18n();
   const [spot, setSpot] = useState<Spot | null>(null);
   const [copied, setCopied] = useState(false);
   const timer = useRef(0);
@@ -73,7 +71,7 @@ export function ChatSelectionToolbar({
     <>
     <div
       role="toolbar"
-      aria-label={t("bot.explainToolbar")}
+      aria-label="Selected text"
       data-explain-toolbar
       className="border-hairline-strong fixed z-(--z-menu) flex gap-0.5 rounded-lg bg-surface-2 p-[3px]"
       style={{ left, top }}
@@ -96,7 +94,7 @@ export function ChatSelectionToolbar({
           }}
         >
           <Sparkles className="icon-sm" aria-hidden="true" />
-          {t("bot.explainRun")}
+          Explain
         </Button>
       ) : null}
       <Button
@@ -116,13 +114,13 @@ export function ChatSelectionToolbar({
         }}
       >
         <Copy className="icon-sm" aria-hidden="true" />
-        {copied ? t("bot.explainCopied") : t("bot.explainCopy")}
+        {copied ? "Copied" : "Copy"}
       </Button>
     </div>
     {full ? (
       <div id="explain-limit-tip" role="status" className="border-hairline-strong fixed z-(--z-menu) max-w-[260px] rounded-lg bg-surface-2 px-2.5 py-1.5 text-footnote text-muted-foreground" style={{ left: Math.max(8, Math.min(left + 170, window.innerWidth - 268)), top }}>
         <Info className="icon-sm mr-1 inline align-text-bottom" aria-hidden="true" />
-        {t("bot.explainFull")}
+        Limit reached: 20 notes per answer. Delete a note to explain another passage.
       </div>
     ) : null}
     </>,

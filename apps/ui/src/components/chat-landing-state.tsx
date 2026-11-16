@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { APPEARANCE_EVENT, prefersReducedMotion } from "@/lib/appearance";
 import { motion } from "framer-motion";
 import { TWEEN_BASE } from "@/lib/motion";
-import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
 
@@ -15,7 +14,6 @@ export const landingSnapshot: { composerTop: number; greeting: { top: number; le
 export function ChatLandingState() {
   const rootRef = useRef<HTMLDivElement>(null);
   const greetingRef = useRef<HTMLHeadingElement>(null);
-  const { t } = useI18n();
   const {
     send,
     pending,
@@ -25,11 +23,11 @@ export function ChatLandingState() {
   } = useWorksChat();
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const animatedPlaceholders = [
-    t("bot.landingPlaceholderSchedule"),
-    t("bot.landingPlaceholderTasks"),
-    t("bot.landingPlaceholderPlan"),
-    t("bot.landingPlaceholderGreeting"),
-    t("bot.landingPlaceholderExplain"),
+    "Remind me to pay the bill on Friday...",
+    "Summarize the document I attach...",
+    "Make a plan...",
+    "Hi, how are you?",
+    "Explain how this works...",
   ];
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -72,7 +70,7 @@ export function ChatLandingState() {
   return (
     <div ref={rootRef} className="flex w-full max-w-(--chat-column-width) flex-col items-center justify-center gap-6 py-12 text-center sm:py-16">
       <h2 ref={greetingRef} className="font-display text-large-title font-semibold text-foreground sm:text-large-title">
-        {t("bot.landingGreetingNeutral")}
+        Hi there! What can I help with?
       </h2>
 
       <ChatComposer

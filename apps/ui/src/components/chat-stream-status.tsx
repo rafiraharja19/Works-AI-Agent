@@ -62,7 +62,7 @@ export function ChatStreamStatus({
     previous.current = status;
     // Umumkan sekali hanya untuk transisi berjalan -> final; riwayat yang dimuat tidak diumumkan.
     if (status === "final" && (before === "generating" || before === "partial")) {
-      setAnnouncement(t("bot.status.final"));
+      setAnnouncement("Answer complete");
       const timer = window.setTimeout(() => setAnnouncement(""), 4000);
       return () => window.clearTimeout(timer);
     }
@@ -72,7 +72,7 @@ export function ChatStreamStatus({
   // L6.3: galat berkode dikenal → judul + saran dari describeError; timeout punya judul sendiri; kode tak dikenal tetap judul generik.
   const known = status === "failed" && errorCode ? describeCode(errorCode) : null;
   const cause = known?.known ? known : null;
-  const failTitle = errorCode === "timeout" ? t("bot.status.timeout") : cause?.title;
+  const failTitle = errorCode === "timeout" ? "Took longer than 15 min" : cause?.title;
   const detail = cause?.hint ?? errorMessage;
 
   const card = status === "interrupted" || status === "cancelled" || status === "failed" ? CARD[status] : null;
@@ -93,7 +93,7 @@ export function ChatStreamStatus({
               {failTitle ?? t(STATUS_LABEL[status])}
               {typeof versionNumber === "number" && versionNumber > 1 && (
                 <span className="ml-2 text-footnote font-normal opacity-80">
-                  {t("bot.version.current", { n: String(versionNumber) })}
+                  {`Version ${String(versionNumber)}`}
                 </span>
               )}
             </>
@@ -101,7 +101,7 @@ export function ChatStreamStatus({
           detail={detail}
           action={
             canRetry
-              ? { label: t(status === "cancelled" ? "bot.status.retryStopped" : "bot.status.retry"), onClick: onRetry, icon: RotateCcw }
+              ? { label: status === "cancelled" ? "Retry" : "Try again", onClick: onRetry, icon: RotateCcw }
               : undefined
           }
         />
@@ -135,10 +135,7 @@ export function ChatVersionNavigator({
   const safePosition = Math.min(Math.max(position, 0), versions.length - 1);
   const selected = versions[safePosition];
   const StatusIcon = VERSION_STATUS_ICON[selected.status];
-  const announcement = t("bot.versions.announcement", {
-    current: String(safePosition + 1),
-    total: String(versions.length),
-  });
+  const announcement = `Version ${String(safePosition + 1)} of ${String(versions.length)}`;
   return (
     <div
       className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground"
@@ -147,7 +144,7 @@ export function ChatVersionNavigator({
     >
       <div className="flex items-center gap-1">
         <IconButton
-          label={t("bot.versions.previous")}
+          label="Previous version"
           size="sm"
           disabled={safePosition === 0}
           onClick={() => onChange(safePosition - 1)}
@@ -158,7 +155,7 @@ export function ChatVersionNavigator({
           {safePosition + 1} / {versions.length}
         </span>
         <IconButton
-          label={t("bot.versions.next")}
+          label="Next version"
           size="sm"
           disabled={safePosition === versions.length - 1}
           onClick={() => onChange(safePosition + 1)}

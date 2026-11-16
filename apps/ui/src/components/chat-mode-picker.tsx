@@ -39,7 +39,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       else await workModeApi.setLastMode(next);
       queryClient.setQueryData(key, next);
     } catch (error) {
-      notify.error(describeError(error) || t("bot.modeFailed"));
+      notify.error(describeError(error) || "Could not change the mode.");
     }
   };
   const choose = async (next: WorkMode) => {
@@ -59,7 +59,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
             type="button"
             data-hit
             data-mode-picker=""
-            aria-label={t("bot.modePicker", { mode: t(`bot.mode_${mode}`) })}
+            aria-label={`Work mode: ${t(`bot.mode_${mode}`)}`}
             className={cn(
               "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote transition-colors hover:bg-surface",
               mode === "plan" ? "text-accent-link" : mode === "auto" ? "text-status-warning-text" : "text-composer-muted hover:text-composer-foreground",
@@ -93,10 +93,10 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       <ConfirmDialog
         open={confirmAuto}
         onOpenChange={setConfirmAuto}
-        title={t("bot.modeAutoTitle")}
-        description={t("bot.modeAutoText")}
-        confirmLabel={t("bot.modeAutoConfirm")}
-        cancelLabel={t("bot.modeCancel")}
+        title="Turn on Auto mode?"
+        description="In Auto, Works runs safe file and command actions without asking, inside your allowed folders, and keeps a copy so you can roll back. It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. You can stop it at any time."
+        confirmLabel="Turn on Auto"
+        cancelLabel="Cancel"
         onConfirm={async () => {
           await markAutoWarningSeen();
           await apply("auto");

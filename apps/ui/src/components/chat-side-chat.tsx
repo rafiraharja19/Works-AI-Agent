@@ -6,7 +6,6 @@ import { ChatMarkdown } from "@/components/chat-markdown";
 import { ChatComposer } from "@/components/chat-composer";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useI18n } from "@/lib/i18n";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import { canAddTab, MAX_SIDE_CHAT_TABS, tabTitle, type SideChatMessage, type SideChatTab } from "@/lib/side-chat/model";
 import { EXPANDED_WIDTH, setSideChatLayout, useSideChatLayout, DEFAULT_LAYOUT } from "@/lib/side-chat/layout";
@@ -55,7 +54,6 @@ export function SideChatPanel({
   actions?: ReactNode;
   className?: string;
 }) {
-  const { t } = useI18n();
   const state = useSideChat();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   if (!state) return null;
@@ -64,13 +62,13 @@ export function SideChatPanel({
   const closeTab = (tab: SideChatTab) => {
     const removed = closeSideChatTab(tab.id);
     if (removed && removed.messages.length > 0) {
-      notify.undo(t("bot.sideChatTabClosed"), { label: t("bot.sideChatUndo"), onClick: () => reopenSideChatTab(removed) });
+      notify.undo("Side chat closed", { label: "Undo", onClick: () => reopenSideChatTab(removed) });
     }
   };
 
   return (
     <section
-      aria-label={t("bot.sideChatTitle")}
+      aria-label="Side Chat"
       data-side-chat=""
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -86,13 +84,13 @@ export function SideChatPanel({
       className={cn("flex min-h-0 min-w-0 flex-col bg-background text-card-foreground", className)}
     >
       <div className="flex h-11.5 shrink-0 items-center gap-1 pl-2 pr-1.5">
-        <SideChatTabStrip label={t("bot.sideChatTabs")} onKeyDown={(event) => moveTabFocus(event, state.tabs, state.activeTabId)}>
+        <SideChatTabStrip label="Side chats" onKeyDown={(event) => moveTabFocus(event, state.tabs, state.activeTabId)}>
           {state.tabs.map((tab) => (
             <SideChatTabButton key={tab.id} tab={tab} active={tab.id === state.activeTabId} onSelect={() => activateSideChatTab(tab.id)} onClose={() => closeTab(tab)} />
           ))}
         </SideChatTabStrip>
         <IconButton
-          label={canAddTab(state) ? t("bot.sideChatNewTab") : t("bot.sideChatNewTabLimit", { count: MAX_SIDE_CHAT_TABS })}
+          label={canAddTab(state) ? "New side chat" : `Up to ${MAX_SIDE_CHAT_TABS} side chats per conversation`}
           size="sm"
           showTooltip
           disabled={!canAddTab(state)}
@@ -102,13 +100,13 @@ export function SideChatPanel({
         </IconButton>
         <SideChatExpandButton />
         {actions}
-        <IconButton label={t("bot.sideChatClosePanel")} size="sm" showTooltip onClick={() => setSideChatPanelOpen(false)}>
+        <IconButton label="Close Side Chat panel" size="sm" showTooltip onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
       <p className="mx-4 mb-2.5 mt-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground" data-side-chat-reads="">
         <Eye className="icon-sm shrink-0" aria-hidden="true" />
-        <span className="truncate">{t("bot.sideChatReads", { title: conversationTitle })}</span>
+        <span className="truncate">{`Reads ${conversationTitle} · nothing here is added to it`}</span>
       </p>
       {active ? (
         <SideChatTabBody
@@ -120,7 +118,7 @@ export function SideChatPanel({
           onSendToMain={onSendToMain}
         />
       ) : (
-        <p className="px-6 py-8 text-center text-footnote text-muted-foreground">{t("bot.sideChatNoTabs")}</p>
+        <p className="px-6 py-8 text-center text-footnote text-muted-foreground">No side chats yet. Use New side chat to start one.</p>
       )}
     </section>
   );
@@ -233,7 +231,6 @@ function moveTabFocus(event: React.KeyboardEvent<HTMLDivElement>, tabs: SideChat
 }
 
 function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTab; active: boolean; onSelect: () => void; onClose: () => void }) {
-  const { t } = useI18n();
   const title = tabTitle(tab);
   return (
     <div className={cn("group/tab flex h-7.5 min-w-0 max-w-37.5 shrink-0 items-center rounded-control border-hairline text-footnote", active ? "bg-surface text-foreground" : "border-transparent text-muted-foreground hover:bg-surface")}>
@@ -252,7 +249,7 @@ function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTa
       </UnstyledButton>
       <UnstyledButton
         type="button"
-        aria-label={t("bot.sideChatCloseTab", { title })}
+        aria-label={`Close ${title}`}
         onClick={onClose}
         className="mr-1.5 flex size-4.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground"
       >
@@ -275,7 +272,6 @@ export function SideChatTabBody({
   onDraft: (value: string) => void;
   onSendToMain: (text: string) => void;
 }) {
-  const { t } = useI18n();
   const listRef = useRef<HTMLDivElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const lastText = tab.messages.at(-1)?.text;
@@ -286,8 +282,8 @@ export function SideChatTabBody({
   }, [tab.messages.length, lastText]);
 
   useEffect(() => {
-    if (!tab.saved) notify.error(t("bot.sideChatSaveFailed"));
-  }, [tab.saved, t]);
+    if (!tab.saved) notify.error("Could not save this side chat. It will retry after your next question.");
+  }, [tab.saved]);
 
   const send = async (text: string) => {
     if (tab.pending) return false;
@@ -301,7 +297,7 @@ export function SideChatTabBody({
     <>
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {tab.messages.length === 0 ? (
-          <p className="px-1 py-2 text-footnote text-muted-foreground">{t("bot.sideChatEmpty")}</p>
+          <p className="px-1 py-2 text-footnote text-muted-foreground">Ask anything about the answer this tab was opened on. Nothing here is added to the main chat unless you send it.</p>
         ) : (
           tab.messages.map((message) => <SideChatBubble key={message.id} message={message} onSendToMain={onSendToMain} />)
         )}
@@ -316,7 +312,7 @@ export function SideChatTabBody({
         onRemoveAttachment={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
         initialDraft={draft}
         onDraftChange={onDraft}
-        placeholder={t("bot.sideChatPlaceholder")}
+        placeholder="Reply in side chat…"
       />
     </>
   );
@@ -332,7 +328,6 @@ function messageTime(message: SideChatMessage): number | null {
 }
 
 function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; onSendToMain: (text: string) => void }) {
-  const { t } = useI18n();
   const time = message.streaming ? null : messageTime(message);
   if (message.role === "user") {
     return (
@@ -356,7 +351,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
       {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : null}
       {message.error && (
         <p role="alert" className="text-destructive-text">
-          {t("bot.sideChatFailed")}
+          Could not answer. Try again.
         </p>
       )}
       {message.redirectQuestion && (
@@ -365,7 +360,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
           onClick={() => onSendToMain(message.redirectQuestion!)}
           className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-footnote font-semibold transition-colors hover:border-border-strong "
         >
-          {t("bot.sideChatRedirectAsk")}
+          Ask in main chat
         </UnstyledButton>
       )}
       {(showButtons || time !== null) && (
@@ -373,14 +368,14 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
           {showButtons && (
             <>
               <IconButton
-                label={t("bot.sideChatCopy")}
+                label="Copy answer"
                 size="sm"
                 showTooltip
                 onClick={() => void navigator.clipboard?.writeText(message.text)}
               >
                 <Copy aria-hidden="true" />
               </IconButton>
-              <IconButton label={t("bot.sideChatSendToMain")} size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
+              <IconButton label="Send to main chat" size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
                 <CornerUpLeft aria-hidden="true" />
               </IconButton>
             </>
@@ -394,14 +389,13 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
 
 /** Expand: lebar panel kanan/kiri 380 ↔ 640 px (mockup 5.8); hanya berlaku saat split kiri/kanan. */
 function SideChatExpandButton() {
-  const { t } = useI18n();
   const layout = useSideChatLayout();
   if (layout.fill || (layout.position !== "left" && layout.position !== "right")) return null;
   const expanded = layout.width >= EXPANDED_WIDTH;
   const Icon = expanded ? ArrowRightToLine : ArrowLeftToLine;
   return (
     <IconButton
-      label={t(expanded ? "bot.sideChatCollapse" : "bot.sideChatExpand")}
+      label={expanded ? "Collapse" : "Expand"}
       size="sm"
       showTooltip
       aria-pressed={expanded}
