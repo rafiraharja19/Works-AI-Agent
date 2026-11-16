@@ -1,0 +1,15 @@
+== 7-lebar-motion: --tier full --scope chat-width,reduced-motion,composer-landing,composer-chat,long-300
+ui-sweep tier=full scope=chat-width,reduced-motion,composer-landing,composer-chat,long-300
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-yW0Dul
+  composer-landing: 0 kegagalan
+  composer-chat: 0 kegagalan
+  chat-width:narrow: 0 kegagalan
+  chat-width:medium: 0 kegagalan
+  chat-width:wide: 0 kegagalan
+  reduced-motion:reduced: 0 kegagalan
+  reduced-motion:full: 0 kegagalan
+  long-300: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T10-00-11-795Z.json
+exit 0

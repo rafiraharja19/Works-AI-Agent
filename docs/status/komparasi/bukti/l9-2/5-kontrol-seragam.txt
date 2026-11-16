@@ -1,0 +1,18 @@
+== 5-kontrol-seragam: --tier full --scope kontrol-seragam
+ui-sweep tier=full scope=kontrol-seragam
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-KtrVNJ
+  kontrol-seragam:chat: 0 kegagalan
+  kontrol-seragam:inbox: 0 kegagalan
+  kontrol-seragam:knowledge: 0 kegagalan
+  kontrol-seragam:tasks: 0 kegagalan
+  kontrol-seragam:settings: 0 kegagalan
+  kontrol-seragam:settings?section=approvals: 0 kegagalan
+  kontrol-seragam:settings?section=models: 0 kegagalan
+  kontrol-seragam:settings?section=personal: 0 kegagalan
+  kontrol-seragam:settings?section=plugins: 0 kegagalan
+  kontrol-seragam:settings?section=subagents: 0 kegagalan
+  kontrol-seragam:settings?section=desktop: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 368 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T10-12-04-109Z.json
+exit 0
