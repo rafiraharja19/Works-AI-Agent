@@ -1,0 +1,19 @@
+---
+
+== tema light ==
+  OK   light: Search webhooks tampil
+  OK   light: menu Last result memuat "Failed"
+  OK   light: filter Last result = Failed -> 4 of 12 — 4 of 12
+  OK   light: Search hooks tampil
+  OK   light: menu Event memuat "After a tool"
+  OK   light: filter Event = After a tool -> 6 of 12 — 6 of 12
+
+== tema dark ==
+  OK   dark: Search webhooks tampil
+  OK   dark: menu Last result memuat "Failed"
+  OK   dark: filter Last result = Failed -> 4 of 12 — 4 of 12
+  OK   dark: Search hooks tampil
+  OK   dark: menu Event memuat "After a tool"
+  OK   dark: filter Event = After a tool -> 6 of 12 — 6 of 12
+
+12/12 lulus

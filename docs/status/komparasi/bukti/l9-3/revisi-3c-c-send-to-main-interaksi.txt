@@ -1,0 +1,40 @@
+---
+  OK   jawaban bot dengan tombol Send to main chat tampil di jendela
+  OK   composer utama terisi teks jawaban — "Jawaban bot untuk diteruskan ke chat utama."
+  OK   composer utama hanya berisi teks itu (kosong sebelumnya)
+  OK   tidak terkirim otomatis (jumlah pesan utama sama)
+  OK   jendela OS tertutup
+  OK   tab kembali ke panel
+  OK   rute utama /chat
+  OK   composer utama berisi draf lama — "draf lama saya"
+  OK   jendela OS terbuka lagi
+  OK   jawaban bot tampil lagi
+  OK   draf lama dipertahankan — "draf lama saya\n\nJawaban bot untuk diteruskan ke chat utama."
+  OK   teks baru ditambahkan setelah baris kosong — "draf lama saya\n\nJawaban bot untuk diteruskan ke chat utama."
+  OK   composer utama dikosongkan — ""
+  OK   jendela OS terbuka (3)
+  OK   jawaban bot tampil (3)
+  OK   tab kembali ke panel setelah tutup jendela
+  OK   tutup jendela saja tidak mengisi composer — ""
+
+== tema dark ==
+  OK   jendela OS terbuka
+  OK   jawaban bot dengan tombol Send to main chat tampil di jendela
+  OK   composer utama terisi teks jawaban — "Jawaban bot untuk diteruskan ke chat utama."
+  OK   composer utama hanya berisi teks itu (kosong sebelumnya)
+  OK   tidak terkirim otomatis (jumlah pesan utama sama)
+  OK   jendela OS tertutup
+  OK   tab kembali ke panel
+  OK   rute utama /chat
+  OK   composer utama berisi draf lama — "draf lama saya"
+  OK   jendela OS terbuka lagi
+  OK   jawaban bot tampil lagi
+  OK   draf lama dipertahankan — "draf lama saya\n\nJawaban bot untuk diteruskan ke chat utama."
+  OK   teks baru ditambahkan setelah baris kosong — "draf lama saya\n\nJawaban bot untuk diteruskan ke chat utama."
+  OK   composer utama dikosongkan — ""
+  OK   jendela OS terbuka (3)
+  OK   jawaban bot tampil (3)
+  OK   tab kembali ke panel setelah tutup jendela
+  OK   tutup jendela saja tidak mengisi composer — ""
+
+36/36 lulus

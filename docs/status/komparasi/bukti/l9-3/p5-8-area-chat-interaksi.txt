@@ -1,0 +1,40 @@
+---
+  OK   rail ditutup: --insw 0 dan rail dilepas — ["0px",null]
+
+== sempit light · 1024 ==
+  OK   overlay: panel surface-2, radius 12, bayangan, lebar 274, kanan 10 — {"overlay":true,"bg":"rgb(229, 229, 234)","radius":"12px","shadow":true,"w":274,"right":10}
+  OK   overlay tidak menggeser kolom (--insw 0, padding 24px) — 0px/24px
+  OK   Esc menutup overlay, fokus kembali ke toggle — "BUTTON"
+  OK   toggle membuka lagi, fokus masuk ke rail
+  OK   klik di luar rail menutup overlay
+  OK   1024 + side chat: rail overlay di atas, kolom tidak bergeser — ["0px",{"l":352,"r":626,"t":108,"w":274},{"l":640,"r":1024,"t":104,"w":384}]
+
+== sempit light · 1280 ==
+  OK   rail terbuka (pilihan tersimpan), --insw 282 — ["282px",{"l":1004,"r":1262,"t":108,"w":258}]
+  OK   Expand 640: rail menutup otomatis, --insw 0 — ["0px",null,{"l":640,"r":1280,"t":104,"w":640}]
+  OK   pilihan tersimpan tidak ditimpa (tetap 1)
+  OK   toggle rail membukanya lagi (kolom menyempit) — ["282px",{"l":360,"r":618,"t":108,"w":258}]
+  OK   pengguna menutup rail: tidak dipulihkan saat Expand ditutup — [null,"0"]
+  OK   ulang: tutup otomatis lagi
+  OK   Expand ditutup: rail dipulihkan (tadi tutup otomatis) — ["282px",{"l":1004,"r":1262,"t":108,"w":258}]
+  OK   tanpa crash #185 dan tanpa scroll horizontal
+
+== sempit dark · 1024 ==
+  OK   overlay: panel surface-2, radius 12, bayangan, lebar 274, kanan 10 — {"overlay":true,"bg":"rgb(58, 58, 60)","radius":"12px","shadow":true,"w":274,"right":10}
+  OK   overlay tidak menggeser kolom (--insw 0, padding 24px) — 0px/24px
+  OK   Esc menutup overlay, fokus kembali ke toggle — "BUTTON"
+  OK   toggle membuka lagi, fokus masuk ke rail
+  OK   klik di luar rail menutup overlay
+  OK   1024 + side chat: rail overlay di atas, kolom tidak bergeser — ["0px",{"l":352,"r":626,"t":108,"w":274},{"l":640,"r":1024,"t":104,"w":384}]
+
+== sempit dark · 1280 ==
+  OK   rail terbuka (pilihan tersimpan), --insw 282 — ["282px",{"l":1004,"r":1262,"t":108,"w":258}]
+  OK   Expand 640: rail menutup otomatis, --insw 0 — ["0px",null,{"l":640,"r":1280,"t":104,"w":640}]
+  OK   pilihan tersimpan tidak ditimpa (tetap 1)
+  OK   toggle rail membukanya lagi (kolom menyempit) — ["282px",{"l":360,"r":618,"t":108,"w":258}]
+  OK   pengguna menutup rail: tidak dipulihkan saat Expand ditutup — [null,"0"]
+  OK   ulang: tutup otomatis lagi
+  OK   Expand ditutup: rail dipulihkan (tadi tutup otomatis) — ["282px",{"l":1004,"r":1262,"t":108,"w":258}]
+  OK   tanpa crash #185 dan tanpa scroll horizontal
+
+132/132 lulus

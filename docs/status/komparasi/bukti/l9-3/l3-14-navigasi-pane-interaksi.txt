@@ -1,0 +1,27 @@
+---
+
+== tema light ==
+  OK   light: models navigasi tampil — ["Providers","Roles","API keys","Add another key"]
+  OK   light: models >= 3 tombol
+  OK   light: models klik "Add another key" menggulir kartu ke atas (atau ke dasar bila pendek) — scroll 0->1184.800048828125, top 228.84999084472656
+  OK   light: access navigasi tampil — ["Allowed folders","Outside allowed folders","Project instructions","MCP servers"]
+  OK   light: access >= 3 tombol
+  OK   light: access klik "MCP servers" menggulir kartu ke atas (atau ke dasar bila pendek) — scroll 0->348, top 315.12501525878906
+  OK   light: subagents navigasi tampil — ["Subagents","Suggested profiles","Subagent profiles"]
+  OK   light: subagents >= 3 tombol
+  OK   light: subagents klik "Subagent profiles" menggulir kartu ke atas (atau ke dasar bila pendek) — scroll 0->812.7999877929688, top 118.92500305175781
+  OK   light: Read only netral (bukan hijau)
+
+== tema dark ==
+  OK   dark: models navigasi tampil — ["Providers","Roles","API keys","Add another key"]
+  OK   dark: models >= 3 tombol
+  OK   dark: models klik "Add another key" menggulir kartu ke atas (atau ke dasar bila pendek) — scroll 0->1184.800048828125, top 228.84999084472656
+  OK   dark: access navigasi tampil — ["Allowed folders","Outside allowed folders","Project instructions","MCP servers"]
+  OK   dark: access >= 3 tombol
+  OK   dark: access klik "MCP servers" menggulir kartu ke atas (atau ke dasar bila pendek) — scroll 0->348, top 315.12501525878906
+  OK   dark: subagents navigasi tampil — ["Subagents","Suggested profiles","Subagent profiles"]
+  OK   dark: subagents >= 3 tombol
+  OK   dark: subagents klik "Subagent profiles" menggulir kartu ke atas (atau ke dasar bila pendek) — scroll 0->812.7999877929688, top 118.92500305175781
+  OK   dark: Read only netral (bukan hijau)
+
+20/20 lulus

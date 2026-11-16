@@ -1,0 +1,21 @@
+  GAGAL N14b-67: urutan Session rail · Side chat · menu ⋯ — ["Show browser","Open work folder","Open terminal","More actions","Show session rail"]
+  GAGAL N14b-67: tombol Side chat membuka panel (aria-pressed)
+  GAGAL N14b-67: urutan Session rail · Side chat · menu ⋯ — ["Show browser","Open work folder","Open terminal","More actions","Show session rail"]
+  GAGAL N14b-67: tombol Side chat membuka panel (aria-pressed)
+---
+
+== light · 1280 ==
+  GAGAL N14b-67: urutan Session rail · Side chat · menu ⋯ — ["Show browser","Open work folder","Open terminal","More actions","Show session rail"]
+  OK   rail terbuka
+  OK   N14b-60: kartu Output tersembunyi tanpa berkas buatan agen
+  OK   kartu rail tampil di dalam FeatureBoundary (tanpa alert) — ["Environment","Context","Files","Sources"]
+  GAGAL N14b-67: tombol Side chat membuka panel (aria-pressed)
+
+== dark · 1280 ==
+  GAGAL N14b-67: urutan Session rail · Side chat · menu ⋯ — ["Show browser","Open work folder","Open terminal","More actions","Show session rail"]
+  OK   rail terbuka
+  OK   N14b-60: kartu Output tersembunyi tanpa berkas buatan agen
+  OK   kartu rail tampil di dalam FeatureBoundary (tanpa alert) — ["Environment","Context","Files","Sources"]
+  GAGAL N14b-67: tombol Side chat membuka panel (aria-pressed)
+
+6/10 OK

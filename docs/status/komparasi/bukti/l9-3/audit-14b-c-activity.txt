@@ -1,0 +1,62 @@
+  GAGAL saat grup tampil, header Working… tidak dobel
+  GAGAL grup berjalan tampil dengan label progresif — null
+  GAGAL baris berjalan terbuka (kartu shell terlihat)
+  GAGAL selesai: label kalimat lampau dengan '1 failed' — null
+  GAGAL grup tetap terbuka karena ada galat
+  GAGAL baris ok menutup, baris galat tetap terbuka — []
+  GAGAL kartu galat bertepi merah dan memuat kode
+  GAGAL kartu shell memotong 12 baris dan menawarkan Show all
+  GAGAL ringkasan giliran 'Worked for …' (tanpa label grup) tampil di bawah jawaban — null
+  GAGAL memory_search tampil sebagai 'Recalled 2 memories' dengan Open Knowledge
+  GAGAL stream putus tanpa frame penutup: strip "Reconnecting…" tampil
+  GAGAL saat grup tampil, header Working… tidak dobel
+  GAGAL grup berjalan tampil dengan label progresif — null
+  GAGAL baris berjalan terbuka (kartu shell terlihat)
+  GAGAL selesai: label kalimat lampau dengan '1 failed' — null
+  GAGAL grup tetap terbuka karena ada galat
+  GAGAL baris ok menutup, baris galat tetap terbuka — []
+  GAGAL kartu galat bertepi merah dan memuat kode
+  GAGAL kartu shell memotong 12 baris dan menawarkan Show all
+  GAGAL ringkasan giliran 'Worked for …' (tanpa label grup) tampil di bawah jawaban — null
+  GAGAL memory_search tampil sebagai 'Recalled 2 memories' dengan Open Knowledge
+  GAGAL stream putus tanpa frame penutup: strip "Reconnecting…" tampil
+---
+== 9d Recents dark ==
+  OK   9d: Recents menandai percakapan yang bekerja (titik generating, 14b 5.5)
+  OK   9d: percakapan menunggu jawaban memakai titik warning tanpa kedip (14b 5.5)
+  OK   9d: percakapan belum dibaca memakai titik muted (14b 5.5)
+
+== tema light ==
+  OK   sebelum ada aktivitas: header "Working…" tampil, tanpa kartu lama dan tombol Cancel
+  GAGAL saat grup tampil, header Working… tidak dobel
+  GAGAL grup berjalan tampil dengan label progresif — null
+  GAGAL baris berjalan terbuka (kartu shell terlihat)
+  GAGAL selesai: label kalimat lampau dengan '1 failed' — null
+  GAGAL grup tetap terbuka karena ada galat
+  GAGAL baris ok menutup, baris galat tetap terbuka — []
+  GAGAL kartu galat bertepi merah dan memuat kode
+  GAGAL kartu shell memotong 12 baris dan menawarkan Show all
+  OK   setelah giliran selesai grup tetap ada dengan durasi tersimpan — Ran 1 command, Read 1 file, Edited 1 file · 1 failed
+· 1.9s
+  GAGAL ringkasan giliran 'Worked for …' (tanpa label grup) tampil di bawah jawaban — null
+  OK   footer 'Changed 2 files · View changes · Roll back' tampil di jawaban terakhir — Changed 2 files
+View changes
+Roll back
+  OK   Stop mengubah kartu yang berjalan menjadi cancelled — shell:cancelled
+  OK   delegasi: 'Started 2 subagents' terbuka dengan 2 anak baris
+  OK   tugas latar: 'Running in background' tampil
+  OK   pembatas goal: Goal, langkah 3 dari 30, alasan lanjut
+  OK   pembatas goal ada di akhir giliran (G3): sesudah ringkasan giliran dan baris belajar
+  GAGAL memory_search tampil sebagai 'Recalled 2 memories' dengan Open Knowledge
+  OK   grup yang berjalan tanpa izin memakai lencana Auto
+  OK   preferensi: 'Saved preference: Language: Indonesian' dengan Undo
+  OK   belajar otomatis ditarik ulang: 'Remembered: Suka kopi' dengan Undo — Saved preference: Language: Indonesian
+Undo
+Remembered: Suka kopi
+Undo
+  GAGAL stream putus tanpa frame penutup: strip "Reconnecting…" tampil
+  OK   penyambungan memakai ?after=<id terakhir> — http://127.0.0.1:53159/api/tasks/t-rc/events?after=1
+  OK   pulih: "Reconnecting…" hilang begitu frame berikutnya tiba
+  OK   task_status budget_exceeded: giliran berhenti sebagai terputus dengan catatan server
+
+== 9d Recents light ==

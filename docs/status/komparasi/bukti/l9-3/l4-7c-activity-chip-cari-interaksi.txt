@@ -1,0 +1,19 @@
+---
+== light ==
+  OK   Activity memuat run subagen + agent coding
+  OK   5 chip kategori berhitungan — All 5|Chats 0|Jobs 0|Subagents 1|Coding agents 1
+  OK   hitungan N of M — 5 of 5
+  OK   chip Coding agents hanya menampilkan run agent coding — 1 of 5
+  OK   chip Subagents hanya menampilkan run subagen
+  OK   cari memfilter daftar — 1 of 5
+  OK   chip + cari tanpa irisan = No results — 0 of 5
+== dark ==
+  OK   Activity memuat run subagen + agent coding
+  OK   5 chip kategori berhitungan — All 5|Chats 0|Jobs 0|Subagents 1|Coding agents 1
+  OK   hitungan N of M — 5 of 5
+  OK   chip Coding agents hanya menampilkan run agent coding — 1 of 5
+  OK   chip Subagents hanya menampilkan run subagen
+  OK   cari memfilter daftar — 1 of 5
+  OK   chip + cari tanpa irisan = No results — 0 of 5
+
+14/14 lulus

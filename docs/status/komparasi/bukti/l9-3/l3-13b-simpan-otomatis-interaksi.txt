@@ -1,0 +1,23 @@
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  OK   Sources: Manifest folder memakai PathPicker (isian + Browse…), tanpa tombol Save folder
+  OK   fokus isian
+  OK   pindah fokus (blur) menyimpan otomatis
+  OK   folder tersimpan (muncul di baris Approve verified items)
+  OK   Waiting: form Install a skill
+  OK   Install a skill: Folder path memakai PathPicker (Browse…)
+  OK   Add a plugin: Path memakai PathPicker (Browse…)
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   Sources: Manifest folder memakai PathPicker (isian + Browse…), tanpa tombol Save folder
+  OK   fokus isian
+  OK   pindah fokus (blur) menyimpan otomatis
+  OK   folder tersimpan (muncul di baris Approve verified items)
+  OK   Waiting: form Install a skill
+  OK   Install a skill: Folder path memakai PathPicker (Browse…)
+  OK   Add a plugin: Path memakai PathPicker (Browse…)
+
+16/16 lulus

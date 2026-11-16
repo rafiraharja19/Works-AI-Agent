@@ -1,0 +1,17 @@
+---
+
+== tema terang ==
+  OK   terang: modal Settings terbuka
+  OK   terang: pane Appearance
+  OK   terang: ganti tema ke Dark
+  OK   terang: Settings masih terbuka setelah ganti tema
+  OK   terang: tombol mode Auto ditemukan
+
+== tema gelap ==
+  OK   gelap: modal Settings terbuka
+  OK   gelap: pane Appearance
+  OK   gelap: ganti tema ke Light
+  OK   gelap: Settings masih terbuka setelah ganti tema
+  OK   gelap: tombol mode Auto ditemukan
+
+10/10 OK; foto di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-l9-3-uji-manual-c49545\apps\desktop\test\out\shots

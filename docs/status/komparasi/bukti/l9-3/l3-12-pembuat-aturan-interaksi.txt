@@ -1,0 +1,21 @@
+---
+
+== tema light ==
+  OK   light: formulir Match tampil
+  OK   light: tanpa kolom "Pattern" mentah di mode biasa
+  OK   light: Deny menawarkan contains, tanpa Regular expression
+  OK   light: aturan tampil sebagai kalimat
+  OK   light: Allow tidak menawarkan contains
+  OK   light: Developer mode menawarkan Regular expression
+  OK   light: Developer mode menampilkan regex hasil
+
+== tema dark ==
+  OK   dark: formulir Match tampil
+  OK   dark: tanpa kolom "Pattern" mentah di mode biasa
+  OK   dark: Deny menawarkan contains, tanpa Regular expression
+  OK   dark: aturan tampil sebagai kalimat
+  OK   dark: Allow tidak menawarkan contains
+  OK   dark: Developer mode menawarkan Regular expression
+  OK   dark: Developer mode menampilkan regex hasil
+
+14/14 lulus

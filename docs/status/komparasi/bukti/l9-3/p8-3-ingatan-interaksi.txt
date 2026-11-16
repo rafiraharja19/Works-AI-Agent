@@ -1,0 +1,53 @@
+  GAGAL light: badge New dan ringkasan
+  GAGAL light: Undo mengembalikan baris
+  GAGAL light: Undo tidak menghapus di server
+  GAGAL light: setelah muat ulang baris tetap hilang
+  GAGAL dark: kartu memuat baris Forget — 1
+  GAGAL dark: badge New dan ringkasan
+  GAGAL dark: Undo mengembalikan baris
+  GAGAL dark: Undo tidak menghapus di server
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of null (reading 'click') |     at <anonymous>:1:87 |     at Object.evaluate (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:114:42)
+  GAGAL: light: badge New dan ringkasan 
+  GAGAL: light: Undo mengembalikan baris 
+  GAGAL: light: Undo tidak menghapus di server 
+  GAGAL: light: setelah muat ulang baris tetap hilang 
+  GAGAL: dark: kartu memuat baris Forget 1
+  GAGAL: dark: badge New dan ringkasan 
+  GAGAL: dark: Undo mengembalikan baris 
+  GAGAL: dark: Undo tidak menghapus di server 
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'click') |     at <anonymous>:1:87 |     at Object.evaluate (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:114:42)
+---
+
+== tema light ==
+  OK   light: modal terbuka
+  OK   light: kartu memuat baris Forget — 3
+  GAGAL light: badge New dan ringkasan
+  OK   light 1280: tanpa gulir horizontal
+  OK   light 1712: tanpa gulir horizontal
+  OK   light: Forget menghapus baris dan menampilkan toast Undo
+  GAGAL light: Undo mengembalikan baris
+  GAGAL light: Undo tidak menghapus di server
+  OK   light: toast hilang setelah 5 detik
+  GAGAL light: setelah muat ulang baris tetap hilang
+
+== tema dark ==
+  OK   dark: modal terbuka
+  GAGAL dark: kartu memuat baris Forget — 1
+  GAGAL dark: badge New dan ringkasan
+  OK   dark 1280: tanpa gulir horizontal
+  OK   dark 1712: tanpa gulir horizontal
+  OK   dark: Forget menghapus baris dan menampilkan toast Undo
+  GAGAL dark: Undo mengembalikan baris
+  GAGAL dark: Undo tidak menghapus di server
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of null (reading 'click') |     at <anonymous>:1:87 |     at Object.evaluate (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:114:42)
+
+10/19 lulus
+  GAGAL: light: badge New dan ringkasan 
+  GAGAL: light: Undo mengembalikan baris 
+  GAGAL: light: Undo tidak menghapus di server 
+  GAGAL: light: setelah muat ulang baris tetap hilang 
+  GAGAL: dark: kartu memuat baris Forget 1
+  GAGAL: dark: badge New dan ringkasan 
+  GAGAL: dark: Undo mengembalikan baris 
+  GAGAL: dark: Undo tidak menghapus di server 
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of null (reading 'click') |     at <anonymous>:1:87 |     at Object.evaluate (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:114:42)

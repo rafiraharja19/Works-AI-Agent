@@ -1,0 +1,34 @@
+  GAGAL (b) kartu Output tampil [light]
+  GAGAL (b) kartu menampilkan laporan.docx [light] — ""
+  GAGAL (b) tooltip jalur penuh [light] — ["c:\\users\\user\\appdata\\local\\temp\\works-oe2e-kerja-f3asv0","Set a host name in Settings › Remote first"]
+  GAGAL (b) kartu Output tampil [dark]
+  GAGAL (b) kartu menampilkan laporan.docx [dark] — ""
+  GAGAL (b) tooltip jalur penuh [dark] — ["c:\\users\\user\\appdata\\local\\temp\\works-oe2e-kerja-f3asv0","Set a host name in Settings › Remote first"]
+---
+  setup provider: 200 
+  setup model: 200 
+  setup peran: 200 
+  setup folder: 200 
+  setup aturan: 201 
+  chat: {"status":200,"len":2271,"tool":true,"cid":"e3285dd3-a495-450d-8f39-f13a3dc3aefd"} 
+  tail: 1-16T12:54:58.070431+00:00", "model": "fakeo/m1", "route": "GENERAL_KNOWLEDGE", "memory_used": false, "sources": null, "web_sources": null, "images": null, "message": "Selesai, laporan.docx dibuat.", "file_uris": [], "save_failed": false, "duration_ms": 46, "input_tokens": 20, "output_tokens": 10}  
+  fake log: [{"url":"/v1/chat/completions","hasTool":true,"afterTool":false},{"url":"/v1/chat/completions","hasTool":true,"afterTool":true}]
+  conversation: e3285dd3-a495-450d-8f39-f13a3dc3aefd
+  checkpoints: [{"id":1,"path":"C:\\Users\\user\\AppData\\Local\\Temp\\works-oe2e-kerja-F3asv0\\laporan.docx","existed":false,"tool":"run_shell","size":0,"status":"changed"}]
+  OK   (a) /api/checkpoints memuat laporan.docx existed=false — [{"id":1,"path":"C:\\Users\\user\\AppData\\Local\\Temp\\works-oe2e-kerja-F3asv0\\laporan.docx","existed":false,"tool":"run_shell","size":0,"status":"changed"}]
+  OK   (a) tool=run_shell
+  OK   (c) lama.txt tidak ada di checkpoint
+
+== light · 1280 ==
+  GAGAL (b) kartu Output tampil [light]
+  GAGAL (b) kartu menampilkan laporan.docx [light] — ""
+  GAGAL (b) tooltip jalur penuh [light] — ["c:\\users\\user\\appdata\\local\\temp\\works-oe2e-kerja-f3asv0","Set a host name in Settings › Remote first"]
+  OK   (c) lama.txt tidak tampil [light]
+
+== dark · 1280 ==
+  GAGAL (b) kartu Output tampil [dark]
+  GAGAL (b) kartu menampilkan laporan.docx [dark] — ""
+  GAGAL (b) tooltip jalur penuh [dark] — ["c:\\users\\user\\appdata\\local\\temp\\works-oe2e-kerja-f3asv0","Set a host name in Settings › Remote first"]
+  OK   (c) lama.txt tidak tampil [dark]
+
+5/11 OK

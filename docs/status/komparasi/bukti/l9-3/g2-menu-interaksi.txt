@@ -1,0 +1,25 @@
+---
+
+== menu (proses utama) ==
+  OK   menu memuat New Chat CommandOrControl+N — {"label":"New Chat","accelerator":"CommandOrControl+N","registerAccelerator":false}
+  OK   menu memuat Settings CommandOrControl+, — {"label":"Settings","accelerator":"CommandOrControl+,","registerAccelerator":false}
+  OK   menu memuat Cycle Sidebar CommandOrControl+\ — {"label":"Cycle Sidebar","accelerator":"CommandOrControl+\\","registerAccelerator":false}
+  OK   menu memuat Search CommandOrControl+K — {"label":"Search","accelerator":"CommandOrControl+K","registerAccelerator":false}
+  OK   menu memuat Go to Chat CommandOrControl+1 — {"label":"Go to Chat","accelerator":"CommandOrControl+1","registerAccelerator":false}
+  OK   menu memuat Go to Inbox CommandOrControl+2 — {"label":"Go to Inbox","accelerator":"CommandOrControl+2","registerAccelerator":false}
+  OK   menu memuat Go to Knowledge CommandOrControl+3 — {"label":"Go to Knowledge","accelerator":"CommandOrControl+3","registerAccelerator":false}
+  OK   menu memuat Go to Tasks CommandOrControl+4 — {"label":"Go to Tasks","accelerator":"CommandOrControl+4","registerAccelerator":false}
+
+== klik menu mengirim perintah ke UI ==
+  OK   Go to Inbox → #/inbox — #/inbox
+  OK   Go to Tasks → #/tasks — #/tasks?tab=scheduled
+  OK   Search (menu) membuka modal
+
+== shortcut keyboard ==
+  OK   Ctrl+K membuka Search
+  OK   Ctrl+1 → #/chat — #/chat
+  OK   Ctrl+2 → #/inbox — #/inbox
+  OK   Ctrl+3 → #/knowledge — #/knowledge?tab=memory
+  OK   Ctrl+4 → #/tasks — #/tasks?tab=scheduled
+
+16/16 OK

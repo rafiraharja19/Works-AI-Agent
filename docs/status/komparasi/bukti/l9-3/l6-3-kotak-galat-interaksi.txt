@@ -1,0 +1,33 @@
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  OK   timeout: kotak galat berjudul "Took longer than 15 min" — Took longer than 15 minTry again.Try again
+  OK   timeout: memuat "Try again."
+  OK   timeout: tombol Retry ada
+  OK   timeout: Retry mengirim ulang
+  OK   rate_limited: kotak galat berjudul "Rate limit reached" — Rate limit reachedWait a moment, then try again.Try again
+  OK   rate_limited: memuat "Wait a moment, then try again."
+  OK   rate_limited: tombol Retry ada
+  OK   rate_limited: Retry mengirim ulang
+  OK   kode_aneh_baru: kotak galat berjudul "Could not produce an answer" — Could not produce an answerTry again
+  OK   kode_aneh_baru: memuat "Pesan galat server"
+  OK   kode_aneh_baru: tombol Retry ada
+  OK   kode_aneh_baru: Retry mengirim ulang
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   timeout: kotak galat berjudul "Took longer than 15 min" — Took longer than 15 minTry again.Try again
+  OK   timeout: memuat "Try again."
+  OK   timeout: tombol Retry ada
+  OK   timeout: Retry mengirim ulang
+  OK   rate_limited: kotak galat berjudul "Rate limit reached" — Rate limit reachedWait a moment, then try again.Try again
+  OK   rate_limited: memuat "Wait a moment, then try again."
+  OK   rate_limited: tombol Retry ada
+  OK   rate_limited: Retry mengirim ulang
+  OK   kode_aneh_baru: kotak galat berjudul "Could not produce an answer" — Could not produce an answerTry again
+  OK   kode_aneh_baru: memuat "Pesan galat server"
+  OK   kode_aneh_baru: tombol Retry ada
+  OK   kode_aneh_baru: Retry mengirim ulang
+
+26/26 lulus

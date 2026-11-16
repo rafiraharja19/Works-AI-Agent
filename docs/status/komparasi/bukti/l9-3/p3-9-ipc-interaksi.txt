@@ -1,0 +1,23 @@
+  GAGAL proses anak = powershell.exe hidup
+  GAGAL baris perintah tetap dan tanpa jalur
+---
+== pickFolder / pickFile ==
+  OK    pickFolder mengembalikan jalur pilihan
+  OK    pickFile(images) mengembalikan jalur pilihan
+  OK    pickFile menolak filter bebas dari renderer
+== openFolder ==
+  OK    openFolder(folder ada) sukses — {"ok":""}
+  OK    openFolder menolak relatif
+  OK    openFolder menolak berkas
+  OK    openFolder menolak UNC
+  OK    openFolder menolak tidak ada
+  OK    openFolder menolak bukan string
+== openTerminal ==
+  OK    openTerminal mengembalikan pid — {"ok":{"pid":27476}}
+  GAGAL proses anak = powershell.exe hidup
+  GAGAL baris perintah tetap dan tanpa jalur
+  OK    openTerminal menolak relatif
+  OK    openTerminal menolak UNC
+  OK    openTerminal menolak berkas
+
+2 GAGAL

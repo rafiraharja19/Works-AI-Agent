@@ -1,0 +1,54 @@
+  GAGAL Auto meminta konfirmasi dahulu
+  GAGAL Auto meminta konfirmasi dahulu
+  GAGAL Auto meminta konfirmasi dahulu
+  GAGAL Auto meminta konfirmasi dahulu
+  GAGAL Auto meminta konfirmasi dahulu
+  GAGAL Auto meminta konfirmasi dahulu
+  GAGAL Auto meminta konfirmasi dahulu
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+---
+  OK   Enter mengirim pesan — {"sent":1,"text":"","active":"DIV.composer-input min-w-0 overflow-y-auto b","menu":false,"dialog":false,"toasts":[]}
+  OK   fokus tetap di area tulis setelah kirim
+
+== light · chat ==
+  OK   area tulis di atas baris kontrol; tidak ada bar mode lama — {"editorAbove":true,"controls":["Attach a file","Work mode: Manual","Model: Auto","Voice input","Send"],"oldBar":false,"disclaimer":false}
+  OK   urutan bar: + · Mode · Model · Mic · Send — [625,661,1229,1299,1335]
+  OK   composer radius 20 dan hairline — 20 0.8px
+  OK   pill Mode dan Model 28px bulat; Send 32px bulat — {"m":{"x":660.7999877929688,"h":28,"w":101,"r":9999},"d":{"x":1228.8125,"h":28,"w":66,"r":9999},"s":{"x":1335.2000732421875,"h":32,"w":32,"r":9999}}
+  OK   placeholder Reply to Works… (chat; halaman awal punya contoh sendiri) — Reply to Works…
+  OK   baris kontrol memuat suara, model, mode, kirim; tanpa kalimat peringatan — Attach a file|Work mode: Manual|Model: Auto|Voice input|Send
+  OK   tanpa goal: tidak ada bilah goal
+  OK   dengan goal: bilah satu baris 12px, bar 60×3, selebar composer, di atas composer — {"text":"Goal: semua test ekspor hijau0 of 30 steps","fs":"12px","gap":"8px","pad":"10px","pw":60,"ph":3,"left":0,"w":0,"above":true,"chevron":true,"fill":"rgb(24, 112, 52)"}
+  OK   chevron membuka detail goal
+  OK   goal dihapus: bilah hilang
+  OK   ikon Enter tidak ada saat ada teks
+  OK   Send aktif dan suara tetap ada
+  OK   area tulis berhenti tumbuh di batas dan menggulir di dalam — {"h":200,"scroll":true}
+  OK   gambar = foto, PDF = ikon ekstensi — ["image","icon"]
+  OK   semua tile lampiran persegi dan berukuran sama — [[80,80],[80,80]]
+  OK   X pada thumbnail hanya membuang gambar itu — ["icon"]
+  GAGAL Auto meminta konfirmasi dahulu
+  OK   memilih Auto: label dan warna peringatan — rgb(168, 75, 0)
+  OK   memilih Plan mengganti label di tombol
+  OK   mode Plan memakai warna aksen, berbeda dari Auto — rgb(0, 98, 204) vs rgb(168, 75, 0)
+  OK   Enter mengirim pesan — {"sent":1,"text":"","active":"DIV.composer-input min-w-0 overflow-y-auto b","menu":false,"dialog":false,"toasts":[]}
+  OK   fokus tetap di area tulis setelah kirim
+
+== model pilihan di halaman awal (backend sungguhan) ==
+  OK   pilihan model di halaman awal tampil di tombol — Model: gemini-3.1-flash-lite
+  OK   percakapan baru memakai model yang dipilih di halaman awal — {"id":"798826f4-c74c-4ccd-b1e0-ccff327164df","model":"gemini-3.1-flash-lite"}
+
+159/166 lulus
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 
+  GAGAL: Auto meminta konfirmasi dahulu 

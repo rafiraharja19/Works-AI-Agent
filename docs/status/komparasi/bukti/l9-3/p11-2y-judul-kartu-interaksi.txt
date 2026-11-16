@@ -1,0 +1,40 @@
+---
+  OK   knowledge-memory-1280-gelap: judul 15px/600 (atau tanpa judul kelompok) — {"t":"Memory · What the agent ","size":"15px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   knowledge-memory-1280-gelap: penjelas 400, ukuran judul, muted — {"weight":"400","size":"15px","color":"rgba(235, 235, 245, 0.6)"}
+  OK   knowledge-memory-1280-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   knowledge-memory-1280-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   inbox-1280-gelap: judul 15px/600 (atau tanpa judul kelompok) — {"t":"Needs your decision (11)","size":"15px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   inbox-1280-gelap: penjelas 400, ukuran judul, muted — {"weight":"400","size":"15px","color":"rgba(235, 235, 245, 0.6)"}
+  OK   inbox-1280-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   inbox-1280-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   settings-general-1712-gelap: judul 14px/600 (atau tanpa judul kelompok) — {"t":"General","size":"14px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   settings-general-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   settings-general-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   settings-personal-1712-gelap: judul 14px/600 (atau tanpa judul kelompok) — {"t":"About you","size":"14px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   settings-personal-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   settings-personal-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   settings-models-1712-gelap: judul 14px/600 (atau tanpa judul kelompok)
+  OK   settings-models-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   settings-models-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   tasks-scheduled-1712-gelap: judul 15px/600 (atau tanpa judul kelompok) — {"t":"Scheduled tasks · The ag","size":"15px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   tasks-scheduled-1712-gelap: penjelas 400, ukuran judul, muted — {"weight":"400","size":"15px","color":"rgba(235, 235, 245, 0.6)"}
+  OK   tasks-scheduled-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   tasks-scheduled-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   tasks-reminders-1712-gelap: judul 15px/600 (atau tanpa judul kelompok) — {"t":"New reminder · You can a","size":"15px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   tasks-reminders-1712-gelap: penjelas 400, ukuran judul, muted — {"weight":"400","size":"15px","color":"rgba(235, 235, 245, 0.6)"}
+  OK   tasks-reminders-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   tasks-reminders-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   tasks-workflows-1712-gelap: judul 15px/600 (atau tanpa judul kelompok) — {"t":"Workflows · Steps the ag","size":"15px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   tasks-workflows-1712-gelap: penjelas 400, ukuran judul, muted — {"weight":"400","size":"15px","color":"rgba(235, 235, 245, 0.6)"}
+  OK   tasks-workflows-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   tasks-workflows-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   knowledge-memory-1712-gelap: judul 15px/600 (atau tanpa judul kelompok) — {"t":"Memory · What the agent ","size":"15px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   knowledge-memory-1712-gelap: penjelas 400, ukuran judul, muted — {"weight":"400","size":"15px","color":"rgba(235, 235, 245, 0.6)"}
+  OK   knowledge-memory-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   knowledge-memory-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+  OK   inbox-1712-gelap: judul 15px/600 (atau tanpa judul kelompok) — {"t":"Needs your decision (11)","size":"15px","weight":"600","color":"rgb(255, 255, 255)"}
+  OK   inbox-1712-gelap: penjelas 400, ukuran judul, muted — {"weight":"400","size":"15px","color":"rgba(235, 235, 245, 0.6)"}
+  OK   inbox-1712-gelap: kartu beda dari latar — rgb(44, 44, 46) vs rgb(28, 28, 30) (1.22)
+  OK   inbox-1712-gelap: teks di kartu >= 4.5:1, tanpa gulir mendatar — 13.94 false
+
+116/116 lulus

@@ -1,0 +1,80 @@
+  GAGAL settings-approvals: trek 36×20 px (pada zoom 1)
+  GAGAL settings-approvals: kontras trek ≥ 3:1 terhadap latar — false: trek rgb(177,177,180) vs rgb(255,255,255) = 2.14:1
+  GAGAL settings-approvals: kontras bulatan ≥ 3:1 terhadap trek — false: 2.14:1
+  GAGAL settings-browser: trek 36×20 px (pada zoom 1)
+  GAGAL settings-external: trek 36×20 px (pada zoom 1)
+  GAGAL settings-external: kontras trek ≥ 3:1 terhadap latar — false: trek rgb(177,177,180) vs rgb(255,255,255) = 2.14:1
+  GAGAL settings-external: kontras bulatan ≥ 3:1 terhadap trek — false: 2.14:1
+  GAGAL settings-desktop: trek 36×20 px (pada zoom 1)
+  GAGAL settings-remote: trek 36×20 px (pada zoom 1)
+  GAGAL settings-access: trek 36×20 px (pada zoom 1)
+  GAGAL settings-data: trek 36×20 px (pada zoom 1)
+  GAGAL settings-personal: trek 36×20 px (pada zoom 1)
+  GAGAL settings-approvals: trek 36×20 px (pada zoom 1)
+  GAGAL settings-browser: trek 36×20 px (pada zoom 1)
+  GAGAL settings-external: trek 36×20 px (pada zoom 1)
+  GAGAL settings-desktop: trek 36×20 px (pada zoom 1)
+  GAGAL settings-remote: trek 36×20 px (pada zoom 1)
+  GAGAL settings-access: trek 36×20 px (pada zoom 1)
+  GAGAL settings-data: trek 36×20 px (pada zoom 1)
+  GAGAL settings-personal: trek 36×20 px (pada zoom 1)
+  GAGAL settings-approvals: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-browser: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-external: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-desktop: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-remote: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-access: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-data: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-personal: trek 36×20 px (pada zoom 1.5)
+  GAGAL settings-approvals: trek 36×20 px (pada zoom 1)
+  GAGAL settings-approvals: kontras trek ≥ 3:1 terhadap latar — false: trek rgb(80,80,83) vs rgb(44,44,46) = 1.73:1
+  GAGAL settings-browser: trek 36×20 px (pada zoom 1)
+  GAGAL settings-external: trek 36×20 px (pada zoom 1)
+  GAGAL settings-external: kontras trek ≥ 3:1 terhadap latar — false: trek rgb(80,80,83) vs rgb(44,44,46) = 1.73:1
+  GAGAL settings-desktop: trek 36×20 px (pada zoom 1)
+  GAGAL settings-remote: trek 36×20 px (pada zoom 1)
+  GAGAL settings-access: trek 36×20 px (pada zoom 1)
+  GAGAL settings-data: trek 36×20 px (pada zoom 1)
+  GAGAL settings-personal: trek 36×20 px (pada zoom 1)
+  GAGAL settings-approvals: trek 36×20 px (pada zoom 1)
+  GAGAL settings-browser: trek 36×20 px (pada zoom 1)
+---
+  OK   settings-browser: 1 sakelar bernama dan ber-aria-checked — Allow the assistant to use a browser=false
+  GAGAL settings-browser: trek 36×20 px (pada zoom 1)
+  OK   settings-external: 1 sakelar bernama dan ber-aria-checked — Allow Claude Code to work on my code=false
+  GAGAL settings-external: trek 36×20 px (pada zoom 1)
+  OK   settings-desktop: 4 sakelar bernama dan ber-aria-checked — Keep Works running in the tray when I close the window=true | Start Works when I sign in to Windows=false(nonaktif) | Start in the tray without opening the window=true(nonaktif) | Show images from the web in answers=false
+  GAGAL settings-desktop: trek 36×20 px (pada zoom 1)
+  OK   settings-remote: 4 sakelar bernama dan ber-aria-checked — Allow remote access=false(nonaktif) | Enable the Telegram channel=false(nonaktif) | Enable the Email channel=false(nonaktif) | Enable the WhatsApp channel=false(nonaktif)
+  GAGAL settings-remote: trek 36×20 px (pada zoom 1)
+  OK   settings-access: 1 sakelar bernama dan ber-aria-checked — Outside allowed folders=true
+  GAGAL settings-access: trek 36×20 px (pada zoom 1)
+  OK   settings-data: 1 sakelar bernama dan ber-aria-checked — Tidy memories weekly=true
+  GAGAL settings-data: trek 36×20 px (pada zoom 1)
+  OK   settings-personal: 1 sakelar bernama dan ber-aria-checked — Learn from my work in the background=true
+  GAGAL settings-personal: trek 36×20 px (pada zoom 1)
+  (tidak ada sakelar di settings-usage)
+  (tidak ada sakelar di knowledge-catalog)
+
+== dark · skala 1 · zoom 1.5 ==
+  OK   tema dark benar-benar aktif — dark=true
+  OK   settings-approvals: 1 sakelar bernama dan ber-aria-checked — Smart approval=false
+  GAGAL settings-approvals: trek 36×20 px (pada zoom 1.5)
+  OK   settings-browser: 1 sakelar bernama dan ber-aria-checked — Allow the assistant to use a browser=false
+  GAGAL settings-browser: trek 36×20 px (pada zoom 1.5)
+  OK   settings-external: 1 sakelar bernama dan ber-aria-checked — Allow Claude Code to work on my code=false
+  GAGAL settings-external: trek 36×20 px (pada zoom 1.5)
+  OK   settings-desktop: 4 sakelar bernama dan ber-aria-checked — Keep Works running in the tray when I close the window=true | Start Works when I sign in to Windows=false(nonaktif) | Start in the tray without opening the window=true(nonaktif) | Show images from the web in answers=false
+  GAGAL settings-desktop: trek 36×20 px (pada zoom 1.5)
+  OK   settings-remote: 4 sakelar bernama dan ber-aria-checked — Allow remote access=false(nonaktif) | Enable the Telegram channel=false(nonaktif) | Enable the Email channel=false(nonaktif) | Enable the WhatsApp channel=false(nonaktif)
+  GAGAL settings-remote: trek 36×20 px (pada zoom 1.5)
+  OK   settings-access: 1 sakelar bernama dan ber-aria-checked — Outside allowed folders=true
+  GAGAL settings-access: trek 36×20 px (pada zoom 1.5)
+  OK   settings-data: 1 sakelar bernama dan ber-aria-checked — Tidy memories weekly=true
+  GAGAL settings-data: trek 36×20 px (pada zoom 1.5)
+  OK   settings-personal: 1 sakelar bernama dan ber-aria-checked — Learn from my work in the background=true
+  GAGAL settings-personal: trek 36×20 px (pada zoom 1.5)
+  (tidak ada sakelar di settings-usage)
+  (tidak ada sakelar di knowledge-catalog)
+
+96/150 lulus

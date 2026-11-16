@@ -1,0 +1,25 @@
+---
+== light ==
+  OK   Scheduled: kolom cari + hitungan 12 of 12
+  OK   Scheduled: cari 'mingguan' → 1 of 12
+  OK   Scheduled: cari di instruksi → 1 of 12
+  OK   Scheduled: filter Paused → 3 of 12
+  OK   Scheduled: No results
+  OK   Reminders: kolom cari + 12 of 12
+  OK   Reminders: cari detail → 1 of 12
+  OK   Reminders: filter Done → 4 of 12
+  OK   Workflows: kolom cari + 12 of 12
+  OK   Workflows: cari 'riset' → 1 of 12
+== dark ==
+  OK   Scheduled: kolom cari + hitungan 12 of 12
+  OK   Scheduled: cari 'mingguan' → 1 of 12
+  OK   Scheduled: cari di instruksi → 1 of 12
+  OK   Scheduled: filter Paused → 3 of 12
+  OK   Scheduled: No results
+  OK   Reminders: kolom cari + 12 of 12
+  OK   Reminders: cari detail → 1 of 12
+  OK   Reminders: filter Done → 4 of 12
+  OK   Workflows: kolom cari + 12 of 12
+  OK   Workflows: cari 'riset' → 1 of 12
+
+20/20 lulus

@@ -1,0 +1,40 @@
+---
+  OK   dark 1280 file: blok kode memakai CodeView bertema (claude-dark) dan disorot — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1280 file: latar blok = latar tema kode — rgb(25, 25, 25)
+  OK   dark 1280 file: nomor baris selalu tampil — 7/7/7
+  OK   dark 1280 file: dua kolom nomor, kolom tanda, latar dan tanda dari tema — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1280 file: ukuran font = --code-font-size — 13px
+  OK   dark 1280 file: tanpa scroll halaman horizontal
+card true a9f8f294-a8bc-42e1-b6c9-ccf0f660c1ee
+  OK   dark 1280 long: blok kode memakai CodeView bertema (claude-dark) dan disorot — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":12,"nums":12,"old":0,"signs":0,"addBg":null,"addSign":null,"colors":6,"hscroll":false,"font":"13px"}
+  OK   dark 1280 long: latar blok = latar tema kode — rgb(25, 25, 25)
+  OK   dark 1280 long: nomor baris selalu tampil — 12/0/12
+  OK   dark 1280 long: ukuran font = --code-font-size — 13px
+  OK   dark 1280 long: tanpa scroll halaman horizontal
+  OK   dark 1280 diff: blok kode memakai CodeView bertema (claude-dark) dan disorot — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1280 diff: latar blok = latar tema kode — rgb(25, 25, 25)
+  OK   dark 1280 diff: nomor baris selalu tampil — 7/7/7
+  OK   dark 1280 diff: dua kolom nomor, kolom tanda, latar dan tanda dari tema — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1280 diff: ukuran font = --code-font-size — 13px
+  OK   dark 1280 diff: tanpa scroll halaman horizontal
+card true 22599d7f-a5b7-4cfa-a4e6-105752184aa7
+  OK   dark 1712 file: blok kode memakai CodeView bertema (claude-dark) dan disorot — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1712 file: latar blok = latar tema kode — rgb(25, 25, 25)
+  OK   dark 1712 file: nomor baris selalu tampil — 7/7/7
+  OK   dark 1712 file: dua kolom nomor, kolom tanda, latar dan tanda dari tema — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1712 file: ukuran font = --code-font-size — 13px
+  OK   dark 1712 file: tanpa scroll halaman horizontal
+card true a9f8f294-a8bc-42e1-b6c9-ccf0f660c1ee
+  OK   dark 1712 long: blok kode memakai CodeView bertema (claude-dark) dan disorot — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":12,"nums":12,"old":0,"signs":0,"addBg":null,"addSign":null,"colors":6,"hscroll":false,"font":"13px"}
+  OK   dark 1712 long: latar blok = latar tema kode — rgb(25, 25, 25)
+  OK   dark 1712 long: nomor baris selalu tampil — 12/0/12
+  OK   dark 1712 long: ukuran font = --code-font-size — 13px
+  OK   dark 1712 long: tanpa scroll halaman horizontal
+  OK   dark 1712 diff: blok kode memakai CodeView bertema (claude-dark) dan disorot — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1712 diff: latar blok = latar tema kode — rgb(25, 25, 25)
+  OK   dark 1712 diff: nomor baris selalu tampil — 7/7/7
+  OK   dark 1712 diff: dua kolom nomor, kolom tanda, latar dan tanda dari tema — {"theme":"claude-dark","hl":"true","bg":"rgb(25, 25, 25)","rows":7,"nums":7,"old":7,"signs":7,"addBg":"rgb(37, 58, 36)","addSign":"rgb(54, 173, 66)","colors":9,"hscroll":false,"font":"13px"}
+  OK   dark 1712 diff: ukuran font = --code-font-size — 13px
+  OK   dark 1712 diff: tanpa scroll halaman horizontal
+
+68/68 lulus

@@ -1,0 +1,23 @@
+---
+
+== tema light ==
+  OK   light: avatar di daftar profil
+  OK   light: baris Icon + Change…
+  OK   light: pemilih terbuka (50 ikon, 5 tint)
+  OK   light: panah menggeser fokus (search → world → lock)
+  OK   light: Enter memilih ikon — lock,Blue
+  OK   light: Esc menutup pemilih saja
+  OK   light: pilihan dibuang setelah Esc
+  OK   light: tersimpan lewat API (rocket/green) — ["peneliti:green"]
+
+== tema dark ==
+  OK   dark: avatar di daftar profil
+  OK   dark: baris Icon + Change…
+  OK   dark: pemilih terbuka (50 ikon, 5 tint)
+  OK   dark: panah menggeser fokus (rocket → tool → heart)
+  OK   dark: Enter memilih ikon — heart,Green
+  OK   dark: Esc menutup pemilih saja
+  OK   dark: pilihan dibuang setelah Esc
+  OK   dark: tersimpan lewat API (rocket/green) — ["peneliti:green"]
+
+semua OK

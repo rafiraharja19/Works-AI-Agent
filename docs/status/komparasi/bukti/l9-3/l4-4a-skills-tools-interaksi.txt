@@ -1,0 +1,25 @@
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+  OK   Installed memuat skill, Tools, dan plugin
+  OK   klik tab Catalog
+  OK   tab Catalog kosong (kerangka)
+  OK   tautan lama #/knowledge?tab=skills -> /skills-tools — #/skills-tools?tab=installed
+  OK   tautan lama #/settings?section=plugins -> /skills-tools — #/skills-tools?tab=installed
+  OK   Knowledge: segmen Skills & tools membuka halaman baru
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  GAGAL empat tab — ["Installed · 13","Catalog","Waiting","Sources"]
+  OK   Installed memuat skill, Tools, dan plugin
+  OK   klik tab Catalog
+  OK   tab Catalog kosong (kerangka)
+  OK   tautan lama #/knowledge?tab=skills -> /skills-tools — #/skills-tools?tab=installed
+  OK   tautan lama #/settings?section=plugins -> /skills-tools — #/skills-tools?tab=installed
+  OK   Knowledge: segmen Skills & tools membuka halaman baru
+
+14/16 lulus

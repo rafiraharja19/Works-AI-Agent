@@ -1,0 +1,19 @@
+---
+
+== tema terang ==
+  OK   terang: iframe widget ter-mount dengan sandbox allow-scripts saja — {"x":408.8000183105469,"y":333.6000061035156,"w":734.4000244140625,"h":220}
+  OK   terang: baris izin "This app can suggest messages · Allow" tampil — 5
+  OK   terang: Allow -> Allowed (dan nonaktif) — {"x":627.912525177002,"y":444}
+  OK   terang: fetch keluar dan fetch ke backend dari widget gagal, parent.document ditolak — {"fetch":["gagal:TypeError","gagal:TypeError"],"parent":"ditolak"}
+  OK   terang: setelah batas waktu muncul galat dengan Retry dan Open in panel
+  OK   terang: Retry menghapus galat dan memuat ulang iframe kartu itu
+
+== tema gelap ==
+  OK   gelap: iframe widget ter-mount dengan sandbox allow-scripts saja — {"x":408.8000183105469,"y":333.6000061035156,"w":734.4000244140625,"h":220}
+  OK   gelap: baris izin "This app can suggest messages · Allow" tampil — 5
+  OK   gelap: Allow -> Allowed (dan nonaktif) — {"x":627.912525177002,"y":444}
+  OK   gelap: fetch keluar dan fetch ke backend dari widget gagal, parent.document ditolak — {"fetch":["gagal:TypeError","gagal:TypeError"],"parent":"ditolak"}
+  OK   gelap: setelah batas waktu muncul galat dengan Retry dan Open in panel
+  OK   gelap: Retry menghapus galat dan memuat ulang iframe kartu itu
+
+12/12 lulus

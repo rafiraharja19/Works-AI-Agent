@@ -1,0 +1,39 @@
+---
+
+== light · 1280 ==
+  OK   Context: bar 56×4 radius 2 di header — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Context: warna bar mengikuti ambang — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Connectors: titik status 6px per baris — [[6,6]]
+  OK   Background: durasi tabular-nums — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: Stop 16px dengan kotak 6px — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: ringkasan "2 finished" — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   rail tetap di dalam viewport — 1280px
+
+== light · 1712 ==
+  OK   Context: bar 56×4 radius 2 di header — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Context: warna bar mengikuti ambang — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Connectors: titik status 6px per baris — [[6,6]]
+  OK   Background: durasi tabular-nums — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: Stop 16px dengan kotak 6px — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: ringkasan "2 finished" — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   rail tetap di dalam viewport — 1712px
+
+== dark · 1280 ==
+  OK   Context: bar 56×4 radius 2 di header — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Context: warna bar mengikuti ambang — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Connectors: titik status 6px per baris — [[6,6]]
+  OK   Background: durasi tabular-nums — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: Stop 16px dengan kotak 6px — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: ringkasan "2 finished" — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   rail tetap di dalam viewport — 1280px
+
+== dark · 1712 ==
+  OK   Context: bar 56×4 radius 2 di header — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Context: warna bar mengikuti ambang — {"w":56,"h":4,"rad":"2px","now":"0","level":"ok"}
+  OK   Connectors: titik status 6px per baris — [[6,6]]
+  OK   Background: durasi tabular-nums — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: Stop 16px dengan kotak 6px — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   Background: ringkasan "2 finished" — {"dur":"9m","tabular":true,"stop":[16,16],"inner":[6,6],"finished":true}
+  OK   rail tetap di dalam viewport — 1712px
+
+28/28 lulus

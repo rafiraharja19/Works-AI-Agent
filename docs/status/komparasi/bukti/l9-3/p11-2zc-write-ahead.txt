@@ -1,0 +1,40 @@
+---
+  OK   light-allow: tool dijalankan (hasil echo)
+  OK   light-allow: ada galat penyedia + Retry (model tak tersedia)
+  teks halaman (potongan):  Works isn't connected to an AI provider. Finish setup in Settings, then Retry. Retry Works is waiting for your answer Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+  OK   light-uncertain: percakapan kartu dibuka
+  OK   light-uncertain: kartu ada (Allow once)
+  OK   light-uncertain: kartu tertutup
+  OK   light-uncertain: tanpa teks galat
+  OK   light-uncertain: model tidak dipanggil (tanpa teks provider/galat)
+  OK   light-uncertain: tanpa tombol Retry
+  OK   light-uncertain: tepat 1 request jawaban — request=1
+  OK   light-uncertain: judul "Result unknown", tool tidak dijalankan ulang
+  teks halaman (potongan): ion_uncertain) This action may already have run before the app could save its result. Check before trying again. 18:47 Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+
+== tema dark ==
+  OK   dark-deny: percakapan kartu dibuka
+  OK   dark-deny: kartu ada (Deny)
+  OK   dark-deny: kartu tertutup
+  OK   dark-deny: tanpa teks galat
+  OK   dark-deny: model tidak dipanggil (tanpa teks provider/galat)
+  OK   dark-deny: tanpa tombol Retry
+  OK   dark-deny: tepat 1 request jawaban — request=1
+  teks halaman (potongan):  Failed (denied_by_user) The user declined this action. Do not try again unless asked; explain the alternatives. 18:47 Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+  OK   dark-allow: percakapan kartu dibuka
+  OK   dark-allow: kartu ada (Allow once)
+  OK   dark-allow: tepat 1 request jawaban — request=1
+  OK   dark-allow: tool dijalankan (hasil echo)
+  OK   dark-allow: ada galat penyedia + Retry (model tak tersedia)
+  teks halaman (potongan):  Works isn't connected to an AI provider. Finish setup in Settings, then Retry. Retry Works is waiting for your answer Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+  OK   dark-uncertain: percakapan kartu dibuka
+  OK   dark-uncertain: kartu ada (Allow once)
+  OK   dark-uncertain: kartu tertutup
+  OK   dark-uncertain: tanpa teks galat
+  OK   dark-uncertain: model tidak dipanggil (tanpa teks provider/galat)
+  OK   dark-uncertain: tanpa tombol Retry
+  OK   dark-uncertain: tepat 1 request jawaban — request=1
+  OK   dark-uncertain: judul "Result unknown", tool tidak dijalankan ulang
+  teks halaman (potongan): ion_uncertain) This action may already have run before the app could save its result. Check before trying again. 18:47 Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 5 files per message. Manual Auto
+
+40/40 lulus

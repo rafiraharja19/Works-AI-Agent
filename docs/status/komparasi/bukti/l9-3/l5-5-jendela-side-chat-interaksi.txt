@@ -1,0 +1,27 @@
+---
+
+== tema light ==
+  OK   panel terbuka dengan 3 tab
+  OK   menu terbuka
+  OK   item Open in window ada, item terakhir menu
+  OK   jendela OS terbuka di rute side-chat-window
+  OK   tab keluar dari panel utama (2 tab)
+  OK   jendela: judul tab, composer, Keep on top
+  OK   jendela tanpa sidebar aplikasi
+  OK   pesan terkirim tampil di jendela
+  OK   tab kembali ke panel (3 tab)
+  OK   pesan dari jendela ada di tab yang kembali
+
+== tema dark ==
+  OK   panel terbuka dengan 3 tab
+  OK   menu terbuka
+  OK   item Open in window ada, item terakhir menu
+  OK   jendela OS terbuka di rute side-chat-window
+  OK   tab keluar dari panel utama (2 tab)
+  OK   jendela: judul tab, composer, Keep on top
+  OK   jendela tanpa sidebar aplikasi
+  OK   pesan terkirim tampil di jendela
+  OK   tab kembali ke panel (3 tab)
+  OK   pesan dari jendela ada di tab yang kembali
+
+20/20 lulus

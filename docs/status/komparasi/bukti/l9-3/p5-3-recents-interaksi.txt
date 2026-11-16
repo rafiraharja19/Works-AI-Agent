@@ -1,0 +1,35 @@
+---
+
+== tema light lebar 1280 ==
+  OK   light 1280: label Recents 12px — 12px
+  OK   light 1280: judul kanal 12px, padding 6/10, radius 8, jumlah — {"size":"12px","pad":"6px 10px","radius":"8px","ct":"22"}
+  OK   light 1280: baris chat menjorok 28px — 28px
+  OK   light 1280: label hari 11px, kiri 28px — [{"t":"Today","size":"11px","pl":"28px"},{"t":"Yesterday","size":"11px","pl":"28px"},{"t":"Previous 7 days","size":"11px","pl":"28px"},{"t":"Older","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"}]
+  OK   light 1280: tanpa garis pemisah — 0px,0px,0px
+  OK   light 1280: ikon bintang di Starred
+
+== tema light lebar 1712 ==
+  OK   light 1712: label Recents 12px — 12px
+  OK   light 1712: judul kanal 12px, padding 6/10, radius 8, jumlah — {"size":"12px","pad":"6px 10px","radius":"8px","ct":"22"}
+  OK   light 1712: baris chat menjorok 28px — 28px
+  OK   light 1712: label hari 11px, kiri 28px — [{"t":"Today","size":"11px","pl":"28px"},{"t":"Yesterday","size":"11px","pl":"28px"},{"t":"Previous 7 days","size":"11px","pl":"28px"},{"t":"Older","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"}]
+  OK   light 1712: tanpa garis pemisah — 0px,0px,0px
+  OK   light 1712: ikon bintang di Starred
+
+== tema dark lebar 1280 ==
+  OK   dark 1280: label Recents 12px — 12px
+  OK   dark 1280: judul kanal 12px, padding 6/10, radius 8, jumlah — {"size":"12px","pad":"6px 10px","radius":"8px","ct":"22"}
+  OK   dark 1280: baris chat menjorok 28px — 28px
+  OK   dark 1280: label hari 11px, kiri 28px — [{"t":"Today","size":"11px","pl":"28px"},{"t":"Yesterday","size":"11px","pl":"28px"},{"t":"Previous 7 days","size":"11px","pl":"28px"},{"t":"Older","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"}]
+  OK   dark 1280: tanpa garis pemisah — 0px,0px,0px
+  OK   dark 1280: ikon bintang di Starred
+
+== tema dark lebar 1712 ==
+  OK   dark 1712: label Recents 12px — 12px
+  OK   dark 1712: judul kanal 12px, padding 6/10, radius 8, jumlah — {"size":"12px","pad":"6px 10px","radius":"8px","ct":"22"}
+  OK   dark 1712: baris chat menjorok 28px — 28px
+  OK   dark 1712: label hari 11px, kiri 28px — [{"t":"Today","size":"11px","pl":"28px"},{"t":"Yesterday","size":"11px","pl":"28px"},{"t":"Previous 7 days","size":"11px","pl":"28px"},{"t":"Older","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"},{"t":"Today","size":"11px","pl":"28px"}]
+  OK   dark 1712: tanpa garis pemisah — 0px,0px,0px
+  OK   dark 1712: ikon bintang di Starred
+
+24/24 lulus

@@ -1,0 +1,37 @@
+  GAGAL light: Search rules "pytest" menyaring — 4 of 12
+  GAGAL dark: Search rules "pytest" menyaring — 4 of 12
+  GAGAL: light: Search rules "pytest" menyaring 4 of 12
+  GAGAL: dark: Search rules "pytest" menyaring 4 of 12
+---
+
+== tema light ==
+  OK   light: Search rules tampil (>10 baris)
+  OK   light: Search rules hitungan awal 12 of 12 — 12 of 12
+  GAGAL light: Search rules "pytest" menyaring — 4 of 12
+  OK   light: Search rules tanpa hasil
+  OK   light: Search sites tampil (>10 baris)
+  OK   light: Search sites hitungan awal 12 of 12 — 12 of 12
+  OK   light: Search sites "site12" menyaring — 1 of 12
+  OK   light: Search sites tanpa hasil
+  OK   light: Search vault tampil (>10 baris)
+  OK   light: Search vault hitungan awal 12 of 12 — 12 of 12
+  OK   light: Search vault "entry-7" menyaring — 1 of 12
+  OK   light: Search vault tanpa hasil
+
+== tema dark ==
+  OK   dark: Search rules tampil (>10 baris)
+  OK   dark: Search rules hitungan awal 12 of 12 — 12 of 12
+  GAGAL dark: Search rules "pytest" menyaring — 4 of 12
+  OK   dark: Search rules tanpa hasil
+  OK   dark: Search sites tampil (>10 baris)
+  OK   dark: Search sites hitungan awal 12 of 12 — 12 of 12
+  OK   dark: Search sites "site12" menyaring — 1 of 12
+  OK   dark: Search sites tanpa hasil
+  OK   dark: Search vault tampil (>10 baris)
+  OK   dark: Search vault hitungan awal 12 of 12 — 12 of 12
+  OK   dark: Search vault "entry-7" menyaring — 1 of 12
+  OK   dark: Search vault tanpa hasil
+
+22/24 lulus
+  GAGAL: light: Search rules "pytest" menyaring 4 of 12
+  GAGAL: dark: Search rules "pytest" menyaring 4 of 12

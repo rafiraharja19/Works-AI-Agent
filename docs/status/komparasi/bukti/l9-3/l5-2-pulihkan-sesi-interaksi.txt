@@ -1,0 +1,8 @@
+---
+== light ==
+  OK   muat ulang dengan ?c=: preferensi tersimpan kembali di pesan bot
+  OK   baris pulihan tanpa tombol Undo — 0
+== dark ==
+  OK   muat ulang dengan ?c=: preferensi tersimpan kembali di pesan bot
+  OK   baris pulihan tanpa tombol Undo — 0
+4/4 lulus

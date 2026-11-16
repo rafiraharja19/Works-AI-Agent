@@ -1,0 +1,40 @@
+---
+  OK    landing (home): klik Folder
+  OK    landing (home): Explorer baru terbuka di C:\Users\user — 38602960|file:///C:/Users/user
+  OK    landing (home): klik Terminal
+  OK    landing (home): PowerShell anak baru hidup — 10460
+  OK    landing (home): PowerShell masih hidup 8 detik setelah klik — 10460
+
+== tanpa-folder ==
+  OK    kedua tombol aktif (tanpa aria-disabled) — [null,null]
+  OK    tooltip Folder — Open home folder
+  OK    tooltip Terminal — Open terminal in home
+  OK    percakapan tanpa folder: klik Folder
+  OK    percakapan tanpa folder: Explorer baru terbuka di C:\Users\user — 10618754|file:///C:/Users/user
+  OK    percakapan tanpa folder: klik Terminal
+  OK    percakapan tanpa folder: PowerShell anak baru hidup — 568
+  OK    percakapan tanpa folder: PowerShell masih hidup 8 detik setelah klik — 568
+
+== dengan-folder ==
+  OK    kedua tombol aktif (tanpa aria-disabled) — [null,null]
+  OK    tooltip Folder — Open work folder
+  OK    tooltip Terminal — Open terminal
+  OK    percakapan dengan folder: klik Folder
+  OK    percakapan dengan folder: Explorer baru terbuka di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-l9-3-uji-manual-c49545\apps\desktop\test\out\kerja i qXQVln — 62721592|file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/out/kerja i qXQVln
+  OK    percakapan dengan folder: klik Terminal
+  OK    percakapan dengan folder: PowerShell anak baru hidup — 6456
+  OK    percakapan dengan folder: PowerShell masih hidup 8 detik setelah klik — 6456
+
+== penolakan tetap ==
+  OK    openFolder menolak null
+  OK    openTerminal menolak null
+  OK    openFolder menolak kosong
+  OK    openTerminal menolak kosong
+  OK    openFolder menolak relatif
+  OK    openTerminal menolak relatif
+  OK    openFolder menolak UNC
+  OK    openTerminal menolak UNC
+  OK    openFolder menolak objek
+  OK    openTerminal menolak objek
+
+semua OK

@@ -1,0 +1,7 @@
+  GAGAL skrip berjalan tanpa galat — Error: halaman app://works tidak ditemukan:  |     at connectPage (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:26:22) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+  GAGAL: skrip berjalan tanpa galat Error: halaman app://works tidak ditemukan:  |     at connectPage (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:26:22) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+---
+  GAGAL skrip berjalan tanpa galat — Error: halaman app://works tidak ditemukan:  |     at connectPage (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:26:22) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+0/1 lulus
+  GAGAL: skrip berjalan tanpa galat Error: halaman app://works tidak ditemukan:  |     at connectPage (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:26:22) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

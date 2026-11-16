@@ -1,0 +1,37 @@
+  GAGAL light: kolom isian sejajar selebar kartu — {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}
+  GAGAL dark: kolom isian sejajar selebar kartu — {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}
+  GAGAL: light: kolom isian sejajar selebar kartu {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}
+  GAGAL: dark: kolom isian sejajar selebar kartu {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}
+---
+
+== tema light ==
+  OK   light: daftar MCP tampil
+  OK   light: 8 baris, hitungan 8 of 8
+  OK   light: tanpa env/tool di baris
+  OK   light: filter Needs sign-in 2 — ["google-drive","notion"]
+  OK   light: filter Error 2 — ["brave-search","changed-tools"]
+  OK   light: filter Pending 1 — ["sentry"]
+  OK   light: filter Connected 3 — ["filesystem","github","memory"]
+  OK   light: rincian terbuka di tempat dari baris Error
+  OK   light: rincian memuat env dan Delete — "npx -y brave-mcp@1.0.0\nAsk every time\n1 variable\n1 missing\nConfigure variables\n\nCould not start: BRA"
+  OK   light: tanpa dialog bersarang
+  GAGAL light: kolom isian sejajar selebar kartu — {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}
+  OK   light: klik lagi menutup rincian
+
+== tema dark ==
+  OK   dark: daftar MCP tampil
+  OK   dark: 8 baris, hitungan 8 of 8
+  OK   dark: tanpa env/tool di baris
+  OK   dark: filter Needs sign-in 2 — ["google-drive","notion"]
+  OK   dark: filter Error 2 — ["brave-search","changed-tools"]
+  OK   dark: filter Pending 1 — ["sentry"]
+  OK   dark: filter Connected 3 — ["filesystem","github","memory"]
+  OK   dark: rincian terbuka di tempat dari baris Error
+  OK   dark: rincian memuat env dan Delete — "npx -y brave-mcp@1.0.0\nAsk every time\n1 variable\n1 missing\nConfigure variables\n\nCould not start: BRA"
+  OK   dark: tanpa dialog bersarang
+  GAGAL dark: kolom isian sejajar selebar kartu — {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}
+  OK   dark: klik lagi menutup rincian
+
+22/24 lulus
+  GAGAL: light: kolom isian sejajar selebar kartu {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}
+  GAGAL: dark: kolom isian sejajar selebar kartu {"n":0,"sameLeft":true,"sameWidth":true,"fits":true,"rmRight":null}

@@ -1,0 +1,29 @@
+---
+== light ==
+  OK   daftar workflow tampil
+  OK   klik Edit membuka editor
+  OK   editor: 3 baris langkah, tanpa JSON
+  OK   tipe langkah: Agent step / Ask me first
+  OK   urutan berubah (langkah 1 kini pertanyaan)
+  OK   Add step menambah baris ke-4
+  OK   simpan ditolak: langkah baru kosong (pesan inline)
+  OK   tersimpan di backend: 4 langkah, urutan baru — check,research,write,step-4
+  OK   Audit log tampil (Developer mode)
+  OK   klik Details pada baris write_file
+  OK   rincian audit sebagai bidang (bukan JSON mentah) — file path|bytes|options
+  OK   nilai bertingkat tampil sebagai blok kode
+== dark ==
+  OK   daftar workflow tampil
+  OK   klik Edit membuka editor
+  OK   editor: 3 baris langkah, tanpa JSON
+  OK   tipe langkah: Agent step / Ask me first
+  OK   urutan berubah (langkah 1 kini pertanyaan)
+  OK   Add step menambah baris ke-4
+  OK   simpan ditolak: langkah baru kosong (pesan inline)
+  OK   tersimpan di backend: 4 langkah, urutan baru — check,research,write,step-4
+  OK   Audit log tampil (Developer mode)
+  OK   klik Details pada baris write_file
+  OK   rincian audit sebagai bidang (bukan JSON mentah) — file path|bytes|options
+  OK   nilai bertingkat tampil sebagai blok kode
+
+24/24 lulus

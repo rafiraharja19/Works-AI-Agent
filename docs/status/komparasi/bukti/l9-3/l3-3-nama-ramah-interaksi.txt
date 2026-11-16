@@ -1,0 +1,25 @@
+---
+  OK   provider uji dibuat
+  OK   model uji dibuat
+
+== tema light ==
+  OK   light: daftar kapabilitas tampil
+  OK   light: label dan nilai — "Vision\nMax output\n8192"
+  OK   light: Vision = Switch menyala, chip hilang
+  OK   light: teks bantuan tanpa Click to toggle
+  OK   light: tanpa JSON mentah
+  OK   light: Usage menampilkan nama provider
+  OK   light: id hanya di tooltip
+  OK   light: id tak dikenal jadi cadangan
+
+== tema dark ==
+  OK   dark: daftar kapabilitas tampil
+  OK   dark: label dan nilai — "Vision\nMax output\n8192"
+  OK   dark: Vision = Switch menyala, chip hilang
+  OK   dark: teks bantuan tanpa Click to toggle
+  OK   dark: tanpa JSON mentah
+  OK   dark: Usage menampilkan nama provider
+  OK   dark: id hanya di tooltip
+  OK   dark: id tak dikenal jadi cadangan
+
+18/18 lulus

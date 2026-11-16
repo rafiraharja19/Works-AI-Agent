@@ -1,0 +1,31 @@
+---
+
+== tema light ==
+  OK   light 1280 chat: kode sebaris memakai tema claude-light — {"surface1":"rgb(242, 242, 247)","radius":"4px","pad":"2px 4px","theme":"claude-light","bg":"rgb(242, 242, 247)","fg":"rgb(20, 24, 31)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":"rgb(255, 255, 255)","count":3,"rawPre":[],"hscroll":false}
+  OK   light 1280 chat: latar chip = --surface-1, radius 4px, padding 2px 4px — ["rgb(242, 242, 247)","4px","2px 4px"]
+  OK   light 1280 chat: kode sebaris monospace — "JetBrains Mono Variable", "JetBrains Mo
+  OK   light 1280 chat: tanpa <pre> mentah — []
+  OK   light 1280 chat: tanpa scroll horizontal
+  OK   light 1280 settings: label monospace memakai tema kode — {"surface1":"rgb(242, 242, 247)","radius":"4px","pad":"2px 4px","theme":"claude-light","bg":"rgb(242, 242, 247)","fg":"rgb(20, 24, 31)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":null,"count":1,"rawPre":[],"hscroll":false}
+  OK   light 1712 chat: kode sebaris memakai tema claude-light — {"surface1":"rgb(242, 242, 247)","radius":"4px","pad":"2px 4px","theme":"claude-light","bg":"rgb(242, 242, 247)","fg":"rgb(20, 24, 31)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":"rgb(255, 255, 255)","count":3,"rawPre":[],"hscroll":false}
+  OK   light 1712 chat: latar chip = --surface-1, radius 4px, padding 2px 4px — ["rgb(242, 242, 247)","4px","2px 4px"]
+  OK   light 1712 chat: kode sebaris monospace — "JetBrains Mono Variable", "JetBrains Mo
+  OK   light 1712 chat: tanpa <pre> mentah — []
+  OK   light 1712 chat: tanpa scroll horizontal
+  OK   light 1712 settings: label monospace memakai tema kode — {"surface1":"rgb(242, 242, 247)","radius":"4px","pad":"2px 4px","theme":"claude-light","bg":"rgb(242, 242, 247)","fg":"rgb(20, 24, 31)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":null,"count":1,"rawPre":[],"hscroll":false}
+
+== tema dark ==
+  OK   dark 1280 chat: kode sebaris memakai tema claude-dark — {"surface1":"rgb(44, 44, 46)","radius":"4px","pad":"2px 4px","theme":"claude-dark","bg":"rgb(44, 44, 46)","fg":"rgb(234, 236, 240)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":"rgb(25, 25, 25)","count":3,"rawPre":[],"hscroll":false}
+  OK   dark 1280 chat: latar chip = --surface-1, radius 4px, padding 2px 4px — ["rgb(44, 44, 46)","4px","2px 4px"]
+  OK   dark 1280 chat: kode sebaris monospace — "JetBrains Mono Variable", "JetBrains Mo
+  OK   dark 1280 chat: tanpa <pre> mentah — []
+  OK   dark 1280 chat: tanpa scroll horizontal
+  OK   dark 1280 settings: label monospace memakai tema kode — {"surface1":"rgb(44, 44, 46)","radius":"4px","pad":"2px 4px","theme":"claude-dark","bg":"rgb(44, 44, 46)","fg":"rgb(234, 236, 240)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":null,"count":1,"rawPre":[],"hscroll":false}
+  OK   dark 1712 chat: kode sebaris memakai tema claude-dark — {"surface1":"rgb(44, 44, 46)","radius":"4px","pad":"2px 4px","theme":"claude-dark","bg":"rgb(44, 44, 46)","fg":"rgb(234, 236, 240)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":"rgb(25, 25, 25)","count":3,"rawPre":[],"hscroll":false}
+  OK   dark 1712 chat: latar chip = --surface-1, radius 4px, padding 2px 4px — ["rgb(44, 44, 46)","4px","2px 4px"]
+  OK   dark 1712 chat: kode sebaris monospace — "JetBrains Mono Variable", "JetBrains Mo
+  OK   dark 1712 chat: tanpa <pre> mentah — []
+  OK   dark 1712 chat: tanpa scroll horizontal
+  OK   dark 1712 settings: label monospace memakai tema kode — {"surface1":"rgb(44, 44, 46)","radius":"4px","pad":"2px 4px","theme":"claude-dark","bg":"rgb(44, 44, 46)","fg":"rgb(234, 236, 240)","font":"\"JetBrains Mono Variable\", \"JetBrains Mo","preBg":null,"count":1,"rawPre":[],"hscroll":false}
+
+24/24 lulus

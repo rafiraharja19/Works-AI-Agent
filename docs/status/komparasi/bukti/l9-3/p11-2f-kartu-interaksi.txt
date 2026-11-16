@@ -1,0 +1,42 @@
+  GAGAL skrip tidak galat — Error: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+GAGAL: 1 dari 25
+---
+
+== tema light ==
+  light 1280 automations: {"cards":3,"squareCards":0,"badRadius":0,"thick":0,"tinted":0,"segClipped":[],"bigHeadings":[],"tallInputs":0,"overflowX":false}
+  OK   light 1280 automations: ada kartu
+  OK   light 1280 automations: tak ada kartu radius 0 / bukan 12 — bad=0
+  OK   light 1280 automations: garis kartu 0,5 px
+  OK   light 1280 automations: tak ada kartu berlatar abu/biru — n=0
+  OK   light 1280 automations: segmented tak terpotong
+  OK   light 1280 automations: tak ada judul 15/600
+  OK   light 1280 automations: tak ada input 40 px — n=0
+  OK   light 1280 automations: tanpa gulir horizontal
+  light 1280 subagents: {"cards":3,"squareCards":0,"badRadius":0,"thick":0,"tinted":0,"segClipped":[],"bigHeadings":[],"tallInputs":0,"overflowX":false}
+  OK   light 1280 subagents: ada kartu
+  OK   light 1280 subagents: tak ada kartu radius 0 / bukan 12 — bad=0
+  OK   light 1280 subagents: garis kartu 0,5 px
+  OK   light 1280 subagents: tak ada kartu berlatar abu/biru — n=0
+  OK   light 1280 subagents: segmented tak terpotong
+  OK   light 1280 subagents: tak ada judul 15/600
+  OK   light 1280 subagents: tak ada input 40 px — n=0
+  OK   light 1280 subagents: tanpa gulir horizontal
+  light 1280 external-agents: {"cards":2,"squareCards":0,"badRadius":0,"thick":0,"tinted":0,"segClipped":[],"bigHeadings":[],"tallInputs":0,"overflowX":false}
+  OK   light 1280 external-agents: ada kartu
+  OK   light 1280 external-agents: tak ada kartu radius 0 / bukan 12 — bad=0
+  OK   light 1280 external-agents: garis kartu 0,5 px
+  OK   light 1280 external-agents: tak ada kartu berlatar abu/biru — n=0
+  OK   light 1280 external-agents: segmented tak terpotong
+  OK   light 1280 external-agents: tak ada judul 15/600
+  OK   light 1280 external-agents: tak ada input 40 px — n=0
+  OK   light 1280 external-agents: tanpa gulir horizontal
+  GAGAL skrip tidak galat — Error: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+    at <anonymous>:4:17
+    at <anonymous>:18:5
+
+GAGAL: 1 dari 25
+Error: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+    at <anonymous>:4:17
+    at <anonymous>:18:5
+    at Object.evaluate (file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/cdp.mjs:114:42)
+    at async file:///D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l9-3-uji-manual-c49545/apps/desktop/test/p11-2f-kartu-interaksi.mjs:97:19

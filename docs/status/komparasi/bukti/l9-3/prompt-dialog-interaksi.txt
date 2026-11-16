@@ -1,0 +1,12 @@
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of undefined (reading 'querySelectorAll') |     at <anonymous>:1:202 |     at <anonymous>:1:554
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of undefined (reading 'querySelectorAll') |     at <anonymous>:1:202 |     at <anonymous>:1:554
+---
+
+== dark ==
+  OK   Subagents: ada profil untuk diduplikat — ["peneliti","peringkas"]
+
+-- Duplicate profile (dark) --
+  GAGAL skrip berjalan tanpa galat — Error: TypeError: Cannot read properties of undefined (reading 'querySelectorAll') |     at <anonymous>:1:202 |     at <anonymous>:1:554
+
+1/2 lulus
+  GAGAL: skrip berjalan tanpa galat Error: TypeError: Cannot read properties of undefined (reading 'querySelectorAll') |     at <anonymous>:1:202 |     at <anonymous>:1:554

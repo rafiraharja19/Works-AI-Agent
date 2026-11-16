@@ -1,0 +1,56 @@
+  GAGAL berisi-scheduled-edit-1280-terang: tombol 30 px/13 px — [[30,32],[13,14]]
+  GAGAL berisi-workflows-edit-1280-terang: input/select 32 px/14 px — [[28,32],[13,14]]
+  GAGAL berisi-scheduled-edit-1712-terang: tombol 30 px/13 px — [[30,32],[13,14]]
+  GAGAL berisi-workflows-edit-1712-terang: input/select 32 px/14 px — [[28,32],[13,14]]
+  GAGAL berisi-scheduled-edit-1280-gelap: tombol 30 px/13 px — [[30,32],[13,14]]
+  GAGAL berisi-workflows-edit-1280-gelap: input/select 32 px/14 px — [[28,32],[13,14]]
+  GAGAL berisi-scheduled-edit-1712-gelap: tombol 30 px/13 px — [[30,32],[13,14]]
+  GAGAL berisi-workflows-edit-1712-gelap: input/select 32 px/14 px — [[28,32],[13,14]]
+  GAGAL: berisi-scheduled-edit-1280-terang: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1280-terang: input/select 32 px/14 px [[28,32],[13,14]]
+  GAGAL: berisi-scheduled-edit-1712-terang: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1712-terang: input/select 32 px/14 px [[28,32],[13,14]]
+  GAGAL: berisi-scheduled-edit-1280-gelap: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1280-gelap: input/select 32 px/14 px [[28,32],[13,14]]
+  GAGAL: berisi-scheduled-edit-1712-gelap: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1712-gelap: input/select 32 px/14 px [[28,32],[13,14]]
+---
+  OK   berisi-scheduled-history-1712-gelap: input/select 32 px/14 px — [[],[]]
+  OK   berisi-scheduled-history-1712-gelap: teks terkecil >= 12 px — 13
+  OK   berisi-scheduled-history-1712-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   berisi-scheduled-history-1712-gelap: judul kelompok di luar kartu — true
+  OK   berisi-workflows-1712-gelap: tombol 30 px/13 px — [[30],[13]]
+  OK   berisi-workflows-1712-gelap: input/select 32 px/14 px — [[32],[14]]
+  OK   berisi-workflows-1712-gelap: teks terkecil >= 12 px — 13
+  OK   berisi-workflows-1712-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   berisi-workflows-1712-gelap: judul kelompok di luar kartu — true
+  OK   berisi-workflows-edit-1712-gelap: tombol 30 px/13 px — [[30],[13]]
+  GAGAL berisi-workflows-edit-1712-gelap: input/select 32 px/14 px — [[28,32],[13,14]]
+  OK   berisi-workflows-edit-1712-gelap: teks terkecil >= 12 px — 13
+  OK   berisi-workflows-edit-1712-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   berisi-workflows-edit-1712-gelap: judul kelompok di luar kartu — true
+  OK   berisi-activity-1712-gelap: tombol 30 px/13 px — [[30],[13]]
+  OK   berisi-activity-1712-gelap: input/select 32 px/14 px — [[],[]]
+  OK   berisi-activity-1712-gelap: teks terkecil >= 12 px — 12
+  OK   berisi-activity-1712-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   berisi-activity-1712-gelap: judul kelompok di luar kartu — true
+  OK   berisi-notifications-1712-gelap: tombol 30 px/13 px — [[],[]]
+  OK   berisi-notifications-1712-gelap: input/select 32 px/14 px — [[],[]]
+  OK   berisi-notifications-1712-gelap: teks terkecil >= 12 px — 13
+  OK   berisi-notifications-1712-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   berisi-notifications-1712-gelap: judul kelompok di luar kartu — true
+  OK   berisi-audit-1712-gelap: tombol 30 px/13 px — [[30],[13]]
+  OK   berisi-audit-1712-gelap: input/select 32 px/14 px — [[],[]]
+  OK   berisi-audit-1712-gelap: teks terkecil >= 12 px — 13
+  OK   berisi-audit-1712-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   berisi-audit-1712-gelap: judul kelompok di luar kartu — true
+
+272/280 lulus
+  GAGAL: berisi-scheduled-edit-1280-terang: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1280-terang: input/select 32 px/14 px [[28,32],[13,14]]
+  GAGAL: berisi-scheduled-edit-1712-terang: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1712-terang: input/select 32 px/14 px [[28,32],[13,14]]
+  GAGAL: berisi-scheduled-edit-1280-gelap: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1280-gelap: input/select 32 px/14 px [[28,32],[13,14]]
+  GAGAL: berisi-scheduled-edit-1712-gelap: tombol 30 px/13 px [[30,32],[13,14]]
+  GAGAL: berisi-workflows-edit-1712-gelap: input/select 32 px/14 px [[28,32],[13,14]]

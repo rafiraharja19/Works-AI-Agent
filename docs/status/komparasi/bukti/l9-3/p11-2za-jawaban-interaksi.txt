@@ -1,0 +1,19 @@
+---
+
+== tema light ==
+  OK   light: percakapan kartu dibuka
+  OK   light: kartu Run code ada
+  OK   light: teks provider_unconfigured muncul
+  OK   light: tepat 1 request (tanpa ulang otomatis) — request=1
+  OK   light: tombol Retry ada
+  teks: Works isn't connected to an AI provider. Finish setup in Settings, then Retry.Retry
+
+== tema dark ==
+  OK   dark: percakapan kartu dibuka
+  OK   dark: kartu Run code ada
+  OK   dark: teks provider_unconfigured muncul
+  OK   dark: tepat 1 request (tanpa ulang otomatis) — request=1
+  OK   dark: tombol Retry ada
+  teks: Works isn't connected to an AI provider. Finish setup in Settings, then Retry.Retry
+
+10/10 lulus

@@ -1,0 +1,17 @@
+---
+
+== light · 1280 ==
+  OK   tema light aktif
+  OK   '/' berakhir di #/chat (bukan #/setup) — #/chat
+  OK   banner peringatan tampil tanpa kunci — Works is not connected to an AI provider yet, so it cannot answer.Finish setup
+  OK   klik Finish setup
+  OK   membuka Settings › Models & keys — #/settings?section=models
+
+== dark · 1280 ==
+  OK   tema dark aktif
+  OK   '/' berakhir di #/chat (bukan #/setup) — #/chat
+  OK   banner peringatan tampil tanpa kunci — Works is not connected to an AI provider yet, so it cannot answer.Finish setup
+  OK   klik Finish setup
+  OK   membuka Settings › Models & keys — #/settings?section=models
+
+10/10 lulus

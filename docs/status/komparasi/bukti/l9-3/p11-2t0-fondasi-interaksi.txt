@@ -1,0 +1,35 @@
+---
+
+== tema terang ==
+  OK   reminders-1280-terang: tombol 30 px/13 px — [[30],[13]]
+  OK   reminders-1280-terang: input/select 32 px/14 px — [[32],[14]]
+  OK   reminders-1280-terang: teks terkecil >= 12 px — 13
+  OK   reminders-1280-terang: tab toolbar 13 px — [13]
+  OK   reminders-1280-terang: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   tasks-scheduled-1280-terang: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+  OK   knowledge-memory-1280-terang: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+  OK   reminders-1712-terang: tombol 30 px/13 px — [[30],[13]]
+  OK   reminders-1712-terang: input/select 32 px/14 px — [[32],[14]]
+  OK   reminders-1712-terang: teks terkecil >= 12 px — 13
+  OK   reminders-1712-terang: tab toolbar 13 px — [13]
+  OK   reminders-1712-terang: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   tasks-scheduled-1712-terang: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+  OK   knowledge-memory-1712-terang: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+
+== tema gelap ==
+  OK   reminders-1280-gelap: tombol 30 px/13 px — [[30],[13]]
+  OK   reminders-1280-gelap: input/select 32 px/14 px — [[32],[14]]
+  OK   reminders-1280-gelap: teks terkecil >= 12 px — 13
+  OK   reminders-1280-gelap: tab toolbar 13 px — [13]
+  OK   reminders-1280-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   tasks-scheduled-1280-gelap: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+  OK   knowledge-memory-1280-gelap: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+  OK   reminders-1712-gelap: tombol 30 px/13 px — [[30],[13]]
+  OK   reminders-1712-gelap: input/select 32 px/14 px — [[32],[14]]
+  OK   reminders-1712-gelap: teks terkecil >= 12 px — 13
+  OK   reminders-1712-gelap: tab toolbar 13 px — [13]
+  OK   reminders-1712-gelap: lebar isi 768, tanpa gulir mendatar — 768 false
+  OK   tasks-scheduled-1712-gelap: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+  OK   knowledge-memory-1712-gelap: tab 13 px, lebar 768, tanpa gulir mendatar — [[13],768,false]
+
+28/28 lulus

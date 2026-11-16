@@ -1,0 +1,3 @@
+---
+OK   light: rgb(0, 98, 204) di atas rgb(255,255,255) = 5.80:1
+OK   dark: rgb(77, 163, 255) di atas rgb(28,28,30) = 6.48:1
