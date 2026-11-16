@@ -1,0 +1,44 @@
+== 8-kontras: --tier kontras
+ui-sweep tier=kontras scope=all
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-PAE8lM
+  kontras-render:alat: 0 kegagalan
+  kontras-render:chat: 0 kegagalan
+  kontras-render:audit-ascii: 0 kegagalan
+  kontras-render:inbox: 0 kegagalan
+  kontras-render:knowledge: 0 kegagalan
+  kontras-render:tasks: 0 kegagalan
+  kontras-render:settings: 0 kegagalan
+  kontras chat light: 61 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
+    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
+  kontras chat dark: 61 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
+    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
+  kontras audit-ascii light: 39 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
+    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
+  kontras audit-ascii dark: 39 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
+    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
+  kontras inbox light: 91 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
+    3.91:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
+  kontras inbox dark: 91 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
+    3.6:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
+  kontras knowledge light: 44 teks diukur (11 dilewati: animasi/opasitas < 1), 2 di bawah ambang
+    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
+    3.91:1 (perlu 4.5) button.cursor-pointer.whitespace-nowrap.text-muted-foreground "Memory" rgb(0, 98, 204)
+  kontras knowledge dark: 44 teks diukur (11 dilewati: animasi/opasitas < 1), 2 di bawah ambang
+    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
+    3.6:1 (perlu 4.5) button.cursor-pointer.whitespace-nowrap.text-muted-foreground "Memory" rgb(77, 163, 255)
+  kontras tasks light: 38 teks diukur (11 dilewati: animasi/opasitas < 1), 2 di bawah ambang
+    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
+    3.91:1 (perlu 4.5) button.cursor-pointer.whitespace-nowrap.text-muted-foreground "Scheduled" rgb(0, 98, 204)
+  kontras tasks dark: 38 teks diukur (11 dilewati: animasi/opasitas < 1), 2 di bawah ambang
+    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
+    3.6:1 (perlu 4.5) button.cursor-pointer.whitespace-nowrap.text-muted-foreground "Scheduled" rgb(77, 163, 255)
+  kontras settings light: 35 teks diukur (0 dilewati: animasi/opasitas < 1), 2 di bawah ambang
+    4.37:1 (perlu 4.5) span.ml-auto.rounded-full.bg-accent/12 "New" rgb(0, 98, 204)
+    3.91:1 (perlu 4.5) button.cursor-pointer.whitespace-nowrap.text-muted-foreground "Collapsed" rgb(0, 98, 204)
+  kontras settings dark: 35 teks diukur (0 dilewati: animasi/opasitas < 1), 2 di bawah ambang
+    4.36:1 (perlu 4.5) span.ml-auto.rounded-full.bg-accent/12 "New" rgb(77, 163, 255)
+    3.6:1 (perlu 4.5) button.cursor-pointer.whitespace-nowrap.text-muted-foreground "Collapsed" rgb(77, 163, 255)
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-kontras-2026-11-16T09-11-22-801Z.json
+exit 0

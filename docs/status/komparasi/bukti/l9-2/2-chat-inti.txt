@@ -1,0 +1,17 @@
+== 2-chat-inti: --tier full --scope smoke,chat-explain,dock,files-open,dock-question,side-chat-open
+ui-sweep tier=full scope=smoke,chat-explain,dock,files-open,dock-question,side-chat-open
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-ze49DQ
+  smoke: 0 kegagalan
+  chat-explain: 0 kegagalan
+  dock: 0 kegagalan
+  files-open: 0 kegagalan
+  dock-question: 0 kegagalan
+  side-chat-open: 4 kegagalan (panel-composer-hit)
+
+kegagalan baru: 4 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T08-36-35-333Z.json
+  BARU side-chat-open 2120x800 dark ×1.25: panel-composer-hit {"name":"right","mode":"split","cover":null}
+  BARU side-chat-open 2120x800 dark ×1.25: panel-composer-hit {"name":"left","mode":"split","cover":"div.relative w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom"}
+  BARU side-chat-open 2160x800 dark ×1.25: panel-composer-hit {"name":"right","mode":"split","cover":null}
+  BARU side-chat-open 2160x800 dark ×1.25: panel-composer-hit {"name":"left","mode":"split","cover":"div.relative w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom"}
+exit (grup 2 dilanjutkan dari skrip lama; kode keluar lihat 'kegagalan baru' di atas)

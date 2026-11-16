@@ -1,0 +1,13 @@
+== 4-widget: --tier full --scope widget
+ui-sweep tier=full scope=widget
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-nRVa5n
+  widget:W1: 0 kegagalan
+  widget:W2: 0 kegagalan
+  widget:W3: 0 kegagalan
+  widget:W4: 0 kegagalan
+  widget:W5: 0 kegagalan
+  widget:W6: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T08-46-38-434Z.json
+exit 0

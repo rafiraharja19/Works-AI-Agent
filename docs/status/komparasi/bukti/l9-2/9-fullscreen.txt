@@ -1,0 +1,14 @@
+== 9-fullscreen: --tier full --fullscreen --scope smoke,dock,side-chat-open,chat-width
+ui-sweep tier=full scope=smoke,dock,side-chat-open,chat-width fullscreen
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-Y660ny
+  peringatan: layar penuh lewat CDP tidak tersedia ('Browser.getWindowForTarget' wasn't found); memakai ukuran jendela nyata
+  smoke: 0 kegagalan
+  dock: 0 kegagalan
+  side-chat-open: 0 kegagalan
+  chat-width:narrow: 0 kegagalan
+  chat-width:medium: 0 kegagalan
+  chat-width:wide: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T10-01-26-358Z.json
+exit 0

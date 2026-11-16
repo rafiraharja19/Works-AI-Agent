@@ -1,0 +1,17 @@
+== 3-ask-card: --tier full --scope ask-card
+ui-sweep tier=full scope=ask-card
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-wxv6yB
+  ask-card:persetujuan kode: 0 kegagalan
+  ask-card:persetujuan shell panjang: 0 kegagalan
+  ask-card:persetujuan path panjang: 0 kegagalan
+  ask-card:persetujuan diff: 0 kegagalan
+  ask-card:pilihan tunggal: 0 kegagalan
+  ask-card:pilihan ganda: 0 kegagalan
+  ask-card:ranking: 0 kegagalan
+  ask-card:teks bebas: 0 kegagalan
+  ask-card:multi-langkah: 0 kegagalan
+  ask-card:Plan panjang: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\funny-curran-0ba27f\apps\desktop\test\out\ui-sweep-full-2026-11-16T09-44-55-924Z.json
+exit (grup 3 dilanjutkan dari skrip lama; lihat 'kegagalan baru' di atas)
