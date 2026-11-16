@@ -227,7 +227,7 @@ function ChatCallout({ type, text }: { type: string; text: string }) {
  */
 const CHAT_CONTENT_CLASSES =
   "chat-prose max-w-none text-[length:var(--chat-body-size)] leading-[var(--chat-body-leading)] " +
-  "[&_a]:text-primary [&_a]:underline [&_li]:ml-4 [&_li]:mb-1 [&_ul>li]:list-disc [&_ol>li]:list-decimal " +
+  "[&_a]:text-accent-link [&_a]:underline [&_li]:ml-4 [&_li]:mb-1 [&_ul>li]:list-disc [&_ol>li]:list-decimal " +
   "[&_strong]:font-semibold [&_a]:rounded-sm " +
   "[&_p]:max-w-[var(--chat-content-width)] [&_ul]:max-w-[var(--chat-content-width)] [&_ol]:max-w-[var(--chat-content-width)] " +
   "[&_blockquote]:max-w-[var(--chat-content-width)] [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:italic " +

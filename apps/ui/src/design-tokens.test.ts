@@ -233,6 +233,14 @@ describe("radius dan skala z", () => {
     }
   });
 
+  it("tautan markdown chat memakai token accent-link (N14b-35), bukan primary", () => {
+    const markdown = readFileSync(new URL("./components/chat-markdown.tsx", import.meta.url), "utf8");
+    expect(markdown).toContain("[&_a]:text-accent-link");
+    expect(markdown).not.toContain("[&_a]:text-primary");
+    expect(contrast(dark, "--accent-link", "--bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light, "--accent-link", "--bg")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("styles.css tidak memakai border-radius piksel mentah", () => {
     const raw = [...css.matchAll(/border-radius:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => /^\d+px$/.test(value) && value !== "0px");
     expect(raw).toEqual([]);
