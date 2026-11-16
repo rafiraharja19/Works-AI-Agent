@@ -88,7 +88,7 @@ export function AttachMenu({
           return;
         }
         console.error("[attach-menu]", error);
-        notify.error(t("files.error.unavailable"));
+        notify.error("This file source is not available on this device or browser.");
       })
       .finally(() => {
         setBusy(false);
