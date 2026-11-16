@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUp, Mic, Plus, Square } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatModePicker } from "@/components/chat-mode-picker";
-import { useI18n } from "@/lib/i18n";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { consumePrefillAppend, removeChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
 import { attachChatFile } from "@/components/chat-dropzone";
@@ -123,7 +122,6 @@ export function ChatComposer({
   /** 15.8-f: slash command dari plugin terpasang; muncul di menu `/` dan diperluas jadi prompt saat dikirim. */
   pluginCommands?: Array<{ command: string; description: string }>;
 }) {
-  const { t, lang } = useI18n();
   const [input, setInput] = useState(initialDraft ?? "");
   const [listening, setListening] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
@@ -384,7 +382,7 @@ export function ChatComposer({
     event.preventDefault();
     void submit();
   };
-  const addFiles = (files: File[]) => (onAttachFiles ? onAttachFiles(files) : files.forEach((file) => attachChatFile(file, t)));
+  const addFiles = (files: File[]) => (onAttachFiles ? onAttachFiles(files) : files.forEach((file) => attachChatFile(file)));
   const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
     const items = event.clipboardData?.items;
     if (!items) return;
@@ -414,7 +412,7 @@ export function ChatComposer({
     const recognition = new Recognition();
     recognitionRef.current = recognition;
     dictationBaseRef.current = input;
-    recognition.lang = lang === "en" ? "en-US" : "id-ID";
+    recognition.lang = "en-US";
     recognition.interimResults = true;
     recognition.onresult = (event) => {
       const text = Array.from(event.results)

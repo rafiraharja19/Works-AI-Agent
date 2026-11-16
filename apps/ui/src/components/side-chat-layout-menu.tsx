@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useI18n } from "@/lib/i18n";
 import { openActiveSideChatInWindow } from "@/lib/side-chat/window-bridge";
 import { setSideChatLayout, useSideChatLayout, type SideChatPosition } from "@/lib/side-chat/layout";
 
@@ -19,16 +18,15 @@ const ITEM = "group gap-2.5 pl-2 [&>span:first-child]:hidden";
 
 type Arrange = "fill" | "split" | "float";
 
-const MOVES: Array<{ value: Exclude<SideChatPosition, "float">; icon: LucideIcon; key: "bot.sideChatMoveLeft" | "bot.sideChatMoveRight" | "bot.sideChatMoveTop" | "bot.sideChatMoveBottom" }> = [
-  { value: "left", icon: PanelLeft, key: "bot.sideChatMoveLeft" },
-  { value: "right", icon: PanelRight, key: "bot.sideChatMoveRight" },
-  { value: "top", icon: PanelTop, key: "bot.sideChatMoveTop" },
-  { value: "bottom", icon: PanelBottom, key: "bot.sideChatMoveBottom" },
+const MOVES: Array<{ value: Exclude<SideChatPosition, "float">; icon: LucideIcon; label: string }> = [
+  { value: "left", icon: PanelLeft, label: "Left" },
+  { value: "right", icon: PanelRight, label: "Right" },
+  { value: "top", icon: PanelTop, label: "Top" },
+  { value: "bottom", icon: PanelBottom, label: "Bottom" },
 ];
 
 /** Menu tata letak panel Side Chat (Foto 6): "Move" (kiri/kanan/atas/bawah) dan "Fill and arrange" (Fill, Split, Float). */
 export function SideChatLayoutMenu() {
-  const { t } = useI18n();
   const layout = useSideChatLayout();
   const arrange: Arrange = layout.fill ? "fill" : layout.position === "float" ? "float" : "split";
   const canOpenWindow = typeof window !== "undefined" && !!window.works?.desktop?.openSideChatWindow; // hanya di aplikasi desktop
@@ -50,10 +48,10 @@ export function SideChatLayoutMenu() {
         <DropdownMenuContent align="end" wide>
           <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">Move</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={move} onValueChange={(value) => setSideChatLayout({ position: value as SideChatPosition, fill: false })}>
-            {MOVES.map(({ value, icon: Icon, key }) => (
+            {MOVES.map(({ value, icon: Icon, label }) => (
               <DropdownMenuRadioItem key={value} value={value} className={ITEM}>
                 <Icon className="icon-md text-muted-foreground" aria-hidden="true" />
-                {t(key)}
+                {label}
               <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
               </DropdownMenuRadioItem>
             ))}

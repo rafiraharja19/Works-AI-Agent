@@ -15,7 +15,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useI18n } from "@/lib/i18n";
 import { assignAxes, formatAxisNumber, formatTooltipNumber, hasRightAxis } from "@/lib/chart-scale";
 import { parseNumericCell } from "@/lib/parse-number";
 
@@ -57,7 +56,6 @@ const TOOLTIP_STYLE = {
 export const LEGEND_FOLD = 8;
 
 export function ChatArtifactChart({ artifact }: { artifact: Record<string, unknown> }) {
-  const { lang } = useI18n();
   // Nama series yang di-nonaktifkan lewat klik legend (line/bar saja --
   // pie merepresentasikan satu series lintas kategori, "toggle series"
   // tidak relevan di situ).
@@ -128,11 +126,11 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
           <LineChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
             <XAxis dataKey="x" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-            <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={56} />
+            <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={56} />
             {rightAxis && (
-              <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={48} />
             )}
-            <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatTooltipNumber(value, lang)} />
+            <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatTooltipNumber(value)} />
             {seriesNames.length > 1 && !customLegend && (
               <Legend
                 wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
@@ -157,11 +155,11 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
           <BarChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
             <XAxis dataKey="x" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-            <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={56} />
+            <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={56} />
             {rightAxis && (
-              <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={48} />
             )}
-            <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatTooltipNumber(value, lang)} />
+            <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatTooltipNumber(value)} />
             {seriesNames.length > 1 && !customLegend && (
               <Legend
                 wrapperStyle={{ fontSize: 12, cursor: "pointer" }}

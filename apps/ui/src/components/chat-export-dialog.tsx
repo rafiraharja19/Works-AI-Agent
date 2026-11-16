@@ -3,7 +3,6 @@ import { Download, FileCode2, FileText, FileType, Loader2 } from "lucide-react";
 import { apiJson } from "@/lib/api";
 import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
 import { listMessages } from "@/lib/conversations";
-import { useI18n } from "@/lib/i18n";
 import {
   Dialog,
   DialogContent,
@@ -30,9 +29,9 @@ type ChatExportDialogProps = {
 
 type DialogFormat = ConversationExportFormat | "pdf";
 const FORMATS = [
-  { value: "markdown", icon: FileText, ext: ".md", name: "bot.exportMarkdown", hint: "bot.exportMarkdownHint" },
-  { value: "pdf", icon: FileType, ext: ".pdf", name: "bot.exportPdf", hint: "bot.exportPdfHint" },
-  { value: "html", icon: FileCode2, ext: ".html", name: "bot.exportHtml", hint: "bot.exportHtmlHint" },
+  { value: "markdown", icon: FileText, ext: ".md", name: "Markdown", hint: "Plain text with headings, easy to edit" },
+  { value: "pdf", icon: FileType, ext: ".pdf", name: "PDF", hint: "Fixed layout, good for sharing and printing" },
+  { value: "html", icon: FileCode2, ext: ".html", name: "HTML", hint: "One page you can open in any browser" },
 ] as const;
 const optionClass =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-control border-hairline px-3 py-1.5 text-callout hover:bg-surface";
@@ -41,7 +40,6 @@ const numberClass =
 
 /** Dialog Export (L0.7/L3.15): memuat pesan + chapter sendiri, membangun berkas di klien, tanpa mengirim ke backend. */
 export function ChatExportDialog({ open, onOpenChange, conversationId, title, onReturnFocus }: ChatExportDialogProps) {
-  const { t } = useI18n();
   const [format, setFormat] = useState<DialogFormat>("markdown");
   const [useChapters, setUseChapters] = useState(true);
   const [scope, setScope] = useState<"all" | "range">("all");
@@ -90,7 +88,7 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
     setBusy(true);
     setFailed(false);
     try {
-      const exported = buildConversationExport(title || "New chat", rows, "en", format === "pdf" ? "html" : format, {
+      const exported = buildConversationExport(title || "New chat", rows, format === "pdf" ? "html" : format, {
         chapters: useChapters && hasChapters ? chapters : undefined,
         range: scope === "range" ? { from, to } : undefined,
       });
@@ -140,11 +138,11 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
             <RadioGroup value={format} onValueChange={(v) => setFormat(v as DialogFormat)} aria-label="Format" className="gap-1.5">
               {formats.map(({ value, icon: Icon, ext, name, hint }, index) => (
                 <label key={value} className={optionClass}>
-                  <RadioGroupItem ref={index === 0 ? firstRef : undefined} value={value} aria-label={t(name)} />
+                  <RadioGroupItem ref={index === 0 ? firstRef : undefined} value={value} aria-label={name} />
                   <Icon className="icon-md text-muted-foreground" aria-hidden="true" />
                   <span className="flex-1">
-                    {t(name)}
-                    <small className="block text-footnote text-muted-foreground">{t(hint)}</small>
+                    {name}
+                    <small className="block text-footnote text-muted-foreground">{hint}</small>
                   </span>
                   <span className="rounded-full border-hairline px-2 text-caption text-muted-foreground">{ext}</span>
                 </label>

@@ -1,5 +1,4 @@
 import type { ComponentType } from "react";
-import type { TranslationKey } from "@/lib/i18n";
 
 /** Kode galat tunggal untuk semua sumber/tujuan file (pintu masuk dan keluar). */
 export type FileErrorCode =
@@ -9,6 +8,16 @@ export type FileErrorCode =
   | "network"
   | "auth"
   | "cancelled";
+
+/** Teks galat untuk pengguna, per kode. */
+export const FILE_ERROR_TEXT: Record<FileErrorCode, string> = {
+  denied: "Access denied. Check permissions and try again.",
+  unavailable: "This file source is not available on this device or browser.",
+  too_large: "The file is too large.",
+  network: "Network problem. Please try again.",
+  auth: "Sign-in failed or was cancelled.",
+  cancelled: "Cancelled.",
+};
 
 export class FileSourceError extends Error {
   readonly code: FileErrorCode;
@@ -64,7 +73,7 @@ export interface PickOptions {
  */
 export interface FileSource {
   readonly id: SourceId;
-  readonly labelKey: TranslationKey;
+  readonly label: string;
   readonly icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   available(): boolean;
   /** Opsional: dipanggil saat menu dibuka agar skrip/izin siap sebelum klik pemilihan. */

@@ -1,7 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Plus, Search, Target, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
-import { useI18n, type Translate } from "@/lib/i18n";
 import { useCalc, type CalcScenarioView } from "@/lib/calc/context";
 import { valueText } from "@/lib/calc/display";
 import { formatWithUnit, isIncompleteCalcInput, parseCalcInput, sanitizeCalcInput } from "@/lib/calc/format";
@@ -16,12 +15,12 @@ import { Select } from "@/components/ui/select";
  */
 
 /** Nama tab: awal / nama dari model / "Skenario B, C, …" untuk buatan pengguna (huruf menurut urutan di antara skenario buatan). */
-function scenarioLabel(views: CalcScenarioView[], index: number, t: Translate): string {
+function scenarioLabel(views: CalcScenarioView[], index: number): string {
   const view = views[index];
   if (view.label) return view.label;
-  if (!view.custom) return t("bot.calcScenarioBase");
+  if (!view.custom) return "Original";
   const ordinal = views.slice(0, index).filter((item) => item.custom).length;
-  return t("bot.calcScenarioN", { letter: String.fromCharCode(66 + ordinal) });
+  return `Scenario ${String.fromCharCode(66 + ordinal)}`;
 }
 
 const buttonClass = cn(
@@ -32,7 +31,6 @@ const buttonClass = cn(
 /** Tab skenario di atas kartu; hanya muncul bila ada lebih dari satu skenario. */
 export function CalcScenarioTabs() {
   const calc = useCalc();
-  const { t } = useI18n();
   if (!calc || calc.scenarios.length < 2) return null;
   return (
     <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -49,7 +47,7 @@ export function CalcScenarioTabs() {
               calc.activeScenario === index && "border-accent/60 bg-accent/10 font-semibold",
             )}
           >
-            {scenarioLabel(calc.scenarios, index, t)}
+            {scenarioLabel(calc.scenarios, index)}
           </UnstyledButton>
         ))}
       </div>
@@ -65,7 +63,6 @@ export function CalcScenarioTabs() {
 /** Tabel perbandingan: masukan yang berbeda antar skenario + hasil kartu ini. */
 export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
   const calc = useCalc();
-  const { t } = useI18n();
   const model = calc?.model ?? null;
   const views = useMemo(() => calc?.scenarios ?? [], [calc?.scenarios]);
   const rows = useMemo(() => {
@@ -98,7 +95,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
                   calc.activeScenario === index && "bg-accent/10",
                 )}
               >
-                {scenarioLabel(views, index, t)}
+                {scenarioLabel(views, index)}
               </th>
             ))}
           </tr>

@@ -1,15 +1,13 @@
 import { useCallback, useState } from "react";
 import { notify } from "@/lib/notify";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { saveLazy } from "./save-file";
-import type { SinkId } from "./types";
+import { FILE_ERROR_TEXT, type SinkId } from "./types";
 
 /**
  * Logika "simpan" bersama untuk semua tombol: cegah klik ganda, toast progres/sukses/galat.
  * Unduh lokal tidak menampilkan toast sukses (browser sudah memberi umpan balik).
  */
 export function useSaveFile() {
-  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
 
   const save = useCallback(
@@ -20,7 +18,7 @@ export function useSaveFile() {
         const result = await saveLazy(getBlob, name, sink);
         if (!result.ok) {
           if (result.code !== "cancelled") {
-            notify.error(t(`files.error.${result.code}` as TranslationKey));
+            notify.error(FILE_ERROR_TEXT[result.code]);
           }
         }
       } catch {
@@ -29,7 +27,7 @@ export function useSaveFile() {
         setBusy(false);
       }
     },
-    [busy, t],
+    [busy],
   );
 
   return { busy, save };

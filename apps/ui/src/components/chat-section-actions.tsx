@@ -1,7 +1,6 @@
 import { useContext, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Copy, Ellipsis, GitBranch, Lightbulb, ListPlus } from "lucide-react";
 import { notify } from "@/lib/notify";
-import { useI18n } from "@/lib/i18n";
 import { buildSectionPrompt, type SectionAction } from "@/lib/chat/sections";
 import { SectionActionsContext } from "@/lib/chat/section-context";
 import {
@@ -19,7 +18,6 @@ export function ChatSectionHeading({
 }: ComponentPropsWithoutRef<"h2"> & { sectionKey: string; children?: ReactNode }) {
   const context = useContext(SectionActionsContext);
   const section = context?.byPosition.get(sectionKey);
-  const { t } = useI18n();
   if (!section || !context) return <h2 {...props}>{children}</h2>;
   const copy = async () => {
     try {
@@ -29,7 +27,7 @@ export function ChatSectionHeading({
     }
   };
   const send = (action: SectionAction) => {
-    if (context.canSend && section.body) context.onSend(buildSectionPrompt(section, action, t));
+    if (context.canSend && section.body) context.onSend(buildSectionPrompt(section, action));
   };
   return (
     <div className="group/section relative flex min-w-0 items-start gap-2" data-chat-section="">

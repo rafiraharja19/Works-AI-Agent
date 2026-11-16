@@ -39,7 +39,6 @@ import {
   downloadExport,
   type ConversationExportFormat,
 } from "@/lib/chat-export";
-import { type Translate, useI18n } from "@/lib/i18n";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
@@ -54,24 +53,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
-function groupLabel(dateIso: string | null, t: Translate): string {
-  if (!dateIso) return t("bot.historyOlder");
+function groupLabel(dateIso: string | null): string {
+  if (!dateIso) return "Older";
   const date = new Date(dateIso);
-  if (isToday(date)) return t("bot.historyToday");
-  if (isYesterday(date)) return t("bot.historyYesterday");
-  if (date > subDays(new Date(), 7)) return t("bot.historyThisWeek");
-  return t("bot.historyOlder");
+  if (isToday(date)) return "Today";
+  if (isYesterday(date)) return "Yesterday";
+  if (date > subDays(new Date(), 7)) return "Previous 7 days";
+  return "Older";
 }
 
 function groupConversations(
   conversations: ConversationRow[],
-  t: Translate,
 ): Map<string, ConversationRow[]> {
   const groups = new Map<string, ConversationRow[]>();
   for (const conversation of conversations) {
     const label = groupLabel(
       conversation.last_message_at ?? conversation.updated_at,
-      t,
     );
     const bucket = groups.get(label) ?? [];
     bucket.push(conversation);
@@ -97,7 +94,6 @@ function channelGroupOf(conversation: ConversationRow): ChannelGroup {
 }
 
 export function SidebarRecents() {
-  const { lang, t } = useI18n();
   const navigate = useNavigate();
   const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -156,7 +152,7 @@ export function SidebarRecents() {
         setAnnouncement(`${title}: waiting for your answer`);
     }
     previousLamps.current = next;
-  }, [conversations, conversationId, liveConversationIds, t]);
+  }, [conversations, conversationId, liveConversationIds]);
   const [filter, setFilter] = useState<"all" | ChannelGroup>("all");
   const [collapsed, setCollapsed] = useState<ChannelGroup[]>(
     readCollapsedChannels,
@@ -417,7 +413,7 @@ export function SidebarRecents() {
                 (conversation) => !conversation.pinned,
               );
               if (rows.length === 0) return null;
-              const groups = groupConversations(rows, t);
+              const groups = groupConversations(rows);
               const grouped = multiChannel && activeFilter === "all";
               const isCollapsed = grouped && collapsed.includes(channel.id);
               return (

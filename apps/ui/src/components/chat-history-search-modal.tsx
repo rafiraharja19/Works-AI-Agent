@@ -13,7 +13,6 @@ import {
   searchMessageContents,
 } from "@/lib/conversations";
 import { memoryApi, type Memory } from "@/lib/knowledge-api";
-import { useI18n } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type SearchEntry = {
@@ -43,7 +42,7 @@ function highlightMatch(value: string, query: string) {
   );
 }
 
-function relativeDate(date: string, lang: "id" | "en") {
+function relativeDate(date: string) {
   const difference = new Date(date).getTime() - Date.now();
   const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
     ["year", 365 * 24 * 60 * 60 * 1000],
@@ -57,7 +56,7 @@ function relativeDate(date: string, lang: "id" | "en") {
     "minute",
     60 * 1000,
   ];
-  return new Intl.RelativeTimeFormat(lang === "id" ? "id-ID" : "en-US", { numeric: "auto" }).format(
+  return new Intl.RelativeTimeFormat("en-US", { numeric: "auto" }).format(
     Math.round(difference / milliseconds),
     unit,
   );
@@ -89,7 +88,6 @@ export function ChatHistorySearchModal({
     memories?: (query: string) => Promise<Memory[]>;
   };
 }) {
-  const { lang } = useI18n();
   const [query, setQuery] = useState("");
   const [titleResults, setTitleResults] = useState<ConversationTitleMatch[]>([]);
   const [contentResults, setContentResults] = useState<MessageContentMatch[]>([]);
@@ -326,7 +324,7 @@ export function ChatHistorySearchModal({
                     )}
                   </span>
                   <span className="shrink-0 text-footnote text-muted-foreground">
-                    {relativeDate(result.date, lang)}
+                    {relativeDate(result.date)}
                   </span>
                 </span>
                 {result.content && (

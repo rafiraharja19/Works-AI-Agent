@@ -6,7 +6,7 @@ import type { FileSource } from "../types";
 /** Kamera realtime (getUserMedia). Hasil: foto JPEG sebagai File, masuk jalur lampiran biasa. */
 export const cameraSource: FileSource = {
   id: "camera",
-  labelKey: "files.source.camera",
+  label: "Camera",
   icon: Camera,
   available: () =>
     typeof navigator !== "undefined" &&

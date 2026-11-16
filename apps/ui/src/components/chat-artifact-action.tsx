@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
-import { useI18n, type Translate } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { Select } from "@/components/ui/select";
@@ -42,15 +41,13 @@ type ActionResponse = {
   results?: Array<{ id: string; status: string; detail?: string }>;
 };
 
-function categoryOptions(t: Translate): Array<{ value: string; label: string }> {
-  return [
-    { value: "pribadi", label: t("cat.pribadi") },
-    { value: "pekerjaan", label: t("cat.work") },
-    { value: "keuangan", label: t("cat.finance") },
-    { value: "kesehatan", label: t("cat.health") },
-    { value: "lainnya", label: t("cat.other") },
-  ];
-}
+const CATEGORY_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "pribadi", label: "Personal" },
+  { value: "pekerjaan", label: "Work" },
+  { value: "keuangan", label: "Finance" },
+  { value: "kesehatan", label: "Health" },
+  { value: "lainnya", label: "Other" },
+];
 
 function toDatetimeLocalValue(value: unknown): string {
   if (typeof value !== "string" || !value) return "";
@@ -60,12 +57,12 @@ function toDatetimeLocalValue(value: unknown): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const ACTION_KIND_LABEL = {
-  create: "bot.actionKindCreate",
-  update: "bot.actionKindUpdate",
-  complete: "bot.actionKindComplete",
-  delete: "bot.actionKindDelete",
-} as const;
+const ACTION_KIND_LABEL: Record<string, string> = {
+  create: "Create",
+  update: "Update",
+  complete: "Complete",
+  delete: "Delete",
+};
 
 export function ChatArtifactAction({
   artifact,
@@ -79,10 +76,8 @@ export function ChatArtifactAction({
   disabled?: boolean;
   onSubmit: (decisions: ActionDecisionInput[]) => Promise<ActionResponse>;
 }) {
-  const { t } = useI18n();
   const queryClient = useQueryClient();
   const storedDecisions = useActionDecisions(messageId);
-  const CATEGORY_OPTIONS = categoryOptions(t);
   const [results, setResults] = useState<Record<string, OperationResult>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Record<string, unknown>>>({});
@@ -181,7 +176,7 @@ export function ChatArtifactAction({
               <div className="flex items-start justify-between gap-2">
                 <p className="text-body text-foreground">{op.summary}</p>
                 <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-footnote text-muted-foreground">
-                  {t(ACTION_KIND_LABEL[op.kind] ?? "bot.actionKindCreate")}
+                  {ACTION_KIND_LABEL[op.kind] ?? "Create"}
                 </span>
               </div>
 

@@ -1,6 +1,5 @@
 import { collectResponseSections } from "@/lib/chat/sections";
 import { SectionActionsContext } from "@/lib/chat/section-context";
-import { useI18n } from "@/lib/i18n";
 import { segmentsForMessage } from "@/lib/chat-segments";
 import { pairBeforeAfter } from "@/lib/code-block-meta";
 import type { ResponseOutline } from "@/lib/chat/outline";
@@ -71,7 +70,6 @@ export function ChatBotResponse({
   activityInserts?: readonly SegmentInsert[];
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const { lang } = useI18n();
   const final = isFinalMessage(message);
   const allVersions = useMemo<ResponseVersion[]>(
     () => [
@@ -179,7 +177,7 @@ export function ChatBotResponse({
         containerRef={contentRef}
         messageId={message.id}
         active={final && showingLatest}
-        contentKey={`${lang}:${selected.text}`}
+        contentKey={selected.text}
         segmentsKey={message.segments}
         outline={message.streaming && showingLatest ? message.responseOutline : undefined}
         reduceMotion={reduceMotion}

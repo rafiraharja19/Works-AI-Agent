@@ -3,6 +3,12 @@ import { apiJson } from "@/lib/api";
 /** Mode pengerjaan (Fase 18): Manual (bawaan), Plan (hanya meneliti dan merencanakan), Auto (jalan sendiri dalam batas). */
 export type WorkMode = "manual" | "plan" | "auto";
 export const WORK_MODES: WorkMode[] = ["manual", "plan", "auto"];
+export const MODE_LABEL: Record<WorkMode, string> = { manual: "Manual", plan: "Plan", auto: "Auto" };
+export const MODE_HINT: Record<WorkMode, string> = {
+  manual: "Every risky action asks you first.",
+  plan: "Works only researches and writes a plan. Nothing is changed until you approve it.",
+  auto: "Works runs safe actions on its own. Anything risky still asks you.",
+};
 
 export const isWorkMode = (value: unknown): value is WorkMode => typeof value === "string" && (WORK_MODES as string[]).includes(value);
 

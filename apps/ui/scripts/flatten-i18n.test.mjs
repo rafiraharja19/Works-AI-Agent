@@ -117,3 +117,12 @@ describe("flatten-i18n", () => {
     expect(run(src).output).toBe(src);
   });
 });
+
+describe("flatten-i18n --globals", () => {
+  it("meratakan panggilan penerjemah global tanpa hook, termasuk ternary", () => {
+    const r = flattenSource('import { translate } from "@/lib/i18n";\nconst a = translate("a.back");\nconst b = fail(ok ? "a.next" : "a.back");\nfunction fail(k) { return foundation(ok ? "a.next" : "a.back"); }\n', "x.ts", dict, ["translate", "foundation"]);
+    expect(r.output).toContain('const a = "Back";');
+    expect(r.output).not.toContain("foundation(");
+    expect(r.output).toContain('return ok ? "Next" : "Back";');
+  });
+});

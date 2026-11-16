@@ -21,7 +21,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useI18n } from "@/lib/i18n";
 import { assignAxes, formatAxisNumber, formatTooltipNumber, hasRightAxis } from "@/lib/chart-scale";
 import { parseNumericCell } from "@/lib/parse-number";
 import { SaveMenu } from "@/components/files/save-menu";
@@ -75,11 +74,10 @@ function smartSortingFn(rowA: { getValue: (id: string) => unknown }, rowB: { get
   const numA = parseNumericCell(a);
   const numB = parseNumericCell(b);
   if (numA !== null && numB !== null) return numA - numB;
-  return a.localeCompare(b, "id");
+  return a.localeCompare(b, "en");
 }
 
 export function ChatArtifactTable({ artifact }: { artifact: Record<string, unknown> }) {
-  const { lang } = useI18n();
   const valid = isTableArtifact(artifact);
   const columns = valid ? artifact.columns : EMPTY_COLUMNS;
   const rows = valid ? artifact.rows : EMPTY_ROWS;
@@ -212,9 +210,9 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="x" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={56} />
+                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={56} />
                 {rightAxis && (
-                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={48} />
                 )}
                 <Tooltip
                   contentStyle={{
@@ -223,7 +221,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                     border: "1px solid var(--color-border)",
                     fontSize: 12,
                   }}
-                  formatter={(value) => formatTooltipNumber(value, lang)}
+                  formatter={(value) => formatTooltipNumber(value)}
                 />
                 {chart.series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
                 {chart.series.map((name, index) => (
@@ -240,9 +238,9 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="x" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={56} />
+                <YAxis yAxisId="left" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={56} />
                 {rightAxis && (
-                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value, lang)} width={48} />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(value) => formatAxisNumber(value)} width={48} />
                 )}
                 <Tooltip
                   contentStyle={{
@@ -251,7 +249,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                     border: "1px solid var(--color-border)",
                     fontSize: 12,
                   }}
-                  formatter={(value) => formatTooltipNumber(value, lang)}
+                  formatter={(value) => formatTooltipNumber(value)}
                 />
                 {chart.series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
                 {chart.series.map((name, index) => (

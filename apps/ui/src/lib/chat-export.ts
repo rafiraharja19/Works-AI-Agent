@@ -1,7 +1,6 @@
 import { downloadTextFile } from "@/lib/files/save-file";
 import { flattenMarkdown, segmentsForMessage, type ResponseSegment } from "@/lib/chat-segments";
 import { plainCalcText } from "@/lib/calc/plain";
-import type { Lang } from "@/lib/i18n";
 
 export type ConversationExportFormat = "markdown" | "html" | "text";
 
@@ -34,29 +33,16 @@ type ExportLabels = {
   artifact: string;
 };
 
-const labelsByLang: Record<Lang, ExportLabels> = {
-  id: {
-    user: "You",
-    assistant: "Works",
-    exportedAt: "Diekspor",
-    attachments: "Lampiran",
-    sources: "Sumber",
-    artifact: "Artefak",
-  },
-  en: {
-    user: "You",
-    assistant: "Works",
-    exportedAt: "Exported",
-    attachments: "Attachments",
-    sources: "Sources",
-    artifact: "Artifact",
-  },
+const labels: ExportLabels = {
+  user: "You",
+  assistant: "Works",
+  exportedAt: "Exported",
+  attachments: "Attachments",
+  sources: "Sources",
+  artifact: "Artifact",
 };
 
-const monthNames: Record<Lang, string[]> = {
-  id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
-  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-};
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function asRecordArray(value: unknown): Record<string, unknown>[] {
   if (!Array.isArray(value)) return [];
@@ -69,17 +55,17 @@ function stringValue(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-function formatLocalDate(value: Date, lang: Lang): string {
+function formatLocalDate(value: Date): string {
   const date = String(value.getDate()).padStart(2, "0");
-  const month = monthNames[lang][value.getMonth()];
+  const month = monthNames[value.getMonth()];
   const year = value.getFullYear();
   const time = `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`;
   return `${date} ${month} ${year} ${time}`;
 }
 
-function formatLocalDateOrFallback(value: string, lang: Lang): string {
+function formatLocalDateOrFallback(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : formatLocalDate(date, lang);
+  return Number.isNaN(date.getTime()) ? value : formatLocalDate(date);
 }
 
 function localDateStamp(value: Date): string {
@@ -211,14 +197,12 @@ const escapeHtml = (value: string) =>
 export function buildConversationExport(
   title: string | null | undefined,
   allRows: readonly ConversationExportRow[],
-  lang: Lang,
   format: ConversationExportFormat,
   options: ConversationExportOptions = {},
 ): ConversationExport {
-  const labels = labelsByLang[lang];
   const conversationTitle = title?.trim() || "percakapan";
   const now = new Date();
-  const exportedAt = formatLocalDate(now, lang);
+  const exportedAt = formatLocalDate(now);
   const from = Math.max(1, options.range?.from ?? 1);
   const to = Math.min(allRows.length, options.range?.to ?? allRows.length);
   const rows = allRows.slice(from - 1, Math.max(from - 1, to));
@@ -248,7 +232,7 @@ export function buildConversationExport(
     return {
       heading: hasChapters ? headingBefore(index) : null,
       sender: row.role === "assistant" || row.role === "bot" ? labels.assistant : labels.user,
-      timestamp: formatLocalDateOrFallback(row.created_at, lang),
+      timestamp: formatLocalDateOrFallback(row.created_at),
       body: [...(text ? [text] : []), ...(artifacts.length ? [artifacts.map((a) => `[Artifact: ${a}]`).join("\n")] : [])],
       sections,
     };
@@ -274,7 +258,7 @@ export function buildConversationExport(
       const head = part.heading ? `<h2>${escapeHtml(part.heading)}</h2>` : "";
       return `${head}<section><h3>${escapeHtml(part.sender)} — ${escapeHtml(part.timestamp)}</h3>${details.join("")}</section>`;
     });
-    content = `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><title>${escapeHtml(conversationTitle)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}p{white-space:pre-wrap}section{margin:1rem 0}</style></head><body><h1>${escapeHtml(conversationTitle)}</h1><p>${labels.exportedAt}: ${exportedAt}</p>${blocks.join("\n")}</body></html>\n`;
+    content = `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(conversationTitle)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}p{white-space:pre-wrap}section{margin:1rem 0}</style></head><body><h1>${escapeHtml(conversationTitle)}</h1><p>${labels.exportedAt}: ${exportedAt}</p>${blocks.join("\n")}</body></html>\n`;
   } else {
     const blocks = parts.map((part) => {
       const details = [...part.body];
