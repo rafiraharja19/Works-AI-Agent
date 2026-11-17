@@ -133,7 +133,105 @@ Dalam batas audit ini saya tidak menemukan celah keamanan berat baru. Jalur yang
 
 # Bagian B: Audit enam repo rujukan
 
-<!-- BAGIAN-B -->
+Clone dangkal (`--depth 1`) ke `D:\VSCode\Works-rujukan\` pada 2026-11-17. Tidak ada skrip install, build, atau test repo luar yang dijalankan. Isi repo diperlakukan sebagai data. Tidak ditemukan teks yang mencoba memerintah pembaca otomatis pada berkas yang saya buka.
+
+| Repo | SHA yang diaudit | Tanggal commit | Lisensi | Jumlah berkas |
+|---|---|---|---|---|
+| NousResearch/hermes-agent | `458a0046ad6ce75f6f7b2705f592b9c7a749fe14` | 2026-11-16 | MIT (Nous Research) | 26.196 |
+| openclaw/openclaw | `53278c30303fd9609599a123160469724370cf26` | 2026-11-17 | MIT (OpenClaw Foundation) | 65.620 |
+| anomalyco/opencode | `a0777f31820221419492a0324fa0fc4cb8e6e66a` | 2026-11-17 | MIT (opencode) | 11.512 |
+| stablyai/orca | `37beab43271f7d5335fb593d747e1052682f0428` | 2026-11-16 | MIT (Lovecast Inc.) | 34.875 |
+| DietrichGebert/ponytail | `96608e078b2d5ea607c5c3b8b5a54d1c1fba6846` | 2026-10-29 | MIT | 216 |
+| JuliusBrussee/caveman | `9b243662ff98d392bc0a95b865a554583d71be75` | 2026-11-16 | Apache-2.0 sejak 3.0.0; bagian lama MIT (`caveman/LICENSING.md`) | 1.832 |
+
+**Dampak lisensi.** MIT dan Apache-2.0 keduanya diizinkan kebijakan Works (`docs/design/katalog-kurasi.md` §2). Menyalin kode atau teks aturan mewajibkan teks lisensi di `THIRD_PARTY_NOTICES.md` dan catatan di `docs/PROVENANCE.md` (`docs/ARCHITECTURE.md:104`); Apache-2.0 juga mewajibkan `NOTICE` ikut dan perubahan ditandai. Menulis ulang berdasarkan ide tidak memicu kewajiban itu. Nama dan merek tidak ikut berlisensi (Caveman punya `TRADEMARKS.md`). Semua rekomendasi di Bagian C adalah tulis ulang, bukan salin, kecuali disebut lain.
+
+**Batas kedalaman.** Empat repo besar tidak dibaca seluruhnya. Tiap klaim di bawah berasal dari berkas yang disebut. Yang tidak dibuka ditulis "tidak diperiksa" atau "tidak dibaca".
+
+## B.1 Hermes Agent
+
+**Memori (fakta).**
+- Dua berkas kecil: `MEMORY.md` (catatan agent, batas 2.200 karakter) dan `USER.md` (profil pengguna, batas 1.375 karakter). Keduanya masuk prompt sistem sebagai **snapshot beku** saat sesi mulai; tulis di tengah sesi masuk disk tetapi tidak mengubah prompt, supaya cache prefiks utuh (`hermes-agent/tools/memory_tool.py:2-5`, `:56`).
+- Satu tool `memory` dengan `add`/`patch`/`remove`; `replace` tidak lagi ditawarkan ke model (`tools/memory_tool.py:5`, `:165`).
+- **Belajar sendiri:** setelah giliran, thread latar men-*fork* agent dengan snapshot percakapan dan bertanya apakah ada memori atau skill yang perlu disimpan; "writes go straight to the memory + skill stores" (`agent/background_review.py:1-6`). Pemicunya dua penghitung: giliran pengguna sejak tinjauan memori terakhir dan iterasi tool sejak tinjauan skill terakhir (`agent/review_signals.py:1-10`, `:33-40`). Tidak jalan untuk cron dan agent anak (`:43-50`).
+- **Gerbang persetujuan tulis** ada tetapi **mati bawaan**: "`false` (default) writes freely; `true` never commits directly", lalu tulisannya ditaruh di `pending/` (`tools/write_approval.py:4-12`). Docstring yang sama mengakui tool berkas generik tidak melewati gerbang ini (`:8-9`).
+- **Anti-racun:** pustaka pola bersama dengan tiga cakupan; cakupan `strict` hanya untuk tulis memori. 24 pola regex ditambah deteksi karakter tak terlihat; teks dipindai per potongan 65.536 karakter dengan tumpang tindih (`tools/threat_patterns.py:1-9`, `:17-26`, `:256-268`). Tulis memori yang cocok ditolak (`tools/memory_tool_store.py:29-32`).
+- **Ringkas/hapus:** batas karakter memaksa agent memadatkan sendiri; berkas yang tidak bisa dibaca ulang tidak ditimpa dan dibuat cadangan (`tools/memory_tool_store.py:51-62`).
+- **Curator** di Hermes mengurus **skill**, bukan memori: dipicu saat idle, 7 hari sekali, `stale` 14 hari, `archived` 30 hari, tidak pernah menghapus, konsolidasi oleh LLM opt-in (`agent/curator.py:1-7`, `:30-34`).
+
+**Tool/skill/plugin (fakta).** Pemindai statis skill dengan tingkat kepercayaan per sumber (`tools/skills_guard.py:1-8`, `:26-30`). Folder `plugins/` (548 berkas) dan `plugin-catalog/` (2.383 berkas) **tidak diperiksa**. Inventaris tool sudah ada di `analisis-celah-hermes.md` dan tidak diulang.
+
+**Penilaian.** Mekanisme belajar Hermes dan Works sama bentuknya (tinjauan latar setelah giliran, curator 7/14/30 hari). Perbedaannya: Hermes menulis memori **dan skill** langsung secara bawaan; Works menulis memori langsung tetapi skill selalu lewat supervisor dan persetujuan. Dua hal Hermes yang lebih baik: pola anti-racun lebih banyak (24 + karakter tak terlihat vs 7), dan snapshot beku yang ramah cache.
+
+## B.2 OpenClaw
+
+**Akses jarak jauh (fakta).**
+- **Autentikasi gateway:** empat cara: `token`, `password`, identitas Tailscale, dan `trusted-proxy` (`openclaw/src/gateway/auth.ts:57-60`, `:141`, `:164`, `:184-197`). Mode proxy tepercaya dan token bersama saling meniadakan (`:197`).
+- **Identitas perangkat:** tiap klien punya pasangan kunci Ed25519 dan menandatangani muatan; server memverifikasi tanda tangan (`src/infra/device-identity.ts:1`, `:15`, `:89`).
+- **Pairing:** kode setup yang membawa alamat gateway dan token bootstrap, dengan profil akses terbatas atau penuh (`src/pairing/setup-code.ts:24`, `:29-34`); ada pencabutan dan pemangkasan perangkat (`src/gateway/device-revocation.ts`, `device-pairing-prune.ts`, tidak dibaca isinya).
+- **Scope per perangkat:** sebelas scope operator, di antaranya `operator.read`, `operator.write`, `operator.approvals`, `operator.pairing`, `operator.admin` (`src/gateway/operator-scopes.ts:1-11`).
+- **Persetujuan aksi:** manajer persetujuan eksekusi dengan batas waktu, keputusan `allow-once`/`allow-always`/`deny`, dan pemulihan setelah restart (`src/gateway/exec-approval-manager.ts:81-83`, `:707`).
+- **Notifikasi persetujuan lewat Web Push** ke langganan browser yang masih punya akses, dengan kunci VAPID dibuat lokal dan jam tenang (`src/gateway/approval-web-push.ts:1-2`, `src/infra/push-web.ts:91-111`); juga push iOS (`src/gateway/exec-approval-ios-push.ts`, tidak dibaca).
+- **Rate limit autentikasi** (`src/gateway/auth-rate-limit.ts`, tidak dibaca).
+
+**Kapabilitas lain yang tidak dimiliki Works (fakta dari struktur; isi tidak dibaca kecuali disebut).** Aplikasi asli Android (910 berkas), iOS (695), macOS (836), Linux (169) di `apps/`; *node host* yang menjalankan perintah dan kendali komputer di perangkat lain (`src/node-host/computer-command.ts`, `desktop-stream-command.ts`); ±200 ekstensi di `extensions/` termasuk kanal Discord, Slack, Signal, iMessage, Matrix, MS Teams, LINE, SMS, Nostr; `talk` (mode suara), `canvas`, `meeting-bot`, `boards`.
+
+**Penilaian.** Hampir semua "kapabilitas unggulan" itu sudah dicatat pemilik sebagai tidak dikejar (`docs/design/parity.md:30`: nodes HP, Canvas, Discord, dll.). Yang baru dan relevan untuk satu pengguna hanya tiga: Web Push untuk persetujuan, scope per perangkat, dan identitas perangkat berbasis kunci.
+
+## B.3 Opencode
+
+**Fakta.**
+- **Abstraksi dua lapis.** Lapis *protokol* (±55 berkas di `opencode/packages/ai/src/protocols/`, mis. `openai-chat.ts`, `anthropic-messages.ts`, `gemini.ts`, `openai-compatible-chat.ts`) dan lapis *provider* yang tipis. Contoh: provider DeepSeek seluruhnya ±45 baris: id, `baseURL`, protokol `OpenAIChat`, nama variabel kunci `DEEPSEEK_API_KEY` (`packages/ai/src/providers/deepseek.ts:10-46`).
+- **Jumlah.** 51 berkas di `packages/ai/src/providers/`; setelah berkas bantu (`index`, `settings`, `*-options`, `*-shared`) dan varian Vertex dikurangi, ±38 provider berbeda. Angka "berapa provider" bergantung cara menghitung; saya tidak memakai angka README.
+- **Katalog model.** Snapshot models.dev dibundel (`packages/core/src/models-dev/snapshot.txt`, 8,2 MB) sebagai lantai saat boot, lalu diperbarui lewat jaringan (`packages/core/src/models-dev.ts:19`, `packages/server/src/workerd.ts:50`). Model yang tidak cocok skema dilewati, tidak menggagalkan katalog (`models-dev.ts:22-23`). Katalog memuat harga, kapabilitas, batas konteks.
+- **Konfigurasi.** Provider di berkas konfigurasi bisa menambah nama, `env`, dan model; metode sambung bawaan "Manually enter API Key" atau variabel lingkungan (`packages/core/src/config/plugin/provider.ts:27-44`).
+- **Onboarding.** `auth login`: pilih integrasi dari daftar berurutan prioritas → pilih metode → isi form → autentikasi (`packages/cli/src/commands/handlers/auth/login.ts:21-28`, `:44-58`). Kredensial disimpan di SQL (`packages/core/src/credential/sql.ts`, tidak dibaca).
+- **Login langganan.** Ada metode OAuth "chatgpt-token-sharing" ke `auth.openai.com` dengan scope `chatgpt.tokens.use.direct` (`packages/core/src/plugin/provider/chatgpt.ts:22-31`), dan provider "Claude Agent" yang memuat `@anthropic-ai/claude-agent-sdk` dan menjalankan biner Claude Code pengguna (`packages/core/src/plugin/provider/claude-agent/claude/sdk.ts:8-17`, `query-options.ts:25`, `:62`).
+
+**Penilaian.** Yang membuat Opencode ramah pemula bukan jumlah adapter, melainkan (a) daftar provider siap pilih, (b) katalog model sehingga tidak ada ID yang diketik, (c) satu alur "pilih → tempel kunci → selesai". Tiga adapter Works sudah menutup protokol yang dipakai sebagian besar daftar itu (kebanyakan provider Opencode memakai protokol OpenAI Chat).
+
+## B.4 Orca
+
+**Fakta.**
+- **Tidak punya otak agent sendiri**; ia menjalankan CLI vendor. Modul per vendor di `orca/src/main/` (claude, codex, cursor, gemini, opencode, hermes, dan ±30 lainnya).
+- **Dua cara menjalankan.** (1) Terminal PTY interaktif (`node-pty`, `src/main/pty/`). (2) Sesi terstruktur: Claude lewat `@anthropic-ai/claude-agent-sdk` dengan aliran stream-json (`src/main/claude/claude-stream-json-connection.ts:4-5`, `:226`); Codex lewat `codex app-server` (JSON-RPC), dengan argumen `-s read-only -a never app-server` untuk probe (`src/main/codex-cli/codex-read-only-app-server-args.ts:3-9`).
+- **Autentikasi.** Orca **tidak menyimpan token**; ia mengarahkan CLI ke folder konfigurasi per profil (`CLAUDE_CONFIG_DIR`) dan bisa membuang variabel autentikasi dari lingkungan anak: `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `AWS_BEARER_TOKEN_BEDROCK` (`src/main/claude-accounts/runtime-auth/environment.ts:8-13`, `:15-21`, `:38-41`). Login dilakukan pengguna di CLI resminya.
+- **Penanganan galat.** Bukti keluar proses bertingkat dan pemanen pohon proses anak (`claude-stream-json-connection.ts:13-16`, `:287`, `:300`); galat khusus bila biner tidak ada (`:23`); pembaca batas laju (`src/main/rate-limits/`, tidak dibaca).
+- **Orkestrasi.** CLI `orca` dengan Run, Task, Dispatch, gate, kotak pesan, dan pemulihan mutasi (`src/cli/orchestration/`, 30 modul). Skill `orchestration` hanyalah stub yang memuat panduan versi-cocok dari biner (`skills/orchestration/SKILL.md:18-22`, `:44-48`). Jadi koordinatornya adalah **agent CLI itu sendiri** yang memanggil `orca`, bukan mesin Orca.
+- **Isolasi worktree:** `src/main/agent-launch/startup-agent-worktree-create.ts` (tidak dibaca isinya).
+
+**Syarat layanan (diakses 2026-11-17).**
+- **Anthropic**, halaman resmi Claude Code "Legal and compliance" (`https://code.claude.com/docs/en/legal-and-compliance`): OAuth "is intended exclusively for purchasers of ... subscription plans and is designed to support ordinary use of Claude Code and other native Anthropic applications". Pengembang produk, "including those using the Agent SDK, should use API key authentication". "Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users. Moreover, developers may not collect, store, or intermediate Claude.ai credentials or session tokens". Tetapi aturan itu tidak mencegah "an end user from signing in to the unmodified Claude Code binary with their own Claude subscription". Batas pemakaian paket mengasumsikan "ordinary, individual usage".
+- **OpenAI**, halaman resmi "Authentication" Codex (`https://learn.chatgpt.com/docs/auth`): dua cara masuk (ChatGPT untuk akses langganan, kunci API untuk berbasis pemakaian). "Use API key authentication for programmatic Codex CLI workflows, such as CI/CD jobs." Token akses untuk otomasi hanya untuk workspace Enterprise. Berkas `~/.codex/auth.json` harus diperlakukan seperti kata sandi.
+- **Tidak terverifikasi:** Terms of Use OpenAI (halaman menolak diambil, HTTP 403) dan Consumer Terms Anthropic (tidak dibuka). Ringkasan pihak ketiga tentang kelayakan aplikasi "Sign in with ChatGPT" tidak saya pakai sebagai dasar.
+
+**Risiko (penilaian, bukan nasihat hukum).**
+1. Works menyimpan token langganan Claude di `secret_store` dan menyuntikkannya ke proses anak (`services/agent/external_agents.py:4-6`). Kalimat "may not collect, store, or intermediate ... session tokens" ditujukan ke pengembang yang melayani pengguna lain. Selama pemilik adalah satu-satunya pengguna dan token itu miliknya sendiri, posisinya lebih dekat ke "end user memakai biner resmi dengan langganannya sendiri". Begitu Works dipakai orang lain (installer dan feed pembaruan sudah ada), pola simpan-token masuk tepat ke larangan itu.
+2. Pola Orca (tidak menyentuh token; CLI resmi memakai login-nya sendiri) lebih aman terhadap kedua kebijakan.
+3. Otomasi berat lewat langganan (banyak run paralel, jadwal) keluar dari "ordinary, individual usage" dan dari saran OpenAI untuk memakai kunci API pada alur terprogram. Akibat yang mungkin: pembatasan atau penutupan akun. Kebijakan ini bisa berubah tanpa pemberitahuan (tertulis di halaman Anthropic).
+
+## B.5 Ponytail
+
+**Mekanisme (fakta).** Murni teks aturan + hook; tidak ada proxy dan tidak ada kode yang mengubah keluaran.
+- Aturannya satu berkas 52 baris (`ponytail/skills/ponytail/SKILL.md`). Isinya aturan **perilaku koding** (perubahan terkecil yang tuntas, pakai ulang yang ada, tanpa abstraksi tak diminta, satu test untuk logika baru), bukan gaya bahasa.
+- Hook `SessionStart` menyuntikkan teks itu sebagai konteks tersembunyi dan menulis berkas penanda (`ponytail/hooks/ponytail-activate.js:1-8`). Hook `UserPromptSubmit` melacak perintah ganti level (`hooks/ponytail-mode-tracker.js:66-69`, `:105-107`). Hook subagen menyuntik ke subagen (`hooks/ponytail-subagent.js`).
+- **Level** disaring dari satu berkas: baris tabel dan contoh yang bukan level aktif dibuang (`hooks/ponytail-instructions.js:11-41`). Level: `lite` (bangun yang diminta, sebut opsi lebih kecil), `full` (bawaan), `ultra` (juga mempertanyakan permintaan) (`SKILL.md:48-52`). Bawaan bisa diatur lewat variabel lingkungan (`hooks/ponytail-config.js:5`, `:17-18`).
+- Tambahan: peta repo ≤ 2.000 karakter saat mulai (`hooks/ponytail-map.js:16`), statusline.
+
+**Klaim hemat.** README benchmark: −53% baris kode, −45% token keluaran, −26% biaya, −41% waktu terhadap tanpa skill (`ponytail/benchmarks/README.md:7-11`). Harness dan metodenya ada di repo (`benchmarks/agentic/`, `benchmarks/results/2026-10-07-agentic.md:1-40`): 39 tugas koding, Claude Code headless, Opus 5.5, 5 run, Bash dimatikan. **Status: klaim dengan harness yang bisa diulang, tidak saya ulang** (butuh kunci dan ±585 sesi). Angka itu hanya berlaku untuk tugas koding di Claude Code; **tidak ada bukti untuk agent seperti Works** (chat umum, model Gemini/Groq).
+
+## B.6 Caveman
+
+**Mekanisme (fakta).** Dua produk dalam satu repo.
+1. **Gaya keluaran (skill + hook):** teks aturan 89 baris (`caveman/skills/caveman/SKILL.md`) disuntik hook `SessionStart` (`src/hooks/caveman-activate.js`) dan dilacak hook `UserPromptSubmit` yang mengembalikan `additionalContext` (`src/hooks/caveman-mode-tracker.js:2`, `:236-237`, `:410-411`). Level berupa skill terpisah: `caveman`, `ultracave`, `megacave` (`:186`, `:282`). Sama seperti Ponytail: hanya prompt.
+2. **Engine + Gateway (biner Go):** kompresi **konteks masukan**. Engine mengenali bentuk hasil tool (log, JSON, tabel, diff, terminal, HTML) dan memadatkannya sebelum panggilan model berikutnya, menyimpan byte asli secara lokal supaya bisa diambil lagi; bila tidak lebih kecil, teks asli dikembalikan (`caveman/engine/README.md:5-16`; kompresor di `engine/compressors/`). Gateway adalah reverse proxy ganti-base-URL di `127.0.0.1:8787` (`caveman/proxy/README.md:1-8`). Penghematan diberi label `inferred`, tidak pernah `verified` (`proxy/README.md:6-8`, `engine/README.md:18-20`).
+
+**Klaim hemat.**
+- Penulisnya sendiri menulis: instruksi "be concise" adalah pembanding yang jujur; di atasnya `/caveman` memangkas **3% lagi pada median** dan `/ultracave` 35% lagi, "not yet re-run" pada aturan terbaru (`caveman/README.md:145`). Metode tiga lengan dijelaskan di `caveman/evals/README.md:9-20`, dengan snapshot di `evals/snapshots/results.json`. **Status: klaim penulis dengan harness yang bisa diulang, tidak saya ulang.**
+- Kutipan pihak ketiga di README (Adobe Research, JetBrains; `README.md:116-118`) **tidak saya verifikasi**.
+- Angka Engine tidak saya periksa.
+
+**Penilaian.** Untuk Works, nilai "caveman" dasar di atas pengaturan ringkas yang sudah ada kecil menurut angka penulisnya sendiri. Bagian yang secara teknis lebih berarti adalah Engine, dan itu tumpang tindih dengan `tool_compress.py` Works (15.10, mode bayangan; benchmark offline Works: 24,8% token hasil tool, tetapi hanya 1,3% tanpa memotong baris, `docs/PLAN.md:961`).
 
 ---
 
