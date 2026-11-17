@@ -30,6 +30,7 @@ import tool_hooks
 import process_manager
 import secret_store
 import shell_output
+import tool_output
 import web_extract
 import storage_utils
 from secret_redaction import redact_values
@@ -1440,6 +1441,7 @@ def _do_shell(args: dict) -> dict:
         if "error" in env:
             audit_event("run_shell", "failed", "secret not available")
             return env
+        tool_output.mute()  # potongan keluaran tidak bisa disensor dengan andal bila rahasia terbelah antar frame; hasil akhir tetap disensor
     if args.get("background") is True:
         return _start_background(command, Path(cwd), env)
     before = snapshot_dir(Path(cwd))

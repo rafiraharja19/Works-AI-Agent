@@ -36,6 +36,7 @@ from providers.messages import Message, from_turns, message, text_part, tool_res
 from providers.tools import Tool, declaration_names
 import provider_router
 import tool_compression
+import tool_output
 from request_context import record_provider_call
 from compaction import prune_tool_results
 from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifact, validate_call as validate_render_call
@@ -1009,10 +1010,7 @@ def _run_agentic_loop(
             call_started = time.monotonic()
             yield ("__tool_call__", name, call_args, call_id)  # 14b.B4a: argumen dan id ikut, konsumen lama hanya membaca item[1]
 
-            function_response, staged = tool_dispatcher(
-                name,
-                call_args,
-            )
+            function_response, staged = yield from tool_output.call(name, call_id, tool_dispatcher, name, call_args)  # 14c-2: run_shell mengalirkan keluarannya
             approval = function_response.pop("__approval__", None) if isinstance(function_response, dict) else None
             if approval is not None:
                 # Tool berefek samping (tulis file/shell) butuh persetujuan: jeda dengan kartu ask_user_question. Hasil tool ini diisi
@@ -1199,7 +1197,7 @@ def resume_agentic_stream(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool"))):
                     approved_result = {"error": "execution_not_started", "message": "The action was not run because its start could not be recorded. Try again."}
                 else:
-                    approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note)
+                    approved_result = yield from tool_output.call(str(approval.get("tool")) if choice != "deny" else "", str(approval.get("call_id") or ""), lambda: tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note))
                 if choice != "deny" and isinstance(approved_result, dict) and approved_result.get("error") != "execution_not_started":
                     pending_tool_calls.save_action_result(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool")),

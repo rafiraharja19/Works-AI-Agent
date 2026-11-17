@@ -27,6 +27,17 @@ describe("ActivityGroup (14b.9b)", () => {
     expect(container.querySelector('[data-compact-row="read"]')?.textContent).toContain("D:/Docs");
   });
 
+  it("14c-2: keluaran yang mengalir tampil terbuka di baris shell yang berjalan, dan hilang saat hasil akhir tiba", async () => {
+    const one = "Reply from 127.0.0.1\n";
+    const { container, rerender } = renderWithApp(<ActivityGroup items={[item("a", { status: "running", live_output: one })]} streaming />);
+    await screen.findByText("Running a command…");
+    expect(container.querySelector("[data-live-output]")?.textContent).toContain("Reply from 127.0.0.1");
+    rerender(<ActivityGroup items={[item("a", { status: "running", live_output: `${one}Reply 2\n` })]} streaming />);
+    expect(container.querySelector("[data-live-output]")?.textContent).toContain("Reply 2");
+    rerender(<ActivityGroup items={[item("a", { status: "ok", result_preview: "done" })]} streaming />);
+    expect(container.querySelector("[data-live-output]")).toBeNull();
+  });
+
   it("baris ringkas list_dir: 'Listed <folder> · N items' (CC1)", async () => {
     const { container } = renderWithApp(<ActivityGroup items={[item("l", { name: "list_dir", kind: "read", target: "D:/Backup", result_preview: "a\nb\nc" })]} streaming />);
     await waitFor(() => expect(container.querySelector('[data-compact-row="read"]')?.textContent).toBe("Listed D:/Backup · 3 items"));

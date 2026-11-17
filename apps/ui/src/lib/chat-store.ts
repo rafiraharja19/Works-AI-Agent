@@ -16,7 +16,7 @@ import { notify } from "@/lib/notify";
 import { fetchSessionState, preferencesByMessage, turnRestoreByUserMessage } from "@/lib/session-state";
 import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activity/learned";
 import { applyReasoningFrame, type ReasoningState } from "@/lib/activity/reasoning";
-import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
+import { appendToolOutput, cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
 import type { GoalState } from "@/lib/activity/run-state";
 import { parseBackgroundUpdate, parseGoalUpdate, parseSubagentActivity, parseTodoItems, taskStatusPatch, upsertBackground, upsertSubagent } from "@/lib/activity/run-state";
 import {
@@ -1519,6 +1519,9 @@ async function runStream(params: {
           toolActivity = upsertToolActivity(toolActivity, item, finalText.length);
           patchRunMessage(run, params.botMessageId, { toolActivity });
         }
+      } else if (frame.type === "tool_output") {
+        toolActivity = appendToolOutput(toolActivity, frame.id, frame.text);
+        patchRunMessage(run, params.botMessageId, { toolActivity });
       } else if (frame.type === "status") {
         if (
           frame.conversation_id &&
@@ -2550,6 +2553,9 @@ async function runResumeStream(params: {
           toolActivity = upsertToolActivity(toolActivity, item, finalText.length);
           patchRunMessage(run, params.botMessageId, { toolActivity });
         }
+      } else if (frame.type === "tool_output") {
+        toolActivity = appendToolOutput(toolActivity, frame.id, frame.text);
+        patchRunMessage(run, params.botMessageId, { toolActivity });
       } else if (frame.type === "status") {
         stages.push(frame.stage);
         patchRunMessage(run, params.botMessageId, { stages: [...stages], retryAttempt: frame.stage === "retrying" ? frame.attempt : undefined });

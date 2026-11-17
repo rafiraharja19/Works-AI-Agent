@@ -25,6 +25,8 @@ export type ToolActivityItem = {
   approval?: { decision: "allow_once" | "allow_chat" | "deny"; answered_at: number } | null;
   /** Karakter teks jawaban yang sudah terkirim saat item dimulai (R4a); tanpa nilai = riwayat lama. */
   text_offset?: number | null;
+  /** 14c-2: keluaran yang sudah mengalir selama perintah berjalan; sementara, hilang saat hasil akhir (`result_preview`) tiba. */
+  live_output?: string;
 };
 
 const KINDS = new Set<string>(["shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other"]);
@@ -55,7 +57,21 @@ export function upsertToolActivity(list: readonly ToolActivityItem[], item: Tool
     return [...list, positioned];
   }
   const next = [...list];
-  next[index] = { ...list[index]!, ...item };
+  const { live_output: live, ...previous } = list[index]!;
+  next[index] = { ...previous, ...(item.status === "running" && live !== undefined ? { live_output: live } : {}), ...item };
+  return next;
+}
+
+/** Batas keluaran langsung di klien: bagian ujung yang tersisa (sama dengan batas total backend). */
+export const MAX_LIVE_OUTPUT_CHARS = 64 * 1024;
+
+/** 14c-2: frame `tool_output` menambah teks ke `live_output` panggilan yang masih berjalan; id tak dikenal atau sudah selesai diabaikan. */
+export function appendToolOutput(list: readonly ToolActivityItem[], id: string, text: string): ToolActivityItem[] {
+  const index = list.findIndex((existing) => existing.id === id);
+  const target = list[index];
+  if (!target || target.status !== "running" || !text) return list as ToolActivityItem[];
+  const next = [...list];
+  next[index] = { ...target, live_output: `${target.live_output ?? ""}${text}`.slice(-MAX_LIVE_OUTPUT_CHARS) };
   return next;
 }
 

@@ -11,6 +11,7 @@ Tool yang tidak tepercaya dan seluruh pipeline pengembangan mandiri (Fase 9) waj
 
 from __future__ import annotations
 
+import codecs
 import math
 import os
 import re
@@ -130,23 +131,47 @@ class HostExecutor(Executor):
             return ExecResult(exit_code=None, stdout="", stderr=f"Gagal memulai proses: {type(exc).__name__}", backend=self.name)
         import process_manager  # impor lambat: process_manager mengimpor modul ini
         import run_context
+        import tool_output
 
+        # 14c-2: satu thread pembaca per stream; potongan digabung tiap 50 ms menjadi frame ``tool_output``. Hasil akhir tetap utuh lalu dibatasi ``_cap``.
+        coalescer = tool_output.Coalescer(max_output)
+        chunks: dict[str, list[bytes]] = {"stdout": [], "stderr": []}
+        readers = [threading.Thread(target=_pump, args=(pipe, name, chunks[name], coalescer), daemon=True, name=f"exec-{name}") for name, pipe in (("stdout", process.stdout), ("stderr", process.stderr))]
+        for reader in readers:
+            reader.start()
         cancel = run_context.current().cancel_event
         deadline = time.monotonic() + limit
         timed_out = cancelled = False
-        while True:
-            try:
-                out, err = process.communicate(timeout=CANCEL_POLL_SECONDS)
+        while process.poll() is None or any(reader.is_alive() for reader in readers):
+            alive = [reader for reader in readers if reader.is_alive()]
+            for reader in alive:
+                reader.join(tool_output.FLUSH_SECONDS / len(alive))
+            if not alive:  # pipa sudah tutup tetapi proses belum selesai
+                time.sleep(tool_output.FLUSH_SECONDS)
+            coalescer.flush()
+            cancelled = cancel is not None and cancel.is_set()
+            timed_out = not cancelled and time.monotonic() >= deadline
+            if cancelled or timed_out:
+                process_manager.kill_tree(process, drain=False)  # tanpa Job Object: sisa keturunan yang sengaja lepas setelah perintah selesai tetap hidup
+                for reader in readers:
+                    reader.join(KILL_WAIT_SECONDS)  # keturunan yang memegang pipa: thread pembaca ditinggalkan (daemon), pipa tidak ditutup paksa
                 break
-            except subprocess.TimeoutExpired:
-                cancelled = cancel is not None and cancel.is_set()
-                timed_out = not cancelled and time.monotonic() >= deadline
-                if cancelled or timed_out:
-                    out, err = process_manager.kill_tree(process)  # tanpa Job Object: sisa keturunan yang sengaja lepas setelah perintah selesai tetap hidup
-                    break
-        stdout, cut_out = _cap(out or b"", max_output)
-        stderr, cut_err = _cap(err or b"", max_output)
+        coalescer.flush()
+        stdout, cut_out = _cap(b"".join(chunks["stdout"]), max_output)
+        stderr, cut_err = _cap(b"".join(chunks["stderr"]), max_output)
         return ExecResult(exit_code=None if (timed_out or cancelled) else process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out, truncated=cut_out or cut_err, backend=self.name, cancelled=cancelled)
+
+
+def _pump(pipe, stream: str, sink: list[bytes], coalescer) -> None:
+    """Baca satu pipa sampai EOF: simpan byte mentah untuk hasil akhir, dan teruskan teksnya ke ``coalescer``."""
+    decoder = codecs.getincrementaldecoder("utf-8")("replace")  # karakter multibyte yang terbelah antar bacaan tidak rusak
+    try:
+        while data := pipe.read1(65536):
+            sink.append(data)
+            coalescer.add(stream, decoder.decode(data))
+    except (OSError, ValueError):  # pipa ditutup saat dimatikan
+        pass
+    coalescer.add(stream, decoder.decode(b"", final=True))
 
 
 # --- Docker --------------------------------------------------------------------------------------------------------
