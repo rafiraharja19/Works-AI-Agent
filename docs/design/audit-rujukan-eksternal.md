@@ -4,7 +4,20 @@ Tanggal: 2026-11-17. Works di `main` setelah rilis 1.10.0 (HEAD `477c0327`). Pek
 
 ## Ringkasan
 
-<!-- RINGKASAN: diisi setelah Bagian C -->
+**Lima temuan Works terpenting**
+1. Tabel fase PLAN menulis Fase 15 "Belum", padahal semua sub-fase 15 selesai; `parity.md` ikut basi (A.6 S1).
+2. Memori belajar sendiri sudah ada dan menyimpan otomatis, tetapi tidak memeriksa asal isi; giliran yang memakai web tetap ditinjau (A.6 S2).
+3. Menambah provider butuh empat langkah manual dan mengetik `secret:nama` serta ID model; tidak ada preset atau katalog (A.1).
+4. `coding_agent` hanya Claude Code, dan Works menyimpan token langganannya; kebijakan Anthropic melarang pengembang menyimpan token untuk pengguna lain (A.5, B.4).
+5. Web-remote aman tetapi tanpa notifikasi push; tanpa Telegram, HP tidak tahu ada kartu menunggu (A.4).
+
+**Rekomendasi per keinginan**
+1. Hermes (memori, tool/skill/plugin): **sebagian besar tolak**, Works sudah setara atau lebih ketat. Adaptasi tiga hal kecil: gerbang asal isi, pola anti-racun, mode tinjau dulu.
+2. OpenClaw (jarak jauh): **adaptasi** Web Push + PWA (lewat ADR) dan izin dua tingkat per perangkat. Tolak aplikasi asli, node, kanal tambahan.
+3. Opencode (provider): **adopsi** preset provider, alur satu langkah, uji kunci umum, daftar model dari `/models`. Tolak adapter baru dan login langganan.
+4. Orca (orkestrator): **adaptasi** cara autentikasi CLI dan tambah Codex, keduanya butuh keputusan pemilik. Tunda adu hasil. Tolak PTY/ACP.
+5. Ponytail: **adaptasi** sebagai blok aturan koding tulisan sendiri (mati/lite/full/ultra), hanya untuk tugas koding. Hemat untuk Works belum terbukti.
+6. Caveman: **adaptasi** kontrol "Answer length" di atas preferensi yang sudah ada; gaya caveman **ditunda** (hemat tambahan 3% menurut penulisnya); Engine **ditolak**.
 
 ## Cara membaca
 - **Fakta** selalu membawa bukti `path:baris`. Path Works relatif terhadap akar repo; path repo luar diawali nama reponya.
@@ -237,4 +250,78 @@ Clone dangkal (`--depth 1`) ke `D:\VSCode\Works-rujukan\` pada 2026-11-17. Tidak
 
 # Bagian C: Analisis celah dan rekomendasi
 
-<!-- BAGIAN-C -->
+Kolom "Works sekarang" dan "Rujukan" hanya memuat fakta dengan bukti; rinciannya di Bagian A dan B. Kolom "Alasan" adalah penilaian. Ukuran: S = satu sub-fase kecil (1–3 irisan), M = 2–3 sub-fase, L = butuh ADR dan beberapa sub-fase. ID di kolom pertama dipakai di rencana.
+
+## C.1 Memori belajar sendiri + tool/skill/plugin (Hermes)
+
+| Kemampuan | Works sekarang (bukti) | Rujukan (bukti) | Celah | Rekomendasi | Alasan | Risiko | Ukuran |
+|---|---|---|---|---|---|---|---|
+| C1-a Tinjauan latar yang menyimpan memori sendiri | Ada, menyala bawaan, simpan otomatis + audit + batal (`learning.py:1-13`, `:360-389`) | Fork agent, tulis langsung (`background_review.py:1-6`) | Tidak ada | **Tolak** (sudah setara) | Bentuknya sama; Works menambah riwayat yang bisa dibatalkan | — | — |
+| C1-b Gerbang asal isi sebelum simpan otomatis | Tidak ada; hanya regex dan instruksi model (`learning.py:212-219`, A.6 S2) | Juga tidak ada secara struktural; mengandalkan pola (`threat_patterns.py:1-9`) | Works dan Hermes sama-sama terbuka; Works punya `trace` yang bisa dipakai | **Adaptasi** (perbaikan Works sendiri, bukan tiruan) | Menutup jalur racun memori lintas percakapan dengan biaya kecil | Keamanan: menurunkan risiko. Efek samping: lebih sedikit memori dari giliran yang memakai web | S |
+| C1-c Pola anti-racun lebih lengkap | 7 pola (`injection_scan.py:12-20`) | 24 pola + karakter tak terlihat, cakupan bertingkat (`threat_patterns.py:17-26`, `:256-268`) | Works tidak punya pola eksfiltrasi dan pengalihan peran | **Adaptasi** (tulis pola sendiri dari kategori Hermes) | Pemindai dipakai juga oleh supervisor, `/learn`, AGENTS.md; satu perbaikan menguatkan semuanya | Salah positif naik; lisensi nihil bila ditulis ulang | S |
+| C1-d Mode "tinjau dulu" untuk memori | Status `pending` sudah ada di `learning_proposals` (`learning.py:43`), tetapi simpan otomatis tidak bisa diubah jadi antre | `write_approval` per subsistem (`write_approval.py:4-12`) | Pemilik tidak bisa memilih "usulkan, jangan simpan" | **Adaptasi**, mati bawaan | Kecil, dan memberi kendali saat pemilik curiga pada kualitas memori | Tidak ada | S |
+| C1-e Snapshot memori beku demi cache | Recall dihitung tiap giliran (`agent_memory.py:325-372`) | Snapshot saat sesi mulai (`memory_tool.py:2-5`) | Belum diukur apakah recall Works merusak cache prefiks | **Tunda** | Butuh pengukuran cache hit dulu (data Usage 15.3 ada); tanpa angka ini spekulasi | Regresi relevansi recall | M |
+| C1-f Curator untuk skill | Curator hanya untuk memori (`memory_curator.py:1-13`) | Curator skill (`curator.py:1-7`) | Skill buatan agent yang tak terpakai tidak diumurkan otomatis | **Tunda** | `audit-ekosistem.md` sudah menilai item mati secara manual; jumlah skill buatan agent belum terbukti jadi masalah | — | M |
+| C1-g Tool, skill, plugin | Registri, supervisor, katalog berpin, gerbang G1–G10 (A.3) | Pemindai statis + tingkat kepercayaan (`skills_guard.py:1-8`) | Tidak ada (kesimpulan `analisis-celah-hermes.md` masih berlaku) | **Tolak** | Works lebih ketat; menambah jalur pasang ala Hermes melonggarkan invarian Fase 19 | Keamanan bila diadopsi | — |
+
+## C.2 Akses jarak jauh + kapabilitas unggulan (OpenClaw)
+
+| Kemampuan | Works sekarang (bukti) | Rujukan (bukti) | Celah | Rekomendasi | Alasan | Risiko | Ukuran |
+|---|---|---|---|---|---|---|---|
+| C2-a Transport dan gerbang | Listener loopback + `tailscale serve`, Funnel ditolak, daftar putih rute (`remote_access.py:1-14`, `:37-59`) | Empat mode autentikasi termasuk proxy tepercaya (`auth.ts:57-60`) | Tidak ada | **Tolak** | Works lebih sempit dengan sengaja (K8: tanpa port ke internet) | Menambah mode = menambah permukaan serangan | — |
+| C2-b Pairing dan token perangkat | Kode sekali pakai 300 dtk, token 30 hari di-hash, cabut (`store/remote.py:22-24`, `:199-259`) | Identitas Ed25519 per perangkat (`device-identity.ts:1`, `:89`) | Token Works adalah bearer; kebocoran token = akses sampai dicabut | **Tunda** | Jalur sudah di dalam tailnet dan HTTPS; kunci per perangkat menambah kode klien dan penyimpanan kunci di browser untuk manfaat kecil pada satu pengguna | Kompleksitas | M |
+| C2-c Scope per perangkat | Satu daftar putih untuk semua perangkat (`remote_access.py:37-59`) | 11 scope, termasuk `operator.approvals` (`operator-scopes.ts:1-11`) | Tidak bisa membuat perangkat "hanya lihat" | **Adaptasi** (dua tingkat saja: lihat, lihat + setujui) | Murah (satu kolom + cek di gerbang) dan mengurangi dampak token bocor | Migrasi kecil | S |
+| C2-d Notifikasi persetujuan ke HP | Telegram dan WhatsApp saja; tanpa PWA atau push (A.4) | Web Push dengan VAPID lokal (`push-web.ts:91-111`, `approval-web-push.ts:1-2`) | Tanpa Telegram, HP tidak tahu ada kartu menunggu | **Adaptasi**, dengan ADR | Menutup celah terbesar web-remote tanpa relay awan; sudah diusulkan `audit-orca-lanjutan.md` B3 | Keamanan: judul notifikasi lewat layanan push Apple/Google; dependensi baru (pustaka Web Push); dukungan iOS hanya untuk PWA terpasang (belum saya uji) | M |
+| C2-e Persetujuan aksi dari jauh | Ada di web-remote, Telegram (tombol), WhatsApp (angka 120 dtk); email tidak bisa (`whatsapp_gateway.py:48-49`, `email_gateway.py:46`) | Manajer persetujuan dengan `allow-always` (`exec-approval-manager.ts:707`) | Tidak ada | **Tolak** | Works sengaja tidak punya "Always" (keputusan pemilik, `apple-design.md` §11 2026-11-02) | — | — |
+| C2-f Aplikasi asli iOS/Android, node host, canvas, talk, kanal Discord/Slack/Signal/dll. | Tidak ada | Ada (`apps/`, `src/node-host/`, `extensions/`) | Ada, besar | **Tolak** | Sudah diputuskan tidak dikejar (`parity.md:30`; Discord ditolak di `PLAN.md:830`); biaya rawat tidak sepadan untuk satu pengguna Windows | Toko aplikasi, rantai pasok | L |
+
+## C.3 Banyak provider dengan input sederhana (Opencode)
+
+| Kemampuan | Works sekarang (bukti) | Rujukan (bukti) | Celah | Rekomendasi | Alasan | Risiko | Ukuran |
+|---|---|---|---|---|---|---|---|
+| C3-a Lapisan abstraksi | 3 adapter, provider sebagai data (`provider_admin.py:23`, `provider_router.py:516-537`) | Protokol + provider tipis, ±38 provider (`providers/deepseek.ts:10-46`) | Tidak ada untuk protokol OpenAI-compat, Anthropic, Gemini | **Tolak** menambah adapter | Hampir semua provider populer berbicara Chat Completions; adapter baru hanya bila pemilik butuh provider yang tidak (mis. Bedrock) | — | — |
+| C3-b Daftar provider siap pilih | Tidak ada; ID, jenis, base URL diketik (`providers-section.tsx:73-113`) | Daftar integrasi berprioritas (`auth/login.ts:21-28`) | Ada | **Adopsi** (data preset ±10 provider yang ditulis sendiri) | Menghapus tiga dari empat kolom yang membingungkan pemula | Data preset bisa basi; ditaruh di berkas JSON yang ikut rilis | S |
+| C3-c Satu alur "pilih → tempel kunci → uji → selesai" | 4 langkah terpisah; "Key reference" `secret:nama` diketik (`keys-section.tsx:141`, A.1) | `login` satu alur (`auth/login.ts:44-58`) | Ada | **Adopsi** | Ini keluhan intinya; backend sudah punya semua bagian (`secret_store.put`, `put_provider`, `put_model`, `put_role`) | Rahasia tetap hanya lewat `secret_store`; nilai tidak pernah kembali ke UI | M |
+| C3-d Uji kunci untuk provider mana pun | Hanya 4 nama tetap (`routers/secrets.py:65-69`) | Tidak diperiksa | Kunci OpenRouter/DeepSeek/dll. tidak bisa diuji | **Adopsi** (GET `{base_url}/models`) | Kecil; hasil yang sama memberi daftar model untuk C3-e | Permintaan ke `base_url` isian pemilik (termasuk localhost untuk Ollama); hanya dari desktop, bukan rute remote | S |
+| C3-e Katalog model | Tidak ada; model diketik (`providers-section.tsx:264-281`) | Snapshot models.dev 8,2 MB + pembaruan jaringan (`models-dev.ts:19`) | Ada | **Adaptasi**: ambil daftar dari `/models` provider; harga dan kapabilitas dari preset kecil | Menyelesaikan "jangan mengetik ID" tanpa membundel 8 MB dan tanpa bergantung layanan pihak ketiga | Lisensi data models.dev **tidak saya verifikasi**; `/models` tidak memberi harga | M |
+| C3-f Login langganan (ChatGPT, Claude) sebagai provider | Tidak ada; dikecualikan pemilik (`PLAN.md:643`) | Ada (`plugin/provider/chatgpt.ts:22-31`, `claude-agent/`) | Ada | **Tolak** | Keputusan pemilik 2026-10-25 dan kebijakan Anthropic (B.4) | ToS | — |
+| C3-g Kapabilitas yang terikat Gemini | Embedding, model bawaan belajar/subagen/judul (`agent_memory.py:39-42`, `learning.py:38`, `subagents.py:37`) | Embedding per provider (`providers/*/embeddings.ts`) | Tanpa kunci Gemini, memori vektor dan beberapa fitur latar tidak jalan | **Tunda** | Peran `light` sudah bisa diarahkan ke provider lain; embedding lintas provider butuh keputusan dimensi vektor (migrasi data) | Migrasi data vektor | M |
+
+## C.4 Orkestrator model Works + Claude CLI + Codex CLI (Orca)
+
+| Kemampuan | Works sekarang (bukti) | Rujukan (bukti) | Celah | Rekomendasi | Alasan | Risiko | Ukuran |
+|---|---|---|---|---|---|---|---|
+| C4-a Menjalankan Claude Code di worktree | Ada: `coding_agent`, kartu wajib, worktree, alat dibatasi (`external_agents.py:1-13`, `:32-41`) | PTY atau Agent SDK stream-json (`claude-stream-json-connection.ts:4-5`) | Tidak ada untuk tugas satu-tembak | **Tolak** perubahan transport | `claude -p` cukup untuk "titip tugas, terima diff"; stream-json hanya perlu bila ingin percakapan hidup | — | — |
+| C4-b Cara autentikasi CLI | Works **menyimpan** token langganan dan menyuntikkannya (`external_agents.py:4-6`); satu token untuk penilai dan agent (A.6 S3) | Tidak menyimpan token; CLI memakai login-nya sendiri, env autentikasi dibuang (`runtime-auth/environment.ts:8-13`, `:38-41`) | Works lebih dekat ke larangan "collect, store" Anthropic bila dipakai orang lain | **Adaptasi**, keputusan pemilik (K-4) | Mengurangi risiko ToS dan memisahkan penilai dari agent | Keamanan dan ToS; mengubah keputusan 15.12 butir 3 | M |
+| C4-c Codex CLI sebagai agent kedua | Tidak ada (`external_agents.py:31`; `PLAN.md:722`) | `codex app-server` dan modul Codex (`codex-cli/`, `codex/app-server/`) | Ada | **Adaptasi** (`codex exec` headless, pola sama dengan Claude), keputusan pemilik (K-5) | Struktur `external_agents` sudah per-agent; menambah satu adapter kecil | OpenAI menyarankan kunci API untuk alur terprogram (B.4); format keluaran CLI berubah | M |
+| C4-d Beberapa agent sekaligus, adu hasil | 1 agent eksternal bersamaan (`process_manager.py:31`); 15.12-g belum dikerjakan (`PLAN.md:727`) | Race tiga agent, pilih pemenang (audit-orca §2) | Ada | **Tunda** sampai C4-c ada | Tanpa dua agent tidak ada yang diadu; menaikkan konkurensi memperbesar risiko "ordinary usage" | ToS, biaya | M |
+| C4-e Orkestrasi model Works bersama CLI | Agent utama memanggil `delegate` (subagen) dan `coding_agent`; workflow 20 langkah (`workflows.py:37`) | Koordinator = agent CLI yang memanggil `orca` (`skills/orchestration/SKILL.md:18-22`) | Belum diperiksa apakah langkah workflow bisa berupa `coding_agent` | **Tunda** (verifikasi dulu) | Works sudah punya koordinator sendiri (agent utama); yang kurang mungkin hanya satu jenis langkah | — | S–M |
+| C4-f Terminal PTY, ACP, ±45 agent, tukar akun | Tidak ada | Ada (`src/main/pty/`, `acp/`, `claude-accounts/`) | Ada | **Tolak** | Itu produk Orca (IDE agent); `audit-orca.md` §4.3 sudah menyimpulkan sama. Tukar akun langganan menabrak "ordinary, individual usage" | ToS | L |
+
+## C.5 Ponytail sebagai pengaturan
+
+| Kemampuan | Works sekarang (bukti) | Rujukan (bukti) | Celah | Rekomendasi | Alasan | Risiko | Ukuran |
+|---|---|---|---|---|---|---|---|
+| C5-a Aturan "perubahan terkecil" untuk tugas koding | Tidak ada pengaturan; `coding_agent` berjalan `--restricted` sehingga plugin Claude Code milik pemilik tidak termuat (`external_agents.py:8`) | 52 baris aturan, level lite/full/ultra (`SKILL.md:48-52`) | Ada, sempit: hanya relevan saat Works mengubah kode | **Adaptasi**: blok aturan tulisan sendiri, tiga level + mati, ditambahkan ke prompt `coding_agent` dan ke giliran yang memakai tool tulis berkas | Mekanismenya hanya teks, jadi murah; manfaat terukur hanya ada untuk tugas koding | Membalik keputusan pemilik 2026-10-25 (`PLAN.md:643`) → K-6. Bisa bertabrakan dengan `response_planner`/`quality_gate`. Hemat untuk Works **belum terbukti** | S |
+| C5-b Hook, peta repo, statusline | Hook tool ada (`tool_hooks.py`); peta repo tidak ada | `ponytail-map.js:16` | Tidak relevan | **Tolak** | Works bukan CLI koding; peta repo sudah dilayani `search_files` | — | — |
+| C5-c Memasang plugin Ponytail apa adanya | Katalog plugin mendukung paket berisi skill/hooks (A.3) | `plugin.json`, `skills/` | — | **Tolak** | Skill Works dimuat saat dipanggil, bukan selalu-aktif; plugin berhook tidak lolos gerbang G9 (`katalog-kurasi.md`) | — | — |
+
+## C.6 Caveman sebagai pengaturan
+
+| Kemampuan | Works sekarang (bukti) | Rujukan (bukti) | Celah | Rekomendasi | Alasan | Risiko | Ukuran |
+|---|---|---|---|---|---|---|---|
+| C6-a Jawaban ringkas yang bisa diatur | Preferensi `response_length` brief/standard/detailed, dideteksi dari kalimat pengguna (`account_memory.py:120`, `:181-182`); profil compact/standard/deep (`response_profile.py:164-166`); kebiasaan ringkas terpelajar (`response_habit.py:1-9`) | Aturan 89 baris + level (`skills/caveman/SKILL.md`) | Tidak ada kontrol eksplisit di Settings; nilainya hanya berubah lewat kalimat di chat | **Adaptasi**: kontrol "Answer length" di Settings yang menulis ke preferensi yang sudah ada | Hampir tanpa kode backend baru; memberi pemilik sakelar yang diminta | Tidak ada | S |
+| C6-b Gaya "caveman" (buang artikel, fragmen) | Tidak ada | `SKILL.md`; hemat 3% di atas "be concise" menurut penulis (`README.md:145`) | Ada | **Tunda**, sebagai level tambahan "Terse" bila pemilik tetap mau (K-7) | Hemat tambahannya kecil menurut penulisnya sendiri; jawaban Works dibaca di UI dengan tipografi serif, bukan terminal; risiko bertabrakan dengan gerbang kualitas dan kutipan | Kualitas jawaban; membalik keputusan 2026-10-25 | S |
+| C6-c Kompresi konteks masukan (Engine) | `tool_compress.py` mode bayangan; keputusan pemilik tertunda sejak 2026-11-02 (`PLAN.md:961`) | Engine Go dengan penyimpanan asli (`engine/README.md:5-16`) | Works belum memutuskan memakai kompresinya sendiri | **Tolak** Engine; **selesaikan** gerbang 15.10 a+b lebih dulu | Works sudah punya padanan berbahasa Python di dalam proses; biner Go + proxy menambah proses dan jalur data baru | Data: semua lalu lintas LLM lewat proxy lokal pihak ketiga | — |
+| C6-d Gateway/proxy ganti base URL | Tidak ada; dikecualikan (`PLAN.md:643`, "endpoint `/v1` untuk klien luar") | `proxy/README.md:1-8` | — | **Tolak** | Di luar arsitektur Works | Keamanan | — |
+
+## C.7 Asumsi dan hal yang tidak terverifikasi
+1. Suite test Works tidak dijalankan; keadaan hijau diambil dari CI rilis 1.10.0.
+2. Empat repo besar hanya dibaca pada berkas yang disebut. `plugins/` dan `plugin-catalog/` Hermes, isi aplikasi asli OpenClaw, dan `rate-limits/` Orca tidak diperiksa.
+3. Tidak ada benchmark rujukan yang saya ulang. Semua persentase hemat adalah klaim penulisnya.
+4. Syarat layanan: hanya dua halaman dokumentasi resmi yang terbaca (Anthropic "Legal and compliance", OpenAI "Authentication"). Terms of Use lengkap kedua perusahaan tidak terbaca. Ini bukan nasihat hukum.
+5. Dukungan Web Push di iOS (hanya PWA terpasang) berasal dari pengetahuan umum, tidak diuji.
+6. Lisensi data models.dev tidak diperiksa.
+7. Apakah recall memori Works jatuh sebelum atau sesudah batas cache prompt tidak saya telusuri (dasar "tunda" pada C1-e).
+8. Apakah langkah workflow bisa memanggil `coding_agent` tidak saya telusuri (C4-e).
+9. Ukuran kerja adalah perkiraan kasar.
