@@ -736,3 +736,13 @@ Dibuat 2026-11-17 dari `git fetch --prune`. Tidak ada yang dihapus. HAPUS-SETUJU
 - sisa-inti-2-7 
 - status-14b-kartu-output #273:M
 - u1-galeri-only #285:M
+
+---
+
+## Hasil penghapusan (2026-11-17, izin langsung pemilik di chat sesi ini)
+
+Sesaat sebelum menghapus: `git fetch --prune`, lalu tiap branch HAPUS-SETUJU diperiksa ulang (ada di remote, leluhur `origin/main`, tanpa PR terbuka, tidak dipakai worktree). Hapus dengan `git push origin --delete`, 20 per perintah.
+
+- Disetujui: 684. **Terhapus: 683.** Gagal: 0. Dilewati: 1.
+- Dilewati: entri `origin` (bukan branch; artefak alias `origin/HEAD` pada daftar saya, jadi daftar sebenarnya 683 branch).
+- Kategori PR-TERBUKA, DIPAKAI-WORKTREE, BELUM-MERGE, PR-MERGE-SQUASH? tidak disentuh. `main` tidak disentuh.
