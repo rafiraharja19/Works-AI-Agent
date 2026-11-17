@@ -1,4 +1,4 @@
-# L9.5b/L9.5c — pembersihan disk dan branch (status)
+# L9.5b/L9.5c â€” pembersihan disk dan branch (status)
 
 Sesi: `claude/fase-14b-l9-5-bersih-f979e2`. Tanggal inventaris: 2026-11-17 (fetch `origin` sesudah rilis 1.10.0).
 **Berhenti atas arahan main chat** (L9.6 dikerjakan dulu). Tahap 2 baru sebagian: hanya worktree; Temp, cache, branch BELUM disentuh.
@@ -221,9 +221,9 @@ Sesi: `claude/fase-14b-l9-5-bersih-f979e2`. Tanggal inventaris: 2026-11-17 (fetc
 - Inventaris dan penghapusan branch lokal (844 lokal, 702 remote per fetch); daftar branch remote untuk persetujuan pemilik.
 - Disk C dan branch remote: tidak ada yang dihapus tanpa izin pemilik.
 
-## Putaran 2 (aba-aba pemilik, 2026-11-17) — DIHENTIKAN atas perintah pemilik
+## Putaran 2 (aba-aba pemilik, 2026-11-17) â€” DIHENTIKAN atas perintah pemilik
 
-Fetch ulang (`origin/main` 477c0327); tiap worktree diperiksa ulang tepat sebelum dihapus (leluhur `origin/main`, ter-push, bersih). Dihentikan di tengah jalan lewat `TaskStop`; tidak ada proses penghapusan yang masih berjalan. Ruang D sesudahnya: terpakai 158.709.976 KB, kosong 148.488.996 KB (±144,4 -> 141,6 GiB bebas total tercatat sejak awal 120,9 GB; kenaikan putaran ini ±3,6 GiB).
+Fetch ulang (`origin/main` 477c0327); tiap worktree diperiksa ulang tepat sebelum dihapus (leluhur `origin/main`, ter-push, bersih). Dihentikan di tengah jalan lewat `TaskStop`; tidak ada proses penghapusan yang masih berjalan. Ruang D putaran 2: kosong 144.712.932 KB -> 148.488.996 KB (+3,6 GiB). Total sejak awal: kosong 120.926.976 KB -> 148.488.996 KB (+26,3 GiB).
 
 ### Terhapus putaran 2
 
