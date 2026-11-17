@@ -156,4 +156,133 @@ SHA sama dengan audit sebelumnya (diperiksa ulang, tidak berubah): hermes-agent 
 | Lainnya | Tool GitHub | Status identitas dan publikasi | `src/agents/tools/github-publish-tool.ts` | S |
 | Lainnya | Geolokasi, FaceTime, Bonjour | Integrasi perangkat | `extensions/geolocation`, `facetime`, `bonjour` | S |
 
-<!-- LAMPIRAN-LANJUT -->
+## L.3 Opencode (`a0777f318202`)
+
+| Kategori | Fitur | Deskripsi singkat | Bukti | Status |
+|---|---|---|---|---|
+| Provider & model | ±38 provider + ±55 protokol | Adapter per provider dan per protokol API | `opencode/packages/ai/src/providers/*.ts`, `packages/ai/src/protocols/` | S |
+| Provider & model | Katalog model models.dev | Daftar model, harga, batas; snapshot 8,2 MB ikut dikirim | `packages/core/src/models-dev.ts:19`, `:22-23` | S |
+| Provider & model | Provider lewat konfigurasi | Tambah provider tanpa kode | `packages/core/src/config/plugin/provider.ts:27-44` | S |
+| Provider & model | `auth login/list/switch/export/import/logout` | Banyak akun per provider, ganti akun, ekspor/impor kredensial | `packages/cli/src/commands/handlers/auth/login.ts:21-28`, `switch.ts`, `export.ts`, `import.ts` | S |
+| Provider & model | Login langganan ChatGPT, Copilot, Claude Agent SDK | OAuth langganan sebagai provider | `packages/core/src/plugin/provider/chatgpt.ts:22-31`; `packages/core/src/github-copilot.ts` | S |
+| Provider & model | Coba ulang model berbatas | Mundur eksponensial 2–10 dtk, 10 kali; `retry-after` dibatasi | `packages/core/src/model-retry.ts:11`, `:22` | S |
+| Provider & model | Varian model | Varian (mis. tingkat penalaran) per model | `packages/core/src/variant.ts` | S |
+| Memori & konteks | Penemuan instruksi | AGENTS.md global, proyek terdekat ke terjauh, dan instruksi jarak jauh (URL) | `packages/core/src/instruction-discovery.ts:11`, `:30` | S |
+| Memori & konteks | Kompaksi sesi | Ringkas otomatis | `packages/core/src/session/compaction.ts` | S |
+| Memori & konteks | Revert dan snapshot | Snapshot pohon berkas beralamat-isi; kembalikan sesi | `packages/core/src/snapshot.ts:45`; `session/revert.ts` | S |
+| Memori & konteks | Pindah/transfer sesi | Sesi dipindah antar lokasi | `packages/core/src/session/move.ts`, `transfer.ts` | S |
+| Memori & konteks | Referensi repo jarak jauh | Checkout pelacak lokal untuk rujukan Git jarak jauh | `packages/core/src/repository-cache.ts:2` | S |
+| Tool/skill/plugin/MCP | Tool bawaan | read, write, edit, patch, glob, grep, shell, webfetch, websearch, todo, question, skill, subagent, artifact, image-generate, file-diff | `packages/core/src/tool/plugin/*.ts` (20 berkas) | S |
+| Tool/skill/plugin/MCP | Codemode | Model menulis kode yang memanggil tool; bisa ditangguhkan dan dilanjutkan | `packages/codemode/src/tool.ts`; `packages/core/src/codemode/execution.ts` | S |
+| Tool/skill/plugin/MCP | MCP: add/auth/list/logout, resource, event | Klien MCP dengan OAuth, resource, event | `packages/cli/src/commands/handlers/mcp/*.ts`; `packages/core/src/tool/plugin/mcp-resource.ts`, `mcp-events.ts` | S |
+| Tool/skill/plugin/MCP | Plugin: add/check/list/update/remove | Sistem plugin dengan inventaris dan pemeriksaan | `packages/cli/src/commands/handlers/plugin/*.ts` | S |
+| Tool/skill/plugin/MCP | Skill | Penemuan dan instruksi skill | `packages/core/src/skill/discovery.ts` | S |
+| Tool/skill/plugin/MCP | Formatter setelah sunting | Format otomatis berkas yang disunting | `packages/core/src/formatter.ts` | S |
+| Tool/skill/plugin/MCP | Formulir bertingkat | Formulir pertanyaan dengan syarat `when` | `packages/core/src/form.ts:264-272` | S |
+| Tool/skill/plugin/MCP | Artifact | Artefak tersimpan dan disajikan lewat HTTP | `packages/core/src/artifact.ts:193` | S |
+| Tool/skill/plugin/MCP | Web search dengan pendinginan penyedia | Beberapa penyedia, persetujuan, cooldown | `packages/core/src/websearch.ts:161` | S |
+| Tool/skill/plugin/MCP | Video generation | Job diterima lalu dipoll server | `packages/core/src/video-generation.ts:24` | S |
+| Orkestrasi & subagen | Subagen dengan batas kedalaman | Subagen sebagai job; kedalaman dibatasi | `packages/core/src/session/subagent-job.ts`, `subagent-depth.ts` | S |
+| Orkestrasi & subagen | Sesi latar dan inbox | Sesi berjalan di latar; kotak masuk | `packages/core/src/session/background.ts`, `inbox.ts` | S |
+| Orkestrasi & subagen | Job dengan pemulihan | Job dipulihkan setelah restart | `packages/core/src/job/recovery.ts` | S |
+| Orkestrasi & subagen | Worktree dan workspace | Strategi worktree; driver workspace | `packages/core/src/worktree/strategies.ts`; `workspace/driver.ts` | S |
+| Orkestrasi & subagen | PTY persisten | Terminal yang hidup lintas koneksi lewat daemon | `packages/core/src/persistent-pty/daemon.ts` | S |
+| Orkestrasi & subagen | ACP | Opencode sebagai agent editor | `packages/cli/src/commands/handlers/acp.ts` | S |
+| Kanal & akses jarak jauh | `serve` + `pair` + klien | Server HTTP, pairing klien, SDK | `packages/cli/src/commands/handlers/serve.ts`, `pair.ts`; `packages/server/src/auth.ts` | S |
+| Kanal & akses jarak jauh | Layanan sistem | `service start/stop/status/restart` | `packages/cli/src/commands/handlers/service/*.ts` | S |
+| Kanal & akses jarak jauh | Suara | Sesi suara real-time lewat provider | `packages/core/src/voice.ts:60-69` | S |
+| Kanal & akses jarak jauh | Plugin GUI: ssh, wsl, pairing, browser, terminal, review, Microsoft Office | Plugin antarmuka desktop | `packages/gui-plugins/src/` (subfolder) | S |
+| Keamanan & izin | Izin tersimpan | Aturan izin disimpan per lokasi | `packages/core/src/permission/saved.ts` | S |
+| Keamanan & izin | Kebijakan terkelola | Pernyataan kebijakan organisasi; yang dimuat lebih awal menang | `packages/core/src/managed-policy.ts:9`, `:28` | S |
+| Keamanan & izin | Penyamaran rahasia (debug) | `debug redact` | `packages/cli/src/commands/handlers/debug/redact.ts` | S |
+| Penjadwalan & otomasi | Automation | Otomasi dengan pembuat, kode, dan event | `packages/core/src/automation/author.ts`, `code.ts`, `event.ts` | S |
+| UI/UX & onboarding | TUI, aplikasi web, desktop | Tiga antarmuka | `packages/tui/src/app.tsx`; `packages/app/src/`; `packages/desktop/src/` | S |
+| UI/UX & onboarding | Bunyi perhatian | Bunyi saat agent butuh perhatian | `packages/tui/src/attention-sounds.node.ts` | S |
+| UI/UX & onboarding | `mini` | Mode ringkas satu baris | `packages/cli/src/commands/handlers/mini.ts` | S |
+| UI/UX & onboarding | Tema, tips | Paket tema; tips di aplikasi | `packages/theme/`; `packages/app/src/tips` | S |
+| Hemat token & gaya keluaran | Keluaran tool dipotong ke berkas | Keluaran panjang disimpan, model menerima potongan | `packages/core/src/tool-output.ts` | S |
+| Observabilitas & biaya | `stats`, pemakaian sesi | Statistik sesi dan pemakaian | `packages/cli/src/commands/handlers/stats.ts`; `packages/core/src/session/stats.ts`, `usage.ts` | S |
+| Observabilitas & biaya | Batas pemakaian (Console) | Anggaran dari OpenCode Console | `packages/core/src/usage-limits.ts:23`, `:75` | S (butuh layanan Console) |
+| Lainnya | Ekspor/impor sesi | `session export/import/list/delete` | `packages/cli/src/commands/handlers/session/*.ts` | S |
+| Lainnya | Paket khusus | latex, merman (diagram), patchmark, simulation | `packages/latex`, `merman`, `patchmark`, `simulation` (tidak dibaca isinya) | belum terverifikasi |
+
+## L.4 Orca (`37beab43271f`)
+
+| Kategori | Fitur | Deskripsi singkat | Bukti | Status |
+|---|---|---|---|---|
+| Provider & model | ±30 CLI agent didukung | claude, codex, gemini, cursor, copilot, opencode, hermes, qwen-code, kiro, droid, amp, pi, dst. | `orca/src/main/<agent>/` (satu folder per agent) | S |
+| Provider & model | Banyak akun Claude/Codex/Cursor/Grok | Ganti akun per sesi; autentikasi runtime | `src/main/claude-accounts/runtime-auth/environment.ts:8-21`; `src/main/codex-accounts/` | S |
+| Provider & model | Deteksi agent terpasang | Preflight mencari CLI yang ada | `src/main/preflight/installed-agent-detection.ts` | S |
+| Memori & konteks | AI Vault | Pindai, cari, dan serah-terima sesi lama semua agent | `src/main/ai-vault/session-scanner.ts:44`; `session-handoff-snapshot.ts:22-23`; `src/main/ai-vault-search/` | S |
+| Memori & konteks | Lanjutkan sesi agent | Sesi agent dilanjutkan setelah tutup | `src/renderer/src/components/agent-session-continuation/` | S |
+| Tool/skill/plugin/MCP | Browser tertanam untuk agent | Panel browser, backend agent-browser, impor cookie dan kata sandi | `src/main/browser/browser-backend.ts`; `src/main/browser-passwords/` | S |
+| Tool/skill/plugin/MCP | Computer use | Sidecar kendali komputer | `src/main/computer/computer-sidecar.ts`; `skills/orca-computer-use` | S |
+| Tool/skill/plugin/MCP | Emulator Android/iOS | Agent mengendalikan emulator | `src/main/emulator/`; `skills/orca-emulator` | S |
+| Tool/skill/plugin/MCP | Skill terbundel dan plugin | Pasang skill ke agent; sistem plugin | `src/main/skills/`; `src/main/plugins/`; `skills/orca-plugin-authoring` | S |
+| Tool/skill/plugin/MCP | Integrasi tiket dan forge | GitHub, GitLab, Bitbucket, Gitea, Azure DevOps, Linear, Jira | `src/main/github/`, `gitlab/`, `linear/`, `jira/` | S |
+| Tool/skill/plugin/MCP | Notebook | Kernel Python | `src/main/notebook/notebook-kernel.ts` | S |
+| Orkestrasi & subagen | Worktree per tugas | Satu workspace = satu worktree; hook setup | `src/main/workspaces/`; `src/main/workspace-hooks/effective-hook-config.ts` | S |
+| Orkestrasi & subagen | Orkestrasi lintas agent | dispatch, gate, pesan, pemulihan, run, tugas | `src/cli/orchestration/` (30 modul); `skills/orchestration/SKILL.md:18-22` | S |
+| Orkestrasi & subagen | Status agent lewat hook dan OSC 7501 | Tahu agent sedang bekerja, menunggu, atau butuh izin | `src/main/agent-hooks/README.md:1-12` | S |
+| Orkestrasi & subagen | Jalur stream-json Claude dan app-server Codex | Menjalankan CLI resmi, membaca keluaran terstruktur | `src/main/claude/claude-stream-json-connection.ts:4-5`; `src/main/codex-cli/codex-read-only-app-server-args.ts:3-9` | S |
+| Orkestrasi & subagen | VM sementara, SSH, WSL | Agent di VM sekali pakai, host jarak jauh, WSL | `src/main/ephemeral-vm/`; `src/main/ssh/`; `src/main/wsl/` | S |
+| Orkestrasi & subagen | Grup proyek | Workspace multi-repo | `src/main/project-groups/` | S |
+| Kanal & akses jarak jauh | Aplikasi seluler | Aplikasi pendamping | `mobile/` | S |
+| Kanal & akses jarak jauh | Layanan cloud | Backend cloud, konektor, artefak cloud | `cloud/`; `src/main/connector-cloud/` | S |
+| Kanal & akses jarak jauh | Percakapan eksternal | Pesan dari konektor luar ke agent dengan tanda terima | `src/main/external-conversations/external-conversation-delivery-receipts.ts` | S |
+| Keamanan & izin | Kepercayaan workspace | Hook setup hanya jalan di worktree tepercaya | `src/main/workspace-hooks/created-worktree-setup-trust.ts` | S |
+| Keamanan & izin | Penjaga alamat pratinjau tautan | Cegah SSRF saat mengambil pratinjau | `src/main/link-preview/link-preview-address-guard.ts` | S |
+| Penjadwalan & otomasi | Automations | Otomasi yang meluncurkan agent | `src/main/automations/automation-service.ts` | S |
+| Penjadwalan & otomasi | Tetap terjaga saat agent bekerja | Cegah tidur selama agent aktif | `src/main/power/agent-awake-service.ts` | S |
+| UI/UX & onboarding | Terminal bersekat + editor + panel browser | Workbench per worktree | `src/renderer/src/components/TerminalWorkbenchContainer.tsx` | S |
+| UI/UX & onboarding | Quick Open, Cmd-J | Buka cepat berkas/workspace | `src/renderer/src/components/QuickOpen.tsx`; `components/cmd-j/` | S |
+| UI/UX & onboarding | Tinjauan PR dan komentar | Halaman PR, komentar ke agent | `src/renderer/src/components/PullRequestPage.tsx`; `src/main/source-control/` | S |
+| UI/UX & onboarding | Dikte suara lokal | Model ucapan lokal diunduh; atau transkripsi OpenAI | `src/main/speech/model-manager.ts`; `openai-transcription-client.ts` | S |
+| UI/UX & onboarding | Impor konfigurasi terminal dan tema | Ghostty, Kitty, Warp | `src/main/terminal-config-import/`; `src/main/warp-themes/` | S |
+| UI/UX & onboarding | Environment doctor | Periksa git, host, setup | `src/main/environment-doctor/environment-doctor-check.ts` | S |
+| UI/UX & onboarding | Port dan URL yang diiklankan | Deteksi server dev dari keluaran terminal | `src/main/ports/advertised-url-watcher.ts` | S |
+| UI/UX & onboarding | Teks otomatis | Pesan commit dibuat agent | `src/main/text-generation/commit-message-text-generation.ts` | S |
+| Observabilitas & biaya | Pemakaian Claude/Codex/opencode | Token tertagih, harga model, atribusi otomasi | `src/main/claude-usage/claude-billable-tokens.ts`, `claude-model-pricing.ts` | S |
+| Observabilitas & biaya | Batas laju langganan | Ringkasan bucket rate limit per akun | `src/main/rate-limits/rate-limit-bucket-summary.ts` | S |
+| Observabilitas & biaya | Statistik sesi agent | Perekam transisi keadaan | `src/main/stats/agent-session-transition-recorder.ts` | S |
+| Observabilitas & biaya | Hang watchdog dan memori | Tangkap macet; pantau memori proses | `src/main/hang-watchdog/`; `src/main/memory/collector.ts` | S |
+| Lainnya | Notifikasi sadar-kehadiran | Notifikasi hanya saat pemilik tidak di depan aplikasi | `src/main/notifications/desktop-away-state.ts` | S |
+| Lainnya | Telemetri dan pengingat bintang | Telemetri produk; kartu minta bintang | `src/main/telemetry/`; `src/main/star-nag/` | S |
+
+## L.5 Ponytail (`96608e078b2d`)
+
+| Kategori | Fitur | Deskripsi singkat | Bukti | Status |
+|---|---|---|---|---|
+| Hemat token & gaya keluaran | Skill `ponytail` | Aturan "perubahan terkecil yang tuntas", 52 baris | `ponytail/skills/ponytail/SKILL.md` | S |
+| Hemat token & gaya keluaran | Tingkat off/lite/full/ultra/review | Mode disimpan dan disuntik ulang tiap sesi | `hooks/ponytail-config.js:5`, `:17-18`; `hooks/ponytail-mode-tracker.js:66-69` | S |
+| Hemat token & gaya keluaran | Suntik aturan ke subagen | Subagen menerima aturan yang sama | `hooks/ponytail-subagent.js` | S |
+| Hemat token & gaya keluaran | Peta repo | Peta ringkas repo disuntik ke konteks | `hooks/ponytail-map.js:16` | S |
+| Hemat token & gaya keluaran | Angka hemat | Benchmark agentik | `benchmarks/README.md:7-11`; `benchmarks/results/2026-10-07-agentic.md:1-40` | klaim, belum terbukti (tidak diulang) |
+| Tool/skill/plugin/MCP | `ponytail-audit`, `-review`, `-debt`, `-gain`, `-help` | Audit repo, tinjau diff, daftar utang, laporan hemat | `skills/ponytail-audit/`, `ponytail-review/`, `ponytail-debt/`, `ponytail-gain/` | S |
+| Tool/skill/plugin/MCP | Manifes multi-host | Claude Code, Codex, Cursor, opencode, OpenClaw, Gemini, pi | `.claude-plugin/`, `.codex-plugin/`, `gemini-extension.json` | S |
+| UI/UX & onboarding | Statusline dan band | Lencana mode di baris status | `hooks/band/`; skrip statusline | S |
+
+## L.6 Caveman (`9b243662ff98`)
+
+| Kategori | Fitur | Deskripsi singkat | Bukti | Status |
+|---|---|---|---|---|
+| Hemat token & gaya keluaran | Skill `caveman` (+ ultracave, megacave) | Gaya jawaban padat, 89 baris; tingkat lebih ekstrem | `caveman/skills/caveman/SKILL.md`; `skills/ultracave`, `megacave` | S |
+| Hemat token & gaya keluaran | Pelacak mode | Hook menyimpan dan menyuntik ulang mode | `src/hooks/caveman-mode-tracker.js:186`, `:236-237` | S |
+| Hemat token & gaya keluaran | Engine kompresi | 12 kompresor: json, log, diff, html, terminal, tabel, hasil pencarian, axtree, kode, dst.; bisa dipulihkan lewat handle | `engine/README.md:5-20`; `engine/` | S |
+| Hemat token & gaya keluaran | Proxy | Proxy di depan API provider yang memadatkan permintaan | `proxy/README.md:1-8` | S |
+| Hemat token & gaya keluaran | `caveman-shrink` | Memadatkan katalog tool MCP/OpenAI; lossy pada deskripsi | `shrink/README.md:3-9` | S |
+| Hemat token & gaya keluaran | `caveman-compress` | Memadatkan berkas memori/instruksi | `skills/caveman-compress/` | S |
+| Hemat token & gaya keluaran | Angka hemat 3% / 35% | Angka di README | `README.md:145`; `evals/README.md:9-20` | klaim, belum terbukti (tidak diulang) |
+| Hemat token & gaya keluaran | Pemilih model otomatis | Pilih model murah untuk tugas ringan | `README.md:222-230` | klaim, belum terbukti |
+| Tool/skill/plugin/MCP | Server MCP kompresi | `caveman_compress`, `_retrieve`, `_stats`, `_toon_encode`, `_toon_decode` | `mcp/README.md:3-7`, `:31-39` | S |
+| Tool/skill/plugin/MCP | `caveman-browse` | Server MCP browser; pohon aksesibilitas dipadatkan | `browse/README.md:3-8` | S |
+| Tool/skill/plugin/MCP | Skill disiplin kerja | investigate-first, surgical-patch, safe-refactor, verify-and-stop, lean-build, migration | `skills/investigate-first/`, `surgical-patch/`, `verify-and-stop/` | S |
+| Tool/skill/plugin/MCP | Skill bantu | commit, review, evidence-review, explore, discover, learn, optimize, stats, setup | `skills/caveman-commit/`, `caveman-review/`, `caveman-stats/` | S |
+| Memori & konteks | `cavemem` | Memori SQLite + BM25: remember, recall, supersede, history, forget; teks mentah disimpan dulu | `mem/README.md:3-9`, `:53` | S |
+| Orkestrasi & subagen | Cavecrew | Tiga subagen sempit: investigator, builder (maks 2 berkas), reviewer | `agents/`; `skills/cavecrew/SKILL.md` | S |
+| Orkestrasi & subagen | Delegasi MCP | Server MCP untuk mendelegasikan ke agent lain | `agents/delegate/caveman-delegate-mcp.mjs` | S |
+| Observabilitas & biaya | `subagent-tax` | Mengukur ukuran prefiks (prompt sistem + skema tool) tiap harness, lokal | `packages/subagent-tax/README.md:1-10` | S |
+| Observabilitas & biaya | `caveman-stats` | Statistik hemat; semua angka ditandai `inferred` | `src/hooks/caveman-stats.js`; `mcp/README.md:7` | S |
+| Kanal & akses jarak jauh | Ekstensi browser | Menambah instruksi caveman ke pesan di ChatGPT/Claude/Gemini | `extension/README.md:3-10` | S |
+| Lainnya | Resep integrasi SDK | 12 resep (anthropic, openai, langchain, litellm, dst.) | `integrations/recipes/` | S |
+| Lainnya | Backend Supabase | Fungsi dan migrasi (tujuan tidak dibaca) | `supabase/` | belum terverifikasi |

@@ -2,8 +2,8 @@
 - Status: berjalan
 - Diperbarui: 2026-11-17 WIB (sesi 86b24f, Fable 5.2)
 - Branch / worktree: claude/works-audit-adoption-plan-86b24f di D:\VSCode\Works-AI-Agent\.claude\worktrees\works-audit-adoption-plan-86b24f
-- Langkah terakhir selesai: tugas lanjutan (inventaris fitur): lampiran Hermes dan OpenClaw ditulis di docs/design/inventaris-fitur-rujukan.md; SHA repo tidak berubah
-- Langkah berikutnya: inventaris Opencode, Orca, Ponytail, Caveman; lalu pemetaan ke kode Works, matriks, pembaruan rencana
+- Langkah terakhir selesai: tugas lanjutan (inventaris fitur): lampiran keenam repo (L.1–L.6) ditulis di docs/design/inventaris-fitur-rujukan.md
+- Langkah berikutnya: matriks utama (pemetaan ke kode Works + label), lalu pembaruan rencana dan Keputusan terbuka
 - Menunggu: tidak ada (Keputusan terbuka lama belum dijawab; pemilik meminta inventaris dulu)
 - Rencana disetujui: docs/design/rencana-audit-rujukan-eksternal.md
 - Bahan: docs/design/audit-rujukan-eksternal.md (laporan), docs/design/rencana-adopsi-rujukan.md (rencana + keputusan terbuka); repo luar di D:VSCodeWorks-rujukan (di luar repo, boleh dihapus)
