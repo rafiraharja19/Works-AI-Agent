@@ -1,8 +1,8 @@
 # Fase 22.0: perbaikan dokumen status
-- Status: menunggu pemilik (PR ke `main` dibuka, belum di-merge)
+- Status: menunggu pemilik (PR #665 ke `main` dibuka, belum di-merge)
 - Diperbarui: 2026-11-17 (sesi ed6a0de3, Haiku 5.5)
 - Branch / worktree: fase-22-0-dokumen-status di D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-22-0-dokumen-status-0b035d
-- Langkah terakhir selesai: empat dokumen disamakan dengan kode (PLAN, parity, providers, apple-design); `test_docs_sync` 4/4 lulus
+- Langkah terakhir selesai: empat dokumen disamakan dengan kode; `test_docs_sync` 4/4; suite penuh 5117 tes 0 gagal; PR #665 dibuka
 - Langkah berikutnya: setelah pemilik mengizinkan merge PR 22.0 dan CI hijau, gelombang GC1 (14c-1, AS-40)
 - Menunggu: izin pemilik untuk merge PR 22.0
 - Rencana disetujui: docs/design/rencana-fase-22.md (§5 "22.0")
