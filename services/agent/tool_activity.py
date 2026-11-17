@@ -158,6 +158,13 @@ class ActivityTracker:
         item["status"] = "waiting_approval"
         return self._frame(item)
 
+    def output(self, call_id: str, stream: str, text: str) -> Optional[dict[str, Any]]:
+        """14c-2: potongan keluaran langsung untuk panggilan yang masih berjalan; tidak disimpan di item (hasil akhir ada di ``result_preview``)."""
+        item = self._by_id.get(call_id)
+        if item is None or item["status"] != "running" or not text:
+            return None
+        return {"type": "tool_output", "id": call_id, "stream": stream if stream in ("stdout", "stderr") else "stdout", "text": redact_secrets(text)}
+
     def adopt_answered(self, stored: dict[str, Any], decision: str, answered_at_ms: int) -> dict[str, Any]:
         """G4c: panggilan yang menunggu izin dilanjutkan setelah jeda; jawaban (``allow_once``/``allow_chat``/``deny``) dicatat pada panggilan itu sendiri."""
         item = {key: value for key, value in stored.items() if key != "type"}

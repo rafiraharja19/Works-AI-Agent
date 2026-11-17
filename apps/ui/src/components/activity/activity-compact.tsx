@@ -25,7 +25,8 @@ function Title({ item }: { item: ToolActivityItem }) {
 function CompactRow({ item }: { item: ToolActivityItem }) {
   const failed = item.status === "error";
   const hasBody = hasCardBody(item);
-  const [open, setOpen] = useState(failed);
+  const [manual, setManual] = useState<boolean | null>(failed ? true : null);
+  const open = manual ?? (item.status === "running" && Boolean(item.live_output)); // 14c-2: keluaran yang mengalir terbuka sendiri; pengguna bisa melipatnya
   const bodyId = useId();
   const Icon = item.status === "ok" && item.kind === "shell" ? Check : failed ? X : item.status === "cancelled" ? Square : ICONS[item.kind];
   const head = (
@@ -41,7 +42,7 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
   return (
     <li data-compact-row={item.kind} data-status={item.status}>
       {hasBody ? (
-        <UnstyledButton type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={bodyId} className={`${headClass} max-w-full cursor-pointer hover:text-foreground`}>
+        <UnstyledButton type="button" onClick={() => setManual(!open)} aria-expanded={open} aria-controls={bodyId} className={`${headClass} max-w-full cursor-pointer hover:text-foreground`}>
           {head}
         </UnstyledButton>
       ) : (

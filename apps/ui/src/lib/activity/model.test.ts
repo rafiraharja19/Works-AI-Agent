@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupLabel, groupLabelParts } from "@/lib/activity/label";
-import { cancelRunning, collapseRepeats, formatStepDuration, formatToolDuration, keepsOpen, resultCount, parseToolActivity, parseToolActivityList, summarizeGroup, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
+import { appendToolOutput, MAX_LIVE_OUTPUT_CHARS, cancelRunning, collapseRepeats, formatStepDuration, formatToolDuration, keepsOpen, resultCount, parseToolActivity, parseToolActivityList, summarizeGroup, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
 
 const item = (id: string, over: Partial<ToolActivityItem> = {}): ToolActivityItem => ({ id, name: "run_shell", kind: "shell", summary: `Run command ${id}`, status: "ok", ...over });
 
@@ -116,5 +116,36 @@ describe("G4a: label grup, durasi, hitungan hasil", () => {
     const rows = collapseRepeats([item("1", { summary: "s", duration_ms: 600 }), item("2", { summary: "s", duration_ms: 600 })]);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.durationMs).toBe(1200);
+  });
+});
+
+describe("output mengalir (14c-2)", () => {
+  const base = { id: "c1", name: "run_shell", kind: "shell", summary: "Run", status: "running" } as const;
+
+  it("menambahkan potongan ke live_output panggilan yang berjalan, berurutan", () => {
+    let list = [{ ...base }] as ToolActivityItem[];
+    list = appendToolOutput(list, "c1", "a\n");
+    list = appendToolOutput(list, "c1", "b\n");
+    expect(list[0]!.live_output).toBe("a\nb\n");
+  });
+
+  it("mengabaikan id tak dikenal dan panggilan yang sudah selesai", () => {
+    const done = [{ ...base, status: "ok" }] as ToolActivityItem[];
+    expect(appendToolOutput(done, "c1", "x")).toBe(done);
+    const list = [{ ...base }] as ToolActivityItem[];
+    expect(appendToolOutput(list, "zzz", "x")).toBe(list);
+  });
+
+  it("membatasi ke ujung MAX_LIVE_OUTPUT_CHARS", () => {
+    const list = appendToolOutput([{ ...base }] as ToolActivityItem[], "c1", "x".repeat(MAX_LIVE_OUTPUT_CHARS + 10));
+    expect(list[0]!.live_output).toHaveLength(MAX_LIVE_OUTPUT_CHARS);
+  });
+
+  it("frame hasil menghapus live_output; frame running yang diulang menyimpannya", () => {
+    const withLive = appendToolOutput([{ ...base }] as ToolActivityItem[], "c1", "hi");
+    expect(upsertToolActivity(withLive, { ...base }, 0)[0]!.live_output).toBe("hi");
+    const finished = upsertToolActivity(withLive, { ...base, status: "ok", result_preview: "hi" }, 0);
+    expect(finished[0]!.live_output).toBeUndefined();
+    expect(finished[0]!.result_preview).toBe("hi");
   });
 });

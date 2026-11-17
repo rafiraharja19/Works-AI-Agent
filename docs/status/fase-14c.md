@@ -7,4 +7,5 @@ Sumber pelaksanaan: [rencana-fase-22.md](../design/rencana-fase-22.md) §5 "14c"
 | 14c-0 mockup steer | Selesai (PR 664) | — |
 | 14c-1 AS-40 Stop membunuh proses | Selesai: PR 669 merge (izin pemilik). Test backend + vitest activity (62) + Electron terang/gelap 1280 lulus (ping mati 0,8 dtk) | claude/fase-14c-1-stop-proses-a5f0eb / PR 669 |
 | 14c-9 baris aksi jawaban terakhir hanya saat hover | Selesai: PR 668 merge (izin pemilik). Prop `alwaysVisible` dihapus; vitest `chat-actions` hijau; Electron terang+gelap 720/1280/1920. Bukti: `docs/status/komparasi/bukti/14c-9/` | claude/fase-14c-9-hover-aksi-d18826 / PR 668 |
-| 14c-2 … 14c-8 | Belum (gelombang GC2–R0, setelah GC1 merge dan aba-aba pemilik) | — |
+| 14c-2 AS-39 output tool mengalir | PR terbuka, menunggu izin merge pemilik. Thread pembaca per stream (`executor.py`), frame `tool_output` tiap 50 ms ≤ 8 KB (`tool_output.py`), `live_output` di kartu shell. Test: `test_tool_output` 13, vitest activity 94, Electron terang/gelap 1280 18/18 (keluaran tumbuh bertahap, Stop 0,8 dtk). Bukti: `docs/status/komparasi/bukti/14c-2/`. Catatan: run_shell dengan `secrets` tidak mengalir (disensor hanya pada hasil akhir) | claude/fase-14c-2-output-mengalir-77d7d0 |
+| 14c-3 … 14c-8 | Belum (gelombang GC2–R0, setelah GC1 merge dan aba-aba pemilik) | — |

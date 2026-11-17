@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { CodeView } from "@/components/code-view";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -15,7 +15,25 @@ function Mono({ children }: { children: string }) {
   return <CodeView code={children} variant="compact" maxHeight="16rem" fontSize="var(--text-footnote)" />;
 }
 
+/** 14c-2: keluaran yang mengalir selagi perintah berjalan; polos (tanpa penyorotan sintaks per potongan) dan mengikuti ujung bawah. */
+function LiveOutput({ text }: { text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [text]);
+  return (
+    <div ref={ref} role="log" data-live-output="" tabIndex={0} aria-label="Command output" className="out thin m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words px-2 py-2" style={{ background: "var(--code-bg)", color: "var(--code-fg)", fontFamily: "var(--font-code)", fontSize: "var(--text-footnote)", lineHeight: 1.6 }}>
+      {text}
+    </div>
+  );
+}
+
 function ShellCard({ item }: { item: ToolActivityItem }) {
+  return item.status === "running" && item.live_output ? <LiveOutput text={item.live_output.replace(/\s+$/, "")} /> : <ShellResult item={item} />;
+}
+
+function ShellResult({ item }: { item: ToolActivityItem }) {
   const preview = (item.result_preview ?? "").replace(/\s+$/, "");
   const lines = preview ? preview.split("\n") : [];
   const [full, setFull] = useState<string | null>(null);
@@ -89,7 +107,7 @@ export function hasCardBody(item: ToolActivityItem): boolean {
   const preview = (item.result_preview ?? "").trim();
   switch (item.kind) {
     case "shell":
-      return Boolean(preview) || Boolean(item.shell_output_id);
+      return Boolean(preview) || Boolean(item.shell_output_id) || (item.status === "running" && Boolean(item.live_output));
     case "read":
       return false;
     case "edit":
