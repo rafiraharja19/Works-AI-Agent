@@ -798,6 +798,7 @@ function BotPage() {
                         reduceMotion={shouldReduceMotion}
                         onRetry={retry}
                         isLast={index === messages.length - 1}
+                        turnNo={messages.slice(0, index).filter((x) => x.role === "user").length || undefined}
                         turnStartedAt={messages[index - 1]?.role === "user" ? messages[index - 1]!.createdAt : undefined}
                         onRepairDiagram={repairDiagram}
                         onSend={(text) => void send(text)}

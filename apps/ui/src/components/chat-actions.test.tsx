@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatActionBar } from "@/components/chat-actions";
-import { renderWithApp } from "@/test/render";
+import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(cleanup);
 
@@ -76,5 +76,28 @@ describe("ChatActionBar 7.5 (mockup .acts)", () => {
     fireEvent.keyDown(more, { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Continue in a new conversation" }));
     expect(onFork).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ChatActionBar 14c-3 (rincian panggilan di tooltip .usage)", () => {
+  it("memuat daftar saat hover: nama ramah, '(answer)', maksimal 5 baris lalu '+N more'", async () => {
+    const calls = Array.from({ length: 7 }, (_, i) => ({
+      call_no: i + 1, tool: i === 4 ? null : i === 0 ? "web_search" : "read_file", model_id: "m", input_tokens: 1000, output_tokens: 100, cached_tokens: 0, cost_usd: i === 1 ? null : 0.002, engine: "works", turns: 1,
+    }));
+    stubBackend({ "GET /api/usage/calls": { calls } });
+    const { container } = renderWithApp(<ChatActionBar {...base} model="m" inputTokens={7000} outputTokens={700} costUsd={0.01} conversationId="c1" turnNo={2} />);
+    await screen.findByRole("button", { name: "Copy answer" });
+    const usage = container.querySelector("[data-usage]")!;
+    expect(usage.querySelector("[data-usage-calls]")).toBeNull();
+    fireEvent.mouseEnter(usage);
+    const list = await vi.waitFor(() => {
+      const found = usage.querySelector("[data-usage-calls]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(list.textContent).toContain("1. Search the web");
+    expect(list.textContent).toContain("2. Read a file1.1k · no price");
+    expect(list.textContent).toContain("+2 more");
+    expect(list.textContent).toContain("5. (answer)");
   });
 });
