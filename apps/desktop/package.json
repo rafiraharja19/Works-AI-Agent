@@ -17,6 +17,7 @@
     "test:prompt-dialog-interaksi": "node test/prompt-dialog-interaksi.mjs",
     "test:activity-interaksi": "node test/activity-interaksi.mjs",
     "test:stop-proses-interaksi": "node test/stop-proses-interaksi.mjs",
+    "test:izin-kedaluwarsa-interaksi": "node test/izin-kedaluwarsa-interaksi.mjs",
     "test:alir-output-interaksi": "node test/alir-output-interaksi.mjs",
     "test:chat-16-lanjut-interaksi": "node test/chat-16-lanjut-interaksi.mjs",
     "test:galeri-aktivitas": "node test/galeri-aktivitas.mjs",
