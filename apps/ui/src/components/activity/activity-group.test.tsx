@@ -164,7 +164,7 @@ describe("ActivityGroup (14b.9b)", () => {
 
   it("G4b: kartu perintah dihentikan = ikon kotak + 'Stopped — …' di kepala; Recalled jadi baris sendiri di luar grup", async () => {
     const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "cancelled" })]} streaming={false} />);
-    await screen.findByText(/Stopped/);
+    await screen.findAllByText(/Stopped/);
     const card = container.querySelector('[data-activity-card="shell"]')!;
     expect(card.textContent).toContain("Stopped");
     expect(card.querySelector("button[aria-expanded]")).toBeNull(); // tanpa isi = tanpa tombol lipat
