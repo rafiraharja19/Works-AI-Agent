@@ -148,6 +148,37 @@ class HostExecutorTests(DbCase):
         self.assertIsNone(result.exit_code)
         self.assertLess(time.monotonic() - started, 15)
 
+    def _stop_after(self, command: str, delay: float = 1.0):
+        """Jalankan ``command`` dengan cancel_event yang diset ``delay`` detik kemudian; kembalikan (hasil, detik sejak Stop)."""
+        import threading
+
+        import run_context
+
+        event = threading.Event()
+        token = run_context.set_current(run_context.RunContext(cancel_event=event))
+        stopped_at: list[float] = []
+        timer = threading.Timer(delay, lambda: (stopped_at.append(time.monotonic()), event.set()))
+        timer.start()
+        try:
+            result = executor.HostExecutor().run(command, self.root, timeout=120)
+        finally:
+            run_context._current.reset(token)
+            timer.cancel()
+        return result, time.monotonic() - stopped_at[0]
+
+    def test_stop_kills_process_tree_within_5_seconds(self):
+        result, after = self._stop_after(python_command("import time;time.sleep(60)"))
+        self.assertTrue(result.cancelled)
+        self.assertFalse(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertLess(after, 5)
+
+    @unittest.skipUnless(sys.platform == "win32", "ping -t dan taskkill khusus Windows")
+    def test_stop_kills_ping_t(self):
+        result, after = self._stop_after("ping -t 127.0.0.1")
+        self.assertTrue(result.cancelled)
+        self.assertLess(after, 5)
+
     def test_output_is_capped(self):
         result = executor.HostExecutor().run(python_command("print('a'*5000)"), self.root, max_output=100)
         self.assertTrue(result.truncated)

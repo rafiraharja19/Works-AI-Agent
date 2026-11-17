@@ -93,6 +93,25 @@ def _close_job(job: Any, terminate: bool) -> None:
         kernel.CloseHandle(job)
     except Exception:  # noqa: BLE001
         pass
+def kill_tree(process: subprocess.Popen, job: Any = None, wait: float = executor_module.KILL_WAIT_SECONDS) -> tuple[bytes, bytes]:
+    """Matikan pohon proses dalam ``wait`` detik dan kembalikan sisa (stdout, stderr). Dipakai Stop (14c-1) dan proses CLI (23-a).
+
+    Job Object (bila ada) mematikan seluruh keturunan, juga yang lahir setelah ``taskkill /T``; ``taskkill`` menjadi cadangan. Handle job
+    ikut ditutup."""
+    _close_job(job, terminate=True)
+    executor_module._kill_tree(process)
+    try:
+        return process.communicate(timeout=wait)
+    except subprocess.TimeoutExpired:
+        process.kill()  # keturunan masih memegang pipa: lepaskan pipa, jangan menunggu selamanya
+        for pipe in (process.stdout, process.stderr):
+            try:
+                pipe.close()  # type: ignore[union-attr]
+            except (OSError, ValueError, AttributeError):
+                pass
+        return b"", b""
+
+
 _processes: dict[str, "ProcInfo"] = {}
 _counter = itertools.count(1)
 

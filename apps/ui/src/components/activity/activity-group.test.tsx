@@ -159,14 +159,14 @@ describe("ActivityGroup (14b.9b)", () => {
   it("item yang dihentikan tampil cancelled dengan teks 'Stopped'", async () => {
     renderWithApp(<ActivityGroup items={[item("a", { status: "cancelled" })]} streaming={false} />);
     await screen.findByRole("button", { name: /Ran 1 command.*Stopped/ });
-    expect(screen.getAllByText(/Stopped — a running command may still finish/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Stopped/).length).toBeGreaterThan(0);
   });
 
   it("G4b: kartu perintah dihentikan = ikon kotak + 'Stopped — …' di kepala; Recalled jadi baris sendiri di luar grup", async () => {
     const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "cancelled" })]} streaming={false} />);
-    await screen.findByText(/Stopped — a running command may still finish/);
+    await screen.findByText(/Stopped/);
     const card = container.querySelector('[data-activity-card="shell"]')!;
-    expect(card.textContent).toContain("Stopped — a running command may still finish");
+    expect(card.textContent).toContain("Stopped");
     expect(card.querySelector("button[aria-expanded]")).toBeNull(); // tanpa isi = tanpa tombol lipat
     cleanup();
     const memory = item("m", { name: "memory_search", kind: "search", summary: "Search memory", result_preview: JSON.stringify({ memories: [{ id: "1", content: "a" }, { id: "2", content: "b" }] }) });

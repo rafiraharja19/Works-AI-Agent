@@ -1453,7 +1453,7 @@ def _do_shell(args: dict) -> dict:
     stdout, stderr = redact_values(result.stdout, secret_list), redact_values(result.stderr, secret_list)
     condensed = shell_output.condense(stdout, stderr, run_context.current().conversation_id)  # disensor lebih dulu: salinan utuh dan ringkasan tidak memuat rahasia
     audit_event("run_shell", "executed" if result.ok else "failed", f"exit={result.exit_code}", {"backend": result.backend, "timed_out": result.timed_out, "summarized": condensed is not None})
-    body = {"exit_code": result.exit_code, "timed_out": result.timed_out, "truncated": result.truncated, "backend": result.backend}
+    body = {"exit_code": result.exit_code, "timed_out": result.timed_out, "cancelled": result.cancelled is True, "truncated": result.truncated, "backend": result.backend}
     if condensed:
         body.update({"summarized": True, **condensed, "note": "Output was long, so this is a summary. Open the full text with read_shell_output."})
     else:

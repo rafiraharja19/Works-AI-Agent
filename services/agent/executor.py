@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -28,6 +29,8 @@ from typing import Callable, Optional, Sequence
 DEFAULT_TIMEOUT_SECONDS = 60.0
 MAX_TIMEOUT_SECONDS = 600.0
 MAX_OUTPUT_BYTES = 64 * 1024
+CANCEL_POLL_SECONDS = 0.2  # jeda antar pemeriksaan cancel_event saat menunggu proses
+KILL_WAIT_SECONDS = 5.0  # batas Stop sampai proses benar-benar mati (14c-1)
 TRUNCATION_MARKER = "\n[... keluaran dipotong ...]"
 
 # Variabel yang boleh diwariskan ke proses anak. Kunci API dan rahasia lain sengaja tidak ada.
@@ -46,6 +49,7 @@ class ExecResult:
     timed_out: bool = False
     truncated: bool = False
     backend: str = "host"
+    cancelled: bool = False  # Stop pengguna (14c-1): pohon proses dimatikan
 
     @property
     def ok(self) -> bool:
@@ -124,16 +128,25 @@ class HostExecutor(Executor):
             )
         except OSError as exc:
             return ExecResult(exit_code=None, stdout="", stderr=f"Gagal memulai proses: {type(exc).__name__}", backend=self.name)
-        timed_out = False
-        try:
-            out, err = process.communicate(timeout=limit)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            _kill_tree(process)
-            out, err = process.communicate()
+        import process_manager  # impor lambat: process_manager mengimpor modul ini
+        import run_context
+
+        cancel = run_context.current().cancel_event
+        deadline = time.monotonic() + limit
+        timed_out = cancelled = False
+        while True:
+            try:
+                out, err = process.communicate(timeout=CANCEL_POLL_SECONDS)
+                break
+            except subprocess.TimeoutExpired:
+                cancelled = cancel is not None and cancel.is_set()
+                timed_out = not cancelled and time.monotonic() >= deadline
+                if cancelled or timed_out:
+                    out, err = process_manager.kill_tree(process)  # tanpa Job Object: sisa keturunan yang sengaja lepas setelah perintah selesai tetap hidup
+                    break
         stdout, cut_out = _cap(out or b"", max_output)
         stderr, cut_err = _cap(err or b"", max_output)
-        return ExecResult(exit_code=None if timed_out else process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out, truncated=cut_out or cut_err, backend=self.name)
+        return ExecResult(exit_code=None if (timed_out or cancelled) else process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out, truncated=cut_out or cut_err, backend=self.name, cancelled=cancelled)
 
 
 # --- Docker --------------------------------------------------------------------------------------------------------
