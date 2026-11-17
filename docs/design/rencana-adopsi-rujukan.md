@@ -1,6 +1,6 @@
 # Rencana adopsi dari enam repo rujukan
 
-Status: **usulan, menunggu keputusan pemilik.** Tidak ada yang dikerjakan sebelum Keputusan terbuka (§5) dijawab. Dasar: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `C1-a` dst. merujuk tabel Bagian C di sana). Dokumen ini tidak mengubah `docs/PLAN.md`; baris fase baru ditambahkan ke PLAN oleh sub-fase 22.0 setelah disetujui. **Pembaruan 2026-11-17:** ditambah 22.6 dan 22.7 serta K-13 s.d. K-18, K-V5, K-V6 dari [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md); sub-fase 22.0–22.5 dan keputusan K-1 s.d. K-12 tidak berubah isinya.
+Status: **keputusan dijawab pemilik 2026-11-17 (§6); belum ada implementasi.** §6 mengalahkan §3 bila berbeda. Dasar: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `C1-a` dst. merujuk tabel Bagian C di sana). Dokumen ini tidak mengubah `docs/PLAN.md`; baris fase baru ditambahkan ke PLAN oleh sub-fase 22.0 setelah disetujui. **Pembaruan 2026-11-17:** ditambah 22.6 dan 22.7 serta K-13 s.d. K-18, K-V5, K-V6 dari [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md); sub-fase 22.0–22.5 dan keputusan K-1 s.d. K-12 tidak berubah isinya.
 
 ## 1. Tempat di PLAN
 
@@ -280,3 +280,55 @@ Opsi pertama adalah rekomendasi. Tidak ada sub-fase yang dimulai sebelum keputus
 **K-V4. Lencana preset di daftar provider.**
 1. Tanpa lencana; hanya nama dan label biaya yang sudah ada (`free`/`cheap`/`paid`). *(rekomendasi)*
 2. Lencana "Free tier" dan "Local".
+
+## 6. Jawaban pemilik (2026-11-17)
+
+Semua Keputusan terbuka §5 dijawab pemilik lewat tanya-jawab di sesi audit. Teks sub-fase di §3 **belum ditulis ulang**; tabel "Akibat" di bawah mengalahkan §3 bila berbeda. Main chat memakai bagian ini saat memecah sub-fase menjadi brief worktree. Belum ada implementasi.
+
+| Keputusan | Jawaban pemilik | Sama dengan rekomendasi |
+|---|---|---|
+| K-1 | Fase 22 setelah 14c (1.11.0); 22.0 boleh sekarang | ya |
+| K-2 | Opsi 1 **tanpa MCP dan `coding_agent`**: giliran bersumber luar = web, browser, lampiran, `read_file` di luar folder kerja | tidak |
+| K-3 | Tidak ada mode "tinjau dulu" | tidak |
+| K-4 | Works berhenti menyimpan token; CLI resmi memakai login-nya sendiri | ya |
+| K-5 | Codex CLI ya, dengan **login ChatGPT** milik CLI | tidak |
+| K-6 | Coding rules ya, **menyalin teks Ponytail** (MIT) | tidak |
+| K-7 | Level Terse ya, **menyalin teks Caveman** (Apache-2.0); gerbang ukur 10% tetap | tidak |
+| K-8 | Preset **seluas mungkin** (setara cakupan OpenRouter), provider lokal (Ollama, LM Studio, dan lokal lain) di urutan teratas, **dan** katalog model otomatis | tidak |
+| K-9 | Model baru tidak otomatis masuk rute peran | ya |
+| K-10 | Tinjau angka Usage sekarang, putuskan `on`/`off` sebelum Fase 22 | ya |
+| K-11 | Perangkat lama tetap bisa menyetujui; perangkat baru memilih saat pairing, bawaan "can approve" | ya |
+| K-12 | ADR dan spike di HP pemilik dulu | ya |
+| K-13 | OSV tidak terjangkau: lanjut dengan peringatan; advisori `MAL-` selalu menolak | ya |
+| K-14 | Henti darurat mencakup jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh | ya |
+| K-15 | Diagnostik hanya-baca, dijalankan manual | ya |
+| K-16 | Brave Search API sebagai cadangan | ya |
+| K-17 | Opsi 1 digabung opsi 3: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat yang diketik tetap jalan | ya (notifikasi sudah ada di 22.6-d) |
+| K-18 | 22.6-a, -b, -d di 1.12.0; 22.6-c, -e, -f di 1.13.0 | ya |
+| K-19 *(baru)* | Sumber katalog model: **OpenRouter dan models.dev** | tidak |
+| K-V1 | Sheet tiga langkah; form lama di balik "Advanced" | ya |
+| K-V2 | Answer length di pane Chat; Coding rules di pane Coding agents | ya |
+| K-V2b | Segmented control, empat nilai (Terse / Brief / Standard / Detailed) | ya |
+| K-V3 | Satu baris per perangkat | ya |
+| K-V4 | Lencana **"Free tier" dan "Local"** | tidak |
+| K-V5 | `Switch` di puncak pane Automations + menu tray; pane baru Diagnostics di grup General | ya |
+| K-V6 | **Banner di atas composer** sampai batas dinaikkan | tidak |
+
+### Akibat pada sub-fase
+
+| Sub-fase | Perubahan terhadap §3 | Risiko yang ikut |
+|---|---|---|
+| 22.1-a | Konstanta tool bersumber luar tidak memuat tool MCP dan `coding_agent`. | Temuan S2 tetap terbuka untuk dua sumber itu: teks dari server MCP atau dari keluaran agent eksternal masih bisa tersimpan otomatis sebagai memori. Ditulis di `security-model.md` sebagai risiko yang diterima pemilik. |
+| 22.1-c | **Dibatalkan** (K-3). | — |
+| 22.2-a | Preset tidak lagi sembilan: sebanyak yang bisa diverifikasi (`base_url`, halaman kunci), provider lokal di urutan teratas. Preset lokal tidak butuh kunci dan boleh `http://localhost`. | Tiap `base_url` harus diperiksa dari dokumentasi resmi provider saat sub-fase; preset yang tidak terverifikasi tidak dimasukkan. |
+| 22.2-e *(baru)* | **Katalog model otomatis** dari OpenRouter dan models.dev: nama, harga, kapabilitas. Baris "Tidak termasuk: katalog models.dev" di 22.2 dicabut. Butuh brief sendiri: berkas, cache, jadwal segar, perilaku luring, dan apakah snapshot ikut installer. | Dua sumber pihak ketiga; harga OpenRouter bukan harga langsung ke provider; syarat pakai kedua sumber belum diverifikasi; menyentuh perhitungan biaya di Usage dan 22.6-d. **ADR pendek dan titik BERHENTI sebelum kode.** |
+| 22.2-d | Menampilkan lencana "Free tier" dan "Local" (K-V4). | — |
+| 22.3-b | Blok aturan adalah salinan teks Ponytail pada SHA `96608e078b2d`, bukan tulisan sendiri. Tambah atribusi MIT di `THIRD_PARTY_NOTICES.md` dan `docs/PROVENANCE.md`. | Teks berubah di hulu; versi dikunci pada SHA. |
+| 22.3-c | Dikerjakan; blok gaya adalah salinan teks Caveman pada SHA `9b243662ff98`. Tambah `NOTICE` dan atribusi Apache-2.0. Gerbang 10% tetap: di bawah itu level Terse tidak dirilis. Answer length menjadi empat nilai. | Sama. |
+| 22.5-a | Sesuai §3 (opsi anjuran). | — |
+| 22.5-b | Dikerjakan setelah 22.5-a, memakai login ChatGPT milik Codex CLI. ADR 22.5-0 wajib membaca ulang kebijakan OpenAI pada hari itu dan mencatat bahwa pemakaian paket langganan untuk otomasi adalah pilihan pemilik dengan risiko kebijakan lebih tinggi daripada kunci API. | Syarat layanan OpenAI; akun langganan pemilik. |
+| 22.6-d | Tanda terlampaui adalah banner di atas composer, jadi menyentuh berkas composer: dikerjakan setelah 14c dan tidak paralel dengan irisan lain yang menyentuh composer. | — |
+| 22.6-e | Penyedia cadangan Brave Search API; harga dan paket gratis dibaca saat sub-fase dimulai. | — |
+| K-10 | Bukan sub-fase: pemilik membuka Settings > Usage (bagian kompresi) dan memutuskan `on` atau `off`. Sesi tidak membaca database aplikasi dari skrip. | — |
+
+Urutan setelah jawaban: 22.0 boleh mulai sekarang. Sisanya setelah 14c: 1.12.0 = 22.1 (a, b), 22.2 (a–e), 22.3 (a–c), 22.6-a/-b/-d; 1.13.0 = 22.4, 22.5 (a, b, c), 22.6-c/-e/-f.
