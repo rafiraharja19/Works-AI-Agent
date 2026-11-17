@@ -6,7 +6,25 @@ SHA sama dengan audit sebelumnya (diperiksa ulang, tidak berubah): hermes-agent 
 
 ## Ringkasan
 
-<!-- RINGKASAN -->
+1. Enam repo dipindai: ±330 fitur mentah (lampiran L.1–L.6), digabung menjadi **106 baris** matriks.
+2. Jumlah per label: **48** sudah ada dan setara atau lebih baik · **2** perlu diperbaiki · **11** perlu disempurnakan · **19** belum ada dan layak · **26** tidak relevan atau ditolak.
+3. Dua yang "perlu diperbaiki" bukan temuan baru: memori tersimpan otomatis tanpa gerbang asal (M-12 = 22.1-a) dan token Claude dipakai bersama penilai dan agent (M-63 = 22.5-a).
+4. Dari 30 baris `S+`/`+`: 10 sudah ada di Fase 22, 6 sudah ada di Fase 17 atau 14c, **6 baru dan dijadwalkan** (22.6), 8 bernilai rendah dan hanya dicatat (22.7, tidak dijadwalkan).
+5. Sepuluh prioritas (nilai dibagi ukuran, keamanan didahulukan):
+   1. M-12 gerbang asal memori (22.1-a)
+   2. M-63 autentikasi Claude Code (22.5-a)
+   3. M-102 batas belanja bulanan yang benar-benar ditegakkan (22.6-d, baru)
+   4. M-80 henti darurat global (22.6-b, baru)
+   5. M-38 cek advisori malware paket MCP/plugin (22.6-a, baru)
+   6. M-01 preset provider dan alur tambah satu langkah (22.2)
+   7. M-14 dan M-13 pola ancaman dan mode tinjau memori (22.1-b, -c)
+   8. M-82 halaman diagnostik (22.6-c, baru)
+   9. M-30 penyedia web search cadangan (22.6-e, baru)
+   10. M-68 izin per perangkat jarak jauh (22.4-a)
+6. Yang mengubah rencana sebelumnya: ditambah sub-fase **22.6** (enam butir kecil) dan daftar cadangan **22.7**; 22.6-b dan 22.6-d diusulkan masuk rilis pertama bersama 22.1 karena kecil dan menyangkut keselamatan. Tidak ada butir lama yang dibatalkan, dan tidak ada penolakan lama yang perlu dibalik.
+7. Temuan baru tentang Works: batas USD per bulan bisa diisi dan ditampilkan tetapi tidak menghentikan apa pun (`services/agent/routers/budget.py:21`); jeda otomasi hanya per jadwal; web search bergantung pada satu penyedia.
+8. Hampir separuh fitur rujukan sudah dimiliki Works, sering dengan gerbang yang lebih ketat (pin versi MCP, katalog ber-SHA, persetujuan). Jumlah fitur di repo rujukan bukan ukuran; 26 baris ditolak karena tidak cocok untuk agent pribadi satu pengguna.
+9. Keputusan terbuka baru: K-13 s.d. K-18, K-V5, dan K-V6 (di rencana §5).
 
 ## Cara membaca
 - **Bukti** repo luar ditulis `repo/path:baris`. Untuk fitur yang berupa paket atau folder, buktinya adalah berkas manifes atau berkas masuknya; isi folder tidak selalu dibaca.
@@ -16,11 +34,127 @@ SHA sama dengan audit sebelumnya (diperiksa ulang, tidak berubah): hermes-agent 
 
 ## Matriks utama
 
-<!-- MATRIKS -->
+Singkatan repo: **H** Hermes, **OCl** OpenClaw, **OC** Opencode, **Or** Orca, **P** Ponytail, **C** Caveman. Repo yang dicetak tebal adalah rujukan terbaik untuk baris itu; alasannya di kolom Catatan bila tidak jelas. Path Works tanpa awalan berada di `services/agent/`. Kolom Nilai, Ukuran, Risiko hanya diisi untuk label `P`, `S+`, `+`. "22.x" merujuk sub-fase di [rencana-adopsi-rujukan.md](rencana-adopsi-rujukan.md); "cadangan" berarti dicatat di §3 22.7 rencana tanpa dijadwalkan.
+
+| Kategori | Fitur | Repo sumber | Works sekarang (bukti) | Label | Nilai | Ukuran | Risiko | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| Provider & model | M-01 Banyak provider siap pakai | H, OCl, **OC** | 3 jenis adapter; provider lain diisi manual lewat `openai_compat` (`provider_admin.py:23`, `:84-117`) | S+ | tinggi: menambah provider sekarang butuh 5 isian teknis | M | kunci baru masuk secret store | Sama dengan 22.2-a..d. OC dipilih karena provider adalah data konfigurasi, cocok dengan model Works |
+| Provider & model | M-02 Daftar model dan harga otomatis | **OC**, OCl | diisi manual (`model_registry.py:23-24`; `apps/ui/src/components/settings/providers-section.tsx:231-232`) | S+ | sedang | S | panggilan ke pihak ketiga; data bisa basi | Daftar model: 22.2-b (probe `/models`). Harga tetap manual; snapshot models.dev 8,2 MB tidak diambil |
+| Provider & model | M-03 Pool kunci, cadangan, pendinginan | H, OC | `key_pool.py:6`; `provider_router.py:7` | = | | | | |
+| Provider & model | M-04 Coba ulang dengan `retry-after` berbatas | OC | `providers/common.py:83-85`; `key_pool.py:6` (maks 1 jam) | = | | | | |
+| Provider & model | M-05 Login langganan sebagai provider (Codex, Copilot, Qwen, ChatGPT) | H, OCl, OC | tidak ada; dikecualikan di `docs/PLAN.md:643` | × | | | | Risiko syarat layanan; keputusan lama tetap |
+| Provider & model | M-06 Ganti model per percakapan | H, OC | `/model` (`provider_router.py:152`) | = | | | | |
+| Provider & model | M-07 Tingkat penalaran per percakapan | **H**, OC | hanya `include_thoughts` Gemini (`providers/gemini.py:130`); pengaturan tingkat tidak ditemukan | + | rendah: rute peran sudah memilih model per tugas | S–M | biaya naik pada tingkat tinggi | Cadangan |
+| Provider & model | M-08 Mixture of Agents | H | tidak ada | × | | | | Biaya berlipat untuk satu pengguna; penilai supervisor sudah memberi pendapat kedua |
+| Provider & model | M-09 Model bantu per tugas | H | rute peran (`provider_admin.py:214-225`) | = | | | | |
+| Provider & model | M-10 Banyak akun per provider | OC, Or | hingga 8 kunci per provider (`key_pool.py`) | = | | | | |
+| Provider & model | M-11 Rahasia dari 1Password / Vault | OCl | Fernet + Windows Credential Manager (`secret_store.py:27`) | × | | | | Satu pengguna, satu mesin |
+| Memori & konteks | M-12 Belajar sendiri setelah giliran | **H**, OCl | `learning.py:1-13`; simpan otomatis `:360-389` tanpa gerbang asal | P | tinggi: teks dari web/MCP bisa menjadi memori permanen | S | keamanan (racun memori) | Sama dengan 22.1-a (temuan S2). Tidak ada perubahan |
+| Memori & konteks | M-13 Persetujuan sebelum menulis memori | H | mode off/standar/agresif (`learning.py:93-94`); tidak ada "tinjau semua" | S+ | sedang | S | tidak ada | Sama dengan 22.1-c, K-3 |
+| Memori & konteks | M-14 Pola ancaman pada memori | H (24 pola) | 7 regex (`injection_scan.py:12-20`) | S+ | sedang | S | positif palsu | Sama dengan 22.1-b |
+| Memori & konteks | M-15 Belajar dari folder/URL menjadi skill | H | `/learn` (`learn.py:1`) | = | | | | |
+| Memori & konteks | M-16 Tinjau percakapan sekarang (`/refine`) | H | tinjauan berjalan otomatis (`learning_turn.py:33-35`); pemicu manual belum terverifikasi | × | | | | Tinjauan otomatis sudah menutup kebutuhannya |
+| Memori & konteks | M-17 Cari percakapan lama | H, OCl, Or, C | `session_search.py`; Search Ctrl+K (`apps/ui/src/lib/app-shell.tsx:27`) | = | | | | |
+| Memori & konteks | M-18 Memori lokal vektor + teks | OCl, C | FTS5 + sqlite-vec (`agent_memory.py:24-29`) | = | | | | Catatan R3 di audit: pindai kemiripan linear |
+| Memori & konteks | M-19 Penyedia memori pihak ketiga, LanceDB, wiki | H, OCl | tidak ada | × | | | | Data keluar dari mesin atau menambah penyimpanan kedua tanpa kebutuhan |
+| Memori & konteks | M-20 Curator memori | H | `memory_curator.py:1-13` | = | | | | |
+| Memori & konteks | M-21 Kompaksi dan pembuangan gambar lama | H, OCl, OC | `compaction.py:28`, `:75` | = | | | | |
+| Memori & konteks | M-22 Kembali, cabang, ulang | H, OC | `tree_mode.py:1`; `rollback.py`; `routers/checkpoints.py` | = | | | | |
+| Memori & konteks | M-23 Instruksi proyek (AGENTS.md) | H, OC, OCl | `project_instructions.py:18` | = | | | | Instruksi dari URL jarak jauh (OC) ditolak: permukaan injeksi |
+| Memori & konteks | M-24 Persona dan instruksi pribadi | H, OCl | `personal.py:19-23` | = | | | | |
+| Memori & konteks | M-25 Indikator pemakaian konteks | H | `context_usage.py:46` | = | | | | |
+| Memori & konteks | M-26 Rincian prefiks (prompt sistem, skema tool, riwayat) | **C** | `context_usage.py:46` memberi satu angka; rincian tidak ditemukan | + | rendah | S | tidak ada | Cadangan. Berguna untuk menilai K-10 |
+| Memori & konteks | M-27 Linimasa belajar | H | tidak ada | × | | | | Hiasan; daftar memori sudah ada |
+| Memori & konteks | M-28 Cari sesi agent CLI lain (AI Vault) | Or | `agent_import.py:1` mengimpor konfigurasi, bukan sesi | × | | | | Works bukan pengelola banyak CLI |
+| Tool/skill/plugin/MCP | M-29 Tool berkas, terminal, proses | semua | `tool_registry.py:1-13`; `process_manager.py:30-31` | = | | | | |
+| Tool/skill/plugin/MCP | M-30 Web search lebih dari satu penyedia | **H** (11), OCl, OC | Tavily saja (`tools_web_search.py:1`) | S+ | sedang: kuota Tavily habis berarti pencarian mati | S | kunci tambahan; syarat layanan penyedia | Baru: 22.6-e, K-16 |
+| Tool/skill/plugin/MCP | M-31 Kode buatan model memanggil tool | H, OC, OCl | `tools_execute_code.py:1` (Docker) | = | | | | |
+| Tool/skill/plugin/MCP | M-32 Browser dan brankas kredensial | H, Or, OCl, C | `browser_control.py`; `vault.py:1` | = | | | | |
+| Tool/skill/plugin/MCP | M-33 Computer use | H, OCl, Or | tidak ada; ada di Fase 17 (`docs/PLAN.md:785`) | + | sedang | L | keamanan tinggi | Sudah di Fase 17; tidak diduplikasi |
+| Tool/skill/plugin/MCP | M-34 Kelola dan buat skill | H, OCl | `skills_store.py:33`; `tool_authoring.py:48-67` | = | | | | |
+| Tool/skill/plugin/MCP | M-35 Umur skill (arsip yang tidak terpakai) | **H** | memori punya `use_count` (`agent_memory.py:153-156`); skill tidak | + | rendah: jumlah skill masih kecil | S | tidak ada | Cadangan |
+| Tool/skill/plugin/MCP | M-36 Klien MCP, OAuth, pin versi | H, OC, OCl | `mcp_oauth.py`; `mcp_pin.py:60-88` | = | | | | Works lebih ketat (pin wajib) |
+| Tool/skill/plugin/MCP | M-37 MCP sampling dan elicitation | H | tidak ada | × | | | | Belum ada server kurasi yang memerlukannya |
+| Tool/skill/plugin/MCP | M-38 Cek advisori malware paket sebelum dijalankan | **H** | versi wajib dipin (`mcp_pin.py:5`, `:18`) dan analisis statis (`static_scan.py:1`); cek advisori tidak ada | + | sedang: pin menjamin versi, bukan keamanan versi itu | S | nama paket dikirim ke osv.dev; gagal jaringan harus terlihat | Baru: 22.6-a, K-13 |
+| Tool/skill/plugin/MCP | M-39 Katalog plugin terkurasi | H, OCl, OC | `catalog_verify.py:132-243`; `plugin_store.py:42-45` | = | | | | |
+| Tool/skill/plugin/MCP | M-40 Pembuatan gambar | H, OCl, OC | `router.py:75`; `image_edit.py` | = | | | | |
+| Tool/skill/plugin/MCP | M-41 Pembuatan video dan musik | H, OCl, OC | tidak ada | × | | | | `docs/design/parity.md:30` |
+| Tool/skill/plugin/MCP | M-42 TTS dan dikte | H, OCl, Or | `routers/tts.py`; `apps/ui/src/components/chat-composer.tsx:404` | = | | | | |
+| Tool/skill/plugin/MCP | M-43 Transkripsi berkas audio | H, **Or** | `router.py:169-171`: TRANSCRIBE belum diklasifikasi | S+ | rendah | S | tidak ada | Cadangan |
+| Tool/skill/plugin/MCP | M-44 LSP dan format otomatis | H, OC | tidak ada | × | | | | Koding berat didelegasikan ke `coding_agent` |
+| Tool/skill/plugin/MCP | M-45 Riset mendalam bersumber | **OCl** | tidak ada alur khusus; bahan sudah ada (`tools_web_search.py`, `web_extract.py`, `citation_policy.py`, `subagents.py`) | + | sedang | S (sebagai skill) | biaya token | Baru: 22.6-f. Sebagai skill, bukan tool baru |
+| Tool/skill/plugin/MCP | M-46 PDF dan dokumen | OCl | `pdf_worker.py`; `document_export.py` | = | | | | |
+| Tool/skill/plugin/MCP | M-47 Pertanyaan terstruktur ke pengguna | H, OC, OCl | `ask_user_question` (`tool_registry.py:32`) | = | | | | |
+| Tool/skill/plugin/MCP | M-48 Penampil diff | OCl, Or | `ChatDiffView` (`apps/ui/src/components/activity/activity-cards.tsx:58`) | = | | | | |
+| Tool/skill/plugin/MCP | M-49 Impor dari agent lain | OCl, Or | `agent_import.py:1`; `mcp_import.py` | = | | | | |
+| Tool/skill/plugin/MCP | M-50 Katalog tool dimuat malas | C | `tool_search`/`tool_describe` (`mcp_manager.py:42`, `:428`) | = | | | | |
+| Tool/skill/plugin/MCP | M-51 Hook sebelum/sesudah tool | H, OCl, Or | `tool_hooks.py:1-5` | = | | | | |
+| Tool/skill/plugin/MCP | M-52 Tiket/forge, emulator, notebook, transfer berkas antar-node | Or, OCl | `github_status.py` saja | × | | | | Di luar tujuan agent pribadi |
+| Tool/skill/plugin/MCP | M-53 Skill disiplin kerja dan audit | **C**, P | katalog 20 item (`catalog/curated.json`) | + | rendah | S | atribusi MIT/Apache-2.0 | Cadangan; terkait K-6 |
+| Orkestrasi & subagen | M-54 Subagen dan tugas latar | semua | `subagents.py:37-38`; `background.py:31` | = | | | | |
+| Orkestrasi & subagen | M-55 Papan kanban multi-agent | H, OCl | tidak ada; Fase 17 | + | sedang | L | tidak ada | Sudah di Fase 17 |
+| Orkestrasi & subagen | M-56 Tujuan persisten dan mode rencana | H, OCl | `goal.py:1`; `plan_mode.py` | = | | | | |
+| Orkestrasi & subagen | M-57 Steer (sisipkan arahan saat berjalan) | H | belum ada; ada di 14c (AS-38..44) | + | sedang | S | tidak ada | Sudah di 14c |
+| Orkestrasi & subagen | M-58 Antre prompt dan pertanyaan samping | H | `apps/ui/src/components/chat-composer.tsx:89`; `side_chat.py:1` | = | | | | |
+| Orkestrasi & subagen | M-59 Peninjau independen | H, OCl, C | `supervisor/judge_runner.py` | = | | | | Lihat M-63 untuk token bersama |
+| Orkestrasi & subagen | M-60 Worktree per tugas | H, OC, Or | `worktrees.py:27` | = | | | | UI-nya di Fase 17 |
+| Orkestrasi & subagen | M-61 Backend eksekusi jarak jauh (ssh, VM, cloud) | H, OCl, Or | Docker lokal saja | × | | | | Satu mesin |
+| Orkestrasi & subagen | M-62 ACP dan A2A | H, OCl, OC, Or | tidak ada | × | | | | `docs/design/parity.md:30` |
+| Orkestrasi & subagen | M-63 Menjalankan CLI agent resmi | **Or** | `external_agents.py:30-47`; token Claude dipakai bersama penilai dan agent | P | tinggi | M | syarat layanan, keamanan | Sama dengan 22.5-a (temuan S3), K-4 |
+| Orkestrasi & subagen | M-64 Agent eksternal kedua (Codex) | Or | `AGENTS = ("claude",)` | + | sedang | M | syarat layanan | Sama dengan 22.5-b, K-5 |
+| Orkestrasi & subagen | M-65 Alur kerja dengan persetujuan yang bisa dilanjutkan | OCl, OC | `workflows.py:1-9`; `routers/recovery.py` | = | | | | |
+| Orkestrasi & subagen | M-66 Subagen sempit berbatas berkas | C | tidak ada | × | | | | Batas sudah diatur per tool dan mode |
+| Kanal & akses jarak jauh | M-67 Platform pesan lain | H (26), OCl (±25) | Telegram, WhatsApp, email (`channels.py:23-30`) | × | | | | `docs/design/parity.md:30` |
+| Kanal & akses jarak jauh | M-68 Izin per perangkat | **OCl** | pairing dan allowlist tanpa scope (`store/remote.py:199-208`) | S+ | sedang | S–M | keamanan | Sama dengan 22.4-a, K-11 |
+| Kanal & akses jarak jauh | M-69 Web Push / PWA | **OCl** | tidak ada | + | sedang | M | keamanan; dukungan iOS | Sama dengan 22.4-0/b/c, K-12 |
+| Kanal & akses jarak jauh | M-70 Aplikasi seluler asli dan node | OCl, Or | tidak ada | × | | | | `docs/design/parity.md:30` |
+| Kanal & akses jarak jauh | M-71 Server API kompatibel OpenAI | H, OC | tidak ada | × | | | | `docs/PLAN.md:643` |
+| Kanal & akses jarak jauh | M-72 Webhook masuk | H | `webhooks.py:1-5` | = | | | | |
+| Kanal & akses jarak jauh | M-73 Pindahkan percakapan ke kanal | **H** | Telegram hanya `/new` (`telegram_gateway.py:63`); memilih percakapan desktop dari kanal belum terverifikasi | + | rendah | S–M | tidak ada | Cadangan |
+| Kanal & akses jarak jauh | M-74 Kata bangun dan mode bicara | H, OCl | tidak ada; Fase 17 | + | rendah | L | privasi mikrofon | Sudah di Fase 17 |
+| Kanal & akses jarak jauh | M-75 Telepon, bot rapat, berbagi sesi, ekstensi browser | OCl, C | tidak ada | × | | | | Di luar tujuan |
+| Kanal & akses jarak jauh | M-76 Mulai otomatis dan tray | OC | `apps/desktop/src/main.mjs:552` | = | | | | |
+| Keamanan & izin | M-77 Persetujuan berlapis dan mode kerja | semua | `approval_policy.py:23`; `work_mode.py:22-26` | = | | | | |
+| Keamanan & izin | M-78 Masa berlaku persetujuan | OCl | belum; ada di 14c (AS-38..44) dan 21.8 | + | sedang | S | tidak ada | Sudah di 14c |
+| Keamanan & izin | M-79 Penyamaran rahasia | H, OC | `secret_redaction.py:100`, `:130` | = | | | | |
+| Keamanan & izin | M-80 Henti darurat global | **H** | jeda hanya per jadwal (`routers/schedule.py:188`); sakelar global hanya variabel lingkungan (`scheduler.py:40`) | + | sedang: satu tindakan menghentikan semua pemicu otomatis, juga dari HP | S | tidak ada (menurunkan risiko) | Baru: 22.6-b, K-14 |
+| Keamanan & izin | M-81 Checkpoint dan cadangan | H, OC | `rollback.py`; `routers/backups.py:1` | = | | | | |
+| Keamanan & izin | M-82 Pemeriksaan kesehatan menyeluruh (doctor) | **OCl**, Or | `/health` (`routers/health.py:19`) dan cek kunci (`routers/secrets.py:65-69`) | + | sedang: gangguan sekarang dicari manual satu per satu | M | tidak ada | Baru: 22.6-c, K-15, K-V5 |
+| Keamanan & izin | M-83 Pemindai skill dan log audit | H, OCl | `static_scan.py:1`; `catalog_verify.py:132-243`; `audit_log` (`approval_policy.py:7`) | = | | | | |
+| Keamanan & izin | M-84 Penjaga alamat privat saat mengambil web | Or | `web_extract.py:5`, `:63`; `favicon.py:72` | = | | | | |
+| Keamanan & izin | M-85 Kebijakan organisasi | OC | tidak ada | × | | | | Satu pengguna |
+| Penjadwalan & otomasi | M-86 Jadwal dan run terlewat | H, OCl, OC, Or | `scheduler.py:9`, `:165` | = | | | | |
+| Penjadwalan & otomasi | M-87 Templat dan saran otomasi | **H** | templat tidak ditemukan di `routers/schedule.py`; `proactive.py:1-11` hanya memberi notifikasi | + | rendah | S | tidak ada | Cadangan; ada pilihan visual |
+| Penjadwalan & otomasi | M-88 Prompt berulang, heartbeat, advisor | H, OCl | `proactive.py:1-11`; `goal.py:1` | = | | | | |
+| Penjadwalan & otomasi | M-89 Tetap terjaga saat bekerja | Or | `apps/desktop/src/main.mjs:481` | = | | | | |
+| UI/UX & onboarding | M-90 Wizard onboarding | H, OCl, OC | tidak ditemukan di `apps/ui/src` | × | | | | Satu pengguna yang sudah terpasang; 22.2-d menutup bagian provider |
+| UI/UX & onboarding | M-91 Palet perintah | H, **Or** | Search Ctrl+K hanya percakapan dan memori (`apps/ui/src/lib/app-shell.tsx:27`) | S+ | rendah | S | tidak ada | Cadangan; pilihan visual |
+| UI/UX & onboarding | M-92 Tema, maskot, profil, Canvas, logbook tangkapan layar | H, OCl | tidak ada | × | | | | `docs/design/parity.md:30`; logbook merekam layar terus-menerus |
+| UI/UX & onboarding | M-93 Panel terminal dan pratinjau | H, Or | tidak ada; Fase 17 | + | sedang | L | tidak ada | Sudah di Fase 17 |
+| UI/UX & onboarding | M-94 Artefak | OC, OCl | `artifacts.py` | = | | | | |
+| UI/UX & onboarding | M-95 Tinjauan PR, pesan commit otomatis, impor konfigurasi terminal | Or | tidak ada | × | | | | Works bukan IDE |
+| Hemat token & gaya keluaran | M-96 Cache prompt | H | `providers/anthropic.py:112`; `providers/openai_compat.py:112` | = | | | | |
+| Hemat token & gaya keluaran | M-97 Pemadatan keluaran tool | OCl, **C**, OC, H | `tool_compress.py` mode bayangan; `shell_output.py` | S+ | sedang | S | detail hilang | K-10 (sudah ada). C dipilih karena tiap pemadatan bisa dipulihkan lewat handle |
+| Hemat token & gaya keluaran | M-98 Gaya jawaban padat | **C** | `response_length` (`account_memory.py:181-182`) tanpa kontrol di UI | S+ | sedang | S | tidak ada | Sama dengan 22.3-a/c, K-7 |
+| Hemat token & gaya keluaran | M-99 Aturan koding minimal | **P** | tidak ada | + | sedang | S | atribusi bila teks disalin | Sama dengan 22.3-b, K-6 |
+| Hemat token & gaya keluaran | M-100 Proxy kompresi, TOON, peta repo, pemilih model otomatis | C, P | tidak ada | × | | | | Proxy menaruh pihak ketiga di jalur kunci; hemat belum terbukti (audit C.6) |
+| Observabilitas & biaya | M-101 Pemakaian dan biaya | H, OC, Or | `routers/usage.py:48` | = | | | | Biaya per tool call: 14c (AS-38..44) |
+| Observabilitas & biaya | M-102 Batas belanja | **OC**, Or | batas bulanan hanya tampilan: `routers/budget.py:1`, `:21` ("belum ditegakkan"); `apps/ui/src/components/settings/usage-section.tsx:173-175` | S+ | sedang: batas yang diisi pemilik tidak menghentikan apa pun | S | provider tanpa laporan token tidak terhitung | Baru: 22.6-d, K-17 |
+| Observabilitas & biaya | M-103 Tampilan batas laju langganan | Or | tidak ada | × | | | | Bergantung K-4; bila token tidak lagi disimpan, datanya tidak terjangkau |
+| Observabilitas & biaya | M-104 OpenTelemetry, trajektori, laporan tim, telemetri | OCl, H, Or | tidak ada | × | | | | Satu pengguna; `docs/design/parity.md:30` |
+| Lainnya | M-105 Ekspor percakapan | H, OC | `apps/ui/src/components/chat-export-dialog.tsx:125` | = | | | | Impor sesi: ditolak, tidak ada sumbernya |
+| Lainnya | M-106 Home Assistant, Feishu, Microsoft Graph, geolokasi | H, OCl | tidak ada | × | | | | Bisa lewat MCP bila dibutuhkan |
 
 ## Asumsi dan hal yang tidak terverifikasi
 
-<!-- ASUMSI -->
+- **Tidak ada kode repo luar yang dijalankan.** Status `S` berarti fitur terdaftar di kode, bukan teruji. Tidak ada benchmark yang diulang; angka hemat token tetap klaim.
+- **Kedalaman baca tidak merata.** Hermes dan OpenClaw sangat besar (±40 tool, ±200 ekstensi); fitur diambil dari registrasi tool, perintah, dan manifes plugin. Fitur yang hanya hidup di dalam modul tanpa permukaan itu bisa terlewat. Deskripsi ekstensi OpenClaw diambil dari manifesnya sendiri, jadi setara klaim penulis, bukan hasil baca implementasi.
+- **Bukti berupa folder.** Banyak baris Opencode dan Orca menunjuk berkas atau folder tanpa nomor baris karena fiturnya tersebar di banyak berkas.
+- **"Tidak ada" di Works** berarti pencarian teks di `services/agent`, `apps/ui/src`, dan `apps/desktop/src` tidak menemukan apa pun untuk istilah yang dicoba. Belum terverifikasi lebih jauh: pemicu manual tinjauan memori (M-16), rincian konteks (M-26), pemilihan percakapan dari Telegram (M-73), templat jadwal (M-87), kemampuan Search Ctrl+K menjalankan perintah (M-91), pengaturan tingkat penalaran untuk provider selain Gemini (M-07).
+- **Nomor butir 14c** ditulis sebagai rentang AS-38..44 karena pemetaan satu-satu tidak diperiksa ulang.
+- **Jumlah "±330 fitur mentah"** adalah perkiraan dari baris lampiran, yang sebagian mewakili kelompok (mis. "26 platform pesan" satu baris).
+- **Nilai, ukuran, risiko adalah penilaian** untuk satu pemilik di Windows; berubah bila Works kelak dipakai lebih dari satu orang.
+- Paket `latex`, `merman`, `patchmark`, `simulation` (Opencode) dan folder `supabase` (Caveman) tidak dibaca; tidak dinilai.
 
 ---
 

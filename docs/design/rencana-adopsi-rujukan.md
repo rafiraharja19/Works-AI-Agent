@@ -1,11 +1,11 @@
 # Rencana adopsi dari enam repo rujukan
 
-Status: **usulan, menunggu keputusan pemilik.** Tidak ada yang dikerjakan sebelum Keputusan terbuka (§5) dijawab. Dasar: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `C1-a` dst. merujuk tabel Bagian C di sana). Dokumen ini tidak mengubah `docs/PLAN.md`; baris fase baru ditambahkan ke PLAN oleh sub-fase 22.0 setelah disetujui.
+Status: **usulan, menunggu keputusan pemilik.** Tidak ada yang dikerjakan sebelum Keputusan terbuka (§5) dijawab. Dasar: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `C1-a` dst. merujuk tabel Bagian C di sana). Dokumen ini tidak mengubah `docs/PLAN.md`; baris fase baru ditambahkan ke PLAN oleh sub-fase 22.0 setelah disetujui. **Pembaruan 2026-11-17:** ditambah 22.6 dan 22.7 serta K-13 s.d. K-18, K-V5, K-V6 dari [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md); sub-fase 22.0–22.5 dan keputusan K-1 s.d. K-12 tidak berubah isinya.
 
 ## 1. Tempat di PLAN
 
 - Fase 15, 18, 19, 20, 21, 14b sudah selesai; **tidak dibuka lagi**. Item rujukan yang jatuh di wilayahnya ditulis sebagai sub-fase baru yang menyebut asalnya.
-- **Fase 22 (usulan nama): Adopsi rujukan.** Lapisan Kemampuan. Bergantung pada 14c (rilis 1.11.0) supaya tidak berebut berkas `chat_pipeline` dan composer dengan L10. Rilis usulan: **1.12.0** (22.1–22.3) dan **1.13.0** (22.4–22.5). Urutan terhadap 14c adalah keputusan K-1.
+- **Fase 22 (usulan nama): Adopsi rujukan.** Lapisan Kemampuan. Bergantung pada 14c (rilis 1.11.0) supaya tidak berebut berkas `chat_pipeline` dan composer dengan L10. Rilis usulan: **1.12.0** (22.1–22.3, ditambah 22.6-a/-b/-d) dan **1.13.0** (22.4–22.5, ditambah 22.6-c/-e/-f); penempatan 22.6 adalah keputusan K-18 *(diubah 2026-11-17: 22.6 ditambahkan dari inventaris fitur)*. Urutan terhadap 14c adalah keputusan K-1.
 - Hubungan dengan fase yang ada:
 
 | Item | Fase yang sudah ada | Perlakuan |
@@ -25,7 +25,7 @@ Status: **usulan, menunggu keputusan pemilik.** Tidak ada yang dikerjakan sebelu
                                                                               │
                               22.4 remote (ADR) ──► 22.5 agent eksternal (ADR) ──► rilis 1.13.0
 ```
-22.1, 22.2, dan 22.3 tidak saling menyentuh berkas backend yang sama dan boleh paralel di worktree terpisah, kecuali 22.2c dan 22.3b yang sama-sama menyentuh Settings (berurutan). 22.4 dan 22.5 masing-masing dibuka dengan ADR dan titik BERHENTI.
+Irisan 22.6 tidak ada di diagram: masing-masing berdiri sendiri dan ditempatkan sesuai K-18; 22.6-b dan 22.6-d sama-sama menyentuh `scheduler.py`, `proactive.py`, dan `webhooks.py`, jadi berurutan; 22.6-c menunggu 22.2-b. 22.1, 22.2, dan 22.3 tidak saling menyentuh berkas backend yang sama dan boleh paralel di worktree terpisah, kecuali 22.2c dan 22.3b yang sama-sama menyentuh Settings (berurutan). 22.4 dan 22.5 masing-masing dibuka dengan ADR dan titik BERHENTI.
 
 ## 3. Sub-fase
 
@@ -106,8 +106,40 @@ Setelah 22.5 selesai, 15.12-g (adu hasil) bisa dibuka sebagai sub-fase sendiri b
 
 **Tidak termasuk:** PTY, ACP, tukar akun, Agent SDK stream-json, lebih dari dua agent.
 
+### 22.6 Butir kecil dari inventaris fitur (S–M; ditambahkan 2026-11-17)
+Dari [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md), baris M-38, M-80, M-82, M-102, M-30, M-45. Enam irisan yang berdiri sendiri; tiap irisan satu cabang dan satu PR. Urutan dan rilisnya adalah keputusan K-18.
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Ketergantungan |
+|---|---|---|---|---|---|
+| 22.6-a | **Cek advisori paket (M-38).** Sebelum server MCP `npx`/`uvx` atau item katalog berpaket dipasang, tanya OSV untuk `paket@versi` yang sudah dipin; advisori berawalan `MAL-` menolak pemasangan, advisori lain tampil sebagai peringatan di kartu persetujuan. Hanya nama paket, versi, dan ekosistem yang dikirim. Hasil di-cache per `paket@versi`. Perilaku saat jaringan gagal sesuai K-13 dan selalu tercatat di `audit_log`. | `services/agent/osv_check.py` *(baru)*, `mcp_pin.py`, `plugin_store.py`, `url_fetch.py` (pakai ulang pembatasnya) | Paket uji dengan advisori `MAL-` ditolak; paket bersih terpasang seperti sekarang; tidak ada panggilan jaringan untuk server tanpa `npx`/`uvx` | Berkas test baru dengan transport palsu: bersih, `MAL-`, advisori biasa, batas waktu, respons rusak, respons raksasa; `test_logging_privacy.py` | K-13. Audit `securitymaxxing:deps` + `diff` |
+| 22.6-b | **Henti darurat (M-80).** Satu pengaturan `automation_paused` di `app_settings`. Saat menyala, pemicu otomatis tidak memulai giliran baru (cakupan sesuai K-14); tugas yang sedang berjalan tidak disentuh (tetap lewat Stop). Bisa dinyalakan dan dimatikan dari Settings, menu tray, web-remote (perangkat berizin), dan perintah `/pause` / `/resume` di Telegram dan WhatsApp. Keadaan jeda terlihat jelas di tempat ia dinyalakan. | `services/agent/store/app_settings.py`, `scheduler.py`, `proactive.py`, `webhooks.py`, `learning_turn.py`, `telegram_gateway.py`, `whatsapp_gateway.py`, `routers/ui_settings.py`, `apps/desktop/src/main.mjs` (tray), pane Settings sesuai K-V5 | Dengan jeda menyala: jadwal jatuh tempo tidak jalan dan diperlakukan sesuai `catch_up` setelah jeda dimatikan; webhook menjawab 503 dengan pesan jelas; mematikan jeda memulihkan semuanya tanpa restart | `test_scheduler*.py`, test webhook, test gateway (perintah `/pause` hanya dari pengirim di allowlist), Vitest sakelar; uji Electron terang + gelap | K-14, K-V5. Tidak butuh migrasi (kunci `app_settings`) |
+| 22.6-c | **Diagnostik (M-82).** `GET /api/diagnostics` menjalankan pemeriksaan hanya-baca dan mengembalikan daftar `{id, status ok/warn/fail, pesan, saran}`: kunci tiap provider (memakai `probe` 22.2-b), tiap rute peran menunjuk model yang ada, Docker terjangkau, status Tailscale serve, gateway kanal, pin server MCP, `PRAGMA quick_check` pada salinan baca, umur cadangan terakhir, ruang disk folder data. Tanpa perbaikan otomatis. Rute tidak masuk daftar putih remote. | `services/agent/diagnostics.py` *(baru)*, `routers/health.py`, pane Settings *(baru, sesuai K-V5)* | Tiap pemeriksaan punya batas waktu sendiri dan satu yang macet tidak menahan yang lain; tidak ada nilai rahasia di respons | Test per pemeriksaan dengan dependensi palsu (ok, warn, fail, batas waktu); `test_route_inventory.py`; Vitest pane | 22.2-b (probe kunci). K-15, K-V5 |
+| 22.6-d | **Batas belanja ditegakkan (M-102).** `max_usd_per_month` yang sekarang hanya ditampilkan mulai berakibat: notifikasi satu kali pada 80% dan 100%; pada 100% perilakunya sesuai K-17. Perhitungan memakai angka yang sama dengan pane Usage; model tanpa harga tidak dihitung dan itu disebut di pane. Komentar "belum ditegakkan" di kode dihapus. | `services/agent/budget_guard.py` *(baru)*, `routers/budget.py`, `scheduler.py`, `proactive.py`, `webhooks.py`, `notifier.py`, `apps/ui/src/components/settings/usage-section.tsx` | Dengan batas terlampaui, pemicu yang dipilih di K-17 tidak memulai giliran dan memberi alasan `budget_exceeded`; menaikkan atau mengosongkan batas langsung memulihkan | Test `budget_guard` (di bawah, tepat, di atas batas; pergantian bulan UTC; batas `null` dan 0); test tiap pemicu; Vitest pane | K-17, K-V6. Setelah 14c bila K-17 menyentuh `chat_pipeline` |
+| 22.6-e | **Web search cadangan (M-30).** Penyedia kedua di belakang antarmuka yang sama; dipakai hanya bila Tavily gagal karena kuota, kunci, atau batas waktu. Penyedia sesuai K-16. Kunci masuk `secret_store` dan pemeriksaan kunci di Keys. Bentuk hasil ke model tidak berubah. | `services/agent/tools_web_search.py`, `routers/secrets.py`, `apps/ui/src/components/settings/keys-section.tsx` | Dengan kunci Tavily dikosongkan, `web_search` tetap menjawab lewat cadangan dan hasilnya menyebut penyedia | Test dengan transport palsu: Tavily 429 → cadangan; keduanya gagal → galat jelas; hasil bernormal sama | K-16. Syarat layanan penyedia dibaca saat sub-fase dimulai |
+| 22.6-f | **Skill riset mendalam (M-45).** Satu skill tulisan sendiri (bukan tool baru): pecah pertanyaan, cari dan baca dengan `web_search`/`web_extract`, tiap temuan membawa sumber, celah disebut eksplisit, jumlah pencarian berbatas. Memakai subagen bila tersedia. | skill baru di jalur skill bawaan yang ada (lokasi dipastikan di audit mini awal sub-fase) | Skill lulus gerbang katalog; jawaban contoh memuat sumber per temuan dan bagian "belum terjawab" | Gerbang `catalog_verify`; satu kasus di `uji-kapabilitas.md` dijalankan pemilik | Tidak ada |
+
+Titik berhenti: 22.6-a dan 22.6-b ditinjau pemilik sebelum merge (keamanan); 22.6-c dan 22.6-d tidak dimulai sebelum pilihan visualnya dijawab.
+
+**Tidak termasuk:** perbaikan otomatis oleh diagnostik, membunuh tugas berjalan lewat henti darurat, batas belanja per provider atau per percakapan, lebih dari satu penyedia cadangan.
+
+### 22.7 Cadangan (tidak dijadwalkan)
+Baris inventaris berlabel layak atau perlu disempurnakan tetapi bernilai rendah. Dicatat supaya tidak dinilai ulang dari nol; tidak ada yang dikerjakan tanpa permintaan pemilik.
+
+| Baris | Isi | Ukuran | Mengapa belum |
+|---|---|---|---|
+| M-07 | Tingkat penalaran per percakapan | S–M | Rute peran sudah memilih model per tugas |
+| M-26 | Rincian konteks (prompt sistem, skema tool, riwayat) | S | Berguna terutama untuk menilai K-10; bisa cukup sebagai skrip ukur |
+| M-35 | Arsip skill yang lama tidak dipakai | S | Jumlah skill masih kecil |
+| M-43 | Transkripsi berkas audio | S | Belum ada permintaan |
+| M-53 | Skill disiplin kerja dan audit di katalog | S | Bergantung K-6 |
+| M-73 | Melanjutkan percakapan desktop dari kanal | S–M | Perlu verifikasi dulu apa yang sudah bisa |
+| M-87 | Templat jadwal | S | Jadwal sudah bisa dibuat lewat chat |
+| M-91 | Search Ctrl+K menjalankan perintah | S | Pilihan visual; nilai rendah |
+
 ## 4. Yang sengaja tidak direncanakan
 Semua baris "tolak" dan "tunda" di Bagian C: C1-a, C1-e, C1-f, C1-g, C2-a, C2-b, C2-e, C2-f, C3-a, C3-f, C3-g, C4-a, C4-d (tetap di 15.12-g), C4-e, C4-f, C5-b, C5-c, C6-c, C6-d. Alasannya ada di tabel masing-masing.
+
+Ditambah 2026-11-17: 26 baris berlabel `×` di matriks [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md) (alasan di kolom Catatan), dan enam baris yang sudah ada di Fase 17 atau 14c (M-33, M-55, M-57, M-74, M-78, M-93) yang tidak diduplikasi di sini.
 
 ## 5. Keputusan terbuka
 
@@ -182,6 +214,41 @@ Opsi pertama adalah rekomendasi. Tidak ada sub-fase yang dimulai sebelum keputus
 2. Lewati; Telegram sudah cukup.
 3. Langsung kerjakan tanpa spike.
 
+### Dari inventaris fitur (22.6; ditambahkan 2026-11-17)
+**K-13. Cek advisori paket: perilaku saat OSV tidak terjangkau.**
+1. Pemasangan lanjut dengan peringatan di kartu persetujuan dan catatan di audit; advisori `MAL-` selalu menolak. *(rekomendasi: pin versi dan analisis statis tetap berlaku)*
+2. Pemasangan ditolak sampai OSV terjangkau.
+3. Tidak perlu cek advisori.
+
+**K-14. Cakupan henti darurat.**
+1. Jadwal, proactive, webhook, belajar latar, dan pesan masuk kanal (dijawab "Works is paused"); tugas yang sedang berjalan tidak dibunuh. *(rekomendasi)*
+2. Seperti opsi 1, ditambah menghentikan semua tugas yang sedang berjalan.
+3. Hanya jadwal, proactive, dan webhook; kanal tetap menjawab.
+4. Tidak perlu.
+
+**K-15. Diagnostik.**
+1. Ya, hanya-baca, dijalankan saat pemilik menekan tombol. *(rekomendasi)*
+2. Ya, dan juga berjalan saat aplikasi mulai; kegagalan memunculkan notifikasi.
+3. Tidak.
+
+**K-16. Penyedia web search cadangan.**
+1. Brave Search API (API resmi berkunci). *(rekomendasi; harga dan paket gratisnya belum saya verifikasi, dibaca saat sub-fase dimulai)*
+2. SearXNG yang dijalankan pemilik sendiri (tanpa kunci, perlu Docker menyala).
+3. Exa.
+4. Tidak perlu cadangan.
+
+**K-17. Saat batas belanja bulanan terlampaui.**
+1. Pemicu otomatis (jadwal, proactive, webhook, tugas latar) berhenti; chat yang diketik pemilik tetap jalan. *(rekomendasi)*
+2. Semua giliran berhenti sampai batas dinaikkan.
+3. Hanya notifikasi; tidak ada yang dihentikan.
+4. Hapus isian batas bulanan.
+
+**K-18. Tempat 22.6 dalam urutan.**
+1. 22.6-a, -b, -d masuk rilis 1.12.0 bersama 22.1 (kecil dan menyangkut keselamatan); 22.6-c, -e, -f masuk 1.13.0. *(rekomendasi)*
+2. Seluruh 22.6 setelah 22.5.
+3. Hanya 22.6-a, -b, -d; sisanya ke cadangan.
+4. 22.6 tidak dikerjakan.
+
 ### Visual (semua menunggu jawaban sebelum kode UI ditulis)
 **K-V1. Bentuk alur tambah provider.**
 1. Sheet tiga langkah di atas pane Models & keys, satu tombol primary per langkah; form lama di balik tautan "Advanced". *(rekomendasi)*
@@ -196,6 +263,15 @@ Opsi pertama adalah rekomendasi. Tidak ada sub-fase yang dimulai sebelum keputus
 **K-V2b. Bentuk kontrol Answer length.**
 1. Segmented control tiga pilihan (sesuai `apple-design.md` §4 untuk 2–5 pilihan setara). *(rekomendasi)*
 2. `Select`.
+
+**K-V5. Letak henti darurat dan diagnostik (22.6-b, 22.6-c).**
+1. `Switch` "Pause automations" di puncak pane Automations dan butir yang sama di menu tray; pane baru "Diagnostics" di grup General dengan satu tombol "Run checks". *(rekomendasi)*
+2. Tombol jeda di kaki sidebar; diagnostik sebagai bagian di pane yang sudah ada (tanpa pane baru).
+3. Hanya menu tray untuk jeda; diagnostik sebagai sheet dari menu Help.
+
+**K-V6. Tanda batas belanja terlampaui (22.6-d).**
+1. Baris status di pane Usage dan satu notifikasi desktop; tanpa banner di chat. *(rekomendasi)*
+2. Banner menetap di atas composer sampai batas dinaikkan.
 
 **K-V3. Izin dan push di Settings > Remote.**
 1. Satu baris per perangkat: nama, terakhir terlihat, `Switch` "Can approve", lencana "Notifications on/off", menu ⋯ Revoke. *(rekomendasi)*
