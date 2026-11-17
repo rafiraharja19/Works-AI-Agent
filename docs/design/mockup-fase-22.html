@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup Fase 22</title>
+<style>
+:root{--bg:#ffffff;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
+--warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-composer:16px;color-scheme:light}
+:root[data-theme=dark]{--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
+--warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:12px}
+a{color:var(--link)}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0 8px 0 0}
+.mk-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.mk-tab,.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:4px 12px;font-size:13px}
+.mk-tab[aria-selected=true],.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{max-width:1120px;margin:0 auto;padding:16px}
+.mk-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.mk-note b{color:var(--fg);font-weight:600}
+.mk-states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mk-states span{font-size:12px;color:var(--muted)}
+.mk-flag{border-left:3px solid var(--warning);background:var(--bg-warning);padding:8px 12px;border-radius:var(--r-control);font-size:13px;margin:0 0 12px}
+.spacer{flex:1}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;position:relative}
+.settings{display:grid;grid-template-columns:220px 1fr;height:640px}
+.nav{background:var(--surface);border-right:.5px solid var(--border);padding:10px 8px;overflow:auto}
+.nav h3{font-size:11px;font-weight:400;color:var(--muted);margin:10px 10px 4px}
+.nav button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:var(--r-control);font-size:13px}
+.nav button:hover{background:var(--surface-2)}
+.nav button[aria-current=page]{background:var(--bg-accent);color:var(--link)}
+.nav .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:auto}
+.nav button:disabled{color:var(--muted);cursor:default}
+.pane{overflow:auto;padding:16px 20px;background:var(--surface)}
+.pane h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.pane-in{max-width:600px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card)}
+.card>header{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.card>header h3{font-size:15px;font-weight:600;margin:0}
+.card>header .note{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px}
+.row .l{flex:1;min-width:0}
+.row .l b{font-weight:400;display:block}
+.row .l small,.hint{display:block;font-size:12px;color:var(--muted)}
+.row.col{flex-direction:column;align-items:stretch;gap:8px}
+.pnote{margin:0;padding:9px 14px;border-top:.5px solid var(--border);font-size:12px;color:var(--muted)}
+.btn{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:5px 12px;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--surface)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary)}
+.btn.plain{border-color:transparent;color:var(--link)}
+.btn.danger{color:var(--danger-text)}
+.btn:disabled{opacity:.4;cursor:default}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-2);white-space:nowrap}
+.badge.good{background:var(--bg-success);color:var(--success-text)}
+.badge.warn{background:var(--bg-warning);color:var(--warning-text)}
+.badge.bad{background:var(--bg-danger);color:var(--danger-text)}
+.badge.info{background:var(--bg-accent);color:var(--link)}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none;transition:background-color .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--switch-on)}
+.sw[aria-checked=true]::after{left:18px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-control);padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:6px;font-size:13px}
+.seg button[aria-checked=true]{background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
+.input{width:100%;border:.5px solid var(--border-emphasis);background:var(--bg);color:var(--fg);border-radius:var(--r-control);padding:6px 10px;font:inherit}
+.bar{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%}
+.callout{margin:0 14px 12px;border-radius:var(--r-control);padding:8px 10px;font-size:12px}
+.callout.warn{background:var(--bg-warning);color:var(--warning-text)}
+.callout.bad{background:var(--bg-danger);color:var(--danger-text)}
+.callout.info{background:var(--bg-accent);color:var(--link)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:50%;flex:none}
+.spin{width:14px;height:14px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sw,.sw::after{transition:none}}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);border-top:.5px solid var(--border);font-size:13px}
+.menu{position:absolute;right:14px;top:36px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px;z-index:3;min-width:150px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;border-radius:6px;font-size:13px}
+.menu button:hover{background:var(--surface)}
+
+/* Sheet */
+.scrim{position:absolute;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:4}
+.sheet{width:min(520px,92%);max-height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop)}
+.sheet>header{padding:14px 16px 8px}
+.sheet>header h3{margin:0;font-size:15px;font-weight:600}
+.sheet>header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.sheet .body{padding:4px 16px 12px;overflow:auto}
+.sheet>footer{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:.5px solid var(--border)}
+.plist{border:.5px solid var(--border);border-radius:var(--r-control);margin-top:8px}
+.plist h4{margin:0;padding:6px 10px;font-size:11px;font-weight:400;color:var(--muted);background:var(--surface)}
+.plist button{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:7px 10px;font-size:13px}
+.plist button:hover{background:var(--surface)}
+.plist button[aria-checked=true]{background:var(--bg-accent)}
+.cb{width:16px;height:16px;border:1px solid var(--border-emphasis);border-radius:4px;flex:none;display:grid;place-items:center;font-size:11px;line-height:1;color:#fff}
+[aria-checked=true]>.cb{background:var(--primary);border-color:var(--primary)}
+.count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.steps{font-size:12px;color:var(--muted)}
+
+/* Chat */
+.chat{height:640px;display:flex;flex-direction:column}
+.chat .tb{padding:10px 16px;border-bottom:.5px solid var(--border);font-weight:500}
+.chat .scroll{flex:1;overflow:auto;padding:16px}
+.col{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.user{align-self:flex-end;background:var(--surface);border-radius:var(--r-composer);padding:8px 14px;max-width:80%}
+.answer{font:16px/1.65 var(--serif)}
+.act{font-size:13px;color:var(--muted)}
+.qcard{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+.qcard>header{padding:10px 14px}
+.qcard>header h4{margin:0;font-size:15px;font-weight:500}
+.qcard>header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.qcard pre{margin:0 14px 10px;padding:8px 10px;background:var(--surface);border-radius:var(--r-control);font:12px/1.5 var(--mono);white-space:pre-wrap}
+.qcard .opt{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px}
+.qcard .opt:hover{background:var(--surface)}
+.qcard .opt kbd{font:12px var(--sans);width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center}
+.dock{padding:8px 16px 14px}
+.dock .col{gap:8px}
+.strip{display:flex;align-items:center;gap:10px;border-radius:var(--r-control);padding:8px 12px;font-size:13px;background:var(--bg-warning);color:var(--warning-text)}
+.strip .btn{margin-left:auto;color:var(--fg)}
+.composer{border:.5px solid var(--border-strong);border-radius:20px;padding:12px 14px;color:var(--muted)}
+
+/* Tray, ponsel, Telegram */
+.stage{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.tray{width:230px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-control);box-shadow:var(--shadow-pop);padding:4px}
+.tray button{display:flex;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
+.tray button:hover{background:var(--bg-accent)}
+.tray hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.tray .ck{width:14px}
+.toast{width:330px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:12px 14px}
+.toast b{display:block;font-weight:600}
+.toast small{color:var(--muted)}
+.phone{width:340px;height:620px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:28px;box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column}
+.phone .ph-h{padding:14px 16px;border-bottom:.5px solid var(--border);font-weight:600}
+.phone .ph-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:82%;padding:7px 12px;border-radius:16px;font-size:14px}
+.bubble.me{align-self:flex-end;background:var(--primary);color:#fff}
+.bubble.bot{align-self:flex-start;background:var(--surface)}
+h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
+@media (max-width:760px){.settings{grid-template-columns:1fr;height:auto}.nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}.nav h3{display:none}.nav button{width:auto;white-space:nowrap}.pane{min-height:520px}}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Works · mockup Fase 22</h1>
+  <div class="mk-tabs" role="tablist" id="tabs"></div>
+  <span class="spacer"></span>
+  <button class="mk-chip" id="theme" aria-pressed="false">Gelap</button>
+</div>
+<div class="mk-wrap">
+  <p class="mk-note" id="note"></p>
+  <div id="flag"></div>
+  <div class="mk-states" id="states"></div>
+  <div id="stage"></div>
+</div>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- data contoh ----------
+const PRESETS = [
+  { g: "On this computer", id: "ollama", n: "Ollama", local: 1, url: "http://localhost:11434" },
+  { g: "On this computer", id: "lmstudio", n: "LM Studio", local: 1, url: "http://localhost:1234" },
+  { g: "On this computer", id: "llamacpp", n: "llama.cpp server", local: 1, url: "http://localhost:8080" },
+  { g: "On this computer", id: "jan", n: "Jan", local: 1, url: "http://localhost:1337" },
+  { g: "On this computer", id: "vllm", n: "vLLM", local: 1, url: "http://localhost:8000" },
+  { g: "Cloud", id: "groq", n: "Groq", free: 1 },
+  { g: "Cloud", id: "openrouter", n: "OpenRouter", free: 1 },
+  { g: "Cloud", id: "gemini", n: "Google Gemini", free: 1 },
+  { g: "Cloud", id: "cerebras", n: "Cerebras", free: 1 },
+  { g: "Cloud", id: "anthropic", n: "Anthropic" },
+  { g: "Cloud", id: "openai", n: "OpenAI" },
+  { g: "Cloud", id: "deepseek", n: "DeepSeek" },
+  { g: "Cloud", id: "mistral", n: "Mistral" },
+  { g: "Cloud", id: "xai", n: "xAI" },
+  { g: "Cloud", id: "together", n: "Together AI" },
+  { g: "Cloud", id: "fireworks", n: "Fireworks AI" },
+];
+const MODELS = {
+  cloud: [
+    { id: "llama-3.3-70b-versatile", p: "$0.59 / $0.79", cap: "Tools", rec: 1 },
+    { id: "llama-3.1-8b-instant", p: "$0.05 / $0.08", cap: "Tools", rec: 1 },
+    { id: "qwen-qwq-32b", p: "$0.29 / $0.39", cap: "Tools, reasoning" },
+    { id: "whisper-large-v3", p: null, cap: "Audio" },
+  ],
+  local: [
+    { id: "qwen2.5-coder:14b", p: "Free", cap: "Tools", rec: 1 },
+    { id: "llama3.2:3b", p: "Free", cap: "Tools", rec: 1 },
+    { id: "nomic-embed-text", p: "Free", cap: "Embeddings" },
+  ],
+};
+const CHECKS = [
+  { id: "keys", n: "Provider keys", s: "ok", m: "3 of 3 keys accepted" },
+  { id: "roles", n: "Model roles", s: "warn", m: "The role “light” points to a model that is turned off.", fix: "Open Models & keys", to: "models" },
+  { id: "docker", n: "Docker", s: "fail", m: "Docker is not running, so Run code and skill scripts are unavailable.", fix: "Start Docker Desktop, then run checks again" },
+  { id: "tailscale", n: "Remote access", s: "ok", m: "Tailscale serve is publishing to your tailnet" },
+  { id: "channels", n: "Channels", s: "ok", m: "Telegram and WhatsApp are connected" },
+  { id: "mcp", n: "MCP servers", s: "ok", m: "4 servers, all pinned to an exact version" },
+  { id: "db", n: "Database", s: "ok", m: "Integrity check passed" },
+  { id: "backup", n: "Backups", s: "warn", m: "Last backup was 9 days ago.", fix: "Open Data & backups", to: "data" },
+  { id: "disk", n: "Disk space", s: "ok", m: "41 GB free in the data folder" },
+];
+
+// ---------- keadaan ----------
+const S = {
+  view: "settings", pane: "models",
+  sheet: null, pick: null, q: "", key: "", probe: "idle", chosen: {}, added: [],
+  catalog: "fresh", len: "standard", lenFromChat: false,
+  claude: "in", token: true, codex: "in", rules: "off", agentsOn: true,
+  devices: [{ id: 1, n: "Pixel 8", seen: "2 minutes ago", ok: true, push: true }, { id: 2, n: "iPad", seen: "yesterday", ok: false, push: false }],
+  devMenu: null, newCanApprove: true,
+  paused: false, budget: "under", diag: "never", learn: "pending",
+  chatCase: "budget", osv: "warn", phone: "paired", phoneView: false, tg: "pause",
+  steer: "typing", steerEng: "Works", cli: "picker", engine: { n: "Claude Code", m: "Sonnet" }, folder: null, cliChat: true, cliAuto: false,
+};
+
+const VIEWS = [
+  ["settings", "Settings"], ["chat", "Chat"], ["steer", "Steer (14c)"], ["cli", "CLI di chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
+];
+const PANES = [
+  ["General", [["chat", "Chat", 1], ["appearance", "Appearance"], ["notifications", "Notifications"], ["personal", "Personal", 1]]],
+  ["Models", [["models", "Models & keys", 1], ["usage", "Usage & budget", 1]]],
+  ["Safety", [["approvals", "Approvals & safety"], ["access", "Access"]]],
+  ["Work", [["automations", "Automations", 1], ["subagents", "Subagents"], ["agents", "Coding agents", 1]]],
+  ["Devices", [["browser", "Browser & vault"], ["remote", "Remote", 1], ["data", "Data & backups"], ["desktop", "Desktop"], ["diagnostics", "Diagnostics", 1], ["developer", "Developer"]]],
+];
+
+const NOTES = {
+  models: "<b>22.2 (a–e) dan 22.6-e.</b> Tombol Add provider membuka sheet tiga langkah (K-V1). Preset lokal di atas (K-8), lencana Local dan Free tier (K-V4). Model baru tidak masuk rute peran (K-9). Kartu Model catalog = 22.2-e (K-19). Baris Brave Search di API keys = K-16.",
+  chat: "<b>22.3-a dan 22.3-c.</b> Answer length sebagai segmented control empat nilai di pane Chat (K-V2, K-V2b). Terse hanya dirilis bila lolos gerbang 10% (K-7).",
+  personal: "<b>22.1-a.</b> Usulan memori dari giliran yang membaca web, browser, lampiran, atau berkas di luar folder kerja tidak disimpan otomatis; ia menunggu di kartu yang sudah ada dengan alasannya (K-2). Tidak ada mode baru (K-3).",
+  usage: "<b>22.6-d.</b> Batas bulanan sekarang berakibat: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan (K-17).",
+  automations: "<b>22.6-b.</b> Sakelar Pause automations di puncak pane (K-V5). Cakupan: jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh (K-14).",
+  agents: "<b>23-d, 23-e, 23-f, 23-g, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Kartu In chat: CLI sebagai mesin chat dan izinnya di jadwal/kanal (K-22, K-23). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
+  view_steer: "<b>14c-0, AS-42 Steer (KI-3).</b> Composer tetap bisa diketik saat giliran berjalan; tombol kirim menjadi primary saat ada teks. Catatan tampil di transkrip dengan label Steer. Works dan Codex menyisipkannya setelah langkah berikutnya; Claude Code mengantre ke giliran berikut. Catatan yang menunggu bisa diubah atau dihapus. Stop membatalkan catatan yang belum terkirim.",
+  view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
+  remote: "<b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
+  diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
+  view_chat: "<b>Permukaan chat.</b> Banner batas belanja di atas composer (K-V6), kartu izin agent eksternal yang menyebut agent dan akun yang ditagih (23-g), kartu pasang paket dengan hasil cek advisori (22.6-a, K-13), dan baris aktivitas saat web search memakai cadangan (22.6-e).",
+  view_desktop: "<b>Menu tray dan notifikasi desktop.</b> Butir Pause automations di menu tray (K-V5); notifikasi batas belanja 80% dan 100% (K-17).",
+  view_phone: "<b>Halaman web-remote di HP.</b> Tombol Turn on notifications setelah pairing (22.4-c, menunggu ADR dan spike K-12) dan keadaan perangkat view-only (22.4-a).",
+  view_telegram: "<b>Kanal pesan.</b> Perintah /pause dan /resume, dan jawaban saat Works dijeda (22.6-b, K-14).",
+};
+const FLAGS = {
+  diagnostics: "Koreksi atas K-V5: pane <b>Diagnostics sudah ada</b> di grup Devices (Status, Developer mode, Backend status, Capabilities). Jadi mockup ini menambah <b>kartu Health checks di pane itu</b>, bukan pane baru di grup General. Mohon konfirmasi.",
+  models: "Kartu Model catalog (22.2-e) masih menunggu ADR pendek: jadwal segar otomatis dan perilaku luring belum diputuskan, jadi di sini hanya ada tombol Refresh manual.",
+  view_phone: "Bentuk akhir bergantung hasil spike di HP Anda (K-12); iOS hanya mengizinkan push setelah halaman dipasang ke layar utama.",
+};
+
+// ---------- komponen kecil ----------
+const sw = (on, act, label) => `<button class="sw" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-act="${act}"></button>`;
+const seg = (name, val, opts) => `<div class="seg" role="radiogroup" aria-label="${esc(name)}">${opts.map(([v, l]) => `<button role="radio" aria-checked="${v === val}" data-act="seg:${name}:${v}">${l}</button>`).join("")}</div>`;
+const card = (title, body, right = "") => `<section class="card"><header><h3>${title}</h3><span class="spacer"></span>${right}</header>${body}</section>`;
+const row = (label, sub, right = "") => `<div class="row"><div class="l"><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</div>${right}</div>`;
+const st = (kind, text) => `<span class="st"><i style="background:var(--${kind === "ok" ? "success" : kind === "warn" ? "warning" : "danger"})"></i>${text}</span>`;
+
+// ---------- pane ----------
+const P = {};
+
+P.models = () => {
+  const rows = [["Google Gemini", "4 models", "free"], ["Groq", "3 models", "free"], ...S.added.map((a) => [a.n, `${a.count} ${a.count === 1 ? "model" : "models"} · not used by any role yet`, a.local ? "local" : a.free ? "free" : "paid"])];
+  return `<h2>Models &amp; keys</h2><div class="pane-in">
+  ${card("Providers", rows.map(([n, s, c]) => row(n, s, `<span class="badge">${c}</span>`)).join(""), `<span class="note">${rows.length} connected</span><button class="btn primary" data-act="sheet:open">Add provider</button>`)}
+  ${card("Model catalog", row("Prices and capabilities", S.catalog === "fresh" ? "From OpenRouter and models.dev · updated 2 days ago" : S.catalog === "busy" ? "Updating…" : "Could not reach the catalog. Works keeps using the last copy from 9 days ago.", S.catalog === "busy" ? '<span class="spin" role="status" aria-label="Updating"></span>' : '<button class="btn" data-act="catalog">Refresh</button>') + '<p class="pnote">OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.</p>')}
+  ${card("API keys", row("Tavily", "Web search", '<span class="badge good">Saved</span>') + row("Brave Search", "Used when Tavily is out of quota or not answering", '<button class="btn">Add key</button>'))}
+  ${card("Roles", row("agent_step", "gemini-2.5-flash, then llama-3.3-70b-versatile", '<button class="btn">Edit</button>'), '<span class="note">which model does what</span>')}
+  </div>`;
+};
+
+P.chat = () => {
+  const d = { terse: "Shortest answers: result first, fragments allowed. Code, numbers, and errors stay exact. Not used for risky actions or saved documents.", brief: "Short answers without extra background.", standard: "Works decides how much to say.", detailed: "Fuller explanations with steps and reasons." }[S.len];
+  return `<h2>Chat</h2><div class="pane-in">${card("Answers",
+    row("Tool activity", "Whether the activity list under an answer starts open or closed.", seg("activity", "closed", [["open", "Open"], ["closed", "Closed"]])) +
+    `<div class="row col"><div class="l"><b>Answer length</b><small>${d}</small></div>${seg("len", S.len, [["terse", "Terse"], ["brief", "Brief"], ["standard", "Standard"], ["detailed", "Detailed"]])}${S.lenFromChat ? '<small class="hint">Set from a chat on Nov 12 (“keep answers short from now on”).</small>' : ""}</div>`)}</div>`;
+};
+
+P.personal = () => `<h2>Personal</h2><div class="pane-in">
+  ${card("Learning", row("Learn from chats", "Standard: saves clear, lasting facts on its own.", seg("learnmode", "standar", [["off", "Off"], ["standar", "Standard"], ["agresif", "Eager"]])))}
+  ${card("Waiting for you", S.learn === "empty" ? '<div class="empty">Nothing is waiting.</div>' :
+    `<div class="row"><div class="l"><b>Prefers invoices as PDF, sent on the 1st</b><small>Not saved automatically: this chat read a web page. Check that it is really about you.</small></div><button class="btn" data-act="learn">Save</button><button class="btn" data-act="learn">Discard</button></div>
+     <div class="row"><div class="l"><b>Project folder is D:\\Clients\\Acme</b><small>Not saved automatically: this chat read a file outside the work folder.</small></div><button class="btn" data-act="learn">Save</button><button class="btn" data-act="learn">Discard</button></div>`, S.learn === "empty" ? "" : '<span class="note">2 suggestions</span>')}
+  </div>`;
+
+P.usage = () => {
+  const m = { under: [12.4, 41, "success", ""], near: [24.6, 82, "warning", '<p class="callout warn">82% of the monthly budget is used.</p>'], over: [30.9, 100, "warning", '<p class="callout warn">Monthly budget reached. Schedules, proactive checks, webhooks, and background tasks wait until you raise the limit or the month ends. Chat still works.</p>'] }[S.budget];
+  return `<h2>Usage &amp; budget</h2><div class="pane-in">
+  ${card("This month", row("Spent", "", `<span>$${m[0].toFixed(2)} of $30.00</span>`) + `<div class="row"><div class="l"><div class="bar" role="progressbar" aria-label="Spent this month" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${m[1]}"><i style="width:${m[1]}%;background:var(--${m[2]})"></i></div></div></div>${m[3]}<p class="pnote">Some models have no price, so the total may be higher.</p>`, '<span class="note">November 2026</span>')}
+  ${card("Budget", row("Per task", "Stop and ask when reached", '<span>200,000 tokens</span><button class="btn">Change</button>') + row("Per month", "At the limit, automatic tasks wait and chat keeps working. You are told at 80% and at 100%.", '<span>$30.00</span><button class="btn">Change</button>'))}
+  </div>`;
+};
+
+P.automations = () => {
+  const b = S.paused ? '<span class="badge warn">Paused</span>' : '<span class="badge good">On</span>';
+  return `<h2>Automations</h2><div class="pane-in">
+  <section class="card"><header><h3>Pause automations</h3><span class="spacer"></span>${sw(S.paused, "pause", "Pause automations")}</header>
+  <p class="pnote">${S.paused ? "Paused since 14:02. Schedules, proactive checks, webhooks, background learning, and messages from Telegram, WhatsApp, and email wait. Tasks that are already running continue; stop those from the chat." : "Stops everything that starts on its own, in one step. Also in the tray menu, and as /pause in Telegram and WhatsApp."}</p></section>
+  ${card("Scheduled tasks", row("Morning brief", S.paused ? "Was due 07:00 · runs once after you resume" : "Every day at 07:00", b) + row("Weekly backup check", "Mondays at 09:00", b))}
+  ${card("Webhooks", row("GitHub issues", S.paused ? "Callers get “Works is paused”" : "Last call 3 hours ago", b))}
+  ${card("Proactive checks", row("Glance at reminders and schedules", "While you are away, 08:00–21:00", b))}
+  </div>`;
+};
+
+P.agents = () => {
+  const signin = (who, v, cmd) => v === "in" ? `<span class="badge good">Signed in</span>` : `<span class="badge warn">Not signed in</span><button class="btn" data-act="noop">Check again</button>`;
+  const rules = { off: "No extra rules are added.", lite: "Prefer the smallest change that fully solves the task.", full: "Smallest complete change, reuse what exists, no unrequested abstractions, one check for new logic.", ultra: "As Full, and question whether the change is needed at all before writing code." }[S.rules];
+  return `<h2>Coding agents</h2><div class="pane-in">
+  <section class="card"><header><h3>Coding agents</h3></header>
+  <p class="pnote">Let the assistant hand a coding task to a coding agent. It works in a separate git worktree and you review the changes before anything is merged.</p>
+  ${row("Allow coding agents to work on my code", "Off by default. Every task still asks for your approval first, and that approval is never remembered.", sw(S.agentsOn, "agentsOn", "Allow coding agents"))}
+  </section>
+  ${card("Claude Code", row("App", "Version 2.4.1", '<span class="badge good">Installed</span>') +
+    row("Sign-in", S.claude === "in" ? "Works uses the sign-in of the Claude Code app and stores no token." : "Open a terminal, run <code>claude</code>, and sign in. Works stores no token.", signin("claude", S.claude)) +
+    (S.token ? `<div class="row"><div class="l"><b>Saved subscription token</b><small>No longer used. Remove it from Works.</small></div><button class="btn danger" data-act="token">Remove token…</button></div>` : "") +
+    '<p class="pnote">Usage counts against your Claude subscription.</p>')}
+  ${card("Codex", row("App", S.codex === "missing" ? "Install Codex and make sure the <code>codex</code> command works in a terminal." : "Version 0.52.0", S.codex === "missing" ? '<span class="badge bad">Not found</span>' : '<span class="badge good">Installed</span>') +
+    (S.codex === "missing" ? "" : row("Sign-in", S.codex === "in" ? "Uses the ChatGPT sign-in of the Codex app." : "Open a terminal, run <code>codex login</code>, and sign in with ChatGPT.", signin("codex", S.codex))) +
+    '<p class="pnote">Usage counts against your ChatGPT plan.</p>')}
+  ${card("In chat", row("Use Claude Code and Codex in chat", "Adds them to the model picker. Some Works features, such as model roles and costs in Usage, are not used with them.", sw(S.cliChat, "cliChat", "Use Claude Code and Codex in chat")) +
+    row("Allow in schedules and channels", "Off by default. Each schedule and channel still has to choose them. Automatic runs use your plan's limits.", sw(S.cliAuto, "cliAuto", "Allow in schedules and channels")) +
+    (S.cliAuto ? row("Automatic runs per day", "Counts schedule, webhook, and channel runs together. Pause automations stops them too.", '<span>20</span><button class="btn">Change</button>') : ""))}
+  ${card("Coding rules", `<div class="row col"><div class="l"><b>Keep changes small</b><small>${rules} Applies to coding tasks only.</small></div>${seg("rules", S.rules, [["off", "Off"], ["lite", "Lite"], ["full", "Full"], ["ultra", "Ultra"]])}</div><p class="pnote">Rules text from Ponytail (MIT License).</p>`)}
+  ${card("Limits", row("1 agent at a time · 30 minutes per task · budget $2.00 by default", "Coding agents are not sandboxed: they can run shell commands and use the network inside their worktree."))}
+  </div>`;
+};
+
+P.remote = () => `<h2>Remote</h2><div class="pane-in">
+  ${card("Remote access", row("Allow remote access", "Published to your tailnet only", sw(true, "noop", "Allow remote access")) +
+    row("Pair a device", "Shows a QR code that works once.", '<button class="btn primary">Show pairing code</button>') +
+    row("New devices can approve actions", "Turn off to pair a device that can only read and send messages.", sw(S.newCanApprove, "newCanApprove", "New devices can approve actions")))}
+  <section class="card" style="position:relative"><header><h3>Paired devices</h3><span class="spacer"></span><span class="note">${S.devices.length} ${S.devices.length === 1 ? "device" : "devices"}</span></header>
+  ${S.devices.length ? S.devices.map((d) => `<div class="row" style="position:relative"><div class="l"><b>${d.n}</b><small>Last seen ${d.seen}${d.ok ? "" : " · view only"}</small></div>
+    <span class="badge ${d.push ? "good" : ""}">${d.push ? "Notifications on" : "Notifications off"}</span>
+    <span class="hint" id="ca${d.id}">Can approve</span>${sw(d.ok, "dev:" + d.id, "Can approve, " + d.n)}
+    <button class="btn" aria-label="More actions for ${d.n}" aria-haspopup="menu" aria-expanded="${S.devMenu === d.id}" data-act="devmenu:${d.id}">⋯</button>
+    ${S.devMenu === d.id ? `<div class="menu" role="menu"><button role="menuitem" class="danger" data-act="revoke:${d.id}">Revoke…</button></div>` : ""}</div>`).join("") : '<div class="empty">No devices paired.</div>'}
+  <p class="pnote">Notifications are turned on from the device itself. A notification never shows what a tool is about to do, only that Works is waiting.</p></section>
+  </div>`;
+
+P.diagnostics = () => {
+  const head = `<h2>Diagnostics</h2><div class="pane-in">${card("Status", row(st("ok", "Works is running"), "version 1.12.0") + row(st("ok", "3 providers ready"), ""))}`;
+  let body, right = '<button class="btn" data-act="diag">Run checks</button>';
+  if (S.diag === "never") body = '<div class="empty">Run checks to see what needs attention. Nothing is changed.</div>';
+  else if (S.diag === "running") { right = '<button class="btn" disabled>Running…</button>'; body = CHECKS.map((c, i) => row(c.n, i < 3 ? c.m : "", i < 3 ? st(c.s, c.s === "ok" ? "OK" : c.s === "warn" ? "Needs attention" : "Failed") : '<span class="spin" role="status" aria-label="Checking"></span>')).join(""); }
+  else body = [...CHECKS].sort((a, b) => "failwarnok".indexOf(a.s) - "failwarnok".indexOf(b.s)).map((c) => row(c.n, c.m + (c.fix && !c.to ? ` ${c.fix}.` : ""), (c.to ? `<button class="btn plain" data-act="go:${c.to}">${c.fix}</button>` : "") + st(c.s, c.s === "ok" ? "OK" : c.s === "warn" ? "Needs attention" : "Failed"))).join("") + '<p class="pnote">Last run just now · 1 failed, 2 need attention, 6 OK</p>';
+  return `${head}${card("Health checks", body, right)}${card("Developer mode", '<p class="pnote">Shows tools for building Works itself. Off by default.</p>', sw(false, "noop", "Developer mode"))}</div>`;
+};
+
+const stub = (t) => `<h2>${t}</h2><div class="pane-in"><div class="card"><div class="empty" style="border:0">Pane ini tidak berubah di Fase 22.</div></div></div>`;
+
+// ---------- sheet tambah provider ----------
+function sheet() {
+  if (!S.sheet) return "";
+  const p = PRESETS.find((x) => x.id === S.pick);
+  let h, sub, body, foot;
+  if (S.sheet === 1) {
+    const list = PRESETS.filter((x) => x.n.toLowerCase().includes(S.q.toLowerCase()));
+    const groups = [...new Set(list.map((x) => x.g))];
+    h = "Add a provider"; sub = "Step 1 of 3 · Choose where the models run";
+    body = `<div style="display:flex;gap:8px;align-items:center"><input class="input" id="q" placeholder="Search providers" value="${esc(S.q)}" aria-label="Search providers"><span class="count">${list.length} of ${PRESETS.length}</span></div>
+      ${groups.map((g) => `<div class="plist" role="radiogroup" aria-label="${g}"><h4>${g}</h4>${list.filter((x) => x.g === g).map((x) => `<button role="radio" aria-checked="${S.pick === x.id}" data-act="pick:${x.id}">${x.n}<span class="spacer"></span>${x.local ? '<span class="badge info">Local</span>' : x.free ? '<span class="badge good">Free tier</span>' : ""}</button>`).join("")}</div>`).join("") || '<div class="empty">No provider matches. Use Advanced to enter one by hand.</div>'}`;
+    foot = `<button class="btn plain" data-act="sheet:adv">Advanced…</button><span class="spacer"></span><button class="btn" data-act="sheet:close">Cancel</button><button class="btn primary" data-act="sheet:2" ${p ? "" : "disabled"}>Continue</button>`;
+  } else if (S.sheet === 2) {
+    h = `Connect ${p.n}`; sub = "Step 2 of 3 · " + (p.local ? "Check the address" : "Paste your API key");
+    const err = S.probe === "bad" ? `<p class="callout bad" style="margin:8px 0 0">${p.local ? `Nothing is answering at this address. Start ${p.n} and try again.` : "The provider rejected the key. Check that you copied all of it."}</p>` : "";
+    body = p.local
+      ? `<label class="hint" for="addr">Address</label><input class="input" id="addr" value="${p.url}"><small class="hint" style="margin-top:6px">No key is needed. Models stay on this computer.</small>${err}`
+      : `<label class="hint" for="key">API key</label><input class="input" id="key" type="password" placeholder="Paste the key here" value="${esc(S.key)}"><small class="hint" style="margin-top:6px">The key is encrypted on this computer. <a href="#" data-act="noop">Get a key from ${p.n}</a></small>${err}`;
+    foot = `<button class="btn" data-act="sheet:1">Back</button><span class="spacer"></span><button class="btn" data-act="sheet:close">Cancel</button><button class="btn primary" data-act="probe" ${S.probe === "busy" ? "disabled" : ""}>${S.probe === "busy" ? "Checking…" : "Continue"}</button>`;
+  } else if (S.sheet === 3) {
+    const ms = MODELS[p.local ? "local" : "cloud"]; const n = ms.filter((m) => S.chosen[m.id]).length;
+    h = "Choose models"; sub = `Step 3 of 3 · ${p.n} offers ${ms.length} models`;
+    body = `<div class="plist" role="group" aria-label="Models">${ms.map((m) => `<button role="checkbox" aria-checked="${!!S.chosen[m.id]}" data-act="model:${m.id}"><span class="cb">${S.chosen[m.id] ? "✓" : ""}</span><span><span class="mono">${m.id}</span><small class="hint">${m.cap}${m.rec ? " · suggested" : ""}</small></span><span class="spacer"></span>${m.p ? `<span class="hint">${m.p}</span>` : '<span class="badge warn">No price</span>'}</button>`).join("")}</div>
+      <small class="hint" style="margin-top:8px">${p.local ? "" : "Price per million tokens, input / output. "}The models appear in the model picker. They are not added to any role; you can do that in Roles.</small>`;
+    foot = `<button class="btn" data-act="sheet:2">Back</button><span class="spacer"></span><button class="btn" data-act="sheet:close">Cancel</button><button class="btn primary" data-act="add" ${n ? "" : "disabled"}>Add ${n || ""} ${n === 1 ? "model" : "models"}</button>`;
+  } else {
+    h = "Add a provider by hand"; sub = "The form that exists today";
+    body = ["Name", "Kind", "Base URL", "Secret name"].map((l) => `<label class="hint">${l}</label><input class="input" style="margin-bottom:8px" aria-label="${l}">`).join("");
+    foot = `<button class="btn" data-act="sheet:1">Back</button><span class="spacer"></span><button class="btn" data-act="sheet:close">Cancel</button><button class="btn primary" data-act="sheet:close">Save</button>`;
+  }
+  return `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh"><header><h3 id="sh">${h}</h3><p>${sub}</p></header><div class="body">${body}</div><footer>${foot}</footer></div></div>`;
+}
+
+// ---------- permukaan lain ----------
+function chatView() {
+  const banner = S.budget === "over" ? `<div class="strip" role="status">Monthly budget reached. Automatic tasks are waiting; chat still works.<button class="btn" data-act="go:usage">Raise limit…</button></div>` : "";
+  let mid = "";
+  if (S.chatCase === "budget") mid = `<div class="user">Summarize yesterday's client emails</div><div class="act">Read 6 emails</div><div class="answer">Three clients wrote yesterday. Acme confirmed the Friday delivery, Birch asked to move the call, and Cedar sent the signed contract.</div>`;
+  if (S.chatCase === "agent") mid = `<div class="user">Fix the failing date test in the invoices repo</div><div class="answer">This needs changes in several files, so I would hand it to a coding agent.</div>
+    <section class="qcard" role="group" aria-labelledby="qa"><header><h4 id="qa">Let Codex work on this task?</h4><p>Works in a separate worktree. You review the changes before anything is merged.</p></header>
+    <pre>Agent     Codex
+Account   your ChatGPT plan (signed in to the Codex app)
+Folder    D:\\Code\\invoices (new worktree)
+Limits    30 minutes · $2.00</pre>
+    <button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Deny</button></section>`;
+  if (S.chatCase === "osv") {
+    const v = { clean: ['<span class="badge good">No known advisories</span>', ""], warn: ['<span class="badge warn">1 advisory</span>', "GHSA-7q2p-x4vm-93rr · moderate · path traversal in file export. Fixed in 1.4.2."], mal: ['<span class="badge bad">Blocked</span>', "MAL-2026-1184 · this version is reported as malware."], off: ['<span class="badge warn">Not checked</span>', "The advisory service could not be reached. The version is pinned and was scanned on this computer."] }[S.osv];
+    mid = `<div class="user">Install the notes MCP server</div>
+    <section class="qcard" role="group" aria-labelledby="qo"><header><h4 id="qo">${S.osv === "mal" ? "This package was not installed" : "Install an MCP server?"}</h4><p>Runs with npx on this computer.</p></header>
+    <pre>Package   notes-mcp@1.4.1
+Advisories ${v[0].replace(/<[^>]+>/g, "")}${v[1] ? "\n" + v[1] : ""}</pre>
+    ${S.osv === "mal" ? '<p class="callout bad">Works does not install versions reported as malware. Choose another version or another server.</p>' : '<button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Deny</button>'}</section>`;
+  }
+  if (S.chatCase === "search") mid = `<div class="user">What changed in the latest Tailscale release?</div><div class="act">Searched the web with Brave Search · Tavily is out of quota</div><div class="answer">The latest release adds…</div>`;
+  return `<div class="win chat"><div class="tb">Works</div><div class="scroll"><div class="col">${mid}</div></div><div class="dock"><div class="col">${banner}<div class="composer">Reply to Works…</div></div></div></div>`;
+}
+
+function cliView() {
+  const e = S.engine, cl = e.n === "Claude Code";
+  const opt = (n, m, sub, on) => `<button role="menuitemradio" aria-checked="${on}" data-act="eng:${n}:${m}" style="display:flex;width:100%;text-align:left;border:0;background:none;padding:6px 12px;border-radius:6px"><span style="flex:1"><span style="display:block">${m}</span><small class="hint">${sub}</small></span>${on ? "✓" : ""}</button>`;
+  const grp = (t) => `<div style="font-size:11px;color:var(--muted);padding:8px 12px 2px">${t}</div>`;
+  const picker = `<div class="menu" role="menu" style="right:auto;left:auto;bottom:62px;top:auto;position:absolute;right:120px;width:300px;max-height:420px;overflow:auto">
+    ${opt("Works", "Auto", "Works picks the model for each task", e.n === "Works")}
+    ${opt("Works", "gemini-3.5-flash-lite", "gemini", false)}
+    ${opt("Works", "nvidia/nemotron-3.5-lightning:free", "openrouter", false)}
+    ${grp("Claude Code · your Claude plan")}
+    ${["Opus", "Sonnet", "Haiku", "Fable"].map((m) => opt("Claude Code", m, "Claude Code", cl && e.m === m)).join("")}
+    ${grp("Codex · your ChatGPT plan")}
+    ${["gpt-6.1-sol", "Codex default"].map((m) => opt("Codex", m, "Listed by Codex", !cl && e.n === "Codex" && e.m === m)).join("")}
+  </div>`;
+  const folders = `<div class="menu" role="menu" style="position:absolute;top:auto;bottom:62px;right:auto;left:120px;width:280px">
+    <div style="font-size:11px;color:var(--muted);padding:6px 12px 2px">Folders allowed in Access</div>
+    ${["D:\\Code\\invoices", "D:\\Clients\\Acme"].map((p) => `<button role="menuitemradio" aria-checked="${S.folder === p}" data-act="folder:${p}" class="mono">${p}</button>`).join("")}
+    <hr style="border:0;border-top:.5px solid var(--border);margin:4px 0"><button role="menuitemradio" aria-checked="${!S.folder}" data-act="folder:">No folder · chat and Works tools only</button></div>`;
+  let mid = `<div class="user">What did we decide about the invoice export last week?</div>
+    <div class="act">Searched Works memory · Read 2 conversations</div>
+    <div class="answer">You chose PDF exports sent on the 1st, and asked to keep CSV as an option for Acme.</div>`;
+  if (S.cli === "folder-switched") mid += `<div class="act">Working folder changed to <span class="mono">${S.folder || "D:\\Code\\invoices"}</span>. ${e.n} picked up the same conversation.</div>`;
+  if (S.cli === "approval") mid += `<div class="user">Run the tests and fix the date bug</div>
+    <section class="qcard" role="group" aria-labelledby="qc"><header><h4 id="qc">Run a command?</h4><p>${e.n} wants to run this in <span class="mono">D:\\Code\\invoices</span>.</p></header>
+    <pre>npm test -- invoices/date.test.ts</pre>
+    <button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Allow for this chat</button><button class="opt"><kbd>3</kbd>Deny</button></section>`;
+  if (S.cli === "worksTool") mid += `<div class="user">Remind me to send it on Friday at 9</div>
+    <section class="qcard" role="group" aria-labelledby="qw"><header><h4 id="qw">Create a reminder?</h4><p>${e.n} is using a Works tool.</p></header>
+    <pre>Reminder  Send the Acme invoice
+When      Friday 09:00</pre>
+    <button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Allow for this chat</button><button class="opt"><kbd>3</kbd>Deny</button></section>`;
+  const err = { notsigned: `${e.n} is not signed in. Open a terminal, run <code>${cl ? "claude" : "codex login"}</code>, and sign in. Works stores no token.`,
+    missing: `${e.n} is not installed. Install it and make sure the <code>${cl ? "claude" : "codex"}</code> command works in a terminal.`,
+    quota: `You have reached your ${cl ? "Claude" : "ChatGPT"} plan limit. Pick a Works model to keep going, or try again after the limit resets.` }[S.cli];
+  if (err) mid += `<div class="user">Summarize the open pull requests</div><p class="callout bad" style="margin:0">${err}</p>`;
+  const notice = S.cli === "chosen" && e.n !== "Works" ? `<div class="strip" style="background:var(--bg-accent);color:var(--link)">Some Works features, such as model roles and costs in Usage, are not used with ${e.n}.<button class="btn" data-act="noop">Got it</button></div>` : "";
+  const chip = (t, act, label) => `<button class="btn" data-act="${act}" aria-label="${label}" style="border-radius:999px">${t} ▾</button>`;
+  return `<div class="win chat" style="position:relative"><div class="tb">Invoice export</div><div class="scroll"><div class="col">${mid}</div></div>
+    <div class="dock"><div class="col">${notice}<div class="composer" style="display:flex;flex-direction:column;gap:10px"><span>Reply to Works…</span>
+    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button>${chip("Manual", "noop", "Mode")}${chip(S.folder ? S.folder.split("\\").pop() : "No folder", "set:cli:folder", "Working folder")}<span class="spacer"></span>${chip(e.n === "Works" ? "Auto" : e.n + " · " + e.m, "set:cli:picker", "Model")}<button class="btn" aria-label="Send">↑</button></div></div></div></div>
+    ${S.cli === "picker" ? picker : ""}${S.cli === "folder" ? folders : ""}</div>`;
+}
+
+function steerView() {
+  const n = S.steerEng, cc = n === "Claude Code", st = S.steer;
+  const note = "Use the 2026 tax rate, not 2025";
+  const label = { waiting: cc ? `Steer · sent when ${n} finishes this turn` : "Steer · added after the current step", added: "Steer", stopped: "Steer · not sent, the task was stopped" }[st];
+  let mid = `<div class="user">Fix the tax total in the March invoices</div>
+    <div class="act">Read 3 files · Ran <span class="mono">npm test</span></div>
+    <div class="act">Editing <span class="mono">invoices/tax.ts</span>…</div>`;
+  if (label) mid += `<div class="user" style="display:flex;flex-direction:column;gap:2px"><small class="hint">${label}</small>${note}</div>`;
+  if (st === "added") mid += `<div class="act">${n} read your note and is using the 2026 rate.</div><div class="act">Editing <span class="mono">invoices/tax.ts</span>…</div>`;
+  if (st === "stopped") mid += `<div class="act">Stopped</div>`;
+  const running = st !== "stopped";
+  const text = st === "typing" ? `<span style="color:var(--fg)">${note}</span>` : running ? "Add a note to the current task…" : "Reply to Works…";
+  const send = st === "typing" ? `<button class="btn primary" aria-label="Send note">↑</button>` : `<button class="btn" aria-label="Send" ${running ? "disabled" : ""}>↑</button>`;
+  const remove = st === "waiting" ? `<div class="strip" style="background:var(--surface);color:var(--muted)">1 note waiting<button class="btn" data-act="set:steer:typing">Edit</button><button class="btn" data-act="set:steer:typing" style="margin-left:0">Remove</button></div>` : "";
+  return `<div class="win chat"><div class="tb">March invoices</div><div class="scroll"><div class="col">${mid}</div></div>
+    <div class="dock"><div class="col">${remove}<div class="composer" style="display:flex;flex-direction:column;gap:10px">${text}
+    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button><span class="spacer"></span><button class="btn" style="border-radius:999px">${{ Works: "Auto", Codex: "Codex · gpt-6.1-sol", "Claude Code": "Claude Code · Sonnet" }[n]} ▾</button>${running ? '<button class="btn" aria-label="Stop">■</button>' : ""}${send}</div></div></div></div></div>`;
+}
+
+function desktopView() {
+  const t = S.budget === "over" ? ["Monthly budget reached", "Automatic tasks are waiting. Chat still works."] : ["82% of the monthly budget used", "$24.60 of $30.00 this month."];
+  return `<div class="stage"><div><h5>Menu tray</h5><div class="tray" role="menu">
+    <button role="menuitem"><span class="ck"></span>Open Works</button><button role="menuitem"><span class="ck"></span>New chat</button><hr>
+    <button role="menuitemcheckbox" aria-checked="${S.paused}" data-act="pause"><span class="ck">${S.paused ? "✓" : ""}</span>Pause automations</button><hr>
+    <button role="menuitem"><span class="ck"></span>Quit Works</button></div></div>
+    <div><h5>Notifikasi desktop (${S.budget === "under" ? "muncul pada 80% dan 100%" : S.budget === "near" ? "80%" : "100%"})</h5>${S.budget === "under" ? '<p class="mk-note">Pilih keadaan 80% atau 100%.</p>' : `<div class="toast"><b>${t[0]}</b><small>${t[1]}</small></div>`}</div></div>`;
+}
+
+function phoneView() {
+  const viewOnly = S.phoneView;
+  const push = { paired: `<div class="card"><div class="row" style="border:0"><div class="l"><b>Get notified</b><small>When Works is waiting for you or a background task finishes.</small></div></div><div class="row"><button class="btn primary" data-act="phone:on" style="flex:1">Turn on notifications</button></div></div>`,
+    on: `<div class="card"><div class="row" style="border:0"><div class="l"><b>Notifications are on</b><small>For this device only.</small></div><button class="btn" data-act="phone:paired">Turn off</button></div></div>`,
+    blocked: `<div class="card"><div class="row" style="border:0"><div class="l"><b>Notifications are blocked</b><small>Allow notifications for this page in the browser settings, then try again.</small></div><button class="btn" data-act="phone:paired">Try again</button></div></div>`,
+    ios: `<div class="card"><div class="row" style="border:0"><div class="l"><b>Add Works to the Home Screen first</b><small>On iPhone, notifications work only from the Home Screen. Tap Share, then Add to Home Screen.</small></div></div></div>` }[S.phone];
+  return `<div class="stage"><div><h5>Halaman web-remote</h5><div class="phone"><div class="ph-h">Works</div><div class="ph-b">${push}
+    ${viewOnly ? '<p class="callout info" style="margin:0">This device can read and send messages. Approving is turned off for it on the computer.</p>' : ""}
+    <div class="qcard"><header><h4>Run a command?</h4><p>npm test</p></header>${viewOnly ? '<p class="pnote">Waiting for approval on another device.</p>' : '<button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Deny</button>'}</div>
+    </div></div></div>
+    <div><h5>Isi notifikasi (tanpa detail tool)</h5><div class="toast" style="width:300px"><b>Works is waiting for you</b><small>1 request needs an answer.</small></div></div></div>`;
+}
+
+function telegramView() {
+  const b = { pause: [["me", "/pause"], ["bot", "Works is paused. Schedules, checks, webhooks, and incoming messages wait. Send /resume to continue."]],
+    msg: [["me", "What is on my calendar tomorrow?"], ["bot", "Works is paused. Send /resume to continue."]],
+    resume: [["me", "/resume"], ["bot", "Works is running again. 1 scheduled task that was due will run now."]],
+    stranger: [["me", "/pause"], ["bot", "(tidak dijawab: pengirim tidak ada di daftar akun yang diizinkan)"]] }[S.tg];
+  return `<div class="stage"><div><h5>Percakapan Telegram (WhatsApp sama)</h5><div class="phone" style="height:420px"><div class="ph-h">Works bot</div><div class="ph-b">${b.map(([w, t]) => `<div class="bubble ${w}">${esc(t)}</div>`).join("")}</div></div></div></div>`;
+}
+
+// ---------- kontrol keadaan per tampilan ----------
+const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${S[key] === v}" data-act="set:${key}:${v}">${l}</button>`).join("");
+function states() {
+  const budget = chips("budget", [["under", "Di bawah batas"], ["near", "80%"], ["over", "100% terlampaui"]]);
+  if (S.view === "chat") return chips("chatCase", [["budget", "Banner batas belanja"], ["agent", "Izin agent eksternal"], ["osv", "Pasang paket (cek advisori)"], ["search", "Web search cadangan"]]) +
+    (S.chatCase === "osv" ? "<span>·</span>" + chips("osv", [["clean", "Bersih"], ["warn", "Ada advisori"], ["mal", "Malware"], ["off", "OSV tidak terjangkau"]]) : "<span>·</span>" + budget);
+  if (S.view === "desktop") return chips("paused", [[false, "Berjalan"], [true, "Dijeda"]]) + "<span>·</span>" + budget;
+  if (S.view === "phone") return chips("phone", [["paired", "Baru berpasangan"], ["on", "Notifikasi nyala"], ["blocked", "Diblokir browser"], ["ios", "iPhone belum dipasang"]]) + "<span>·</span>" + chips("phoneView", [[false, "Boleh menyetujui"], [true, "View only"]]);
+  if (S.view === "cli") return chips("cli", [["picker", "Pemilih model"], ["folder", "Pilih folder"], ["folder-switched", "Folder diganti di tengah sesi"], ["approval", "Izin perintah dari CLI"], ["worksTool", "CLI memakai tool Works"], ["notsigned", "Belum masuk"], ["missing", "Belum terpasang"], ["quota", "Kuota habis"]]);
+  if (S.view === "steer") return chips("steer", [["typing", "Mengetik saat berjalan"], ["waiting", "Menunggu"], ["added", "Sudah disisipkan"], ["stopped", "Dibatalkan oleh Stop"]]) + "<span>·</span>" + chips("steerEng", [["Works", "Works"], ["Codex", "Codex"], ["Claude Code", "Claude Code (antre)"]]);
+  if (S.view === "telegram") return chips("tg", [["pause", "/pause"], ["msg", "Pesan saat dijeda"], ["resume", "/resume"], ["stranger", "Pengirim tak dikenal"]]);
+  return ({
+    models: chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]),
+    chat: chips("lenFromChat", [[false, "Diatur di Settings"], [true, "Diatur lewat chat"]]),
+    personal: chips("learn", [["pending", "Ada usulan menunggu"], ["empty", "Kosong"]]),
+    usage: budget,
+    automations: chips("paused", [[false, "Berjalan"], [true, "Dijeda"]]),
+    agents: chips("claude", [["in", "Claude masuk"], ["out", "Claude belum masuk"]]) + "<span>·</span>" + chips("codex", [["in", "Codex masuk"], ["out", "Codex belum masuk"], ["missing", "Codex tidak terpasang"]]) + "<span>·</span>" + chips("token", [[true, "Token lama masih ada"], [false, "Token sudah dihapus"]]),
+    diagnostics: chips("diag", [["never", "Belum dijalankan"], ["running", "Berjalan"], ["done", "Hasil"]]),
+  })[S.pane] || "";
+}
+
+// ---------- render ----------
+function render() {
+  $("#tabs").innerHTML = VIEWS.map(([v, l]) => `<button class="mk-tab" role="tab" aria-selected="${S.view === v}" data-act="view:${v}">${l}</button>`).join("");
+  const key = S.view === "settings" ? S.pane : "view_" + S.view;
+  $("#note").innerHTML = NOTES[key] || "Pane ini tidak berubah.";
+  $("#flag").innerHTML = FLAGS[key] ? `<p class="mk-flag">${FLAGS[key]}</p>` : "";
+  const st = states();
+  $("#states").innerHTML = st ? "<span>Keadaan:</span>" + st : "";
+  let html;
+  if (S.view === "settings") {
+    const nav = PANES.map(([g, ps]) => `<h3>${g}</h3>${ps.map(([id, l, ch]) => `<button data-act="pane:${id}" ${S.pane === id ? 'aria-current="page"' : ""}>${l}${ch ? '<span class="dot" title="Berubah di Fase 22"></span>' : ""}</button>`).join("")}`).join("");
+    const label = PANES.flatMap(([, ps]) => ps).find(([id]) => id === S.pane)[1];
+    html = `<div class="win"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}</div>`;
+  } else html = { chat: chatView, steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
+  const focusId = document.activeElement && document.activeElement.id;
+  $("#stage").innerHTML = html;
+  if (focusId && $("#" + focusId)) { const el = $("#" + focusId); el.focus(); if (el.setSelectionRange && el.type !== "password") el.setSelectionRange(el.value.length, el.value.length); }
+}
+
+const val = (v) => (v === "true" ? true : v === "false" ? false : v);
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]"); if (!el) { if (S.devMenu) { S.devMenu = null; render(); } return; }
+  if (el.tagName === "A") e.preventDefault();
+  const [a, b, c] = el.dataset.act.split(":");
+  if (a === "view") S.view = b;
+  else if (a === "pane") { S.pane = b; S.sheet = null; }
+  else if (a === "go") { S.view = "settings"; S.pane = b; }
+  else if (a === "set") S[b] = val(c);
+  else if (a === "seg") { if (b === "len") { S.len = c; S.lenFromChat = false; } if (b === "rules") S.rules = c; }
+  else if (a === "sheet") {
+    if (b === "open") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });
+    else if (b === "close") S.sheet = null;
+    else if (b === "adv") S.sheet = "adv";
+    else { S.sheet = +b; S.probe = "idle"; }
+  }
+  else if (a === "pick") S.pick = b;
+  else if (a === "probe") {
+    const p = PRESETS.find((x) => x.id === S.pick);
+    const bad = !p.local && S.key.trim().length < 8;
+    S.probe = "busy"; render();
+    setTimeout(() => { if (bad) S.probe = "bad"; else { S.sheet = 3; S.probe = "idle"; S.chosen = Object.fromEntries(MODELS[p.local ? "local" : "cloud"].filter((m) => m.rec).map((m) => [m.id, 1])); } render(); }, 700);
+    return;
+  }
+  else if (a === "model") S.chosen[b] ? delete S.chosen[b] : (S.chosen[b] = 1);
+  else if (a === "add") { const p = PRESETS.find((x) => x.id === S.pick); S.added.push({ n: p.n, local: p.local, free: p.free, count: Object.keys(S.chosen).length }); S.sheet = null; }
+  else if (a === "catalog") { S.catalog = "busy"; render(); setTimeout(() => { S.catalog = "fresh"; render(); }, 800); return; }
+  else if (a === "pause") S.paused = !S.paused;
+  else if (a === "agentsOn" || a === "newCanApprove" || a === "cliChat" || a === "cliAuto") S[a] = !S[a];
+  else if (a === "eng") { S.engine = { n: b, m: c }; S.cli = "chosen"; }
+  else if (a === "folder") { const was = S.folder; S.folder = el.dataset.act.slice(7) || null; S.cli = was !== S.folder && S.folder ? "folder-switched" : "picker"; }
+  else if (a === "token") { if (confirm("Remove the saved Claude subscription token?\n\n(Di Works ini memakai ConfirmDialog, fokus bawaan Cancel.)")) S.token = false; }
+  else if (a === "dev") { const d = S.devices.find((x) => x.id === +b); d.ok = !d.ok; }
+  else if (a === "devmenu") S.devMenu = S.devMenu === +b ? null : +b;
+  else if (a === "revoke") { if (confirm("Revoke this device?\n\n(Di Works ini memakai ConfirmDialog, fokus bawaan Cancel.)")) S.devices = S.devices.filter((x) => x.id !== +b); S.devMenu = null; }
+  else if (a === "diag") { S.diag = "running"; render(); setTimeout(() => { S.diag = "done"; render(); }, 1200); return; }
+  else if (a === "learn") S.learn = "empty";
+  else if (a === "phone") S.phone = b;
+  render();
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "q") { S.q = e.target.value; render(); }
+  if (e.target.id === "key") S.key = e.target.value;
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.devMenu)) { S.sheet = null; S.devMenu = null; render(); } });
+$("#theme").addEventListener("click", (e) => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  e.currentTarget.setAttribute("aria-pressed", dark); e.currentTarget.textContent = dark ? "Terang" : "Gelap";
+});
+render();
+</script>
+</body>
+</html>
