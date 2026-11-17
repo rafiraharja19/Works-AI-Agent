@@ -50,7 +50,7 @@ Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider model
 | K-21 | Folder kerja CLI dipilih per percakapan dari folder di Access; tanpa folder CLI tetap mengobrol dan memakai tool Works; folder bisa dipilih atau diganti di tengah sesi. |
 | K-22 | 22.5 diganti Fase 23 (rilis 1.14.0 setelah 1.13.0). `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama. |
 | K-23 | Jadwal, webhook, dan kanal boleh memakai CLI (mati bawaan per jadwal/kanal, batas run harian). |
-| K-24 | *Usulan, menunggu pemilik.* `cli_engine/` netral vendor sejak awal (23-a0); mesin lain dan ACP cukup satu adapter kelak, tidak dibangun sekarang ([arsitektur-mesin-agent.md](arsitektur-mesin-agent.md)). |
+| K-24 | `cli_engine/` netral vendor sejak awal (23-a0); mesin lain dan ACP cukup satu adapter kelak, tidak dibangun sekarang ([arsitektur-mesin-agent.md](arsitektur-mesin-agent.md)). |
 | KT-1 | Agen disebut **"Works"** di semua teks UI (bukan "the agent" / "the assistant"). |
 | KT-2 | Tab Tasks › Notifications dihapus (isinya sudah "Updates" di Inbox). |
 | KT-3 | Catatan "moved here from …" di kartu Settings dihapus sekarang. |
@@ -306,7 +306,6 @@ Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23
 | Kapan | Apa |
 |---|---|
 | 22.6-d | K-10: angka kompresi 15.10 ditampilkan saat pane Usage dirombak; pemilik memilih `on`/`off` |
-| Sekarang | K-24: setuju kerangka mesin netral vendor ([arsitektur-mesin-agent.md](arsitektur-mesin-agent.md)) dan irisan 23-a0 |
 | GC3 | Skema tabel biaya 14c-3 |
 | Saat U-panes-b | Penyebab peringatan "risky tool mix" pada profil bawaan Researcher |
 | G1 | Persetujuan ADR 22.2-e0 (katalog model) |

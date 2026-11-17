@@ -1,6 +1,6 @@
 # Arsitektur dasar mesin agent (netral vendor)
 
-Status: **usulan 2026-11-17, menunggu persetujuan pemilik (K-24).** Melengkapi [adr-cli-di-chat.md](adr-cli-di-chat.md) §Arsitektur. Pelaksanaan: irisan 23-a0 di [rencana-fase-22.md](rencana-fase-22.md). Belum ada implementasi.
+Status: **disetujui pemilik 2026-11-17 (K-24).** Melengkapi [adr-cli-di-chat.md](adr-cli-di-chat.md) §Arsitektur. Pelaksanaan: irisan 23-a0 di [rencana-fase-22.md](rencana-fase-22.md). Belum ada implementasi.
 
 ## Tujuan
 Fase 23 hanya membangun dua mesin: Claude Code dan Codex. Dokumen ini menetapkan bentuk `cli_engine/` agar mesin ketiga dan seterusnya (termasuk agent yang berbicara ACP, Agent Client Protocol) cukup ditambah sebagai **satu adapter**, tanpa mengubah chat, izin, Works MCP, activity stream, pemilih model, skema DB, atau otomasi.
