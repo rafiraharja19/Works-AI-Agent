@@ -27,7 +27,7 @@ Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider model
 
 | ID | Keputusan |
 |---|---|
-| K-1 | Fase 22 setelah 14c (1.11.0). Yang boleh mulai sekarang hanya 22.0 dan mockup steer (14c-0). |
+| K-1 | Fase 22 setelah 14c (1.11.0). Yang boleh mulai sekarang hanya 22.0; mockup steer (14c-0) sudah disetujui. |
 | K-2 | Giliran "bersumber luar" = web, browser, lampiran, `read_file` di luar folder kerja. **MCP dan `coding_agent` tidak termasuk.** |
 | K-3 | Tidak ada mode belajar "tinjau dulu". |
 | K-4 | Works berhenti menyimpan token Claude; CLI memakai login-nya sendiri. Dilaksanakan di Fase 23 (23-a, 23-g). |
@@ -116,7 +116,7 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 
 | Gelombang | Irisan | Catatan |
 |---|---|---|
-| G0 (sekarang) | 22.0 · 14c-0 | Hanya dokumen dan mockup; berkas berbeda |
+| G0 (sekarang) | 22.0 | Hanya dokumen (14c-0 selesai di PR 664) |
 | GC1 | 14c-1 (AS-40) | Fondasi proses; dipakai Fase 23 |
 | GC2 | 14c-2 (AS-39) | |
 | GC3 | 14c-3 (AS-43) | Berhenti: skema disetujui pemilik |
@@ -167,7 +167,7 @@ Dipindah dari L10 [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (KI-1); isi
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
-| 14c-0 | **Mockup steer (L0-14c.1, KI-3).** Composer tetap bisa diketik saat giliran berjalan. Kirim = steer; pesan tampil di transkrip dengan tanda "Steer". Keadaan: menunggu langkah berikutnya, sudah disisipkan, diantre ke giliran berikut (Claude Code), dibatalkan oleh Stop. | `docs/design/mockup-fase-22.html` | Pemilik menyetujui mockup | Uji mockup di browser tanpa galat konsol | main chat |
+| 14c-0 ✅ | **Mockup steer (L0-14c.1, KI-3), disetujui pemilik 2026-11-17.** Composer tetap bisa diketik saat giliran berjalan. Kirim = steer; pesan tampil di transkrip dengan tanda "Steer". Keadaan: menunggu langkah berikutnya, sudah disisipkan, diantre ke giliran berikut (Claude Code), dibatalkan oleh Stop. | `docs/design/mockup-fase-22.html` | Pemilik menyetujui mockup | Uji mockup di browser tanpa galat konsol | main chat |
 | 14c-1 | **AS-40 Stop yang membunuh proses.** Handle proses disimpan per run. Saat `cancel_event`, pohon proses Windows dimatikan (Job Object lewat `process_manager`, atau `taskkill /T /F` tanpa shell) dalam 5 dtk. Worker subagen memeriksa `cancel_event` di antara langkah. Kartu `cancelled` kembali berbunyi "Stopped". **Dipakai lagi** oleh proses CLI di 23-a. | `executor.py`, `process_manager.py`, worker subagen | `ping -t` mati < 5 dtk; subagen berhenti | Test proses nyata di Windows; test subagen | S-h |
 | 14c-2 | **AS-39 Output tool mengalir.** Thread pembaca per stream; output digabung tiap 50 ms menjadi frame `tool_output` (maks. 8 KB per frame); batas total dan penyimpanan hasil akhir tetap. UI menambahkan chunk ke `.out` kartu activity. **Dipakai lagi** oleh penerjemah event CLI (23-a). | `executor.py`, `chat_pipeline/*`, kartu activity | Output perintah panjang muncul bertahap | Urutan frame; batas | S-h |
 | 14c-3 | **AS-43 Biaya per tool call (KI-2).** Tabel baru per panggilan provider: run, giliran, tool, token, biaya, dan mesin (`works`, kelak `claude_code`/`codex`, dengan biaya kosong). Agregat harian tetap. Tooltip `.usage` dan pane Usage menampilkan rincian. **BERHENTI:** skema disetujui pemilik. | `usage_*` (dipastikan di audit mini), migrasi *(baru)*, `components/settings/usage-section.tsx` | Satu sumber biaya yang bisa dibaca 22.6-d | Test agregasi; test migrasi | S-h |
@@ -177,7 +177,7 @@ Dipindah dari L10 [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (KI-1); isi
 | 14c-7a, 14c-7b | **AS-38 Progres di Telegram, lalu WhatsApp.** Gateway pindah ke streaming; satu gelembung progres disunting di tempat (Telegram 1 edit/dtk; WhatsApp mengikuti batas API yang dipakai); `typing` diperbarui. Tingkat detail per kanal di kartu kanal pane Remote (KI-4), digambar dulu di mockup pane Remote dan disetujui pemilik sebelum UI; 22.4-a mempertahankannya saat merapikan kartu. **Di Fase 23** run CLI dari kanal (23-f) memakai gelembung yang sama. | `telegram_gateway.py`, `whatsapp_gateway.py`, `components/settings/remote-section.tsx` | Satu gelembung per giliran, tidak melewati batas laju | Transport palsu: batas laju, giliran panjang, galat | S-h |
 | 14c-8 | **Rilis 1.11.0** seperti L9.2–L9.5, dengan cakupan 14c. | | | | S-m |
 
-Titik berhenti: mockup 14c-0; skema 14c-3; laporan bila 14c-5 butuh perubahan arsitektur.
+Titik berhenti: skema 14c-3; laporan bila 14c-5 butuh perubahan arsitektur.
 
 ### 22U Perbaikan UI dari audit UI 2026-11-17
 
@@ -304,7 +304,6 @@ Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23
 |---|---|
 | 22.6-d | K-10: angka kompresi 15.10 ditampilkan saat pane Usage dirombak; pemilik memilih `on`/`off` |
 | Sekarang | Revisi rencana gabungan ini, lalu izin merge PR 664 |
-| Sekarang | Persetujuan mockup steer 14c-0 |
 | Sekarang | Aba-aba memulai 22.0 |
 | GC3 | Skema tabel biaya 14c-3 |
 | Saat U-panes-b | Penyebab peringatan "risky tool mix" pada profil bawaan Researcher |
