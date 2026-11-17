@@ -47,6 +47,7 @@ import mcp_manager
 import browser_control
 import mcp_serve
 import process_manager
+import pending_expiry
 import scheduler as scheduler_module
 import webhooks
 import background
@@ -280,6 +281,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     curator_task: Optional[asyncio.Task] = None
     proactive_task: Optional[asyncio.Task] = None
     habits_task: Optional[asyncio.Task] = None
+    expiry_task: Optional[asyncio.Task] = None
     secret_listener = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
     app.state.db_blocked = None
@@ -328,6 +330,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         curator_task = asyncio.create_task(_curator_loop())
         proactive_task = asyncio.create_task(_proactive_loop())
         habits_task = asyncio.create_task(_habits_loop())
+        expiry_task = asyncio.create_task(pending_expiry.expiry_loop(app.state.whatsapp_service.notify_conversation))  # 14c-4: izin kedaluwarsa ditutup tiap 30 dtk
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
         mcp_connect = asyncio.create_task(asyncio.to_thread(_start_browser_then_connect_mcp))
@@ -391,6 +394,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if habits_task is not None:
             habits_task.cancel()
             await asyncio.gather(habits_task, return_exceptions=True)
+        if expiry_task is not None:
+            expiry_task.cancel()
+            await asyncio.gather(expiry_task, return_exceptions=True)
         await _guarded("webhooks.shutdown", webhooks.shutdown)
         await _guarded("workflows.shutdown", workflows.shutdown)
         await _guarded("background.shutdown", background.shutdown)

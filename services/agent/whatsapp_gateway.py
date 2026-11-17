@@ -301,6 +301,12 @@ class WhatsAppGateway:
 
     # keluar
 
+    async def notify_conversation(self, conversation_id: str, text: str) -> None:
+        """Kirim teks ke nomor yang sedang memakai percakapan ini (14c-4); diam bila nomor tidak diketahui atau sidecar mati."""
+        for number in list(self.chats):
+            if await asyncio.to_thread(wa_store.get_conversation, number) == conversation_id:
+                await self._send(number, text)
+
     async def _send(self, number: str, text: str) -> None:
         chat = self.chats.get(number)
         if not chat or self.sidecar is None:
@@ -437,6 +443,10 @@ class WhatsAppService:
     @property
     def running(self) -> bool:
         return self.sidecar is not None and self.sidecar.alive
+
+    async def notify_conversation(self, conversation_id: str, text: str) -> None:
+        if self.gateway is not None and self.running:
+            await self.gateway.notify_conversation(conversation_id, text)
 
     def status(self) -> dict[str, Any]:
         info = self.gateway.status() if self.gateway else {"state": "stopped", "qr": None, "jid": "", "error": None}
