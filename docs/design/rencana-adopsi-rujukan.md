@@ -1,6 +1,6 @@
 # Rencana adopsi dari enam repo rujukan
 
-Status: **keputusan dijawab pemilik 2026-11-17 (§6); belum ada implementasi.** §6 mengalahkan §3 bila berbeda. Dasar: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `C1-a` dst. merujuk tabel Bagian C di sana). Dokumen ini tidak mengubah `docs/PLAN.md`; baris fase baru ditambahkan ke PLAN oleh sub-fase 22.0 setelah disetujui. **Pembaruan 2026-11-17:** ditambah 22.6 dan 22.7 serta K-13 s.d. K-18, K-V5, K-V6 dari [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md); sub-fase 22.0–22.5 dan keputusan K-1 s.d. K-12 tidak berubah isinya.
+Status: **digantikan oleh [rencana-fase-22.md](rencana-fase-22.md) (2026-11-17) untuk pelaksanaan.** Dokumen ini tinggal sebagai catatan asal-usul keputusan (§5, §6). Dasar: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `C1-a` dst. merujuk tabel Bagian C di sana). Dokumen ini tidak mengubah `docs/PLAN.md`; baris fase baru ditambahkan ke PLAN oleh sub-fase 22.0 setelah disetujui. **Pembaruan 2026-11-17:** ditambah 22.6 dan 22.7 serta K-13 s.d. K-18, K-V5, K-V6 dari [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md); sub-fase 22.0–22.5 dan keputusan K-1 s.d. K-12 tidak berubah isinya.
 
 ## 1. Tempat di PLAN
 
