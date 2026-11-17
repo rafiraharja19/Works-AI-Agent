@@ -1,0 +1,748 @@
+# Branch remote: daftar untuk persetujuan pemilik (L9.5c)
+
+Dibuat 2026-11-17 dari `git fetch --prune`. Tidak ada yang dihapus. HAPUS-SETUJU = sudah merge ke `origin/main`, tanpa PR terbuka, tidak dipakai worktree. Penghapusan (`git push origin --delete <nama>`) hanya setelah izin pemilik.
+
+
+## PR-TERBUKA (1)
+
+| Branch | Komit unik | PR |
+|---|---|---|
+| claude/fase-14b-l9-5c-disk-c-ad3490 | 1 | #661:O |
+
+## DIPAKAI-WORKTREE (10)
+
+| Branch | Komit unik | PR |
+|---|---|---|
+| claude/fase-14b-t11-slash-hint-169bad | 2 |  |
+| fase-14b-l6-3-kotak-galat | 0 | #587:M |
+| fase-14b-l9-3-uji-manual | 0 | #646:M |
+| fase-14b-l9-3b-triase-skrip | 0 | #648:M |
+| fase-14b-l9-6c-rencana | 0 | #654:M |
+| fase-14b-m-kesesuaian-mockup | 3 | #208:C |
+| fase-14b-p8-3-ingatan | 0 | #395:M |
+| fase-14b-rencana-pra-eksekusi | 1 | #211:C |
+| fase-14b-status-sisa | 1 | #450:C |
+| fase-21-7-catatan-bersih-berkas | 2 |  |
+
+## BELUM-MERGE (4)
+
+| Branch | Komit unik | PR |
+|---|---|---|
+| claude/fase-14b-works-lanjutan-15334e | 10 |  |
+| fase-14b-r1-ruang-bawah | 1 |  |
+| plan-15-7-browser-cdp | 1 | #42:C |
+| rilis-1-8-2 | 1 | #129:C |
+
+## PR-MERGE-SQUASH? (12)
+
+| Branch | Komit unik | PR |
+|---|---|---|
+| claude/fase-14b-l9-5-bersih-f979e2 | 2 | #657:M |
+| claude/fase-14b-l9-6c-dialog-mcp-bacc64 | 1 | #656:M |
+| fase-14b-10c-perbaikan | 2 | #216:M |
+| fase-14b-10c-side-tab | 5 | #215:M |
+| fase-14b-17a-primitif | 2 | #232:M |
+| fase-14b-17b-settings | 5 | #236:M |
+| fase-14b-17c-knowledge-tasks | 3 | #238:M |
+| fase-14b-17d-chat | 4 | #235:M |
+| fase-14b-17e-switch | 4 | #237:M |
+| fase-14b-17f-promptdialog | 3 | #234:M |
+| fase-14b-p11-2t0-brief | 1 | #507:M |
+| fase-aturan-main-worktree | 1 | #239:M |
+
+## HAPUS-SETUJU (684)
+
+- origin 
+- aturan-hapus-worktree #243:M
+- b7-docker-nyata 
+- b7-live-fix 
+- belajar-otomatis #130:M
+- catatan-1-9-0-terbit #134:M
+- catatan-gelombang-2 #136:M
+- checkpoint-gelombang-3 #140:M
+- ci-cache-split #241:M
+- ci-cloud-runner #240:M
+- ci-runner-python #282:M
+- ci-runner-switch #245:M
+- ci-runner-tanpa-cache #289:M,#283:M
+- claude/fase-14b-l3-1-pemilih-ikon-a23a2b #559:M
+- claude/fase-14b-l4-1-landing-900e09 #560:M
+- claude/fase-14b-l4-7a-tasks-activity-1f03cb #588:M
+- claude/fase-14b-l9-5-penutup-288c5b #652:M
+- claude/fase-14b-l9-6a-kanal-f205be #658:M
+- claude/fase-14b-l9-6b-ikon-586e92 #655:M
+- claude/fase-14b-p0-5-mockup-spec-4d6e95 #312:M
+- claude/fase-14b-p1-3-seed-demo-1eba0a #310:M
+- claude/fase-14b-p11-1b-pastikan-beda-besar-171282 #447:M
+- claude/fase-14b-p11-2b-kotak-jawaban-5f292f #477:M
+- claude/fase-14b-p11-2d-fondasi-kartu-settings-991d6b #479:M
+- claude/fase-14b-p11-2h-sidebar-no-drag-917a61 #484:M
+- claude/fase-14b-p3-3-cwd-tool-a07f06 #308:M
+- claude/fase-14b-p3-4-chapters-aac1fe #309:M
+- claude/fase-14b-p3-6-ganti-branch-df13fc #317:M
+- claude/fase-14b-p3-7-github-pr-05a41c #321:M
+- claude/fase-14b-p3-7b-katalog-github-317a21 #329:M
+- claude/fase-14b-p3-8-api-browser-d785db #318:M
+- claude/fase-14b-p3-9-ipc-desktop-46b64d #315:M
+- claude/fase-14b-p4-1-token-global-127724 #316:M
+- claude/fase-14b-p4-2-icon-button-0ef7eb #328:M
+- claude/fase-14b-p4-3-switch-a64984 #327:M
+- claude/fase-14b-p4-4-menu-1859a3 #331:M
+- claude/fase-14b-p4-5-segmented-c39e9c #330:M
+- claude/fase-14b-p4-6-kartu-rail-d6c863 #332:M
+- claude/fase-14b-p4-8-z-index-2c7069 #322:M
+- claude/fase-14b-p5-1-wadah-sidebar-0b6cb8 #335:M
+- claude/fase-14b-p5-1a-mockup-lipat-fe796e #336:M
+- claude/fase-14b-p5-2-baris-nav-48813c #341:M
+- claude/fase-14b-p5-3-recents-grup-94f4e1 #350:M
+- claude/fase-14b-p5-4-filter-kanal-8bf6a3 #353:M
+- claude/fase-14b-p5-5-baris-riwayat-fb5cb5 #357:M
+- claude/fase-14b-p5-6-toolbar-chat-45a88e #339:M
+- claude/fase-14b-p5-7-menu-lainnya-cfb7b7 #344:M
+- claude/fase-14b-p5-7a-mockup-run-bg-698c54 #345:M
+- claude/fase-14b-p5-7c-s5-dokumen-aa8aee #356:M
+- claude/fase-14b-p5-8-area-chat-6d5de5 #337:M
+- claude/fase-14b-p5-8a-mockup-sempit-5ca6b7 #338:M
+- claude/fase-14b-p5-8b-layar-sempit-99c572 #343:M
+- claude/fase-14b-p6-1-urutan-environment-975921 #358:M
+- claude/fase-14b-p6-3-context-connectors-bg-1f9a1a #361:M
+- claude/fase-14b-p6-5-sources-cf04a4 #364:M
+- claude/fase-14b-p6-6-subagen-5845fb #365:M
+- claude/fase-14b-p9-6-code-font-ca4664 #414:M
+- claude/fase-14b-status-rapikan-6385fc #519:M
+- claude/fase-14b-t2-chat16-goyah-dbf5fe #324:M
+- claude/fase-14b-t3-supervisor-goyah-6a54c6 #340:M
+- claude/fase-14b-t4-suite-macet-ecca6b #349:M
+- claude/insiden-db-1-10-0-72e0c8 #651:M
+- claude/practical-jennings-5ebb68 #274:M
+- claude/sleepy-chebyshev-d85fee #278:M
+- d1a-demo-semua #286:M
+- d1b-demo-data #288:M
+- d1d-sambung-demo #290:M
+- demo-semua-daftar #284:M
+- doc-a3-data-tiruan 
+- docs-158-live #61:M
+- docs-c13-04-gemini #94:M
+- docs-c13-54 #95:M
+- docs-c19-34-35 #152:M
+- docs-d7-selesai #19:M
+- docs-fase-12-selesai #11:M
+- docs-fase-9-selesai 
+- docs-fase16-live #83:M
+- docs-fase16-sisa #82:M
+- docs-kompresi-bayangan #54:M
+- docs-live-fixer-lulus #2:M
+- docs-mode-pengerjaan #67:M
+- docs-status-fase-18 #79:M
+- docs-status-fase-9 
+- docs-tutup-fase16 #86:M
+- docs-uji-b9-b11 #13:M
+- docs-uji-live-telegram #55:M
+- docs-uji-manual #14:M
+- docs/8f-desktop-plan 
+- docs/audit-hermes-openclaw 
+- fase-0-scaffold 
+- fase-10-telegram-tailscale 
+- fase-11-plugin 
+- fase-12-0-pengaman-data #3:M
+- fase-12-1-kebersihan-ci #4:M
+- fase-12-2-uji-nyata #5:M
+- fase-12-3-keamanan #6:M
+- fase-12-4-pesan-inggris #7:M
+- fase-12-5-telegram #8:M
+- fase-12-6-alur-ui #9:M
+- fase-12-7-rilis #10:M
+- fase-13-2-rencana #29:M
+- fase-14-1-token-tema #30:M
+- fase-14-2-komponen #31:M
+- fase-14-3-struktur #32:M
+- fase-14-4-platform #33:M
+- fase-14-5-a11y-copy #34:M
+- fase-14b-1-rencana #199:M
+- fase-14b-10a-composer #212:M
+- fase-14b-10a-composer-revisi #217:M
+- fase-14b-10b-blok #214:M
+- fase-14b-10e-penyederhanaan #218:M
+- fase-14b-16-dock #209:M
+- fase-14b-16-lanjut #253:M
+- fase-14b-17g-gerbang #244:M
+- fase-14b-2-shell #206:M
+- fase-14b-28-collapse-all #233:M
+- fase-14b-3c-integrasi #622:M
+- fase-14b-5-rail #207:M
+- fase-14b-6-token #205:M
+- fase-14b-9-activity-stream #219:M
+- fase-14b-9a-sambung-ulang #221:M
+- fase-14b-9b2-hapus-strip #220:M
+- fase-14b-9c-subagen-latar #222:M
+- fase-14b-9d-status-sidebar #223:M
+- fase-14b-9e-ringkasan-giliran #224:M
+- fase-14b-9f-baris-khas #226:M
+- fase-14b-aturan-komparasi #225:M
+- fase-14b-audit-a #249:M
+- fase-14b-audit-b #248:M
+- fase-14b-audit-c #247:M
+- fase-14b-audit-gabung 
+- fase-14b-audit-komparasi 
+- fase-14b-audit-komparasi-2 
+- fase-14b-b1-kanal-judul #201:M
+- fase-14b-b2-kartu #202:M
+- fase-14b-b2-koreksi #227:M
+- fase-14b-b3-data #203:M
+- fase-14b-b4-stream #204:M
+- fase-14b-b4-tindak-lanjut #229:M
+- fase-14b-brief-p11-1o #468:M
+- fase-14b-brief-p11-2 #470:M
+- fase-14b-brief-p11-2-g1 #476:M
+- fase-14b-brief-p11-2-g2 #480:M
+- fase-14b-brief-p11-2i #485:M
+- fase-14b-brief-p11-2j #488:M
+- fase-14b-catatan-14b2 #231:M
+- fase-14b-catatan-n12 #228:M
+- fase-14b-fix-r8-side-chat #266:M
+- fase-14b-g3-ringkasan-goal #277:M
+- fase-14b-g4a-brief #326:M
+- fase-14b-g4b-brief #334:M
+- fase-14b-g4b-catatan #342:M
+- fase-14b-g4c-catatan #369:M
+- fase-14b-g5-rencana #372:M
+- fase-14b-g5a-catatan #416:M,#396:M,#388:M
+- fase-14b-g6-brief #420:M
+- fase-14b-g6-brief2 #423:M
+- fase-14b-g6-brief3 #432:M
+- fase-14b-g6-brief4 #434:M
+- fase-14b-g7-brief-5d #438:M
+- fase-14b-g8-brief-7-9b #442:M
+- fase-14b-g8-status-10-8 #443:M
+- fase-14b-g9-brief-p11 #444:M
+- fase-14b-g9-brief-p11-1bc #446:M
+- fase-14b-g9-brief-p11-1d #449:M
+- fase-14b-g9-brief-p11-1k #463:M
+- fase-14b-g9-brief-p11-1l #460:M
+- fase-14b-g9-brief-p11-1mn #465:M
+- fase-14b-g9-brief-p11-g2 #456:M
+- fase-14b-g9-rencana-p11-perbaikan #452:M
+- fase-14b-l-brief-3c #570:M
+- fase-14b-l-brief-3c-2 #577:M
+- fase-14b-l-brief-3c-3 #583:M
+- fase-14b-l-brief-3c-4 #591:M
+- fase-14b-l-brief-3c-5 #598:M
+- fase-14b-l-checkpoint-2026-11-15 #569:M
+- fase-14b-l-checkpoint-2026-11-15b #574:M
+- fase-14b-l-checkpoint-2026-11-15c #575:M
+- fase-14b-l-ci-1-percepat-ci #568:M
+- fase-14b-l-ci-1-rencana #567:M
+- fase-14b-l-gelombang-1 #533:M
+- fase-14b-l-gelombang-2a #548:M
+- fase-14b-l-gelombang-2b #551:M
+- fase-14b-l-gelombang-3a #557:M
+- fase-14b-l-gelombang-3b #562:M
+- fase-14b-l-stage-app-ikon #563:M
+- fase-14b-l-status-3c-1-selesai #576:M
+- fase-14b-l-status-3c-4 #597:M
+- fase-14b-l-uji-bertahap #589:M
+- fase-14b-l0-1-landing #521:M
+- fase-14b-l0-2-brief #525:M
+- fase-14b-l0-2-settings-lanjutan #523:M
+- fase-14b-l0-3-brief #528:M
+- fase-14b-l0-3-halaman #526:M
+- fase-14b-l0-4-brief #529:M
+- fase-14b-l0-4-keadaan #530:M
+- fase-14b-l0-5-splash #534:M
+- fase-14b-l0-6-side-chat #543:M
+- fase-14b-l0-7-export #538:M
+- fase-14b-l0-8-spec #549:M
+- fase-14b-l1-1-identitas-subagen #547:M
+- fase-14b-l1-2-keadaan-sesi #546:M
+- fase-14b-l1-3-task-subagen #539:M
+- fase-14b-l1-4-kode-galat #556:M
+- fase-14b-l1-5-notifikasi-os #535:M
+- fase-14b-l1-6-ipc-side-chat #544:M
+- fase-14b-l1-7-webapp-frame #555:M
+- fase-14b-l2-1-list-toolbar #536:M
+- fase-14b-l2-10-logo-loader #550:M
+- fase-14b-l2-2-tool-list #552:M
+- fase-14b-l2-3-reorder-list #553:M
+- fase-14b-l2-4-simpan-otomatis #537:M
+- fase-14b-l2-5-kartu-peringatan #541:M
+- fase-14b-l2-6-skeleton-empty #540:M
+- fase-14b-l2-7-describe-error #558:M
+- fase-14b-l2-8-toaster #542:M
+- fase-14b-l2-9-subagent-avatar #554:M
+- fase-14b-l3-10-daftar-kunci #612:M
+- fase-14b-l3-11-urutan-model #593:M
+- fase-14b-l3-12-pembuat-aturan #616:M
+- fase-14b-l3-13a-simpan-otomatis #619:M
+- fase-14b-l3-13b-autosave #615:M
+- fase-14b-l3-14-navigasi-pane #604:M
+- fase-14b-l3-15-dialog-export #595:M
+- fase-14b-l3-15b-export-pdf #608:M
+- fase-14b-l3-2-alias-section #573:M
+- fase-14b-l3-3-nama-ramah #579:M
+- fase-14b-l3-4-tool-activity #565:M
+- fase-14b-l3-5-toollist #611:M
+- fase-14b-l3-6-daftar-mcp #585:M
+- fase-14b-l3-7a-cari-daftar #592:M
+- fase-14b-l3-7b-cari-webhooks #599:M
+- fase-14b-l3-7c-cari-tasks #617:M
+- fase-14b-l3-8-search-settings #584:M
+- fase-14b-l3-9-configure-mcp #606:M
+- fase-14b-l4-2-hapus-setup #578:M
+- fase-14b-l4-3-pair-kosong #572:M
+- fase-14b-l4-4a-skills-tools #603:M
+- fase-14b-l4-4b-catalog-waiting #605:M
+- fase-14b-l4-5-mcp-satu-tempat #609:M
+- fase-14b-l4-6-knowledge #618:M
+- fase-14b-l4-7b-workflow-audit #613:M
+- fase-14b-l4-7c-activity-chip-cari #600:M
+- fase-14b-l4-8-catalog-ringkas #620:M
+- fase-14b-l5-1-ringkasan-giliran #582:M
+- fase-14b-l5-2-pulihkan-sesi #596:M
+- fase-14b-l5-2b-pulihkan-lanjut #614:M
+- fase-14b-l5-3-baris-delegasi #564:M
+- fase-14b-l5-4-menu-side-chat #594:M
+- fase-14b-l5-5-jendela-side-chat #601:M
+- fase-14b-l5-6-webapp-frame-ui #566:M
+- fase-14b-l5-7-buka-berkas #607:M
+- fase-14b-l6-1-notfound #586:M
+- fase-14b-l6-1b-reload #590:M
+- fase-14b-l6-2-skeleton-offline #602:M
+- fase-14b-l6-4-auto-warning #571:M
+- fase-14b-l6-5-slash-dockhint #581:M
+- fase-14b-l7-1-splash #561:M
+- fase-14b-l7-2-sapuan-motion #621:M
+- fase-14b-l7-2b-sorot-1500 #623:M
+- fase-14b-l7-3-virtualisasi #610:M
+- fase-14b-l7-4-pudar-judul #580:M
+- fase-14b-l8-1-pesan-radius #627:M
+- fase-14b-l8-2-kontras-render #631:M
+- fase-14b-l8-3-tautan-gelap #628:M
+- fase-14b-l8-4-penutup-dokumen #632:M
+- fase-14b-l8-5-persiapan #633:M
+- fase-14b-l8-6a-codemod-settings #634:M
+- fase-14b-l8-6b-knowledge-tasks-files #635:M
+- fase-14b-l8-6c1-chat-a-c #636:M
+- fase-14b-l8-6c2-chat-ch-z #637:M
+- fase-14b-l8-6d-komponen-sisa #638:M
+- fase-14b-l8-6e-routes-lib #639:M
+- fase-14b-l8-7-kasus-tangan #640:M
+- fase-14b-l8-8-hapus-lapisan #641:M
+- fase-14b-l8-integrasi #649:M,#642:M
+- fase-14b-l9-1-bukti-seed #630:M
+- fase-14b-l9-2-sapuan-penuh #644:M
+- fase-14b-l9-5-rencana-bersih #643:M
+- fase-14b-l9-6-rencana #653:M
+- fase-14b-l9-6c-susulan #659:M
+- fase-14b-l9-6c-tes-ringkasan #660:M
+- fase-14b-l9-status-e2e #647:M
+- fase-14b-o-e2e #272:M
+- fase-14b-o1-pindai-cwd #271:M
+- fase-14b-o2-output-dokumen #268:M
+- fase-14b-p0-1-dokumen #291:M
+- fase-14b-p0-2-mockup-kartu #293:M
+- fase-14b-p0-3-mockup-shell #303:M
+- fase-14b-p0-4-mockup-pane #307:M
+- fase-14b-p1-1-status #298:M
+- fase-14b-p1-1-tes-ci #296:M
+- fase-14b-p1-2-gerbang-mockup #302:M
+- fase-14b-p10-1-taint #401:M
+- fase-14b-p10-2-batas-browser #406:M
+- fase-14b-p10-3-kartu-download-submit #407:M
+- fase-14b-p10-4-banner-jejak #410:M
+- fase-14b-p10-4a-mockup-banner #409:M
+- fase-14b-p10-5-uji-serangan #413:M
+- fase-14b-p10-5b-celah-deteksi #415:M
+- fase-14b-p10-6-bersih-berkas #403:M
+- fase-14b-p10-7-tes-20-3 #418:M
+- fase-14b-p11-1-sweep-gerbang #445:M
+- fase-14b-p11-1c-lengkapi-gerbang #448:M
+- fase-14b-p11-1d-perbaiki-seed-gerbang #451:M
+- fase-14b-p11-1e-gerbang-elemen-seed #455:M
+- fase-14b-p11-1f-sidebar-mockup #453:M
+- fase-14b-p11-1g-kartu-izin-rencana #454:M
+- fase-14b-p11-1h-activity-chat #459:M
+- fase-14b-p11-1i-rail-side-chat #457:M
+- fase-14b-p11-1j-inbox-mockup #458:M
+- fase-14b-p11-1k-sweep-ulang-penuh #464:M
+- fase-14b-p11-1l-subagen-waiting #462:M
+- fase-14b-p11-1m-beda-kecil #467:M
+- fase-14b-p11-1n-mockup-settings-tambahan #466:M
+- fase-14b-p11-1o-token-4-akhir #469:M
+- fase-14b-p11-2-demo #471:M
+- fase-14b-p11-2-gel2-brief #499:M
+- fase-14b-p11-2-jawaban #472:M
+- fase-14b-p11-2a-audit-masukan #474:M
+- fase-14b-p11-2a-masukan #473:M
+- fase-14b-p11-2c-code-font #483:M
+- fase-14b-p11-2e-settings-general-models-safety #482:M
+- fase-14b-p11-2f-settings-work-devices #481:M
+- fase-14b-p11-2g-landing #478:M
+- fase-14b-p11-2i-folder-terminal #486:M
+- fase-14b-p11-2j-progres-update #491:M
+- fase-14b-p11-2k-demo-ulang #492:M
+- fase-14b-p11-2l-ukuran-settings #490:M
+- fase-14b-p11-2m-audit-masukan-b #494:M
+- fase-14b-p11-2m-masukan #493:M
+- fase-14b-p11-2n-rencana #495:M
+- fase-14b-p11-2n-sources-kosong #501:M
+- fase-14b-p11-2o-terminal #496:M
+- fase-14b-p11-2p-kolom-rail #498:M
+- fase-14b-p11-2q-tombol-settings #500:M
+- fase-14b-p11-2r-tombol-jendela-redup #502:M
+- fase-14b-p11-2s-toggle-sidebar #497:M
+- fase-14b-p11-2t0-fondasi-halaman #508:M
+- fase-14b-p11-2t1-tab-tasks #511:M
+- fase-14b-p11-2t12-brief #509:M
+- fase-14b-p11-2t2-tab-knowledge #510:M
+- fase-14b-p11-2u-brief 
+- fase-14b-p11-2u-demo-ketiga #512:M
+- fase-14b-p11-2v-masukan #504:M
+- fase-14b-p11-2v-settings-big #505:M
+- fase-14b-p11-2w-favicon-backend #506:M
+- fase-14b-p11-2x-buram-kode-izin #514:M
+- fase-14b-p11-2x-masukan #513:M
+- fase-14b-p11-2y-judul-warna-kartu #515:M
+- fase-14b-p11-2z-audit-jawaban #516:M
+- fase-14b-p11-2z-keputusan #517:M
+- fase-14b-p11-2za-sebab-galat-jawaban #518:M
+- fase-14b-p11-2zb-deny-lokal #527:M
+- fase-14b-p11-2zb0-uji-eksekusi-ganda #524:M
+- fase-14b-p11-2zc-tasku-brief #531:M
+- fase-14b-p11-2zc-write-ahead #545:M
+- fase-14b-p2-1-hapus-chip-ui #294:M
+- fase-14b-p2-2-hapus-chip-backend #305:M
+- fase-14b-p2-3-ikon-enter #301:M
+- fase-14b-p2-4-mode-env #300:M
+- fase-14b-p2-5-scroll #299:M
+- fase-14b-p3-1-work-folder #295:M
+- fase-14b-p3-2-izin-folder #304:M
+- fase-14b-p3-5-info-git #311:M
+- fase-14b-p3-6b-penjaga-branch #419:M
+- fase-14b-p4-7-motion #320:M
+- fase-14b-p5-3a-mockup-satu-kanal #352:M
+- fase-14b-p5-7b-desain-bg-giliran #346:M
+- fase-14b-p5-7c-s1-adopsi #348:M
+- fase-14b-p5-7c-s2-busy #347:M
+- fase-14b-p5-7c-s3-store #351:M
+- fase-14b-p5-7d-mockup-toast #354:M
+- fase-14b-p6-1a-mockup-baris-folder #359:M
+- fase-14b-p6-2-baris-git #367:M
+- fase-14b-p6-4-files #363:M
+- fase-14b-p6-4a-mockup-aksi-files #360:M
+- fase-14b-p6-5a-mockup-pilih-jawaban #362:M
+- fase-14b-p6-6a-mockup-warna-cod #366:M
+- fase-14b-p6-sisa-4c #370:M
+- fase-14b-p7-1-activity #375:M
+- fase-14b-p7-10-sitasi #391:M
+- fase-14b-p7-11-side-chat #392:M
+- fase-14b-p7-2-kartu-choice #373:M
+- fase-14b-p7-3-kartu-izin #381:M
+- fase-14b-p7-4-keadaan-kartu #382:M
+- fase-14b-p7-5-action-row #390:M
+- fase-14b-p7-6-composer #374:M
+- fase-14b-p7-6b-goal-bar #379:M
+- fase-14b-p7-6c-kartu-plan #386:M
+- fase-14b-p7-7-chapters #393:M
+- fase-14b-p7-8-kartu-berkas #377:M
+- fase-14b-p7-9-explain #394:M
+- fase-14b-p7-9b-1-backend-explain #440:M
+- fase-14b-p7-9b-2-ui-explain #441:M
+- fase-14b-p7-9b-m-mockup-explain #439:M
+- fase-14b-p8-1-settings-modal #376:M
+- fase-14b-p8-2a-nav-settings #380:M
+- fase-14b-p8-2b-models-keys #383:M
+- fase-14b-p8-2c-usage-budget #384:M
+- fase-14b-p8-2d-access-personal #387:M
+- fase-14b-p8-2e-automations #389:M
+- fase-14b-p8-2f-diagnostics-dev #385:M
+- fase-14b-p8-4-keputusan-inbox #435:M
+- fase-14b-p8-4b-izin-job #437:M
+- fase-14b-p8-5-visual-inbox #436:M
+- fase-14b-p9-0-dokumen #398:M
+- fase-14b-p9-1-appearance-ts #402:M
+- fase-14b-p9-10-pemilih-tema #428:M
+- fase-14b-p9-11-pane-appearance #429:M
+- fase-14b-p9-12-notify-events #399:M
+- fase-14b-p9-13-ipc-notify #405:M
+- fase-14b-p9-14-pane-notifikasi #430:M
+- fase-14b-p9-15-uji-manual #431:M
+- fase-14b-p9-16-nomor-baris-semua #433:M
+- fase-14b-p9-2-ukuran-transkrip #404:M
+- fase-14b-p9-3-ukuran-antarmuka #408:M
+- fase-14b-p9-4-lebar-transkrip #411:M
+- fase-14b-p9-5-font-motion #412:M
+- fase-14b-p9-5a-mockup-dropdown-font #400:M
+- fase-14b-p9-7-shiki #417:M
+- fase-14b-p9-8-code-view #421:M
+- fase-14b-p9-8a-mockup-sorotan #422:M
+- fase-14b-p9-9a-m-mockup-diff #424:M
+- fase-14b-p9-9a-permukaan-chat #425:M
+- fase-14b-p9-9b-pratinjau #426:M
+- fase-14b-p9-9c-lint-prism #427:M
+- fase-14b-qf-kontras-esc #210:M
+- fase-14b-r-dock #259:M
+- fase-14b-r0-dokumen #250:M
+- fase-14b-r1-bersih #256:M
+- fase-14b-r11-tes #251:M
+- fase-14b-r4a-backend #252:M
+- fase-14b-r4b-activity #255:M
+- fase-14b-r4c-reasoning #257:M
+- fase-14b-r4d-status #260:M
+- fase-14b-r5-konten #261:M
+- fase-14b-r6-composer #264:M
+- fase-14b-r7-side-chat #254:M
+- fase-14b-r8-toolbar-rail #263:M
+- fase-14b-rencana-17-19 #230:M
+- fase-14b-rencana-celah-mockup #297:M
+- fase-14b-rencana-gelombang-3 #306:M
+- fase-14b-rencana-gelombang-4 #325:M
+- fase-14b-rencana-lanjutan #292:M
+- fase-14b-rencana-p11-2-perbaikan #475:M
+- fase-14b-rencana-p11-2j #487:M
+- fase-14b-rencana-settings-ukuran #489:M
+- fase-14b-revisi-3c-a #624:M
+- fase-14b-revisi-3c-b #625:M
+- fase-14b-revisi-3c-c #626:M
+- fase-14b-revisi-penutup #265:M
+- fase-14b-s2-7-riwayat-kosong #213:M
+- fase-14b-serah-terima-2026-11-04 #246:M
+- fase-14b-serah-terima-2026-11-14 #503:M
+- fase-14b-status-3a #314:M
+- fase-14b-status-3b #319:M
+- fase-14b-status-3c #323:M
+- fase-14b-status-4a #333:M
+- fase-14b-status-koreksi-266 #267:M
+- fase-14b-t-alat-uji #200:M
+- fase-14b-t1-tes-goyah #313:M
+- fase-14b-t10-tes-sidebar-bawaan #461:M
+- fase-14b-t12-slash-hint #629:M
+- fase-14b-t5-vitest-goyah #355:M
+- fase-14b-t6-screenshot-cdp #368:M
+- fase-14b-t7-durasi-start-electron #371:M
+- fase-14b-t8-stream-offload #378:M
+- fase-14b-t9-side-chat-reload #397:M
+- fase-14b-tasku-audit-palet #520:M
+- fase-14b-tasku-light #532:M
+- fase-14b-tema-tasku #522:M
+- fase-14b-v1-harness-tunggu #270:M
+- fase-14b-v1-side-chat #269:M
+- fase-15-1-berkas-terminal #38:M
+- fase-15-10-provider #48:M
+- fase-15-11-status #49:M
+- fase-15-12-delegasi #50:M
+- fase-15-13-fondasi #46:M
+- fase-15-2-web-visi-media #39:M
+- fase-15-3-konteks-biaya #40:M
+- fase-15-4-belajar #43:M
+- fase-15-5-otomasi #44:M
+- fase-15-6-telegram #45:M
+- fase-15-7-browser-brankas #59:M
+- fase-15-8-ekosistem #60:M
+- fase-15-9-katalog #47:M
+- fase-16-uji #68:M
+- fase-16b-akses-luas #66:M
+- fase-18-1-fondasi-mode #69:M
+- fase-18-2-plan #70:M
+- fase-18-3-kartu-rencana #72:M
+- fase-18-4-auto #73:M
+- fase-18-5-jadwal-mode #74:M
+- fase-18-5b-amplop-izin #75:M
+- fase-18-6-ui #76:M
+- fase-18-7-uji-rilis #77:M
+- fase-18-8-baris-otomatis #80:M
+- fase-18-9-auto-telegram #101:M
+- fase-19-0-rencana #103:M
+- fase-19-1-manifes-kurasi #104:M
+- fase-19-10a-browser-chat #109:M
+- fase-19-10b-profil-harian #110:M
+- fase-19-11-anggaran-skill #111:M
+- fase-19-2-katalog-mcp-plugin #106:M
+- fase-19-3-gating-skill #107:M
+- fase-19-4-rahasia-skill #108:M
+- fase-19-5-ui-katalog #112:M
+- fase-19-6-adr-google-whatsapp #114:M
+- fase-19-7-google-mcp #115:C
+- fase-19-8-kanal-email #116:M
+- fase-19-9-kanal-whatsapp #117:M
+- fase-19-docs-1911-fase20 #105:M
+- fase-19-rilis-1-7-0 #113:M
+- fase-1a-sqlite 
+- fase-1b-kunci-backend 
+- fase-2-provider-netral 
+- fase-20-1-audit-ekosistem #118:M
+- fase-20-1-audit-ulang #148:M
+- fase-20-2-perbaikan-audit #120:M
+- fase-20-3-profil #149:M
+- fase-20-3-profil-final #150:M
+- fase-20-3-tahap-c #151:M
+- fase-20-catatan-202 #121:M
+- fase-20-catatan-tunda #119:M
+- fase-21-1-keamanan #157:M
+- fase-21-2-integritas #158:M
+- fase-21-3-bahasa-gate #159:M
+- fase-21-4-intensi #160:M
+- fase-21-5-belajar #162:M
+- fase-21-6-1-izin-sesi #163:M
+- fase-21-6-10-run-rollback #175:M
+- fase-21-6-11-oauth-admin-proses #176:M
+- fase-21-6-2-jalur-envelope #164:M
+- fase-21-6-3-proses-vault-mcp #165:M
+- fase-21-6-4-supervisor-pulih #166:M
+- fase-21-6-5-supervisor-integritas #167:M
+- fase-21-6-6a-plugin-inti #168:M
+- fase-21-6-6b-plugin-auto #169:M
+- fase-21-6-6c-katalog-migrasi #170:M
+- fase-21-6-6d-workflow-hasil #171:M
+- fase-21-6-7-workflow-scheduler #172:M
+- fase-21-6-8-kanal #173:M
+- fase-21-6-9-executor-net #174:M
+- fase-21-7-1-kecil-backend #177:M
+- fase-21-7-10-giliran-sisa #189:M
+- fase-21-7-2-penyimpanan #178:M
+- fase-21-7-2b-penyimpanan-sisa #179:M
+- fase-21-7-3-model-provider #180:M
+- fase-21-7-3b-provider-sisa #185:M
+- fase-21-7-4-tool-email-sisa #181:M
+- fase-21-7-4b-tool-email-sisa-2 #184:M
+- fase-21-7-5-bahasa-sisa #182:M
+- fase-21-7-5b-bahasa-sisa-2 #183:M
+- fase-21-7-6-drift-dokumen #186:M
+- fase-21-7-7-pindahan-belajar #187:M
+- fase-21-7-8-pindahan-intensi #188:M
+- fase-21-7-penutup #190:M
+- fase-21-8-whatsapp-setara #191:M
+- fase-21-9-1-kanal-shell #194:M
+- fase-21-9-2-giliran-data #195:M
+- fase-21-9-penutup #196:M
+- fase-21-9-rencana #193:M
+- fase-21-audit-backend #153:M
+- fase-21-audit-backend-lanjut #156:M,#155:M
+- fase-21-audit-ulang-21-7-21-8 #192:M
+- fase-21-patuh-izin #161:M
+- fase-22-graphify #258:M
+- fase-22-graphify-worktree #645:M
+- fase-3-run-manager 
+- fase-4-izin-executor-mcp 
+- fase-5-jadwal 
+- fase-5b-subagent 
+- fase-5c-subagent-aman 
+- fase-6-fts-memori 
+- fase-7-skill 
+- fase-8-api-1-data-chat 
+- fase-8-api-2-pengaturan 
+- fase-8a-data 
+- fase-8a-fondasi 
+- fase-8b-chat 
+- fase-8c-pengaturan 
+- fase-8d-tugas 
+- fase-8e-pengetahuan 
+- fase-8f-desktop 
+- fase-8f2-sesuai-rencana 
+- fase-9-0-audit 
+- fase-9-1-image-penilai 
+- fase-9-2-supervisor-dasar 
+- fase-9-3-gerbang 
+- fase-9-4-penilai 
+- fase-9-5-skill-otomatis 
+- fase-9-6a-kandidat-tool 
+- fase-9-6b-runtime-tool 
+- fase-9-6c-jaringan-tool 
+- fase-9-6d-ui-tool 
+- fase-9-6e-mount-env 
+- fase-9-6f-dependensi 
+- fase-9-7-fixer 
+- fase-9-ui-skill-terhapus 
+- fase-d10a-sisa-kecil #20:M
+- fase-d10b-playwright #21:M
+- fase-d10c-auto-update #22:M
+- fase-d10d-oauth-mcp #23:M
+- fase-d10e-supervisor-proses #24:M
+- fase-d2-cabang-percakapan #18:M
+- fix-1-4-2 #56:M
+- fix-1-4-3 #58:M
+- fix-14-gerbang #35:M
+- fix-14-restore-jendela #36:M
+- fix-16-egress-proxy #63:M
+- fix-16-mcp-lost #64:M
+- fix-16-memori-redaksi #65:M
+- fix-b2-gemini-signature 
+- fix-cache-write-openrouter #85:M
+- fix-ci-cepat #71:M
+- fix-d1-canary-all #16:M
+- fix-d11-d12-d3 #17:M
+- fix-d4-d5-setup-hint #15:M
+- fix-db-rusak-pemulihan #96:M
+- fix-flaky-proses-21-6-11 #262:M
+- fix-gerbang-tool-aksi #91:M
+- fix-installer-ikon #93:M
+- fix-kartu-kedua-pending #99:M
+- fix-kartu-sesi-live-140 #52:M
+- fix-katalog-git-cepat #128:M
+- fix-keys-kunci-lain #84:M
+- fix-memory-threshold 
+- fix-model-jalur-downloads #97:M
+- fix-penilai-anggaran #89:M
+- fix-percakapan-baru-mode #90:M
+- fix-redaksi-secret-ref #88:M
+- fix-task-status-error 
+- fix-temuan-t16 #81:M
+- fix-tes-tidak-sentuh-data-nyata #123:M
+- fix-uji-b10-teks-inggris #12:M
+- fix-update-pasang #27:M
+- g2-menu-registri #276:M
+- g4a-2-sisa-mockup #280:M
+- g4a-struktur-grup-kartu #279:M
+- g4b-baris-khusus #281:M
+- g4c-izin-tersimpan #287:M
+- gelombang-3-analisis-celah #141:M
+- gelombang-3b-skill-cli #142:M
+- gelombang-3c-dokumen #143:M
+- gelombang-3c-nama-plugin #144:M
+- gelombang-3d-gws #145:M
+- gelombang-3f-plugin-nama-panjang #147:M
+- gerbang-3-6-g0-inventaris #275:M
+- injeksi-1-skill-tier1 #124:M
+- injeksi-2-mcp #125:M
+- injeksi-3-fondasi #132:M
+- integrasi-fase-1-7 #1:M
+- katalog-manifes-bertanda #127:M
+- kemampuan-diri #131:M
+- plan-uji-sisa #87:M
+- rilis-1-1-0 #25:M
+- rilis-1-1-1 #26:M
+- rilis-1-1-3 #28:M
+- rilis-1-10-0 #650:M
+- rilis-1-2-0 #37:M
+- rilis-1-3-0 #41:M
+- rilis-1-4-0 #51:M
+- rilis-1-4-1 #53:M
+- rilis-1-4-2 #57:M
+- rilis-1-5-0 #62:M
+- rilis-1-6-0 #78:M
+- rilis-1-6-1 #92:M
+- rilis-1-6-3 #98:M
+- rilis-1-6-4 #100:M
+- rilis-1-6-5 #102:M
+- rilis-1-8-0 #122:M
+- rilis-1-8-1 #126:M
+- rilis-1-9-0 #133:M
+- rilis-1-9-1 #135:M
+- rilis-1-9-2 #137:M
+- rilis-1-9-3 #138:M
+- rilis-1-9-4 #139:M
+- rilis-1-9-5 #146:M
+- rilis-1-9-8 #197:M
+- rilis-1-9-8-konfirmasi #198:M
+- sisa-inti-2-7 
+- status-14b-kartu-output #273:M
+- u1-galeri-only #285:M
+
+---
+
+## Hasil penghapusan (2026-11-17, izin langsung pemilik di chat sesi ini)
+
+Sesaat sebelum menghapus: `git fetch --prune`, lalu tiap branch HAPUS-SETUJU diperiksa ulang (ada di remote, leluhur `origin/main`, tanpa PR terbuka, tidak dipakai worktree). Hapus dengan `git push origin --delete`, 20 per perintah.
+
+- Disetujui: 684. **Terhapus: 683.** Gagal: 0. Dilewati: 1.
+- Dilewati: entri `origin` (bukan branch; artefak alias `origin/HEAD` pada daftar saya, jadi daftar sebenarnya 683 branch).
+- Kategori PR-TERBUKA, DIPAKAI-WORKTREE, BELUM-MERGE, PR-MERGE-SQUASH? tidak disentuh. `main` tidak disentuh.
