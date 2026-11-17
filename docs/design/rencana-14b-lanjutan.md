@@ -339,7 +339,7 @@ Berurutan, berkas pane berbeda. Model: Sonnet medium, kecuali disebut lain.
 
 ### L10 — Fase 14c, rilis 1.11.0 (L3)
 
-> **Dipindah 2026-11-17** ke [rencana-fase-22.md](rencana-fase-22.md) §5 "14c" (irisan 14c-0 sampai 14c-8). Isi di bawah hanya arsip; sumber pelaksanaan ada di sana.
+> **Dipindah 2026-11-17** ke [rencana-fase-22.md](rencana-fase-22.md) §5 "14c" (irisan 14c-0 sampai 14c-9; 14c-9 = revisi pemilik 2026-11-17, baris aksi jawaban terakhir hanya saat hover). Isi di bawah hanya arsip; sumber pelaksanaan ada di sana.
 Urutan dari fondasi ke permukaan. Model: Sonnet high, kecuali disebut lain.
 
 #### L10.1 AS-40 Stop yang membunuh proses
