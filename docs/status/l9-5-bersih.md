@@ -220,3 +220,32 @@ Sesi: `claude/fase-14b-l9-5-bersih-f979e2`. Tanggal inventaris: 2026-11-17 (fetc
 - Inventaris Temp (`works-*` dll., sekitar 3.800 entri dari 8.074; disk C: hanya dicatat, tanpa hapus), cache/`node_modules`/`.venv`/`out`/`dist` yatim.
 - Inventaris dan penghapusan branch lokal (844 lokal, 702 remote per fetch); daftar branch remote untuk persetujuan pemilik.
 - Disk C dan branch remote: tidak ada yang dihapus tanpa izin pemilik.
+
+## Putaran 2 (aba-aba pemilik, 2026-11-17) — DIHENTIKAN atas perintah pemilik
+
+Fetch ulang (`origin/main` 477c0327); tiap worktree diperiksa ulang tepat sebelum dihapus (leluhur `origin/main`, ter-push, bersih). Dihentikan di tengah jalan lewat `TaskStop`; tidak ada proses penghapusan yang masih berjalan. Ruang D sesudahnya: terpakai 158.709.976 KB, kosong 148.488.996 KB (±144,4 -> 141,6 GiB bebas total tercatat sejak awal 120,9 GB; kenaikan putaran ini ±3,6 GiB).
+
+### Terhapus putaran 2
+
+- fase-14b-p1-3-seed-demo-1eba0a (claude/fase-14b-p1-3-seed-demo-1eba0a, 1282311 KB)
+- fase-14b-p10-4-banner-jejak-2287c4 (HEAD, 275430 KB)
+- fase-14b-p10-4a-mockup-banner-9be5c9 (HEAD, 206876 KB)
+- fase-14b-p10-5b-celah-deteksi-522547 (HEAD, 214580 KB)
+- fase-14b-p10-7-tes-20-3-f3525e (fase-14b-p10-7-tes-20-3, 240156 KB)
+- fase-14b-p10-8-katalog-bertanda-0130df (claude/fase-14b-p10-8-katalog-bertanda-0130df, 1049828 KB)
+- fase-14b-p2-1-hapus-chip-ui-f0abd9 (fase-14b-p2-1-hapus-chip-ui, 103589 KB)
+
+### Gagal
+
+- fase-14b-l-ci-1-percepat-ci-f6da48 (claude/insiden-db-1-10-0-72e0c8): error: failed to delete 'D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l-ci-1-percepat-ci-f6da48': Permission deni. Catatan: sesi insiden (PR 651, sudah merge, komit e4c67fd4 ada di remote); worktree tidak terdaftar lagi dan folder kosong/sisa. Dicatat saja.
+
+### Disisakan (diperiksa ulang)
+
+- amazing-cori-db3cf3 (fase-14b-p8-3-ingatan): anc=True pushed=True dirty=2
+- fase-14b-l2-8-toaster-5e4970 (claude/fase-14b-l2-8-toaster-5e4970): anc=True pushed=True dirty=5870
+- fase-14b-l6-3-kotak-galat-d2b02c (fase-14b-l6-3-kotak-galat): anc=False pushed=False dirty=0
+- fase-14b-l9-3-uji-manual-c49545 (fase-14b-l9-3-uji-manual): anc=True pushed=True dirty=23
+- fase-14b-l9-3b-triase-skrip-74ad49 (fase-14b-l9-3b-triase-skrip): anc=True pushed=True dirty=43
+- fase-14b-p11-2r-tombol-jendela-redup-b64c70 (claude/fase-14b-p11-2r-tombol-jendela-redup-b64c70): anc=False pushed=False dirty=0
+
+Sisanya (worktree AMAN yang belum diproses karena dihentikan) menunggu aba-aba "lanjut" dan harus diperiksa ulang. Langkah 2-5 (branch lokal, node_modules yatim, daftar kandidat C, daftar branch remote) belum dikerjakan.
