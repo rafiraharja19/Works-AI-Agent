@@ -143,7 +143,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
         <div data-activity-card={item.kind} className={cardClass}>
           <div>
             {failure ? <p className="px-3 pt-2 activity-detail-text font-semibold text-destructive-text">{failure}</p> : null}
-            {cancelled ? <p className="px-3 pt-2 activity-detail-text text-muted-foreground">Stopped — a running command may still finish</p> : null}
+            {cancelled ? <p className="px-3 pt-2 activity-detail-text text-muted-foreground">Stopped</p> : null}
             <ActivityCardBody item={item} />
           </div>
         </div>
@@ -157,7 +157,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
       {repeat > 1 ? <span className="shrink-0 activity-detail-text tabular-nums">{`(×${repeat})`}</span> : null}
       <span className="flex-1" />
       {failure ? <span className="shrink-0 font-mono activity-detail-text text-destructive-text">{failure}</span> : null}
-      {cancelled ? <span className="shrink-0 activity-detail-text">Stopped — a running command may still finish</span> : null}
+      {cancelled ? <span className="shrink-0 activity-detail-text">Stopped</span> : null}
       {duration ? <span className="shrink-0 activity-detail-text tabular-nums">{duration}</span> : null}
     </>
   );

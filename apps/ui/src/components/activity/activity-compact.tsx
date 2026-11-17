@@ -33,7 +33,7 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
       {item.status === "running" ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className={`icon-sm shrink-0 ${failed ? "text-destructive-text" : ""}`} aria-hidden />}
       <span data-activity-summary="" className="min-w-0 truncate"><Title item={item} /></span>
       {failed ? <span className="shrink-0 font-mono text-destructive-text">{typeof item.exit_code === "number" && item.exit_code !== 0 ? `exit ${item.exit_code}` : `Failed (${item.error_code ?? "error"})`}</span> : null}
-      {item.status === "cancelled" ? <span className="shrink-0">Stopped — a running command may still finish</span> : null}
+      {item.status === "cancelled" ? <span className="shrink-0">Stopped</span> : null}
       {hasBody ? <ChevronRight className={`icon-sm shrink-0 opacity-70 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden /> : null}
     </>
   );

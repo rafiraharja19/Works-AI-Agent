@@ -305,6 +305,19 @@ class DelegateTests(DbCase):
         response, _ = delegate([{"instruction": "x"}], Recorder(texts=("a", "b")))
         self.assertEqual(response["results"][0]["status"], "cancelled")
 
+    def test_cancel_between_steps_stops_a_running_subagent(self):
+        seen: list[str] = []
+
+        def runner(**_kwargs):
+            for text in ("a", "b", "c"):
+                yield text
+                seen.append(text)
+                PARENT.cancel_event.set()  # Stop datang setelah langkah pertama
+
+        response, _ = delegate([{"instruction": "x"}], runner)
+        self.assertEqual(response["results"][0]["status"], "cancelled")
+        self.assertEqual(seen, ["a"])  # langkah berikutnya tidak dijalankan
+
     def test_deadline_ends_a_slow_subagent_with_partial_result(self):
         ticks = {"n": 0}
 
