@@ -1,4 +1,4 @@
-# L9.5b/L9.5c � pembersihan disk dan branch (status)
+# L9.5b/L9.5c — pembersihan disk dan branch (status)
 
 Sesi: `claude/fase-14b-l9-5-bersih-f979e2`. Tanggal inventaris: 2026-11-17 (fetch `origin` sesudah rilis 1.10.0).
 **Berhenti atas arahan main chat** (L9.6 dikerjakan dulu). Tahap 2 baru sebagian: hanya worktree; Temp, cache, branch BELUM disentuh.
@@ -220,3 +220,93 @@ Sesi: `claude/fase-14b-l9-5-bersih-f979e2`. Tanggal inventaris: 2026-11-17 (fetc
 - Inventaris Temp (`works-*` dll., sekitar 3.800 entri dari 8.074; disk C: hanya dicatat, tanpa hapus), cache/`node_modules`/`.venv`/`out`/`dist` yatim.
 - Inventaris dan penghapusan branch lokal (844 lokal, 702 remote per fetch); daftar branch remote untuk persetujuan pemilik.
 - Disk C dan branch remote: tidak ada yang dihapus tanpa izin pemilik.
+
+## Putaran 2 (aba-aba pemilik, 2026-11-17) — DIHENTIKAN atas perintah pemilik
+
+Fetch ulang (`origin/main` 477c0327); tiap worktree diperiksa ulang tepat sebelum dihapus (leluhur `origin/main`, ter-push, bersih). Dihentikan di tengah jalan lewat `TaskStop`; tidak ada proses penghapusan yang masih berjalan. Ruang D putaran 2: kosong 144.712.932 KB -> 148.488.996 KB (+3,6 GiB). Total sejak awal: kosong 120.926.976 KB -> 148.488.996 KB (+26,3 GiB).
+
+### Terhapus putaran 2
+
+- fase-14b-p1-3-seed-demo-1eba0a (claude/fase-14b-p1-3-seed-demo-1eba0a, 1282311 KB)
+- fase-14b-p10-4-banner-jejak-2287c4 (HEAD, 275430 KB)
+- fase-14b-p10-4a-mockup-banner-9be5c9 (HEAD, 206876 KB)
+- fase-14b-p10-5b-celah-deteksi-522547 (HEAD, 214580 KB)
+- fase-14b-p10-7-tes-20-3-f3525e (fase-14b-p10-7-tes-20-3, 240156 KB)
+- fase-14b-p10-8-katalog-bertanda-0130df (claude/fase-14b-p10-8-katalog-bertanda-0130df, 1049828 KB)
+- fase-14b-p2-1-hapus-chip-ui-f0abd9 (fase-14b-p2-1-hapus-chip-ui, 103589 KB)
+
+### Gagal
+
+- fase-14b-l-ci-1-percepat-ci-f6da48 (claude/insiden-db-1-10-0-72e0c8): error: failed to delete 'D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-l-ci-1-percepat-ci-f6da48': Permission deni. Catatan: sesi insiden (PR 651, sudah merge, komit e4c67fd4 ada di remote); worktree tidak terdaftar lagi dan folder kosong/sisa. Dicatat saja.
+
+### Disisakan (diperiksa ulang)
+
+- amazing-cori-db3cf3 (fase-14b-p8-3-ingatan): anc=True pushed=True dirty=2
+- fase-14b-l2-8-toaster-5e4970 (claude/fase-14b-l2-8-toaster-5e4970): anc=True pushed=True dirty=5870
+- fase-14b-l6-3-kotak-galat-d2b02c (fase-14b-l6-3-kotak-galat): anc=False pushed=False dirty=0
+- fase-14b-l9-3-uji-manual-c49545 (fase-14b-l9-3-uji-manual): anc=True pushed=True dirty=23
+- fase-14b-l9-3b-triase-skrip-74ad49 (fase-14b-l9-3b-triase-skrip): anc=True pushed=True dirty=43
+- fase-14b-p11-2r-tombol-jendela-redup-b64c70 (claude/fase-14b-p11-2r-tombol-jendela-redup-b64c70): anc=False pushed=False dirty=0
+
+Sisanya (worktree AMAN yang belum diproses karena dihentikan) menunggu aba-aba "lanjut" dan harus diperiksa ulang. Langkah 2-5 (branch lokal, node_modules yatim, daftar kandidat C, daftar branch remote) belum dikerjakan.
+
+---
+
+# Putaran 3 dan laporan akhir (2026-11-17, aba-aba "lanjut" pemilik)
+
+Disk C dilepas ke sesi lain (`docs/status/l9-5-bersih-c.md`); tidak disentuh di sesi ini. Tiap worktree diperiksa ulang tepat sebelum dihapus (leluhur `origin/main`, ter-push, bersih).
+
+## Ruang D dibebaskan
+- Awal: terpakai 186.271.996 KB, kosong 120.926.976 KB. Akhir: terpakai ±99.271.400 KB, kosong ±207.927.572 KB. Selisih **±83 GiB** (bisa termasuk penghapusan sesi lain secara paralel).
+- Jumlah `du` worktree terhapus: putaran 1 ±16,3 GB (30), putaran 2 ±3,4 GB (7), putaran 3 ±45,0 GB (84).
+
+## Insiden: worktree sesi L9.5c terhapus oleh langkah saya (diakui)
+Path `fase-14b-p9-6-code-font-ca4664` dipakai ulang app untuk sesi L9.5c (cabang `claude/fase-14b-l9-5c-disk-c-ad3490`, belum punya komit baru). Pemeriksaan saya lulus (HEAD leluhur main, bersih, ter-push), lalu `git worktree remove` jalan; log: `Permission denied` (terhapus sebagian) dan registrasinya hilang. Sesi C lalu membuat worktree baru di `D:\VSCode\Works-l9-5c-disk-c` (PR 661 terbuka). Komit cabang aman di remote. Penyebab: worktree baru belum punya komit unik sehingga lolos pemeriksaan. Aturan berikutnya: jangan hapus worktree yang dibuat atau diubah dalam 24 jam terakhir. Kasus serupa putaran 2: worktree sesi insiden (`fase-14b-l-ci-1-percepat-ci-f6da48`, PR 651 sudah merge, komit e4c67fd4 ada di remote).
+
+## Langkah 1: worktree putaran 3
+Terhapus 84, gagal 1 (insiden di atas). Disisakan:
+
+| Worktree | Cabang | Alasan |
+|---|---|---|
+| amazing-cori-db3cf3 | fase-14b-p8-3-ingatan | anc=True pushed=True dirty=2 |
+| fase-14b-l2-8-toaster-5e4970 | claude/fase-14b-l2-8-toaster-5e4970 | anc=True pushed=True dirty=5870 |
+| fase-14b-l6-3-kotak-galat-d2b02c | fase-14b-l6-3-kotak-galat | anc=False pushed=False dirty=0 |
+| fase-14b-l9-3-uji-manual-c49545 | fase-14b-l9-3-uji-manual | anc=True pushed=True dirty=23 |
+| fase-14b-l9-3b-triase-skrip-74ad49 | fase-14b-l9-3b-triase-skrip | anc=True pushed=True dirty=43 |
+| fase-14b-p11-2r-tombol-jendela-redup-b64c70 | claude/fase-14b-p11-2r-tombol-jendela-redup-b64c70 | anc=False pushed=False dirty=0 |
+| fase-14b-p9-6-code-font-ca4664 | claude/fase-14b-l9-5c-disk-c-ad3490 | hapus gagal: Permission denied (lihat insiden) |
+| fase-14b-p9-9a-permukaan-chat-213226 | claude/fase-14b-p9-9a-permukaan-chat-213226 | anc=False pushed=False dirty=0 |
+| fase-14b-t1-tes-goyah-091ff4 | claude/fase-14b-t1-tes-goyah-091ff4 | anc=True pushed=True dirty=1 |
+| fase-14b-t11-slash-hint-169bad | claude/fase-14b-t11-slash-hint-169bad | anc=False pushed=True dirty=0 |
+| Works-AI-Agent-Uji/wt-14b-m | fase-14b-m-kesesuaian-mockup | anc=False pushed=True dirty=0 |
+| Works-AI-Agent-Uji/wt-14b-rencana | fase-14b-rencana-pra-eksekusi | anc=False pushed=True dirty=0 |
+| Works-AI-Agent-Uji/wt-catatan | fase-21-7-catatan-bersih-berkas | anc=False pushed=True dirty=0 |
+| Works-status-sisa | fase-14b-status-sisa | anc=False pushed=True dirty=0 |
+| fase-14b-works-lanjutan-15334e | main chat | dikecualikan |
+| fase-14b-l1-7-webapp-frame-04c450 (worktree ini) | sesi ini | dikecualikan |
+| Works-l9-5c-disk-c | PR 661 terbuka | sesi C aktif |
+| works-audit-adoption-plan-86b24f | sesi lain | dibuat setelah inventaris |
+
+Worktree terdaftar sekarang: 18 (dari 176).
+
+## Langkah 2: branch lokal
+- 853 lokal sebelum; dihapus dengan `git branch -d`: **816** (semua sudah merge ke `origin/main`). Sisa: 37.
+- Dilewati (dipakai worktree atau PR terbuka): 6. Ditolak `-d` (upstream belum merge): `fase-14b-audit-c`, `fase-15-4-belajar`.
+- Sisa 37: ±10 sudah merge tetapi dipakai worktree atau ditolak `-d`; sisanya punya komit unik (belum merge), mis. `fase-14b-17*`, `fase-14b-10c-*`, `fase-14b-m-kesesuaian-mockup`, `rilis-1-8-2`, `plan-15-7-browser-cdp`. Tidak dihapus (`-D` tidak dipakai).
+
+## Langkah 3: `node_modules` yatim di D:
+Hanya subfolder `node_modules` pada folder yang bukan worktree terdaftar dan tanpa `.git`: 78 dihapus (total ±9 MB; git sudah menghapus isinya lebih dulu), 21 berupa junction (hanya tautan dilepas, target tidak disentuh), 0 gagal. Folder induk yatim yang tersisa (berisi `apps`, `services`, `THIRD_PARTY_NOTICES.md`, `.works-demo`, `*-raw`, sandbox, `Works-pulih-20261117`) TIDAK dihapus; menunggu keputusan pemilik. Induk yatim yang sudah kosong bisa dihapus dengan `rmdir`.
+
+## Langkah 4: disk C
+Dikerjakan sesi lain: `docs/status/l9-5-bersih-c.md`. Temuan baca-saja dari inventaris saya: `%TEMP%` ±15,8 GB, 3.968 folder `works-*` (data uji) ±13,6 GB, `node-compile-cache` 573 MB, `vscode-stable-user-x64` 286 MB. Tidak ada yang dihapus.
+
+## Langkah 5: branch remote (menunggu izin pemilik, TIDAK dihapus)
+712 branch remote selain `main` per fetch. Daftar lengkap: [l9-5-bersih-remote.md](l9-5-bersih-remote.md).
+
+- HAPUS-SETUJU: 684
+- PR-MERGE-SQUASH?: 12
+- PR-TERBUKA: 1
+- DIPAKAI-WORKTREE: 10
+- BELUM-MERGE: 4
+
+Usulan: setujui kategori HAPUS-SETUJU (sudah merge, tanpa PR terbuka, tidak dipakai worktree). Kategori lain per branch.
