@@ -50,6 +50,7 @@ Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider model
 | K-21 | Folder kerja CLI dipilih per percakapan dari folder di Access; tanpa folder CLI tetap mengobrol dan memakai tool Works; folder bisa dipilih atau diganti di tengah sesi. |
 | K-22 | 22.5 diganti Fase 23 (rilis 1.14.0 setelah 1.13.0). `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama. |
 | K-23 | Jadwal, webhook, dan kanal boleh memakai CLI (mati bawaan per jadwal/kanal, batas run harian). |
+| K-24 | *Usulan, menunggu pemilik.* `cli_engine/` netral vendor sejak awal (23-a0); mesin lain dan ACP cukup satu adapter kelak, tidak dibangun sekarang ([arsitektur-mesin-agent.md](arsitektur-mesin-agent.md)). |
 | KT-1 | Agen disebut **"Works"** di semua teks UI (bukan "the agent" / "the assistant"). |
 | KT-2 | Tab Tasks › Notifications dihapus (isinya sudah "Updates" di Inbox). |
 | KT-3 | Catatan "moved here from …" di kartu Settings dihapus sekarang. |
@@ -139,7 +140,7 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 | GU3 | U-H (sapuan teks) | Sendirian, sesudah semua UI Fase 22 merge |
 | R2 | Rilis **1.13.0** | |
 | G9 | 23-0 (ADR + spike) | Berhenti menunggu pemilik |
-| G10 | 23-a | |
+| G10 | 23-a0, lalu 23-a | |
 | G11 | 23-b 🔒 | |
 | G12 | 23-c 🔒 · 23-d | 23-c di backend MCP, 23-d di UI dan rute folder |
 | G13 | 23-e 🔒 · 23-g 🔒 | 23-g tidak mengubah `cli_engine/` |
@@ -288,7 +289,8 @@ Rancangan dan keputusan: [adr-cli-di-chat.md](adr-cli-di-chat.md). Mockup: tab "
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
 | 23-0 | **ADR + spike, BERHENTI.** Membaca ulang kebijakan Anthropic dan OpenAI pada hari itu (kutip dengan tanggal). Spike tidak dikirim: `claude -p --input-format stream-json --output-format stream-json --verbose --mcp-config … --permission-prompt-tool …` dan `codex app-server` (`initialize` → `thread/start` → `turn/start`) dengan server MCP palsu. Menjawab lima butir "Belum terverifikasi" di ADR, termasuk resume lintas folder dan **autentikasi penilai supervisor tanpa token tersimpan**. Menetapkan versi minimum kedua CLI. | `docs/design/adr-cli-di-chat.md`, `scripts/manual/spike_cli_engine.py` *(tidak dikirim)* | Pemilik menyetujui ADR yang diperbarui | Rekaman event spike disimpan sebagai fixture untuk 23-a dan 23-e | S-h |
-| 23-a | **Adapter Claude Code + penerjemah event.** Satu proses `claude` stream-json per percakapan aktif lewat `process_manager`; berhenti setelah diam, dilanjutkan dengan `--resume`. Event → `kind` activity stream K12 dan teks mengalir di `chat_pipeline`. Kolom percakapan baru: mesin, model CLI, id sesi CLI, folder kerja (migrasi). Lingkungan anak `executor.minimal_env` tanpa kunci Works dan tanpa token tersimpan; tool bawaan berkas/Bash dimatikan sampai 23-b. Di balik pengaturan mati bawaan. Stop memakai 14c-1; output mengalir memakai frame 14c-2; tiap giliran dicatat di tabel 14c-3 (biaya kosong); steer diantre ke giliran berikut (14c-6). | `cli_engine/session.py`, `cli_engine/claude.py`, `cli_engine/events.py` *(baru)*, `chat_pipeline/stream_response.py`, `process_manager.py`, migrasi *(baru)* | Percakapan dengan mesin Claude Code menjawab mengalir, aktivitas tampil sebagai baris K12, percakapan berlanjut setelah Works dimulai ulang | Fixture rekaman event → urutan `kind`; biner palsu: mulai, diam, resume, keluar galat, kuota habis (galat K9), proses yatim dibersihkan | S-h |
+| 23-a0 | **Kerangka mesin netral vendor (K-24).** `cli_engine/base.py` (`AgentEngine`, `EngineSession`, `EngineCapabilities`), `events.py` (skema event bersama → K12), `registry.py` + `GET /api/engines`, `session_manager.py`, `auth_env.py`, `transport/`, dan himpunan test kontrak dengan `FakeEngine`. Belum ada mesin nyata; belum ada UI. Bentuk mengikuti [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md). | `cli_engine/` *(baru)*, `routers/engines.py` *(baru)* | `FakeEngine` lulus test kontrak; enam invarian dokumen arsitektur punya test | test kontrak dengan biner palsu; invarian izin, token, mati bawaan | S-h |
+| 23-a | **Adapter Claude Code + penerjemah event** (di atas kerangka 23-a0). Satu proses `claude` stream-json per percakapan aktif lewat `process_manager`; berhenti setelah diam, dilanjutkan dengan `--resume`. Event → `kind` activity stream K12 dan teks mengalir di `chat_pipeline`. Kolom percakapan baru: mesin, model CLI, id sesi CLI, folder kerja (migrasi). Lingkungan anak `executor.minimal_env` tanpa kunci Works dan tanpa token tersimpan; tool bawaan berkas/Bash dimatikan sampai 23-b. Di balik pengaturan mati bawaan. Stop memakai 14c-1; output mengalir memakai frame 14c-2; tiap giliran dicatat di tabel 14c-3 (biaya kosong); steer diantre ke giliran berikut (14c-6). | `cli_engine/session.py`, `cli_engine/claude.py`, `cli_engine/events.py` *(baru)*, `chat_pipeline/stream_response.py`, `process_manager.py`, migrasi *(baru)* | Percakapan dengan mesin Claude Code menjawab mengalir, aktivitas tampil sebagai baris K12, percakapan berlanjut setelah Works dimulai ulang | Fixture rekaman event → urutan `kind`; biner palsu: mulai, diam, resume, keluar galat, kuota habis (galat K9), proses yatim dibersihkan | S-h |
 | 23-b 🔒 | **Izin satu pintu + mode.** Works MCP sesi (127.0.0.1, token acak per proses) dengan tool `approve`; `--permission-prompt-tool` menunjuknya, sehingga izin Bash/Edit/Write/WebFetch tampil sebagai kartu izin Works (K2) dan jawabannya kembali ke CLI. Mode Manual → `default`, Plan → `plan`, Auto → `acceptEdits`. Stop menghentikan giliran. | `cli_engine/permissions.py` *(baru)*, `mcp_serve.py`, `approval_policy.py`, kartu izin | Tidak ada tool bawaan CLI yang berjalan tanpa kartu di mode Manual; `bypassPermissions` tidak pernah dipakai | Biner palsu memanggil `approve`: allow once, allow for this chat, deny, kedaluwarsa; token sesi lain ditolak; matriks mode | S-h |
 | 23-c 🔒 | **Semua tool Works lewat MCP (K-20).** Works MCP sesi memberi tool dari `tool_registry` ke CLI. Tiap panggilan masuk jalur eksekusi tool Works yang sama dengan chat biasa (`approval_policy`, mode kerja, `audit_log`, penyamaran rahasia, `untrusted`). Tool yang di Works terkunci untuk subagen tetap terkunci. | `cli_engine/works_mcp.py` *(baru)*, `mcp_serve.py`, `tool_registry.py` | Setiap tool tulis Works yang dipanggil CLI memunculkan kartu izin yang sama dengan chat biasa | Test matriks: semua tool tulis butuh izin; tool hanya-baca jalan; keluaran ditandai `untrusted`; rahasia tersamar; token salah ditolak | S-h |
 | 23-d | **UI: pemilih model dan folder.** Grup "Claude Code" dan "Codex" di pemilih model composer (sesuai foto pemilik), tampil bila CLI terpasang dan masuk; model Codex dari `model/list`, model Claude dari alias resmi. Pemilih folder di composer dari daftar Access; ganti folder di tengah sesi = mulai ulang proses dengan resume. Catatan satu kali "Some Works features are not used with Claude Code". Keadaan: belum terpasang, belum masuk, kuota habis. | `components/model-picker.tsx`, composer, rute folder per percakapan, `components/settings/external-agents-section.tsx` (status CLI), `apple-design.md` §11 | Semua keadaan mockup tab "CLI di chat" ada; teks dibuat klien | Vitest pemilih model dan folder; test rute; uji Electron terang dan gelap, 720/1280/1920 | S-h |
@@ -304,8 +306,7 @@ Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23
 | Kapan | Apa |
 |---|---|
 | 22.6-d | K-10: angka kompresi 15.10 ditampilkan saat pane Usage dirombak; pemilik memilih `on`/`off` |
-| Sekarang | Revisi rencana gabungan ini, lalu izin merge PR 664 |
-| Sekarang | Aba-aba memulai 22.0 |
+| Sekarang | K-24: setuju kerangka mesin netral vendor ([arsitektur-mesin-agent.md](arsitektur-mesin-agent.md)) dan irisan 23-a0 |
 | GC3 | Skema tabel biaya 14c-3 |
 | Saat U-panes-b | Penyebab peringatan "risky tool mix" pada profil bawaan Researcher |
 | G1 | Persetujuan ADR 22.2-e0 (katalog model) |
@@ -336,5 +337,7 @@ Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23
 ## 8. Cadangan (tidak dijadwalkan)
 
 Dari audit UI: T-07 templat contoh Workflows (KT-16).
+
+Dari Orca: adapter ACP generik dan agent vendor lain di atas kerangka 23-a0, masing-masing lewat daftar periksa di [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md).
 
 Dari inventaris: M-07 tingkat penalaran per percakapan · M-26 rincian konteks · M-35 arsip skill tak terpakai · M-43 transkripsi berkas audio · M-53 skill disiplin kerja di katalog · M-73 melanjutkan percakapan desktop dari kanal · M-87 templat jadwal · M-91 Search Ctrl+K menjalankan perintah. Rincian di [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md).
