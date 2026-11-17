@@ -15,6 +15,7 @@ Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --
 | K-21 | Folder kerja dipilih per percakapan dari folder yang diizinkan di Access. Tanpa folder, CLI tetap bisa mengobrol dan memakai tool Works. Folder bisa dipilih atau diganti di tengah sesi, seperti perilaku Works biasa |
 | K-22 | 22.5 diganti Fase 23 "Mesin CLI di chat", rilis 1.14.0 setelah 1.13.0. `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama |
 | K-23 | Jadwal, webhook, dan kanal (Telegram, WhatsApp, email) juga boleh memakai CLI |
+| K-24 | `cli_engine/` dibangun netral vendor (kontrak `AgentEngine`, skema event bersama, test kontrak) agar mesin lain, termasuk ACP, cukup satu adapter. Hanya Claude Code dan Codex yang dibangun. Rincian: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md) |
 | K-4, K-5 | Tetap: Works tidak menyimpan token; Claude Code memakai login-nya sendiri, Codex memakai login ChatGPT miliknya |
 
 **Bentuk:** CLI adalah mesin agent untuk percakapan yang memilihnya; Works adalah GUI dan penyedia tool. CLI **tidak** dipakai sebagai "model mentah" di bawah loop agent Works, karena itu mendekati larangan Anthropic memakai kredensial langganan untuk produk sendiri dan membuang loop agent CLI yang justru diinginkan.
@@ -39,6 +40,8 @@ Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --
 - Works memenuhi syarat Anthropic selama: satu pemilik, biner resmi tanpa modifikasi, login lewat alur CLI sendiri, Works tidak menyimpan atau meneruskan token (K-4).
 
 ## Arsitektur
+
+Kerangka netral vendor (lapisan, kontrak, invarian): [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md).
 
 1. **Adapter sesi CLI** (`cli_engine/` *baru* di `services/agent`). Satu proses per percakapan aktif, dimulai saat giliran pertama, berhenti setelah diam N menit dan dilanjutkan dengan `--resume`/`thread/resume`. Id sesi CLI disimpan per percakapan. Lingkungan anak = `executor.minimal_env` tanpa kunci Works, tanpa `ANTHROPIC_API_KEY`, tanpa token tersimpan. Proses dikelola `process_manager` (Job Object Windows).
 2. **Penerjemah event**: event CLI → `kind` activity stream K12 yang sudah ada (Shell, Read, Edit, Search, MCP, generik, error) dan teks jawaban mengalir. Teks tampil tetap dibuat klien (K6).
