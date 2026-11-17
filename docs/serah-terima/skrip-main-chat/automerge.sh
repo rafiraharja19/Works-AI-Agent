@@ -23,7 +23,13 @@ while [ -n "$(echo $PRS | tr -d ' ')" ]; do
     fi
     # merge hanya bila ci-ok pass, atau PR tanpa cek sama sekali (PR dokumen).
     # Dulu "tanpa pending": PR 586 ter-merge merah saat job ci-ok belum terdaftar.
-    ok=""; echo "$c" | grep -qE $'^ci-ok\tpass' && ok=1; echo "$c" | grep -q "no checks reported" && ok=1
+    ok=""; echo "$c" | grep -qE $'^ci-ok\tpass' && ok=1
+    # "no checks reported" juga muncul sesaat setelah push sebelum run terdaftar (PR 656 ter-merge merah):
+    # terima hanya bila semua berkas cocok paths-ignore ci.yml (docs/**, *.md di akar).
+    if echo "$c" | grep -q "no checks reported"; then
+      files=$(gh pr diff $n --name-only 2>/dev/null)
+      [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/.*|[^/]+\.md)$' && ok=1
+    fi
     if echo "$st" | grep -q MERGEABLE && [ -n "$ok" ]; then
       if gh pr merge $n --merge; then echo "MERGED $n $(date +%T)"; sleep 15; continue; else echo "merge gagal $n"; fi
     fi
