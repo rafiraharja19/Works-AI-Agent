@@ -117,7 +117,7 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 | Gelombang | Irisan | Catatan |
 |---|---|---|
 | G0 (sekarang) | 22.0 | Hanya dokumen (14c-0 selesai di PR 664) |
-| GC1 | 14c-1 (AS-40) | Fondasi proses; dipakai Fase 23 |
+| GC1 | 14c-1 (AS-40) · 14c-9 | Fondasi proses; dipakai Fase 23. 14c-9 hanya UI chat, tidak bersinggungan dengan 14c-1 |
 | GC2 | 14c-2 (AS-39) | |
 | GC3 | 14c-3 (AS-43) | Berhenti: skema disetujui pemilik |
 | GC4 | 14c-4 (AS-44) | |
@@ -175,6 +175,7 @@ Dipindah dari L10 [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (KI-1); isi
 | 14c-5 | **AS-41 Retry per langkah.** Checkpoint per langkah tool; tombol Retry di kartu galat menjalankan ulang langkah yang sama dengan argumen yang sama, lewat izin yang sama (tier tidak naik). **Berhenti** bila loop model tidak bisa dilanjutkan dari checkpoint tanpa perubahan arsitektur. Tidak berlaku untuk mesin CLI. | loop agent, kartu galat | Retry tidak menaikkan tier | Test checkpoint | S-h |
 | 14c-6 | **AS-42 Steer.** Kanal masuk ke loop yang berjalan; arahan disisipkan setelah tool berikutnya selesai, disimpan sebagai pesan user bertanda `steer`. UI sesuai mockup 14c-0. **Di Fase 23** UI yang sama dipakai: Codex lewat `turn/steer` (23-e), Claude Code mengantre ke giliran berikut (23-a). | loop agent, composer, transkrip | Semua keadaan mockup 14c-0 ada | Test loop; vitest composer; uji Electron | S-h |
 | 14c-7a, 14c-7b | **AS-38 Progres di Telegram, lalu WhatsApp.** Gateway pindah ke streaming; satu gelembung progres disunting di tempat (Telegram 1 edit/dtk; WhatsApp mengikuti batas API yang dipakai); `typing` diperbarui. Tingkat detail per kanal di kartu kanal pane Remote (KI-4), digambar dulu di mockup pane Remote dan disetujui pemilik sebelum UI; 22.4-a mempertahankannya saat merapikan kartu. **Di Fase 23** run CLI dari kanal (23-f) memakai gelembung yang sama. | `telegram_gateway.py`, `whatsapp_gateway.py`, `components/settings/remote-section.tsx` | Satu gelembung per giliran, tidak melewati batas laju | Transport palsu: batas laju, giliran panjang, galat | S-h |
+| 14c-9 | **Revisi pemilik 2026-11-17: baris aksi jawaban terakhir hanya saat hover.** Baris aksi (Copy, Retry, Branch, waktu, model/token) di jawaban bot terakhir sekarang selalu tampil (`alwaysVisible={isLast}`), sedangkan di jawaban lain hanya saat hover. Jawaban terakhir disamakan dengan jawaban lain: tersembunyi, tampil saat hover; tetap tampil saat fokus keyboard (`focus-within`) dan di layar sentuh (`[@media(hover:hover)]`, pola yang sudah ada). Prop `alwaysVisible` dihapus bila tidak ada pemanggil lain. | `components/chat-message-item.tsx`, `components/chat-actions.tsx` | Jawaban terakhir: baris aksi tersembunyi tanpa hover, tampil saat hover dan saat Tab ke tombolnya | vitest folder `components` (chat-actions/chat-message-item); uji Electron terang+gelap 720/1280/1920 | S-m |
 | 14c-8 | **Rilis 1.11.0** seperti L9.2–L9.5, dengan cakupan 14c. | | | | S-m |
 
 Titik berhenti: skema 14c-3; laporan bila 14c-5 butuh perubahan arsitektur.
