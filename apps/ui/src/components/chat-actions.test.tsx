@@ -17,17 +17,13 @@ describe("ChatActionBar (14b.10a-4)", () => {
     expect(labels).toEqual(expect.arrayContaining(["Copy answer", "Read answer aloud", "Regenerate answer"]));
   });
 
-  it("jawaban lama tersembunyi sampai hover/fokus; jawaban terakhir selalu tampil", async () => {
+  it("semua jawaban (termasuk yang terakhir) tersembunyi sampai hover/fokus (14c-9)", async () => {
     const first = renderWithApp(<ChatActionBar {...base} />);
     await screen.findByRole("button", { name: "Copy answer" });
     const hidden = first.container.querySelector("[data-message-actions]") as HTMLElement;
     expect(hidden.className).toContain("group-hover/message:opacity-100");
     expect(hidden.className).toContain("focus-within:opacity-100");
     expect(hidden.className).toContain("opacity-0");
-    cleanup();
-    const last = renderWithApp(<ChatActionBar {...base} alwaysVisible />);
-    await screen.findByRole("button", { name: "Copy answer" });
-    expect((last.container.querySelector("[data-message-actions]") as HTMLElement).className).not.toContain("opacity-0");
   });
 });
 
@@ -47,7 +43,7 @@ describe("ChatActionBar 7.5 (mockup .acts)", () => {
   });
 
   it("waktu relatif selalu tampil di dalam baris (tidak punya opacity sendiri)", async () => {
-    const { container } = renderWithApp(<ChatActionBar {...base} createdAt={Date.now()} alwaysVisible />);
+    const { container } = renderWithApp(<ChatActionBar {...base} createdAt={Date.now()} />);
     await screen.findByRole("button", { name: "Copy answer" });
     const wrapper = container.querySelector("time")!.closest("[data-message-time]") as HTMLElement;
     expect(wrapper.className).not.toContain("opacity-0");
