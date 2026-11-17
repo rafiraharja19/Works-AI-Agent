@@ -17,7 +17,7 @@ Fase 22 menutup dua celah keamanan yang ditemukan audit (memori tersimpan otomat
 
 Fase 14c mengerjakan tujuh butir yang ditunda dari 14b (AS-38 sampai AS-44): Stop yang membunuh proses, output tool mengalir, biaya per tool call, izin kedaluwarsa proaktif, retry per langkah, steer, dan progres di Telegram/WhatsApp. Lapisan: Kemampuan. Rilis **1.11.0**. Fondasi ini dipakai lagi oleh Fase 22 (batas belanja membaca tabel biaya AS-43) dan Fase 23 (Stop, steer, izin kedaluwarsa, dan progres kanal berlaku juga untuk mesin CLI).
 
-Sub-fase 22U memperbaiki ketidaksesuaian, inkonsistensi, dan bug UI yang ditemukan audit UI, dan menyederhanakan UI untuk pemula. Dikerjakan setelah 14c dan sebelum irisan Fase 22 yang menyentuh berkas sama; temuan di pane yang memang diubah Fase 22/23 dilebur ke irisan itu, bukan dikerjakan dua kali. Masuk rilis 1.12.0, kecuali sapuan teks (U-H) di 1.13.0.
+Sub-fase 22U memperbaiki ketidaksesuaian, inkonsistensi, dan bug UI yang ditemukan audit UI, dan menyederhanakan UI untuk pemula. Lapisan: Permukaan. Dikerjakan setelah 14c dan sebelum irisan Fase 22 yang menyentuh berkas sama; temuan di pane yang memang diubah Fase 22/23 dilebur ke irisan itu, bukan dikerjakan dua kali. Masuk rilis 1.12.0, kecuali sapuan teks (U-H) di 1.13.0.
 
 Fase 23 menjadikan Works GUI untuk Claude Code dan Codex: pemilik memilih CLI dan modelnya di pemilih model composer, CLI menjadi mesin agent percakapan itu, dan semua tool Works tersedia untuknya lewat MCP dengan kartu izin Works sebagai satu-satunya pintu. Rilis **1.14.0**. Rancangan: [adr-cli-di-chat.md](adr-cli-di-chat.md).
 
@@ -157,7 +157,7 @@ Path backend tanpa awalan berada di `services/agent/`; path UI tanpa awalan bera
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
-| 22.0 | Baris Fase 15 di tabel fase PLAN ditulis selesai (rujuk §8). Baris 14c dan baris baru Fase 22, 22U, dan 23 menunjuk dokumen ini. Tiap baris 1–16 `parity.md` bertanda selesai dengan sub-fase penutupnya. Bagian "Status migrasi" `providers.md` disamakan dengan `provider_router._build`. `apple-design.md`: §3.2 urutan ikon toolbar chat disamakan dengan kode (Globe · Folder · Terminal · ⋯ · Rail, audit K-02); §10 butir 4 tidak lagi menyebut wizard `#/setup` yang sudah dihapus (P-01). | `docs/PLAN.md`, `docs/design/parity.md`, `services/agent/docs/providers.md`, `docs/design/apple-design.md` | Empat dokumen sesuai kode; tidak ada perubahan lain | `test_docs_sync.py` | H-m |
+| 22.0 | Baris Fase 15 di tabel fase PLAN ditulis selesai (bukti di §8 `docs/PLAN.md`). Baris 14c dan baris baru Fase 22, 22U, dan 23 menunjuk dokumen ini. Tiap baris 1–16 `parity.md` bertanda selesai dengan sub-fase penutupnya. Bagian "Status migrasi" `providers.md` disamakan dengan `provider_router._build`. `apple-design.md`: §3.2 urutan ikon toolbar chat disamakan dengan kode (Globe · Folder · Terminal · ⋯ · Rail, audit K-02); §10 butir 4 tidak lagi menyebut wizard `#/setup` yang sudah dihapus (P-01). | `docs/PLAN.md`, `docs/design/parity.md`, `services/agent/docs/providers.md`, `docs/design/apple-design.md` | Empat dokumen sesuai kode; tidak ada perubahan lain | `test_docs_sync.py` | H-m |
 
 Titik berhenti: PR dibuka.
 
