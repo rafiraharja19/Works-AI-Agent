@@ -227,11 +227,11 @@ const S = {
   devMenu: null, newCanApprove: true,
   paused: false, budget: "under", diag: "never", learn: "pending",
   chatCase: "budget", osv: "warn", phone: "paired", phoneView: false, tg: "pause",
-  cli: "picker", engine: { n: "Claude Code", m: "Sonnet" }, folder: null, cliChat: true, cliAuto: false,
+  steer: "typing", steerEng: "Works", cli: "picker", engine: { n: "Claude Code", m: "Sonnet" }, folder: null, cliChat: true, cliAuto: false,
 };
 
 const VIEWS = [
-  ["settings", "Settings"], ["chat", "Chat"], ["cli", "CLI di chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
+  ["settings", "Settings"], ["chat", "Chat"], ["steer", "Steer (14c)"], ["cli", "CLI di chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
 ];
 const PANES = [
   ["General", [["chat", "Chat", 1], ["appearance", "Appearance"], ["notifications", "Notifications"], ["personal", "Personal", 1]]],
@@ -248,6 +248,7 @@ const NOTES = {
   usage: "<b>22.6-d.</b> Batas bulanan sekarang berakibat: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan (K-17).",
   automations: "<b>22.6-b.</b> Sakelar Pause automations di puncak pane (K-V5). Cakupan: jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh (K-14).",
   agents: "<b>23-d, 23-e, 23-f, 23-g, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Kartu In chat: CLI sebagai mesin chat dan izinnya di jadwal/kanal (K-22, K-23). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
+  view_steer: "<b>14c-0, AS-42 Steer (KI-3).</b> Composer tetap bisa diketik saat giliran berjalan; tombol kirim menjadi primary saat ada teks. Catatan tampil di transkrip dengan label Steer. Works dan Codex menyisipkannya setelah langkah berikutnya; Claude Code mengantre ke giliran berikut. Catatan yang menunggu bisa diubah atau dihapus. Stop membatalkan catatan yang belum terkirim.",
   view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
   remote: "<b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
   diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
@@ -461,6 +462,25 @@ When      Friday 09:00</pre>
     ${S.cli === "picker" ? picker : ""}${S.cli === "folder" ? folders : ""}</div>`;
 }
 
+function steerView() {
+  const n = S.steerEng, cc = n === "Claude Code", st = S.steer;
+  const note = "Use the 2026 tax rate, not 2025";
+  const label = { waiting: cc ? `Steer · sent when ${n} finishes this turn` : "Steer · added after the current step", added: "Steer", stopped: "Steer · not sent, the task was stopped" }[st];
+  let mid = `<div class="user">Fix the tax total in the March invoices</div>
+    <div class="act">Read 3 files · Ran <span class="mono">npm test</span></div>
+    <div class="act">Editing <span class="mono">invoices/tax.ts</span>…</div>`;
+  if (label) mid += `<div class="user" style="display:flex;flex-direction:column;gap:2px"><small class="hint">${label}</small>${note}</div>`;
+  if (st === "added") mid += `<div class="act">${n} read your note and is using the 2026 rate.</div><div class="act">Editing <span class="mono">invoices/tax.ts</span>…</div>`;
+  if (st === "stopped") mid += `<div class="act">Stopped</div>`;
+  const running = st !== "stopped";
+  const text = st === "typing" ? `<span style="color:var(--fg)">${note}</span>` : running ? "Add a note to the current task…" : "Reply to Works…";
+  const send = st === "typing" ? `<button class="btn primary" aria-label="Send note">↑</button>` : `<button class="btn" aria-label="Send" ${running ? "disabled" : ""}>↑</button>`;
+  const remove = st === "waiting" ? `<div class="strip" style="background:var(--surface);color:var(--muted)">1 note waiting<button class="btn" data-act="set:steer:typing">Edit</button><button class="btn" data-act="set:steer:typing" style="margin-left:0">Remove</button></div>` : "";
+  return `<div class="win chat"><div class="tb">March invoices</div><div class="scroll"><div class="col">${mid}</div></div>
+    <div class="dock"><div class="col">${remove}<div class="composer" style="display:flex;flex-direction:column;gap:10px">${text}
+    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button><span class="spacer"></span><button class="btn" style="border-radius:999px">${{ Works: "Auto", Codex: "Codex · gpt-6.1-sol", "Claude Code": "Claude Code · Sonnet" }[n]} ▾</button>${running ? '<button class="btn" aria-label="Stop">■</button>' : ""}${send}</div></div></div></div></div>`;
+}
+
 function desktopView() {
   const t = S.budget === "over" ? ["Monthly budget reached", "Automatic tasks are waiting. Chat still works."] : ["82% of the monthly budget used", "$24.60 of $30.00 this month."];
   return `<div class="stage"><div><h5>Menu tray</h5><div class="tray" role="menu">
@@ -500,6 +520,7 @@ function states() {
   if (S.view === "desktop") return chips("paused", [[false, "Berjalan"], [true, "Dijeda"]]) + "<span>·</span>" + budget;
   if (S.view === "phone") return chips("phone", [["paired", "Baru berpasangan"], ["on", "Notifikasi nyala"], ["blocked", "Diblokir browser"], ["ios", "iPhone belum dipasang"]]) + "<span>·</span>" + chips("phoneView", [[false, "Boleh menyetujui"], [true, "View only"]]);
   if (S.view === "cli") return chips("cli", [["picker", "Pemilih model"], ["folder", "Pilih folder"], ["folder-switched", "Folder diganti di tengah sesi"], ["approval", "Izin perintah dari CLI"], ["worksTool", "CLI memakai tool Works"], ["notsigned", "Belum masuk"], ["missing", "Belum terpasang"], ["quota", "Kuota habis"]]);
+  if (S.view === "steer") return chips("steer", [["typing", "Mengetik saat berjalan"], ["waiting", "Menunggu"], ["added", "Sudah disisipkan"], ["stopped", "Dibatalkan oleh Stop"]]) + "<span>·</span>" + chips("steerEng", [["Works", "Works"], ["Codex", "Codex"], ["Claude Code", "Claude Code (antre)"]]);
   if (S.view === "telegram") return chips("tg", [["pause", "/pause"], ["msg", "Pesan saat dijeda"], ["resume", "/resume"], ["stranger", "Pengirim tak dikenal"]]);
   return ({
     models: chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]),
@@ -525,7 +546,7 @@ function render() {
     const nav = PANES.map(([g, ps]) => `<h3>${g}</h3>${ps.map(([id, l, ch]) => `<button data-act="pane:${id}" ${S.pane === id ? 'aria-current="page"' : ""}>${l}${ch ? '<span class="dot" title="Berubah di Fase 22"></span>' : ""}</button>`).join("")}`).join("");
     const label = PANES.flatMap(([, ps]) => ps).find(([id]) => id === S.pane)[1];
     html = `<div class="win"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}</div>`;
-  } else html = { chat: chatView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
+  } else html = { chat: chatView, steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
   const focusId = document.activeElement && document.activeElement.id;
   $("#stage").innerHTML = html;
   if (focusId && $("#" + focusId)) { const el = $("#" + focusId); el.focus(); if (el.setSelectionRange && el.type !== "password") el.setSelectionRange(el.value.length, el.value.length); }
