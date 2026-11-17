@@ -13,7 +13,7 @@ import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
 import { confirmAction } from "@/lib/confirm";
 
 const RETENTION_FIELDS: { key: keyof RetentionSettings; label: string; hint: string; min: number; max: number }[] = [
-  { key: "log_days", label: "Keep history for (days)", hint: "Notifications, job runs, subagent runs and usage records older than this are deleted.", min: 7, max: 3650 },
+  { key: "log_days", label: "Keep history for (days)", hint: "Notifications, job runs, subagent runs and usage records older than this are deleted.", min: 31, max: 3650 },
   { key: "audit_days", label: "Keep audit log for (days)", hint: "The audit log is append-only; only entries older than this are removed.", min: 30, max: 3650 },
   { key: "backups_keep", label: "Backups to keep", hint: "Older backups (including automatic ones made before updates) are deleted.", min: 1, max: 100 },
   { key: "tool_versions_keep", label: "Old tool versions to keep", hint: "Per tool, besides the active version.", min: 0, max: 20 },

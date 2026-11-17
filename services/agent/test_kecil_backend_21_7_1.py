@@ -77,7 +77,7 @@ class UsageOnceTests(unittest.TestCase):
 
         adapter = provider_router.QuotaGuardedAdapter(Inner(), "gemini", None)
         request = SimpleNamespace(model="m", __dict__={"model": "m", "messages": []})
-        with mock.patch.object(adapter, "_prepare", return_value=request), mock.patch.object(provider_router, "_record_tokens", side_effect=lambda pid, raw, model=None: recorded.append(raw.usage_metadata.candidates_token_count)):
+        with mock.patch.object(adapter, "_prepare", return_value=request), mock.patch.object(provider_router, "_record_tokens", side_effect=lambda pid, raw, model=None, tool=None: recorded.append(raw.usage_metadata.candidates_token_count)):
             list(adapter.stream(request))
         self.assertEqual(recorded, [40])  # sekali, nilai akhir
 
@@ -93,7 +93,7 @@ class UsageOnceTests(unittest.TestCase):
 
         adapter = provider_router.QuotaGuardedAdapter(Inner(), "gemini", None)
         request = SimpleNamespace(model="m", __dict__={"model": "m", "messages": []})
-        with mock.patch.object(adapter, "_prepare", return_value=request), mock.patch.object(provider_router, "_record_tokens", side_effect=lambda pid, raw, model=None: recorded.append(raw.usage_metadata.candidates_token_count)):
+        with mock.patch.object(adapter, "_prepare", return_value=request), mock.patch.object(provider_router, "_record_tokens", side_effect=lambda pid, raw, model=None, tool=None: recorded.append(raw.usage_metadata.candidates_token_count)):
             stream = adapter.stream(request)
             next(stream)
             stream.close()

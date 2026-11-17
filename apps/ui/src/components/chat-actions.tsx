@@ -6,11 +6,33 @@ import { IconButton } from "@/components/icon-button";
 import { plainCalcText } from "@/lib/calc/plain";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import { fetchTtsAudioInfo } from "@/lib/chat-sse";
+import { useQuery } from "@tanstack/react-query";
 import { formatTokens } from "@/lib/context-usage";
+import { usageApi } from "@/lib/settings-api";
+import { toolLabel } from "@/lib/tool-descriptions";
 import { useChapters } from "@/components/chat-chapters";
 import { isTtsActive, playTts, stopTts, subscribeTts } from "@/lib/tts-player";
 
 const btn = "hover:bg-surface-2 hover:text-foreground";
+const MAX_CALL_ROWS = 5;
+
+/** 14c-3: daftar panggilan provider giliran ini di tooltip `.usage`. Dimuat saat tooltip dibuka; maksimal 5 baris, sisanya "+N more". */
+function UsageCalls({ conversationId, turnNo }: { conversationId: string; turnNo: number }) {
+  const query = useQuery({ queryKey: ["usage", "calls", conversationId, turnNo], queryFn: () => usageApi.calls(conversationId, turnNo), staleTime: 30_000 });
+  const calls = query.data?.calls ?? [];
+  if (calls.length === 0) return null;
+  return (
+    <span data-usage-calls="" className="mt-1.5 block border-t-[0.5px] border-border pt-1.5">
+      {calls.slice(0, MAX_CALL_ROWS).map((call) => (
+        <span key={call.call_no} className="flex justify-between gap-2 tabular-nums">
+          <span className="min-w-0 truncate">{`${call.call_no}. ${toolLabel(call.tool, "(answer)")}`}</span>
+          <span className="shrink-0">{`${formatTokens((call.input_tokens ?? 0) + (call.output_tokens ?? 0))} · ${call.cost_usd === null ? "no price" : `$${call.cost_usd < 0.001 ? call.cost_usd.toPrecision(2) : call.cost_usd.toFixed(3)}`}`}</span>
+        </span>
+      ))}
+      {calls.length > MAX_CALL_ROWS ? <span className="block">{`+${calls.length - MAX_CALL_ROWS} more`}</span> : null}
+    </span>
+  );
+}
 
 /** Action bar rendered *below* every AI answer (never inside the copied text). */
 export function ChatActionBar({
@@ -25,6 +47,8 @@ export function ChatActionBar({
   inputTokens,
   outputTokens,
   costUsd,
+  conversationId,
+  turnNo,
 }: {
   messageId: string;
   createdAt: number;
@@ -39,8 +63,12 @@ export function ChatActionBar({
   inputTokens?: number;
   outputTokens?: number;
   costUsd?: number;
+  /** 14c-3: untuk rincian panggilan di tooltip; tanpa keduanya, rincian tidak tampil. */
+  conversationId?: string | null;
+  turnNo?: number;
 }) {
   const [copied, setCopied] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
   const speaking = useSyncExternalStore(subscribeTts, () => isTtsActive(messageId));
   const [loadingAudio, setLoadingAudio] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -175,12 +203,12 @@ export function ChatActionBar({
         </DropdownMenu>
         {/* `.usage` (mockup): model · token · biaya, tooltip rincian saat hover atau fokus. cost_usd kosong = "$0" + keterangan harga. */}
         {inputTokens !== undefined && outputTokens !== undefined && (
-          <span data-usage="" tabIndex={0} className="group/usage relative ml-1.5 cursor-default rounded-md px-1.5 py-0.5 text-caption hover:bg-surface hover:text-foreground focus-visible:bg-surface">
+          <span data-usage="" tabIndex={0} onMouseEnter={() => setUsageOpen(true)} onFocus={() => setUsageOpen(true)} className="group/usage relative ml-1.5 cursor-default rounded-md px-1.5 py-0.5 text-caption hover:bg-surface hover:text-foreground focus-visible:bg-surface">
             {[model, `${formatTokens(inputTokens + outputTokens)} tokens`, `$${costUsd === undefined ? "0" : costUsd < 0.001 ? costUsd.toPrecision(2) : costUsd.toFixed(3)}`].filter(Boolean).join(" · ")}
             <span
               data-usage-tip=""
               role="tooltip"
-              className="pointer-events-none absolute bottom-6 left-0 z-(--z-menu) hidden w-52 rounded-lg border-hairline-strong bg-surface-2 px-2.5 py-2 text-caption leading-relaxed text-muted-foreground group-hover/usage:block group-focus-visible/usage:block"
+              className="pointer-events-none absolute bottom-6 left-0 z-(--z-menu) hidden w-64 rounded-lg border-hairline-strong bg-surface-2 px-2.5 py-2 text-caption leading-relaxed text-muted-foreground group-hover/usage:block group-focus-visible/usage:block"
             >
               {`Input ${formatTokens(inputTokens)}`}
               <br />
@@ -191,6 +219,7 @@ export function ChatActionBar({
                   Price not set for this model
                 </>
               )}
+              {usageOpen && conversationId && turnNo ? <UsageCalls conversationId={conversationId} turnNo={turnNo} /> : null}
             </span>
           </span>
         )}

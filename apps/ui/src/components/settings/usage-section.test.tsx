@@ -48,6 +48,31 @@ describe("Usage pane", () => {
     expect(screen.getByText(/of 20 calls used today/)).toBeTruthy();
   });
 
+  it("14c-3: segmen By tool memuat Tool, Calls, Tokens, Cost dengan nama ramah dan '(no tool)'", async () => {
+    stubBackend({
+      "GET /api/usage": DATA,
+      "GET /api/usage/tools": {
+        days: 7,
+        rows: [
+          { tool: "web_search", calls: 3, input_tokens: 3000, output_tokens: 300, cost_usd: 0.012, unpriced: 0 },
+          { tool: "run_shell,read_file", calls: 1, input_tokens: 100, output_tokens: 20, cost_usd: 0, unpriced: 1 },
+          { tool: null, calls: 5, input_tokens: 500, output_tokens: 100, cost_usd: 0.001, unpriced: 0 },
+        ],
+      },
+    });
+    renderWithApp(<UsageSection />);
+    await screen.findByText("6,000");
+    fireEvent.click(screen.getByRole("radio", { name: "By tool" }));
+    const table = await screen.findByRole("table", { name: "Usage by tool" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(4);
+    expect(within(rows[1]!).getByText("Search the web")).toBeTruthy();
+    expect(within(rows[1]!).getByText("3,300")).toBeTruthy();
+    expect(within(rows[2]!).getByText("Run a command, Read a file")).toBeTruthy();
+    expect(within(rows[2]!).getByText("No price")).toBeTruthy();
+    expect(within(rows[3]!).getByText("(no tool)")).toBeTruthy();
+  });
+
   it("shows an empty state when nothing was used", async () => {
     stubBackend({ "GET /api/usage": { ...DATA, rows: [], totals: { ...DATA.totals, requests: 0, input_tokens: 0, cost_usd: 0, cost_complete: true } } });
     renderWithApp(<UsageSection />);

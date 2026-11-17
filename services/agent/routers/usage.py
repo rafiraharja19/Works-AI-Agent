@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 import learning_quota
 import provider_router
 import tool_compression
-from store import audit, db
+from store import audit, db, usage_calls
 
 router = APIRouter()
 
@@ -74,3 +74,19 @@ async def put_compression(body: CompressionMode) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     await asyncio.to_thread(audit.record, "tool_compression", "admin", "approved", summary=f"mode kompresi hasil tool: {mode}", detail={"mode": mode}, actor="user")
     return {"mode": mode}
+
+
+def _first_day(days: int) -> str:
+    return (datetime.strptime(provider_router.today(), "%Y-%m-%d") - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+
+
+@router.get("/api/usage/tools")
+async def get_usage_tools(days: int = Query(default=7, ge=1, le=90)) -> dict:
+    """Biaya per tool (14c-3): panggilan, token, biaya. ``tool`` null = jawaban tanpa tool. Panggilan tanpa harga dihitung di ``unpriced``."""
+    return {"days": days, "rows": await asyncio.to_thread(usage_calls.by_tool, _first_day(days), provider_router.today())}
+
+
+@router.get("/api/usage/calls")
+async def get_usage_calls(conversation_id: str = Query(min_length=1), turn_no: int = Query(ge=1)) -> dict:
+    """Rincian per panggilan satu giliran (14c-3), untuk tooltip usage."""
+    return {"calls": await asyncio.to_thread(usage_calls.calls_for_turn, conversation_id, turn_no)}

@@ -300,7 +300,7 @@ def _count_model_request(provider_id: str, model_id: str) -> None:
     )
 
 
-def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, output_tokens: int, cached: int, written: int) -> None:
+def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, output_tokens: int, cached: int, written: int, tool: Optional[str] = None) -> None:
     """Token + biaya per model. Biaya memakai harga saat ini; tanpa harga lengkap, token dicatat di ``unpriced_tokens`` (bukan biaya nol)."""
     price = db.row("SELECT input_usd_per_mtok, output_usd_per_mtok FROM provider_models WHERE model_id = ?", (model_id,))
     priced = price is not None and price["input_usd_per_mtok"] is not None and price["output_usd_per_mtok"] is not None
@@ -314,9 +314,13 @@ def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, out
         "cost_usd = cost_usd + excluded.cost_usd, unpriced_tokens = unpriced_tokens + excluded.unpriced_tokens",
         (today(), provider_id, model_id, input_tokens, output_tokens, cached, written, cost, unpriced),
     )
+    from store import usage_calls
+
+    usage_calls.record(day=today(), provider_id=provider_id, model_id=model_id, input_tokens=input_tokens, output_tokens=output_tokens,
+                       cached=cached, written=written, cost_usd=cost if priced else None, tool=tool)
 
 
-def _record_tokens(provider_id: str, raw: Any, model_id: Optional[str] = None) -> None:
+def _record_tokens(provider_id: str, raw: Any, model_id: Optional[str] = None, tool: Optional[str] = None) -> None:
     usage = getattr(raw, "usage_metadata", None)
     if usage is None:
         return
@@ -345,6 +349,7 @@ def _record_tokens(provider_id: str, raw: Any, model_id: Optional[str] = None) -
             output_tokens if isinstance(output_tokens, int) else 0,
             cached if isinstance(cached, int) and not isinstance(cached, bool) else 0,
             written if isinstance(written, int) and not isinstance(written, bool) else 0,
+            tool,
         )
 
 
@@ -365,6 +370,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
         return TurnRequest(**{**request.__dict__, "model": row["remote_name"]})
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
+        tools_asked: list[str] = []  # 14c-3: tool yang diminta jawaban panggilan ini
         last_usage = None  # usage tiap potongan bersifat kumulatif (Gemini) atau tunggal di akhir: catat nilai terakhir SEKALI per giliran (21.7-1, A-L3-04)
         counted = False
         try:
@@ -374,10 +380,11 @@ class QuotaGuardedAdapter(ProviderAdapter):
                     self._count(request.model)
                 if getattr(delta.raw, "usage_metadata", None) is not None:
                     last_usage = delta.raw
+                tools_asked.extend(part["name"] for part in delta.parts if part.get("type") == "tool_call" and part.get("name"))
                 yield delta
         finally:
             if last_usage is not None:
-                _record_tokens(self.provider_id, last_usage, request.model)
+                _record_tokens(self.provider_id, last_usage, request.model, ",".join(tools_asked) or None)
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         prepared = self._prepare(TurnRequest(model=model, messages=[]))
@@ -388,7 +395,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
     def generate(self, request: TurnRequest) -> GenerateResult:
         result = self.inner.generate(self._prepare(request))
         self._count(request.model)
-        _record_tokens(self.provider_id, result.raw, request.model)
+        _record_tokens(self.provider_id, result.raw, request.model, ",".join(c["name"] for c in result.tool_calls if c.get("name")) or None)
         return result
 
     def _count(self, model: str) -> None:

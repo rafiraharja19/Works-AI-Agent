@@ -5,7 +5,8 @@ import { Badge, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/c
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { budgetApi, providersApi, usageApi, type CompressionSnapshot, type UsageRow } from "@/lib/settings-api";
+import { budgetApi, providersApi, usageApi, type CompressionSnapshot, type UsageRow, type UsageToolRow } from "@/lib/settings-api";
+import { toolLabel } from "@/lib/tool-descriptions";
 
 const PERIODS = [
   { value: "7", label: "7 days" },
@@ -35,6 +36,43 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 function Cost({ row }: { row: UsageRow }) {
   return row.priced && row.cost_usd !== null ? <>{dollars(row.cost_usd)}</> : <Badge tone="warn">No price</Badge>;
+}
+
+const VIEWS = [
+  { value: "model", label: "By model" },
+  { value: "tool", label: "By tool" },
+] as const;
+
+/** 14c-3: biaya per tool; urut menurut biaya (dari backend). Panggilan tanpa harga ditandai, bukan dihitung nol. */
+function ToolTable({ rows }: { rows: UsageToolRow[] }) {
+  return (
+    <div className="border-t-[0.5px] border-border px-3.5 py-3 overflow-x-auto">
+      <table className="w-full min-w-[28rem] text-left text-body">
+        <caption className="sr-only">Usage by tool</caption>
+        <thead>
+          <tr className="border-b border-border text-footnote text-muted-foreground">
+            <th scope="col" className="py-2 pr-3 font-semibold">Tool</th>
+            <th scope="col" className="py-2 pr-3 text-right font-semibold">Calls</th>
+            <th scope="col" className="py-2 pr-3 text-right font-semibold">Tokens</th>
+            <th scope="col" className="py-2 text-right font-semibold">Cost</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((row) => (
+            <tr key={row.tool ?? ""}>
+              <td className="py-2 pr-3">{toolLabel(row.tool, "(no tool)")}</td>
+              <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.calls)}</td>
+              <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.input_tokens + row.output_tokens)}</td>
+              <td className="py-2 text-right tabular-nums">
+                {dollars(row.cost_usd)}
+                {row.unpriced > 0 ? <span className="ml-1.5 align-middle"><Badge tone="warn">No price</Badge></span> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 const VERDICTS: Record<CompressionSnapshot["verdict"], string> = {
@@ -253,6 +291,8 @@ export function UsageSection() {
   const query = useQuery({ queryKey: ["usage", days], queryFn: () => usageApi.get(Number(days)) });
   const data = query.data;
   const providerName = useProviderName();
+  const [view, setView] = useState<"model" | "tool">("model");
+  const tools = useQuery({ queryKey: ["usage", "tools", days], queryFn: () => usageApi.tools(Number(days)), enabled: view === "tool" });
 
   return (
     <div className="flex flex-col gap-3">
@@ -277,8 +317,19 @@ export function UsageSection() {
       </PaneCard>
 
       {data && data.rows.length > 0 ? (
-        <PaneCard title="By day and model">
-          <div className="border-t-[0.5px] border-border px-3.5 py-3 overflow-x-auto">
+        <PaneCard title={view === "model" ? "By day and model" : "By tool"} actions={<SegmentedControl label="Group by" value={view} onChange={setView} options={VIEWS} />}>
+          {view === "tool" ? (
+            <QueryState query={tools}>
+              {tools.data && tools.data.rows.length > 0 ? (
+                <ToolTable rows={tools.data.rows} />
+              ) : (
+                <div className="border-t-[0.5px] border-border px-3.5 py-3">
+                  <EmptyState icon={BarChart3}>No tool calls in this period yet. Detail starts from the day this version was installed.</EmptyState>
+                </div>
+              )}
+            </QueryState>
+          ) : null}
+          <div hidden={view !== "model"} className="border-t-[0.5px] border-border px-3.5 py-3 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left text-body">
               <caption className="sr-only">Usage by day and model</caption>
               <thead>

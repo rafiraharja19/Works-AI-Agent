@@ -31,6 +31,7 @@ export function ChatMessageItem({
   lastRequestMessageId,
   isLast,
   turnStartedAt,
+  turnNo,
   reduceMotion,
   onRetry,
   onRepairDiagram,
@@ -45,6 +46,8 @@ export function ChatMessageItem({
   isLast?: boolean;
   /** Waktu pesan pengguna yang memulai giliran ini; footer perubahan hanya memuat checkpoint sesudahnya (14b.9e). */
   turnStartedAt?: number;
+  /** Urutan giliran pengguna (1, 2, ...) untuk rincian biaya per panggilan (14c-3). */
+  turnNo?: number;
   reduceMotion?: boolean | null;
   onRetry: (id: string) => Promise<boolean>;
   onRepairDiagram?: (messageId: string, failedCode: string, error?: string) => Promise<boolean>;
@@ -214,6 +217,8 @@ export function ChatMessageItem({
           inputTokens={m.inputTokens}
           outputTokens={m.outputTokens}
           costUsd={m.costUsd}
+          conversationId={incognito ? null : conversationId}
+          turnNo={turnNo}
         />
       )}
       {m.suggestions && (

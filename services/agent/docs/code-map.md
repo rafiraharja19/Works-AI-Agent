@@ -187,6 +187,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `store/checkpoints.py` | Checkpoint berkas tanpa git (15.1-d): `snapshot` menyalin berkas target ke blob ber-hash sebelum `write_file`/`edit`/`apply_patch`/`run_shell`; `prune` (30 hari atau 2 GB) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/retention.py` | Retensi otomatis: pangkas tabel log/riwayat menurut umur (audit_log lewat pencopotan pemicu dalam satu transaksi), backup lama, berkas sementara `works-*`; dijalankan saat start dan harian | [database.md](database.md) |
+| `store/usage_calls.py` | Biaya per panggilan provider (14c-3, KI-2): satu baris per panggilan di `usage_calls` (konteks origin/run/percakapan dari `request_context`), agregat per tool, rincian giliran, biaya bulan berjalan untuk 22.6-d | [database.md](database.md) |
 | `store/bundle.py` | Backup lengkap ZIP (`works.db` + `files/`, tanpa kompresi) dan pemulihannya; nama entri ZIP divalidasi | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |

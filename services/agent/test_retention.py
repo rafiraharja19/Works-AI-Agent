@@ -37,7 +37,7 @@ class RetentionCase(unittest.TestCase):
 class SettingsTests(RetentionCase):
     def test_defaults_update_and_validation(self):
         self.assertEqual(retention.get_settings(), {"log_days": 90, "audit_days": 365, "backups_keep": 10, "tool_versions_keep": 2})
-        self.assertEqual(retention.update_settings({"log_days": 30})["log_days"], 30)
+        self.assertEqual(retention.update_settings({"log_days": 45})["log_days"], 45)
         self.assertEqual(retention.get_settings()["backups_keep"], 10)  # yang tidak diubah tetap
         for bad in ({"log_days": 1}, {"backups_keep": 0}, {"log_days": True}, {"log_days": "30"}, {"tidak_ada": 1}):
             with self.subTest(bad), self.assertRaises(ValueError):
@@ -156,11 +156,11 @@ class RunAllAndApiTests(RetentionCase):
     def test_endpoints(self):
         client = TestClient(main.app)
         self.assertEqual(client.get("/api/settings/retention").json()["log_days"], 90)
-        self.assertEqual(client.put("/api/settings/retention", json={"log_days": 30}).json()["log_days"], 30)
+        self.assertEqual(client.put("/api/settings/retention", json={"log_days": 45}).json()["log_days"], 45)
         self.assertEqual(client.put("/api/settings/retention", json={"log_days": 1}).status_code, 422)
         self.assertEqual(client.put("/api/settings/retention", json={"nope": 1}).status_code, 422)
         report = client.post("/api/maintenance/prune").json()
-        self.assertEqual(report["settings"]["log_days"], 30)
+        self.assertEqual(report["settings"]["log_days"], 45)
         self.assertIn("tables", report)
         tools = [r["tool"] for r in db.rows("SELECT tool FROM audit_log")]
         self.assertIn("settings:retention", tools)
