@@ -40,3 +40,27 @@ Aturan pemilik: berkas di C: dihapus hanya dengan izin per kandidat. Kolom "aman
 - **Folder `works-*` lama (>2 hari)**: +2,3 GB; seluruh `works-*` (setelah semua sesi/tes berhenti): 13,0 GB. Ini kandidat terbesar dan sumbernya tes yang tidak membersihkan data dirnya (tindak lanjut kode: tes harus `rmtree` data dir di teardown).
 - **Perlu keputusan pemilik**: `vm_bundles` (hingga ±2,5 GB sisa `.zst`), Temp\claude 1,2 GB, uv 0,8 GB, Downloads, Windows\Temp.
 - Total potensi: ±18 GB (±5,3 GB tanpa risiko termasuk `works-*` lama; sisanya setelah izin).
+
+## Hasil pembersihan (2026-11-17, izin pemilik)
+
+Bebas C: sebelum 30,41 GB, sesudah 47,76 GB: **±17,35 GB dibebaskan**. Berkas terkunci dilewati, tanpa paksa.
+
+| Kandidat | Hasil |
+|---|---|
+| `Temp\works-*` | 3.985 folder dihapus (yang diubah <30 menit lalu dilewati), 13.090 MB |
+| `.tmp`/berkas longgar >7 hari | 251 dihapus, 100 MB |
+| `node-compile-cache` | dihapus, 727 MB |
+| `vscode-stable-user-x64` | dihapus, 273 MB |
+| `Diagnostics`, `dist-sesudah` | dihapus, 68 + 28 MB |
+| `npm-cache\_npx` | sebagian (ada isi terkunci), 537 MB |
+| `npm cache clean --force` | dijalankan, 1.244 MB |
+| `pip cache purge` | dijalankan, 79 MB |
+| `electron` | sebagian (isi terkunci), 151 MB |
+| `electron-builder` | dihapus, 30 MB |
+| `CrashDumps\*.dmp` | 2 dihapus, 77 MB |
+| `uv cache clean` | dijalankan, 0 MB (cache aktif di `D:\Tools\uv`; `Local\uv\python` tidak disentuh) |
+| `C:\Windows\Temp` (tanpa admin, >7 hari) | 34 dihapus, 2 terkunci, 130 MB |
+| `vm_bundles\warm\*\rootfs.vhdx.zst` | dihapus, 1.230 MB |
+
+Dilewati: `Temp\claude` (tidak yakin sesi mana sudah ditutup), `Local\uv\python`, `rootfs.vhdx` aktif dan `.zst` utama, Downloads, cache Chromium Claude, `claude-code*`, `%APPDATA%\Works`, disk D:.
+Catatan: sisa isi terkunci `npm-cache\_npx` dan `electron` bisa dihapus saat tidak ada proses yang memakainya.
