@@ -227,10 +227,11 @@ const S = {
   devMenu: null, newCanApprove: true,
   paused: false, budget: "under", diag: "never", learn: "pending",
   chatCase: "budget", osv: "warn", phone: "paired", phoneView: false, tg: "pause",
+  cli: "picker", engine: { n: "Claude Code", m: "Sonnet" }, folder: null, cliChat: true, cliAuto: false,
 };
 
 const VIEWS = [
-  ["settings", "Settings"], ["chat", "Chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
+  ["settings", "Settings"], ["chat", "Chat"], ["cli", "CLI di chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
 ];
 const PANES = [
   ["General", [["chat", "Chat", 1], ["appearance", "Appearance"], ["notifications", "Notifications"], ["personal", "Personal", 1]]],
@@ -246,10 +247,11 @@ const NOTES = {
   personal: "<b>22.1-a.</b> Usulan memori dari giliran yang membaca web, browser, lampiran, atau berkas di luar folder kerja tidak disimpan otomatis; ia menunggu di kartu yang sudah ada dengan alasannya (K-2). Tidak ada mode baru (K-3).",
   usage: "<b>22.6-d.</b> Batas bulanan sekarang berakibat: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan (K-17).",
   automations: "<b>22.6-b.</b> Sakelar Pause automations di puncak pane (K-V5). Cakupan: jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh (K-14).",
-  agents: "<b>22.5-a, 22.5-b, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
+  agents: "<b>23-d, 23-e, 23-f, 23-g, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Kartu In chat: CLI sebagai mesin chat dan izinnya di jadwal/kanal (K-22, K-23). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
+  view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
   remote: "<b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
   diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
-  view_chat: "<b>Permukaan chat.</b> Banner batas belanja di atas composer (K-V6), kartu izin agent eksternal yang menyebut agent dan akun yang ditagih (22.5-b), kartu pasang paket dengan hasil cek advisori (22.6-a, K-13), dan baris aktivitas saat web search memakai cadangan (22.6-e).",
+  view_chat: "<b>Permukaan chat.</b> Banner batas belanja di atas composer (K-V6), kartu izin agent eksternal yang menyebut agent dan akun yang ditagih (23-g), kartu pasang paket dengan hasil cek advisori (22.6-a, K-13), dan baris aktivitas saat web search memakai cadangan (22.6-e).",
   view_desktop: "<b>Menu tray dan notifikasi desktop.</b> Butir Pause automations di menu tray (K-V5); notifikasi batas belanja 80% dan 100% (K-17).",
   view_phone: "<b>Halaman web-remote di HP.</b> Tombol Turn on notifications setelah pairing (22.4-c, menunggu ADR dan spike K-12) dan keadaan perangkat view-only (22.4-a).",
   view_telegram: "<b>Kanal pesan.</b> Perintah /pause dan /resume, dan jawaban saat Works dijeda (22.6-b, K-14).",
@@ -328,6 +330,9 @@ P.agents = () => {
   ${card("Codex", row("App", S.codex === "missing" ? "Install Codex and make sure the <code>codex</code> command works in a terminal." : "Version 0.52.0", S.codex === "missing" ? '<span class="badge bad">Not found</span>' : '<span class="badge good">Installed</span>') +
     (S.codex === "missing" ? "" : row("Sign-in", S.codex === "in" ? "Uses the ChatGPT sign-in of the Codex app." : "Open a terminal, run <code>codex login</code>, and sign in with ChatGPT.", signin("codex", S.codex))) +
     '<p class="pnote">Usage counts against your ChatGPT plan.</p>')}
+  ${card("In chat", row("Use Claude Code and Codex in chat", "Adds them to the model picker. Some Works features, such as model roles and costs in Usage, are not used with them.", sw(S.cliChat, "cliChat", "Use Claude Code and Codex in chat")) +
+    row("Allow in schedules and channels", "Off by default. Each schedule and channel still has to choose them. Automatic runs use your plan's limits.", sw(S.cliAuto, "cliAuto", "Allow in schedules and channels")) +
+    (S.cliAuto ? row("Automatic runs per day", "Counts schedule, webhook, and channel runs together. Pause automations stops them too.", '<span>20</span><button class="btn">Change</button>') : ""))}
   ${card("Coding rules", `<div class="row col"><div class="l"><b>Keep changes small</b><small>${rules} Applies to coding tasks only.</small></div>${seg("rules", S.rules, [["off", "Off"], ["lite", "Lite"], ["full", "Full"], ["ultra", "Ultra"]])}</div><p class="pnote">Rules text from Ponytail (MIT License).</p>`)}
   ${card("Limits", row("1 agent at a time · 30 minutes per task · budget $2.00 by default", "Coding agents are not sandboxed: they can run shell commands and use the network inside their worktree."))}
   </div>`;
@@ -414,6 +419,48 @@ Advisories ${v[0].replace(/<[^>]+>/g, "")}${v[1] ? "\n" + v[1] : ""}</pre>
   return `<div class="win chat"><div class="tb">Works</div><div class="scroll"><div class="col">${mid}</div></div><div class="dock"><div class="col">${banner}<div class="composer">Reply to Works…</div></div></div></div>`;
 }
 
+function cliView() {
+  const e = S.engine, cl = e.n === "Claude Code";
+  const opt = (n, m, sub, on) => `<button role="menuitemradio" aria-checked="${on}" data-act="eng:${n}:${m}" style="display:flex;width:100%;text-align:left;border:0;background:none;padding:6px 12px;border-radius:6px"><span style="flex:1"><span style="display:block">${m}</span><small class="hint">${sub}</small></span>${on ? "✓" : ""}</button>`;
+  const grp = (t) => `<div style="font-size:11px;color:var(--muted);padding:8px 12px 2px">${t}</div>`;
+  const picker = `<div class="menu" role="menu" style="right:auto;left:auto;bottom:62px;top:auto;position:absolute;right:120px;width:300px;max-height:420px;overflow:auto">
+    ${opt("Works", "Auto", "Works picks the model for each task", e.n === "Works")}
+    ${opt("Works", "gemini-3.5-flash-lite", "gemini", false)}
+    ${opt("Works", "nvidia/nemotron-3.5-lightning:free", "openrouter", false)}
+    ${grp("Claude Code · your Claude plan")}
+    ${["Opus", "Sonnet", "Haiku", "Fable"].map((m) => opt("Claude Code", m, "Claude Code", cl && e.m === m)).join("")}
+    ${grp("Codex · your ChatGPT plan")}
+    ${["gpt-6.1-sol", "Codex default"].map((m) => opt("Codex", m, "Listed by Codex", !cl && e.n === "Codex" && e.m === m)).join("")}
+  </div>`;
+  const folders = `<div class="menu" role="menu" style="position:absolute;top:auto;bottom:62px;right:auto;left:120px;width:280px">
+    <div style="font-size:11px;color:var(--muted);padding:6px 12px 2px">Folders allowed in Access</div>
+    ${["D:\\Code\\invoices", "D:\\Clients\\Acme"].map((p) => `<button role="menuitemradio" aria-checked="${S.folder === p}" data-act="folder:${p}" class="mono">${p}</button>`).join("")}
+    <hr style="border:0;border-top:.5px solid var(--border);margin:4px 0"><button role="menuitemradio" aria-checked="${!S.folder}" data-act="folder:">No folder · chat and Works tools only</button></div>`;
+  let mid = `<div class="user">What did we decide about the invoice export last week?</div>
+    <div class="act">Searched Works memory · Read 2 conversations</div>
+    <div class="answer">You chose PDF exports sent on the 1st, and asked to keep CSV as an option for Acme.</div>`;
+  if (S.cli === "folder-switched") mid += `<div class="act">Working folder changed to <span class="mono">${S.folder || "D:\\Code\\invoices"}</span>. ${e.n} picked up the same conversation.</div>`;
+  if (S.cli === "approval") mid += `<div class="user">Run the tests and fix the date bug</div>
+    <section class="qcard" role="group" aria-labelledby="qc"><header><h4 id="qc">Run a command?</h4><p>${e.n} wants to run this in <span class="mono">D:\\Code\\invoices</span>.</p></header>
+    <pre>npm test -- invoices/date.test.ts</pre>
+    <button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Allow for this chat</button><button class="opt"><kbd>3</kbd>Deny</button></section>`;
+  if (S.cli === "worksTool") mid += `<div class="user">Remind me to send it on Friday at 9</div>
+    <section class="qcard" role="group" aria-labelledby="qw"><header><h4 id="qw">Create a reminder?</h4><p>${e.n} is using a Works tool.</p></header>
+    <pre>Reminder  Send the Acme invoice
+When      Friday 09:00</pre>
+    <button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Allow for this chat</button><button class="opt"><kbd>3</kbd>Deny</button></section>`;
+  const err = { notsigned: `${e.n} is not signed in. Open a terminal, run <code>${cl ? "claude" : "codex login"}</code>, and sign in. Works stores no token.`,
+    missing: `${e.n} is not installed. Install it and make sure the <code>${cl ? "claude" : "codex"}</code> command works in a terminal.`,
+    quota: `You have reached your ${cl ? "Claude" : "ChatGPT"} plan limit. Pick a Works model to keep going, or try again after the limit resets.` }[S.cli];
+  if (err) mid += `<div class="user">Summarize the open pull requests</div><p class="callout bad" style="margin:0">${err}</p>`;
+  const notice = S.cli === "chosen" && e.n !== "Works" ? `<div class="strip" style="background:var(--bg-accent);color:var(--link)">Some Works features, such as model roles and costs in Usage, are not used with ${e.n}.<button class="btn" data-act="noop">Got it</button></div>` : "";
+  const chip = (t, act, label) => `<button class="btn" data-act="${act}" aria-label="${label}" style="border-radius:999px">${t} ▾</button>`;
+  return `<div class="win chat" style="position:relative"><div class="tb">Invoice export</div><div class="scroll"><div class="col">${mid}</div></div>
+    <div class="dock"><div class="col">${notice}<div class="composer" style="display:flex;flex-direction:column;gap:10px"><span>Reply to Works…</span>
+    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button>${chip("Manual", "noop", "Mode")}${chip(S.folder ? S.folder.split("\\").pop() : "No folder", "set:cli:folder", "Working folder")}<span class="spacer"></span>${chip(e.n === "Works" ? "Auto" : e.n + " · " + e.m, "set:cli:picker", "Model")}<button class="btn" aria-label="Send">↑</button></div></div></div></div>
+    ${S.cli === "picker" ? picker : ""}${S.cli === "folder" ? folders : ""}</div>`;
+}
+
 function desktopView() {
   const t = S.budget === "over" ? ["Monthly budget reached", "Automatic tasks are waiting. Chat still works."] : ["82% of the monthly budget used", "$24.60 of $30.00 this month."];
   return `<div class="stage"><div><h5>Menu tray</h5><div class="tray" role="menu">
@@ -452,6 +499,7 @@ function states() {
     (S.chatCase === "osv" ? "<span>·</span>" + chips("osv", [["clean", "Bersih"], ["warn", "Ada advisori"], ["mal", "Malware"], ["off", "OSV tidak terjangkau"]]) : "<span>·</span>" + budget);
   if (S.view === "desktop") return chips("paused", [[false, "Berjalan"], [true, "Dijeda"]]) + "<span>·</span>" + budget;
   if (S.view === "phone") return chips("phone", [["paired", "Baru berpasangan"], ["on", "Notifikasi nyala"], ["blocked", "Diblokir browser"], ["ios", "iPhone belum dipasang"]]) + "<span>·</span>" + chips("phoneView", [[false, "Boleh menyetujui"], [true, "View only"]]);
+  if (S.view === "cli") return chips("cli", [["picker", "Pemilih model"], ["folder", "Pilih folder"], ["folder-switched", "Folder diganti di tengah sesi"], ["approval", "Izin perintah dari CLI"], ["worksTool", "CLI memakai tool Works"], ["notsigned", "Belum masuk"], ["missing", "Belum terpasang"], ["quota", "Kuota habis"]]);
   if (S.view === "telegram") return chips("tg", [["pause", "/pause"], ["msg", "Pesan saat dijeda"], ["resume", "/resume"], ["stranger", "Pengirim tak dikenal"]]);
   return ({
     models: chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]),
@@ -477,7 +525,7 @@ function render() {
     const nav = PANES.map(([g, ps]) => `<h3>${g}</h3>${ps.map(([id, l, ch]) => `<button data-act="pane:${id}" ${S.pane === id ? 'aria-current="page"' : ""}>${l}${ch ? '<span class="dot" title="Berubah di Fase 22"></span>' : ""}</button>`).join("")}`).join("");
     const label = PANES.flatMap(([, ps]) => ps).find(([id]) => id === S.pane)[1];
     html = `<div class="win"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}</div>`;
-  } else html = { chat: chatView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
+  } else html = { chat: chatView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
   const focusId = document.activeElement && document.activeElement.id;
   $("#stage").innerHTML = html;
   if (focusId && $("#" + focusId)) { const el = $("#" + focusId); el.focus(); if (el.setSelectionRange && el.type !== "password") el.setSelectionRange(el.value.length, el.value.length); }
@@ -511,7 +559,9 @@ document.addEventListener("click", (e) => {
   else if (a === "add") { const p = PRESETS.find((x) => x.id === S.pick); S.added.push({ n: p.n, local: p.local, free: p.free, count: Object.keys(S.chosen).length }); S.sheet = null; }
   else if (a === "catalog") { S.catalog = "busy"; render(); setTimeout(() => { S.catalog = "fresh"; render(); }, 800); return; }
   else if (a === "pause") S.paused = !S.paused;
-  else if (a === "agentsOn" || a === "newCanApprove") S[a] = !S[a];
+  else if (a === "agentsOn" || a === "newCanApprove" || a === "cliChat" || a === "cliAuto") S[a] = !S[a];
+  else if (a === "eng") { S.engine = { n: b, m: c }; S.cli = "chosen"; }
+  else if (a === "folder") { const was = S.folder; S.folder = el.dataset.act.slice(7) || null; S.cli = was !== S.folder && S.folder ? "folder-switched" : "picker"; }
   else if (a === "token") { if (confirm("Remove the saved Claude subscription token?\n\n(Di Works ini memakai ConfirmDialog, fokus bawaan Cancel.)")) S.token = false; }
   else if (a === "dev") { const d = S.devices.find((x) => x.id === +b); d.ok = !d.ok; }
   else if (a === "devmenu") S.devMenu = S.devMenu === +b ? null : +b;

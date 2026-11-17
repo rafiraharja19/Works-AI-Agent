@@ -1,6 +1,6 @@
-# Rencana Fase 22: adopsi rujukan
+# Rencana Fase 22 dan 23: adopsi rujukan, mesin CLI di chat
 
-Status: **rencana utuh, disusun 2026-11-17 setelah pemilik menjawab semua keputusan dan menyetujui mockup. Belum ada implementasi.** Dokumen ini adalah satu-satunya sumber pelaksanaan Fase 22. Bila berbeda dengan [rencana-adopsi-rujukan.md](rencana-adopsi-rujukan.md), dokumen ini yang berlaku; dokumen itu tinggal sebagai catatan asal-usul keputusan.
+Status: **rencana utuh, disusun 2026-11-17 setelah pemilik menjawab semua keputusan dan menyetujui mockup. Belum ada implementasi.** Diperbarui 2026-11-17: 22.5 diganti **Fase 23 "Mesin CLI di chat"** ([adr-cli-di-chat.md](adr-cli-di-chat.md), K-20..K-23). Dokumen ini adalah satu-satunya sumber pelaksanaan Fase 22 dan 23. Bila berbeda dengan [rencana-adopsi-rujukan.md](rencana-adopsi-rujukan.md), dokumen ini yang berlaku; dokumen itu tinggal sebagai catatan asal-usul keputusan.
 
 Bahan:
 - Temuan: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `S1`, `C3-b`, dst.) dan [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md) (ID `M-38`, dst.).
@@ -13,7 +13,9 @@ Bahan:
 
 Fase 22 menutup dua celah keamanan yang ditemukan audit (memori tersimpan otomatis dari sumber luar; token Claude dipakai bersama), mempermudah penambahan provider, memberi kontrol gaya jawaban, dan menambah enam butir kecil dari inventaris fitur. Lapisan: Kemampuan. Dua rilis: **1.12.0** dan **1.13.0**.
 
-Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider, endpoint `/v1`, adapter provider baru, aplikasi seluler asli, identitas Ed25519 per perangkat, ACP/PTY, adu hasil agent (tetap 15.12-g), proxy kompresi, platform pesan baru, perbaikan otomatis oleh diagnostik, membunuh tugas berjalan lewat henti darurat, batas belanja per provider.
+Fase 23 menjadikan Works GUI untuk Claude Code dan Codex: pemilik memilih CLI dan modelnya di pemilih model composer, CLI menjadi mesin agent percakapan itu, dan semua tool Works tersedia untuknya lewat MCP dengan kartu izin Works sebagai satu-satunya pintu. Rilis **1.14.0**. Rancangan: [adr-cli-di-chat.md](adr-cli-di-chat.md).
+
+Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider model (CLI dengan login-nya sendiri bukan provider), endpoint `/v1`, adapter provider baru, aplikasi seluler asli, identitas Ed25519 per perangkat, ACP/PTY, Claude Code sebagai "model mentah" di bawah loop agent Works, adu hasil agent (tetap 15.12-g), proxy kompresi, platform pesan baru, perbaikan otomatis oleh diagnostik, membunuh tugas berjalan lewat henti darurat, batas belanja per provider.
 
 ## 2. Keputusan pemilik yang mengikat
 
@@ -22,8 +24,8 @@ Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider, endp
 | K-1 | Fase 22 setelah 14c (1.11.0). Hanya 22.0 yang boleh mulai sekarang. |
 | K-2 | Giliran "bersumber luar" = web, browser, lampiran, `read_file` di luar folder kerja. **MCP dan `coding_agent` tidak termasuk.** |
 | K-3 | Tidak ada mode belajar "tinjau dulu". |
-| K-4 | Works berhenti menyimpan token Claude; CLI memakai login-nya sendiri. |
-| K-5 | Codex CLI ditambahkan, memakai login ChatGPT milik CLI. |
+| K-4 | Works berhenti menyimpan token Claude; CLI memakai login-nya sendiri. Dilaksanakan di Fase 23 (23-a, 23-g). |
+| K-5 | Codex CLI ditambahkan, memakai login ChatGPT milik CLI. Dilaksanakan di Fase 23 (23-e). |
 | K-6 | Coding rules memakai **salinan teks Ponytail** (MIT), mati bawaan, level Off/Lite/Full/Ultra. |
 | K-7 | Level Terse memakai **salinan teks Caveman** (Apache-2.0); dibatalkan bila hemat token keluaran < 10% terhadap Brief. |
 | K-8 | Preset provider seluas mungkin, provider lokal di urutan teratas, ditambah katalog model otomatis. |
@@ -38,6 +40,10 @@ Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider, endp
 | K-17 | Batas bulanan: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan. |
 | K-18 | 22.6-a, -b, -d di 1.12.0; 22.6-c, -e, -f di 1.13.0. |
 | K-19 | Katalog model dari OpenRouter dan models.dev. |
+| K-20 | Semua tool Works tersedia untuk CLI lewat MCP sejak awal; tool tulis lewat kartu izin Works. |
+| K-21 | Folder kerja CLI dipilih per percakapan dari folder di Access; tanpa folder CLI tetap mengobrol dan memakai tool Works; folder bisa dipilih atau diganti di tengah sesi. |
+| K-22 | 22.5 diganti Fase 23 (rilis 1.14.0 setelah 1.13.0). `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama. |
+| K-23 | Jadwal, webhook, dan kanal boleh memakai CLI (mati bawaan per jadwal/kanal, batas run harian). |
 | K-V1 | Sheet tiga langkah; form lama di balik "Advanced…". |
 | K-V2, K-V2b | Answer length di pane Chat (segmented, empat nilai); Coding rules di pane Coding agents. |
 | K-V3 | Satu baris per perangkat: `Switch` Can approve, lencana Notifications, menu ⋯ Revoke. |
@@ -73,13 +79,21 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 | G3 | 22.2-c · 22.3-c | 22.3-c setelah 22.3-b (`prompt_modules.py`) |
 | G4 | 22.2-d · 22.2-e | 22.2-e hanya bila ADR disetujui |
 | R1 | Rilis **1.12.0** | Prosedur rilis di PLAN |
-| G5 | 22.4-0 (ADR + spike) · 22.5-0 (ADR) · 22.6-c · 22.6-e · 22.6-f | Dua ADR berhenti menunggu pemilik |
-| G6 | 22.4-a 🔒 · 22.5-a 🔒 | |
-| G7 | 22.4-b 🔒 · 22.5-b 🔒 | |
-| G8 | 22.4-c · 22.5-c (audit) | |
+| G5 | 22.4-0 (ADR + spike) · 22.6-c · 22.6-e · 22.6-f | ADR berhenti menunggu pemilik |
+| G6 | 22.4-a 🔒 | |
+| G7 | 22.4-b 🔒 | |
+| G8 | 22.4-c | |
 | R2 | Rilis **1.13.0** | |
+| G9 | 23-0 (ADR + spike) | Berhenti menunggu pemilik |
+| G10 | 23-a | |
+| G11 | 23-b 🔒 | |
+| G12 | 23-c 🔒 · 23-d | 23-c di backend MCP, 23-d di UI dan rute folder |
+| G13 | 23-e 🔒 · 23-g 🔒 | 23-g tidak mengubah `cli_engine/` |
+| G14 | 23-f 🔒 | |
+| G15 | 23-h (audit) | |
+| R3 | Rilis **1.14.0** | |
 
-Berkas yang dipakai lebih dari satu irisan (alasan urutan): `scheduler.py`, `proactive.py`, `webhooks.py` (22.6-b lalu 22.6-d); `provider_admin.py`, `routers/providers.py` (22.2-a, -b, -c, -e berurutan); `prompt_modules.py` (22.3-b lalu -c); `external_agents.py`, `tools_coding_agent.py`, `external-agents-section.tsx` (22.3-b, 22.5-a, 22.5-b berurutan); `remote-section.tsx`, `store/remote.py` (22.4-a, -b, -c berurutan); `notifier.py` (22.6-d lalu 22.4-b).
+Berkas yang dipakai lebih dari satu irisan (alasan urutan): `scheduler.py`, `proactive.py`, `webhooks.py` (22.6-b, 22.6-d, lalu 23-f); `provider_admin.py`, `routers/providers.py` (22.2-a, -b, -c, -e berurutan); `prompt_modules.py` (22.3-b lalu -c); `external_agents.py`, `tools_coding_agent.py`, `external-agents-section.tsx` (22.3-b lalu 23-g); `remote-section.tsx`, `store/remote.py` (22.4-a, -b, -c berurutan); `notifier.py` (22.6-d lalu 22.4-b); `mcp_serve.py` (23-b lalu 23-c); `model-picker.tsx` dan composer (23-d sendiri); gateway kanal (22.6-b lalu 23-f).
 
 ## 5. Sub-fase
 
@@ -142,18 +156,9 @@ Audit: `securitymaxxing:diff` + `securitymaxxing:api`.
 
 Mockup: Settings › Remote; tab Web-remote (HP). Titik berhenti: ADR 22.4-0; tinjauan keamanan pemilik sebelum merge 22.4-b; uji perangkat nyata sebelum rilis.
 
-### 22.5 Agent eksternal: autentikasi dan Codex 🔒
+### 22.5 (digantikan Fase 23)
 
-Mengubah keputusan 15.12. Audit: `code-review` + `securitymaxxing:diff` + `injection` + `llm`.
-
-| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
-|---|---|---|---|---|---|
-| 22.5-0 | **ADR, BERHENTI.** Membaca ulang kebijakan Anthropic dan OpenAI pada hari itu. Harus menjawab: (1) cara `detect()` mengetahui CLI sudah masuk; (2) **bagaimana penilai supervisor mengautentikasi setelah token tidak disimpan**: penilai berjalan di citra Docker, dan apakah login CLI di host terjangkau dari sana belum diverifikasi; (3) catatan bahwa login ChatGPT untuk otomasi adalah pilihan pemilik dengan risiko kebijakan lebih tinggi daripada kunci API. | `docs/ARCHITECTURE.md` | Pemilik menyetujui, termasuk jawaban butir (2) | — | S-h |
-| 22.5-a | **Claude tanpa token tersimpan.** `claude` dijalankan dengan login miliknya (lingkungan anak = `executor.minimal_env` + variabel profil yang dibutuhkan CLI, tanpa `ANTHROPIC_API_KEY`). Baris "Sign-in" menggantikan "Subscription token". Baris "Saved subscription token" dengan "Remove token…" (`ConfirmDialog`) tampil selama rahasia lama masih ada. Penilai supervisor mengikuti ADR. | `external_agents.py`, `supervisor/judge_runner.py`, `routers/external_agents.py`, `components/settings/external-agents-section.tsx` | Setelah token dihapus, tidak ada token langganan di `secrets`; run dan penilai tetap jalan | `test_external_agents.py`: env anak tanpa kunci dan token Works; belum masuk → pesan jelas; `test_supervisor_judge.py` | S-h |
-| 22.5-b | **Adapter Codex.** `AGENTS = ("claude", "codex")`; `codex exec` headless di worktree, sandbox tulis-workspace, tanpa persetujuan interaktif, prompt lewat stdin. Kartu izin menyebut agent, akun yang ditagih, folder, dan batas. Batas tetap satu agent eksternal bersamaan. Kartu "Codex" di pane. | `external_agents.py`, `tools_coding_agent.py`, `store/agent_runs.py`, `external-agents-section.tsx`, kartu izin | Tugas yang sama bisa dititipkan ke salah satu agent; diff kembali lewat kartu yang sama | `test_external_agents.py` (agent palsu kedua), `test_coding_agent.py`; uji live oleh pemilik | S-h |
-| 22.5-c | **Audit sub-fase** dan dokumen `tools-and-permissions.md`, kasus `uji-kapabilitas.md`. | dokumen | Kasus live lulus oleh pemilik | — | S-h |
-
-Mockup: Settings › Coding agents; tab Chat › "Izin agent eksternal". Titik berhenti: ADR 22.5-0; uji live pemilik.
+Isi lama (Claude tanpa token tersimpan, adapter `codex exec`) dipindah dan diperluas ke Fase 23 (K-22): penghapusan token ke 23-g, Codex ke 23-e lewat `codex app-server`, ADR ke 23-0.
 
 ### 22.6 Butir kecil dari inventaris
 
@@ -168,6 +173,24 @@ Mockup: Settings › Coding agents; tab Chat › "Izin agent eksternal". Titik b
 
 Mockup: Settings › Automations, Usage & budget, Diagnostics, Models & keys (API keys); tab Chat (banner, cek advisori, web search cadangan); tab Tray dan notifikasi; tab Telegram / WhatsApp. Titik berhenti: 22.6-a dan 22.6-b ditinjau pemilik sebelum merge.
 
+### Fase 23 Mesin CLI di chat (1.14.0) 🔒
+
+Rancangan dan keputusan: [adr-cli-di-chat.md](adr-cli-di-chat.md). Mockup: tab "CLI di chat" di `mockup-fase-22.html`. Audit fase: `code-review` + `securitymaxxing:diff` + `injection` + `llm` + `authz`. Semua irisan memakai `cli_engine/` *(baru)* di `services/agent`; nama modul di bawah adalah usulan dan dipastikan di 23-0.
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 23-0 | **ADR + spike, BERHENTI.** Membaca ulang kebijakan Anthropic dan OpenAI pada hari itu (kutip dengan tanggal). Spike tidak dikirim: `claude -p --input-format stream-json --output-format stream-json --verbose --mcp-config … --permission-prompt-tool …` dan `codex app-server` (`initialize` → `thread/start` → `turn/start`) dengan server MCP palsu. Menjawab lima butir "Belum terverifikasi" di ADR, termasuk resume lintas folder dan **autentikasi penilai supervisor tanpa token tersimpan**. Menetapkan versi minimum kedua CLI. | `docs/design/adr-cli-di-chat.md`, `scripts/manual/spike_cli_engine.py` *(tidak dikirim)* | Pemilik menyetujui ADR yang diperbarui | Rekaman event spike disimpan sebagai fixture untuk 23-a dan 23-e | S-h |
+| 23-a | **Adapter Claude Code + penerjemah event.** Satu proses `claude` stream-json per percakapan aktif lewat `process_manager`; berhenti setelah diam, dilanjutkan dengan `--resume`. Event → `kind` activity stream K12 dan teks mengalir di `chat_pipeline`. Kolom percakapan baru: mesin, model CLI, id sesi CLI, folder kerja (migrasi). Lingkungan anak `executor.minimal_env` tanpa kunci Works dan tanpa token tersimpan; tool bawaan berkas/Bash dimatikan sampai 23-b. Di balik pengaturan mati bawaan. | `cli_engine/session.py`, `cli_engine/claude.py`, `cli_engine/events.py` *(baru)*, `chat_pipeline/stream_response.py`, `process_manager.py`, migrasi *(baru)* | Percakapan dengan mesin Claude Code menjawab mengalir, aktivitas tampil sebagai baris K12, percakapan berlanjut setelah Works dimulai ulang | Fixture rekaman event → urutan `kind`; biner palsu: mulai, diam, resume, keluar galat, kuota habis (galat K9), proses yatim dibersihkan | S-h |
+| 23-b 🔒 | **Izin satu pintu + mode.** Works MCP sesi (127.0.0.1, token acak per proses) dengan tool `approve`; `--permission-prompt-tool` menunjuknya, sehingga izin Bash/Edit/Write/WebFetch tampil sebagai kartu izin Works (K2) dan jawabannya kembali ke CLI. Mode Manual → `default`, Plan → `plan`, Auto → `acceptEdits`. Stop menghentikan giliran. | `cli_engine/permissions.py` *(baru)*, `mcp_serve.py`, `approval_policy.py`, kartu izin | Tidak ada tool bawaan CLI yang berjalan tanpa kartu di mode Manual; `bypassPermissions` tidak pernah dipakai | Biner palsu memanggil `approve`: allow once, allow for this chat, deny, kedaluwarsa; token sesi lain ditolak; matriks mode | S-h |
+| 23-c 🔒 | **Semua tool Works lewat MCP (K-20).** Works MCP sesi memberi tool dari `tool_registry` ke CLI. Tiap panggilan masuk jalur eksekusi tool Works yang sama dengan chat biasa (`approval_policy`, mode kerja, `audit_log`, penyamaran rahasia, `untrusted`). Tool yang di Works terkunci untuk subagen tetap terkunci. | `cli_engine/works_mcp.py` *(baru)*, `mcp_serve.py`, `tool_registry.py` | Setiap tool tulis Works yang dipanggil CLI memunculkan kartu izin yang sama dengan chat biasa | Test matriks: semua tool tulis butuh izin; tool hanya-baca jalan; keluaran ditandai `untrusted`; rahasia tersamar; token salah ditolak | S-h |
+| 23-d | **UI: pemilih model dan folder.** Grup "Claude Code" dan "Codex" di pemilih model composer (sesuai foto pemilik), tampil bila CLI terpasang dan masuk; model Codex dari `model/list`, model Claude dari alias resmi. Pemilih folder di composer dari daftar Access; ganti folder di tengah sesi = mulai ulang proses dengan resume. Catatan satu kali "Some Works features are not used with Claude Code". Keadaan: belum terpasang, belum masuk, kuota habis. | `components/model-picker.tsx`, composer, rute folder per percakapan, `components/settings/external-agents-section.tsx` (status CLI), `apple-design.md` §11 | Semua keadaan mockup tab "CLI di chat" ada; teks dibuat klien | Vitest pemilih model dan folder; test rute; uji Electron terang dan gelap, 720/1280/1920 | S-h |
+| 23-e 🔒 | **Adapter Codex app-server.** JSON-RPC stdio: `initialize`, `thread/start`/`resume`/`fork`, `turn/start`/`steer`/`interrupt`, `model/list`; permintaan approval → kartu Works; event `item/*` → K12. Login ChatGPT milik CLI (K-5). | `cli_engine/codex.py` *(baru)*, `cli_engine/events.py` | Percakapan dengan mesin Codex setara 23-a sampai 23-c | Fixture rekaman 23-0; biner palsu: approval, interrupt, steer, keluar galat | S-h |
+| 23-f 🔒 | **Otomasi dan kanal lewat CLI (K-23).** Jadwal, webhook, Telegram, WhatsApp, email boleh memilih mesin CLI, **mati bawaan per jadwal dan per kanal**; batas jumlah run CLI otomatis per hari; henti darurat 22.6-b ikut menghentikan; tanpa folder kecuali dipilih di jadwal. | `scheduler.py`, `webhooks.py`, `telegram_gateway.py`, `whatsapp_gateway.py`, `email_gateway.py`, `components/settings/automations-section.tsx`, `remote-section.tsx` | Jadwal dengan mesin CLI jalan bila dinyalakan, berhenti saat batas harian atau jeda | Test pemicu × (mati bawaan, nyala, batas harian, jeda); test pengirim kanal tak dikenal tetap diabaikan | S-h |
+| 23-g 🔒 | **`coding_agent` memakai mesin baru; token lama dihapus (K-4).** `coding_agent` menjalankan sesi CLI di worktree lewat `cli_engine`, bukan `claude -p` satu-tembak. Rahasia `claude_code_oauth_token` dihapus lewat "Remove token…" (`ConfirmDialog`). Penilai supervisor mengikuti ADR 23-0. | `external_agents.py`, `tools_coding_agent.py`, `supervisor/judge_runner.py`, `routers/external_agents.py`, `external-agents-section.tsx` | Tidak ada token langganan di `secrets`; `coding_agent` dan penilai tetap jalan | `test_external_agents.py`, `test_coding_agent.py`, `test_supervisor_judge.py` | S-h |
+| 23-h | **Audit fase + dokumen.** `tools-and-permissions.md`, `security-model.md`, kasus `uji-kapabilitas.md`; uji live pemilik dengan kedua CLI. | dokumen | Kasus live lulus oleh pemilik | — | S-h |
+
+Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23-f; uji live pemilik sebelum rilis 1.14.0. Answer length, Terse, dan Coding rules (22.3) diteruskan ke CLI lewat `--append-system-prompt` di 23-a (Codex sesuai temuan 23-0).
+
 ## 6. Yang masih menunggu pemilik
 
 | Kapan | Apa |
@@ -177,8 +200,10 @@ Mockup: Settings › Automations, Usage & budget, Diagnostics, Models & keys (AP
 | G1 | Persetujuan ADR 22.2-e0 (katalog model) |
 | G2 | Tinjauan salah positif 22.1-b; tabel verifikasi preset 22.2-a |
 | G3 | Angka ukur 22.3-c (gerbang 10%) |
-| G5 | ADR 22.4-0 beserta spike di HP; ADR 22.5-0 (termasuk autentikasi penilai) |
-| G7–G8 | Tinjauan keamanan 22.4-b; uji HP 22.4-c; uji live Codex 22.5-b |
+| G5 | ADR 22.4-0 beserta spike di HP |
+| G7–G8 | Tinjauan keamanan 22.4-b; uji HP 22.4-c |
+| G9 | ADR 23-0 (termasuk autentikasi penilai) |
+| G11–G15 | Tinjauan keamanan 23-b, 23-c, 23-f; uji live kedua CLI 23-h |
 | Tiap PR | Izin merge |
 
 ## 7. Risiko yang diterima dan asumsi
@@ -187,7 +212,10 @@ Mockup: Settings › Automations, Usage & budget, Diagnostics, Models & keys (AP
 - **K-5:** pemakaian paket ChatGPT lewat Codex CLI untuk alur terprogram berisiko kebijakan lebih tinggi daripada kunci API.
 - **K-6, K-7:** teks pihak ketiga dikunci pada SHA; pembaruan hulu tidak diikuti otomatis.
 - **K-19:** dua sumber data pihak ketiga; syarat pakainya belum diverifikasi (tugas ADR 22.2-e0).
-- **Belum terverifikasi:** cara penilai supervisor mengautentikasi tanpa token tersimpan (22.5-0); harga dan paket Brave Search (22.6-e); `base_url` tiap preset (22.2-a); dukungan push di HP pemilik (22.4-0).
+- **K-20:** tool tulis Works bisa dipicu CLI, termasuk dari isi web yang dibaca CLI; pagarnya hanya kartu izin Works dan penandaan `untrusted`.
+- **K-23:** CLI dalam jadwal dan kanal paling jauh dari "ordinary, individual usage" Anthropic dan dari saran OpenAI untuk otomasi; kuota bisa habis tanpa disadari dan akun bisa dibatasi penyedia.
+- **K-22:** token Claude bersama (temuan S3) baru dihapus di 23-g (1.14.0), bukan di 1.13.0 seperti rencana 22.5 sebelumnya.
+- **Belum terverifikasi:** cara penilai supervisor mengautentikasi tanpa token tersimpan (23-0); lima butir di ADR CLI (23-0); harga dan paket Brave Search (22.6-e); `base_url` tiap preset (22.2-a); dukungan push di HP pemilik (22.4-0).
 - **Asumsi saya, bukan keputusan pemilik:** email tidak dibalas otomatis saat dijeda (22.6-b), untuk menghindari balasan berantai. Bila pemilik ingin lain, ubah sebelum 22.6-b dimulai.
 - Nama berkas diambil sebelum 14c; audit mini tiap irisan memperbaikinya.
 
