@@ -43,7 +43,7 @@ from pending_tool_calls import (
     save_pending_tool_call,
 )
 from quality_gate import GateDecision, gated_agentic_stream
-from request_context import begin_provider_call_count
+from request_context import begin_provider_call_count, begin_usage_context
 from response_telemetry import ResponseTelemetry
 from response_outline import enabled as outline_enabled, validate_outline
 from resume_guard import validate_resumable_state
@@ -146,6 +146,7 @@ async def _stream_ask_user_response(
         resumable_state = pending["state"]
         await asyncio.to_thread(goals.turn_started, conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
         begin_provider_call_count()  # Phase 284 M2
+        begin_usage_context("chat", conversation_id)  # 14c-3
         telemetry.record_route_values(
             route="ask_user_question_resume",
             model=resumable_state.get("model"),

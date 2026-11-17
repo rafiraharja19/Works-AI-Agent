@@ -1,6 +1,6 @@
 # Usulan skema 14c-3 (AS-43): biaya per panggilan provider
 
-Status: **usulan, menunggu persetujuan pemilik.** Belum ada kode atau migrasi. Sumber: [rencana-fase-22.md](rencana-fase-22.md) KI-2, §4 GC3, §5 baris 14c-3.
+Status: **disetujui pemilik (2026-11-18); backend diimplementasikan.** UI menunggu pilihan visual (mockup belum menggambar tabel "By tool" dan rincian tooltip). Sumber: [rencana-fase-22.md](rencana-fase-22.md) KI-2, §4 GC3, §5 baris 14c-3.
 
 ## 1. Audit mini: di mana biaya dan token dicatat sekarang
 
@@ -96,3 +96,12 @@ Perkiraan ukuran: ±150 byte per baris; 200 panggilan/hari × 90 hari ≈ 2,7 MB
 2. Naikkan minimum `log_days` dari 7 ke 31 supaya 22.6-d selalu punya data bulan berjalan? (usulan: ya)
 3. `model_usage` tetap ditulis berdampingan (usulan) atau diturunkan dari `usage_calls`?
 4. Tanpa backfill data lama (usulan) — setuju?
+
+## 9. Keputusan pemilik (2026-11-18, semua sesuai rekomendasi)
+
+1. Atribusi `tool` = tool yang **diminta** panggilan itu (diambil adapter dari `tool_call` di delta/`tool_calls`; tanpa `note_tools`).
+2. Minimum `log_days` naik ke 31 (`store/retention.py`, juga `min` di `data-section.tsx`).
+3. `model_usage` tetap ditulis berdampingan; test paritas `test_usage_calls.py::test_parity_with_model_usage`.
+4. Tanpa backfill.
+
+Terimplementasi: migrasi `0076_usage_calls.sql`, `store/usage_calls.py`, konteks `request_context.begin_usage_context`/`next_usage_call` (dibuka di `stream_response` dan `resume_response`), `GET /api/usage/tools`, `GET /api/usage/calls`. Origin selain `chat` (subagent, scheduler, dll.) memakai `provider_call_purpose` bila ada, selain itu `lainnya`; `begin_usage_context` per jalur dipasang oleh irisan masing-masing (22.6-d/b).

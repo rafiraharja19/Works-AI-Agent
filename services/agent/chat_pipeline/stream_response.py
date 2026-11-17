@@ -77,7 +77,7 @@ from response_outline import enabled as outline_enabled, validate_outline
 from quality_gate import GateDecision, gated_agentic_stream
 from response_habit import prefers_brief_for_user
 from response_segments import negotiate_protocol
-from request_context import begin_provider_call_count
+from request_context import begin_provider_call_count, begin_usage_context
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
 from prompt_modules import render_tool_kinds
 from capability_repair import (
@@ -228,6 +228,7 @@ async def _stream_chat_response(
 
     # Phase 284 M2: hitung semua panggilan provider giliran ini (observasi; masuk telemetry `provider_calls`).
     begin_provider_call_count()
+    begin_usage_context("chat", None if incognito else conversation["id"])  # 14c-3
     telemetry = ResponseTelemetry()
     telemetry.record_tree(mode=tree_mode_enabled(), operation=tree_operation, path_len=0)
     telemetry.record_files(len(file_refs))

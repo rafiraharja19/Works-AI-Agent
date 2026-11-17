@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 SETTING_KEY = "retention"
 DEFAULTS: dict[str, int] = {"log_days": 90, "audit_days": 365, "backups_keep": 10, "tool_versions_keep": 2}
-LIMITS: dict[str, tuple[int, int]] = {"log_days": (7, 3650), "audit_days": (30, 3650), "backups_keep": (1, 100), "tool_versions_keep": (0, 20)}
+LIMITS: dict[str, tuple[int, int]] = {"log_days": (31, 3650), "audit_days": (30, 3650), "backups_keep": (1, 100), "tool_versions_keep": (0, 20)}
 BACKUP_NAME = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore|-pre-migrate-v\d+)?\.(db|zip)$")
 TEMP_PREFIXES = ("works-fixed-", "works-bundle-", "works-restore-", "works-env-")
 TEMP_MAX_AGE_SECONDS = 86400
@@ -86,6 +86,7 @@ def prune_tables(settings: dict[str, int], now: Optional[datetime] = None) -> di
     removed["judge_usage"] = _delete("DELETE FROM judge_usage WHERE created_at < ?", (log_cut,))
     removed["provider_usage"] = _delete("DELETE FROM provider_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["model_usage"] = _delete("DELETE FROM model_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
+    removed["usage_calls"] = _delete("DELETE FROM usage_calls WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["learning_usage"] = _delete("DELETE FROM learning_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["tool_compression_stats"] = _delete("DELETE FROM tool_compression_stats WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["pending_tool_call_receipts"] = _delete("DELETE FROM pending_tool_call_receipts WHERE created_at < ?", (log_cut,))
