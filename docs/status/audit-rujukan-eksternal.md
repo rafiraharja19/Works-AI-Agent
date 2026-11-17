@@ -2,8 +2,8 @@
 - Status: berjalan
 - Diperbarui: 2026-11-17 WIB (sesi 86b24f, Fable 5.2)
 - Branch / worktree: claude/works-audit-adoption-plan-86b24f di D:\VSCode\Works-AI-Agent\.claude\worktrees\works-audit-adoption-plan-86b24f
-- Langkah terakhir selesai: langkah 0 (rencana pelaksanaan disalin, berkas status dibuat)
-- Langkah berikutnya: langkah 1 (baca dokumen Works), lalu Bagian A (audit Works dari kode)
+- Langkah terakhir selesai: Bagian A (audit Works) ditulis di docs/design/audit-rujukan-eksternal.md; 6 repo sudah di-clone
+- Langkah berikutnya: Bagian B (audit 6 repo dari kode), lalu C dan D
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-audit-rujukan-eksternal.md
 - Bahan: docs/design/audit-rujukan-eksternal.md (laporan, belum ada), docs/design/rencana-adopsi-rujukan.md (rencana, belum ada); repo luar di D:\VSCode\Works-rujukan (di luar repo, tidak di-commit)
