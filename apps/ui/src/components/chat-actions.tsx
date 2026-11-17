@@ -21,7 +21,6 @@ export function ChatActionBar({
   onRetry,
   onFork,
   forkDisabled = false,
-  alwaysVisible = false,
   model,
   inputTokens,
   outputTokens,
@@ -35,8 +34,6 @@ export function ChatActionBar({
   /** Fork pindah ke menu More (14b 7.5); tanpa handler, itemnya tidak tampil. */
   onFork?: () => void;
   forkDisabled?: boolean;
-  /** Jawaban terakhir selalu menampilkan aksi; jawaban lain baru saat hover atau fokus (14b.10a-4). */
-  alwaysVisible?: boolean;
   /** L5.1: pemakaian giliran untuk tooltip `.usage`; tanpa token, bagian usage tidak tampil. */
   model?: string;
   inputTokens?: number;
@@ -104,9 +101,7 @@ export function ChatActionBar({
       {/* Mockup `.acts`: gap 2, margin 4px 0 6px -8px; tombol 28px (IconButton sm), ikon 15px. */}
       <div
         data-message-actions=""
-        className={`mt-1 mr-0 mb-1.5 -ml-2 flex max-w-full flex-wrap items-center gap-0.5 transition-opacity duration-(--duration-fast) ${
-          alwaysVisible ? "" : "[@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover/message:opacity-100"
-        }`}
+        className={`mt-1 mr-0 mb-1.5 -ml-2 flex max-w-full flex-wrap items-center gap-0.5 transition-opacity duration-(--duration-fast) [@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover/message:opacity-100`}
       >
         {/* Urutan mockup: Copy, Retry, Pin as chapter, Read aloud, More. */}
         <IconButton

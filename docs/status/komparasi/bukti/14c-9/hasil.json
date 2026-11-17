@@ -1,0 +1,87 @@
+{
+  "convId": true,
+  "light-720": {
+    "idle": {
+      "n": 1,
+      "opacity": "0"
+    },
+    "hover": {
+      "n": 1,
+      "opacity": "1"
+    },
+    "focus": {
+      "inside": true,
+      "opacity": "1"
+    }
+  },
+  "light-1280": {
+    "idle": {
+      "n": 1,
+      "opacity": "0"
+    },
+    "hover": {
+      "n": 1,
+      "opacity": "1"
+    },
+    "focus": {
+      "inside": true,
+      "opacity": "1"
+    }
+  },
+  "light-1920": {
+    "idle": {
+      "n": 1,
+      "opacity": "0"
+    },
+    "hover": {
+      "n": 1,
+      "opacity": "1"
+    },
+    "focus": {
+      "inside": true,
+      "opacity": "1"
+    }
+  },
+  "dark-720": {
+    "idle": {
+      "n": 1,
+      "opacity": "0"
+    },
+    "hover": {
+      "n": 1,
+      "opacity": "1"
+    },
+    "focus": {
+      "inside": true,
+      "opacity": "1"
+    }
+  },
+  "dark-1280": {
+    "idle": {
+      "n": 1,
+      "opacity": "0"
+    },
+    "hover": {
+      "n": 1,
+      "opacity": "1"
+    },
+    "focus": {
+      "inside": true,
+      "opacity": "1"
+    }
+  },
+  "dark-1920": {
+    "idle": {
+      "n": 1,
+      "opacity": "0"
+    },
+    "hover": {
+      "n": 1,
+      "opacity": "1"
+    },
+    "focus": {
+      "inside": true,
+      "opacity": "1"
+    }
+  }
+}
