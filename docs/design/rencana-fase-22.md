@@ -1,6 +1,8 @@
 # Rencana Fase 22 dan 23: adopsi rujukan, mesin CLI di chat
 
-Status: **rencana utuh, disusun 2026-11-17 setelah pemilik menjawab semua keputusan dan menyetujui mockup. Belum ada implementasi.** Diperbarui 2026-11-17: 22.5 diganti **Fase 23 "Mesin CLI di chat"** ([adr-cli-di-chat.md](adr-cli-di-chat.md), K-20..K-23). Dokumen ini adalah satu-satunya sumber pelaksanaan Fase 22 dan 23. Bila berbeda dengan [rencana-adopsi-rujukan.md](rencana-adopsi-rujukan.md), dokumen ini yang berlaku; dokumen itu tinggal sebagai catatan asal-usul keputusan.
+Status: **rencana utuh, disusun 2026-11-17 setelah pemilik menjawab semua keputusan dan menyetujui mockup. Belum ada implementasi.** Diperbarui 2026-11-17: 22.5 diganti **Fase 23 "Mesin CLI di chat"** ([adr-cli-di-chat.md](adr-cli-di-chat.md), K-20..K-23), lalu **perbaikan UI dari audit UI 2026-11-17 digabung** (sub-fase 22U dan tabel lebur di §5; keputusan KT-1..KT-14 dan KU-1..KU-2 di §2). Dokumen ini adalah satu-satunya sumber pelaksanaan Fase 22, 22U, dan 23.
+
+Laporan audit UI (91 temuan, ID `L-`, `K-`, `C-`, `I-`, `N-`, `T-`, `S-`, `P-`, `D-`, `X-`, `W-`, `R-`, `DK-`, `NT-`, `E-`, `Q-`) ada di cabang `claude/audit-ui-works-b40c33`, berkas `docs/design/audit-ui-2026-11-17.md` (belum di `main`). Rencana ini memuat ringkasan tiap temuan yang dikerjakan, sehingga brief tidak bergantung pada cabang itu; sesi boleh membaca laporan lewat `git show origin/claude/audit-ui-works-b40c33:docs/design/audit-ui-2026-11-17.md` untuk bukti `path:baris`. Bila berbeda dengan [rencana-adopsi-rujukan.md](rencana-adopsi-rujukan.md), dokumen ini yang berlaku; dokumen itu tinggal sebagai catatan asal-usul keputusan.
 
 Bahan:
 - Temuan: [audit-rujukan-eksternal.md](audit-rujukan-eksternal.md) (ID `S1`, `C3-b`, dst.) dan [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md) (ID `M-38`, dst.).
@@ -12,6 +14,8 @@ Bahan:
 ## 1. Tujuan dan batas
 
 Fase 22 menutup dua celah keamanan yang ditemukan audit (memori tersimpan otomatis dari sumber luar; token Claude dipakai bersama), mempermudah penambahan provider, memberi kontrol gaya jawaban, dan menambah enam butir kecil dari inventaris fitur. Lapisan: Kemampuan. Dua rilis: **1.12.0** dan **1.13.0**.
+
+Sub-fase 22U memperbaiki ketidaksesuaian, inkonsistensi, dan bug UI yang ditemukan audit UI, dan menyederhanakan UI untuk pemula. Dikerjakan setelah 14c dan sebelum irisan Fase 22 yang menyentuh berkas sama; temuan di pane yang memang diubah Fase 22/23 dilebur ke irisan itu, bukan dikerjakan dua kali. Masuk rilis 1.12.0, kecuali sapuan teks (U-H) di 1.13.0.
 
 Fase 23 menjadikan Works GUI untuk Claude Code dan Codex: pemilik memilih CLI dan modelnya di pemilih model composer, CLI menjadi mesin agent percakapan itu, dan semua tool Works tersedia untuknya lewat MCP dengan kartu izin Works sebagai satu-satunya pintu. Rilis **1.14.0**. Rancangan: [adr-cli-di-chat.md](adr-cli-di-chat.md).
 
@@ -44,6 +48,22 @@ Tidak termasuk (alasan di dokumen bahan): login langganan sebagai provider model
 | K-21 | Folder kerja CLI dipilih per percakapan dari folder di Access; tanpa folder CLI tetap mengobrol dan memakai tool Works; folder bisa dipilih atau diganti di tengah sesi. |
 | K-22 | 22.5 diganti Fase 23 (rilis 1.14.0 setelah 1.13.0). `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama. |
 | K-23 | Jadwal, webhook, dan kanal boleh memakai CLI (mati bawaan per jadwal/kanal, batas run harian). |
+| KT-1 | Agen disebut **"Works"** di semua teks UI (bukan "the agent" / "the assistant"). |
+| KT-2 | Tab Tasks › Notifications dihapus (isinya sudah "Updates" di Inbox). |
+| KT-3 | Catatan "moved here from …" di kartu Settings dihapus sekarang. |
+| KT-4 | 17 pane Settings tetap seperti sekarang, navigasi dipermudah: daftar menggulir otomatis ke pane aktif, dan satu kalimat penjelas di bawah judul tiap pane. |
+| KT-5 | Menu ⋯ chat: 12 butir tetap di menu utama, dikelompokkan dengan pemisah saja. |
+| KT-6 | Ikon toolbar chat (Browser, Folder, Terminal, More, Session rail) tetap persis. |
+| KT-7 | Angka px di deskripsi Appearance tetap. |
+| KT-8 | "Run code" dan "Import from another agent" tetap di Developer mode. |
+| KT-9 | Jawaban sebagai elemen tombol untuk kartu Sources tetap persis (C-04 tidak diubah). |
+| KT-10 | Knowledge menjadi satu halaman dengan segmen Memory dan Skills & tools; sub-tab Skills & tools di dalamnya. |
+| KT-11 | "Installed · N" hanya menghitung yang dipasang pengguna (skill, plugin, server). |
+| KT-12 | Pemeriksa ejaan composer: Inggris + Indonesia. |
+| KT-13 | Tab Waiting: satu daftar antrean berlabel jenis; formulir pasang pindah ke tombol "Add…". |
+| KT-14 | Judul butir katalog tetap slug. |
+| KU-1 | Pola penyederhanaan diterima: form tertutup bawaan; baris daftar maks. dua tombol, sisanya di menu ⋯ baris; istilah ramah (kamus di §3); 3–4 chip contoh di landing chat. |
+| KU-2 | Rincian teknis di pane umum masuk bagian "Advanced" terlipat di pane yang sama (bukan Developer mode). |
 | K-V1 | Sheet tiga langkah; form lama di balik "Advanced…". |
 | K-V2, K-V2b | Answer length di pane Chat (segmented, empat nilai); Coding rules di pane Coding agents. |
 | K-V3 | Satu baris per perangkat: `Switch` Can approve, lencana Notifications, menu ⋯ Revoke. |
@@ -64,6 +84,21 @@ Mengikuti `CLAUDE.md` dan §0 `docs/PLAN.md`. Yang khusus fase ini:
 - UI: token dan komponen bersama saja, teks Inggris sentence case, satu tombol primary per pane, teks tampil dibuat klien dari `kind`/`code` (K6). Kasus baru dicatat di `apple-design.md` §11 oleh irisan yang membuatnya.
 - Fitur berisiko mati bawaan. Irisan keamanan (bertanda 🔒) diaudit dengan skill yang disebut sebelum PR dibuka.
 - Migrasi: nomor kosong berikutnya saat dokumen ini ditulis adalah `0076`; nomor pasti diambil saat irisan dimulai.
+- **Teks UI baru di semua irisan** (Fase 22, 22U, 23) sudah mengikuti keputusan teks: agen disebut "Works" (KT-1); tanggal lewat pembantu `formatWhen()` dari U-0, tidak `toLocaleString()` tanpa locale; "…" bukan "..."; sentence case; istilah ramah dari kamus berikut (KU-1):
+
+  | Hindari di layar pengguna | Pakai |
+  |---|---|
+  | MCP server | Connector |
+  | Compact | Shorten history |
+  | Fork | Branch from here |
+  | Tool hooks | Scripts around tools |
+  | Webhook | Start from another app |
+  | Manifest folder | Your own catalog folder |
+  | id tool (`web_search`, `run_shell`) | nama ramah dari `lib/tool-descriptions.ts` ("Search the web", "Run a command"); id hanya di rincian |
+  | regex mentah di kartu izin | kalimat ("Always allow `npm run build` for this job") |
+
+  Istilah di Developer mode dan pane "Advanced" boleh tetap teknis.
+- **Form dan daftar (KU-1):** form tambah tertutup sampai tombolnya ditekan; baris daftar paling banyak dua tombol, sisanya di menu ⋯ baris; rincian teknis di bagian "Advanced" terlipat (KU-2).
 - Model sesi: lihat kolom Sesi. "S-m" = Sonnet medium, "S-h" = Sonnet high, "H-m" = Haiku medium.
 
 ## 4. Urutan
@@ -74,6 +109,8 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 |---|---|---|
 | G0 (sekarang) | 22.0 | Hanya dokumen |
 | **menunggu 14c dirilis (1.11.0)** | | |
+| GU1 | U-0 | Sendirian: menyentuh banyak berkas UI |
+| GU2 | U-settings · U-knowledge · U-tasks · U-inbox · U-chat · U-sidebar · U-panes-a · U-panes-b · U-desktop-panes · U-menu | Berkas tidak tumpang tindih (tabel 22U); paling banyak tiga uji Electron bersamaan |
 | G1 | 22.1-a 🔒 · 22.2-a · 22.2-e0 (ADR) · 22.3-a · 22.6-a 🔒 · 22.6-b 🔒 | 22.2-e0 berhenti menunggu pemilik |
 | G2 | 22.1-b 🔒 · 22.2-b · 22.3-b · 22.6-d | 22.6-d setelah 22.6-b (berkas pemicu sama) |
 | G3 | 22.2-c · 22.3-c | 22.3-c setelah 22.3-b (`prompt_modules.py`) |
@@ -83,6 +120,7 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 | G6 | 22.4-a 🔒 | |
 | G7 | 22.4-b 🔒 | |
 | G8 | 22.4-c | |
+| GU3 | U-H (sapuan teks) | Sendirian, sesudah semua UI Fase 22 merge |
 | R2 | Rilis **1.13.0** | |
 | G9 | 23-0 (ADR + spike) | Berhenti menunggu pemilik |
 | G10 | 23-a | |
@@ -93,7 +131,7 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 | G15 | 23-h (audit) | |
 | R3 | Rilis **1.14.0** | |
 
-Berkas yang dipakai lebih dari satu irisan (alasan urutan): `scheduler.py`, `proactive.py`, `webhooks.py` (22.6-b, 22.6-d, lalu 23-f); `provider_admin.py`, `routers/providers.py` (22.2-a, -b, -c, -e berurutan); `prompt_modules.py` (22.3-b lalu -c); `external_agents.py`, `tools_coding_agent.py`, `external-agents-section.tsx` (22.3-b lalu 23-g); `remote-section.tsx`, `store/remote.py` (22.4-a, -b, -c berurutan); `notifier.py` (22.6-d lalu 22.4-b); `mcp_serve.py` (23-b lalu 23-c); `model-picker.tsx` dan composer (23-d sendiri); gateway kanal (22.6-b lalu 23-f).
+Berkas yang dipakai lebih dari satu irisan (alasan urutan): `scheduler.py`, `proactive.py`, `webhooks.py` (22.6-b, 22.6-d, lalu 23-f); `provider_admin.py`, `routers/providers.py` (22.2-a, -b, -c, -e berurutan); `prompt_modules.py` (22.3-b lalu -c); `external_agents.py`, `tools_coding_agent.py`, `external-agents-section.tsx` (22.3-b lalu 23-g); `remote-section.tsx`, `store/remote.py` (22.4-a, -b, -c berurutan); `notifier.py` (22.6-d lalu 22.4-b); `mcp_serve.py` (23-b lalu 23-c); `model-picker.tsx` dan composer (23-d sendiri); gateway kanal (22.6-b lalu 23-f). UI: `components/ui/button.tsx` dan semua pemanggil `toLocaleString` (U-0 sendirian, sebelum apa pun); `app-commands.json` (U-menu di GU2, lalu 22.6-b); `chat-section.tsx`, `learning-card.tsx`, `usage-section.tsx`, `automations-section.tsx` dan kartunya, `remote-section.tsx`, `diagnostics-section.tsx`, `providers-section.tsx`, `keys-section.tsx`, `external-agents-section.tsx` (tidak disentuh 22U; temuannya dilebur ke irisan Fase 22, tabel lebur §5); `tasks/activity-tab.tsx` (U-tasks saja; `question-card.tsx` milik U-chat); seluruh `apps/ui/src` (U-H terakhir).
 
 ## 5. Sub-fase
 
@@ -103,9 +141,44 @@ Path backend tanpa awalan berada di `services/agent/`; path UI tanpa awalan bera
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
-| 22.0 | Baris Fase 15 di tabel fase PLAN ditulis selesai (rujuk §8). Baris baru Fase 22 menunjuk dokumen ini. Tiap baris 1–16 `parity.md` bertanda selesai dengan sub-fase penutupnya. Bagian "Status migrasi" `providers.md` disamakan dengan `provider_router._build`. | `docs/PLAN.md`, `docs/design/parity.md`, `services/agent/docs/providers.md` | Tiga dokumen sesuai kode; tidak ada perubahan lain | `test_docs_sync.py` | H-m |
+| 22.0 | Baris Fase 15 di tabel fase PLAN ditulis selesai (rujuk §8). Baris baru Fase 22, 22U, dan 23 menunjuk dokumen ini. Tiap baris 1–16 `parity.md` bertanda selesai dengan sub-fase penutupnya. Bagian "Status migrasi" `providers.md` disamakan dengan `provider_router._build`. `apple-design.md`: §3.2 urutan ikon toolbar chat disamakan dengan kode (Globe · Folder · Terminal · ⋯ · Rail, audit K-02); §10 butir 4 tidak lagi menyebut wizard `#/setup` yang sudah dihapus (P-01). | `docs/PLAN.md`, `docs/design/parity.md`, `services/agent/docs/providers.md`, `docs/design/apple-design.md` | Empat dokumen sesuai kode; tidak ada perubahan lain | `test_docs_sync.py` | H-m |
 
 Titik berhenti: PR dibuka.
+
+### 22U Perbaikan UI dari audit UI 2026-11-17
+
+Setelah 14c, sebelum G1. Mockup 14b tetap sumber kebenaran tampilan; perubahan yang tidak digambarkan mockup hanya yang diputuskan pemilik (KT-*, KU-*). Tiap irisan menulis keputusan barunya di `apple-design.md` §11. Uji Electron terang dan gelap, 720/1280/1920, untuk tiap layar yang disentuh. Teks mengikuti aturan teks §3.
+
+| Irisan | Isi (ID audit) | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| U-0 | **Lapis dasar dan lintas halaman.** `Button` bawaan `secondary`; primary ditulis eksplisit, satu per tampilan (L-01, X-05; juga menurunkan primary di T-01, N-03, Memory); `Button` mendapat `size` yang menggantikan kelas tempelan (I-04). Pembantu `formatWhen()` (relatif di bawah 7 hari, "Nov 17" sesudahnya, jam tanpa detik, locale `en-US`) menggantikan 25 pemanggil `toLocaleString`/`toLocaleDateString` (X-03, T-02). Satu cara garis tipis `border-hairline` (L-02). Satu tinggi input 32 px (L-04). Hapus `describeError` di `kit.tsx`, pakai `lib/describe-error` (L-03). Teks segmen terpilih memakai `foreground` (kontras gelap, L-06). Area klik ≥ 24 px lewat padding untuk Switch, segmen, chip, tautan kecil (L-07). Sentence case menggantikan `uppercase tracking-wide` (L-05). `Spinner` berlabel menggantikan teks "Loading…"/"Connecting…" (L-10). "…" menggantikan "..." (C-07). | `components/ui/button.tsx`, `switch.tsx`, `segmented-control.tsx`, `components/kit.tsx`, `lib/format-when.ts` *(baru)*, `lib/describe-error.ts`, dan pemanggil di seluruh `apps/ui/src` | Tidak ada tampilan dengan lebih dari satu primary; tidak ada `toLocaleString()` tanpa locale; kontras dan area klik terukur lolos | `primary-buttons.test.ts` diperluas ke semua rute; `format-when.test.ts` *(baru)*; `design-tokens.test.ts`; lint; vitest per folder; `test:ui-sweep --tier quick`; uji Electron | S-h |
+| U-settings | **Kerangka Settings (KT-4).** Daftar pane menggulir otomatis ke pane aktif di semua lebar (bagian dari S-01). Satu kalimat penjelas di bawah judul tiap pane, ditulis untuk pemula. Lencana "New" punya masa berlaku satu rilis (S-17). Di web-remote, rute Settings menampilkan "Settings are only on the computer" dengan tombol kembali (W-01). | `routes/settings.tsx`, `components/settings/pane-nav.tsx` | 17 pane tetap; pane aktif selalu terlihat di 720 px; tiap pane punya kalimat penjelas | `pane-nav.test.tsx`, `settings-panes.test.tsx`; uji Electron 720 | S-m |
+| U-knowledge | **Knowledge satu halaman (KT-10).** Segmen Memory dan Skills & tools di satu halaman, sub-tab Skills & tools di dalamnya; rute lama dialihkan. "Installed · N" hanya menghitung yang dipasang pengguna (KT-11, N-02). Tab Waiting = satu daftar antrean berlabel jenis; formulir pasang skill/plugin pindah ke tombol "Add…" (KT-13, N-03). Memory: satu primary, kalimat "search index" dihapus (N-01). Label baris kata benda, tombol kata kerja (N-04). Nama tool ramah dengan id di rincian (N-05, KU-1). "Refresh list" dan "Check for updates" disatukan; slug katalog tetap (N-06, KT-14). Satu lencana usulan (N-07). | `routes/knowledge.tsx`, `routes/skills-tools.tsx`, `components/knowledge/*` | Dari Skills & tools bisa kembali ke Memory lewat segmen; Waiting punya satu primary | Vitest per tab; test pengalihan rute; uji Electron | S-h |
+| U-tasks | **Tasks.** Tab Notifications dihapus (KT-2), rute lamanya dialihkan ke Inbox. URL `tab=audit` tanpa Developer mode dinormalkan (K-06). Baris Scheduled: Run now (secondary) dan Pause; Edit, History, Delete di menu ⋯ baris (T-01, KU-1). Activity: satu baris penyaring + menu jenis, label "Approval", judul kalimat ramah bukan id tool (T-03, Q-01 sisi Activity). Form New reminder di balik tombol (T-05, KU-1). Tombol tambah di Workflows setara Scheduled dan Reminders (T-06). | `routes/tasks.tsx`, `components/tasks/*` | Tasks = Scheduled, Reminders, Workflows, Activity (+ Audit log di Developer mode) | Vitest per tab; uji Electron | S-m |
+| U-inbox | **Inbox.** Hapus anak kalimat "· one place for every approval" (I-01) dan "merged from Tasks › Notifications" (I-02). Baris Done tanpa opasitas; teks `muted-foreground` (I-03). Pertanyaan pilihan dijawab langsung di Inbox, sesuai §3.2 (I-05). Kalimat izin pekerjaan tanpa regex mentah (I-06). Lebar isi 768 px seperti halaman lain (K-07). | `components/inbox-page.tsx` (+ komponen butir Inbox) | Pertanyaan berpilihan bisa dijawab tanpa membuka chat; kontras baris Done ≥ 4,5:1 | Vitest butir Inbox; test kontras; uji Electron | S-m |
+| U-chat | **Chat (selain pemilih model dan composer).** Landing: 3–4 chip contoh yang mengisi composer (C-01, KU-1). Menu ⋯ chat: 12 butir dengan pemisah kelompok (KT-5, C-03). Rail: kartu kosong disembunyikan, nilai ganda "Auto · Auto" diperbaiki, satu kalimat penjelas di Context (C-05); teks Sources tanpa nama vendor (C-06). Label "Chat actions" dan "Answer actions" (C-08). Dialog ekspor memakai `Button`, rentang pesan terlipat dengan bawaan seluruh chat (E-01). Kartu pertanyaan: "Affects" bukan "Touches", kosakata "Approval" (Q-01). Modal Search: "Search chats and memories…", `aria-modal` (K-04). Lencana mode di toolbar hanya untuk Plan dan Auto (K-08). Ikon toolbar tetap (KT-6); jawaban sebagai tombol tetap (KT-9). | `chat-landing-state.tsx`, `conversation-menu.tsx`, `inspector/*`, `chat-actions.tsx`, `chat-export-dialog.tsx`, `question-card/question-card.tsx`, `chat-history-search-modal.tsx`, `chat-toolbar-actions.tsx` | Semua keadaan di atas tampil di Electron | Vitest per komponen; `test:ui-sweep --tier quick`; uji Electron | S-h |
+| U-sidebar | **Sidebar.** Chip filter kanal hanya tampil bila lebih dari satu kanal berisi percakapan (K-05). | `components/sidebar-recents.tsx` | Dengan satu kanal, chip tidak tampil | `sidebar-recents.test.tsx` | S-m |
+| U-panes-a | **Appearance, Approvals, Data.** Nama ukuran seragam ("Large" di semua; angka px tetap, KT-7) (S-04). Approvals: nama peran sama dengan pane Models; form aturan di balik "Add rule" (S-10, KU-1). Data: "Old tool versions to keep" dan catatan audit log di bagian "Advanced" (S-14, KU-2). | `appearance-section.tsx`, `approvals-section.tsx`, `data-section.tsx` | Satu primary per pane; Advanced terlipat bawaan | Vitest tiap pane | S-m |
+| U-panes-b | **Subagents, Browser & vault.** Subagents: batas angka di "Advanced limits" (KU-2), ikon `TriangleAlert` menggantikan karakter ⚠, `aria-label` sakelar tanpa baris baru, id profil (`peneliti`, `peringkas`) tidak tampil, baris profil maks. dua tombol (S-11, X-02 sisi UI, KU-1). Peringatan "risky tool mix" pada profil bawaan Researcher: penyebabnya dilaporkan di PR untuk diputuskan pemilik. Browser: tautan Playwright menunjuk Knowledge › Skills & tools (S-12); "incognito" menggantikan "private chats" (S-13). | `subagents-section.tsx`, `browser-section.tsx` | Tidak ada id Indonesia tampil; tautan menuju layar yang ada | Vitest tiap pane | S-m |
+| U-desktop-panes | **Desktop, Notifications.** Desktop: "Works 1.x for Windows" (DK-01); satu sinyal untuk autostart, catatan "moved" dihapus (DK-02, KT-3); tes notifikasi pindah ke Notifications, Quit dipisah dari tombol perawatan, catatan Pyodide di "Advanced" (DK-03, KU-2). Notifications: sakelar dalam grup yang mati benar-benar `disabled` (NT-01, bug); label jam "10:00 PM" dengan nilai tetap "22:00" (NT-02). | `desktop-section.tsx`, `notifications-section.tsx` | Sakelar di grup mati tidak bisa diubah lewat keyboard | Vitest; uji Electron (pane khusus desktop) | S-m |
+| U-menu | **Menu, tray, context menu desktop.** Uji bentrok `Ctrl+W` antara Close Window dan tutup tab side chat di Electron, perbaiki bila bentrok (D-01). Menu Help: Keyboard Shortcuts (`Ctrl+/`); padanan menu untuk Side chat dan Knowledge (D-02). "Show or Hide Sidebar" (D-03). Kapitalisasi menu dan tray seragam (D-04). Pemeriksa ejaan `en-US` + `id` (KT-12, D-05). | `apps/desktop/src/app-menu.mjs`, `app-commands.json`, `tray-menu.mjs`, `context-menu.mjs` | Setiap perintah UI punya padanan menu; ejaan Indonesia tidak bergaris merah | `apps/desktop/test/*` (registri perintah); uji Electron | S-m |
+| U-H | **Sapuan teks (GU3).** Agen disebut "Works" di semua teks (KT-1, X-04); kamus istilah ramah §3 diterapkan pada teks yang belum tersentuh irisan lain (X-01); sisa "...", huruf kapital, dan string Indonesia (X-02). | seluruh `apps/ui/src`, `lib/tool-descriptions.ts` | Pemindai teks menemukan 0 "the agent"/"the assistant" di teks tampil (selain kutipan model) | Test pemindai string (perluas pemindai Indonesia 14.5-d dengan daftar istilah); vitest per folder | S-m |
+
+**Temuan audit UI yang dilebur ke irisan Fase 22/23** (brief irisan itu menyalin baris ini):
+
+| Irisan | Temuan tambahan yang dikerjakan di sana |
+|---|---|
+| 22.1-a | Catatan "moved here from …" di `learning-card.tsx` dihapus (S-03, KT-3) |
+| 22.2-b | String Indonesia `routers/secrets.py:36` ("nilai terenkripsi di database") menjadi Inggris (X-02) |
+| 22.2-d | Kartu API keys dikelompokkan per kegunaan; "Add another key" dan rujukan `secret:` di balik "Advanced"; token Telegram hanya di Remote (S-06). Banner "Finish setup" (`setup-banner.tsx`) membuka sheet Add provider (P-03). Deskripsi peran tidak mengulang judulnya |
+| 22.3-a | S-05 tertutup: pane Chat mendapat Answer length |
+| 22.4-a | Pane Remote: lencana status di kepala tiap kartu kanal, kalimat awam di awal, rincian teknis (listener, perintah serve, ffmpeg, WAV) di "Advanced" (R-01, KU-2); umpan balik "Copied" (R-02); label baris kata benda dan alasan sakelar nonaktif (R-03) |
+| 22.6-b | Pane Automations: form Webhooks, Proactive checks, Tool hooks tertutup bawaan, deskripsi satu kalimat (S-15, KU-1); catatan "moved" di kartu proactive, tool hooks, webhooks dihapus (S-03) |
+| 22.6-c | Kartu Connection ("Session token", "Backend address") hanya di Developer mode (S-18, aturan §3.2) |
+| 22.6-d | S-07 tertutup oleh penegakan batas; kartu kompresi hanya di Developer mode (S-08, aturan §3.2); biaya 2 desimal, 4 hanya bila di bawah $0.01 (S-09); catatan "moved" di Usage dihapus (S-03) |
+| 23-d | Nama model ramah di pemilih model, dengan tanda "needs a key" untuk provider tanpa kunci; id mentah panjang tidak terpotong tanpa nama (C-02, foto pemilik). Tooltip Attach "Attach files (up to 5)", rincian saat berkas ditolak (C-09) |
+
+**Tidak dikerjakan** (keputusan pemilik atau belum diputuskan): C-04 jawaban sebagai tombol (KT-9); toolbar chat (KT-6); angka px Appearance (KT-7); Run code dan Import tetap di Developer (KT-8); slug katalog (KT-14); kolom cari dan label grup Settings di jendela sempit (bagian lain S-01, tidak dipilih di KT-4); NT-03 penyederhanaan 12 sakelar notifikasi, T-07 templat workflow, cari-saat-mengetik dan penyembunyian "importance" di Memory (N-01): usul tampilan yang belum diputuskan, masuk cadangan §8.
 
 ### 22.1 Memori: gerbang asal dan pola anti-racun 🔒
 
@@ -196,7 +269,9 @@ Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23
 | Kapan | Apa |
 |---|---|
 | Kapan saja | K-10: nasib kompresi 15.10 setelah melihat angka di Settings > Usage |
+| Sekarang | Revisi rencana gabungan ini, lalu izin merge PR 664 |
 | Sekarang | Aba-aba memulai 22.0 |
+| Saat U-panes-b | Penyebab peringatan "risky tool mix" pada profil bawaan Researcher |
 | G1 | Persetujuan ADR 22.2-e0 (katalog model) |
 | G2 | Tinjauan salah positif 22.1-b; tabel verifikasi preset 22.2-a |
 | G3 | Angka ukur 22.3-c (gerbang 10%) |
@@ -214,6 +289,9 @@ Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23
 - **K-19:** dua sumber data pihak ketiga; syarat pakainya belum diverifikasi (tugas ADR 22.2-e0).
 - **K-20:** tool tulis Works bisa dipicu CLI, termasuk dari isi web yang dibaca CLI; pagarnya hanya kartu izin Works dan penandaan `untrusted`.
 - **K-23:** CLI dalam jadwal dan kanal paling jauh dari "ordinary, individual usage" Anthropic dan dari saran OpenAI untuk otomasi; kuota bisa habis tanpa disadari dan akun bisa dibatasi penyedia.
+- **KT-9:** jawaban chat tetap satu elemen tombol; tautan di dalam tombol dan pembaca layar membacakan seluruh jawaban (audit C-04) tetap ada.
+- **KT-4:** S-01 (keparahan tinggi) hanya tertutup sebagian: di jendela sempit pane aktif kini terlihat, tetapi kolom cari dan label grup Settings tetap tersembunyi.
+- **Audit UI** tidak diuji di Electron nyata dan tanpa tangkapan layar yang andal; D-01 (`Ctrl+W`) dan pane khusus desktop baru terverifikasi di U-menu dan U-desktop-panes.
 - **K-22:** token Claude bersama (temuan S3) baru dihapus di 23-g (1.14.0), bukan di 1.13.0 seperti rencana 22.5 sebelumnya.
 - **Belum terverifikasi:** cara penilai supervisor mengautentikasi tanpa token tersimpan (23-0); lima butir di ADR CLI (23-0); harga dan paket Brave Search (22.6-e); `base_url` tiap preset (22.2-a); dukungan push di HP pemilik (22.4-0).
 - **Asumsi saya, bukan keputusan pemilik:** email tidak dibalas otomatis saat dijeda (22.6-b), untuk menghindari balasan berantai. Bila pemilik ingin lain, ubah sebelum 22.6-b dimulai.
@@ -221,4 +299,6 @@ Titik berhenti: ADR 23-0; tinjauan keamanan pemilik sebelum merge 23-b, 23-c, 23
 
 ## 8. Cadangan (tidak dijadwalkan)
 
-M-07 tingkat penalaran per percakapan · M-26 rincian konteks · M-35 arsip skill tak terpakai · M-43 transkripsi berkas audio · M-53 skill disiplin kerja di katalog · M-73 melanjutkan percakapan desktop dari kanal · M-87 templat jadwal · M-91 Search Ctrl+K menjalankan perintah. Rincian di [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md).
+Dari audit UI (usul tampilan yang belum diputuskan): NT-03 satu sakelar notifikasi utama + "Customize" · T-07 templat contoh Workflows · N-01 cari-saat-mengetik dan sembunyikan "importance" di Memory.
+
+Dari inventaris: M-07 tingkat penalaran per percakapan · M-26 rincian konteks · M-35 arsip skill tak terpakai · M-43 transkripsi berkas audio · M-53 skill disiplin kerja di katalog · M-73 melanjutkan percakapan desktop dari kanal · M-87 templat jadwal · M-91 Search Ctrl+K menjalankan perintah. Rincian di [inventaris-fitur-rujukan.md](inventaris-fitur-rujukan.md).
