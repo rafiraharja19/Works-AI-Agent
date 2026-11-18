@@ -201,7 +201,7 @@ class GatewayProgressTests(unittest.IsolatedAsyncioTestCase):
         return [name for name, _ in self.client.calls]
 
     async def test_default_is_summary_and_setting_validates(self):
-        self.assertEqual(store.get_settings()["telegram_progress"], "summary")
+        self.assertEqual(store.get_settings()["telegram_progress"], "detail")
         with self.assertRaises(ValueError):
             store.update_settings({"telegram_progress": "verbose"})
 

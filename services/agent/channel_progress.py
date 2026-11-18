@@ -17,7 +17,7 @@ from typing import Any, Awaitable, Callable, Optional
 logger = logging.getLogger(__name__)
 
 LEVELS = ("off", "summary", "detail")
-DEFAULT_LEVEL = "summary"
+DEFAULT_LEVEL = "detail"
 EDIT_INTERVAL_SECONDS = 1.0  # Telegram: 1 edit per detik per pesan
 ERROR_BACKOFF_SECONDS = 5.0
 MAX_FAILURES = 3

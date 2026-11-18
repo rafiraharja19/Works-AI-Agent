@@ -48,10 +48,10 @@ Disimpan di `app_settings` (kunci `telegram_progress`, tanpa migrasi), diatur di
 | Nilai | Label (usulan) | Perilaku |
 |---|---|---|
 | `off` | Off | Perilaku lama persis: tanpa gelembung, `typing` sekali. |
-| `summary` | Summary | Satu gelembung: langkah yang sedang berjalan + jumlah langkah selesai. **Bawaan yang diusulkan.** |
+| `summary` | Summary | Satu gelembung: langkah yang sedang berjalan + jumlah langkah selesai.  |
 | `detail` | Detailed | Gelembung berisi 6 langkah terakhir dengan ikon/durasi + baris terakhir keluaran langkah berjalan. |
 
-Bawaan `summary` diusulkan karena memberi pemilik tanda hidup tanpa membanjiri; `off` tersedia bagi yang ingin sunyi. Keputusan nilai dan bawaan ada pada pemilik (lihat pertanyaan di sesi).
+**Keputusan pemilik (2026-11-18): bawaan `detail`**, kontrol segmented Off / Summary / Detailed, gelembung dihapus saat jawaban tiba. Karena bawaan berlaku untuk semua, **pengguna Telegram yang sudah ada ikut melihat gelembung Detailed** begitu memperbarui; `off` mengembalikan perilaku lama. Teks kontrol: judul "Progress updates", penjelas "One message that updates while Works works. Removed when the answer arrives."
 
 ## 6. Lingkup dan batas
 

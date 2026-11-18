@@ -28,7 +28,7 @@ CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # tanpa karakter yang mudah 
 
 VOICE_REPLY_MODES = ("off", "voice_notes", "always")
 PROGRESS_LEVELS = ("off", "summary", "detail")  # 14c-7a: tingkat detail gelembung progres Telegram
-SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off", "telegram_progress": "summary", "email_enabled": False, "email_allowed_senders": []}
+SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off", "telegram_progress": "detail", "email_enabled": False, "email_allowed_senders": []}
 EMAIL_ADDRESS_RE = re.compile(r"^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$")
 MAX_EMAIL_SENDERS = 5
 

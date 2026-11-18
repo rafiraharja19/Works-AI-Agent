@@ -11,6 +11,7 @@ import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
 import { WhatsAppCard } from "@/components/settings/whatsapp-card";
 import { Select } from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { InlineCode } from "@/components/inline-code";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
@@ -23,7 +24,17 @@ type RemoteStatus = {
   devices: Device[];
 };
 type VoiceReplies = "off" | "voice_notes" | "always";
-type TelegramStatus = { enabled: boolean; token_set: boolean; allowed_ids: number[]; running: boolean; error: string | null; voice_replies: VoiceReplies };
+type ProgressLevel = "off" | "summary" | "detail";
+type TelegramStatus = { enabled: boolean; token_set: boolean; allowed_ids: number[]; running: boolean; error: string | null; voice_replies: VoiceReplies; progress: ProgressLevel };
+const PROGRESS_OPTIONS = [
+  { value: "off", label: "Off" },
+  { value: "summary", label: "Summary" },
+  { value: "detail", label: "Detailed" },
+] as const;
+const PROGRESS_PREVIEW: Record<Exclude<ProgressLevel, "off">, string> = {
+  summary: "⏳ Working…\nRun command npm test\n2 steps done",
+  detail: "⏳ Working…\n✓ Read package.json (0.1s)\n✓ Search src (0.4s)\n… Run command npm test\n   ↳ ✓ 41 passed, running api tests",
+};
 
 function when(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "never";
@@ -204,6 +215,24 @@ function Telegram() {
                   ]}
                 />
               </Row>
+              <Row label="Progress updates" description="One message that updates while Works works. Removed when the answer arrives.">
+                <SegmentedControl
+                  label="Progress updates"
+                  variant="pane"
+                  value={data.progress}
+                  options={PROGRESS_OPTIONS}
+                  onChange={async (value) => !busy && (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_progress: value } }), "Progress updates saved")) && (await refresh())}
+                />
+              </Row>
+              {data.progress === "off" ? (
+                <PaneNote>No progress message. Works only sends the final answer.</PaneNote>
+              ) : (
+                <PaneBlock>
+                  <div data-testid="telegram-progress-preview" className="max-w-[320px] whitespace-pre-line rounded-2xl bg-surface-2 px-3 py-2 text-callout">
+                    {PROGRESS_PREVIEW[data.progress]}
+                  </div>
+                </PaneBlock>
+              )}
               <Row label="Pair my Telegram account">
                 <Button size="sm"
                   variant="secondary"
