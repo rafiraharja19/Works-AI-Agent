@@ -20,6 +20,7 @@ class TelegramSettings(BaseModel):
 
     telegram_enabled: Optional[bool] = None
     telegram_voice_replies: Optional[Literal["off", "voice_notes", "always"]] = None
+    telegram_progress: Optional[Literal["off", "summary", "detail"]] = None
 
 
 def _audit(summary: str, detail: Optional[dict] = None) -> None:
@@ -33,7 +34,7 @@ async def _status(request: Request) -> dict:
     settings = await asyncio.to_thread(remote.get_settings)
     token_set = bool(await asyncio.to_thread(secret_store.get, TOKEN_SECRET))
     service = request.app.state.telegram_service
-    return {"enabled": settings["telegram_enabled"], "token_set": token_set, "allowed_ids": settings["telegram_allowed_ids"], "voice_replies": settings["telegram_voice_replies"], **service.status()}
+    return {"enabled": settings["telegram_enabled"], "token_set": token_set, "allowed_ids": settings["telegram_allowed_ids"], "voice_replies": settings["telegram_voice_replies"], "progress": settings["telegram_progress"], **service.status()}
 
 
 @router.get("/api/telegram")

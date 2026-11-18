@@ -27,7 +27,8 @@ HOSTNAME_RE = re.compile(r"^(?=.{4,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # tanpa karakter yang mudah tertukar (0/O, 1/I)
 
 VOICE_REPLY_MODES = ("off", "voice_notes", "always")
-SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off", "email_enabled": False, "email_allowed_senders": []}
+PROGRESS_LEVELS = ("off", "summary", "detail")  # 14c-7a: tingkat detail gelembung progres Telegram
+SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off", "telegram_progress": "detail", "email_enabled": False, "email_allowed_senders": []}
 EMAIL_ADDRESS_RE = re.compile(r"^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$")
 MAX_EMAIL_SENDERS = 5
 
@@ -145,6 +146,10 @@ def _validate(key: str, value: Any) -> Any:
     if key == "telegram_voice_replies":
         if value not in VOICE_REPLY_MODES:
             raise ValueError("telegram_voice_replies must be off, voice_notes or always")
+        return value
+    if key == "telegram_progress":
+        if value not in PROGRESS_LEVELS:
+            raise ValueError("telegram_progress must be off, summary or detail")
         return value
     if key == "remote_hostname":
         if not isinstance(value, str) or (value.strip() and not HOSTNAME_RE.match(value.strip().lower())):
