@@ -13,5 +13,5 @@
 - Menu ⋯: kamus §3 diterapkan (Compact -> Shorten history, Fork -> Branch from here); rencana tidak menyebutnya untuk C-03, mudah dikembalikan.
 - "Auto · Auto" (C-05) tidak bisa direproduksi di seed (ringkasan kartu Environment hanya "Auto"); ditambah penjaga: provider yang sama dengan nama model tidak ditampilkan lagi. Mohon pemilik cek bila masih terlihat di data nyata.
 - Kartu rail: Files kosong disembunyikan; Sources disembunyikan bila tak ada sumber di jawaban mana pun dan pencarian web aktif (bila mati tetap tampil karena ada aksi "Add search key").
-- Skrip lama `apps/desktop/test/l3-15-dialog-export-interaksi.mjs` memakai radio "Selected range" yang kini tidak ada (berkas di luar irisan, tidak diubah).
+- Skrip ekspor `l3-15-dialog-export-interaksi.mjs` (18/18) dan `l3-15b-export-pdf-interaksi.mjs` (20/20) diperbarui ke dialog baru dan label "Chat actions"; lulus di Electron. Skrip manual lain yang masih memakai label "More actions" untuk menu chat (g1-sidebar, l3-10, l3-11, p4-8, p5-6, p5-7, p5-7c, p7-5, prompt-dialog, r8-toolbar-rail) belum diperbarui; sebagian memakai menu lain, perlu dicek terpisah.
 - Uji Electron: run pertama ui-sweep quick punya 9 BARU di ask-card 720 dark (selektor tak ditemukan), tidak muncul di run kedua; dugaan beban mesin.

@@ -107,11 +107,11 @@ async function suite(theme) {
 == tema ${theme} ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await reloadTo(`#/chat?c=${conv.id}`);
-  check(`${theme}: percakapan terbuka`, !!(await waitFor(() => ev(`!!document.querySelector('[aria-label="More actions"]')`), 20_000)));
-  check(`${theme}: menu ⋯ terbuka`, await click(`document.querySelector('[aria-label="More actions"]')`) && !!(await waitFor(() => ev(`!!document.querySelector('[role=menuitem]')`), 5000)));
+  check(`${theme}: percakapan terbuka`, !!(await waitFor(() => ev(`!!document.querySelector('[aria-label="Chat actions"]')`), 20_000)));
+  check(`${theme}: menu ⋯ terbuka`, await click(`document.querySelector('[aria-label="Chat actions"]')`) && !!(await waitFor(() => ev(`!!document.querySelector('[role=menuitem]')`), 5000)));
   check(`${theme}: klik Export`, await click(`[...document.querySelectorAll('[role=menuitem]')].find((m) => m.textContent.trim() === "Export")`));
   check(`${theme}: dialog Export, lebar 480`, !!(await waitFor(() => ev(`Math.round(document.querySelector('[role=dialog]')?.getBoundingClientRect().width ?? 0) === 480`), 8000)));
-  await waitFor(() => ev(`/All messages \(\d+\)/.test(document.querySelector('[role=dialog]')?.innerText ?? "")`), 8000);
+  await waitFor(() => ev(`/Whole chat \(\d+ messages?\)/.test(document.querySelector('[role=dialog]')?.innerText ?? "")`), 8000);
   const labels = await ev(`[...document.querySelectorAll('[role=dialog] [role=radio]')].slice(0, 3).map((r) => r.getAttribute("aria-label"))`);
   check(`${theme}: urutan format Markdown, PDF, HTML`, JSON.stringify(labels) === JSON.stringify(["Markdown", "PDF", "HTML"]), JSON.stringify(labels));
   check(`${theme}: pilih PDF`, await click(`document.querySelector('[role=dialog] [role=radio][aria-label="PDF"]')`));
