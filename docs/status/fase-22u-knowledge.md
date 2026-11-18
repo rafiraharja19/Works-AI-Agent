@@ -9,5 +9,5 @@
 - Aturan khusus alur: berkas irisan = `routes/knowledge.tsx`, `routes/skills-tools.tsx`, `components/knowledge/*`.
 
 ## Catatan
-- Berkas di luar daftar yang tersentuh (perlu dilaporkan di PR): `components/settings/plugins-section.tsx` (form dan baris antrean plugin dipisah agar Waiting bisa satu daftar; tidak ada irisan lain yang memilikinya), `components/inspector/git-row.test.tsx` (satu asersi: tujuan Connect GitHub kini `/knowledge?tab=skills&view=catalog`), `routes/tabs-toolbar.test.tsx`.
+- Berkas di luar daftar irisan yang tersentuh (laporkan di PR): `components/settings/plugins-section.tsx` (form dan baris antrean plugin dipisah agar Waiting satu daftar; tidak ada irisan lain yang memilikinya) dan `routes/tabs-toolbar.test.tsx`.
 - Keputusan visual yang tidak ditetapkan rencana (dipilih rekomendasi, mohon konfirmasi pemilik): (1) "Add…" = menu Skill…/Plugin… yang membuka dialog berisi formulir; (2) sub-tab Installed/Catalog/Waiting/Sources = segmen `pane` kedua di dalam halaman, di bawah toolbar; (3) lencana usulan tunggal = jenis (Skill/Tool/Plugin), sisanya teks abu; (4) kolom cari Memory memakai `ListToolbar` dengan filter Type dan tombol Add memory di kanan; (5) nama tool ramah tampil di font mono bawaan `ToolList` (komponen bersama, di luar irisan); id mentah ada di rincian.

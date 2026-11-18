@@ -34,7 +34,7 @@ async function renderAt(url: string) {
     "GET /api/tools-catalog": { items: [tool], counts: { builtin: 1, mcp: 0, authored: 0 } },
     "GET /api/plugins": { installed: [plugin], proposals: [{ ...plugin, name: "queued-plugin", kind: "new" }] },
     "GET /api/skill-proposals": { proposals: [{ name: "queued-skill", description: "Wait", kind: "new", proposed_by: "user", source: "folder", origin: null, requested_tools: [], warnings: [] }] },
-    "GET /api/tools": { tools: [], waiting: [] },
+    "GET /api/supervisor/tools": { tools: [], waiting: [] },
     "GET /api/catalog/recommended": { items: [], manifest: undefined },
     "GET /api/catalog/auto-approve": { enabled: false, folder: "C:/cat", folder_exists: true, items: 0, errors: [], sync: { status: "idle", total: 0, done: 0, results: [], error: null } },
   });
@@ -146,7 +146,7 @@ describe("Add… forms use PathPicker", () => {
   it("skill form offers Browse on desktop for folder and zip", async () => {
     (window as { works?: unknown }).works = { desktop: { pickFolder: async () => "E:/skills/x", pickFile: async () => "E:/skills/x.zip" } };
     await renderAt("/knowledge?tab=skills&view=waiting");
-    fireEvent.click(await screen.findByRole("button", { name: "Add…" }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Add…" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Skill…" }));
     expect((await screen.findAllByRole("button", { name: "Browse…" })).length).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Browse…" }));
@@ -156,7 +156,7 @@ describe("Add… forms use PathPicker", () => {
 
   it("Add… › Plugin… opens the plugin form", async () => {
     await renderAt("/knowledge?tab=skills&view=waiting");
-    fireEvent.click(await screen.findByRole("button", { name: "Add…" }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Add…" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Plugin…" }));
     expect(await screen.findByRole("button", { name: "Review plugin" })).toBeTruthy();
   });

@@ -52,7 +52,7 @@ describe("MemoryTab search and filter", () => {
   });
 
   it("searches while typing, with no Search button", async () => {
-    const calls = stubBackend({ "GET /api/memories": { memories: [MEMORY], total: 1 }, "GET /api/memories/search": [{ ...MEMORY, id: "m2", content: "Teh melati" }] });
+    const calls = stubBackend({ "GET /api/memories": { memories: [MEMORY], total: 1 }, "GET /api/memories/search": { memories: [{ ...MEMORY, id: "m2", content: "Teh melati" }] } });
     renderWithApp(<MemoryTab />);
     expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
@@ -65,10 +65,8 @@ describe("MemoryTab search and filter", () => {
     stubBackend({ "GET /api/memories": { memories: [MEMORY], total: 1 } });
     renderWithApp(<MemoryTab />);
     expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Type" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Type" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Fact/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Type" }));
-    expect(await screen.findByRole("menuitemradio", { name: /^Fact/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "All" }));
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes("kind=fact"))).toBe(true));
   });
 });

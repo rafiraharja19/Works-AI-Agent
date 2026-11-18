@@ -326,7 +326,7 @@ function AutoApproveCard() {
                 }
               >
                 <Switch
-                  aria-label="Automatic approval"
+                  aria-label="Approve verified items automatically"
                   checked={data.enabled}
                   disabled={busy}
                   onCheckedChange={async (enabled) => {

@@ -328,7 +328,7 @@ describe("Catalog tab", () => {
   });
 
   it("is empty when nothing is waiting", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    stubBackend({ "GET /api/catalog": { items: [] }, "GET /api/skill-proposals": { proposals: [] }, "GET /api/supervisor/tools": { tools: [], waiting: [] }, "GET /api/plugins": { installed: [], proposals: [] } });
     renderWithApp(<WaitingTab />);
     expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
   });

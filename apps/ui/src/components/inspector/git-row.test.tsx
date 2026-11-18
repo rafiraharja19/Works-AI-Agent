@@ -51,8 +51,8 @@ describe("GitRow", () => {
     stubBackend({ ...base, "GET /api/conversations/c1/git/pr": { github: "not_connected", catalog_id: "github" } });
     const { router } = renderWithApp(<GitRow conversationId="c1" pending={false} folder="D:/w/feat" />, "/chat");
     fireEvent.click(await screen.findByRole("button", { name: "Connect GitHub" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/knowledge"));
-    expect(router.state.location.search).toMatchObject({ tab: "skills", view: "catalog", item: "github" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
+    expect(router.state.location.search).toMatchObject({ tab: "catalog", item: "github" });
     expect(screen.queryByText("me/works")).toBeNull();
   });
 
