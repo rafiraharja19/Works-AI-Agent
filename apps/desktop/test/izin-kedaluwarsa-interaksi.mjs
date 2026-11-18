@@ -2,7 +2,7 @@
  * Uji interaksi 14c-4 (AS-44) di Electron nyata lewat CDP, terang dan gelap, lebar 1280: model palsu memanggil run_shell; kartu izin (batas 1 menit) dibiarkan tanpa jawaban:
  * kartu harus menjadi Expired sendiri, lalu penyapu backend (30 dtk) menutupnya dengan pesan "not run". Data SEMENTARA.
  *
- *   node test/izin-kedaluwarsa-interaksi.mjs     (butuh `npm run build` di apps/ui dan Python backend; BUKTI_DIR = folder tangkapan layar)
+ *   node test/izin-kedaluwarsa-interaksi.mjs     (butuh `npm run build` di apps/ui dan Python backend; BUKTI_DIR = folder tangkapan layar; 14c-4b: bukti ke docs/status/komparasi/bukti/14c-4b/)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -79,7 +79,7 @@ async function waitFor(fn, timeout = 20_000, step = 150) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const shot = async (name) => writeFileSync(join(outDir, "14c-4-1280-" + name + ".png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+const shot = async (name) => writeFileSync(join(outDir, (process.env.BUKTI_PREFIX ?? "14c-4") + "-1280-" + name + ".png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 async function key(keyName, { ctrl = false, code = keyName, vk = 0, text } = {}) {
   const modifiers = ctrl ? 2 : 0;
   await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", modifiers, key: keyName, code, windowsVirtualKeyCode: vk, text });
@@ -104,9 +104,10 @@ const snap = () => ev(`(() => {
     placeholder: document.querySelector('[data-composer-input]')?.getAttribute('aria-label') || '',
     card: !!document.querySelector('[data-question-card]'),
     expiredRow: /Expired/.test(document.querySelector('[data-approval-row]')?.innerText || ''),
+    rawCode: /approval_expired|Failed [(]/.test(document.body.innerText), // 14c-4b: kode mentah tidak boleh tampil di kartu aktivitas
   };
 })()`);
-const settled = (x) => !x.waiting && !x.dot && x.inbox === "0" && /^Reply to Works/.test(x.placeholder);
+const settled = (x) => !x.rawCode && !x.waiting && !x.dot && x.inbox === "0" && /^Reply to Works/.test(x.placeholder);
 async function suite(theme) {
   console.log("\n== tema " + theme + " ==");
   await ev("(localStorage.setItem('works.theme', " + JSON.stringify(theme) + "), window.works.desktop.setTheme(" + JSON.stringify(theme) + "))");

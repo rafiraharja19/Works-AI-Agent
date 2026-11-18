@@ -18,6 +18,17 @@ afterEach(() => {
 });
 
 describe("ActivityGroup (14b.9b)", () => {
+  it("14c-4b: error approval_expired tampil sebagai kalimat Expired, bukan kode mentah (baris ringkas dan kartu)", async () => {
+    const expired = item("a", { status: "error", error_code: "approval_expired" });
+    const live = renderWithApp(<ActivityGroup items={[expired]} streaming />);
+    await screen.findByText("Expired. The action was not run.");
+    expect(live.container.textContent).not.toContain("approval_expired");
+    live.unmount();
+    const done = renderWithApp(<ActivityGroup items={[expired, item("b")]} streaming={false} />);
+    await waitFor(() => expect(done.container.textContent).toContain("Expired. The action was not run."));
+    expect(done.container.textContent).not.toContain("approval_expired");
+  });
+
   it("saat giliran berjalan: baris ringkas satu per tool tanpa grup/kartu; selesai OK tetap baris", async () => {
     const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running" }), item("b", { kind: "read", name: "read_file", target: "D:/Docs", result_preview: "" })]} streaming />);
     await screen.findByText("Running a command…");
