@@ -1,75 +1,14 @@
-import { Link } from "@tanstack/react-router";
 import { CodeView } from "@/components/code-view";
 import { useId, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
+import { Badge, PaneCard, PaneHeading, Row, pageInput } from "@/components/kit";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
-import { Bell, ScrollText } from "lucide-react";
+import { ScrollText } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { auditFields } from "@/lib/audit-fields";
-import { historyApi, scheduleApi, type AuditEntry } from "@/lib/tasks-api";
+import { historyApi, type AuditEntry } from "@/lib/tasks-api";
 import { formatWhen } from "@/lib/format-when";
-
-export function NotificationsTab() {
-  const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["notifications"], queryFn: scheduleApi.notifications, refetchInterval: 8000 });
-  const { busy, run } = useAction({ quiet: true });
-  const unread = query.data?.filter((item) => !item.read_at).length ?? 0;
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
-
-  return (
-    <div>
-      <PaneHeading note="What your scheduled tasks reported.">Notifications</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={query}>
-          {query.data && query.data.length > 0 ? (
-            <>
-              <Row label={unread ? `${unread} unread` : "All read"}>
-                <Button size="page" variant="secondary" disabled={busy || unread === 0} onClick={async () => (await run(() => scheduleApi.markRead())) && (await refresh())}>
-                  Mark all read
-                </Button>
-              </Row>
-              {query.data.map((item) => (
-                <Row
-                  key={item.id}
-                  label={
-                    <span className="flex flex-wrap items-center gap-2">
-                      {!item.read_at ? <Badge tone="warn">New</Badge> : null}
-                      <span className={item.read_at ? "break-words text-muted-foreground" : "break-words font-semibold"}>{item.title}</span>
-                      <Badge>{item.event.replace("_", " ")}</Badge>
-                    </span>
-                  }
-                  description={
-                    <>
-                      {item.body ? <span className="line-clamp-3 block whitespace-pre-wrap break-words">{item.body}</span> : null}
-                      <span className="block">{formatWhen(item.created_at, { time: true })}</span>
-                    </>
-                  }
-                >
-                  {item.conversation_id ? (
-                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
-                      Open conversation
-                    </Link>
-                  ) : null}
-                  {!item.read_at ? (
-                    <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.markRead(item.id))) && (await refresh())}>
-                      Mark read
-                    </Button>
-                  ) : null}
-                </Row>
-              ))}
-            </>
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={Bell}>No notifications yet.</EmptyState>
-            </PaneBlock>
-          )}
-        </PaneQuery>
-      </PaneCard>
-    </div>
-  );
-}
 
 const DECISION_TONE: Record<string, "good" | "warn" | "bad" | "neutral"> = {
   allowed: "good",
