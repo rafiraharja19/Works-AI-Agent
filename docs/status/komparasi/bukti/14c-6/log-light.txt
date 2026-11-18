@@ -1,0 +1,21 @@
+seed ok
+
+== tema light ==
+  OK    kartu izin run_shell tampil
+  OK    mengetik saat berjalan: placeholder 'Add a note…', Kirim catatan aktif, Stop ada — {"runWaiting":true,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Add a note to the current task…","steerNotes":[],"strip":"","userBubbles":1}
+  OK    menunggu: strip '1 note waiting' + bubble 'Steer · added after the current step' — {"runWaiting":true,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Add a note to the current task…","steerNotes":["waiting:Steer · added after the current step"],"strip":"1 note waiting Edit Remove","userBubbles":2}
+  OK    sudah disisipkan: bubble berlabel 'Steer' di transkrip, strip hilang — {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Add a note to the current task…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+  OK    model menerima catatan (jawaban akhir 'Catatan: diterima')
+  OK    sesudah selesai (tanpa muat ulang): header, titik, badge Inbox, placeholder normal — {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+    sebelum muat ulang: {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+  OK    sesudah muat ulang: tepat satu catatan 'Steer', tanpa gelembung ganda, keadaan normal — {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+  OK    kartu izin run_shell tampil
+  OK    Remove: strip dan bubble menunggu hilang
+  OK    catatan yang dihapus tidak sampai ke model ('Catatan: tidak')
+  OK    kartu izin run_shell tampil
+  OK    Stop: catatan tampil 'Steer · not sent, the task was stopped', strip hilang — {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":["stopped:Steer · not sent, the task was stopped"],"strip":"","userBubbles":2}
+  OK    sesudah Stop: header, titik, badge Inbox, placeholder normal — {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":["stopped:Steer · not sent, the task was stopped"],"strip":"","userBubbles":2}
+    sebelum muat ulang: {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":["stopped:Steer · not sent, the task was stopped"],"strip":"","userBubbles":2}
+  OK    sesudah muat ulang: catatan tak terkirim tidak muncul dan tidak tersimpan — {"runWaiting":true,"dot":true,"dotRows":["New chat"],"hash":"#/chat","inbox":"1","placeholder":"Tell Works what to do instead","steerNotes":[],"strip":"","userBubbles":1} [catatan: kartu izin kembali Waiting sesudah Stop pada giliran yang dilanjutkan juga terjadi tanpa steer (pembanding B0), bukan bagian 14c-6]
+
+14/14 lulus

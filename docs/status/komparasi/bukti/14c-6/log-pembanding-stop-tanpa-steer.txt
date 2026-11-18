@@ -1,0 +1,11 @@
+seed ok
+
+== tema dark ==
+  OK    kartu izin run_shell tampil
+  OK    Stop: catatan tampil 'Steer · not sent, the task was stopped', strip hilang — {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":[],"strip":"","userBubbles":1}
+  OK    sesudah Stop: header, titik, badge Inbox, placeholder normal — {"runWaiting":false,"dot":false,"dotRows":[],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":[],"strip":"","userBubbles":1}
+    sebelum muat ulang: {"runWaiting":false,"dot":true,"dotRows":["New chat"],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":[],"strip":"","userBubbles":1}
+  GAGAL sesudah muat ulang: catatan tak terkirim tidak muncul, keadaan normal (pembanding tanpa catatan) — {"runWaiting":true,"dot":true,"dotRows":["New chat"],"hash":"#/chat","inbox":"1","placeholder":"Tell Works what to do instead","steerNotes":[],"strip":"","userBubbles":1}
+
+3/4 lulus
+  GAGAL: sesudah muat ulang: catatan tak terkirim tidak muncul, keadaan normal (pembanding tanpa catatan) {"runWaiting":true,"dot":true,"dotRows":["New chat"],"hash":"#/chat","inbox":"1","placeholder":"Tell Works what to do instead","steerNotes":[],"strip":"","userBubbles":1}
