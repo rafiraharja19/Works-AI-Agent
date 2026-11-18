@@ -22,11 +22,13 @@ import logging
 import re
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
 import secret_store
 import whatsapp_install
+from channel_progress import ProgressBubble, ProgressState, render as render_progress
 from channels import CHANNEL_WHATSAPP, Principal, layer as default_layer
 from store import audit, db
 from store import whatsapp as wa_store
@@ -42,6 +44,10 @@ UNKNOWN_AUDIT_INTERVAL_SECONDS = 600
 RESTART_WINDOW_SECONDS = 600
 MAX_RESTARTS = 5
 STOP_GRACE_SECONDS = 8
+PROGRESS_INTERVAL_SECONDS = 3.0  # 14c-7b: protokol tidak resmi dan tanpa batas laju terdokumentasi; lebih pelan dari Telegram (1 dtk) agar nomor tidak diblokir
+PROGRESS_WINDOW_SECONDS = 14 * 60  # WhatsApp hanya mengizinkan sunting 15 menit setelah kirim
+TYPING_INTERVAL_SECONDS = 8.0  # indikator "mengetik" kedaluwarsa sendiri sekitar 10 dtk
+SENT_TIMEOUT_SECONDS = 15.0
 SEALED_NAME = "session.enc"
 PLAIN_NAME = "session.sqlite3"
 DM_SERVERS = frozenset({"s.whatsapp.net", "lid"})
@@ -205,6 +211,10 @@ class WhatsAppGateway:
         self._unknown_audited: dict[str, float] = {}
         self._recent: dict[str, list[float]] = {}
         self._tasks: set[asyncio.Task] = set()
+        self._requests: dict[str, asyncio.Future] = {}  # req -> id pesan terkirim (dibalas sidecar dengan "sent")
+        self.progress_interval = PROGRESS_INTERVAL_SECONDS
+        self.typing_interval = TYPING_INTERVAL_SECONDS
+        self.request_timeout = SENT_TIMEOUT_SECONDS
 
     # status
 
@@ -247,6 +257,10 @@ class WhatsAppGateway:
             await asyncio.to_thread(self._audit, "connection", "blocked", "WhatsApp keluar dari perangkat tertaut; sesi dihapus")
         elif kind == "error":
             self.error = str(event.get("code") or "error")[:120]
+        elif kind == "sent":
+            future = self._requests.pop(str(event.get("req") or ""), None)
+            if future is not None and not future.done():
+                future.set_result(str(event.get("id") or ""))
         elif kind == "message":
             self._spawn(self.handle_message(event))
 
@@ -317,6 +331,47 @@ class WhatsAppGateway:
                 await self.sleep(PART_DELAY_SECONDS)  # jeda antarbagian: lebih ramah terhadap pembatasan WhatsApp
             await self.sidecar.send({"cmd": "send", "to": chat, "text": part})
 
+    # gelembung progres (14c-7b)
+
+    def _progress_bubble(self, number: str) -> ProgressBubble:
+        chat = self.chats.get(number)
+
+        async def send(text: str) -> str:
+            if not chat or self.sidecar is None:
+                raise RuntimeError("no_chat")
+            req = uuid.uuid4().hex
+            future = asyncio.get_running_loop().create_future()
+            self._requests[req] = future
+            try:
+                await self.sidecar.send({"cmd": "send", "to": chat, "text": text[:MAX_MESSAGE_CHARS], "req": req})
+                message_id = await asyncio.wait_for(future, self.request_timeout)
+            finally:
+                self._requests.pop(req, None)
+            if not message_id:
+                raise RuntimeError("no_message_id")
+            return message_id
+
+        async def edit(message_id: Any, text: str) -> None:
+            await self.sidecar.send({"cmd": "edit", "to": chat, "id": message_id, "text": text[:MAX_MESSAGE_CHARS]})
+
+        async def delete(message_id: Any) -> None:
+            await self.sidecar.send({"cmd": "revoke", "to": chat, "id": message_id})
+
+        return ProgressBubble(send, edit, delete, interval=self.progress_interval, clock=self.clock, sleep=self.sleep)
+
+    async def _presence(self, number: str, state: str) -> None:
+        chat = self.chats.get(number)
+        if chat and self.sidecar is not None:
+            try:
+                await self.sidecar.send({"cmd": "presence", "to": chat, "state": state})
+            except Exception:  # noqa: BLE001 - indikator hanya tambahan
+                pass
+
+    async def _keep_typing(self, number: str) -> None:
+        while True:
+            await self._presence(number, "composing")
+            await asyncio.sleep(self.typing_interval)
+
     async def _command(self, number: str, text: str) -> None:
         command = text.split()[0].lower()
         if command in ("/start", "/help"):
@@ -355,12 +410,20 @@ class WhatsAppGateway:
 
         self.active[number] = run
         text, question, failure = "", None, ""
+        level = (await asyncio.to_thread(wa_store.get_settings))["whatsapp_progress"]
+        bubble, state, typing, started = self._progress_bubble(number), ProgressState(), None, self.clock()
+        if level != "off":
+            typing = asyncio.ensure_future(self._keep_typing(number))
         try:
             buffer = ""
             async for chunk in self.layer.subscribe(run.id):
                 payloads, buffer = parse_frames(buffer + chunk)
                 for payload in payloads:
                     kind = payload.get("type")
+                    if level != "off" and kind in ("tool_activity", "tool_output", "status"):
+                        state.feed(payload)
+                        if self.clock() - started < PROGRESS_WINDOW_SECONDS:
+                            bubble.update(render_progress(state, level))
                     if kind == "token":
                         text += str(payload.get("text", ""))
                     elif kind == "ask_user_question":
@@ -369,6 +432,10 @@ class WhatsAppGateway:
                         failure = str(payload.get("message") or "").strip()
         finally:
             self.active.pop(number, None)
+            if typing is not None:
+                typing.cancel()
+                await self._presence(number, "paused")
+            await bubble.close()  # gelembung dihapus; jawaban dikirim sebagai pesan baru supaya ponsel berbunyi
         if question is not None:
             await self._ask(number, question, preface=text.strip())
         else:

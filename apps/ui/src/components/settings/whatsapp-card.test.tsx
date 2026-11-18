@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const BASE: WhatsAppStatus = { enabled: false, acknowledged: false, allowed_numbers: [], supported: true, unsupported_reason: null, component_installed: false, running: false, state: "stopped", qr: null, jid: "", error: null };
+const BASE: WhatsAppStatus = { enabled: false, acknowledged: false, allowed_numbers: [], progress: "detail", supported: true, unsupported_reason: null, component_installed: false, running: false, state: "stopped", qr: null, jid: "", error: null };
 
 describe("WhatsApp channel card", () => {
   it("warns about the unofficial protocol and cannot be enabled before the risk is acknowledged and the component is installed", async () => {
@@ -58,5 +58,14 @@ describe("WhatsApp channel card", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/whatsapp")?.body).toEqual({ whatsapp_allowed_numbers: ["628123456789", "+62 811 222 333"] }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(calls.filter((call) => call.key === "PUT /api/whatsapp").at(-1)?.body).toEqual({ whatsapp_allowed_numbers: [] }));
+  });
+
+  it("shows the progress-updates control with its preview and saves a new level", async () => {
+    const linked: WhatsAppStatus = { ...BASE, enabled: true, acknowledged: true, component_installed: true, running: true, state: "connected" };
+    const calls = stubBackend({ "GET /api/whatsapp": linked, "PUT /api/whatsapp": { ...linked, progress: "off" } });
+    renderWithApp(<WhatsAppCard />);
+    expect((await screen.findByTestId("whatsapp-progress-preview")).textContent).toContain("Search src");
+    fireEvent.click(screen.getByRole("radio", { name: "Off" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/whatsapp")?.body).toEqual({ whatsapp_progress: "off" }));
   });
 });
