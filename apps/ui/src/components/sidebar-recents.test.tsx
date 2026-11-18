@@ -203,6 +203,20 @@ describe("Recents by channel (14b.2c)", () => {
   });
 });
 
+describe("Channel filter chip (22U K-05)", () => {
+  it("is hidden when only desktop and automations hold conversations (one filterable channel)", async () => {
+    stubBackend({
+      "GET /api/conversations": {
+        conversations: [row("d1", "Desk chat", { origin_channel: "desktop" }), row("s1", "Sched chat", { origin_channel: "scheduler" })],
+      },
+    });
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Sched chat");
+    expect(screen.queryByRole("radiogroup", { name: "Filter by channel" })).toBeNull();
+    expect(container.querySelector('[data-channel-group="automations"]')).not.toBeNull();
+  });
+});
+
 describe("Recents style (5.3)", () => {
   const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   const mixedDays = {

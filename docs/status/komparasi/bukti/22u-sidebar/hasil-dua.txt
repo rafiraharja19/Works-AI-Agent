@@ -1,0 +1,15 @@
+OK    light 720: chip tampil (sebelum muat ulang) — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    light 720: sama sesudah muat ulang — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    light 1280: chip tampil (sebelum muat ulang) — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    light 1280: sama sesudah muat ulang — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    light klik chip "Desktop" memilihnya dan menyaring — {"checked":["Desktop"],"headers":0}
+OK    light 1920: chip tampil (sebelum muat ulang) — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    light 1920: sama sesudah muat ulang — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    dark 720: chip tampil (sebelum muat ulang) — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    dark 720: sama sesudah muat ulang — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    dark 1280: chip tampil (sebelum muat ulang) — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    dark 1280: sama sesudah muat ulang — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    dark klik chip "Desktop" memilihnya dan menyaring — {"checked":["Desktop"],"headers":0}
+OK    dark 1920: chip tampil (sebelum muat ulang) — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+OK    dark 1920: sama sesudah muat ulang — {"chip":true,"radios":["All","Desktop","WhatsApp","Telegram"],"groups":["desktop","whatsapp","telegram"],"rows":26}
+LULUS: 0 gagal
