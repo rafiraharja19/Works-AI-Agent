@@ -35,6 +35,7 @@ from starlette.datastructures import Headers, UploadFile
 
 import secret_store
 import upload_limits
+from channel_progress import ProgressBubble, ProgressState, render as render_progress
 from channels import CHANNEL_TELEGRAM, Principal, layer as default_layer
 from store import audit, remote
 from store import jobs as job_store
@@ -53,6 +54,7 @@ ACTION_PREVIEW_ITEMS = 5
 MAX_MESSAGE_CHARS = 3800
 MAX_MESSAGES_PER_ANSWER = 3
 UNKNOWN_AUDIT_INTERVAL_SECONDS = 600
+TYPING_INTERVAL_SECONDS = 4.0  # indikator "mengetik" Telegram padam sekitar 5 dtk
 FILE_PATH_PATTERN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$")
 VOICE_PROMPT = "The user sent the attached voice message. First write what they said as a one-line transcript starting with 🎤, then answer it."
 DEFAULTS_BY_KIND = {"photo": "Look at the attached photo.", "document": "I sent the attached file.", "audio": "I sent the attached audio. Tell me what it contains."}
@@ -231,6 +233,9 @@ class TelegramGateway:
         self._mode_prompts: dict[int, str] = {}  # chat_id -> id percakapan yang sedang menunggu tombol "Turn on Auto" (hanya di memori, hilang saat restart)
         self._tasks: set[asyncio.Task] = set()
         self.offset = 0
+        self.typing_interval = TYPING_INTERVAL_SECONDS
+        self.progress_interval = 1.0
+        self.sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep
 
     # --- polling ---------------------------------------------------------------------------------------------------
 
@@ -458,6 +463,27 @@ class TelegramGateway:
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, run.conversation_id)
         await self._follow(chat_id, run, from_voice=from_voice)
 
+    def _progress_bubble(self, chat_id: int) -> ProgressBubble:
+        async def send(text: str) -> Any:
+            result = await self.client.call("sendMessage", chat_id=chat_id, text=text, disable_notification=True)
+            return result.get("message_id") if isinstance(result, dict) else None
+
+        async def edit(message_id: Any, text: str) -> None:
+            await self.client.call("editMessageText", chat_id=chat_id, message_id=message_id, text=text)
+
+        async def delete(message_id: Any) -> None:
+            await self.client.call("deleteMessage", chat_id=chat_id, message_id=message_id)
+
+        return ProgressBubble(send, edit, delete, interval=self.progress_interval, clock=self.clock, sleep=self.sleep)
+
+    async def _keep_typing(self, chat_id: int) -> None:
+        while True:
+            await self.sleep(self.typing_interval)
+            try:
+                await self.client.call("sendChatAction", chat_id=chat_id, action="typing")
+            except TelegramError:
+                pass
+
     async def _follow(self, chat_id: int, run: Any, *, from_voice: bool = False) -> None:
         """Ikuti satu tugas sampai selesai: kirim jawaban, atau tombol persetujuan bila agent berhenti bertanya."""
         self.active[chat_id] = run
@@ -467,12 +493,19 @@ class TelegramGateway:
         documents: list[str] = []
         failure = ""
         ran_auto = False
+        level = (await asyncio.to_thread(remote.get_settings))["telegram_progress"]
+        bubble, state, typing = self._progress_bubble(chat_id), ProgressState(), None
+        if level != "off":
+            typing = asyncio.ensure_future(self._keep_typing(chat_id))
         try:
             buffer = ""
             async for chunk in self.layer.subscribe(run.id):
                 payloads, buffer = parse_frames(buffer + chunk)
                 for payload in payloads:
                     kind = payload.get("type")
+                    if level != "off" and kind in ("tool_activity", "tool_output", "status"):
+                        state.feed(payload)
+                        bubble.update(render_progress(state, level))  # teks sama dengan yang tampil tidak dikirim ulang
                     if kind == "token":
                         text += str(payload.get("text", ""))
                     elif kind == "ask_user_question":
@@ -493,6 +526,9 @@ class TelegramGateway:
                         done = payload
         finally:
             self.active.pop(chat_id, None)
+            if typing is not None:
+                typing.cancel()
+            await bubble.close()  # gelembung dihapus; jawaban/pertanyaan dikirim sebagai pesan baru supaya ponsel berbunyi
         if not text.strip() and not documents and failure:  # galat (mis. gambar gagal, model tak merespons): tampilkan alasannya, bukan jawaban kosong
             text = failure
         if not text.strip() and documents:  # jawaban hanya berupa artefak: Telegram tidak menampilkannya, kirim isinya sebagai teks
