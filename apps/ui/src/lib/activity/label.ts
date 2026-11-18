@@ -111,3 +111,10 @@ export function turnSummaryLabel(summary: GroupSummary): string {
   if (summary.cancelled > 0) parts.push("stopped");
   return parts.join(" · ");
 }
+
+/** Teks kegagalan kartu aktivitas: kode yang punya kalimat jelas dipetakan, sisanya "Failed (kode)". */
+export function failureText(item: { exit_code?: number | null; error_code?: string | null }): string {
+  if (typeof item.exit_code === "number" && item.exit_code !== 0) return `exit ${item.exit_code}`;
+  if (item.error_code === "approval_expired") return "Expired. The action was not run.";
+  return `Failed (${item.error_code ?? "error"})`;
+}

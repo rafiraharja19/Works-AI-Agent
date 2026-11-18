@@ -117,24 +117,26 @@ class PendingExpiryTests(guard.PendingStoreTestCase):
 
 
 class ExpiryLoopTests(unittest.IsolatedAsyncioTestCase):
-    async def test_whatsapp_origin_gets_text_through_sender(self) -> None:
+    def tearDown(self) -> None:
+        pending_expiry._sender = None
+
+    async def test_whatsapp_origin_gets_text_once_from_sweep_and_read(self) -> None:
+        import asyncio
         sent = []
 
         async def send(conversation_id: str, text: str) -> None:
             sent.append((conversation_id, text))
 
-        item = {"origin": "whatsapp", "conversation_id": "c9", "summary": "Run git push"}
-        other = {"origin": "desktop", "conversation_id": "c8", "summary": "x"}
-        with mock.patch("pending_expiry.expire_overdue", side_effect=[[item, other], asyncio_stop()]):
-            try:
-                await pending_expiry.expiry_loop(send, interval=0)
-            except KeyboardInterrupt:
-                pass
+        pending_expiry._sender = (send, asyncio.get_running_loop())
+        real_row = {"id": "p1", "conversation_id": "c9", "state": {"approval": {"tool": "run_shell", "summary": "Run git push"}}}
+        claimed = {"attempt_id": "a1"}
+        with mock.patch("tools_local._approval_expired", return_value=True), mock.patch("tools_local.run_approval"),                 mock.patch("pending_tool_calls.claim_pending_tool_call", side_effect=[claimed, pending_tool_calls.ResumeInProgress()]),                 mock.patch("pending_tool_calls.finalize_pending_tool_call", return_value={"outcome": "finalized"}),                 mock.patch("pending_expiry.db.scalar", return_value="whatsapp"), mock.patch("pending_expiry._notify"):
+            first = await asyncio.to_thread(pending_expiry.expire_pending, real_row)  # jalur baca
+            second = await asyncio.to_thread(pending_expiry.expire_pending, real_row)  # penyapu bertabrakan: kalah lease
+        await asyncio.sleep(0.1)
+        self.assertIsNotNone(first)
+        self.assertIsNone(second)
         self.assertEqual(sent, [("c9", "Expired. The action was not run. Run git push")])
-
-
-def asyncio_stop():
-    return KeyboardInterrupt()
 
 
 if __name__ == "__main__":
