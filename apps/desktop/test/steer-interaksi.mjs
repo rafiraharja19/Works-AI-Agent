@@ -110,13 +110,15 @@ async function newChat() {
   }
 }
 
+const inboxItems = () => ev("fetch(window.works.apiBase + '/api/inbox', { headers: { Authorization: 'Bearer ' + window.works.token } }).then((r) => r.json()).then((d) => (d.items || []).filter((i) => i.actionable !== false).map((i) => i.kind + ':' + (i.title || '') + ':' + (i.summary || i.body || '').slice(0, 40)))");
 const snap = () => ev(`(() => {
   const badge = document.querySelector('[aria-label$=" waiting"]');
   const input = document.querySelector('[data-composer-input]');
   return {
     runWaiting: !!document.querySelector('[data-run-status="waiting"]'),
-    dot: !!document.querySelector('[class*="group/history-row"] [class*="bg-warning"]'),
-    dotRows: [...document.querySelectorAll('[class*="group/history-row"]')].filter((r) => r.querySelector('[class*="bg-warning"]')).map((r) => (r.innerText || '').trim().slice(0, 40)),
+    header: [document.querySelector('[data-run-status]')?.getAttribute('data-run-status') || '', (document.querySelector('[data-run-status]')?.textContent || '').trim().slice(0, 30)].join(':'),
+    emptySidebar: /No conversations yet/.test(document.querySelector('[data-sidebar-recents]')?.innerText || ''),
+    rows: [...document.querySelectorAll('[class*="group/history-row"]')].map((r) => (r.querySelector('[aria-label="Writing an answer"],[aria-label="Waiting for your answer"],[aria-label="New answer not read yet"]')?.getAttribute('aria-label') || '-')),
     hash: location.hash,
     inbox: ((badge?.getAttribute('aria-label') || '').match(/[0-9]+/) || ['0'])[0],
     placeholder: input?.getAttribute('aria-label') || '',
@@ -125,7 +127,10 @@ const snap = () => ev(`(() => {
     userBubbles: document.querySelectorAll('[data-user-bubble]').length,
   };
 })()`);
-const settled = (x) => !x.runWaiting && !x.dot && /^Reply to Works/.test(x.placeholder) && x.strip === "";
+// Selagi berjalan: header bukan "Waiting for you" (tidak ada izin lain yang menunggu), badge Inbox 0, percakapan ada di Recents, tanpa lampu "menunggu".
+const running = (x) => !x.runWaiting && x.inbox === "0" && !x.emptySidebar && x.rows.length >= 1 && !x.rows.includes("Waiting for your answer");
+// Selesai/Stop: tanpa header, badge Inbox 0, Recents terisi, tanpa lampu menulis/menunggu (titik "belum dibaca" hanya sah di chat lain: dicatat di rows).
+const settled = (x) => !x.runWaiting && x.header === ":" && x.inbox === "0" && !x.emptySidebar && x.rows.length >= 1 && !x.rows.includes("Writing an answer") && !x.rows.includes("Waiting for your answer") && /^Reply to Works/.test(x.placeholder) && x.strip === "";
 
 async function reopenLatest() {
   await waitFor(() => ev("!!document.querySelector('[data-composer-input]')"), 30_000);
@@ -163,14 +168,15 @@ async function suite(theme, address) {
   seenSteer = false;
   await startTurn("jalankan ping sepuluh kali");
   await typeNote("Pakai tarif 2026");
-  const typing = await snap();
+  console.log("    inbox (servidor) selagi berjalan: " + JSON.stringify(await inboxItems()));
+  const typing = (await waitFor(async () => { const x = await snap(); return running(x) ? x : null; }, 8000, 250)) ?? (await snap());
   const sendOk = await ev("(() => { const b = " + buttonByText(SEND_NOTE) + "; return !!b && !b.disabled && !!(" + buttonByText(STOP) + "); })()");
-  check("mengetik saat berjalan: placeholder 'Add a note…', Kirim catatan aktif, Stop ada", /^Add a note/.test(typing.placeholder) && sendOk, JSON.stringify(typing));
+  check("mengetik saat berjalan: placeholder 'Add a note…', Kirim catatan aktif, Stop ada, header bukan Waiting, badge Inbox 0, Recents terisi", /^Add a note/.test(typing.placeholder) && sendOk && running(typing), JSON.stringify(typing));
   await shot(theme + "-1-mengetik");
   await click(buttonByText(SEND_NOTE));
   const waiting = await waitFor(async () => {
     const x = await snap();
-    return /1 note waiting/.test(x.strip) && x.steerNotes.includes("waiting:Steer · added after the current step") ? x : null;
+    return /1 note waiting/.test(x.strip) && x.steerNotes.includes("waiting:Steer · added after the current step") && running(x) ? x : null;
   }, 8000, 200);
   check("menunggu: strip '1 note waiting' + bubble 'Steer · added after the current step'", !!waiting, JSON.stringify(waiting ?? (await snap())));
   await shot(theme + "-2-menunggu");
@@ -182,8 +188,9 @@ async function suite(theme, address) {
   await waitFor(() => ev("/Selesai/.test(document.body.innerText)"), 40_000);
   await sleep(800);
   check("model menerima catatan (jawaban akhir 'Catatan: diterima')", await ev("/Catatan: diterima/.test(document.body.innerText)"));
-  const live = await snap();
-  check("sesudah selesai (tanpa muat ulang): header, titik, badge Inbox, placeholder normal", settled(live), JSON.stringify(live));
+  const tDone = Date.now();
+  const live = (await waitFor(async () => { const x = await snap(); return settled(x) ? x : null; }, 8000, 250)) ?? (await snap());
+  check("sesudah selesai (tanpa muat ulang, < 5 dtk): header, badge Inbox 0, Recents terisi, lampu chat ini padam, placeholder normal", settled(live) && Date.now() - tDone < 5000, ((Date.now() - tDone) / 1000).toFixed(1) + " dtk " + JSON.stringify(live));
   await shot(theme + "-3-disisipkan");
   console.log("    sebelum muat ulang: " + JSON.stringify(await snap()));
   await ev("location.reload()");
@@ -228,15 +235,15 @@ async function suite(theme, address) {
     return (!withNote || x.steerNotes.includes("stopped:Steer · not sent, the task was stopped")) && x.strip === "" ? x : null;
   }, 10_000, 250);
   check("Stop: catatan tampil 'Steer · not sent, the task was stopped', strip hilang", !!stopped, JSON.stringify(stopped ?? (await snap())));
-  await sleep(1000);
-  const stoppedState = await snap();
-  check("sesudah Stop: header, titik, badge Inbox, placeholder normal", settled(stoppedState), JSON.stringify(stoppedState));
+  const tStop = Date.now();
+  const stoppedState = (await waitFor(async () => { const x = await snap(); return settled(x) ? x : null; }, 8000, 250)) ?? (await snap());
+  check("sesudah Stop (tanpa muat ulang, < 5 dtk): header, badge Inbox 0, Recents terisi, lampu chat ini padam, placeholder normal", settled(stoppedState) && Date.now() - tStop < 5000, ((Date.now() - tStop) / 1000).toFixed(1) + " dtk " + JSON.stringify(stoppedState));
   await shot(theme + "-5-stop");
   console.log("    sebelum muat ulang: " + JSON.stringify(await snap()));
   await ev("location.reload()");
   await reopenLatest();
   const afterStop = await snap();
-  check("sesudah muat ulang: catatan tak terkirim tidak muncul dan tidak tersimpan" + (withNote ? "" : " (pembanding tanpa catatan)"), afterStop.steerNotes.length === 0 && afterStop.userBubbles === 1, JSON.stringify(afterStop) + " [catatan: kartu izin kembali Waiting sesudah Stop pada giliran yang dilanjutkan juga terjadi tanpa steer (pembanding B0), bukan bagian 14c-6]");
+  check("sesudah muat ulang: catatan tak terkirim tidak muncul dan tidak tersimpan" + (withNote ? "" : " (pembanding tanpa catatan)"), settled(afterStop) && afterStop.steerNotes.length === 0 && afterStop.userBubbles === 1, JSON.stringify(afterStop));
   }
 }
 

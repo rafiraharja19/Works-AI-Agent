@@ -654,8 +654,11 @@ function BotPage() {
   const [expiredPendingId, setExpiredPendingId] = useState<string | null>(null);
   const activePendingId = activeQuestion?.pendingId;
   useEffect(() => {
-    if (activePendingId) void queryClient.invalidateQueries({ queryKey: ["inbox"] }); // kartu baru menunggu: badge Inbox ikut, tanpa menunggu polling 15 dtk
-  }, [activePendingId, queryClient]);
+    void queryClient.invalidateQueries({ queryKey: ["inbox"] }); // kartu baru menunggu, dijawab, atau giliran selesai: badge Inbox ikut, tanpa menunggu polling 15 dtk
+    // Server baru menutup izin saat jawaban diterima (sesudah pembacaan di atas): baca sekali lagi supaya badge tidak tersisa sampai polling berikutnya.
+    const timer = setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["inbox"] }), 1200);
+    return () => clearTimeout(timer);
+  }, [activePendingId, pending, queryClient]);
   // Teks di composer menjawab kartu satu-pertanyaan: pertanyaan = jawaban bebas, izin = Deny + arahan (kartu banyak langkah tetap dijawab di kartu).
   const questionExpired = Boolean(activeQuestion && activeQuestion.pendingId === expiredPendingId); // 14c-4: kartu sudah Expired, bukan lagi menunggu
   const soleQuestion = activeQuestion && !questionExpired && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;

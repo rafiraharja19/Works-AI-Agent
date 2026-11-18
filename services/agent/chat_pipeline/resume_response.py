@@ -10,7 +10,7 @@ import goal as goals
 import learning_turn
 import logging
 from types import SimpleNamespace
-from typing import Optional
+from typing import Any, Optional
 from app_logging import _log_exception_frames
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
 from capability_repair import report as capability_repair_report
@@ -437,6 +437,12 @@ async def _stream_ask_user_response(
 
     except asyncio.CancelledError:
         telemetry.mark_cancelled()
+        if "finalizer" in locals() and pending_id and attempt_id and not checkpoint_resolved:
+            # 14c-6: Stop pada giliran yang dilanjutkan = giliran selesai (dihentikan), bukan izin yang kembali menunggu: perintah sudah sempat
+            # berjalan, jadi kartu yang muncul lagi akan menjalankannya dua kali. Aktivitas dan teks parsial disimpan, status kembali idle.
+            _schedule_stopped_finalize(conversation_id, pending_id, attempt_id, resumable_state, finalizer, stages, v2)
+            checkpoint_resolved = True
+            status_settled = True
         raise
 
     except GeneratorExit:
@@ -470,6 +476,37 @@ async def _stream_ask_user_response(
         if not checkpoint_resolved and attempt_id:
             _schedule_checkpoint_release(conversation_id, pending_id, attempt_id)
         telemetry.emit()
+
+
+def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id: str, resumable_state: dict, finalizer: Any, stages: list, v2: bool) -> None:
+    """Tutup checkpoint sebagai giliran yang dihentikan pengguna (Stop): simpan teks/aktivitas parsial, hapus checkpoint, status idle tanpa unread."""
+    text = finalizer.accumulated.strip()
+    earlier_text = resumable_state.get("partial_text")
+    if isinstance(earlier_text, str) and earlier_text.strip():
+        text = "\n\n".join(part for part in (earlier_text.strip(), text) if part)
+    finalizer.activity.finish_open("cancelled")
+    finalizer.activity.clamp_offsets(len(text))
+    earlier_activity = [item for item in (resumable_state.get("tool_activity") or []) if isinstance(item, dict) and item.get("status") not in ("running", "waiting_approval")]
+    activity = earlier_activity + list(finalizer.activity.items)
+    message = {
+        "content": text, "model": resumable_state.get("model"), "route": "ask_user_question_resume", "stages": list(stages),
+        "tool_activity": activity or None, "final_status": "stopped", "response_protocol_version": 2 if v2 else None,
+        "parent_id": resumable_state.get("tree_parent_id"),
+    }
+    receipt = {"conversation_id": conversation_id, "model": resumable_state.get("model"), "route": "ask_user_question_resume", "message": text, "save_failed": False, "stopped": True}
+
+    def _finalize() -> None:
+        try:
+            finalize_pending_tool_call(conversation_id, pending_id, attempt_id, resumable_state.get("tree_expected_leaf_id"), message, receipt, unread=False)
+        except Exception as exc:  # noqa: BLE001 - gagal menutup: lease habis sendiri dan kartu kembali, seperti sebelumnya
+            logger.warning("penutupan giliran yang dihentikan gagal (%s)", type(exc).__name__)
+
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        _finalize()
+    else:
+        run_in_executor_with_context(loop, _finalize)
 
 
 def _answer_error_code(exc: BaseException) -> str:

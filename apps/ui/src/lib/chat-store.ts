@@ -1540,6 +1540,7 @@ async function runStream(params: {
           // Percakapan baru: id diketahui sejak frame pertama, supaya stream yang terlepas bisa dipasang kembali.
           run.conversationId = frame.conversation_id;
           applySlice(run, { conversationId: frame.conversation_id });
+          void refreshConversationList(); // percakapan baru tampil di Recents selagi berjalan, bukan "No conversations yet."
         }
         stages.push(frame.stage);
         patchRunMessage(run, params.botMessageId, { stages: [...stages], retryAttempt: frame.stage === "retrying" ? frame.attempt : undefined });
@@ -2775,7 +2776,7 @@ export async function respondToAskUserQuestion(
     activeQuestion: null,
     pending: true,
   });
-  patchMessage(question.botMessageId, { streaming: true });
+  patchMessage(question.botMessageId, { streaming: true, streamStatus: "generating" }); // sudah dijawab: header berjalan, bukan "Waiting for you"
   let failureCode = "unknown";
   const result = await deliverAnswerWithRetry({
     run: () =>

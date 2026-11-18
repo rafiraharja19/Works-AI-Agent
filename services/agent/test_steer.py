@@ -9,6 +9,7 @@ from google.genai import types
 
 import run_context
 import steer_inbox
+from chat_pipeline import resume_response
 from chat_pipeline.finalize import ResponseFinalizer
 from gemini_client import STEER_PREFIX, _run_agentic_loop
 from routers import chat_steer
@@ -172,6 +173,25 @@ class FinalizerTests(unittest.TestCase):
         self.assertEqual(finalizer.activity.items[0]["text"], "Pakai tarif 2026")
         self.assertEqual(finalizer.activity.items[0]["message_id"], "m1")
         self.assertEqual(finalizer.activity.items[0]["text_offset"], 7)
+
+
+class StoppedResumeTests(unittest.TestCase):
+    def test_stop_pada_giliran_lanjutan_menutup_checkpoint_bukan_mengembalikan_kartu(self):
+        finalizer = ResponseFinalizer.__new__(ResponseFinalizer)
+        finalizer.accumulated = "sebagian"
+        finalizer.activity = ActivityTracker()
+        finalizer.activity.call("run_shell", {"command": "ping -t x"}, "c1")  # masih berjalan saat Stop
+        state = {"model": "m", "partial_text": "awal", "tool_activity": [{"id": "c0", "name": "list_dir", "kind": "read", "summary": "x", "status": "ok"}], "tree_parent_id": "p1", "tree_expected_leaf_id": "l1"}
+        with mock.patch.object(resume_response, "finalize_pending_tool_call") as finalize:
+            resume_response._schedule_stopped_finalize("conv", "pend", "att", state, finalizer, ["saving"], False)
+        args, kwargs = finalize.call_args
+        self.assertEqual(args[:4], ("conv", "pend", "att", "l1"))
+        message = args[4]
+        self.assertEqual(message["content"], "awal\n\nsebagian")
+        self.assertEqual(message["final_status"], "stopped")
+        self.assertEqual([item["status"] for item in message["tool_activity"]], ["ok", "cancelled"])
+        self.assertEqual(message["parent_id"], "p1")
+        self.assertIs(kwargs["unread"], False)
 
 
 if __name__ == "__main__":
