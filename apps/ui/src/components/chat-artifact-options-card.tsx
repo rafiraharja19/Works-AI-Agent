@@ -50,7 +50,7 @@ export function ChatArtifactOptionsCard({ artifact }: { artifact: Record<string,
             {option.bullets.map((bullet, bulletIndex) => (
               <li key={bulletIndex} className="flex items-start gap-2 text-body text-foreground">
                 <span
-                  className="mt-0.5 icon-sm shrink-0 rounded border border-border"
+                  className="mt-0.5 icon-sm shrink-0 rounded border-hairline"
                   aria-hidden="true"
                 />
                 {bullet}

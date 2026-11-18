@@ -15,7 +15,7 @@ type Health = { status: string; build?: { commit?: string | null } };
 /** Kartu pane Settings sesuai mockup (`.card`, `.ch`, `.r`): hairline, radius 12, header 13/500, baris 13 dengan garis atas. */
 export function SCard({ title, small, action, children, className }: { title: string; small?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("mb-3 rounded-xl border-[0.5px] border-border", className)}>
+    <section className={cn("mb-3 rounded-xl border-hairline", className)}>
       <header className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium">
         <h2 className="m-0 text-callout font-medium">{title}</h2>
         {small ? <small className="text-footnote font-normal text-muted-foreground">{small}</small> : null}

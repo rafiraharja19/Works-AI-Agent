@@ -26,7 +26,7 @@ export class FeatureBoundary extends Component<Props, State> {
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <p role="alert" data-feature-error="" className="rounded-md border border-border bg-surface-2 px-3 py-2 text-footnote text-muted-foreground">
+      <p role="alert" data-feature-error="" className="rounded-md border-hairline bg-surface-2 px-3 py-2 text-footnote text-muted-foreground">
         This part could not be shown.
       </p>
     );

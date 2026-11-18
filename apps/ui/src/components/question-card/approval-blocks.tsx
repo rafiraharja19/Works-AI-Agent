@@ -10,7 +10,7 @@ function Frame({ children, summary, copyText }: { children: React.ReactNode; sum
       <div className="relative min-w-0">{children}</div>
       <div className="mb-2 mt-1 flex items-center justify-between text-footnote text-muted-foreground">
         <span>{summary}</span>
-        <Button variant="plain" size="sm" className="h-5 px-1 font-normal text-accent-link hover:bg-transparent" onClick={() => void navigator.clipboard?.writeText(copyText)}>
+        <Button variant="plain" size="sm" className="font-normal text-accent-link hover:bg-transparent" onClick={() => void navigator.clipboard?.writeText(copyText)}>
           Copy
         </Button>
       </div>

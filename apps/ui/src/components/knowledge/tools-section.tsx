@@ -137,7 +137,7 @@ function WaitingCard({ card }: { card: ToolCard }) {
         <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
           Reject
         </Button>
-        <Button
+        <Button variant="secondary"
           size="page"
           disabled={busy || blocked}
           onClick={async () => {

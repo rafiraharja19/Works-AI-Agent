@@ -13,6 +13,7 @@ import { PluginsInstalled, PluginsWaiting } from "@/components/settings/plugins-
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
+import { formatWhen } from "@/lib/format-when";
 
 function DiffView({ diff }: { diff: string }) {
   return <CodeView code={diff} diff variant="compact" maxHeight="18rem" label="Changes from the current version" className="rounded-md" />;
@@ -57,7 +58,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
         <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.reject(proposal.name), "Proposal rejected")) && (await refresh())}>
           Reject
         </Button>
-        <Button
+        <Button variant="secondary"
           size="page"
           disabled={busy || !open || !detail.data}
           title={open ? undefined : "Review the contents first"}
@@ -190,7 +191,7 @@ function DeletedSkills() {
             label={<span className="font-semibold">{skill.name}</span>}
             description={
               <>
-                <span className="block">deleted {skill.deleted_at ? new Date(skill.deleted_at).toLocaleString() : ""}</span>
+                <span className="block">deleted {skill.deleted_at ? formatWhen(skill.deleted_at) : ""}</span>
                 <span className="block break-words">{skill.description}</span>
               </>
             }
@@ -262,7 +263,7 @@ function InstallForm() {
       ) : null}
       <PaneNote>Nothing is active until you approve it from the queue. Skills are only instructions: they never get permissions of their own.</PaneNote>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button type="submit" size="page" disabled={busy || !location.trim()}>
+        <Button variant="secondary" type="submit" size="page" disabled={busy || !location.trim()}>
           Check and queue
         </Button>
       </PaneBlock>
@@ -280,7 +281,7 @@ export function SkillsWaiting() {
       <PaneHeading note="New skills and updates, including ones the agent proposes, stay here until you approve them.">Waiting for your approval{proposals.data?.length ? ` (${proposals.data.length})` : ""}</PaneHeading>
       <PaneCard>
         <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
-          <Button size="page" onClick={() => setInstalling(!installing)}>
+          <Button variant="primary" size="page" onClick={() => setInstalling(!installing)}>
             {installing ? "Close" : "Install a skill"}
           </Button>
         </Row>

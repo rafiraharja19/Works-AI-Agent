@@ -4,7 +4,7 @@ import { ChevronUp, Target, X } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { IconButton } from "@/components/icon-button";
-import { describeError } from "@/components/kit";
+import { describeError } from "@/lib/describe-error";
 import { ACTIVE_PHASES, CONTINUE_TEXT, START_TEXT, goalApi } from "@/lib/goal-command";
 import { syncGoalPhase } from "@/lib/chat-store";
 
@@ -57,7 +57,7 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
       await goalApi.clear(conversationId);
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
-      notify.error(describeError(error));
+      notify.error(describeError(error).title);
     }
   };
 
@@ -68,7 +68,7 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
   return (
     <section aria-label="Goal" data-goal-bar className="mx-auto mb-1.5 w-full max-w-(--chat-column-width)">
       {open ? (
-        <div id="goal-detail" data-goal-detail className="mb-1.5 flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-body">
+        <div id="goal-detail" data-goal-detail className="mb-1.5 flex items-start gap-2 rounded-xl border-hairline bg-surface p-3 text-body">
           <div className="min-w-0 flex-1">
             <p className="break-words font-semibold">{goal.text}</p>
             <p className="mt-0.5 text-footnote text-muted-foreground">

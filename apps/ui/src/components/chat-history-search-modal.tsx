@@ -252,8 +252,8 @@ export function ChatHistorySearchModal({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search conversations..."
-            aria-label="Search conversations..."
+            placeholder="Search conversations…"
+            aria-label="Search conversations…"
             aria-controls="history-search-results"
             aria-activedescendant={
               results[activeIndex] ? `history-search-option-${activeIndex}` : undefined
@@ -318,7 +318,7 @@ export function ChatHistorySearchModal({
                       highlightMatch(result.title || "New chat", query)
                     )}
                     {result.archived && (
-                      <span className="ml-2 rounded border border-border px-1.5 text-footnote text-muted-foreground">
+                      <span className="ml-2 rounded border-hairline px-1.5 text-footnote text-muted-foreground">
                         Archived
                       </span>
                     )}

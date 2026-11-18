@@ -145,7 +145,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
         <CarouselContent>
           {slides.map((slide, index) => (
             <CarouselItem key={index}>
-              <div className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <div className="space-y-4 rounded-2xl border-hairline bg-surface p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-title font-semibold leading-snug text-foreground">{slide.title}</h3>
                   {slide.estimatedTime && (
@@ -163,7 +163,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
                     {slide.checklist.map((item, itemIndex) => (
                       <li key={itemIndex} className="flex items-start gap-2 text-headline">
                         <span
-                          className="mt-1 size-4 shrink-0 rounded border border-border"
+                          className="mt-1 size-4 shrink-0 rounded border-hairline"
                           aria-hidden="true"
                         />
                         {item}

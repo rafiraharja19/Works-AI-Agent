@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { PaneCard, QueryState, Row, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
 import { curatorApi } from "@/lib/settings-api";
+import { formatWhen } from "@/lib/format-when";
 
 /** Curator memori mingguan (15.4-c): merapikan memori yang lama tidak dipakai; tidak ada yang dihapus tanpa persetujuan. */
 export function MemoryUpkeepCard() {
@@ -35,7 +36,7 @@ export function MemoryUpkeepCard() {
           </Row>
           <Row
             label="Last run"
-            description={last ? `${new Date(last.started_at).toLocaleString()}: ${last.stale_count} marked stale, ${last.archived_count} archived, ${last.promoted_count} promoted${last.restored_at ? " (undone)" : ""}.` : "It has not run yet."}
+            description={last ? `${formatWhen(last.started_at, { time: true })}: ${last.stale_count} marked stale, ${last.archived_count} archived, ${last.promoted_count} promoted${last.restored_at ? " (undone)" : ""}.` : "It has not run yet."}
           >
             <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.run(), "Upkeep finished")) && (await refresh())}>
               Run now

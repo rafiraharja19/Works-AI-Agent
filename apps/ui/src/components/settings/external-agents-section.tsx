@@ -10,6 +10,8 @@ import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/setting
 import { confirmAction } from "@/lib/confirm";
 import { agentRunsApi, externalAgentsApi, type AgentRun, type AgentRunStatus } from "@/lib/settings-api";
 import { InlineCode } from "@/components/inline-code";
+import { formatWhen } from "@/lib/format-when";
+import { Spinner } from "@/components/ui/spinner";
 
 const TONE: Record<AgentRunStatus, "good" | "warn" | "bad" | "neutral"> = { running: "warn", completed: "good", failed: "bad", cancelled: "neutral", interrupted: "bad" };
 const STATUS_LABEL: Record<AgentRunStatus, string> = { running: "Running", completed: "Finished", failed: "Failed", cancelled: "Stopped", interrupted: "Interrupted" };
@@ -119,13 +121,13 @@ function RunRow({ run: row }: { run: AgentRun }) {
         ) : null}
       </div>
       <p className="mt-1 text-footnote text-muted-foreground">
-        {`${row.agent === "claude" ? "Claude Code" : row.agent} · ${row.branch} · ${new Date(row.created_at).toLocaleString()}${money(row.cost_usd)}`}
+        {`${row.agent === "claude" ? "Claude Code" : row.agent} · ${row.branch} · ${formatWhen(row.created_at, { time: true })}${money(row.cost_usd)}`}
         {row.worktree_exists ? "" : " · worktree removed"}
       </p>
       {row.summary || row.error ? <p className={`mt-1 line-clamp-3 whitespace-pre-wrap break-words text-callout ${row.error ? "text-destructive-text" : "text-muted-foreground"}`}>{row.error ?? row.summary}</p> : null}
       {open ? (
         <div className="mt-2">
-          {diff.isPending ? <p className="text-callout text-muted-foreground">Loading changes…</p> : null}
+          {diff.isPending ? <Spinner label="Loading changes…" className="text-callout" /> : null}
           {diff.isError ? <p role="alert" className="text-body text-destructive-text">The changes could not be read.</p> : null}
           {result ? (
             <>

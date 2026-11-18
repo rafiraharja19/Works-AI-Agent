@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { InlineCode } from "@/components/inline-code";
+import { formatClock } from "@/lib/format-when";
 
 export type EmailStatus = {
   enabled: boolean;
@@ -139,7 +140,7 @@ export function EmailCard() {
               {code ? (
                 <p className="text-callout">
                   From the address you want to pair, email <span className="font-medium">{code.address || "your Gmail address"}</span> with the text <InlineCode className="font-medium">/pair {code.code}</InlineCode>. It works once until{" "}
-                  {new Date(code.expires_at).toLocaleTimeString()}.
+                  {formatClock(code.expires_at)}.
                 </p>
               ) : null}
             </PaneBlock>

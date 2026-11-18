@@ -96,7 +96,7 @@ export function ChatImageLightbox({
           alt={image.title}
           className="max-h-[75vh] max-w-full rounded-lg object-contain"
         />
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2 text-footnote text-foreground">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border-hairline bg-surface px-3 py-2 text-footnote text-foreground">
           <span>
             {index + 1} / {images.length}
           </span>

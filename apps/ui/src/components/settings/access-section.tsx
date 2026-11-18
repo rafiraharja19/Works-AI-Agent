@@ -95,7 +95,7 @@ function FoldersCard() {
               />
             </Row>
             <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-              <Button size="sm" type="submit" disabled={busy || !path.trim()}>
+              <Button variant="primary" size="sm" type="submit" disabled={busy || !path.trim()}>
                 Allow folder
               </Button>
             </div>
@@ -152,7 +152,7 @@ export function McpForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      className="mt-3 grid gap-3 rounded-lg border-hairline p-3 sm:grid-cols-2"
       onSubmit={async (event) => {
         event.preventDefault();
         const input: McpServerInput = {

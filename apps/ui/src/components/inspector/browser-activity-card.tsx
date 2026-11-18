@@ -18,7 +18,7 @@ export function BrowserActivityCard({ conversationId, pending }: { conversationI
       ) : (
         <>
           <div role="table" data-browser-trail="" className="grid grid-cols-[58px_minmax(0,1.6fr)_minmax(0,1fr)] text-caption">
-            <div role="row" className="contents uppercase tracking-wide">
+            <div role="row" className="contents text-muted-foreground">
               <div role="columnheader" className="py-1">Time</div>
               <div role="columnheader" className="py-1">Origin</div>
               <div role="columnheader" className="py-1">Action</div>

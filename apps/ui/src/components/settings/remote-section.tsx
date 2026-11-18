@@ -13,6 +13,7 @@ import { WhatsAppCard } from "@/components/settings/whatsapp-card";
 import { Select } from "@/components/ui/select";
 import { ProgressUpdatesRows, type ProgressLevel } from "@/components/settings/progress-updates";
 import { InlineCode } from "@/components/inline-code";
+import { formatClock, formatWhen } from "@/lib/format-when";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
 type RemoteStatus = {
@@ -27,7 +28,7 @@ type VoiceReplies = "off" | "voice_notes" | "always";
 type TelegramStatus = { enabled: boolean; token_set: boolean; allowed_ids: number[]; running: boolean; error: string | null; voice_replies: VoiceReplies; progress: ProgressLevel };
 
 function when(value: string | null): string {
-  return value ? new Date(value).toLocaleString() : "never";
+  return value ? formatWhen(value, { time: true }) : "never";
 }
 
 function Qr({ text }: { text: string }) {
@@ -92,7 +93,7 @@ function RemoteAccess() {
                     </Button>
                   </Row>
                   <Row label="Pair a device">
-                    <Button size="sm"
+                    <Button variant="primary" size="sm"
                       disabled={busy}
                       onClick={async () => {
                         let created: { url: string; expires_at: string } | null = null;
@@ -106,7 +107,7 @@ function RemoteAccess() {
               ) : null}
               {pairing ? (
                 <PaneBlock className="flex flex-col gap-2">
-                  <p className="text-callout">Scan with your phone camera. The code works once and expires at {new Date(pairing.expires_at).toLocaleTimeString()}.</p>
+                  <p className="text-callout">Scan with your phone camera. The code works once and expires at {formatClock(pairing.expires_at)}.</p>
                   <Qr text={pairing.url} />
                   <div className="flex flex-wrap items-center gap-2">
                     <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(pairing.url).catch(() => undefined)}>
@@ -225,7 +226,7 @@ function Telegram() {
               </Row>
               {code ? (
                 <PaneNote className="text-callout text-foreground">
-                  Send <InlineCode className="font-medium">/pair {code.code}</InlineCode> to your bot. It works once until {new Date(code.expires_at).toLocaleTimeString()}.
+                  Send <InlineCode className="font-medium">/pair {code.code}</InlineCode> to your bot. It works once until {formatClock(code.expires_at)}.
                 </PaneNote>
               ) : null}
             </>

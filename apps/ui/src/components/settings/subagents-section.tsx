@@ -199,7 +199,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
             type="button"
             aria-label="Change icon"
             onClick={() => setPickingIcon(true)}
-            className="flex cursor-pointer items-center gap-2 rounded-lg border-[0.5px] border-border bg-surface py-[3px] pl-1 pr-2 text-footnote hover:bg-surface-2"
+            className="flex cursor-pointer items-center gap-2 rounded-lg border-hairline bg-surface py-[3px] pl-1 pr-2 text-footnote hover:bg-surface-2"
           >
             <SubagentAvatar name={form.name || "Preview"} icon={form.icon} tint={form.tint} className="size-[26px]" />
             Change…
@@ -457,7 +457,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
             Restore defaults
           </Button>
           <FilePickButton size="sm" label="Import profiles…" accept="application/json,.json" aria-label="Import profiles…" onPick={(file) => void onFile(file ?? undefined)} />
-          <Button size="sm" onClick={() => setEditing("new")}>New profile</Button>
+          <Button variant="primary" size="sm" onClick={() => setEditing("new")}>New profile</Button>
         </div>
       }
     >

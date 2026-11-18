@@ -41,7 +41,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
   const headers = rows[0] ?? [];
   const data = rows.slice(1);
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-lg border border-border bg-background">
+    <div className="flex h-full min-h-0 flex-col rounded-lg border-hairline bg-background">
       {sheets.length > 1 && (
         <div
           className="flex shrink-0 gap-1 overflow-x-auto border-b border-border p-2"
@@ -155,7 +155,7 @@ export function ChatOfficePreview({
     return (
       <div
         role="alert"
-        className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center"
+        className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border-hairline bg-background p-6 text-center"
       >
         <p className="max-w-sm text-body text-muted-foreground">
           This Office file could not be previewed. Download it to open it in a compatible app.
@@ -178,17 +178,17 @@ export function ChatOfficePreview({
         title={name}
         sandbox=""
         srcDoc={docxSource(preview.html, css)}
-        className="h-full min-h-[24rem] w-full rounded-lg border border-border bg-background"
+        className="h-full min-h-[24rem] w-full rounded-lg border-hairline bg-background"
       />
     );
   }
   if (preview.kind === "xlsx" || preview.kind === "csv")
     return <Spreadsheet sheets={preview.sheets} />;
   return (
-    <div className="h-full overflow-auto space-y-3 rounded-lg border border-border bg-background p-3">
+    <div className="h-full overflow-auto space-y-3 rounded-lg border-hairline bg-background p-3">
       <p className="text-footnote text-muted-foreground">Images and layout are not shown.</p>
       {preview.slides.map((paragraphs, index) => (
-        <article key={index} className="rounded-lg border border-border bg-surface p-4">
+        <article key={index} className="rounded-lg border-hairline bg-surface p-4">
           <h3 className="mb-2 text-body font-semibold">
             {`Slide ${index + 1}`}
           </h3>

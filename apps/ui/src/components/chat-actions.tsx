@@ -177,7 +177,7 @@ export function ChatActionBar({
         <IconButton
           data-hit
           size="sm"
-          label={loadingAudio ? "Generating audio..." : speaking ? "Pause audio" : "Read answer aloud"}
+          label={loadingAudio ? "Generating audio…" : speaking ? "Pause audio" : "Read answer aloud"}
           showTooltip
           onClick={() => void speak()}
           disabled={loadingAudio}

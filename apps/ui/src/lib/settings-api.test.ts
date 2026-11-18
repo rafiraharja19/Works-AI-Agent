@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api";
-import { describeError } from "../components/kit";
+import { describeError } from "../lib/describe-error";
 import { parseEnvRefs } from "./settings-api";
 
 describe("parseEnvRefs", () => {
@@ -20,10 +20,10 @@ describe("parseEnvRefs", () => {
 
 describe("describeError", () => {
   it("memetakan galat API ke pesan yang aman dan jelas", () => {
-    expect(describeError(new ApiError("offline", "x"))).toMatch(/Cannot reach/);
-    expect(describeError(new ApiError("unauthorized", "x", 401))).toMatch(/token was rejected/);
-    expect(describeError(new ApiError("http", "Folder tidak valid", 400))).toBe("Folder tidak valid");
-    expect(describeError(new Error("boom"))).toBe("boom");
-    expect(describeError("aneh")).toBe("Something went wrong.");
+    expect(describeError(new ApiError("offline", "x")).title).toMatch(/Cannot reach/);
+    expect(describeError(new ApiError("unauthorized", "x", 401)).title).toMatch(/token rejected/);
+    expect(describeError(new ApiError("http", "Folder tidak valid", 400)).title).toBe("Folder tidak valid");
+    expect(describeError(new Error("boom")).title).toBe("boom");
+    expect(describeError("aneh").title).toBe("Something went wrong");
   });
 });

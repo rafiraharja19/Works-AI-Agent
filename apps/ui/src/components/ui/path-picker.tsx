@@ -79,7 +79,7 @@ export function PathPicker({
             event.currentTarget.blur();
           }
         }}
-        className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-body text-foreground disabled:opacity-50"
+        className="h-8 min-w-0 flex-1 rounded-md border-hairline bg-background px-3 text-body text-foreground disabled:opacity-50"
       />
       {canBrowse ? (
         <Button variant="secondary" size="md" disabled={disabled || busy} onClick={() => void browse()}>

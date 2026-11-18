@@ -24,7 +24,7 @@ function scenarioLabel(views: CalcScenarioView[], index: number): string {
 }
 
 const buttonClass = cn(
-  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-footnote text-foreground transition-colors",
+  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border-hairline bg-surface px-2.5 text-footnote text-foreground transition-colors",
   "hover:border-accent/50 ",
 );
 
@@ -191,7 +191,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
 
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-2"
+      className="flex flex-wrap items-end gap-2 rounded-lg border-hairline p-2"
       onSubmit={(event) => {
         event.preventDefault();
         solve();
@@ -223,7 +223,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setGoalText(sanitizeCalcInput(event.target.value));
             setMessage(null);
           }}
-          className="min-h-9 w-36 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground outline-none transition-colors focus:border-accent"
+          className="h-8 w-36 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground outline-none transition-colors focus:border-accent"
         />
       </label>
       {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}

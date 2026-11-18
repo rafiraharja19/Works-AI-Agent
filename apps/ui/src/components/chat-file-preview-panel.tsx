@@ -29,7 +29,7 @@ type State =
   { status: "loading" } | { status: "error"; error: LoadError } | ({ status: "ready" } & Loaded);
 
 const CARD =
-  "flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-surface";
+  "flex h-full w-full flex-col overflow-hidden rounded-xl border-hairline bg-surface";
 
 function extensionLabel(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -223,7 +223,7 @@ export function ChatFilePreviewPanel({
         )}
 
         {ready && kind === "image" && (
-          <div className="flex min-h-full items-center justify-center rounded-lg border border-border bg-background p-3">
+          <div className="flex min-h-full items-center justify-center rounded-lg border-hairline bg-background p-3">
             <img
               src={ready.url}
               alt={file.name}
@@ -235,11 +235,11 @@ export function ChatFilePreviewPanel({
           <iframe
             src={ready.url}
             title={file.name}
-            className="h-full min-h-[24rem] w-full rounded-lg border border-border bg-paper"
+            className="h-full min-h-[24rem] w-full rounded-lg border-hairline bg-paper"
           />
         )}
         {ready && kind === "markdown" && (
-          <article className="mx-auto w-full max-w-3xl rounded-lg border border-border bg-background p-5">
+          <article className="mx-auto w-full max-w-3xl rounded-lg border-hairline bg-background p-5">
             <ChatMarkdown text={ready.text ?? ""} />
           </article>
         )}
@@ -250,7 +250,7 @@ export function ChatFilePreviewPanel({
             lineNumbers={showLineNumbers}
             wrap
             label={file.name}
-            className="mx-auto w-full max-w-3xl rounded-lg border border-border"
+            className="mx-auto w-full max-w-3xl rounded-lg border-hairline"
           />
         )}
         {ready && (kind === "docx" || kind === "xlsx" || kind === "csv" || kind === "pptx") && (
@@ -271,17 +271,17 @@ export function ChatFilePreviewPanel({
           </Suspense>
         )}
         {ready && kind === "audio" && (
-          <div className="flex h-full items-center justify-center rounded-lg border border-border bg-background p-4">
+          <div className="flex h-full items-center justify-center rounded-lg border-hairline bg-background p-4">
             <audio src={ready.url} controls className="w-full" />
           </div>
         )}
         {ready && kind === "video" && (
-          <div className="flex h-full items-center justify-center rounded-lg border border-border bg-background p-3">
+          <div className="flex h-full items-center justify-center rounded-lg border-hairline bg-background p-3">
             <video src={ready.url} controls className="max-h-full max-w-full rounded" />
           </div>
         )}
         {ready && kind === "unsupported" && (
-          <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center">
+          <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border-hairline bg-background p-6 text-center">
             <FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-16 w-auto" />
             <p className="max-w-xs text-body text-muted-foreground">This file type cannot be shown here yet. Download it to open it on your device.</p>
             <UnstyledButton

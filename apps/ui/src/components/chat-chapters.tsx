@@ -122,7 +122,7 @@ export function ChapterDivider({ chapter }: { chapter: Chapter }) {
               if (e.key === "Enter") commit(e.currentTarget.value);
               else if (e.key === "Escape") setEditing(false);
             }}
-            className="w-[200px] rounded-control border-[0.5px] border-border-strong bg-background px-1.5 py-px font-[inherit] text-foreground outline-none"
+            className="w-[200px] rounded-control border-hairline-strong bg-background px-1.5 py-px font-[inherit] text-foreground outline-none"
           />
         ) : (
           <b title="Rename chapter" onDoubleClick={() => setEditing(true)} className="truncate font-medium">
@@ -156,7 +156,7 @@ export function ChapterToc({ wide, onNavigate }: { wide: boolean; onNavigate: (m
           type="button"
           aria-expanded={tocOpen}
           onClick={() => setTocOpen(!tocOpen)}
-          className="inline-flex h-7 items-center gap-1.5 rounded-control border-[0.5px] border-border bg-background px-2.5 text-footnote text-muted-foreground hover:bg-surface hover:text-foreground"
+          className="inline-flex h-7 items-center gap-1.5 rounded-control border-hairline bg-background px-2.5 text-footnote text-muted-foreground hover:bg-surface hover:text-foreground"
         >
           <Bookmark className="icon-sm" aria-hidden />
           Chapters · {chapters.length}
@@ -166,7 +166,7 @@ export function ChapterToc({ wide, onNavigate }: { wide: boolean; onNavigate: (m
       {(wide || tocOpen) && (
         <nav
           aria-label="Chapters"
-          className={wide ? "w-[200px] p-1" : "absolute top-full mt-0.5 w-[200px] rounded-xl border-[0.5px] border-border-strong bg-background p-1"}
+          className={wide ? "w-[200px] p-1" : "absolute top-full mt-0.5 w-[200px] rounded-xl border-hairline-strong bg-background p-1"}
         >
           {chapters.map((c) => (
             <a

@@ -259,7 +259,7 @@ export function SidebarRecents() {
           >
             {conversation.title || "New chat"}
             {conversation.forked_from_id ? (
-              <span className="ml-2 rounded border border-border px-1 text-caption uppercase tracking-wide text-muted-foreground">
+              <span className="ml-2 rounded border-hairline px-1 text-caption text-muted-foreground">
                 Branch
               </span>
             ) : null}

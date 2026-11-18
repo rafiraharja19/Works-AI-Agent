@@ -30,7 +30,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checke
     data-size={size}
     onClick={() => onCheckedChange(!checked)}
     className={cn(
-      "relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40",
+      "relative inline-flex shrink-0 cursor-pointer items-center rounded-full before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40",
       SWITCH_SIZE[size].track,
       checked ? "bg-switch-on" : "bg-border-strong",
       className,

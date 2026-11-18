@@ -20,11 +20,11 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Send" }).getAttribute("type")).toBe("submit");
   });
 
-  it("defaults to the primary variant at medium size", () => {
+  it("defaults to the secondary variant at medium size; primary must be explicit (22U U-0)", () => {
     render(<Button>Go</Button>);
     const button = screen.getByRole("button", { name: "Go" });
-    expect(button.getAttribute("data-variant")).toBe("primary");
-    expect(button.className).toContain("bg-primary");
+    expect(button.getAttribute("data-variant")).toBe("secondary");
+    expect(button.className).not.toContain("bg-primary");
     expect(button.className).toContain("h-8");
   });
 

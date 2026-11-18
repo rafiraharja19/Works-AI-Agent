@@ -162,7 +162,7 @@ export function CodeView({
       data-code-view=""
       data-code-theme={theme?.id}
       data-code-highlighted={highlighted && lines === highlighted.lines ? "true" : undefined}
-      className={`thin m-0 overflow-auto ${pad} ${card ? "rounded-lg border-[0.5px] border-border-strong" : ""} ${className ?? ""}`}
+      className={`thin m-0 overflow-auto ${pad} ${card ? "rounded-lg border-hairline-strong" : ""} ${className ?? ""}`}
       style={{
         background: bg,
         color: fg,

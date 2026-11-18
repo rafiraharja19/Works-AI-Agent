@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiJson } from "@/lib/api";
+import { formatClock } from "@/lib/format-when";
 
 /** Banner "controlled" dan jejak aksi browser (14b 10.4). Isi form tidak pernah ikut: server hanya mengirim waktu, origin, dan label aksi. */
 export interface BrowserAction {
@@ -37,5 +38,5 @@ export function useInvalidateBrowserActivity() {
 
 export function formatActionTime(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour12: false });
+  return Number.isNaN(date.getTime()) ? "" : formatClock(date);
 }

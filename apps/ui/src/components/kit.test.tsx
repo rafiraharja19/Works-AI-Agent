@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ErrorNotice, QueryState, describeError } from "@/components/kit";
+import { ErrorNotice, QueryState } from "@/components/kit";
+import { describeError } from "@/lib/describe-error";
 import { ConfirmHost, confirmAction } from "@/lib/confirm";
 import { ApiError } from "@/lib/api";
 
@@ -9,9 +10,9 @@ afterEach(cleanup);
 
 describe("describeError", () => {
   it("separates a rejected token (401) from an unavailable backend (503)", () => {
-    expect(describeError(new ApiError("unauthorized", "x", 401))).toMatch(/Settings > Diagnostics/);
-    expect(describeError(new ApiError("unavailable", "Your data was created by a newer version.", 503))).toBe("Your data was created by a newer version.");
-    expect(describeError(new ApiError("offline", "x"))).toMatch(/Cannot reach/);
+    expect(describeError(new ApiError("unauthorized", "x", 401)).hint).toMatch(/Settings > Diagnostics/);
+    expect(describeError(new ApiError("unavailable", "Your data was created by a newer version.", 503)).title).toBe("Your data was created by a newer version.");
+    expect(describeError(new ApiError("offline", "x")).title).toMatch(/Cannot reach/);
   });
 });
 
@@ -23,7 +24,7 @@ describe("QueryState / ErrorNotice", () => {
         <p>content</p>
       </QueryState>,
     );
-    expect(screen.getByRole("alert").textContent).toMatch(/Cannot reach the Works backend/);
+    expect(screen.getByRole("alert").textContent).toMatch(/Cannot reach Works/);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("content")).toBeNull();

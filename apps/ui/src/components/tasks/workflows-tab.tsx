@@ -12,6 +12,7 @@ import { fromDrafts, newDraft, toDrafts, validateDrafts, type StepDraft } from "
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { workflowsApi, type Workflow, type WorkflowRun, type WorkflowRunStatus } from "@/lib/workflows-api";
+import { formatWhen } from "@/lib/format-when";
 
 const STATUS_LABEL: Record<WorkflowRunStatus, string> = { running: "Running", waiting: "Waiting for you", paused: "Paused", completed: "Finished", failed: "Failed", cancelled: "Cancelled" };
 const STATUS_TONE: Record<WorkflowRunStatus, "good" | "warn" | "bad" | "neutral"> = { running: "warn", waiting: "warn", paused: "warn", completed: "good", failed: "bad", cancelled: "neutral" };
@@ -37,7 +38,7 @@ function RunCard({ run }: { run: WorkflowRun }) {
             <Badge tone={STATUS_TONE[run.status]}>{STATUS_LABEL[run.status]}</Badge>
           </span>
         }
-        description={new Date(run.created_at).toLocaleString()}
+        description={formatWhen(run.created_at, { time: true })}
       >
         {run.conversation_id ? (
           <Link to="/chat" search={{ c: run.conversation_id }} className="text-footnote text-accent-link underline-offset-2 hover:underline">
@@ -131,7 +132,7 @@ function Editor({ workflow, onDone }: { workflow: Workflow | null; onDone: () =>
         <Button type="button" size="page" variant="secondary" onClick={onDone}>
           Close
         </Button>
-        <Button type="submit" size="page" disabled={busy || !name.trim()}>
+        <Button variant="secondary" type="submit" size="page" disabled={busy || !name.trim()}>
           {workflow ? "Save workflow" : "Create workflow"}
         </Button>
       </PaneBlock>

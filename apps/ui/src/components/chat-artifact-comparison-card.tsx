@@ -36,7 +36,7 @@ export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<stri
   const labels = artifact.items[0]?.attributes.map((attr) => attr.label) ?? [];
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="overflow-x-auto rounded-xl border-hairline">
       <table className="w-full border-collapse text-footnote">
         <thead>
           <tr>

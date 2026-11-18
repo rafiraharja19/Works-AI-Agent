@@ -37,7 +37,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
           alt={alt}
           loading="lazy"
           data-image-block
-          className="max-h-80 max-w-full rounded-xl border border-border object-contain"
+          className="max-h-80 max-w-full rounded-xl border-hairline object-contain"
         />
       </UnstyledButton>
       <a

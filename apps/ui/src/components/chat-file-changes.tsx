@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { CHECKPOINT_REASON_LABEL, checkpointsApi, type CheckpointFile, type CheckpointTurn } from "@/lib/checkpoints-api";
 import { confirmAction } from "@/lib/confirm";
+import { formatWhen } from "@/lib/format-when";
 
 const baseName = (path: string) => path.split(/[\\/]/).at(-1) || path;
 const folderOf = (path: string) => path.slice(0, Math.max(0, path.length - baseName(path).length)).replace(/[\\/]$/, "");
@@ -57,10 +58,10 @@ function FileRow({ file, onRestore, busy }: { file: CheckpointFile; onRestore: (
 
 function TurnSection({ turn, onRestore, busy }: { turn: CheckpointTurn; onRestore: (ids: number[], scope: "file" | "turn", files: CheckpointFile[]) => void; busy: boolean }) {
   const restorable = turn.files.filter((file) => file.status === "changed");
-  const when = new Date(turn.created_at).toLocaleString();
+  const when = formatWhen(turn.created_at, { time: true });
   const isRollback = turn.tools.length > 0 && turn.tools.every((tool) => tool === "rollback");
   return (
-    <section role="group" aria-label={`Turn ${when}`} className="rounded-lg border border-border p-3">
+    <section role="group" aria-label={`Turn ${when}`} className="rounded-lg border-hairline p-3">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 flex-1 text-body font-semibold text-foreground">
           {isRollback ? "Rollback" : "Turn"} · {when}

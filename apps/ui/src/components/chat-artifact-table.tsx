@@ -162,7 +162,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               type="search"
               value={globalFilter}
               onChange={(event) => setGlobalFilter(event.target.value)}
-              placeholder="Search table..."
+              placeholder="Search table…"
               className="w-40 rounded-lg border border-border bg-surface py-1 pl-7 pr-2 text-footnote text-foreground placeholder:text-muted-foreground focus:border-accent sm:w-56"
             />
           </div>
@@ -268,7 +268,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
           </ResponsiveContainer>
         </div>
       )}
-      <div className="relative overflow-x-auto rounded-xl border border-border">
+      <div className="relative overflow-x-auto rounded-xl border-hairline">
         <table className="w-full border-collapse text-callout">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (

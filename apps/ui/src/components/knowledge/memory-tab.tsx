@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { memoryApi, type Memory, type MemoryKind } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
+import { formatWhen } from "@/lib/format-when";
 
 const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
   { id: "preference", label: "Preference", hint: "How you like things done" },
@@ -52,7 +53,7 @@ function MemoryForm({ initial, busy, onSubmit, onCancel }: { initial?: Memory; b
             Cancel
           </Button>
         ) : null}
-        <Button type="submit" size="page" disabled={busy || !content.trim()}>
+        <Button variant="secondary" type="submit" size="page" disabled={busy || !content.trim()}>
           {initial ? "Save changes" : "Save memory"}
         </Button>
       </PaneBlock>
@@ -84,7 +85,7 @@ function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memo
           {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from the agent</Badge> : null}
           <span>importance {memory.importance}/5</span>
           <span>{memory.source === "user" ? "added by you" : "learned by the agent"}</span>
-          <span>{new Date(memory.created_at).toLocaleDateString()}</span>
+          <span>{formatWhen(memory.created_at)}</span>
           {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
           {memory.via ? <span>match: {memory.via.join(" + ")}</span> : null}
         </span>
@@ -161,7 +162,7 @@ export function MemoryTab() {
       <PaneCard>
         <PaneNote>Deleting a memory removes it everywhere, including its search index.</PaneNote>
         <Row label="Add a memory" description="Something you want the agent to keep in mind.">
-          <Button size="page" onClick={() => setAdding(!adding)}>
+          <Button variant="primary" size="page" onClick={() => setAdding(!adding)}>
             {adding ? "Close" : "Add memory"}
           </Button>
         </Row>
@@ -195,7 +196,7 @@ export function MemoryTab() {
                 Clear
               </Button>
             ) : null}
-            <Button type="submit" size="page">
+            <Button variant="secondary" type="submit" size="page">
               Search
             </Button>
           </PaneBlock>

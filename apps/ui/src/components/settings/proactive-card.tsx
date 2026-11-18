@@ -6,6 +6,7 @@ import { FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
 import { PaneBlock, PaneNote, PaneQuery, paneInput } from "@/components/settings/pane-form";
 import { proactiveApi } from "@/lib/settings-api";
+import { formatWhen } from "@/lib/format-when";
 
 const RESULT_TEXT: Record<string, string> = {
   notified: "sent you a notification",
@@ -76,7 +77,7 @@ export function ProactiveCard() {
           </Button>
         </PaneBlock>
         <PaneNote>
-          {data?.last_check ? `Last check ${new Date(data.last_check).toLocaleString()}: ${RESULT_TEXT[data.last_result ?? ""] ?? "done"}.` : "It has not checked yet."}
+          {data?.last_check ? `Last check ${formatWhen(data.last_check, { time: true })}: ${RESULT_TEXT[data.last_result ?? ""] ?? "done"}.` : "It has not checked yet."}
         </PaneNote>
       </PaneQuery>
     </PaneCard>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { describeError } from "@/components/kit";
+import { describeError } from "@/lib/describe-error";
 import { ChevronDown, Hand, ListOrdered, Zap } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -37,7 +37,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       else await workModeApi.setLastMode(next);
       queryClient.setQueryData(key, next);
     } catch (error) {
-      notify.error(describeError(error) || "Could not change the mode.");
+      notify.error(describeError(error).title || "Could not change the mode.");
     }
   };
   const choose = async (next: WorkMode) => {
