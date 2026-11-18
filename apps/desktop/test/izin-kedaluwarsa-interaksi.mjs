@@ -95,6 +95,18 @@ async function click(selectorExpr) {
 }
 const buttonByText = (re) => "[...document.querySelectorAll('button')].find((b) => " + re + ".test((b.innerText || '') + ' ' + (b.getAttribute('aria-label') || '')))";
 const STOP = "/\\bstop\\b/i";
+const snap = () => ev(`(() => {
+  const badge = document.querySelector('[aria-label$=" waiting"]');
+  return {
+    waiting: !!document.querySelector('[data-run-status="waiting"]'),
+    dot: !!document.querySelector('[class*="group/history-row"] [class*="bg-warning"]'),
+    inbox: ((badge?.getAttribute('aria-label') || '').match(/[0-9]+/) || ['0'])[0],
+    placeholder: document.querySelector('[data-composer-input]')?.getAttribute('aria-label') || '',
+    card: !!document.querySelector('[data-question-card]'),
+    expiredRow: /Expired/.test(document.querySelector('[data-approval-row]')?.innerText || ''),
+  };
+})()`);
+const settled = (x) => !x.waiting && !x.dot && x.inbox === "0" && /^Reply to Works/.test(x.placeholder);
 async function suite(theme) {
   console.log("\n== tema " + theme + " ==");
   await ev("(localStorage.setItem('works.theme', " + JSON.stringify(theme) + "), window.works.desktop.setTheme(" + JSON.stringify(theme) + "))");
@@ -112,11 +124,15 @@ async function suite(theme) {
   await key("Enter", { code: "Enter", vk: 13, text: "\r" });
   const card = await waitFor(() => ev("!!document.querySelector('[data-question-card][data-kind=approval]')"), 60_000);
   check("kartu izin tampil dengan hitung mundur", !!card && (await ev("/Expires in/.test(document.body.innerText)")));
+  const waitingState = await waitFor(async () => { const x = await snap(); return x.waiting && x.dot && x.inbox !== "0" && /Tell Works/.test(x.placeholder) ? x : null; }, 30_000, 500);
+  check("sebelum kedaluwarsa: header Waiting, titik sidebar, badge Inbox, placeholder 'Tell Works…'", !!waitingState, JSON.stringify(waitingState ?? await snap()));
   await shot(theme + "-1-menunggu");
   const hash = await ev("location.hash");
   const t0 = Date.now();
-  const expired = await waitFor(() => ev("!!document.querySelector('[data-question-card][data-expired]')"), 90_000, 500);
+  const expired = await waitFor(() => ev("!!document.querySelector('[data-question-card][data-expired]') || /Expired/.test(document.querySelector('[data-approval-row]')?.innerText || '')"), 90_000, 500);
   check("kartu menjadi Expired sendiri tanpa interaksi", !!expired, ((Date.now() - t0) / 1000).toFixed(0) + " dtk");
+  const live = await waitFor(async () => { const x = await snap(); return settled(x) && x.expiredRow ? x : null; }, 15_000, 500);
+  check("saat Expired (tanpa muat ulang): header tanpa Waiting, titik hilang, badge Inbox 0, placeholder 'Reply to Works…', baris Expired", !!live, JSON.stringify(live ?? await snap()));
   await shot(theme + "-2-expired");
   const t1 = Date.now();
   await sleep(20_000);
@@ -131,7 +147,8 @@ async function suite(theme) {
     return ev("!document.querySelector('[data-question-card]') && /Expired/.test(document.querySelector('[data-approval-row]')?.innerText || '') && !/Waiting for you/.test(document.body.innerText)");
   }, 90_000, 1000);
   check("penyapu backend menutup izin: kartu hilang, baris Expired tersimpan, status bukan Waiting setelah muat ulang", !!closed, ((Date.now() - t1) / 1000).toFixed(0) + " dtk");
-  check("tidak ada kartu izin aktif dan composer bebas", await ev("!document.querySelector('[data-question-card]') && !!document.querySelector('[data-composer-input]')"));
+  const after = await snap();
+  check("sesudah muat ulang: tanpa kartu, header tanpa Waiting, titik hilang, badge Inbox 0, placeholder 'Reply to Works…'", !after.card && settled(after) && after.expiredRow, JSON.stringify(after));
   await shot(theme + "-3-tertutup");
 }
 

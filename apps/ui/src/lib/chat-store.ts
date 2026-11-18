@@ -44,6 +44,8 @@ import {
   findLiveChatTask,
   stopTask,
   sanitizeAskUserQuestions,
+  CHAT_API_BASE,
+  getAuthHeaders,
   submitActionResponse,
   type ActionDecisionInput,
   type AskUserQuestionAnswerInput,
@@ -2808,6 +2810,32 @@ export async function respondToAskUserQuestion(
  * lalu bersihkan state. Dipanggil langsung dari tombol close, atau
  * otomatis dari sendChatMessage saat user kirim pesan lain sementara
  * pertanyaan disematkan. */
+/**
+ * 14c-4: kartu izin yang aktif baru saja kedaluwarsa. Kartu dilepas dari state (header, composer, dan titik sidebar tidak lagi menunggu), lalu backend
+ * diminta menutupnya sekarang lewat baca pending-question (backend menutup izin kedaluwarsa saat dibaca) dan percakapan serta daftar dimuat ulang,
+ * sehingga pesan "not run" dan status idle muncul tanpa menunggu penyapu 30 dtk atau muat ulang.
+ */
+export async function settleExpiredQuestion(pendingId: string): Promise<void> {
+  const asked = state.activeQuestion;
+  const conversationId = state.conversationId;
+  if (!asked || asked.pendingId !== pendingId || !conversationId) return;
+  setState({ ...state, activeQuestion: null });
+  // Jam klien dan server boleh selisih sedikit: bila server belum menganggapnya kedaluwarsa, tanya lagi sebentar (kartu tidak dipulihkan lebih dulu).
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      const response = await fetch(`${CHAT_API_BASE}/api/conversations/${encodeURIComponent(conversationId)}/pending-question`, { headers: await getAuthHeaders() });
+      if (!response.ok) break;
+      const body = (await response.json()) as { pending_question?: { id?: string } | null };
+      if (body.pending_question?.id !== pendingId) break;
+    } catch {
+      break; // backend tidak terjangkau: penyapu atau pemuatan berikutnya yang menutup
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  await refreshTreeMessages(conversationId);
+  await refreshConversationList();
+}
+
 export async function closeActiveQuestion(): Promise<void> {
   const question = state.activeQuestion;
   if (!question) return;

@@ -83,6 +83,31 @@ class PendingExpiryTests(guard.PendingStoreTestCase):
         self.sweep(TIMEOUT + 1)
         self.assertEqual((len(self.notifications("telegram")), len(self.notifications("desktop"))), (0, 1))
 
+    def test_closing_leaves_no_unread_dot_and_no_waiting_status(self) -> None:
+        self.sweep(TIMEOUT + 1)
+        row = self.db.row("SELECT ai_status, unread FROM conversations WHERE id = ?", (self.cid,))
+        self.assertEqual((row["ai_status"], row["unread"]), ("idle", 0))
+
+    def test_inbox_drops_the_waiting_item_and_shows_done_as_expired(self) -> None:
+        from routers import inbox
+        waiting = lambda: [i for i in inbox.collect()["items"] if i["kind"] == "question" and not i.get("done")]  # noqa: E731
+        self.assertEqual(len(waiting()), 1)
+        self.sweep(TIMEOUT + 1)
+        self.assertEqual(waiting(), [])
+        done = [i for i in inbox.collect()["items"] if i.get("done")]
+        self.assertEqual([i["detail"] for i in done], ["Expired; the action was not run."])
+        self.assertEqual(inbox.collect()["count"], 0)
+
+    def test_reading_the_pending_question_after_expiry_closes_it_now(self) -> None:
+        import os
+        from routers import chat_resume
+        with mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on"}), mock.patch("tools_local.time.time", return_value=self.asked + TIMEOUT + 1):
+            before = chat_resume._read_pending_question(self.cid)
+        self.assertIsNone(before["pending_question"])
+        self.assertIsNone(pending_tool_calls.load_pending_tool_call(self.pending_id))
+        self.assertEqual(self.sweep(TIMEOUT + 60), [])  # penyapu tidak mengulang
+        self.assertEqual(len(self.notifications("desktop")), 1)
+
     def test_stale_branch_drops_the_orphan_card(self) -> None:
         other = self.db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "baru"})["id"]
         import conversations

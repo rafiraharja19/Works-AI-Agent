@@ -73,7 +73,7 @@ def expire_pending(row: dict) -> Optional[dict]:
     receipt = {"conversation_id": conversation_id, "route": "approval_expired", "message": EXPIRED_TEXT, "save_failed": False}
     try:
         done = pending_tool_calls.finalize_pending_tool_call(
-            conversation_id, pending_id, attempt_id, state.get("tree_expected_leaf_id"), message, receipt, unread=True)
+            conversation_id, pending_id, attempt_id, state.get("tree_expected_leaf_id"), message, receipt, unread=False)  # bukan jawaban baru: tanpa titik oranye di sidebar
     except Exception as exc:  # noqa: BLE001 - satu baris gagal tidak boleh menghentikan penyapuan
         logger.warning("izin kedaluwarsa gagal ditutup (%s)", type(exc).__name__)
         done = {"outcome": "error"}

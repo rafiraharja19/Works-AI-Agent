@@ -98,14 +98,21 @@ def _done_questions() -> list[dict[str, Any]]:
     """Kartu yang sudah dijawab (dari chat atau Inbox): struk finalisasi 24 jam terakhir. Teks pertanyaannya sudah dihapus bersama kartu."""
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=DONE_WINDOW_HOURS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
     rows = db.rows(
-        "SELECT t.pending_id, t.conversation_id, t.created_at, c.title, "
+        "SELECT t.pending_id, t.conversation_id, t.created_at, t.response, c.title, "
         f"{JOB_NAME_SQL.format(c='t.conversation_id')} AS job_name "  # alias luar bukan `r`: bentrok dengan `r` di dalam JOB_NAME_SQL
         "FROM pending_tool_call_receipts t JOIN conversations c ON c.id = t.conversation_id WHERE t.created_at >= ? ORDER BY t.created_at DESC LIMIT ?",
         (cutoff, MAX_PER_KIND),
     )
     items = []
     for row in rows:
-        item = _item("question", row["pending_id"], _question_title(row.get("job_name"), row["title"]), "You decided; the agent continued.", created_at=row["created_at"], actionable=False, route="chat", conversation=row["conversation_id"])
+        response = row.get("response")
+        if isinstance(response, str):
+            try:
+                response = json.loads(response)
+            except ValueError:
+                response = None
+        expired = isinstance(response, dict) and response.get("route") == "approval_expired"  # 14c-4
+        item = _item("question", row["pending_id"], _question_title(row.get("job_name"), row["title"]), "Expired; the action was not run." if expired else "You decided; the agent continued.", created_at=row["created_at"], actionable=False, route="chat", conversation=row["conversation_id"])
         item["done"] = True
         items.append(item)
     return items
