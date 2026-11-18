@@ -144,7 +144,7 @@ describe("Add to job permissions (8.4b)", () => {
       ],
     },
   });
-  const grant = { base_hash: "h0", envelope, summary: "write folder d:\backup", adds: { write_folders: ["d:\backup"] } };
+  const grant = { base_hash: "h0", envelope, summary: "write folder d:\\backup", adds: { write_folders: ["d:\\backup"] } };
 
   it("puts the button between Allow once and Deny, drops the chat-only option, and shows what is added", async () => {
     stubBackend({ "GET /api/inbox": { count: 1, items: [jobItem(grant)] } });
@@ -152,7 +152,7 @@ describe("Add to job permissions (8.4b)", () => {
     await screen.findByRole("button", { name: "Add to job permissions" });
     const names = [...document.querySelectorAll('[data-inbox-item="question:p1"] [role=group] button')].map((b) => b.textContent);
     expect(names).toEqual(["Allow once", "Add to job permissions", "Deny"]);
-    expect(screen.getByText(/Always allow changes in d:\backup for this job/)).toBeTruthy();
+    expect(screen.getByText(/Always allow changes in d:\\backup for this job/)).toBeTruthy();
   });
 
   it("saves, approves the envelope with the new hash, then answers Allow once", async () => {
