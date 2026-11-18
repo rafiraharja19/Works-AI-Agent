@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DesktopSection, updateText } from "@/components/settings/desktop-section";
 import type { UpdateStatus } from "@/lib/api";
 
-vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: unknown }) => <a>{children as string}</a> }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function setup({ packaged = true, initial = { phase: "idle" } as UpdateStatus } = {}) {
@@ -20,6 +19,7 @@ function setup({ packaged = true, initial = { phase: "idle" } as UpdateStatus } 
     onUpdateStatus: vi.fn((listener: (status: UpdateStatus) => void) => ((push = listener), unsubscribe)),
     checkUpdates: vi.fn(async () => "current"),
     installUpdate: vi.fn(async () => true),
+    quit: vi.fn(async () => true),
   };
   (window as unknown as { works: unknown }).works = { desktop: bridge };
   const view = render(
@@ -81,5 +81,34 @@ describe("Updates row", () => {
     expect(bridge.getUpdateStatus).toHaveBeenCalled();
     view.unmount();
     expect(unsubscribe).toHaveBeenCalled();
+  });
+});
+
+describe("Desktop pane layout", () => {
+  it("names the platform, shows one autostart signal, and has no 'moved' note or test-notification button", async () => {
+    setup();
+    expect(await screen.findByText(/Works 1.9.8 for Windows/)).toBeTruthy();
+    expect(await screen.findAllByRole("switch", { name: "Start Works when I sign in to Windows" })).toHaveLength(1);
+    expect(screen.queryByText("Off", { exact: true })).toBeNull();
+    expect(screen.queryByText(/moved to/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send a test notification" })).toBeNull();
+  });
+
+  it("keeps the Pyodide note under a collapsed Advanced toggle", async () => {
+    setup();
+    const advanced = await screen.findByRole("button", { name: "Advanced" });
+    expect(advanced.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText(/Pyodide/)).toBeNull();
+    fireEvent.click(advanced);
+    expect(screen.getByText(/Pyodide/)).toBeTruthy();
+  });
+
+  it("puts Quit in its own card, outside the maintenance buttons", async () => {
+    const { bridge } = setup();
+    const quit = await screen.findByRole("button", { name: "Quit Works" });
+    const maintenance = screen.getByRole("button", { name: "Open data folder" });
+    expect(quit.closest("section")).not.toBe(maintenance.closest("section"));
+    fireEvent.click(quit);
+    await waitFor(() => expect(bridge.quit).toHaveBeenCalledOnce());
   });
 });
