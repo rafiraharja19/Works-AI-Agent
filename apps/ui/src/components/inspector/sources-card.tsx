@@ -54,18 +54,21 @@ function Favicon({ item }: { item: WebSource }) {
   );
 }
 
-/** Teks kosong (P10): kunci Tavily kosong -> jelaskan dan tawarkan aksi ke Settings › Models & keys; selain itu teks bawaan. */
-function EmptySources() {
-  const navigate = useNavigate();
+/** Teks kosong (P10): kunci pencarian web kosong -> jelaskan dan tawarkan aksi ke Settings › Models & keys; selain itu teks bawaan. */
+function useSearchOff() {
   const keys = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
   const tavily = keys.data?.secrets.find((secret) => secret.name === "tavily_api_key");
-  const off = tavily !== undefined && tavily.source === "none";
+  return tavily !== undefined && tavily.source === "none";
+}
+
+function EmptySources({ off }: { off: boolean }) {
+  const navigate = useNavigate();
   return (
     <div className="-mx-3 border-t-[0.5px] border-border px-3 pt-1.5 text-footnote text-muted-foreground">
-      <p>{off ? "Web search is off. Add a Tavily key to see sources here." : "No sources for this answer"}</p>
+      <p>{off ? "Web search is off. Add a search key to see sources here." : "No sources for this answer"}</p>
       {off ? (
         <UnstyledButton type="button" className="mt-0.5 rounded-control text-footnote text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
-          Add Tavily key
+          Add search key
         </UnstyledButton>
       ) : null}
     </div>
@@ -78,6 +81,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
   const selectedId = useSelectedAnswer();
   const focus = useSourceFocus();
   const listRef = useRef<HTMLUListElement>(null);
+  const off = useSearchOff();
   const answers = messages.filter(isSelectableAnswer);
   // Jawaban baru (atau percakapan lain) mengembalikan pilihan ke yang terbaru.
   const latestId = answers.at(-1)?.id;
@@ -101,7 +105,8 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat permintaan baru
   }, [seq]);
-  if (answers.length === 0) return null;
+  // C-05: kartu kosong disembunyikan; tanpa sumber di jawaban mana pun hanya tampil bila pencarian web mati (ada aksinya).
+  if (answers.length === 0 || (!off && !answers.some((message) => (message.webSources?.length ?? 0) > 0))) return null;
   const found = answers.findIndex((message) => message.id === selectedId);
   const current = found >= 0 ? found : answers.length - 1;
   const sources = answers[current]!.webSources ?? [];
@@ -112,7 +117,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
         {subtitle}
       </p>
       {sources.length === 0 ? (
-        <EmptySources />
+        <EmptySources off={off} />
       ) : (
         <ul ref={listRef} className="-mx-3 -mb-2.5">
           {sources.map((item, position) => (

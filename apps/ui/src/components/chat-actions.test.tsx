@@ -37,7 +37,7 @@ describe("ChatActionBar 7.5 (mockup .acts)", () => {
       "Regenerate answer",
       "Pin as chapter",
       "Read answer aloud",
-      "More actions",
+      "Answer actions",
     ]);
     expect((screen.getByRole("button", { name: "Pin as chapter" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -72,7 +72,7 @@ describe("ChatActionBar 7.5 (mockup .acts)", () => {
   it("Fork ada di menu More dan memanggil onFork", async () => {
     const onFork = vi.fn();
     renderWithApp(<ChatActionBar {...base} onFork={onFork} />);
-    const more = await screen.findByRole("button", { name: "More actions" });
+    const more = await screen.findByRole("button", { name: "Answer actions" });
     fireEvent.keyDown(more, { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Continue in a new conversation" }));
     expect(onFork).toHaveBeenCalledTimes(1);

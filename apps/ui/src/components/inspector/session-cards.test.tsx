@@ -27,14 +27,14 @@ describe("context-usage", () => {
 });
 
 describe("ContextCard", () => {
-  it("menampilkan meter dengan nilai persen dan tombol Compact", async () => {
+  it("menampilkan meter dengan nilai persen dan tombol Shorten history", async () => {
     const onCompact = vi.fn();
     stubBackend({ "GET /api/conversations/c1/context": { used_tokens: 90_000, limit_tokens: 100_000, model: "m" } });
     renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={onCompact} />, "/chat");
     const meter = await screen.findByRole("meter", { name: /Context used/ });
     expect(meter.getAttribute("aria-valuenow")).toBe("90");
     expect(meter.getAttribute("data-level")).toBe("high");
-    fireEvent.click(screen.getByRole("button", { name: "Compact" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shorten history" }));
     expect(onCompact).toHaveBeenCalledTimes(1);
   });
 

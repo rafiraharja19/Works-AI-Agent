@@ -55,19 +55,24 @@ describe("SourcesCard (14b.5f)", () => {
     expect(screen.getByText("No sources for this answer")).toBeTruthy();
   });
 
-  it("kunci Tavily kosong: teks kosong menjelaskan dan aksi membuka Settings › Models & keys", () => {
+  it("tanpa sumber di jawaban mana pun dan pencarian web aktif: kartu disembunyikan (C-05)", () => {
+    render(<SourcesCard messages={[bot("a")]} />);
+    expect(screen.queryByRole("region", { name: "Sources" })).toBeNull();
+  });
+
+  it("kunci pencarian kosong: teks kosong menjelaskan dan aksi membuka Settings › Models & keys", () => {
     tavilySource = "none";
     render(<SourcesCard messages={[bot("a")]} />);
-    expect(screen.getByText("Web search is off. Add a Tavily key to see sources here.")).toBeTruthy();
+    expect(screen.getByText("Web search is off. Add a search key to see sources here.")).toBeTruthy();
     expect(screen.queryByText("No sources for this answer")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Add Tavily key" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add search key" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/settings", search: { section: "models" } });
   });
 
-  it("kunci Tavily terisi tanpa sumber: teks bawaan tanpa aksi", () => {
-    render(<SourcesCard messages={[bot("a")]} />);
+  it("kunci Tavily terisi, jawaban lain bersumber: teks bawaan tanpa aksi", () => {
+    render(<SourcesCard messages={[bot("a", [source(1)]), bot("b")]} />);
     expect(screen.getByText("No sources for this answer")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Add Tavily key" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add search key" })).toBeNull();
   });
 
   it("memilih jawaban lama mengganti isi kartu dan subjudul", () => {

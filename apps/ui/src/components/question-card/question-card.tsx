@@ -148,7 +148,7 @@ function PlanBody({ id, text, revision }: { id: string; text: string; revision?:
         <dl className="mb-3 grid grid-cols-[70px_1fr] gap-x-2 gap-y-1 text-footnote text-muted-foreground">
           {touches.length > 0 ? (
             <>
-              <dt>Touches</dt>
+              <dt>Affects</dt>
               <dd className="min-w-0 break-words">{touches.map((item, index) => <span key={`${index}-${item}`}>{index > 0 ? " · " : null}<InlineCode className="font-mono text-caption">{item}</InlineCode></span>)}</dd>
             </>
           ) : null}
@@ -311,7 +311,7 @@ export function QuestionCard({
   const [confirmTitle = "", ...confirmRest] = headline(question).split("\n");
   const confirmDescription = confirmRest.join("\n").trim();
   const toolApproval = kind === "approval" && Boolean(question.tool);
-  const chip = kind === "approval" ? "Permission" : kind === "plan" ? "Plan" : question.header || "Question";
+  const chip = kind === "approval" ? "Approval" : kind === "plan" ? "Plan" : question.header || "Question";
   const body =
     toolApproval ? (
       <>

@@ -39,7 +39,7 @@ function setup(extra: Partial<ConversationMenuProps> = {}) {
     ...extra,
   };
   render(<ConversationMenu {...props} />);
-  fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: "Chat actions" }), { key: "Enter" });
   return props;
 }
 
@@ -48,7 +48,7 @@ const names = async () => (await screen.findAllByRole("menuitem")).map((item) =>
 describe("ConversationMenu (14b.5g)", () => {
   it("memuat item sesuai rencana dan tanpa Keep awake di browser biasa", async () => {
     setup();
-    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Compact", "Export", "Rename", "Fork", "Archive"]);
+    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Export", "Rename", "Branch from here", "Archive"]);
   });
 
   it("urutan lengkap dengan Keep awake (Electron) dan incognito; tanpa Chapters, Collapse, Expand", async () => {
@@ -59,7 +59,7 @@ describe("ConversationMenu (14b.5g)", () => {
     const list = (await screen.findAllByRole("menuitemcheckbox")).concat(await screen.findAllByRole("menuitem")).map((i) => i.textContent?.trim() ?? "");
     expect(list.join("|")).not.toMatch(/Chapters|Collapse|Expand/);
     const all = Array.from(document.querySelectorAll('[role^="menuitem"]')).map((i) => i.textContent?.trim());
-    expect(all).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Compact", "Keep computer awakeOnly while this chat runs", "Export", "Rename", "Fork", "Archive", "New incognito chat"]);
+    expect(all).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Keep computer awakeOnly while this chat runs", "Export", "Rename", "Branch from here", "Archive", "New incognito chat"]);
   });
 
   it("New incognito chat / Leave incognito chat memanggil onIncognito (G1)", async () => {
@@ -80,11 +80,11 @@ describe("ConversationMenu (14b.5g)", () => {
     expect(props.onPlan).toHaveBeenCalledTimes(1);
   });
 
-  it("Compact, Fork, Archive, Background tasks memanggil handler-nya", async () => {
+  it("Shorten history, Branch from here, Archive, Background tasks memanggil handler-nya", async () => {
     const props = setup();
-    for (const name of ["Compact", "Fork", "Archive", "Background tasks"]) {
+    for (const name of ["Shorten history", "Branch from here", "Archive", "Background tasks"]) {
       fireEvent.click(await screen.findByRole("menuitem", { name }));
-      fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+      fireEvent.keyDown(screen.getByRole("button", { name: "Chat actions" }), { key: "Enter" });
     }
     expect(props.onCompact).toHaveBeenCalledTimes(1);
     expect(props.onFork).toHaveBeenCalledTimes(1);
@@ -109,7 +109,7 @@ describe("ConversationMenu (14b.5g)", () => {
     exportMocks.apiJson.mockResolvedValue({ chapters: [] });
     setup();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
-    await screen.findByText("All messages (1)");
+    await screen.findByText("Whole chat (1 message)");
     fireEvent.click(await screen.findByRole("button", { name: /download/i }));
     await waitFor(() => expect(exportMocks.downloadExport).toHaveBeenCalled());
     expect(exportMocks.downloadExport.mock.calls[0]![0].filename).toMatch(/\.md$/);
@@ -135,7 +135,7 @@ describe("ConversationMenu (14b.5g)", () => {
 
   it("tanpa percakapan: item per-percakapan dinonaktifkan", async () => {
     setup({ conversation: null, onFork: undefined });
-    for (const name of ["Set goal", "Rename", "Fork", "Archive"]) {
+    for (const name of ["Set goal", "Rename", "Branch from here", "Archive"]) {
       expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
     }
     expect((await screen.findByRole("menuitem", { name: "Plan" })).getAttribute("aria-disabled")).toBeNull();

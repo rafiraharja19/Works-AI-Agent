@@ -34,14 +34,14 @@ describe("N14b-32: kartu rencana terstruktur", () => {
     expect(parsePlan("teks bebas")).toBeNull();
   });
 
-  it("menampilkan judul, langkah bernomor, dan grid meta Touches/Risk/Undo (7.6c)", () => {
+  it("menampilkan judul, langkah bernomor, dan grid meta Affects/Risk/Undo (7.6c)", () => {
     render(<QuestionCard questions={[plan(TEXT)]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByTestId("plan-structured")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 4 }).textContent).toBe("Plan · Add dark mode");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("src/theme.ts")).toBeTruthy();
     expect(screen.getByText("npm test")).toBeTruthy();
-    expect(screen.getByText("Touches")).toBeTruthy();
+    expect(screen.getByText("Affects")).toBeTruthy();
     expect(screen.getByText("Shared file")).toBeTruthy();
     expect(screen.getByText("git restore")).toBeTruthy();
   });
