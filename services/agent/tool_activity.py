@@ -216,6 +216,12 @@ class ActivityTracker:
         if item is not None:
             item["auto"] = True
 
+    def mark_retryable(self, call_id: str) -> None:
+        """14c-5: langkah galat ini punya checkpoint (tombol Retry boleh tampil)."""
+        item = self._by_id.get(call_id)
+        if item is not None:
+            item["retryable"] = True
+
     def finish_open(self, status: str = "cancelled") -> list[dict[str, Any]]:
         """Panggilan yang masih berjalan saat giliran berakhir (Stop, galat) ditutup dengan ``status`` supaya tidak tampil berjalan selamanya."""
         frames = []

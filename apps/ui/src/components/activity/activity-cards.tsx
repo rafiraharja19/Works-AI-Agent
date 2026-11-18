@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { CodeView } from "@/components/code-view";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { Button } from "@/components/ui/button";
 import { apiJson } from "@/lib/api";
+import { retryToolStep } from "@/lib/chat-store";
 import type { ToolActivityItem } from "@/lib/activity/model";
 
 const PREVIEW_LINES = 12;
@@ -102,8 +104,34 @@ function GenericToolCard({ item }: { item: ToolActivityItem }) {
   );
 }
 
+/** 14c-5: kaki kartu galat: Retry menjalankan ulang langkah yang sama (izin dievaluasi lagi); catatan bila sudah pernah dijalankan ulang. */
+function RetryFooter({ item }: { item: ToolActivityItem }) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const canRetry = item.status === "error" && item.retryable === true;
+  const retry = async () => {
+    setBusy(true);
+    setProblem(null);
+    setProblem(await retryToolStep(item.id));
+    setBusy(false);
+  };
+  if (!canRetry && !item.retried) return null;
+  return (
+    <div data-retry-footer="" className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-surface px-3 pb-2 pt-1 activity-detail-text text-muted-foreground">
+      {canRetry ? (
+        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void retry()}>
+          {busy ? "Retrying…" : "Retry"}
+        </Button>
+      ) : null}
+      {item.retried ? <span>Re-ran this step. The answer above was written before it.</span> : null}
+      {problem ? <span role="alert" className="text-destructive-text">{problem}</span> : null}
+    </div>
+  );
+}
+
 /** Ada isi yang bisa dilipat di bawah kepala kartu? (kartu tanpa isi tidak punya tombol lipat) */
 export function hasCardBody(item: ToolActivityItem): boolean {
+  if ((item.status === "error" && item.retryable) || item.retried) return true;
   const preview = (item.result_preview ?? "").trim();
   switch (item.kind) {
     case "shell":
@@ -134,5 +162,10 @@ export function ActivityCardBody({ item }: { item: ToolActivityItem }) {
     ) : (
       <GenericToolCard item={item} />
     );
-  return <>{body}</>;
+  return (
+    <>
+      {body}
+      <RetryFooter item={item} />
+    </>
+  );
 }
