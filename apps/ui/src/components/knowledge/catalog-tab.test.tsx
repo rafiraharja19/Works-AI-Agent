@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CatalogTab } from "@/components/knowledge/catalog-tab";
+import { WaitingTab } from "@/components/knowledge/waiting-tab";
 import { catalogApprovalText } from "@/lib/catalog";
 import type { CatalogDetail, CatalogItem, RecommendedItem } from "@/lib/knowledge-api";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -147,7 +148,7 @@ describe("Catalog tab: your manifest folder", () => {
     renderWithApp(<CatalogTab view="sources" />);
     fireEvent.click(await screen.findByRole("button", { name: "Sync now" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/sync")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Revoke auto-approved" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/revoke-auto")).toBe(true));
     expect(confirmAction.mock.calls.at(-1)?.[0]).toContain("not touched");
   });
@@ -166,7 +167,7 @@ describe("Catalog tab: rejected items", () => {
 describe("Catalog tab: same name from another source", () => {
   it("shows the install name, does not claim to replace the owner's skill, and confirms with the alias", async () => {
     const calls = backend([], { ...DETAIL, installed_revision: 2, will_install_as: "acme-weather" });
-    renderWithApp(<CatalogTab view="waiting" />);
+    renderWithApp(<WaitingTab />);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
     expect(await screen.findByText(/installs as/)).toBeTruthy();
@@ -181,7 +182,7 @@ describe("Catalog tab: same name from another source", () => {
 
   it("cannot approve when no free install name exists", async () => {
     backend([], { ...DETAIL, install_problem: "Skills named 'weather' and 'acme-weather' are both already installed from other sources." });
-    renderWithApp(<CatalogTab view="waiting" />);
+    renderWithApp(<WaitingTab />);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
     expect(await screen.findByText(/are both already installed/)).toBeTruthy();
@@ -192,9 +193,9 @@ describe("Catalog tab: same name from another source", () => {
 describe("Catalog tab", () => {
   it("shows the risk, what the code does, and where the skill comes from", async () => {
     backend();
-    renderWithApp(<CatalogTab view="waiting" />);
+    renderWithApp(<WaitingTab />);
     expect(await screen.findByText("weather")).toBeTruthy();
-    expect(screen.getByText("High risk")).toBeTruthy();
+    expect(screen.getByText(/High risk/)).toBeTruthy();
     expect(screen.getByText(/Runs commands, talks to the network/)).toBeTruthy();
     expect(screen.getByText("Talks to: api.example.com")).toBeTruthy();
     expect(screen.getByText("Reads: WEATHER_TOKEN")).toBeTruthy();
@@ -203,7 +204,7 @@ describe("Catalog tab", () => {
 
   it("cannot approve before the contents are reviewed, then approves after confirming the risk", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab view="waiting" />);
+    renderWithApp(<WaitingTab />);
     await screen.findByText("weather");
     const approve = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
@@ -222,7 +223,7 @@ describe("Catalog tab", () => {
 
   it("rejects without reviewing", async () => {
     const calls = backend();
-    renderWithApp(<CatalogTab view="waiting" />);
+    renderWithApp(<WaitingTab />);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/reject")).toBe(true));
@@ -275,18 +276,19 @@ describe("Catalog tab", () => {
     await waitFor(() => expect(active("alpha")).toBe(false), { timeout: 2500 });
   });
 
-  it("shows Refresh list only when a signing key is installed, and says where the list comes from", async () => {
+  it("says where the list comes from and has no separate Refresh list button", async () => {
     backend([], undefined, { source: "bundled", sequence: 0, bundled_sequence: 0, refresh_available: false });
     renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText("List shipped with this version of Works.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Refresh list" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Check for updates" })).toBeTruthy();
   });
 
-  it("refreshing the list calls the refresh route and never installs anything", async () => {
+  it("checking for updates also refreshes the signed list, and never installs anything", async () => {
     const calls = backend([], undefined, { source: "remote", sequence: 2, bundled_sequence: 0, refresh_available: true });
     renderWithApp(<CatalogTab view="catalog" />);
     expect(await screen.findByText(/List #2, updated from the web/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Refresh list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/recommended/refresh")).toBe(true));
     expect(calls.some((call) => call.key.includes("/install") || call.key.endsWith("/approve"))).toBe(false);
   });
@@ -327,7 +329,7 @@ describe("Catalog tab", () => {
 
   it("is empty when nothing is waiting", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } })));
-    renderWithApp(<CatalogTab view="waiting" />);
+    renderWithApp(<WaitingTab />);
     expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
   });
 });

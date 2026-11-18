@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryTab } from "@/components/knowledge/memory-tab";
 import { renderWithApp, stubBackend } from "@/test/render";
-import { pickOption, selectedLabel } from "@/test/pick-option";
+import { pickOption } from "@/test/pick-option";
 
 afterEach(() => {
   cleanup();
@@ -38,15 +38,37 @@ describe("MemoryTab editing", () => {
   });
 });
 
-describe("MemoryTab type filter", () => {
-  it("can pick a type and return to All (empty value)", async () => {
+describe("MemoryTab search and filter", () => {
+  it("has one primary (Add memory) and no search-index sentence or importance in the row", async () => {
     stubBackend({ "GET /api/memories": { memories: [MEMORY], total: 1 } });
     renderWithApp(<MemoryTab />);
     expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
-    expect(selectedLabel("Type")).toBe("All");
-    pickOption("Type", /^Fact/);
-    expect(selectedLabel("Type")).toBe("Fact");
-    pickOption("Type", "All");
-    expect(selectedLabel("Type")).toBe("All");
+    expect(screen.queryByText(/search index/i)).toBeNull();
+    expect(screen.queryByText(/importance/i)).toBeNull();
+    const primaries = [...document.querySelectorAll("button")].filter((button) => button.className.includes("bg-primary"));
+    expect(primaries.map((button) => button.textContent?.trim())).toEqual(["Add memory"]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Importance")).toBeTruthy(); // importance lives in the detail (edit form)
+  });
+
+  it("searches while typing, with no Search button", async () => {
+    const calls = stubBackend({ "GET /api/memories": { memories: [MEMORY], total: 1 }, "GET /api/memories/search": [{ ...MEMORY, id: "m2", content: "Teh melati" }] });
+    renderWithApp(<MemoryTab />);
+    expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search memories" }), { target: { value: "teh" } });
+    expect(await screen.findByText("Teh melati")).toBeTruthy();
+    expect(calls.some((call) => call.key === "GET /api/memories/search")).toBe(true);
+  });
+
+  it("can pick a type and return to All", async () => {
+    stubBackend({ "GET /api/memories": { memories: [MEMORY], total: 1 } });
+    renderWithApp(<MemoryTab />);
+    expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Type" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Fact/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Type" }));
+    expect(await screen.findByRole("menuitemradio", { name: /^Fact/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "All" }));
   });
 });
