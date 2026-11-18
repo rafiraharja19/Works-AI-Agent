@@ -6,7 +6,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { notify } from "@/lib/notify";
 import { useToolActivityView } from "@/lib/tool-activity-view";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
-import { groupLabelParts, listedCount, mcpTitle } from "@/lib/activity/label";
+import { failureText, groupLabelParts, listedCount, mcpTitle } from "@/lib/activity/label";
 import { AUTO_CLOSE_MS, collapseRepeats, formatStepDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
 
 const ICONS: Record<ToolKind, LucideIcon> = {
@@ -133,8 +133,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
   const shellOk = item.kind === "shell" && item.status === "ok";
   const cancelled = item.status === "cancelled";
   const Icon = shellOk ? Check : failed ? X : cancelled ? Square : ICONS[item.kind];
-  const exit = typeof item.exit_code === "number" && item.exit_code !== 0 ? `exit ${item.exit_code}` : null;
-  const failure = failed ? (exit ?? `Failed (${item.error_code ?? "error"})`) : null;
+  const failure = failed ? failureText(item) : null;
   const cardClass = `my-1.5 ml-5 overflow-hidden bg-background border-hairline ${failed ? "rounded-l-none rounded-r-lg border-l-3! border-l-destructive!" : "rounded-lg"}`;
   if (!showTitle) {
     // Satu tool MCP dalam grupnya: judul, status, dan durasi sudah di header grup; kartu hanya memuat rincian.

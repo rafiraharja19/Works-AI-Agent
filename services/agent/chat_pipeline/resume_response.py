@@ -197,6 +197,7 @@ async def _stream_ask_user_response(
         waiting_item = next((it for it in (resumable_state.get("tool_activity") or []) if isinstance(it, dict) and saved_approval.get("call_id") and saved_approval.get("tool") != "propose_plan" and it.get("id") == saved_approval["call_id"] and it.get("status") == "waiting_approval"), None)
         if waiting_item is not None:  # G4c: jawaban izin tersimpan pada tool call yang memintanya (bukan di memori UI)
             decision = {"approve": "allow_once", "session": "allow_chat"}.get(tools_local.approval_choice(answers), "deny")
+            finalizer.remember_call(saved_approval.get("call_id"), saved_approval.get("tool"), saved_approval.get("args"))  # 14c-5: argumen penuh untuk checkpoint Retry
             yield _sse(finalizer.activity.adopt_answered(waiting_item, decision, int(time.time() * 1000)))
 
         agentic_tools = [

@@ -1,0 +1,19 @@
+seed ok
+
+== tema dark ==
+  OK    kartu izin tampil dengan hitung mundur
+  OK    sebelum kedaluwarsa: header Waiting, titik sidebar, badge Inbox, placeholder 'Tell Works…' — {"waiting":true,"dot":true,"inbox":"1","placeholder":"Tell Works what to do instead","card":true,"expiredRow":false,"rawCode":false}
+  OK    kartu menjadi Expired sendiri tanpa interaksi — 56 dtk
+  OK    saat Expired (tanpa muat ulang): header tanpa Waiting, titik hilang, badge Inbox 0, placeholder 'Reply to Works…', baris Expired — {"waiting":false,"dot":false,"inbox":"0","placeholder":"Reply to Works…","card":false,"expiredRow":true,"rawCode":false}
+  OK    penyapu backend menutup izin: kartu hilang, baris Expired tersimpan, status bukan Waiting setelah muat ulang — 25 dtk
+  OK    sesudah muat ulang: tanpa kartu, header tanpa Waiting, titik hilang, badge Inbox 0, placeholder 'Reply to Works…' — {"waiting":false,"dot":false,"inbox":"0","placeholder":"Reply to Works…","card":false,"expiredRow":true,"rawCode":false}
+
+== tema light ==
+  OK    kartu izin tampil dengan hitung mundur
+  OK    sebelum kedaluwarsa: header Waiting, titik sidebar, badge Inbox, placeholder 'Tell Works…' — {"waiting":true,"dot":true,"inbox":"1","placeholder":"Tell Works what to do instead","card":true,"expiredRow":false,"rawCode":false}
+  OK    kartu menjadi Expired sendiri tanpa interaksi — 58 dtk
+  OK    saat Expired (tanpa muat ulang): header tanpa Waiting, titik hilang, badge Inbox 0, placeholder 'Reply to Works…', baris Expired — {"waiting":false,"dot":false,"inbox":"0","placeholder":"Reply to Works…","card":false,"expiredRow":true,"rawCode":false}
+  OK    penyapu backend menutup izin: kartu hilang, baris Expired tersimpan, status bukan Waiting setelah muat ulang — 26 dtk
+  OK    sesudah muat ulang: tanpa kartu, header tanpa Waiting, titik hilang, badge Inbox 0, placeholder 'Reply to Works…' — {"waiting":false,"dot":false,"inbox":"0","placeholder":"Reply to Works…","card":false,"expiredRow":true,"rawCode":false}
+
+12/12 lulus
