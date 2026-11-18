@@ -100,11 +100,13 @@ try {
   page = await waitFor(async () => connectPage(port), 150_000);
   await page.send("Page.enable");
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
+  console.log("  . terhubung");
   const id = await ev(`(async () => { const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } }); const b = await r.json(); return (b.conversations ?? b.items ?? b)[0]?.id; })()`);
   await ev(`location.hash = "#/chat?c=${id}"`);
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-chat-column]") && document.readyState === "complete"`));
   await sleep(1500);
+  console.log("  . chat siap");
 
   // 1. Dengan side chat.
   await key(";", { ctrl: true, code: "Semicolon", vk: 186 });
