@@ -356,7 +356,6 @@ const waCard = () => card("WhatsApp", row("Enable the WhatsApp channel", "", sw(
 
 P.remote = () => `<h2>Remote</h2><div class="pane-in">
   ${tgCard()}
-  ${waCard()}
   ${card("Remote access", row("Allow remote access", "Published to your tailnet only", sw(true, "noop", "Allow remote access")) +
     row("Pair a device", "Shows a QR code that works once.", '<button class="btn primary">Show pairing code</button>') +
     row("New devices can approve actions", "Turn off to pair a device that can only read and send messages.", sw(S.newCanApprove, "newCanApprove", "New devices can approve actions")))}
@@ -367,6 +366,7 @@ P.remote = () => `<h2>Remote</h2><div class="pane-in">
     <button class="btn" aria-label="More actions for ${d.n}" aria-haspopup="menu" aria-expanded="${S.devMenu === d.id}" data-act="devmenu:${d.id}">⋯</button>
     ${S.devMenu === d.id ? `<div class="menu" role="menu"><button role="menuitem" class="danger" data-act="revoke:${d.id}">Revoke…</button></div>` : ""}</div>`).join("") : '<div class="empty">No devices paired.</div>'}
   <p class="pnote">Notifications are turned on from the device itself. A notification never shows what a tool is about to do, only that Works is waiting.</p></section>
+  ${waCard()}
   </div>`;
 
 P.diagnostics = () => {
