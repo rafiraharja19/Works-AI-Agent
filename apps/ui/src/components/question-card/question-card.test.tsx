@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { approvalTitle, cardKind, formatCountdown, remainingSeconds } from "@/components/question-card/card-utils";
@@ -123,6 +123,20 @@ describe("QuestionCard: kartu izin (K2)", () => {
     expect(screen.getByText(/The command was not run/)).toBeTruthy();
     expect(document.querySelector("[data-expired] .opacity-40")).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("14c-4: kartu terbuka berubah ke Expired sendiri saat waktu habis, tanpa interaksi, dan memberi tahu induk sekali", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-02T10:00:00Z"));
+    const onExpired = vi.fn();
+    render(<QuestionCard questions={[approval({ expires_at: "2026-11-02T10:00:03Z" })]} onSubmit={vi.fn()} onClose={vi.fn()} onExpired={onExpired} />);
+    expect(screen.getByRole("timer").textContent).toBe("Expires in 0:03");
+    expect(screen.queryByText(/The command was not run/)).toBeNull();
+    act(() => { vi.advanceTimersByTime(4000); });
+    expect(screen.getByRole("timer").textContent).toBe("Expired");
+    expect(screen.getByText(/The command was not run/)).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(onExpired).toHaveBeenCalledTimes(1);
   });
 
   it("payload tanpa kind/id dirender sebagai pertanyaan dan dijawab dengan label", () => {

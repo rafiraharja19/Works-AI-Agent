@@ -83,6 +83,7 @@ import {
   setChatPrefill,
   toggleIncognito,
   moveTurnToBackground,
+  settleExpiredQuestion,
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -645,8 +646,14 @@ function BotPage() {
       setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
     return sent;
   };
+  const [expiredPendingId, setExpiredPendingId] = useState<string | null>(null);
+  const activePendingId = activeQuestion?.pendingId;
+  useEffect(() => {
+    if (activePendingId) void queryClient.invalidateQueries({ queryKey: ["inbox"] }); // kartu baru menunggu: badge Inbox ikut, tanpa menunggu polling 15 dtk
+  }, [activePendingId, queryClient]);
   // Teks di composer menjawab kartu satu-pertanyaan: pertanyaan = jawaban bebas, izin = Deny + arahan (kartu banyak langkah tetap dijawab di kartu).
-  const soleQuestion = activeQuestion && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
+  const questionExpired = Boolean(activeQuestion && activeQuestion.pendingId === expiredPendingId); // 14c-4: kartu sudah Expired, bukan lagi menunggu
+  const soleQuestion = activeQuestion && !questionExpired && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
   const answerTarget =
     soleQuestion && cardKind(soleQuestion) !== "plan"
       ? {
@@ -668,7 +675,6 @@ function BotPage() {
     cancelStream();
   };
   // Pil "waiting" hanya untuk kartu yang menunggu jawaban (Choice, Confirm, Approval), bukan kartu Plan.
-  const [expiredPendingId, setExpiredPendingId] = useState<string | null>(null);
   const waitingForAnswer = Boolean(activeQuestion && activeQuestion.pendingId !== expiredPendingId && activeQuestion.questions.some((q) => cardKind(q) !== "plan"));
   // Pesan yang diketik saat agent bekerja (AS-32): diantre di klien dan dikirim berurutan setelah giliran selesai.
   const [queued, setQueued] = useState<string[]>([]);
@@ -820,7 +826,10 @@ function BotPage() {
                           onOther={focusComposer}
                           onSubmit={submitAnswers}
                           onClose={() => void closeActiveQuestion()}
-                          onExpired={() => setExpiredPendingId(activeQuestion.pendingId)}
+                          onExpired={() => {
+                            setExpiredPendingId(activeQuestion.pendingId);
+                            void settleExpiredQuestion(activeQuestion.pendingId).then(() => queryClient.invalidateQueries({ queryKey: ["inbox"] }));
+                          }}
                         />
                       </div>
                     ) : null}
@@ -887,7 +896,7 @@ function BotPage() {
         status={
           <>
             <ChatModeBadge conversationId={incognito ? null : conversationId} />
-            <ChatRunStatus message={messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion)} />
+            <ChatRunStatus message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion) && !questionExpired} />
           </>
         }
         actions={
