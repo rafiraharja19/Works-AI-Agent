@@ -13,11 +13,11 @@ import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
 import { confirmAction } from "@/lib/confirm";
 import { formatWhen } from "@/lib/format-when";
 
-const RETENTION_FIELDS: { key: keyof RetentionSettings; label: string; hint: string; min: number; max: number }[] = [
+const RETENTION_FIELDS: { key: keyof RetentionSettings; label: string; hint: string; min: number; max: number; advanced?: boolean }[] = [
   { key: "log_days", label: "Keep history for (days)", hint: "Notifications, job runs, subagent runs and usage records older than this are deleted.", min: 31, max: 3650 },
-  { key: "audit_days", label: "Keep audit log for (days)", hint: "The audit log is append-only; only entries older than this are removed.", min: 30, max: 3650 },
+  { key: "audit_days", label: "Keep audit log for (days)", hint: "The audit log is append-only; only entries older than this are removed.", min: 30, max: 3650, advanced: true },
   { key: "backups_keep", label: "Backups to keep", hint: "Older backups (including automatic ones made before updates) are deleted.", min: 1, max: 100 },
-  { key: "tool_versions_keep", label: "Old tool versions to keep", hint: "Per tool, besides the active version.", min: 0, max: 20 },
+  { key: "tool_versions_keep", label: "Old tool versions to keep", hint: "Per tool, besides the active version.", min: 0, max: 20, advanced: true },
 ];
 
 function RetentionCard() {
@@ -26,6 +26,7 @@ function RetentionCard() {
   const { busy, run } = useAction();
   const [draft, setDraft] = useState<Partial<Record<keyof RetentionSettings, string>>>({});
   const [report, setReport] = useState<string | null>(null);
+  const [advanced, setAdvanced] = useState(false);
   const values = RETENTION_FIELDS.map((field) => {
     const text = draft[field.key] ?? String(query.data?.[field.key] ?? "");
     const number = Number(text);
@@ -33,6 +34,12 @@ function RetentionCard() {
   });
   const changed = RETENTION_FIELDS.some((field) => draft[field.key] !== undefined);
   const invalid = values.some((item) => item.invalid);
+
+  const renderRow = (item: (typeof values)[number]) => (
+    <Row key={item.field.key} label={item.field.label} htmlFor={`retention-${item.field.key}`} description={item.invalid ? `Enter a whole number from ${item.field.min} to ${item.field.max}.` : item.field.hint}>
+      <input id={`retention-${item.field.key}`} className={paneNumber} value={item.text} inputMode="numeric" onChange={(event) => setDraft((current) => ({ ...current, [item.field.key]: event.target.value }))} />
+    </Row>
+  );
 
   return (
     <PaneCard title="Data cleanup">
@@ -49,11 +56,13 @@ function RetentionCard() {
             }
           }}
         >
-          {values.map((item) => (
-            <Row key={item.field.key} label={item.field.label} htmlFor={`retention-${item.field.key}`} description={item.invalid ? `Enter a whole number from ${item.field.min} to ${item.field.max}.` : item.field.hint}>
-              <input id={`retention-${item.field.key}`} className={paneNumber} value={item.text} inputMode="numeric" onChange={(event) => setDraft((current) => ({ ...current, [item.field.key]: event.target.value }))} />
-            </Row>
-          ))}
+          {values.filter((item) => !item.field.advanced).map(renderRow)}
+          <PaneBlock>
+            <Button size="sm" type="button" variant="secondary" aria-expanded={advanced} aria-controls="retention-advanced" onClick={() => setAdvanced((open) => !open)}>
+              Advanced
+            </Button>
+          </PaneBlock>
+          {advanced ? <div id="retention-advanced">{values.filter((item) => item.field.advanced).map(renderRow)}</div> : null}
           <PaneBlock className="flex flex-wrap items-center gap-2">
             <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid || !changed}>
               Save
