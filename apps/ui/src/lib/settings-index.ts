@@ -34,6 +34,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "remote-section": "remote",
   "email-card": "remote",
   "whatsapp-card": "remote",
+  "progress-updates": "remote",
   "data-section": "data",
   "memory-upkeep-card": "data",
   "desktop-section": "desktop",
