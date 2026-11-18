@@ -34,3 +34,14 @@ Dua hal selalu dibutuhkan oleh opsi apa pun yang menjalankan ulang satu langkah:
 1. Opsi A, B, atau C?
 2. Bila A: setuju migrasi 0077 `tool_checkpoints` (menyimpan argumen penuh, tanpa `secrets`, retensi 7 hari)? Alternatif tanpa migrasi (mengisi `args` ke JSON `messages.tool_activity`) ditolak karena argumen utuh (isi file, edit) ikut terkirim ke UI di tiap frame dan membengkakkan pesan.
 3. Bila A: letak dan teks tombol (keputusan visual, belum ditanyakan): rekomendasi tombol `secondary` kecil "Retry" di baris kaki kartu galat (sebelah "Show all N lines"), disabled "Retrying…" saat berjalan. Alternatif: ikon `RotateCcw` di kanan header baris.
+
+## Keputusan pemilik (2026-11-18, lewat main chat)
+- **Opsi A.** Retry hanya menjalankan ulang tool lewat endpoint baru; hasil menimpa kartu di tempat; jawaban model tidak diubah; ada baris kecil penjelas ("Re-ran this step. The answer above was written before it.").
+- **Migrasi 0077 `tool_checkpoints`** (argumen penuh tanpa `secrets`, retensi 7 hari).
+- **Tombol:** secondary "Retry" di baris kaki kartu galat.
+- Retry wajib lewat `request_approval` lagi; tier tetap.
+
+## Realisasi
+- Checkpoint dicatat saat hasil langkah berupa galat (`ResponseFinalizer`, juga jalur resume setelah kartu izin) hanya untuk tool lokal (`store.tool_checkpoints.RETRYABLE`), tanpa `secrets`, dan bukan penolakan (`denied_by_*`, `blocked_by_*`, `approval_expired`, dll.). Mesin CLI (coding_agent), MCP, delegate tidak ikut. Kolom `tainted` menyimpan taint giliran asal sehingga retry tidak lebih longgar dari giliran aslinya; kanal asal ikut dipulihkan.
+- `POST /api/conversations/{id}/tool-steps/{call_id}/retry` (`tool_retry.retry`): klaim atomik `failed` -> `retrying` -> `done`/`failed`; retry ganda sesudah berhasil mengembalikan hasil tersimpan; tingkat dicek sama dengan `TIERS[tool]`; dispatcher chat (dengan hook) yang dipakai.
+- **Konsekuensi untuk pemilik:** "Allow once" habis dipakai, jadi Retry langkah yang disetujui sekali pakai ditolak dengan pesan "needs your approval again" (tidak ada kartu di luar loop). Retry langsung jalan hanya bila aturan Approvals atau "Allow for this chat" masih berlaku. Bila ini terlalu membatasi, langkah berikutnya adalah kartu izin inline untuk retry (butuh keputusan terpisah).

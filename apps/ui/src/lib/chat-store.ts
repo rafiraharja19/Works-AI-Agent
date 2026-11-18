@@ -32,7 +32,7 @@ import {
   isValidSegment,
 } from "@/lib/chat-segments";
 import { parseExplainNotes, type ExplainNote } from "@/lib/explain-notes";
-import { ApiError } from "@/lib/api";
+import { ApiError, apiJson } from "@/lib/api";
 import { backgroundApi } from "@/lib/bg-command";
 import {
   ChatBusyError,
@@ -2815,6 +2815,21 @@ export async function respondToAskUserQuestion(
  * diminta menutupnya sekarang lewat baca pending-question (backend menutup izin kedaluwarsa saat dibaca) dan percakapan serta daftar dimuat ulang,
  * sehingga pesan "not run" dan status idle muncul tanpa menunggu penyapu 30 dtk atau muat ulang.
  */
+/** 14c-5 (AS-41): jalankan ulang satu langkah tool yang galat; hasil menimpa kartu di tempat. Mengembalikan teks galat, atau null bila berhasil dikirim. */
+export async function retryToolStep(callId: string): Promise<string | null> {
+  const conversationId = state.conversationId;
+  if (!conversationId || !state.messages.some((m) => m.toolActivity?.some((item) => item.id === callId))) return "This step is no longer in the chat.";
+  try {
+    const body = await apiJson<{ item: unknown }>(`/api/conversations/${encodeURIComponent(conversationId)}/tool-steps/${encodeURIComponent(callId)}/retry`, { method: "POST", json: {} });
+    const item = parseToolActivity(body.item);
+    const owner = state.messages.find((m) => m.toolActivity?.some((entry) => entry.id === callId));
+    if (item && owner) patchMessage(owner.id, { toolActivity: owner.toolActivity!.map((entry) => (entry.id === callId ? item : entry)) });
+    return null;
+  } catch (error) {
+    return error instanceof ApiError ? error.message : "Couldn't retry this step.";
+  }
+}
+
 export async function settleExpiredQuestion(pendingId: string): Promise<void> {
   const asked = state.activeQuestion;
   const conversationId = state.conversationId;

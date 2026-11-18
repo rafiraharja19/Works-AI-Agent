@@ -27,6 +27,10 @@ export type ToolActivityItem = {
   text_offset?: number | null;
   /** 14c-2: keluaran yang sudah mengalir selama perintah berjalan; sementara, hilang saat hasil akhir (`result_preview`) tiba. */
   live_output?: string;
+  /** 14c-5: langkah galat ini punya checkpoint di backend, jadi tombol Retry boleh tampil. */
+  retryable?: boolean;
+  /** 14c-5: berapa kali langkah ini dijalankan ulang lewat Retry; jawaban model di atasnya ditulis sebelum itu. */
+  retried?: number;
 };
 
 const KINDS = new Set<string>(["shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other"]);

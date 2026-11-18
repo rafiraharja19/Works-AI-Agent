@@ -15,11 +15,13 @@ from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Iterator
 
 import ascii_repair
+import run_context
 from artifacts import parse_artifacts
 from schemas import ActionArtifact, TERMINAL_ARTIFACT_TYPES
 from response_segments import SegmentStreamer, validate_persistable
 from stream_filter import ArtifactStreamFilter
 from tool_activity import ActivityTracker
+from store import tool_checkpoints
 
 MAX_REASONING_CHARS = 20000
 from web_search import trim_sources_for_ui
@@ -74,6 +76,7 @@ class ResponseFinalizer:
         self._reasoning_ms = 0
         self._reasoning_open: float | None = None
         self.activity = ActivityTracker(position=lambda: self.text_base + self.text_sent)  # 14b.B4a + R4a: frame tool_activity (dengan text_offset) dan daftar yang disimpan bersama pesan
+        self._call_args: dict[str, dict[str, Any]] = {}  # 14c-5: argumen penuh per call_id, hanya untuk checkpoint Retry (tidak masuk frame)
         self.tool_trace: list[tuple[str, bool]] = []  # (nama tool, berhasil?) untuk pemicu belajar latar (15.4-b)
         self._diagram_active = False
         self._diagram_depth = 0
@@ -169,6 +172,7 @@ class ResponseFinalizer:
             if item[1] in self.web_search_tool_names:
                 frames.append({"type": "status", "stage": "tool_web_search"})
             if len(item) >= 4:  # 14b.B4a: (nama, argumen, id)
+                self.remember_call(item[3], item[1], item[2])
                 frame = self.activity.call(item[1], item[2], item[3])
                 if frame:
                     frames.append(frame)
@@ -180,6 +184,9 @@ class ResponseFinalizer:
             if len(item) >= 5:
                 frame = self.activity.result(item[3], tool_response, item[4])
                 if frame:
+                    if frame.get("status") == "error" and self._checkpoint_failed_step(frame):
+                        frame["retryable"] = True
+                        self.activity.mark_retryable(item[3])
                     if isinstance(tool_response, dict) and tool_response.get("auto_source"):
                         frame["auto"] = True
                         self.activity.mark_auto(item[3])
@@ -197,6 +204,25 @@ class ResponseFinalizer:
                 self.collected_images.extend((tool_response or {}).get("images") or [])
             return result_frames
         return self.accept_text(str(item))
+
+    def remember_call(self, call_id: Any, name: Any, args: Any) -> None:
+        """14c-5: ingat argumen satu panggilan (resume: dari persetujuan tersimpan) supaya langkah yang galat bisa di-retry."""
+        if isinstance(call_id, str) and name in tool_checkpoints.RETRYABLE and isinstance(args, dict) and len(self._call_args) < 100:
+            self._call_args[call_id] = {"name": name, "args": dict(args)}
+
+    def _checkpoint_failed_step(self, frame: dict[str, Any]) -> bool:
+        saved = self._call_args.get(str(frame.get("id")))
+        if saved is None:
+            return False
+        from tools_local import TIERS
+
+        context = run_context.current()
+        approval = frame.get("approval") if isinstance(frame.get("approval"), dict) else {}
+        permission = approval.get("decision") or ("auto" if frame.get("auto") else None)
+        return tool_checkpoints.record(
+            str(frame["id"]), context.conversation_id, saved["name"], saved["args"], TIERS.get(saved["name"], "read"), context.channel,
+            permission, frame.get("error_code"), run_context.tainted_by(),
+        )
 
     @staticmethod
     def _state_frames(tool_name: str, response: Any) -> list[dict[str, Any]]:
