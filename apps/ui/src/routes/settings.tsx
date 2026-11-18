@@ -150,9 +150,15 @@ function SettingsPage() {
   }, [pending, active.id]);
   // Daftar pane menggulir sendiri ke pane aktif di semua lebar (S-01): baris mendatar di jendela sempit, kolom di lebar.
   useEffect(() => {
-    const box = paneList.current;
-    const el = box?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (box && el) revealInScroller(box, el);
+    const reveal = () => {
+      const box = paneList.current;
+      const el = box?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (box && el) revealInScroller(box, el);
+    };
+    reveal();
+    // Dialog baru muncul dengan animasi skala: ukur ulang sesudahnya, kalau tidak pane aktif di tepi kanan tetap terpotong.
+    const timer = setTimeout(reveal, 300);
+    return () => clearTimeout(timer);
   }, [active.id, panes]);
   const choose = (entry: SettingsEntry) => {
     setQuery("");
