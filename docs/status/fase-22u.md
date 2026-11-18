@@ -1,10 +1,10 @@
 # Fase 22U: perbaikan UI dari audit UI 2026-11-17
 - Status: berjalan
-- Diperbarui: 2026-11-18 (sesi U-0, Sonnet 5.5)
-- Branch / worktree: fase-22-u0-lapis-dasar di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-0-lapis-dasar-2cf725
-- Langkah terakhir selesai: kode U-0; typecheck, lint, vitest per folder hijau; `test:ui-sweep --tier quick` 0 kegagalan baru; 36 tangkapan layar (6 layar x terang/gelap x 720/1280/1920) di docs/status/komparasi/bukti/22u-0/
-- Langkah berikutnya: PR ke main, tunggu ci-ok, lalu berhenti untuk izin merge pemilik
-- Menunggu: izin merge pemilik. Keputusan pemilik 2026-11-19: daftar primary disetujui apa adanya; tombol baris Inbox `size="page"` 30 px (dicatat di apple-design.md §11)
+- Diperbarui: 2026-11-19 (main chat)
+- Branch / worktree: — (U-0 selesai; GU2 belum dimulai)
+- Langkah terakhir selesai: U-0 selesai, PR 685 merge (izin pemilik 2026-11-19). Kontras 0 di bawah 4.5:1, uji manual Electron 24/24; bukti di docs/status/komparasi/bukti/22u-0/
+- Langkah berikutnya: GU2 (10 irisan halaman, maks 3 uji Electron bersamaan)
+- Menunggu: aba-aba pemilik untuk GU2. Keputusan pemilik 2026-11-19: daftar primary apa adanya; tombol baris Inbox `size="page"` 30 px; tint badge `bg-accent/8` (apple-design.md §11)
 - Rencana disetujui: docs/design/rencana-fase-22.md (bagian 22U, baris U-0)
 - Bahan: docs/design/apple-design.md §11 baris 2026-11-18
 - Aturan khusus alur: satu irisan = satu PR; GU2 (10 irisan halaman) menunggu U-0 di-merge
