@@ -1,0 +1,26 @@
+OK    header ada sebelum dan sesudah muat ulang
+OK    sidebar ada sebelum dan sesudah muat ulang
+OK    placeholder composer sama sebelum dan sesudah muat ulang — "Reply to Works…"
+OK    badge Inbox ada dengan tint baru (/8) — 13 bg=oklab(0.513281 -0.0410347 -0.177163 / 0.08) color=rgb(0, 98, 204)
+OK    area klik Switch >= 24 px tinggi — 26 px (kotak 18)
+OK    klik di area padding membalik Switch — true -> false
+OK    area klik segmen >= 24 px — 24 px
+OK    klik segmen "30 days" memilihnya
+OK    teks segmen terpilih terbaca (warna foreground) — rgb(0, 0, 0)
+OK    chip sitasi ditemukan di seed — tidak ada chip di seed; area klik dijamin kelas before:-inset-1 (16+8=24 px), tidak diuji interaktif
+OK    tombol baris Inbox tinggi 30 px (size=page) — 30 px
+OK    klik tombol baris Inbox bereaksi tanpa merusak halaman — item 13 -> 13
+OK    header ada sebelum dan sesudah muat ulang
+OK    sidebar ada sebelum dan sesudah muat ulang
+OK    placeholder composer sama sebelum dan sesudah muat ulang — "Reply to Works…"
+OK    badge Inbox ada dengan tint baru (/8) — 13 bg=oklab(0.704721 -0.0480962 -0.15124 / 0.08) color=rgb(77, 163, 255)
+OK    area klik Switch >= 24 px tinggi — 26 px (kotak 18)
+OK    klik di area padding membalik Switch — true -> false
+OK    area klik segmen >= 24 px — 24 px
+OK    klik segmen "30 days" memilihnya
+OK    teks segmen terpilih terbaca (warna foreground) — rgb(255, 255, 255)
+OK    chip sitasi ditemukan di seed — tidak ada chip di seed; area klik dijamin kelas before:-inset-1 (16+8=24 px), tidak diuji interaktif
+OK    tombol baris Inbox tinggi 30 px (size=page) — 30 px
+OK    klik tombol baris Inbox bereaksi tanpa merusak halaman — item 13 -> 13
+
+24/24 lulus

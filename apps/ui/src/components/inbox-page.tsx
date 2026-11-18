@@ -13,7 +13,7 @@ import { toolsApi } from "@/lib/tools-api";
 import { cn } from "@/lib/utils";
 import { formatWhen } from "@/lib/format-when";
 
-const btnClass = "inline-flex h-8 items-center rounded-control border-hairline-strong bg-transparent px-[11px] py-1 text-footnote hover:bg-surface-2";
+const btnClass = "inline-flex h-[30px] items-center rounded-control border-hairline-strong bg-transparent px-3 text-footnote hover:bg-surface-2";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
@@ -84,7 +84,8 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             <Button
               key={choice.label}
               variant="secondary"
-              className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface-2"
+              size="page"
+              className="bg-transparent font-normal hover:bg-surface-2"
               disabled={busy}
               onClick={async () => {
                 if (await run(choice.run)) {
