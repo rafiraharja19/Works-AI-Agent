@@ -98,9 +98,9 @@ function SettingsRoute() {
   };
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-      <h1 className="text-headline font-semibold">Settings are only on the computer</h1>
+      <div role="heading" aria-level={1} className="text-headline font-semibold">Settings are only on the computer</div>
       <p className="max-w-sm text-callout text-muted-foreground">Open Works on the computer where it is installed to change its settings.</p>
-      <Button onClick={back}>Back</Button>
+      <Button variant="secondary" onClick={back}>Back</Button>
     </div>
   );
 }
