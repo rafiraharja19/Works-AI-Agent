@@ -27,8 +27,9 @@ INTERVAL_SECONDS = 30.0
 EXPIRED_TEXT = "Expired. The action was not run."
 CHANNEL_TELEGRAM = "telegram"
 
-# Pengirim tambahan kanal tanpa antrean notifikasi (WhatsApp): (conversation_id, teks) -> None. Diisi main.py.
+# Pengirim tambahan kanal tanpa antrean notifikasi (WhatsApp): (conversation_id, teks) -> None. Didaftarkan ``expiry_loop`` (dari main.py).
 Sender = Callable[[str, str], Awaitable[None]]
+_sender: Optional[tuple[Sender, asyncio.AbstractEventLoop]] = None
 
 
 def _approval_of(state: Any) -> Optional[dict]:
@@ -85,6 +86,7 @@ def expire_pending(row: dict) -> Optional[dict]:
     origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (conversation_id,)) or "desktop"
     summary = str(approval.get("summary") or approval.get("tool") or "")[:200]
     _notify(pending_id, origin, summary)
+    _send_whatsapp(conversation_id, origin, summary)  # satu-satunya tempat pesan kanal dikirim: penyapu dan pembacaan sama-sama lewat sini, hanya pemenang lease yang sampai
     return {"pending_id": pending_id, "conversation_id": conversation_id, "origin": origin, "summary": summary}
 
 
@@ -95,6 +97,17 @@ def _notify(pending_id: str, origin: str, summary: str) -> None:
     channels = ["desktop"] + ([CHANNEL_TELEGRAM] if origin == CHANNEL_TELEGRAM else [])
     for channel in channels:
         job_store.add_notification(channel, "approval_expired", "Approval expired", body, dedupe_key=key)
+
+
+def _send_whatsapp(conversation_id: str, origin: str, summary: str) -> None:
+    """Pesan "not run" ke WhatsApp bila percakapan berasal dari sana. Dipanggil dari thread; pengirim berjalan di loop utama."""
+    if _sender is None or origin != "whatsapp":
+        return
+    send, loop = _sender
+    try:
+        asyncio.run_coroutine_threadsafe(send(conversation_id, f"{EXPIRED_TEXT} {summary}".strip()), loop)
+    except Exception as exc:  # noqa: BLE001 - gagal kirim tidak membatalkan penutupan izin
+        logger.warning("pesan izin kedaluwarsa gagal dikirim (%s)", type(exc).__name__)
 
 
 def expire_overdue() -> list[dict]:
@@ -112,13 +125,13 @@ def expire_overdue() -> list[dict]:
 
 
 async def expiry_loop(send: Optional[Sender] = None, *, interval: float = INTERVAL_SECONDS) -> None:
-    """Penyapu latar tiap ``interval`` detik. ``send`` mengirim teks ke kanal WhatsApp bila percakapan berasal dari sana."""
+    """Penyapu latar tiap ``interval`` detik. ``send`` mengirim teks ke kanal WhatsApp bila percakapan berasal dari sana (juga untuk izin yang ditutup saat dibaca)."""
+    global _sender
+    _sender = (send, asyncio.get_running_loop()) if send is not None else None
     while True:
         await asyncio.sleep(interval)
         try:
-            for item in await asyncio.to_thread(expire_overdue):
-                if send is not None and item["origin"] == "whatsapp":
-                    await send(item["conversation_id"], f"{EXPIRED_TEXT} {item['summary']}".strip())
+            await asyncio.to_thread(expire_overdue)
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - tidak boleh menjatuhkan aplikasi
