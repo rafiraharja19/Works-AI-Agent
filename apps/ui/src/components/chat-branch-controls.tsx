@@ -63,7 +63,7 @@ export function ChatBranchControls({
       {showEditNote ? (
         <div
           role="status"
-          className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-footnote text-foreground"
+          className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border-hairline bg-surface-2/50 px-3 py-2 text-footnote text-foreground"
         >
           <span>Edited. The previous version is kept.</span>
           <UnstyledButton
@@ -214,7 +214,7 @@ export function ChatBranchComparison({
                 key={column.side}
                 id={`branch-panel-${column.side}`}
                 aria-label={column.label}
-                className={`min-w-0 space-y-3 rounded-lg border border-border p-3 ${tab !== column.side ? "hidden sm:block" : ""}`}
+                className={`min-w-0 space-y-3 rounded-lg border-hairline p-3 ${tab !== column.side ? "hidden sm:block" : ""}`}
               >
                 <label className="block space-y-1 text-body">
                   <span>{column.label}</span>

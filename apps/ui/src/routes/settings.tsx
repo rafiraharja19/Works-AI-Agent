@@ -225,7 +225,7 @@ function SettingsPage() {
                     >
                       <Icon aria-hidden="true" />
                       {label}
-                      {"isNew" in rest && rest.isNew ? <span className="ml-auto rounded-full bg-accent/12 px-1.5 text-caption text-accent-link">New</span> : null}
+                      {"isNew" in rest && rest.isNew ? <span className="ml-auto rounded-full bg-accent/8 px-1.5 text-caption text-accent-link">New</span> : null}
                     </Link>
                   </li>
                 </Fragment>

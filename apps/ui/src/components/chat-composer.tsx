@@ -482,7 +482,7 @@ export function ChatComposer({
             aria-activedescendant={
               filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
             }
-            className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-surface p-1.5 shadow-popover"
+            className="absolute bottom-full left-0 mb-2 w-full rounded-xl border-hairline bg-surface p-1.5 shadow-popover"
           >
             {filtered.map((command, index) => (
               <UnstyledButton

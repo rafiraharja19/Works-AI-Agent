@@ -1,0 +1,157 @@
+{
+  "tier": "kontras",
+  "scope": "all",
+  "fullscreen": false,
+  "failures": [],
+  "metrics": [
+    {
+      "scenario": "kontras-render:chat",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "scale": 1,
+      "kontras": {
+        "checked": 97,
+        "skipped": 23,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:chat",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "scale": 1,
+      "kontras": {
+        "checked": 99,
+        "skipped": 17,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:audit-ascii",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "scale": 1,
+      "kontras": {
+        "checked": 38,
+        "skipped": 11,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:audit-ascii",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "scale": 1,
+      "kontras": {
+        "checked": 38,
+        "skipped": 11,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:inbox",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "scale": 1,
+      "kontras": {
+        "checked": 102,
+        "skipped": 0,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:inbox",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "scale": 1,
+      "kontras": {
+        "checked": 91,
+        "skipped": 11,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:knowledge",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "scale": 1,
+      "kontras": {
+        "checked": 44,
+        "skipped": 11,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:knowledge",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "scale": 1,
+      "kontras": {
+        "checked": 44,
+        "skipped": 11,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:tasks",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "scale": 1,
+      "kontras": {
+        "checked": 38,
+        "skipped": 11,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:tasks",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "scale": 1,
+      "kontras": {
+        "checked": 38,
+        "skipped": 11,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:settings",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "scale": 1,
+      "kontras": {
+        "checked": 35,
+        "skipped": 0,
+        "findings": []
+      }
+    },
+    {
+      "scenario": "kontras-render:settings",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "scale": 1,
+      "kontras": {
+        "checked": 35,
+        "skipped": 0,
+        "findings": []
+      }
+    }
+  ],
+  "a11yWarnings": 0,
+  "known": {
+    "reproduced": [],
+    "stale": []
+  }
+}

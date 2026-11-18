@@ -5,6 +5,7 @@ import { Badge, FormRow, PaneCard, PaneHeading, QueryState, textareaClass, useAc
 import { RemembersCard } from "@/components/settings/remembers-card";
 import { LearningCard } from "@/components/settings/learning-card";
 import { personalApi, type PersonalDocument, type PersonalKey, type PersonalVersion } from "@/lib/settings-api";
+import { formatWhen } from "@/lib/format-when";
 
 const COPY: Record<PersonalKey, { title: string; description: string; label: string; hint: string; placeholder: string }> = {
   about_me: {
@@ -28,7 +29,7 @@ function Version({ version, current, busy, onRevert }: { version: PersonalVersio
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-center gap-2 text-body">
         <Badge tone={version.changed_by === "agent" ? "warn" : "neutral"}>{version.changed_by === "agent" ? "Assistant" : "You"}</Badge>
-        <span className="text-footnote text-muted-foreground">{new Date(version.changed_at).toLocaleString()}</span>
+        <span className="text-footnote text-muted-foreground">{formatWhen(version.changed_at, { time: true })}</span>
         {current ? (
           <span className="ml-auto text-footnote text-muted-foreground">Current</span>
         ) : (

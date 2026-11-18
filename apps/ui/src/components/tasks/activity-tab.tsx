@@ -11,6 +11,8 @@ import { activityApi, tasksApi, type ActivityItem, type ActivityStatus } from "@
 import { agentRunsApi } from "@/lib/settings-api";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { formatWhen } from "@/lib/format-when";
+import { Spinner } from "@/components/ui/spinner";
 
 const TONE: Record<ActivityStatus, "good" | "warn" | "bad" | "neutral"> = {
   waiting: "warn",
@@ -88,7 +90,7 @@ function AgentRunDialog({ item, onClose }: { item: ActivityItem; onClose: () => 
       <DialogContent className="max-w-3xl">
         <DialogTitle>{item.title}</DialogTitle>
         <DialogDescription className="sr-only">{item.summary || "Coding agent run"}</DialogDescription>
-        {diff.isPending ? <p className="text-callout text-muted-foreground">Loading changes…</p> : null}
+        {diff.isPending ? <Spinner label="Loading changes…" className="text-callout" /> : null}
         {diff.isError ? <p role="alert" className="text-body text-destructive-text">The changes could not be read.</p> : null}
         {result ? (
           <>
@@ -106,7 +108,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   const { busy, run } = useAction({ quiet: true });
   const [detail, setDetail] = useState(false);
   const reason = item.reason ? REASON_LABEL[item.reason] ?? item.reason : null;
-  const when = item.updated_at ? new Date(item.updated_at).toLocaleString() : "";
+  const when = formatWhen(item.updated_at);
   return (
     <Row
       label={

@@ -75,7 +75,7 @@ function ImageThumbnailCard({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   if (!src) {
     return (
-      <span className="flex h-24 w-full max-w-sm items-center justify-center rounded-xl border border-border bg-surface-2 text-muted-foreground">
+      <span className="flex h-24 w-full max-w-sm items-center justify-center rounded-xl border-hairline bg-surface-2 text-muted-foreground">
         <ImageOff className="size-6" aria-hidden="true" />
       </span>
     );
@@ -94,7 +94,7 @@ function ImageThumbnailCard({
           alt={alt}
           loading="lazy"
           data-image-block
-          className="block h-auto w-auto max-w-full rounded-xl border border-border"
+          className="block h-auto w-auto max-w-full rounded-xl border-hairline"
         />
       </UnstyledButton>
       <p className="text-caption text-muted-foreground">

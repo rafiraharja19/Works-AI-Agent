@@ -11,8 +11,9 @@ import { mcpApi } from "@/lib/settings-api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { toolsApi } from "@/lib/tools-api";
 import { cn } from "@/lib/utils";
+import { formatWhen } from "@/lib/format-when";
 
-const btnClass = "inline-flex h-8 items-center rounded-control border-hairline-strong bg-transparent px-[11px] py-1 text-footnote hover:bg-surface-2";
+const btnClass = "inline-flex h-[30px] items-center rounded-control border-hairline-strong bg-transparent px-3 text-footnote hover:bg-surface-2";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
@@ -27,15 +28,6 @@ function ReviewLink({ item }: { item: InboxItem }) {
 }
 
 const ORIGIN: Record<InboxLink["route"], string> = { chat: "Chat", knowledge: "Skills & tools", tasks: "Tasks", settings: "Settings" };
-
-function ago(iso: string): string {
-  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (!Number.isFinite(minutes)) return "";
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  return hours < 24 ? `${hours} h ago` : hours < 48 ? "yesterday" : new Date(iso).toLocaleDateString();
-}
 
 function iconFor(item: InboxItem): LucideIcon {
   if (item.decision?.job_id) return CalendarClock;
@@ -72,7 +64,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
   const done = Boolean(item.done);
   const choices = item.actionable && !done ? verdicts(item) : [];
   const Icon = iconFor(item);
-  const when = item.created_at ? ago(item.created_at) : "";
+  const when = item.created_at ? formatWhen(item.created_at) : "";
   return (
     <li className={cn("mb-2 flex items-start gap-3 rounded-xl border-hairline bg-grouped-card px-3.5 py-3", done && "opacity-45")} data-inbox-item={item.id} data-done={done || undefined}>
       <div className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-surface text-muted-foreground" aria-hidden="true">
@@ -92,7 +84,8 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             <Button
               key={choice.label}
               variant="secondary"
-              className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface-2"
+              size="page"
+              className="bg-transparent font-normal hover:bg-surface-2"
               disabled={busy}
               onClick={async () => {
                 if (await run(choice.run)) {
@@ -105,13 +98,13 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             </Button>
           ))}
           {item.kind === "background" && item.actionable && item.background_id ? (
-            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface-2" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" size="page" className="bg-transparent font-normal hover:bg-surface-2" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Mark as read
             </Button>
           ) : null}
           {done ? null : <ReviewLink item={item} />}
           {item.kind === "skill" && item.actionable && !done ? (
-            <Button variant="secondary" className="h-8 bg-transparent px-[11px] py-1 text-footnote font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" size="page" className="bg-transparent font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Not now
             </Button>
           ) : null}
@@ -132,7 +125,7 @@ function UpdateRow({ item }: { item: InboxItem }) {
       <span className="min-w-0 break-words">{item.title}</span>
       {item.detail ? <span className="min-w-0 break-words text-footnote text-muted-foreground">{item.detail}</span> : null}
       <span className="ml-auto flex shrink-0 items-center gap-1.5 text-footnote tabular-nums text-muted-foreground">
-        {item.created_at ? ago(item.created_at) : null}
+        {item.created_at ? formatWhen(item.created_at) : null}
       </span>
     </li>
   );

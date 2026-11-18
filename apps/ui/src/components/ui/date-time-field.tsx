@@ -199,7 +199,7 @@ export function DateTimeField({ value, onChange, min, max, id, name, disabled, r
           <Calendar selected={parts} min={min} max={max} onPick={(year, month, day) => set({ year, month, day })} />
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
             <TimeSelects hour={parts?.hour ?? DEFAULT_TIME.hour} minute={parts?.minute ?? DEFAULT_TIME.minute} label="Time" onChange={(hour, minute) => set({ hour, minute })} />
-            <Button size="sm" onClick={() => setOpen(false)}>
+            <Button variant="primary" size="sm" onClick={() => setOpen(false)}>
               Done
             </Button>
           </div>

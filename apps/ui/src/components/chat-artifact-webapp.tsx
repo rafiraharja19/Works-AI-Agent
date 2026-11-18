@@ -452,7 +452,7 @@ export function ChatArtifactWebApp({
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           onLoad={pushTheme}
-          className="min-h-[220px] w-full flex-1 rounded-xl border border-border bg-background"
+          className="min-h-[220px] w-full flex-1 rounded-xl border-hairline bg-background"
         />
         {suggestionControl}
       </div>

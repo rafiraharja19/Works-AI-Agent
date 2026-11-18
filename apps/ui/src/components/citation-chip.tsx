@@ -19,7 +19,7 @@ export function CitationChip({ source, num }: { source: WebSource; num: number |
       onFocus={() => setHighlightedSource(source.url)}
       onBlur={() => setHighlightedSource(null)}
       className={cn(
-        "mx-px inline-flex h-4 min-w-4 cursor-pointer items-center justify-center rounded border-hairline bg-surface px-1 align-[2px] font-sans text-caption leading-none text-muted-foreground transition-colors duration-(--duration-fast) hover:border-accent hover:bg-accent/12 hover:text-accent-link",
+        "relative mx-px inline-flex h-4 min-w-4 cursor-pointer before:absolute before:-inset-1 before:content-['']  items-center justify-center rounded border-hairline bg-surface px-1 align-[2px] font-sans text-caption leading-none text-muted-foreground transition-colors duration-(--duration-fast) hover:border-accent hover:bg-accent/12 hover:text-accent-link",
         active && "border-accent bg-accent/12 text-accent-link",
       )}
     >

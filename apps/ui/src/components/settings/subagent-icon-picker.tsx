@@ -91,7 +91,7 @@ export function SubagentIconPicker({ open, name, icon, tint, onCancel, onDone }:
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-2.5 rounded-lg border-[0.5px] border-border bg-surface px-2.5 py-2">
+        <div className="flex items-center gap-2.5 rounded-lg border-hairline bg-surface px-2.5 py-2">
           <SubagentAvatar name={name || "Preview"} icon={draftIcon} tint={draftTint} className="size-8" />
           <div className="min-w-0">
             <p className="truncate text-callout">{name || "Untitled"}</p>
@@ -102,7 +102,7 @@ export function SubagentIconPicker({ open, name, icon, tint, onCancel, onDone }:
           <Button size="sm" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-          <Button size="sm" onClick={() => onDone(draftIcon, draftTint)}>
+          <Button variant="primary" size="sm" onClick={() => onDone(draftIcon, draftTint)}>
             Done
           </Button>
         </DialogFooter>

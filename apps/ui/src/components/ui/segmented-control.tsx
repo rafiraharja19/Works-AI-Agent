@@ -37,7 +37,7 @@ export function SegmentedControl<T extends string>({
       data-variant={variant}
       className={cn(
         "inline-flex gap-0.5 p-0.5",
-        pane ? "gap-0 overflow-hidden rounded-lg border-[0.5px] border-border-strong bg-surface-2 p-0" : inbox ? "rounded-control bg-surface" : "rounded-control bg-surface-2",
+        pane ? "gap-0 overflow-hidden rounded-lg border-hairline-strong bg-surface-2 p-0" : inbox ? "rounded-control bg-surface" : "rounded-control bg-surface-2",
         className,
       )}
     >
@@ -51,10 +51,10 @@ export function SegmentedControl<T extends string>({
           className={cn(
             "cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground",
             pane
-              ? "min-w-0 truncate flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent/12 data-[state=checked]:text-accent"
+              ? "min-w-0 truncate flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent/12 data-[state=checked]:text-foreground"
               : inbox
               ? "min-w-0 truncate rounded-control border-[0.5px] border-transparent px-3 py-1 text-footnote data-[state=checked]:border-border data-[state=checked]:bg-background data-[state=checked]:text-foreground"
-              : "flex-1 shrink-0 rounded-sm px-2 py-1 text-caption data-[state=checked]:bg-background data-[state=checked]:text-foreground",
+              : "min-h-6 flex-1 shrink-0 rounded-sm px-2 py-1 text-caption data-[state=checked]:bg-background data-[state=checked]:text-foreground",
           )}
         >
           {option.icon ?? option.label}

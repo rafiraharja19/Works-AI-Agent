@@ -179,7 +179,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
             mode === "split" && cn("shrink-0 overflow-hidden", borderClass, "border-border"),
             mode === "split" && horizontal && "side-chat-enter",
             (mode === "fill" || mode === "overlay") && "absolute inset-0 z-(--z-sidechat)",
-            mode === "float" && "absolute z-(--z-sidechat) rounded-xl border border-border shadow-(--shadow-window)",
+            mode === "float" && "absolute z-(--z-sidechat) rounded-xl border-hairline shadow-(--shadow-window)",
           )}
         >
           {mode === "float" ? (

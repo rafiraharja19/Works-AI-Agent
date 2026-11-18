@@ -90,7 +90,7 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
             style={searchIcon ? { outline: "none" } : undefined}
             className={cn(
               "w-full text-callout text-foreground placeholder:text-muted-foreground",
-              searchIcon ? "h-[30px] rounded-lg border-0 bg-surface pl-8 pr-2" : "mb-1 h-8 rounded-md border border-border bg-background px-2",
+              searchIcon ? "h-[30px] rounded-lg border-0 bg-surface pl-8 pr-2" : "mb-1 h-8 rounded-md border-hairline bg-background px-2",
             )}
           />
         </div>
@@ -153,7 +153,7 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
             }
           }}
           className={cn(
-            "inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background text-foreground disabled:cursor-not-allowed disabled:opacity-60",
+            "inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-md border-hairline bg-background text-foreground disabled:cursor-not-allowed disabled:opacity-60",
             size === "sm" ? "h-7 px-2 text-footnote" : "h-8 px-3 text-body",
             className,
           )}

@@ -154,7 +154,7 @@ function CameraView({
         <UnstyledButton
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-border px-4 py-2 text-body transition-colors hover:bg-surface-2"
+          className="rounded-lg border-hairline px-4 py-2 text-body transition-colors hover:bg-surface-2"
         >
           Cancel
         </UnstyledButton>

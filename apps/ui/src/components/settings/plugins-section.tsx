@@ -146,7 +146,7 @@ export function PluginsWaiting() {
             )}
           </FormRow>
           <PaneBlock>
-            <Button size="sm" type="submit" disabled={busy || !location.trim()}>
+            <Button variant="primary" size="sm" type="submit" disabled={busy || !location.trim()}>
               Review plugin
             </Button>
           </PaneBlock>

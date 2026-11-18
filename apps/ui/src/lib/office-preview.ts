@@ -16,7 +16,7 @@ export type OfficePreview =
 
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return "";
-  if (value instanceof Date) return value.toLocaleDateString();
+  if (value instanceof Date) return value.toLocaleDateString("en-US");
   return String(value);
 }
 

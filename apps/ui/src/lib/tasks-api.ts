@@ -1,6 +1,7 @@
 /** Klien tipis untuk tugas agent, tugas terjadwal, notifikasi, riwayat subagent, dan log audit. */
 
 import { apiJson } from "@/lib/api";
+import { formatWhen } from "@/lib/format-when";
 
 const enc = encodeURIComponent;
 
@@ -209,7 +210,7 @@ export function buildScheduleSpec(form: ScheduleForm): Record<string, unknown> |
 export function describeSchedule(kind: ScheduleKind, spec: Record<string, unknown>): string {
   switch (kind) {
     case "once":
-      return `Once at ${new Date(String(spec.at)).toLocaleString()}`;
+      return `Once at ${formatWhen(String(spec.at), { time: true })}`;
     case "interval":
       return `Every ${spec.every_minutes} minutes`;
     case "daily":

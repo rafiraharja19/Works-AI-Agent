@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /**
- * Tombol (docs/design/apple-design.md §4). Empat varian: `primary` (aksi utama, paling banyak satu per tampilan), `secondary`,
+ * Tombol (docs/design/apple-design.md §4). Empat varian: `primary` (aksi utama, paling banyak satu per tampilan, SELALU ditulis eksplisit), `secondary` (bawaan),
  * `plain` (tanpa bingkai, untuk aksi tersier) dan `destructive`. Ukuran `md` (bawaan) dan `sm`; `icon` untuk tombol persegi
  * berikon. Hanya token desain; gerak memakai durasi dan kurva token.
  */
@@ -28,7 +28,7 @@ const buttonVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "primary",
+      variant: "secondary",
       size: "md",
     },
   },
@@ -39,7 +39,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size, asChild = false, type, ...props }, ref) => {
+  ({ className, variant = "secondary", size, asChild = false, type, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     // Bawaan type="button" supaya tombol di dalam <form> tidak mengirim form tanpa sengaja; tidak dipaksakan pada elemen anak (asChild).
     const typeProps = asChild ? { type } : { type: type ?? "button" };

@@ -40,7 +40,7 @@ export function ChatArtifactKpiCard({ artifact }: { artifact: Record<string, unk
       {artifact.items.map((item, index) => {
         const trend = item.trend ? TREND_STYLE[item.trend] : null;
         return (
-          <div key={index} className="rounded-lg border border-border bg-background p-3">
+          <div key={index} className="rounded-lg border-hairline bg-background p-3">
             <p className="text-footnote text-muted-foreground">{item.label}</p>
             <p className="mt-1 text-title font-semibold text-foreground">{item.value}</p>
             {item.change && trend && (

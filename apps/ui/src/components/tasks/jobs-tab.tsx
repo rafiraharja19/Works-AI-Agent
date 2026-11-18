@@ -26,6 +26,7 @@ import { Select } from "@/components/ui/select";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField, TimeField } from "@/components/ui/date-time-field";
+import { formatWhen } from "@/lib/format-when";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
 const EVENT_LABEL: Record<NotifyEvent, string> = { completed: "Finished", failed: "Failed", needs_approval: "Needs my approval", missed: "Missed (app was off)" };
@@ -116,7 +117,7 @@ function SchedulePreview({ form }: { form: ScheduleForm }) {
   if (state.error) return <PaneNote role="alert" className="text-destructive-text">{state.error}</PaneNote>;
   return (
     <PaneNote>
-      Next runs ({state.zone}): {state.times.map((time) => new Date(time).toLocaleString()).join(" · ")}
+      Next runs ({state.zone}): {state.times.map((time) => formatWhen(time, { time: true })).join(" · ")}
     </PaneNote>
   );
 }
@@ -220,7 +221,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
             <Button type="button" size="page" variant="secondary" onClick={onDone}>
               Cancel
             </Button>
-            <Button type="submit" size="page" disabled={busy || invalid}>
+            <Button variant="secondary" type="submit" size="page" disabled={busy || invalid}>
               {editing ? "Save changes" : "Create task"}
             </Button>
           </PaneBlock>
@@ -245,7 +246,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
               <span className="flex flex-wrap items-center gap-2">
                 <Badge tone={item.status === "completed" ? "good" : item.status === "running" ? "warn" : item.status === "failed" ? "bad" : "neutral"}>{item.status.replace("_", " ")}</Badge>
                 <span className="text-footnote text-muted-foreground">
-                  {new Date(item.started_at ?? item.scheduled_for ?? Date.now()).toLocaleString()} · {item.trigger.replace("_", " ")}
+                  {formatWhen(item.started_at ?? item.scheduled_for ?? Date.now(), { time: true })} · {item.trigger.replace("_", " ")}
                 </span>
               </span>
             }
@@ -322,15 +323,15 @@ export function JobsTab() {
                     <>
                       <span className="block">{describeSchedule(job.schedule_kind, job.schedule_spec)}</span>
                       <span className="block">
-                        {job.next_run_at && job.status === "active" ? `Next: ${new Date(job.next_run_at).toLocaleString()}` : "No upcoming run"}
-                        {job.last_run_at ? ` · Last: ${new Date(job.last_run_at).toLocaleString()}` : ""}
+                        {job.next_run_at && job.status === "active" ? `Next: ${formatWhen(job.next_run_at, { time: true })}` : "No upcoming run"}
+                        {job.last_run_at ? ` · Last: ${formatWhen(job.last_run_at, { time: true })}` : ""}
                       </span>
                       <span className="line-clamp-2 block whitespace-pre-wrap break-words text-foreground">{job.instruction}</span>
                     </>
                   }
                 />
                 <PaneBlock className="flex flex-wrap justify-end gap-2 border-t-0 pb-3 pt-0">
-                  <Button
+                  <Button variant="secondary"
                     size="page"
                     disabled={busy}
                     onClick={async () => {
@@ -379,7 +380,7 @@ export function JobsTab() {
             </PaneBlock>
           )}
           <PaneBlock className="flex justify-end">
-            <Button size="page" onClick={() => setEditing("new")}>
+            <Button variant="primary" size="page" onClick={() => setEditing("new")}>
               New scheduled task
             </Button>
           </PaneBlock>

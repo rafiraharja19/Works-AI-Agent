@@ -93,7 +93,7 @@ export function ChatArtifactPanel({
       aria-labelledby={headingId}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-surface"
+      className="flex h-full w-full flex-col overflow-hidden rounded-xl border-hairline bg-surface"
     >
       <PanelHeader
         title={title}

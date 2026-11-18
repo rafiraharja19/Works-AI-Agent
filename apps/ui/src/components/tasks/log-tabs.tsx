@@ -9,6 +9,7 @@ import { Bell, ScrollText } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { auditFields } from "@/lib/audit-fields";
 import { historyApi, scheduleApi, type AuditEntry } from "@/lib/tasks-api";
+import { formatWhen } from "@/lib/format-when";
 
 export function NotificationsTab() {
   const queryClient = useQueryClient();
@@ -42,7 +43,7 @@ export function NotificationsTab() {
                   description={
                     <>
                       {item.body ? <span className="line-clamp-3 block whitespace-pre-wrap break-words">{item.body}</span> : null}
-                      <span className="block">{new Date(item.created_at).toLocaleString()}</span>
+                      <span className="block">{formatWhen(item.created_at, { time: true })}</span>
                     </>
                   }
                 >
@@ -98,7 +99,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
           <>
             {entry.summary ? <span className="block break-words">{entry.summary}</span> : null}
             <span className="block">
-              by {entry.actor} · {entry.channel} · {new Date(entry.created_at).toLocaleString()}
+              by {entry.actor} · {entry.channel} · {formatWhen(entry.created_at, { time: true })}
             </span>
           </>
         }

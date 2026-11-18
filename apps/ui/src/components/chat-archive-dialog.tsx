@@ -32,7 +32,7 @@ const production: ArchiveServices = {
   open: loadConversation,
 };
 const field =
-  "min-h-10 rounded-lg border border-border px-3 py-2 text-body text-foreground hover:bg-surface-2 disabled:cursor-not-allowed";
+  "min-h-10 rounded-lg border-hairline px-3 py-2 text-body text-foreground hover:bg-surface-2 disabled:cursor-not-allowed";
 
 export function ChatArchiveDialog({
   open,
@@ -145,10 +145,10 @@ export function ChatArchiveDialog({
             }}
           />
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" className="min-h-10" disabled={busy} onClick={() => setBulkTarget(false)}>
+            <Button variant="secondary" disabled={busy} onClick={() => setBulkTarget(false)}>
               Restore all
             </Button>
-            <Button variant="secondary" className="min-h-10" disabled={busy} onClick={() => setBulkTarget(true)}>
+            <Button variant="secondary" disabled={busy} onClick={() => setBulkTarget(true)}>
               Archive all conversations
             </Button>
           </div>
@@ -157,7 +157,7 @@ export function ChatArchiveDialog({
             {failed && (
               <div role="alert" className="space-y-2">
                 <p>History search failed. Try again.</p>
-                <Button variant="secondary" className="min-h-10" onClick={refresh}>
+                <Button variant="secondary" onClick={refresh}>
                   Try again
                 </Button>
               </div>
@@ -178,7 +178,7 @@ export function ChatArchiveDialog({
                 return (
                   <li
                     key={row.id}
-                    className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border p-2"
+                    className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border-hairline p-2"
                     data-archive-row={row.id}
                   >
                     <ConversationStatusDot lamp={lamp} label={label} />
@@ -288,7 +288,7 @@ export function ChatArchiveBanner({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-2 p-3 text-body"
+      className="flex flex-wrap items-center gap-2 rounded-xl border-hairline bg-surface-2 p-3 text-body"
       data-archive-banner=""
     >
       <Archive className="size-4 shrink-0" aria-hidden="true" />

@@ -23,7 +23,7 @@ export function ActivityStreamHeader({ startedAt, stage, attempt, plan = false }
     <div data-activity-header="" role="status" className="flex items-center gap-2 px-1 text-footnote text-muted-foreground">
       <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
       <span className="truncate">{label}</span>
-      {plan ? <span data-plan-badge="" className="shrink-0 rounded-full border border-border px-1.5 text-caption">Plan</span> : null}
+      {plan ? <span data-plan-badge="" className="shrink-0 rounded-full border-hairline px-1.5 text-caption">Plan</span> : null}
       <span className="shrink-0 font-mono tabular-nums">{formatClock(elapsed)}</span>
     </div>
   );

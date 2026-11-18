@@ -58,14 +58,14 @@ export function PromptDialog({ open, title, description, label, initialValue = "
               autoFocus
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              className="mt-1 h-8 w-full rounded-md border border-border bg-background px-3 text-body text-foreground "
+              className="mt-1 h-8 w-full rounded-md border-hairline bg-background px-3 text-body text-foreground "
             />
           </label>
           <DialogFooter className="mt-4">
             <Button type="button" variant="secondary" onClick={onCancel}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!trimmed}>
+            <Button variant="primary" type="submit" disabled={!trimmed}>
               {confirmLabel}
             </Button>
           </DialogFooter>

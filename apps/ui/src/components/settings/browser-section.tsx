@@ -307,7 +307,7 @@ function VaultCard() {
             <input id="vault-password" className={paneInput} type="password" value={value} onChange={(event) => setValue(event.target.value)} autoComplete="new-password" />
           </FormRow>
           <PaneBlock>
-            <Button size="sm" type="submit" disabled={busy || !name.trim() || !domain.trim() || !value}>
+            <Button variant="primary" size="sm" type="submit" disabled={busy || !name.trim() || !domain.trim() || !value}>
               Save to vault
             </Button>
           </PaneBlock>

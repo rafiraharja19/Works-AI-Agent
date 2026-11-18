@@ -205,10 +205,10 @@ function ChatCallout({ type, text }: { type: string; text: string }) {
   if (!config) return <p className="whitespace-pre-wrap text-body">{text}</p>;
   const Icon = config.icon;
   return (
-    <div className="my-2 flex gap-2 rounded-xl border border-border bg-surface-2/30 px-3 py-2.5">
+    <div className="my-2 flex gap-2 rounded-xl border-hairline bg-surface-2/30 px-3 py-2.5">
       <Icon className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-footnote font-semibold text-muted-foreground">
           {config.label}
         </p>
         <p className="whitespace-pre-wrap text-body text-foreground">{text}</p>
@@ -410,7 +410,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       },
       table({ children }) {
         return (
-          <div className="relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border">
+          <div className="relative max-w-full min-w-0 overflow-x-auto rounded-xl border-hairline">
             <table className="w-full border-collapse text-callout [&_tbody_tr:last-child_td]:border-b-0">
               {children}
             </table>
@@ -433,7 +433,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           return (
             <td className="border-b border-border px-2 py-1.5 align-top">
               <span
-                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-footnote font-semibold uppercase tracking-wide ${EXTRACTION_STATUS_STYLES[status]}`}
+                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-footnote font-semibold ${EXTRACTION_STATUS_STYLES[status]}`}
               >
                 {status}
               </span>

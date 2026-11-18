@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField } from "@/components/ui/date-time-field";
+import { formatWhen } from "@/lib/format-when";
 
 const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
 const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
@@ -71,7 +72,7 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
             Cancel
           </Button>
         ) : null}
-        <Button type="submit" size="page" disabled={busy || !title.trim()}>
+        <Button variant="secondary" type="submit" size="page" disabled={busy || !title.trim()}>
           {initial ? "Save" : "Add reminder"}
         </Button>
       </PaneBlock>
@@ -124,7 +125,7 @@ export function RemindersTab() {
           <>
             {item.detail ? <span className="block break-words">{item.detail}</span> : null}
             <span className="mt-0.5 flex flex-wrap items-center gap-2">
-              {item.due_at ? <span>Due {new Date(item.due_at).toLocaleString()}</span> : <span>No due date</span>}
+              {item.due_at ? <span>Due {formatWhen(item.due_at, { time: true })}</span> : <span>No due date</span>}
               {item.priority === "high" ? <Badge tone={PRIORITY_TONE.high}>High priority</Badge> : null}
               {item.recurrence !== "none" ? <Badge>{RECURRENCE_LABEL[item.recurrence]}</Badge> : null}
             </span>

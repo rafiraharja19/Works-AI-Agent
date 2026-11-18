@@ -23,11 +23,11 @@ export function ChatLandingState() {
   } = useWorksChat();
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const animatedPlaceholders = [
-    "Remind me to pay the bill on Friday...",
-    "Summarize the document I attach...",
-    "Make a plan...",
+    "Remind me to pay the bill on Friday…",
+    "Summarize the document I attach…",
+    "Make a plan…",
     "Hi, how are you?",
-    "Explain how this works...",
+    "Explain how this works…",
   ];
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");

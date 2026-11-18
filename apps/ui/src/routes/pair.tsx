@@ -5,6 +5,7 @@ import { ArrowLeft, Smartphone } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Spinner } from "@/components/ui/spinner";
 
 export const Route = createFileRoute("/pair")({
   validateSearch: (search: Record<string, unknown>): { code?: string } => ({ code: typeof search.code === "string" ? search.code : undefined }),
@@ -44,7 +45,7 @@ function PairPage() {
     <div className="flex min-h-0 flex-1 flex-col">
     <AppToolbar title="Pair this device" />
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-3 px-4 py-10 text-center">
-      {state === "working" ? <p className="text-muted-foreground">Connecting…</p> : null}
+      {state === "working" ? <Spinner label="Connecting…" className="justify-center" /> : null}
       {state === "missing" ? (
         <EmptyState
           icon={Smartphone}

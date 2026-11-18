@@ -3,6 +3,8 @@
  * memvalidasi bentuk sebelum dipakai UI, sehingga data rusak tidak pernah merusak pesan.
  */
 
+import { formatWhen } from "./format-when.ts";
+
 export const EXPLAIN_KINDS = ["reason", "fun_fact", "code_breakdown", "context"] as const;
 export type ExplainKind = (typeof EXPLAIN_KINDS)[number];
 
@@ -54,7 +56,7 @@ export function explainAge(createdAt: string | null, now = Date.now()): string {
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} min ago`;
   if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
-  return new Date(time).toLocaleDateString();
+  return formatWhen(time, { now });
 }
 
 /** Frame/baris DB (snake_case) -> catatan tervalidasi; entri tak valid dibuang, tidak pernah melempar. */

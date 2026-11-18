@@ -3,15 +3,16 @@
 import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { toast } from "sonner";
 import { errorCode } from "@/lib/notify";
+import { describeError } from "@/lib/describe-error";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 
 export const inputClass =
-  "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-body text-foreground placeholder:text-muted-foreground    disabled:opacity-60";
+  "h-8 w-full min-w-0 rounded-md border-hairline bg-background px-3 text-body text-foreground placeholder:text-muted-foreground    disabled:opacity-60";
 /** Input halaman Tasks/Knowledge (P20): 32 px, teks 14 (`text-body`), garis 0,5-px-gaya Settings. Select/DateTimeField sudah 32/14. */
-export const pageInput = "h-8 w-full min-w-0 rounded-md border border-border bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground disabled:opacity-60";
+export const pageInput = "h-8 w-full min-w-0 rounded-md border-hairline bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground disabled:opacity-60";
 export const pageTextarea = cn(pageInput, "h-auto min-h-20 py-1.5 leading-relaxed");
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
@@ -41,7 +42,7 @@ export function Card({
   children: ReactNode;
 } & Omit<HTMLAttributes<HTMLElement>, "title" | "className" | "children">) {
   return (
-    <Tag {...rest} className={cn("rounded-lg border border-border bg-card p-4 sm:p-5", className)}>
+    <Tag {...rest} className={cn("rounded-lg border-hairline bg-card p-4 sm:p-5", className)}>
       {title ? (
         <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -73,7 +74,7 @@ export const PaneHeading = ({ children, note }: { children: ReactNode; note?: st
  */
 export function PaneCard({ title, note, badge, actions, id, children }: { title?: string; note?: string; badge?: ReactNode; actions?: ReactNode; id?: string; children: ReactNode }) {
   return (
-    <section id={id} className={cn("overflow-hidden rounded-xl border-[0.5px] border-border bg-grouped-card", !title && "mb-3")}>
+    <section id={id} className={cn("overflow-hidden rounded-xl border-hairline bg-grouped-card", !title && "mb-3")}>
       {title ? (
         <header className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
           <h2 className="font-medium">{title}</h2>
@@ -166,17 +167,6 @@ export function BadgeList({ items }: { items: Array<{ label: string; tone?: keyo
 /** Kotak centang bergaya Works: implementasinya di `ui/checkbox.tsx` (input mentah hanya boleh ada di `components/ui`). */
 export { Checkbox } from "@/components/ui/checkbox";
 
-/** Pesan galat yang aman ditampilkan dari `ApiError` atau galat biasa. */
-export function describeError(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.kind === "offline") return "Cannot reach the Works backend.";
-    if (error.kind === "unauthorized") return "The session token was rejected. Reconnect in Settings > Diagnostics.";
-    if (error.kind === "unavailable") return error.message || "The Works backend is temporarily unavailable.";
-    return error.message;
-  }
-  return error instanceof Error ? error.message : "Something went wrong.";
-}
-
 /** Menjalankan aksi async dengan status sibuk dan toast sukses/gagal; mengembalikan true bila berhasil. */
 export function useAction({ quiet = false }: { quiet?: boolean } = {}) {
   const [busy, setBusy] = useState(false);
@@ -189,7 +179,8 @@ export function useAction({ quiet = false }: { quiet?: boolean } = {}) {
       return true;
     } catch (error) {
       const code = errorCode(error);
-      toast.error(code ? `${describeError(error)} (${code})` : describeError(error));
+      const title = describeError(error).title;
+      toast.error(code ? `${title} (${code})` : title);
       return false;
     } finally {
       setBusy(false);
@@ -201,9 +192,9 @@ export function useAction({ quiet = false }: { quiet?: boolean } = {}) {
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 text-body text-destructive-text">
-      <span>{describeError(error)}</span>
+      <span>{describeError(error).title}</span>
       {onRetry ? (
-        <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-9">
+        <Button variant="secondary" onClick={onRetry}>
           Retry
         </Button>
       ) : null}

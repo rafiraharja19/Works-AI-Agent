@@ -114,7 +114,7 @@ export function ChatUserMessage({
     return (
       <div className="ml-auto max-w-[80%] space-y-2" data-user-message-edit="">
         {message.attachments?.length ? (
-          <div className="rounded-lg border border-border bg-surface/60 px-3 py-2">
+          <div className="rounded-lg border-hairline bg-surface/60 px-3 py-2">
             <p className="mb-1 text-footnote text-muted-foreground">
               This attachment will be sent again
             </p>
@@ -159,12 +159,12 @@ export function ChatUserMessage({
           </p>
         ) : null}
         <div className="flex flex-wrap justify-end gap-2">
-          <UnstyledButton type="button" className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 rounded-lg px-3 text-body" })} onClick={cancel}>
+          <UnstyledButton type="button" className={buttonVariants({ variant: "secondary", size: "md" })} onClick={cancel}>
             Cancel
           </UnstyledButton>
           <UnstyledButton
             type="button"
-            className={buttonVariants({ variant: "primary", size: "sm", className: "min-h-10 rounded-lg px-3 text-body" })}
+            className={buttonVariants({ variant: "primary", size: "md" })}
             disabled={!draft.trim() || submitting}
             onClick={() => void submit()}
           >

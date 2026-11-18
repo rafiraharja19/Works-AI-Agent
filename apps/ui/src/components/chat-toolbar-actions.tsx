@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Globe, Folder, PanelRight, SquareTerminal } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
-import { describeError } from "@/components/kit";
+import { describeError } from "@/lib/describe-error";
 import { apiJson, showBrowser } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { MODE_LABEL, workModeApi } from "@/lib/work-mode";
@@ -59,7 +59,7 @@ export function ChatToolbarActions({
       const result = await action(folder || undefined);
       if (typeof result === "string" && result) notify.error(`${failed} ${result}`);
     } catch (error) {
-      notify.error(describeError(error) || failed, { cause: error });
+      notify.error(describeError(error).title || failed, { cause: error });
     }
   };
   const disabledProps = (enabled: boolean) => ({ "aria-disabled": enabled ? undefined : true });

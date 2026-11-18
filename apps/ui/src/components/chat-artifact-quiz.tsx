@@ -91,7 +91,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
     const correctCount = questions.filter((q) => answers[q.id] === q.correct_option_id).length;
     return (
       <div className="space-y-3">
-        <div className="rounded-xl border border-border bg-surface-2/30 p-4 text-center">
+        <div className="rounded-xl border-hairline bg-surface-2/30 p-4 text-center">
           <p className="text-large-title font-semibold text-foreground">
             {correctCount} / {questions.length}
           </p>
@@ -260,7 +260,7 @@ function QuizQuestionStep({
         </UnstyledButton>
       )}
       {!isAnswered && showHint && question.hint && (
-        <p className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote text-muted-foreground">
+        <p className="rounded-lg border-hairline bg-surface-2/30 p-2 text-footnote text-muted-foreground">
           {question.hint}
         </p>
       )}

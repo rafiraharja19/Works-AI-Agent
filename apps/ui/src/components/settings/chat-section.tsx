@@ -36,7 +36,7 @@ export function ChatSection() {
       <PaneHeading note="Under an answer, after a run">Preview</PaneHeading>
       <PaneCard>
         <div className="px-3.5 pb-3 pt-3">
-          <div data-testid="tool-activity-preview" className="overflow-hidden rounded-lg border-[0.5px] border-border bg-surface-2 text-callout">
+          <div data-testid="tool-activity-preview" className="overflow-hidden rounded-lg border-hairline bg-surface-2 text-callout">
             <div className="flex h-[34px] items-center gap-2 px-3 text-muted-foreground">
               <ChevronRight aria-hidden className={`icon-sm ${expanded ? "rotate-90" : ""}`} />
               Ran 3 commands

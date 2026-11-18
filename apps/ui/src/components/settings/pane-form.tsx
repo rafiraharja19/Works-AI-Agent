@@ -9,7 +9,7 @@ const ROW = "border-t-[0.5px] border-border px-3.5 first:border-t-0";
 
 /** Input dan textarea di dalam `FormRow`: tinggi 32, teks 13 (callout), sama dengan kontrol baris foto 3. */
 export const paneInput =
-  "h-8 w-full min-w-0 rounded-md border border-border bg-background px-2.5 text-callout text-foreground placeholder:text-muted-foreground disabled:opacity-60";
+  "h-8 w-full min-w-0 rounded-md border-hairline bg-background px-2.5 text-callout text-foreground placeholder:text-muted-foreground disabled:opacity-60";
 export const paneTextarea = cn(paneInput, "h-auto min-h-20 py-1.5 leading-relaxed");
 
 /** Paragraf penjelas selebar kartu (dulu deskripsi `Card` atau `<p>` bebas). */
@@ -32,7 +32,7 @@ export function PaneBlock({ children, className, role, "aria-label": ariaLabel }
 
 /** Input angka pendek di baris (rata kanan, 96 px). */
 export const paneNumber =
-  "h-8 w-24 rounded-md border border-border bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60";
+  "h-8 w-24 rounded-md border-hairline bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60";
 
 /** Kelas `Select` di baris (sama dengan "Interface font" di Appearance). */
 export const PANE_SELECT = "min-w-40 text-footnote";

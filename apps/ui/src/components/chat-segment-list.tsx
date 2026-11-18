@@ -199,7 +199,7 @@ export function ChatSegmentList({
         if (readOnly && (artifact.type === "web-app" || artifact.type === "action"))
           return (
             <ChatBubble key={segment.id} role="bot">
-              <div className="rounded-lg border border-border p-3 text-body">
+              <div className="rounded-lg border-hairline p-3 text-body">
                 <p className="font-semibold">
                   {typeof artifact.title === "string"
                     ? artifact.title

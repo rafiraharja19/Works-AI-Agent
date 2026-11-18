@@ -1061,7 +1061,7 @@ export function CodeBlock({
     <>
       <div
         ref={wrapperRef}
-        className="not-prose my-2 overflow-hidden rounded-lg border border-border-strong bg-[var(--code-bg)]"
+        className="not-prose my-2 overflow-hidden rounded-lg border-hairline-strong bg-[var(--code-bg)]"
         style={codeTheme ? ({ "--code-bg": codeTheme.bg, "--code-fg": codeTheme.fg } as CSSProperties) : undefined}
         data-code-compact={compactFontSize ? "true" : undefined}
         data-code-kind={meta.kind}

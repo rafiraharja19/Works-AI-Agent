@@ -446,7 +446,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
   };
 
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-border p-2">
+    <div className="mt-2 space-y-2 rounded-lg border-hairline p-2">
       <div className="flex flex-wrap items-center gap-2">
         {calc.dirty && (
           <IconButton
@@ -496,7 +496,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
               aria-label={`${variable.label || variable.id} ${index + 1}`}
               onChange={(event) => commit(texts.map((current, i) => (i === index ? sanitizeCalcInput(event.target.value) : current)))}
               className={cn(
-                "min-h-9 w-full rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground",
+                "h-8 w-full rounded-md border-hairline bg-background px-2 text-body tabular-nums text-foreground",
                 " outline-none transition-colors focus:border-accent",
                 invalidIndex === index && "border-destructive focus:border-destructive",
               )}
@@ -511,7 +511,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           type="button"
           disabled={texts.length >= MAX_SERIES}
           onClick={() => commit([...texts, ""])}
-          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
+          className="rounded-md border-hairline px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           Add data
         </UnstyledButton>
@@ -519,7 +519,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           type="button"
           disabled={texts.length <= 1}
           onClick={() => commit(texts.slice(0, -1))}
-          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
+          className="rounded-md border-hairline px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           Remove last data
         </UnstyledButton>
@@ -557,7 +557,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
   const choices = unitChoices(variable);
 
   return (
-    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-border p-2">
+    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border-hairline p-2">
       {calc.dirty && (
         <IconButton
           label="Restore original values"
@@ -595,7 +595,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
             if (parsed !== null) calc.setValue(variableId, parsed);
           }}
           className={cn(
-            "min-h-9 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground",
+            "h-8 rounded-md border-hairline bg-background px-2 text-body tabular-nums text-foreground",
             // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
             " outline-none transition-colors focus:border-accent",
             invalid && "border-destructive focus:border-destructive",

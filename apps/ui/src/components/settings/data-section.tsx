@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
 import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
 import { confirmAction } from "@/lib/confirm";
+import { formatWhen } from "@/lib/format-when";
 
 const RETENTION_FIELDS: { key: keyof RetentionSettings; label: string; hint: string; min: number; max: number }[] = [
   { key: "log_days", label: "Keep history for (days)", hint: "Notifications, job runs, subagent runs and usage records older than this are deleted.", min: 31, max: 3650 },
@@ -106,7 +107,7 @@ function BackupCard() {
     <PaneCard
       title="Backups"
       actions={
-        <Button size="sm" disabled={busy} onClick={async () => (await run(() => backupsApi.create(), "Backup created")) && (await refresh())}>
+        <Button variant="primary" size="sm" disabled={busy} onClick={async () => (await run(() => backupsApi.create(), "Backup created")) && (await refresh())}>
           {busy ? "Working…" : "Back up now"}
         </Button>
       }
@@ -116,7 +117,7 @@ function BackupCard() {
         {query.data && query.data.backups.length > 0 ? (
           <>
             {query.data.backups.map((backup) => (
-              <Row key={backup.name} label={<span className="break-all font-mono">{backup.name}</span>} description={`${new Date(backup.created_at).toLocaleString()} · ${formatSize(backup.size)}`}>
+              <Row key={backup.name} label={<span className="break-all font-mono">{backup.name}</span>} description={`${formatWhen(backup.created_at, { time: true })} · ${formatSize(backup.size)}`}>
                 <Button size="sm" variant="secondary" disabled={busy} onClick={() => void restore(backup.name)}>
                   Restore
                 </Button>

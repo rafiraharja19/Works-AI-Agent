@@ -154,6 +154,7 @@ const TEXT: Record<string, readonly [title: string, hint: string]> = {
   exit_nonzero: ["Command failed", "The command exited with an error."],
   // Galat transport di sisi UI (bukan kode backend).
   offline: ["Cannot reach Works", "Restart Works or check Diagnostics."],
+  session_rejected: ["Session token rejected", "Reconnect in Settings > Diagnostics."],
 };
 
 export type ErrorDescription = { code: string | null; title: string; hint: string | null; known: boolean };
@@ -168,7 +169,7 @@ export function describeCode(code: string | null | undefined, fallbackMessage?: 
 /** Deskripsi dari galat yang ditangkap: kode dikenal → judul + saran; selain itu pesan asli (atau kode mentah) tanpa saran. */
 export function describeError(cause: unknown): ErrorDescription {
   if (cause instanceof ApiError) {
-    const code = cause.code ?? (cause.kind === "offline" ? "offline" : null);
+    const code = cause.code ?? (cause.kind === "offline" ? "offline" : cause.kind === "unauthorized" ? "session_rejected" : null);
     return describeCode(code, cause.message);
   }
   return describeCode(null, cause instanceof Error ? cause.message : undefined);

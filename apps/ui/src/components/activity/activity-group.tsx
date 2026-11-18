@@ -220,7 +220,7 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
         ) : (
           <div className={headClass}>{head}</div>
         )}
-        {item.auto ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">Auto</span> : null}
+        {item.auto ? <span data-auto-badge="" className="rounded-full border-hairline px-1.5 activity-detail-text">Auto</span> : null}
         {n > 0 ? (
           <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
             Open Knowledge
@@ -309,7 +309,7 @@ function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolAct
           {summary.status === "done" && summary.failed > 0 ? <span className="text-destructive-text"> · {`${summary.failed} failed`}</span> : null}
           {summary.status === "done" && summary.cancelled > 0 ? <span> · Stopped</span> : null}
         </span>
-        {items.some((entry) => entry.auto) ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">Auto</span> : null}
+        {items.some((entry) => entry.auto) ? <span data-auto-badge="" className="rounded-full border-hairline px-1.5 activity-detail-text">Auto</span> : null}
         {duration ? <span className="font-normal tabular-nums">· {duration}</span> : null}
       </UnstyledButton>
       {open ? (

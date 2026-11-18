@@ -67,7 +67,7 @@ function ItemCard({ item }: { item: CatalogItem }) {
           <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.reject(item.id), "Item rejected")) && (await refresh())}>
             Reject
           </Button>
-          <Button
+          <Button variant="secondary"
             size="page"
             disabled={busy || !open || !detail.data || Boolean(detail.data.install_problem)}
             title={open ? undefined : "Review the contents first"}
@@ -157,7 +157,7 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
         <input id={`${uid}-subdir`} className={pageInput} value={subdir} onChange={(e) => setSubdir(e.target.value)} spellCheck={false} />
       </FormRow>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button type="submit" size="page" disabled={busy || !url.trim()}>
+        <Button variant="secondary" type="submit" size="page" disabled={busy || !url.trim()}>
           Scan repository
         </Button>
       </PaneBlock>

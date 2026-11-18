@@ -27,7 +27,7 @@ describe("Card", () => {
     const { container } = render(<Card title="x">y</Card>);
     const card = container.firstElementChild as HTMLElement;
     expect(card.className).toContain("rounded-lg");
-    expect(card.className).toContain("border-border");
+    expect(card.className).toContain("border-hairline");
     expect(card.className).toContain("bg-card");
     expect(card.className).not.toContain("rounded-xl");
   });

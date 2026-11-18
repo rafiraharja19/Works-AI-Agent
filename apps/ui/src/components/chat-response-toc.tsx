@@ -82,7 +82,7 @@ export function ChatResponseToc({
   return (
     <nav
       aria-label={outline ? "Outline of the answer being written" : "Answer contents"}
-      className="rounded-xl border border-border bg-surface text-body md:sticky md:top-0 md:z-(--z-raised)"
+      className="rounded-xl border-hairline bg-surface text-body md:sticky md:top-0 md:z-(--z-raised)"
       data-chat-toc=""
       data-chat-outline={outline ? "" : undefined}
     >

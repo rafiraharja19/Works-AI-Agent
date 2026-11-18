@@ -55,7 +55,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
           {ingredients.map((ingredient, index) => (
             <li key={index} className="flex items-start gap-2 text-body text-foreground">
               <span
-                className="mt-0.5 icon-sm shrink-0 rounded border border-border"
+                className="mt-0.5 icon-sm shrink-0 rounded border-hairline"
                 aria-hidden="true"
               />
               {ingredient.amount ? `${ingredient.amount} ${ingredient.name}` : ingredient.name}
@@ -92,7 +92,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
         </UnstyledButton>
       )}
       {artifact.notes && (
-        <p className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote text-muted-foreground">
+        <p className="rounded-lg border-hairline bg-surface-2/30 p-2 text-footnote text-muted-foreground">
           {artifact.notes}
         </p>
       )}

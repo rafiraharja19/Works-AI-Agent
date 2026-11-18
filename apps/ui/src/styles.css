@@ -639,8 +639,6 @@ svg.lucide {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   font-weight: 600;
 }
 .copy-btn:hover {
@@ -757,8 +755,6 @@ svg.lucide {
   display: inline-block;
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--accent);
   padding: 3px 8px;
   border: 1px solid rgba(var(--accent-rgb), 0.5);

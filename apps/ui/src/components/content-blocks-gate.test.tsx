@@ -38,7 +38,7 @@ describe("blok konten R5 (N14b-62..66)", () => {
     const { container } = render(<ChatMarkdown text={"| a | b |\n|---|---|\n| 1 | 2 |"} />);
     const th = container.querySelector("th");
     expect(th?.className).toContain("bg-surface-2/50");
-    expect(container.querySelector("table")?.parentElement?.className).toContain("border-border");
+    expect(container.querySelector("table")?.parentElement?.className).toContain("border-hairline");
     // N14b-63: sr-only (absolute) di header harus terkurung pembungkus gulir, bukan bocor ke [data-page-scroll].
     expect(container.querySelector("table")?.parentElement?.className).toContain("relative");
     expect(container.innerHTML).not.toContain("--code-bg");
