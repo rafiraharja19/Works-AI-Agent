@@ -48,7 +48,9 @@ async function waitFor(fn, timeout = 20_000, step = 150) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const shot = async (name) => writeFileSync(join(outDir, (process.env.BUKTI_PREFIX ?? "14c-7a") + "-1280-" + name + ".png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+const reveal = () => ev("(() => { const g = document.querySelector('[role=radiogroup][aria-label*=Progress]'); const p = document.querySelector('[data-testid=telegram-progress-preview]') || g?.closest('[class*=row],div'); (p || g)?.scrollIntoView({ block: 'center' }); return !!g; })()");
+const shot = async (name) => { await reveal(); await sleep(400); await shotRaw(name); };
+const shotRaw = async (name) => writeFileSync(join(outDir, (process.env.BUKTI_PREFIX ?? "14c-7a") + "-1280-" + name + ".png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 async function key(keyName, { ctrl = false, code = keyName, vk = 0, text } = {}) {
   const modifiers = ctrl ? 2 : 0;
   await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", modifiers, key: keyName, code, windowsVirtualKeyCode: vk, text });
@@ -86,6 +88,7 @@ async function suite(theme) {
   await ev("(localStorage.setItem('works.theme', " + JSON.stringify(theme) + "), window.works.desktop.setTheme(" + JSON.stringify(theme) + "))");
   await open();
   check("kartu Telegram dan kontrol Progress updates tampil", await ev("/Telegram/.test(document.body.innerText) && /One message that updates while Works works. Removed when the answer arrives./.test(document.body.innerText)"));
+  check("kartu Telegram berada di atas kartu Remote access (urutan mockup)", await ev("(() => { const t = [...document.querySelectorAll('h2,h3,header,[class*=title]')].find((e) => e.textContent.trim() === 'Telegram'); const r = [...document.querySelectorAll('h2,h3,header,[class*=title]')].find((e) => /^Remote access/.test(e.textContent.trim())); return !!t && !!r && !!(t.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); })()"));
   check("bawaan Detailed (atau nilai dari proses sebelumnya) tampil terpilih", ["Detailed", "Summary", "Off"].includes(await level()), String(await level()));
   await click(radio("Detailed"));
   await sleep(700);

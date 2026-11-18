@@ -1,6 +1,7 @@
 
 == tema dark ==
   OK    kartu Telegram dan kontrol Progress updates tampil
+  OK    kartu Telegram berada di atas kartu Remote access (urutan mockup)
   OK    bawaan Detailed (atau nilai dari proses sebelumnya) tampil terpilih — Detailed
   OK    Detailed: pratinjau gelembung tampil
   OK    sebelum muat ulang: header tanpa Waiting, titik hilang, badge Inbox 0, sidebar ada — {"waiting":false,"dot":false,"inbox":"0","sidebar":true}
@@ -12,6 +13,7 @@
 
 == tema light ==
   OK    kartu Telegram dan kontrol Progress updates tampil
+  OK    kartu Telegram berada di atas kartu Remote access (urutan mockup)
   OK    bawaan Detailed (atau nilai dari proses sebelumnya) tampil terpilih — Detailed
   OK    Detailed: pratinjau gelembung tampil
   OK    sebelum muat ulang: header tanpa Waiting, titik hilang, badge Inbox 0, sidebar ada — {"waiting":false,"dot":false,"inbox":"0","sidebar":true}
@@ -21,4 +23,4 @@
   OK    sesudah muat ulang: header tanpa Waiting, titik hilang, badge Inbox 0, sidebar ada — {"waiting":false,"dot":false,"inbox":"0","sidebar":true}
   OK    Detailed dipulihkan dan tetap setelah muat ulang — Detailed
 
-18/18 lulus
+20/20 lulus
