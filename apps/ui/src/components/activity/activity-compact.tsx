@@ -5,7 +5,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { failureText, listedCount, mcpTitle, runningLabel } from "@/lib/activity/label";
 import type { ToolActivityItem, ToolKind } from "@/lib/activity/model";
 
-const ICONS: Record<ToolKind, LucideIcon> = { shell: Terminal, read: FileText, edit: Pencil, write: FilePlus, search: Search, fetch: Globe, mcp: Plug, browser: AppWindow, memory: Brain, preference: SlidersHorizontal, other: Wrench };
+const ICONS: Record<ToolKind, LucideIcon> = { shell: Terminal, read: FileText, edit: Pencil, write: FilePlus, search: Search, fetch: Globe, mcp: Plug, browser: AppWindow, memory: Brain, preference: SlidersHorizontal, other: Wrench, steer: Wrench };
 
 function Title({ item }: { item: ToolActivityItem }) {
   const target = item.target ?? item.summary;

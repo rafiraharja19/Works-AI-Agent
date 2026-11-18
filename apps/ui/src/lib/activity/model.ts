@@ -2,7 +2,7 @@
  * Model aktivitas tool untuk stream agentic (14b.9a/9b, K12). Frame `tool_activity` dari backend membawa data (bukan teks tampil);
  * di sini data diubah menjadi daftar item stabil, digabung bila identik berurutan, dan diringkas jadi label grup.
  */
-export type ToolKind = "shell" | "read" | "edit" | "write" | "search" | "fetch" | "mcp" | "browser" | "memory" | "preference" | "other";
+export type ToolKind = "shell" | "read" | "edit" | "write" | "search" | "fetch" | "mcp" | "browser" | "memory" | "preference" | "other" | "steer";
 export type ToolStatus = "running" | "waiting_approval" | "ok" | "error" | "cancelled";
 
 export type ToolActivityItem = {
@@ -31,9 +31,12 @@ export type ToolActivityItem = {
   retryable?: boolean;
   /** 14c-5: berapa kali langkah ini dijalankan ulang lewat Retry; jawaban model di atasnya ditulis sebelum itu. */
   retried?: number;
+  /** 14c-6: catatan pengguna (kind "steer") yang disisipkan di tengah giliran; `message_id` = baris pesan user bertanda steer. */
+  text?: string;
+  message_id?: string;
 };
 
-const KINDS = new Set<string>(["shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other"]);
+const KINDS = new Set<string>(["shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other", "steer"]);
 const STATUSES = new Set<string>(["running", "waiting_approval", "ok", "error", "cancelled"]);
 
 /** Frame/baris tersimpan -> item; bentuk rusak ditolak (null) supaya muat ulang tidak pernah merusak pesan. */
@@ -189,7 +192,9 @@ export function splitByTextOffset(items: readonly ToolActivityItem[]): ActivityB
   for (const item of items) {
     if (typeof item.text_offset === "number") offset = Math.max(offset, item.text_offset);
     const last = blocks.at(-1);
-    if (last && last.offset === offset) last.items.push(item);
+    // 14c-6: catatan steer berdiri sendiri dan memutus grup, supaya urutan "tool, catatan, tool" tetap terbaca.
+    if (item.kind === "steer" || last?.items[0]?.kind === "steer") blocks.push({ offset, items: [item] });
+    else if (last && last.offset === offset) last.items.push(item);
     else blocks.push({ offset, items: [item] });
   }
   return blocks;

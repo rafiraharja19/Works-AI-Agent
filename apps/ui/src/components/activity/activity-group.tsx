@@ -21,6 +21,7 @@ const ICONS: Record<ToolKind, LucideIcon> = {
   memory: Brain,
   preference: SlidersHorizontal,
   other: Wrench,
+  steer: Wrench,
 };
 
 const KIND_ORDER: ToolKind[] = ["shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other"];

@@ -96,6 +96,7 @@ import type {
   ChatState,
 } from "./chat/types";
 import { mapRow } from "./chat/persistence";
+import { emitSteerUnused, markSteerStopped, settleSteer, takeUnusedSteer } from "./steer-store";
 import { withLoadRetry } from "./chat/load-retry";
 import {
   readConversationChat,
@@ -420,6 +421,11 @@ function patchRunMessage(run: ChatRun, id: string, patch: Partial<ChatMessage>) 
  */
 function applyRunStateFrame(run: ChatRun, messageId: string, frame: SseFrame, startedAt: number): "ended" | "handled" | null {
   const current = sliceOf(run).messages.find((message) => message.id === messageId);
+  if (frame.type === "tool_activity" && frame.kind === "steer") settleSteer(sliceOfConversationId(run), frame.id); // 14c-6: catatan sudah disisipkan; frame lanjut ke daftar aktivitas
+  if (frame.type === "steer_unused") {
+    emitSteerUnused(takeUnusedSteer(sliceOfConversationId(run), Array.isArray(frame.items) ? frame.items : []));
+    return "handled";
+  }
   if (frame.type === "todo_update") {
     const todos = parseTodoItems(frame.items);
     if (todos) patchRunMessage(run, messageId, { todos });
@@ -442,6 +448,7 @@ function applyRunStateFrame(run: ChatRun, messageId: string, frame: SseFrame, st
   }
   if (frame.type === "task_status") {
     const patch = taskStatusPatch(frame, current);
+    markSteerStopped(sliceOfConversationId(run)); // 14c-6: server membuang catatan yang belum disisipkan
     patchRunMessage(run, messageId, patch);
     applySlice(run, { pending: false });
     return "ended";

@@ -19,7 +19,7 @@ def record(
         ctx = next_usage_call()
         turn_no = None
         if ctx["conversation_id"]:
-            turn_no = int(db.row("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND role = 'user'", (ctx["conversation_id"],))["n"]) or None
+            turn_no = int(db.row("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND role = 'user' AND COALESCE(stages, '') NOT LIKE '%\"steer\"%'", (ctx["conversation_id"],))["n"]) or None
         db.execute(
             "INSERT INTO usage_calls (created_at, day, engine, origin, run_id, conversation_id, turn_no, call_no, tool, provider_id, model_id, turns, "
             "input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

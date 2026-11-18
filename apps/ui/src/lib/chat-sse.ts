@@ -237,6 +237,8 @@ export type SseFrame =
   /** 14b.B4a: satu frame per panggilan tool; dikirim lagi (id sama) saat hasil tiba. */
   | ({ type: "tool_activity" } & ToolActivityItem)
   /** 14c-2: potongan keluaran langsung (stdout/stderr) panggilan `id` yang masih berjalan; digabung tiap 50 ms, paling besar 8 KB. */
+  /** 14c-6: giliran selesai sebelum catatan steer disisipkan; klien mengirimnya sebagai pesan biasa. */
+  | { type: "steer_unused"; items: Array<{ id: string; text: string }> }
   | { type: "tool_output"; id: string; stream: "stdout" | "stderr"; text: string }
   /** R4c: potongan reasoning; `final` menutup blok berpikir dengan durasi akhir. */
   | ReasoningFrame

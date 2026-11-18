@@ -6,6 +6,7 @@ import { ActivityGroup } from "@/components/activity/activity-group";
 import { ReasoningRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
 import { DelegationRows } from "@/components/activity/delegation-rows";
 import { ApprovalRow } from "@/components/activity/approval-row";
+import { SteerNote } from "@/components/activity/steer-note";
 import { TurnSummary } from "@/components/activity/turn-summary";
 import { LearningRows } from "@/components/activity/learning-rows";
 import { ChatFileChanges } from "@/components/chat-file-changes";
@@ -82,6 +83,9 @@ export function ChatMessageItem({
       </>
     );
   };
+  // 14c-6: blok steer = catatan pengguna di tengah giliran; blok lain = grup aktivitas.
+  const renderBlock = (block: (typeof activityBlocks)[number]) =>
+    block.items[0]!.kind === "steer" ? <SteerNote text={block.items[0]!.text ?? block.items[0]!.summary} state="added" /> : withApproval(block, <ActivityGroup items={block.items} streaming={streaming} />);
   // R4c: baris reasoning ditaruh di posisinya (offset teks); sama dengan grup aktivitas, offset <= 0 tampil di atas teks.
   const reasoning = m.role === "bot" ? m.reasoning : undefined;
   const reasoningOffset = reasoning ? (reasoning.offset ?? 0) : 0;
@@ -91,7 +95,7 @@ export function ChatMessageItem({
       ...(reasoning && reasoningOffset > 0 ? [{ key: "reasoning", offset: reasoningOffset, node: <ReasoningRow reasoning={reasoning} streaming={streaming} /> }] : []),
       ...activityBlocks
         .filter((block) => block.offset > 0)
-        .map((block) => ({ key: `activity-${block.items[0]!.id}`, offset: block.offset, node: withApproval(block, <ActivityGroup items={block.items} streaming={streaming} />) })),
+        .map((block) => ({ key: `activity-${block.items[0]!.id}`, offset: block.offset, node: renderBlock(block) })),
     ],
     [activityBlocks, streaming, reasoning, reasoningOffset], // eslint-disable-line react-hooks/exhaustive-deps -- withApproval hanya bergantung pada activityBlocks
   );
@@ -152,7 +156,7 @@ export function ChatMessageItem({
       )}
       {plainWait && !reasoning && <ThinkingIndicator />}
       {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
-      {m.role === "bot" && topBlocks.map((block) => <Fragment key={`activity-${block.items[0]!.id}`}>{withApproval(block, <ActivityGroup items={block.items} streaming={streaming} />)}</Fragment>)}
+      {m.role === "bot" && topBlocks.map((block) => <Fragment key={`activity-${block.items[0]!.id}`}>{renderBlock(block)}</Fragment>)}
       {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
       {m.role === "bot" && (
         <ChatBotResponse
