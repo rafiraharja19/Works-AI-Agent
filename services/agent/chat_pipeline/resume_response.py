@@ -1,6 +1,7 @@
 """Lanjutan turn yang dijeda tool ask_user_question: klaim/validasi state dan generator SSE resume (Phase 266)."""
 
 import asyncio
+import steer_inbox
 import time
 import tools_local
 from stream_runtime import run_in_executor_with_context
@@ -320,6 +321,9 @@ async def _stream_ask_user_response(
                     telemetry.mark_application_stop()
                     break
 
+        leftover_steer = steer_inbox.clear(conversation_id)
+        if leftover_steer:
+            yield _sse({"type": "steer_unused", "items": leftover_steer})  # 14c-6
         for event in finalizer.iter_end_text():
             yield _sse(event)
         if isinstance(plan_summary, dict):

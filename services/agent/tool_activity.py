@@ -13,7 +13,7 @@ from typing import Any, Callable, Optional
 
 from secret_redaction import redact_secrets
 
-KINDS = ("shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other")
+KINDS = ("shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other", "steer")
 STATUSES = ("running", "waiting_approval", "ok", "error", "cancelled")
 PREVIEW_CHARS = 2048
 SUMMARY_CHARS = 160
@@ -198,6 +198,17 @@ class ActivityTracker:
         if stats:
             item["stats"] = stats
         item["result_preview"] = _preview(response)
+        return self._frame(item)
+
+    def steer(self, steer_id: str, text: str, message_id: Optional[str] = None) -> dict[str, Any]:
+        """14c-6: catatan pengguna yang disisipkan di tengah giliran; ikut daftar aktivitas supaya muat ulang menampilkannya di posisi yang sama."""
+        item: dict[str, Any] = {"id": steer_id, "name": "steer", "kind": "steer", "summary": _clip(text, SUMMARY_CHARS), "text": text[:4000], "status": "ok"}
+        if message_id:
+            item["message_id"] = message_id
+        if self._position is not None:
+            item["text_offset"] = max(0, int(self._position()))
+        self.items.append(item)
+        self._by_id[steer_id] = item
         return self._frame(item)
 
     def clamp_offsets(self, limit: int) -> None:

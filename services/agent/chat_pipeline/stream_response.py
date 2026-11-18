@@ -1,6 +1,7 @@
 """Alur chat SSE (kontrak FE-2): persiapan request, generator `_stream_chat_response`, dan penutup status (Phase 266)."""
 
 import asyncio
+import steer_inbox
 from stream_runtime import run_in_executor_with_context
 import calc_model
 import calc_tool
@@ -682,6 +683,25 @@ async def _stream_chat_response(
                         })
                         return
 
+                    if isinstance(item, tuple) and item[0] == "__steer__":
+                        # 14c-6: catatan sudah disisipkan ke model. Simpan sebagai pesan user bertanda steer (riwayat giliran berikut),
+                        # tampilannya lewat item aktivitas di posisi ini. Incognito tidak menyimpan pesan.
+                        steer_message_id = None
+                        if not incognito:
+                            try:
+                                steer_row = await asyncio.to_thread(insert_message,
+                                    conversation_id=conversation["id"], role="user", content=item[2], stages=["steer"],
+                                    parent_id=tree_parent_id if tree_mode_enabled() else None, origin=turn_origin,
+                                )
+                                steer_message_id = steer_row["id"]
+                                if tree_mode_enabled():
+                                    await asyncio.to_thread(advance_active_leaf, conversation["id"], tree_expected_leaf_id, steer_message_id)
+                                    tree_parent_id = steer_message_id
+                                    tree_expected_leaf_id = steer_message_id
+                            except Exception as exc:  # noqa: BLE001 - catatan sudah dipakai model; gagal simpan tidak menghentikan giliran
+                                logger.warning("pesan steer tidak tersimpan: %s", type(exc).__name__)
+                        item = (item[0], item[1], item[2], steer_message_id)
+
                     for event in finalizer.iter_accept_item(item):
                         yield _sse(event)
                     if isinstance(item, tuple) and item[0] == "__tool_call__" and item[1] in WEB_SEARCH_TOOL_NAMES:
@@ -691,6 +711,10 @@ async def _stream_chat_response(
                     if finalizer.halted:
                         telemetry.mark_application_stop()
                         break
+
+            leftover_steer = steer_inbox.clear(conversation["id"])
+            if leftover_steer:
+                yield _sse({"type": "steer_unused", "items": leftover_steer})  # 14c-6: giliran selesai sebelum disisipkan; klien mengirimnya sebagai pesan biasa
 
             # Phase 290: sisa buffer diagram ASCII dikeluarkan sebelum cek kesesuaian dan finalisasi.
             for segment_event in finalizer.iter_end_text():

@@ -164,6 +164,8 @@ class ResponseFinalizer:
         if isinstance(item, tuple) and item[0] == "__tool_output__":  # 14c-2: potongan keluaran langsung, tampilan sementara
             frame = self.activity.output(item[1], item[2], item[3])
             return [frame] if frame else []
+        if isinstance(item, tuple) and item[0] == "__steer__":  # 14c-6: catatan pengguna sudah disisipkan ke model
+            return [self.activity.steer(item[1], item[2], item[3] if len(item) > 3 else None)]
         if isinstance(item, tuple) and item[0] == "__tool_waiting__":
             frame = self.activity.waiting(item[2])
             return [frame] if frame else []
