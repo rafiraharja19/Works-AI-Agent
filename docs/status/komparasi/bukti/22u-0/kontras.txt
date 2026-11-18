@@ -1,40 +1,14 @@
-
-> @works/desktop@1.11.0 test:ui-sweep
-> node test/ui-sweep.mjs --tier kontras
-
-ui-sweep tier=kontras scope=all
-data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-ucducl
-  kontras-render:alat: 0 kegagalan
-  kontras-render:chat: 0 kegagalan
-  kontras-render:audit-ascii: 0 kegagalan
-  kontras-render:inbox: 0 kegagalan
-  kontras-render:knowledge: 0 kegagalan
-  kontras-render:tasks: 0 kegagalan
-  kontras-render:settings: 0 kegagalan
-  kontras chat light: 113 teks diukur (1 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
-  kontras chat dark: 102 teks diukur (12 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
-  kontras audit-ascii light: 38 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
-  kontras audit-ascii dark: 38 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
-  kontras inbox light: 91 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    3.91:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
-  kontras inbox dark: 102 teks diukur (0 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    3.6:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
-  kontras knowledge light: 44 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
-  kontras knowledge dark: 44 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
-  kontras tasks light: 38 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.37:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(0, 98, 204)
-  kontras tasks dark: 38 teks diukur (11 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.36:1 (perlu 4.5) span.inline-flex.items-center.justify-center "11" rgb(77, 163, 255)
-  kontras settings light: 35 teks diukur (0 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.37:1 (perlu 4.5) span.ml-auto.rounded-full.bg-accent/12 "New" rgb(0, 98, 204)
-  kontras settings dark: 35 teks diukur (0 dilewati: animasi/opasitas < 1), 1 di bawah ambang
-    4.36:1 (perlu 4.5) span.ml-auto.rounded-full.bg-accent/12 "New" rgb(77, 163, 255)
-
-kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
-catatan a11y (tidak membuat gagal): 0 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-0-lapis-dasar-2cf725\apps\desktop\test\out\ui-sweep-kontras-2026-11-18T19-34-16-019Z.json
+ui-sweep --tier kontras (setelah perbaikan badge)
+kontras-render:chat light: 97 teks, 0 di bawah ambang
+kontras-render:chat dark: 99 teks, 0 di bawah ambang
+kontras-render:audit-ascii light: 38 teks, 0 di bawah ambang
+kontras-render:audit-ascii dark: 38 teks, 0 di bawah ambang
+kontras-render:inbox light: 102 teks, 0 di bawah ambang
+kontras-render:inbox dark: 91 teks, 0 di bawah ambang
+kontras-render:knowledge light: 44 teks, 0 di bawah ambang
+kontras-render:knowledge dark: 44 teks, 0 di bawah ambang
+kontras-render:tasks light: 38 teks, 0 di bawah ambang
+kontras-render:tasks dark: 38 teks, 0 di bawah ambang
+kontras-render:settings light: 35 teks, 0 di bawah ambang
+kontras-render:settings dark: 35 teks, 0 di bawah ambang
+failures: 0

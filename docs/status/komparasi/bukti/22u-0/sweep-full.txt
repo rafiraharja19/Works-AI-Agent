@@ -1,0 +1,58 @@
+
+> @works/desktop@1.11.0 test:ui-sweep
+> node test/ui-sweep.mjs --tier full --widths 720,1280,1920
+
+ui-sweep tier=full scope=all
+data: C:\Users\user\AppData\Local\Temp\works-ui-sweep-yyilYJ
+  smoke: 0 kegagalan
+  chat-explain: 0 kegagalan
+  dock: 0 kegagalan
+  files-open: 0 kegagalan
+  dock-question: 0 kegagalan
+  widget:W1: 0 kegagalan
+  widget:W2: 0 kegagalan
+  widget:W3: 0 kegagalan
+  widget:W4: 0 kegagalan
+  widget:W5: 0 kegagalan
+  widget:W6: 0 kegagalan
+  side-chat-open: 0 kegagalan
+  composer-landing: 0 kegagalan
+  composer-chat: 0 kegagalan
+  kontrol-seragam:chat: 0 kegagalan
+  kontrol-seragam:inbox: 0 kegagalan
+  kontrol-seragam:knowledge: 0 kegagalan
+  kontrol-seragam:tasks: 0 kegagalan
+  kontrol-seragam:settings: 0 kegagalan
+  kontrol-seragam:settings?section=approvals: 0 kegagalan
+  kontrol-seragam:settings?section=models: 0 kegagalan
+  kontrol-seragam:settings?section=personal: 0 kegagalan
+  kontrol-seragam:settings?section=plugins: 0 kegagalan
+  kontrol-seragam:settings?section=subagents: 0 kegagalan
+  kontrol-seragam:settings?section=desktop: 0 kegagalan
+  text-size:xs: 0 kegagalan
+  text-size:sm: 0 kegagalan
+  text-size:md: 0 kegagalan
+  text-size:lg: 0 kegagalan
+  ui-size:small: 0 kegagalan
+  ui-size:large: 0 kegagalan
+  chat-width:narrow: 0 kegagalan
+  chat-width:medium: 0 kegagalan
+  chat-width:wide: 0 kegagalan
+  code-size:11: 0 kegagalan
+  code-size:16: 0 kegagalan
+  reduced-motion:reduced: 0 kegagalan
+  reduced-motion:full: 0 kegagalan
+  long-300: 0 kegagalan
+  ask-card:persetujuan kode: 0 kegagalan
+  ask-card:persetujuan shell panjang: 0 kegagalan
+  ask-card:persetujuan path panjang: 0 kegagalan
+  ask-card:persetujuan diff: 0 kegagalan
+  ask-card:pilihan tunggal: 0 kegagalan
+  ask-card:pilihan ganda: 0 kegagalan
+  ask-card:ranking: 0 kegagalan
+  ask-card:teks bebas: 0 kegagalan
+  ask-card:multi-langkah: 0 kegagalan
+  ask-card:Plan panjang: 0 kegagalan
+
+kegagalan baru: 0 · dikenal dan masih muncul: - · entri dikenal yang tidak muncul: -
+catatan a11y (tidak membuat gagal): 24 · laporan: D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-0-lapis-dasar-2cf725\apps\desktop\test\out\ui-sweep-full-2026-11-18T19-54-03-762Z.json
