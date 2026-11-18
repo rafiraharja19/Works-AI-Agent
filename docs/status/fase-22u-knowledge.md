@@ -1,9 +1,9 @@
 # 22U U-knowledge: Knowledge satu halaman
-- Status: berjalan
+- Status: menunggu pemilik (PR dibuka, CI dipantau)
 - Diperbarui: 2026-11-19 (sesi worktree fase-22u-knowledge, Sonnet 5.5)
 - Branch / worktree: claude/fase-22u-knowledge-b61a69 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-knowledge-b61a69
-- Langkah terakhir selesai: kode irisan ditulis (rute `/knowledge?tab=memory|skills&view=installed|catalog|waiting|sources`, `/skills-tools` jadi pengalihan, Waiting satu daftar + "Add…", Memory satu primary + cari saat mengetik, hitungan Installed hanya yang dipasang pengguna, nama tool ramah, "Check for updates" menyatu).
-- Langkah berikutnya: vitest per folder hijau, uji Electron terang+gelap 720/1280/1920, bukti di `docs/status/komparasi/bukti/22u-knowledge/`, PR.
+- Langkah terakhir selesai: kode, vitest knowledge+routes hijau (45 tes), typecheck dan eslint bersih, uji Electron nyata terang+gelap 720/1280/1920 (hasil.json + tangkapan layar di docs/status/komparasi/bukti/22u-knowledge/), baris §11.
+- Langkah berikutnya: tunggu ci-ok hijau; merge hanya dengan izin pemilik.
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (bagian 22U, baris U-knowledge)
 - Aturan khusus alur: berkas irisan = `routes/knowledge.tsx`, `routes/skills-tools.tsx`, `components/knowledge/*`.
