@@ -245,7 +245,7 @@ def pending_tool_call_finalize(
             return {"outcome": "stale", "message_id": None, "receipt": None}
         optional = {
             key: payload[key]
-            for key in ("model", "route", "stages", "artifacts", "sources", "web_sources", "images", "attachments", "segments", "tool_activity", "reasoning", "duration_ms")
+            for key in ("model", "route", "stages", "artifacts", "sources", "web_sources", "images", "attachments", "segments", "tool_activity", "reasoning", "duration_ms", "final_status")
             if payload.get(key) not in (None, "")
         }
         stored = db.insert("messages", {

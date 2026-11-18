@@ -91,6 +91,9 @@ import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motio
 import { NO_MOTION, TWEEN_BASE, TWEEN_FAST } from "@/lib/motion";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
+import { ChatSteerStrip } from "@/components/chat-steer-strip";
+import { SteerNote } from "@/components/activity/steer-note";
+import { clearSteer, markSteerStopped, onSteerUnused, removeSteer, sendSteer, useSteerNotes } from "@/lib/steer-store";
 
 // Lebar sheet artifact (px). Sheet dan Session rail melayang di kanan; kolom chat tidak digeser lewat transform.
 const ARTIFACT_WIDTH = { key: "works-bot-artifact-width", initial: 480, min: 384, max: 704 };
@@ -143,7 +146,7 @@ function BotPage() {
   const search = useSearch({ from: "/chat" });
   const navigate = useNavigate({ from: "/chat" });
   const {
-    messages,
+    messages: allMessages,
     pending,
     send,
     retry,
@@ -161,6 +164,8 @@ function BotPage() {
     cancelStream,
     userName,
   } = useWorksChat();
+  // 14c-6: baris pesan user bertanda steer tampil lewat item aktivitas di tengah giliran, bukan sebagai gelembung sendiri.
+  const messages = useMemo(() => allMessages.filter((m) => !(m.role === "user" && m.stages?.includes("steer"))), [allMessages]);
   const sideChat = useOpenSideChat(conversationId, incognito);
   const sideChatState = useSideChat();
   useSideChatLifecycle(incognito ? null : conversationId);
@@ -649,8 +654,11 @@ function BotPage() {
   const [expiredPendingId, setExpiredPendingId] = useState<string | null>(null);
   const activePendingId = activeQuestion?.pendingId;
   useEffect(() => {
-    if (activePendingId) void queryClient.invalidateQueries({ queryKey: ["inbox"] }); // kartu baru menunggu: badge Inbox ikut, tanpa menunggu polling 15 dtk
-  }, [activePendingId, queryClient]);
+    void queryClient.invalidateQueries({ queryKey: ["inbox"] }); // kartu baru menunggu, dijawab, atau giliran selesai: badge Inbox ikut, tanpa menunggu polling 15 dtk
+    // Server baru menutup izin saat jawaban diterima (sesudah pembacaan di atas): baca sekali lagi supaya badge tidak tersisa sampai polling berikutnya.
+    const timer = setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["inbox"] }), 1200);
+    return () => clearTimeout(timer);
+  }, [activePendingId, pending, queryClient]);
   // Teks di composer menjawab kartu satu-pertanyaan: pertanyaan = jawaban bebas, izin = Deny + arahan (kartu banyak langkah tetap dijawab di kartu).
   const questionExpired = Boolean(activeQuestion && activeQuestion.pendingId === expiredPendingId); // 14c-4: kartu sudah Expired, bukan lagi menunggu
   const soleQuestion = activeQuestion && !questionExpired && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
@@ -672,6 +680,7 @@ function BotPage() {
       setCancelledQuestion({ scope: getChatDraftScope(), botMessageId: asked.botMessageId, question: asked.questions[0]?.question ?? "" });
       void closeActiveQuestion();
     }
+    markSteerStopped(conversationId); // 14c-6: catatan yang belum disisipkan dibuang server
     cancelStream();
   };
   // Pil "waiting" hanya untuk kartu yang menunggu jawaban (Choice, Confirm, Approval), bukan kartu Plan.
@@ -686,6 +695,34 @@ function BotPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat giliran selesai atau antrean berubah
   }, [pending, queued]);
   useEffect(() => setQueued([]), [conversationId]); // antrean milik percakapan yang sedang dibuka
+  // 14c-6 (AS-42): Kirim saat giliran berjalan = steer. Tanpa giliran berjalan di server (mis. menunggu izin) atau antrean penuh: jatuh ke antrean AS-32.
+  const steerNotes = useSteerNotes(conversationId);
+  const removeWaitingSteer = (note: { id: string }) => {
+    if (conversationId) void removeSteer(conversationId, note.id).catch(() => undefined);
+  };
+  const editSteer = (note: { id: string; text: string }) => {
+    if (!conversationId) return;
+    void removeSteer(conversationId, note.id).then(
+      (removed) => removed && setChatPrefill(note.text, { append: true }), // sudah disisipkan = tidak bisa diubah lagi
+      () => undefined,
+    );
+  };
+  const steering = pending && Boolean(conversationId) && !incognito && !activeQuestion;
+  const queueOrSteer = (text: string) => {
+    if (!steering || !conversationId) return setQueued((current) => [...current, text]);
+    void sendSteer(conversationId, text).then(
+      (accepted) => accepted || setQueued((current) => [...current, text]),
+      () => setQueued((current) => [...current, text]),
+    );
+  };
+  useEffect(() => {
+    onSteerUnused((texts) => setQueued((current) => [...current, ...texts])); // giliran selesai sebelum disisipkan: kirim sebagai pesan biasa
+    return () => onSteerUnused(null);
+  }, []);
+  useEffect(() => {
+    if (pending) clearSteer(conversationId); // giliran baru: catatan "tidak terkirim" milik giliran lama dilepas
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat giliran baru mulai
+  }, [pending]);
   // Daftar langkah terbaru dari frame `todo_update` (N14b-30): tanpa polling; riwayat lama diambil sekali oleh kartu.
   const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
   const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
@@ -846,13 +883,16 @@ function BotPage() {
                   </Fragment>
                 );
               })}
+              {steerNotes.map((note) => (
+                <SteerNote key={note.id} text={note.text} state={note.state} />
+              ))}
             </div>
           </div>
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
           <div data-chat-dock="" className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
-          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined}>
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
@@ -860,7 +900,8 @@ function BotPage() {
               placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? "Reply to Works…" : undefined}
               streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
               answerTarget={answerTarget}
-              onQueue={(text) => setQueued((current) => [...current, text])}
+              onQueue={queueOrSteer}
+              steering={steering}
               canStop={chatStreaming || (Boolean(activeQuestion) && answerTarget === null)}
               onStop={stopTurn}
               attachments={attachments}

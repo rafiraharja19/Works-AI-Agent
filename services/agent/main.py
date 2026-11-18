@@ -64,6 +64,7 @@ from store.maintenance import sweep_orphan_blobs
 from routers.admin import router as admin_router
 from routers.chat_actions import router as chat_actions_router
 from routers.chat_resume import router as chat_resume_router
+from routers.chat_steer import router as chat_steer_router
 from routers.chat_stream import router as chat_stream_router
 from routers.conversation_tree import router as conversation_tree_router
 from routers.conversations import router as conversations_router
@@ -428,6 +429,7 @@ app = FastAPI(
 app.add_exception_handler(StarletteHTTPException, normalize_http_exception)  # galat API selalu {code, message}
 app.include_router(memory_router)
 app.include_router(chat_resume_router)
+app.include_router(chat_steer_router)
 app.include_router(chat_stream_router)
 app.include_router(conversations_router)
 app.include_router(providers_router)

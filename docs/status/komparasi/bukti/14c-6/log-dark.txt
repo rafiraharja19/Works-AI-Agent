@@ -1,0 +1,22 @@
+seed ok
+
+== tema dark ==
+  OK    kartu izin run_shell tampil
+    inbox (servidor) selagi berjalan: []
+  OK    mengetik saat berjalan: placeholder 'Add a note…', Kirim catatan aktif, Stop ada, header bukan Waiting, badge Inbox 0, Recents terisi — {"runWaiting":false,"header":":","emptySidebar":false,"rows":["Writing an answer"],"hash":"#/chat","inbox":"0","placeholder":"Add a note to the current task…","steerNotes":[],"strip":"","userBubbles":1}
+  OK    menunggu: strip '1 note waiting' + bubble 'Steer · added after the current step' — {"runWaiting":false,"header":":","emptySidebar":false,"rows":["Writing an answer"],"hash":"#/chat","inbox":"0","placeholder":"Add a note to the current task…","steerNotes":["waiting:Steer · added after the current step"],"strip":"1 note waiting Edit Remove","userBubbles":2}
+  OK    sudah disisipkan: bubble berlabel 'Steer' di transkrip, strip hilang — {"runWaiting":false,"header":":","emptySidebar":false,"rows":["Writing an answer"],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+  OK    model menerima catatan (jawaban akhir 'Catatan: diterima')
+  OK    sesudah selesai (tanpa muat ulang, < 5 dtk): header, badge Inbox 0, Recents terisi, lampu chat ini padam, placeholder normal — 0.0 dtk {"runWaiting":false,"header":":","emptySidebar":false,"rows":["-"],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+    sebelum muat ulang: {"runWaiting":false,"header":":","emptySidebar":false,"rows":["-"],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+  OK    sesudah muat ulang: tepat satu catatan 'Steer', tanpa gelembung ganda, keadaan normal — {"runWaiting":false,"header":":","emptySidebar":false,"rows":["-"],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":["added:Steer"],"strip":"","userBubbles":2}
+  OK    kartu izin run_shell tampil
+  OK    Remove: strip dan bubble menunggu hilang
+  OK    catatan yang dihapus tidak sampai ke model ('Catatan: tidak')
+  OK    kartu izin run_shell tampil
+  OK    Stop: catatan tampil 'Steer · not sent, the task was stopped', strip hilang — {"runWaiting":false,"header":":","emptySidebar":false,"rows":["Writing an answer","New answer not read yet","-"],"hash":"#/chat","inbox":"1","placeholder":"Reply to Works…","steerNotes":["stopped:Steer · not sent, the task was stopped"],"strip":"","userBubbles":2}
+  OK    sesudah Stop (tanpa muat ulang, < 5 dtk): header, badge Inbox 0, Recents terisi, lampu chat ini padam, placeholder normal — 3.7 dtk {"runWaiting":false,"header":":","emptySidebar":false,"rows":["-","New answer not read yet","-"],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":["stopped:Steer · not sent, the task was stopped"],"strip":"","userBubbles":2}
+    sebelum muat ulang: {"runWaiting":false,"header":":","emptySidebar":false,"rows":["-","New answer not read yet","-"],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":["stopped:Steer · not sent, the task was stopped"],"strip":"","userBubbles":2}
+  OK    sesudah muat ulang: catatan tak terkirim tidak muncul dan tidak tersimpan — {"runWaiting":false,"header":":","emptySidebar":false,"rows":["-","New answer not read yet","-"],"hash":"#/chat","inbox":"0","placeholder":"Reply to Works…","steerNotes":[],"strip":"","userBubbles":1}
+
+14/14 lulus

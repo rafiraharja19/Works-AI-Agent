@@ -59,6 +59,7 @@ export function ChatComposer({
   streaming = pending,
   answerTarget,
   onQueue,
+  steering = false,
   canStop = false,
   onStop,
   attachments,
@@ -87,6 +88,8 @@ export function ChatComposer({
   answerTarget?: { onAnswer: (text: string) => void | Promise<void>; placeholder: string } | null;
   /** Dipasang halaman chat: pesan yang diketik saat agent bekerja diantre (AS-32). */
   onQueue?: (text: string) => void;
+  /** 14c-6: giliran berjalan dan Kirim = steer (catatan untuk giliran ini); tombol kirim tetap aktif di samping Stop. */
+  steering?: boolean;
   canStop?: boolean;
   onStop?: () => void;
   attachments: ChatAttachment[];
@@ -436,7 +439,7 @@ export function ChatComposer({
   };
   const canSubmit =
     (input.trim().length > 0 || attachments.length > 0) &&
-    !streaming &&
+    (!streaming || steering) &&
     !blocked &&
     !compressing;
   // Hover/aktif sama dengan Button (buttonVariants), warna mengikuti token composer.
@@ -561,9 +564,9 @@ export function ChatComposer({
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
-              placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? "Queue a message for after this turn" : "Reply to Works…")}
+              placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…")}
               linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
-              aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? "Queue a message for after this turn" : "Reply to Works…"}
+              aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
               aria-controls={showSlashMenu ? "slash-commands" : undefined}
               aria-expanded={showSlashMenu}
               aria-activedescendant={
@@ -611,22 +614,23 @@ export function ChatComposer({
                 data-hit
                 aria-label="Stop answer"
                 title="Stop answer"
-                className={controlButton(sendButton)}
+                className={controlButton(steering ? "" : sendButton)}
               >
                 <Square className="size-4 fill-current" aria-hidden />
               </UnstyledButton>
-            ) : (
+            ) : null}
+            {!canStop || steering ? (
               <UnstyledButton
                 type="submit"
                 data-hit
                 disabled={!canSubmit}
-                aria-label={variant === "side" ? "Send" : "Send"}
+                aria-label={steering ? "Send note" : "Send"}
                 title={blocked ? "Fix or remove the problem file first" : undefined}
                 className={controlButton(sendButton)}
               >
                 <ArrowUp className="size-4" aria-hidden />
               </UnstyledButton>
-            )}
+            ) : null}
           </div>
         </form>
       </div>

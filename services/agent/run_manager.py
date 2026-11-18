@@ -30,6 +30,7 @@ from typing import Any, Optional
 import threading
 from providers.errors import error_frame_code
 import run_context
+import steer_inbox
 from store import db
 from store import tasks as task_store
 
@@ -222,6 +223,8 @@ class RunManager:
             await self._emit(run, _frame({"type": "task_status", "status": "failed", "code": await asyncio.to_thread(error_frame_code, exc), "message": "Sorry, something went wrong while processing your message."}))
         finally:
             activity.touch()
+            if status != "completed" and run.conversation_id:
+                steer_inbox.clear(run.conversation_id)  # 14c-6: Stop/galat membuang catatan yang belum disisipkan
             run.cancel_event.set()  # menghentikan pekerjaan turunan (subagent) yang mungkin masih berjalan di thread
             await self._close_stream(stream)
             run.status = status

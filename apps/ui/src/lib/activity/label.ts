@@ -15,6 +15,7 @@ const RUNNING_LABEL: Record<ToolKind, string> = {
   memory: "Saving a memory…",
   preference: "Saving a preference…",
   other: "Working…",
+  steer: "Working…",
 };
 export const runningLabel = (kind: ToolKind): string => RUNNING_LABEL[kind];
 
@@ -32,6 +33,7 @@ const PAST_LABEL: Record<ToolKind, Counted> = {
   memory: { one: "Saved 1 memory", many: (n) => `Saved ${n} memories` },
   preference: { one: "Saved 1 preference", many: (n) => `Saved ${n} preferences` },
   other: { one: "Ran 1 tool", many: (n) => `Ran ${n} tools` },
+  steer: { one: "Added 1 note", many: (n) => `Added ${n} notes` },
 };
 /** Ringkasan giliran selesai (huruf kecil). */
 const TURN_LABEL: Record<ToolKind, Counted> = {
@@ -46,6 +48,7 @@ const TURN_LABEL: Record<ToolKind, Counted> = {
   memory: { one: "saved 1 memory", many: (n) => `saved ${n} memories` },
   preference: { one: "saved 1 preference", many: (n) => `saved ${n} preferences` },
   other: { one: "ran 1 tool", many: (n) => `ran ${n} tools` },
+  steer: { one: "added 1 note", many: (n) => `added ${n} notes` },
 };
 const counted = (label: Counted, n: number) => (n === 1 ? label.one : label.many(n));
 

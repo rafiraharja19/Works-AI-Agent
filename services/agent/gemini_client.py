@@ -36,6 +36,8 @@ from providers.messages import Message, from_turns, message, text_part, tool_res
 from providers.tools import Tool, declaration_names
 import provider_router
 import tool_compression
+import run_context
+import steer_inbox
 import tool_output
 from request_context import record_provider_call
 from compaction import prune_tool_results
@@ -735,6 +737,9 @@ def _forced_final_answer(
     return False
 
 
+STEER_PREFIX = "[Note from the user, added while you were working. Take it into account from now on]: "
+
+
 def _run_agentic_loop(
     messages: list[Message],
     model: str,
@@ -786,6 +791,13 @@ def _run_agentic_loop(
             yield TOKEN_BUDGET_NOTICE
             yield ("__staged__", staged_operations)
             return
+        for note in steer_inbox.drain(run_context.current().conversation_id):
+            # 14c-6: arahan pengguna disisipkan di pesan user terakhir (hasil tool, atau pesan awal/lanjutan) sebelum panggilan model berikutnya.
+            if messages and messages[-1]["role"] == "user":
+                messages[-1]["parts"].append(text_part(STEER_PREFIX + note["text"]))
+            else:
+                messages.append(message("user", [text_part(STEER_PREFIX + note["text"])]))
+            yield ("__steer__", note["id"], note["text"])
         recovery.new_call()
         function_calls: list[dict] = []
         model_parts: list[dict] = []
