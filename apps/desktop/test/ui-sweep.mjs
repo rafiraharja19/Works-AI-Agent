@@ -1,7 +1,7 @@
 /**
  * Sapuan UI (14b.T, K11): menyalakan Electron + backend dengan data seed SEMENTARA, lalu memeriksa tata letak di Chromium nyata lewat CDP.
  *
- *   npm run test:ui-sweep -- [--tier quick|full|kontras] [--scope nama,nama] [--fullscreen] [--shots] [--strict-known] [--list]
+ *   npm run test:ui-sweep -- [--tier quick|full|kontras] [--scope nama,nama] [--widths 720,1280,1920] [--themes light,dark] [--fullscreen] [--shots] [--strict-known] [--list]
  *
  * Prasyarat: `npm run build` di apps/ui dan Python backend (WORKS_PYTHON atau services/agent/.venv). Tidak butuh internet.
  * Keluaran: ringkasan di konsol dan JSON di test/out/ (gitignore). Kode keluar 0 bila semua kegagalan tercatat di ui-sweep-known.json
@@ -162,8 +162,11 @@ async function main() {
 
   // tier "kontras" (19e): alat ukur kontras, terang + gelap, satu lebar (1280), skala 1; bukan gerbang CI.
   const themes = tier === "full" || tier === "kontras" ? ["light", "dark"] : ["dark"];
-  const scales = tier === "full" ? [1, 1.25] : [1];
-  const widths = fullscreen ? [0] : tier === "kontras" ? [1280] : widthsFor(tier);
+  const themeOption = option("themes", "");
+  const themesUsed = themeOption ? themeOption.split(",") : themes;
+  const scales = tier === "full" && !themeOption ? [1, 1.25] : [1];
+  const widthOption = option("widths", "");
+  const widths = fullscreen ? [0] : widthOption ? widthOption.split(",").map(Number) : tier === "kontras" ? [1280] : widthsFor(tier);
 
   for (const scenario of scenarios) {
     const conversationId = scenario.title ? byTitle.get(scenario.title) : undefined;
@@ -173,7 +176,7 @@ async function main() {
     }
     const route = scenario.route ?? `#/chat?c=${conversationId}`;
     const scenarioWidths = scenario.quickWidths && tier === "quick" ? scenario.quickWidths : widths;
-    for (const theme of themes) {
+    for (const theme of themesUsed) {
       for (const scale of scales) {
         await page.evaluate(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
         let needsReload = true;

@@ -2,8 +2,8 @@
 - Status: berjalan
 - Diperbarui: 2026-11-18 (sesi U-0, Sonnet 5.5)
 - Branch / worktree: fase-22-u0-lapis-dasar di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-0-lapis-dasar-2cf725
-- Langkah terakhir selesai: kode U-0 (Button, formatWhen, hairline, input 32 px, describeError, kontras segmen, area klik, uppercase, Spinner, "…"); typecheck, lint, vitest per folder hijau
-- Langkah berikutnya: `test:ui-sweep --tier quick`, uji Electron terang/gelap 720/1280/1920 (Chat, Settings, Tasks, Inbox, Knowledge), tangkapan layar ke docs/status/komparasi/bukti/22u-0/, PR ke main, tunggu ci-ok
+- Langkah terakhir selesai: kode U-0; typecheck, lint, vitest per folder hijau; `test:ui-sweep --tier quick` 0 kegagalan baru; 36 tangkapan layar (6 layar x terang/gelap x 720/1280/1920) di docs/status/komparasi/bukti/22u-0/
+- Langkah berikutnya: PR ke main, tunggu ci-ok, lalu berhenti untuk izin merge pemilik
 - Menunggu: tinjauan pemilik (PR UI; keputusan primary per tampilan)
 - Rencana disetujui: docs/design/rencana-fase-22.md (bagian 22U, baris U-0)
 - Bahan: docs/design/apple-design.md §11 baris 2026-11-18
