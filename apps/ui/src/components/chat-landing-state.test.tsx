@@ -37,7 +37,7 @@ describe("landing (L4.1, mockup L0.1)", () => {
     expect(container.querySelector("font-mono, .font-mono")).toBeNull();
     expect(container.querySelectorAll("[data-landing-chips] button")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Draft an email" }));
-    await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Draft an email about "));
+    await waitFor(() => expect(screen.getByRole("textbox").textContent).toBe("Draft an email about "));
   });
 
   it("composer landing selebar kolom chat dan radius 3xl (20 px)", async () => {

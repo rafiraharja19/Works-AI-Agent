@@ -14,7 +14,7 @@ export const landingSnapshot: { composerTop: number; greeting: { top: number; le
 };
 
 /** C-01, KU-1: contoh yang mengisi composer (tidak langsung terkirim); pemilik memilih set kemampuan Works (2026-11-19). */
-export const LANDING_CHIPS = [
+const LANDING_CHIPS = [
   { label: "Research a topic", prompt: "Research this topic and summarize what you find: " },
   { label: "Write code in my folder", prompt: "Help me write code in my work folder: " },
   { label: "Set a daily reminder", prompt: "Remind me every day at 9:00 AM to " },
