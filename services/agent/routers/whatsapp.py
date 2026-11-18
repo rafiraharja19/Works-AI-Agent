@@ -4,7 +4,7 @@ Rute-rute ini TIDAK ada di daftar putih listener remote. QR hanya dikembalikan s
 """
 
 import asyncio
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
@@ -23,6 +23,7 @@ class WhatsAppSettings(BaseModel):
     whatsapp_enabled: Optional[bool] = None
     whatsapp_acknowledged: Optional[bool] = None
     whatsapp_allowed_numbers: Optional[list[str]] = None
+    whatsapp_progress: Optional[Literal["off", "summary", "detail"]] = None
 
 
 def _audit(summary: str, detail: Optional[dict] = None) -> None:
@@ -40,6 +41,7 @@ async def _status(request: Request) -> dict:
         "enabled": settings["whatsapp_enabled"],
         "acknowledged": settings["whatsapp_acknowledged"],
         "allowed_numbers": settings["whatsapp_allowed_numbers"],
+        "progress": settings["whatsapp_progress"],
         "supported": ok,
         "unsupported_reason": reason or None,
         "component_installed": have,

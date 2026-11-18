@@ -5,6 +5,7 @@ import { Users } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/channel-icons";
 import { Button } from "@/components/ui/button";
 import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { ProgressUpdatesRows, type ProgressLevel } from "@/components/settings/progress-updates";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
@@ -14,6 +15,7 @@ export type WhatsAppStatus = {
   enabled: boolean;
   acknowledged: boolean;
   allowed_numbers: string[];
+  progress: ProgressLevel;
   supported: boolean;
   unsupported_reason: string | null;
   component_installed: boolean;
@@ -121,6 +123,12 @@ export function WhatsAppCard() {
                   <Badge tone={data.state === "connected" ? "good" : data.state === "error" || data.state === "logged_out" ? "bad" : "warn"}>{STATE_LABEL[data.state]}</Badge>
                 </Row>
               ) : null}
+              <ProgressUpdatesRows
+                testId="whatsapp-progress-preview"
+                value={data.progress}
+                busy={busy}
+                onChange={async (value) => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_progress: value } }), "Progress updates saved")) && (await refresh())}
+              />
               {data.state === "qr" && data.qr ? (
                 <PaneBlock className="flex flex-col gap-2">
                   <Qr text={data.qr} />

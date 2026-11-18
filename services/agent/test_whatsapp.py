@@ -32,9 +32,10 @@ def dm(text="halo", *, sender=CHAT, chat=CHAT, **extra):
 class FakeSidecar:
     def __init__(self):
         self.sent: list[dict] = []
+        self.presence: list[dict] = []  # 14c-7b: indikator mengetik dipisah dari pesan
 
     async def send(self, payload):
-        self.sent.append(payload)
+        (self.presence if payload.get("cmd") == "presence" else self.sent).append(payload)
 
 
 class FakeRun:

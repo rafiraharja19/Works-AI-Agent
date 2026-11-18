@@ -4,7 +4,8 @@ Protokol JSON-lines (satu objek JSON per baris):
 
 * stdout (sidecar -> agent): ``{"type": "ready"}``, ``{"type": "qr", "data": "<teks QR>"}``, ``{"type": "connected", "jid": "..."}``, ``{"type": "disconnected"}``,
   ``{"type": "logged_out"}``, ``{"type": "message", "id", "chat", "sender", "sender_alt", "is_group", "from_me", "text", "ts"}``, ``{"type": "error", "code"}``.
-* stdin (agent -> sidecar): ``{"cmd": "send", "to": "<jid>", "text": "..."}``, ``{"cmd": "logout"}``, ``{"cmd": "stop"}``.
+* stdin (agent -> sidecar): ``{"cmd": "send", "to": "<jid>", "text": "...", "req": "<opsional>"}`` (bila ada ``req``, dibalas ``{"type": "sent", "req", "id"}``), ``{"cmd": "edit", "to", "id", "text"}``, ``{"cmd": "revoke", "to", "id"}`` (hapus untuk semua; 14c-7b),
+  ``{"cmd": "presence", "to", "state": "composing"|"paused"}``, ``{"cmd": "logout"}``, ``{"cmd": "stop"}``.
 
 stdout dipakai HANYA untuk protokol (``print`` milik pustaka dialihkan ke stderr). Sidecar tidak membaca berkas apa pun selain folder sesinya, tidak membuka port,
 dan hanya mengirim pesan teks ke JID yang diminta agent. Media diabaikan (hanya teks yang diteruskan).
@@ -61,7 +62,9 @@ def main() -> int:
     try:
         from neonize.client import NewClient
         from neonize.events import ConnectedEv, DisconnectedEv, LoggedOutEv, MessageEv
+        from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message as WaMessage
         from neonize.utils import build_jid
+        from neonize.utils.enum import ChatPresence, ChatPresenceMedia
     except Exception as exc:  # noqa: BLE001
         emit({"type": "error", "code": f"import_failed:{type(exc).__name__}"})
         return 2
@@ -119,7 +122,20 @@ def main() -> int:
                 if kind == "send" and isinstance(command.get("to"), str) and isinstance(command.get("text"), str):
                     user, _, server = command["to"].partition("@")
                     if user and server:
-                        client.send_message(build_jid(user, server), command["text"])
+                        response = client.send_message(build_jid(user, server), command["text"])
+                        if isinstance(command.get("req"), str):
+                            emit({"type": "sent", "req": command["req"], "id": str(getattr(response, "ID", "") or "")})
+                elif kind in ("edit", "revoke", "presence") and isinstance(command.get("to"), str):
+                    user, _, server = command["to"].partition("@")
+                    if user and server:
+                        chat = build_jid(user, server)
+                        if kind == "edit" and isinstance(command.get("id"), str) and isinstance(command.get("text"), str):
+                            client.edit_message(chat, command["id"], WaMessage(conversation=command["text"]))
+                        elif kind == "revoke" and isinstance(command.get("id"), str):
+                            client.revoke_message(chat, client.get_me().JID, command["id"])
+                        elif kind == "presence":
+                            state = ChatPresence.CHAT_PRESENCE_COMPOSING if command.get("state") == "composing" else ChatPresence.CHAT_PRESENCE_PAUSED
+                            client.send_chat_presence(chat, state, ChatPresenceMedia.CHAT_PRESENCE_MEDIA_TEXT)
                 elif kind == "logout":
                     client.logout()
                 elif kind == "stop":
