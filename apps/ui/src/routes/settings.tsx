@@ -6,7 +6,7 @@ import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageS
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
-import { PaneNav } from "@/components/settings/pane-nav";
+import { PaneNav, isNewIn, revealInScroller } from "@/components/settings/pane-nav";
 import { AutomationsSection } from "@/components/settings/automations-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
@@ -22,6 +22,8 @@ import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
+import { isRemoteBrowser } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
@@ -36,30 +38,30 @@ function ModelsAndKeys() {
 }
 
 type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
-type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean; isNew?: boolean };
+type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean; newIn?: string; blurb: string };
 
 /**
  * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
  * tetap jalan. Notifications (14b.21k) hanya di aplikasi desktop; Developer tampil hanya saat Developer mode nyala (Diagnostics).
  */
 const PANES = [
-  { id: "chat", label: "Chat", group: "General", icon: MessageSquare, component: ChatSection },
-  { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
-  { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, isNew: true },
-  { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },
-  { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys },
-  { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection },
-  { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection },
-  { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection },
-  { id: "automations", label: "Automations", group: "Work", icon: Zap, component: AutomationsSection },
-  { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection },
-  { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection },
-  { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },
-  { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true },
-  { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection },
-  { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true },
-  { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
-  { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },
+  { id: "chat", label: "Chat", group: "General", icon: MessageSquare, component: ChatSection, blurb: "Choose how Works answers and what it does while you chat." },
+  { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection, blurb: "Change how Works looks: theme, text size and fonts." },
+  { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, newIn: "1.10", blurb: "Decide when Works lets you know that something needs you or is done." },
+  { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection, blurb: "See what Works remembers about you so you do not have to repeat yourself." },
+  { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys, blurb: "Connect the AI services Works uses and keep their keys safe." },
+  { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection, blurb: "See how much you have used and set a spending limit." },
+  { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection, blurb: "Choose what Works may do on its own and what it must ask you first." },
+  { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection, blurb: "Pick the folders and connectors Works is allowed to use." },
+  { id: "automations", label: "Automations", group: "Work", icon: Zap, component: AutomationsSection, blurb: "Let Works do things on a schedule or when something happens." },
+  { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection, blurb: "Create helpers that Works can hand part of a job to." },
+  { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection, blurb: "Let Works pass coding jobs to other coding tools on this computer." },
+  { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection, blurb: "Let Works browse the web for you and keep logins in a private vault." },
+  { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true, blurb: "Reach Works from your phone and your chat apps." },
+  { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection, blurb: "Back up, export or clear what Works has saved on this computer." },
+  { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true, blurb: "Settings for the Works app on this computer, such as startup and updates." },
+  { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection, blurb: "Check that Works is healthy and turn on Developer mode." },
+  { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection, blurb: "Tools for building on top of Works, such as its connector server." },
 ] as const satisfies readonly Pane[];
 
 /** Pane panjang yang mendapat navigasi antarkartu (14g). Developer menyusul setelah L4.5 (berkasnya sedang dikerjakan jalur B). */
@@ -83,8 +85,25 @@ export const Route = createFileRoute("/settings")({
   beforeLoad: ({ search }) => {
     if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { tab: "installed" }, replace: true });
   },
-  component: SettingsPage,
+  component: SettingsRoute,
 });
+
+/** Gerbang remote (W-01): Settings hanya ada di komputer; di peramban remote tampil catatan dengan tombol kembali. */
+function SettingsRoute() {
+  const router = useRouter();
+  if (!isRemoteBrowser()) return <SettingsPage />;
+  const back = () => {
+    if (window.history.length > 1) router.history.back();
+    else void router.navigate({ to: "/" });
+  };
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <h1 className="text-headline font-semibold">Settings are only on the computer</h1>
+      <p className="max-w-sm text-callout text-muted-foreground">Open Works on the computer where it is installed to change its settings.</p>
+      <Button onClick={back}>Back</Button>
+    </div>
+  );
+}
 
 function SettingsPage() {
   const { section } = Route.useSearch();
@@ -106,6 +125,8 @@ function SettingsPage() {
   const [cursor, setCursor] = useState(0);
   const [pending, setPending] = useState<SettingsEntry | null>(null);
   const body = useRef<HTMLDivElement>(null);
+  const paneList = useRef<HTMLElement>(null);
+  const appVersion = typeof window !== "undefined" ? window.works?.desktop?.version : undefined;
   const searching = query.trim() !== "";
   useEffect(() => {
     if (!searching || sources) return;
@@ -127,6 +148,12 @@ function SettingsPage() {
     }, 100);
     return () => clearInterval(timer);
   }, [pending, active.id]);
+  // Daftar pane menggulir sendiri ke pane aktif di semua lebar (S-01): baris mendatar di jendela sempit, kolom di lebar.
+  useEffect(() => {
+    const box = paneList.current;
+    const el = box?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (box && el) revealInScroller(box, el);
+  }, [active.id, panes]);
   const choose = (entry: SettingsEntry) => {
     setQuery("");
     setPending(entry);
@@ -154,7 +181,7 @@ function SettingsPage() {
           className="fixed left-1/2 top-(--settings-top) z-(--z-modal) flex h-[min(var(--settings-h),calc(100vh-var(--settings-room)))] w-[min(var(--settings-w),calc(100vw-32px))] -translate-x-1/2 translate-y-(--settings-shift) overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-background shadow-popover outline-none max-md:flex-col"
         >
           {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
-          <nav aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
+          <nav ref={paneList} aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
             <DialogPrimitive.Title className="m-0 hidden px-2.5 pb-3 pt-0.5 text-headline font-semibold md:block">Settings</DialogPrimitive.Title>
             <div className="relative mx-0.5 mb-1.5 hidden md:block">
               <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
@@ -225,7 +252,7 @@ function SettingsPage() {
                     >
                       <Icon aria-hidden="true" />
                       {label}
-                      {"isNew" in rest && rest.isNew ? <span className="ml-auto rounded-full bg-accent/8 px-1.5 text-caption text-accent-link">New</span> : null}
+                      {isNewIn("newIn" in rest ? rest.newIn : undefined, appVersion) ? <span className="ml-auto rounded-full bg-accent/8 px-1.5 text-caption text-accent-link">New</span> : null}
                     </Link>
                   </li>
                 </Fragment>
@@ -233,8 +260,11 @@ function SettingsPage() {
             </ul>
           </nav>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="flex h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 font-semibold">
-              {active.label}
+            <div className="flex min-h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 py-2">
+              <div className="min-w-0">
+                <div className="font-semibold">{active.label}</div>
+                <p data-pane-blurb className="text-footnote font-normal text-muted-foreground">{active.blurb}</p>
+              </div>
               <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
                 <X className="size-4" aria-hidden="true" />
                 <span className="sr-only">Close</span>
