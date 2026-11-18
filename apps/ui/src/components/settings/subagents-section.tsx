@@ -530,7 +530,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
                   label={<><span className="sr-only">{profile.name}: </span>Turned on</>}
                 />
               </span>
-              {profile.warnings?.length ? <Badge tone="warn"><TriangleAlert className="icon-sm" aria-hidden /> Risky tool mix</Badge> : null}
+              {profile.warnings?.length ? <Badge tone="warn"><span className="inline-flex items-center gap-1"><TriangleAlert className="icon-sm" aria-hidden />Risky tool mix</span></Badge> : null}
             </div>
             <p className="mt-1 text-footnote text-muted-foreground">{profile.description}</p>
             {profile.availability_warnings?.map((warning) => (

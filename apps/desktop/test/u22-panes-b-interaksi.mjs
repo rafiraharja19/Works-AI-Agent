@@ -1,5 +1,5 @@
 /**
- * Uji interaksi 6.6 (kartu Subagents di rail) di Electron nyata lewat CDP, terang dan gelap, 1280 dan 1712: subagen berjalan (kartu, langkah, log),
+ * Uji interaksi 22U U-panes-b (panes Subagents dan Browser) di Electron nyata lewat CDP, terang dan gelap, 1280 dan 1712: subagen berjalan (kartu, langkah, log),
  * log bertambah, tombol stop memanggil API, subagen selesai pindah ke grup "N finished", klik baris Finished menyorot dan membuka kartu, dan klik anak baris "Started N subagents" di chat menyorot kartu yang sama (stream tiruan).
  * Data seed SEMENTARA (WORKS_DATA_DIR). Run "berjalan" disisipkan setelah backend menyala (start backend menandai run berjalan sebagai batal).
  * Catatan: run seed tidak punya thread nyata, jadi stop menerima 409 dari backend; yang diuji di sini adalah panggilan POST-nya.
@@ -83,12 +83,11 @@ async function openPane(section) {
 }
 async function suite(theme, width) {
   const tag = `${theme}-${width}`;
-  console.log(`
-== ${theme} · ${width} ==`);
+  console.log(`\n== ${theme} · ${width} ==`);
   await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   for (const phase of ["sebelum-muat-ulang", "sesudah-muat-ulang"]) {
-    if (phase === "sesudah-muat-ulang") await page.send("Page.reload");
+    if (phase === "sesudah-muat-ulang") { await page.send("Page.reload"); await sleep(4000); await waitFor(() => ev(`typeof window.works === "object" && document.readyState === "complete"`), 30000); }
     await openPane("subagents");
     await waitFor(() => ev(`document.body.innerText.includes("Subagent profiles")`));
     await sleep(800);
@@ -102,7 +101,7 @@ async function suite(theme, width) {
       await sleep(200);
       check(`[${tag}] Advanced limits terbuka menampilkan 5 batas`, await ev(`["Per task (max)","Items per call (max)","Token limit per subagent","Token limit for all subagents in one task","Skill budget (characters)"].every((t) => document.body.innerText.includes(t))`));
       await shot(`${tag}-subagents-advanced`);
-      const rows = await ev(`(() => { const row = [...document.querySelectorAll("p")].find((p) => p.textContent.trim() === "Searches and reads sources, does simple calculations, then reports short findings.")?.parentElement; return row ? [...row.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") || b.textContent.trim()) : null; })()`);
+      const rows = await ev(`(() => { const row = [...document.querySelectorAll("p")].find((p) => p.textContent.trim() === "Searches and reads sources, does simple calculations, then reports short findings.")?.parentElement; return row ? [...row.querySelectorAll("button:not([role=switch])")].map((b) => b.getAttribute("aria-label") || b.textContent.trim()) : null; })()`);
       check(`[${tag}] baris Researcher: Edit + menu ⋯ saja`, Array.isArray(rows) && rows.length === 2 && rows[0] === "Edit" && /^More actions for/.test(rows[1]), JSON.stringify(rows));
       await click(`document.querySelector('button[aria-label="More actions for Researcher"]')`);
       await sleep(300);
@@ -110,7 +109,7 @@ async function suite(theme, width) {
       await shot(`${tag}-subagents-menu`);
       await click(`[...document.querySelectorAll('[role="menuitem"]')].find((m) => m.textContent.trim() === "Duplicate…")`);
       await sleep(400);
-      const dup = await ev(`document.querySelector('[role="dialog"] input')?.value`);
+      const dup = await ev(`[...document.querySelectorAll("input")].map((i) => i.value).find((v) => v.endsWith("-copy"))`);
       check(`[${tag}] Duplicate: nilai awal dari nama, bukan id`, dup === "researcher-copy", String(dup));
       await shot(`${tag}-subagents-duplicate`);
       await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
@@ -129,8 +128,7 @@ async function suite(theme, width) {
 }
 
 async function linkTest() {
-  console.log("
-== tautan Playwright ==");
+  console.log("\n== tautan Playwright ==");
   await openPane("browser");
   await waitFor(() => ev(`document.body.innerText.includes("Browser tools")`));
   // tautan hanya tampil bila plugin belum terhubung (seed: belum)
@@ -155,8 +153,7 @@ try {
   for (const theme of ["light", "dark"]) for (const width of [720, 1280, 1920]) await suite(theme, width);
   await linkTest();
 } catch (error) {
-  check("skrip berjalan tanpa galat", false, error.stack?.split("
-").slice(0, 3).join(" | "));
+  check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
 } finally {
   electron.kill();
 }
