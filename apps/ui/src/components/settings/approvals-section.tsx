@@ -45,6 +45,7 @@ function RulesCard() {
   const [matchChoice, setMatchChoice] = useState<RuleMatch | "regex">("starts");
   const [pattern, setPattern] = useState("");
   const [note, setNote] = useState("");
+  const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState("");
   const [actionFilter, setActionFilter] = useState("all");
   const [toolFilter, setToolFilter] = useState("all");
@@ -63,7 +64,14 @@ function RulesCard() {
   );
 
   return (
-    <PaneCard title="Rules">
+    <PaneCard
+      title="Rules"
+      actions={
+        <Button variant="primary" size="sm" aria-expanded={adding} aria-controls="rule-form" onClick={() => setAdding((open) => !open)}>
+          Add rule
+        </Button>
+      }
+    >
       <QueryState query={query}>
         <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Allow rules run matching actions without asking. Deny rules always refuse them and win over allow rules. Matching ignores upper and lower case.</p>
         {all.length > SEARCH_MIN_ROWS ? (
@@ -116,12 +124,15 @@ function RulesCard() {
             <EmptyState icon={ShieldCheck}>No rules yet. Every shell command and file change asks first.</EmptyState>
           </div>
         )}
+        {adding ? (
         <form
+          id="rule-form"
           onSubmit={async (event) => {
             event.preventDefault();
             if (await run(() => approvalsApi.addRule({ action, tool, pattern: finalPattern, note: note.trim() }), "Rule added")) {
               setPattern("");
               setNote("");
+              setAdding(false);
               await refresh();
             }
           }}
@@ -149,11 +160,15 @@ function RulesCard() {
             <input id="rule-note" className={inputClass} value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
           </FormRow>
           <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-            <Button size="sm" type="submit" variant="secondary" disabled={busy || finalPattern === "" || tooLong}>
-              Add rule
+            <Button size="sm" type="button" variant="secondary" onClick={() => setAdding(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" type="submit" variant="secondary" className="ml-2" disabled={busy || finalPattern === "" || tooLong}>
+              Save rule
             </Button>
           </div>
         </form>
+        ) : null}
       </QueryState>
     </PaneCard>
   );
@@ -191,7 +206,7 @@ function BehaviourCard() {
         </form>
         <Row
           label="Smart approval"
-          description="Off by default. When on, the Light model role judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log."
+          description="Off by default. When on, the model set for “Fast tasks, titles and risk check” judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log."
         >
           <Switch
             aria-label="Smart approval"
