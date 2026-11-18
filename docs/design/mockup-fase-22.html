@@ -149,6 +149,7 @@ a{color:var(--link)}
 .phone{width:340px;height:620px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:28px;box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column}
 .phone .ph-h{padding:14px 16px;border-bottom:.5px solid var(--border);font-weight:600}
 .phone .ph-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.phone-mini{margin-top:8px;padding:10px;background:var(--bg-accent);border-radius:14px;max-width:320px}
 .bubble{max-width:82%;padding:7px 12px;border-radius:16px;font-size:14px}
 .bubble.me{align-self:flex-end;background:var(--primary);color:#fff}
 .bubble.bot{align-self:flex-start;background:var(--surface)}
@@ -226,7 +227,7 @@ const S = {
   devices: [{ id: 1, n: "Pixel 8", seen: "2 minutes ago", ok: true, push: true }, { id: 2, n: "iPad", seen: "yesterday", ok: false, push: false }],
   devMenu: null, newCanApprove: true,
   paused: false, budget: "under", diag: "never", learn: "pending",
-  chatCase: "budget", osv: "warn", phone: "paired", phoneView: false, tg: "pause",
+  chatCase: "budget", osv: "warn", phone: "paired", phoneView: false, tg: "pause", tgProgress: "detail",
   steer: "typing", steerEng: "Works", cli: "picker", engine: { n: "Claude Code", m: "Sonnet" }, folder: null, cliChat: true, cliAuto: false,
 };
 
@@ -250,7 +251,7 @@ const NOTES = {
   agents: "<b>23-d, 23-e, 23-f, 23-g, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Kartu In chat: CLI sebagai mesin chat dan izinnya di jadwal/kanal (K-22, K-23). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
   view_steer: "<b>14c-0, AS-42 Steer (KI-3).</b> Composer tetap bisa diketik saat giliran berjalan; tombol kirim menjadi primary saat ada teks. Catatan tampil di transkrip dengan label Steer. Works dan Codex menyisipkannya setelah langkah berikutnya; Claude Code mengantre ke giliran berikut. Catatan yang menunggu bisa diubah atau dihapus. Stop membatalkan catatan yang belum terkirim.",
   view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
-  remote: "<b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
+  remote: "<b>14c-7a (KI-4):</b> kartu Telegram dengan kontrol <b>Progress updates</b> (Off / Summary / Detailed, bawaan Detailed) dan pratinjau pesan di bawahnya; WhatsApp menyusul di 14c-7b. <b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
   diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
   view_chat: "<b>Permukaan chat.</b> Banner batas belanja di atas composer (K-V6), kartu izin agent eksternal yang menyebut agent dan akun yang ditagih (23-g), kartu pasang paket dengan hasil cek advisori (22.6-a, K-13), dan baris aktivitas saat web search memakai cadangan (22.6-e).",
   view_desktop: "<b>Menu tray dan notifikasi desktop.</b> Butir Pause automations di menu tray (K-V5); notifikasi batas belanja 80% dan 100% (K-17).",
@@ -339,7 +340,18 @@ P.agents = () => {
   </div>`;
 };
 
+const TG_PROGRESS = {
+  summary: "⏳ Working…\nRun command npm test\n2 steps done",
+  detail: "⏳ Working…\n✓ Read package.json (0.1s)\n✓ Search src (0.4s)\n… Run command npm test\n   ↳ ✓ 41 passed, running api tests",
+};
+const tgBubble = (level) => level === "off" ? '<p class="pnote">No progress message. Works only sends the final answer, as before.</p>' : `<div class="phone-mini"><div class="bubble bot" style="white-space:pre-line;max-width:100%">${esc(TG_PROGRESS[level])}</div></div>`;
+const tgCard = () => card("Telegram", row("Enable the Telegram channel", "", sw(true, "noop", "Enable the Telegram channel")) +
+  row("Status", "", '<span class="badge good">Connected</span>') +
+  row("Voice replies", "After the text answer, short answers are also read aloud.", '<button class="btn" aria-haspopup="listbox">Off ▾</button>') +
+  `<div class="row col"><div class="l"><b>Progress updates</b><small>One message that updates while Works works. Removed when the answer arrives.</small></div>${seg("tgProgress", S.tgProgress, [["off", "Off"], ["summary", "Summary"], ["detail", "Detailed"]])}${tgBubble(S.tgProgress)}</div>`) + '';
+
 P.remote = () => `<h2>Remote</h2><div class="pane-in">
+  ${tgCard()}
   ${card("Remote access", row("Allow remote access", "Published to your tailnet only", sw(true, "noop", "Allow remote access")) +
     row("Pair a device", "Shows a QR code that works once.", '<button class="btn primary">Show pairing code</button>') +
     row("New devices can approve actions", "Turn off to pair a device that can only read and send messages.", sw(S.newCanApprove, "newCanApprove", "New devices can approve actions")))}
@@ -561,7 +573,7 @@ document.addEventListener("click", (e) => {
   else if (a === "pane") { S.pane = b; S.sheet = null; }
   else if (a === "go") { S.view = "settings"; S.pane = b; }
   else if (a === "set") S[b] = val(c);
-  else if (a === "seg") { if (b === "len") { S.len = c; S.lenFromChat = false; } if (b === "rules") S.rules = c; }
+  else if (a === "seg") { if (b === "len") { S.len = c; S.lenFromChat = false; } if (b === "rules") S.rules = c; if (b === "tgProgress") S.tgProgress = c; }
   else if (a === "sheet") {
     if (b === "open") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });
     else if (b === "close") S.sheet = null;
