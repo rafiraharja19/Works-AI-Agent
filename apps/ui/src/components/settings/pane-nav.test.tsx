@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PaneCard } from "@/components/kit";
-import { PaneNav } from "@/components/settings/pane-nav";
+import { PaneNav, isNewIn, revealInScroller } from "@/components/settings/pane-nav";
 
 afterEach(cleanup);
 
@@ -37,5 +37,34 @@ describe("PaneNav", () => {
     fireEvent.click(screen.getByRole("button", { name: "Beta" }));
     await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
     expect(scroll.mock.calls[0][0]).toHaveProperty("top");
+  });
+});
+
+describe("isNewIn", () => {
+  it("is true only for the release it names", () => {
+    expect(isNewIn("1.10", "1.10.3")).toBe(true);
+    expect(isNewIn("1.10", "1.11.0")).toBe(false);
+    expect(isNewIn("1.10", undefined)).toBe(false);
+    expect(isNewIn(undefined, "1.10.0")).toBe(false);
+  });
+});
+
+describe("revealInScroller", () => {
+  const rect = (left: number, right: number, top = 0, bottom = 30) => ({ left, right, top, bottom, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+  it("scrolls the row sideways when the active pane is cut off at 720 px", () => {
+    const box = document.createElement("nav");
+    const el = document.createElement("a");
+    box.getBoundingClientRect = () => rect(0, 720);
+    el.getBoundingClientRect = () => rect(700, 800);
+    revealInScroller(box, el);
+    expect(box.scrollLeft).toBe(88);
+  });
+  it("does nothing when the pane is already visible", () => {
+    const box = document.createElement("nav");
+    const el = document.createElement("a");
+    box.getBoundingClientRect = () => rect(0, 720, 0, 100);
+    el.getBoundingClientRect = () => rect(100, 200, 20, 40);
+    revealInScroller(box, el);
+    expect(box.scrollLeft + box.scrollTop).toBe(0);
   });
 });
