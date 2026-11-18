@@ -44,5 +44,6 @@ Peta kode ada di `graphify-out/` (AST lokal, tanpa LLM, tidak di-commit; dibangu
 - Pencarian konsep atau isi (termasuk dokumen): `zvec_grep_search`. Teks persis: Grep/rg.
 - Baca `graphify-out/GRAPH_REPORT.md` hanya untuk tinjauan arsitektur luas.
 - Jangan jalankan `/graphify` (memakai model sesi). Bila graph basi atau belum ada: `graphify update .`.
+- Setelah main chat me-merge PR: `git -C D:/VSCode/Works-AI-Agent pull --ff-only`. Hook graphify lalu membangun ulang peta; tanpa ini checkout utama dan peta tertinggal (pernah 863 commit).
 - Peta repo Ponytail dimatikan di project ini (`PONYTAIL_MAP=0`) karena tumpang tindih dengan graphify.
 - Brief subagent yang menjelajah kode menyertakan aturan ini.
