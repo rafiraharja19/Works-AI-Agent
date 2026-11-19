@@ -1,0 +1,90 @@
+
+== light · 720 ==
+  OK   [light-720 sebelum-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [light-720 sebelum-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [light-720 sebelum-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [light-720] Advanced limits terbuka menampilkan 5 batas
+  OK   [light-720] baris Researcher: Edit + menu ⋯ saja — ["Edit","More actions for Researcher"]
+  OK   [light-720] menu ⋯: Duplicate… dan Delete
+  OK   [light-720] Duplicate: nilai awal dari nama, bukan id — researcher-copy
+  OK   [light-720 sebelum-muat-ulang] Browser: "incognito", tanpa "private chats"
+  OK   [light-720 sesudah-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [light-720 sesudah-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [light-720 sesudah-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [light-720 sesudah-muat-ulang] Browser: "incognito", tanpa "private chats"
+
+== light · 1280 ==
+  OK   [light-1280 sebelum-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [light-1280 sebelum-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [light-1280 sebelum-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [light-1280] Advanced limits terbuka menampilkan 5 batas
+  OK   [light-1280] baris Researcher: Edit + menu ⋯ saja — ["Edit","More actions for Researcher"]
+  OK   [light-1280] menu ⋯: Duplicate… dan Delete
+  OK   [light-1280] Duplicate: nilai awal dari nama, bukan id — researcher-copy
+  OK   [light-1280 sebelum-muat-ulang] Browser: "incognito", tanpa "private chats"
+  OK   [light-1280 sesudah-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [light-1280 sesudah-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [light-1280 sesudah-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [light-1280 sesudah-muat-ulang] Browser: "incognito", tanpa "private chats"
+
+== light · 1920 ==
+  OK   [light-1920 sebelum-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [light-1920 sebelum-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [light-1920 sebelum-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [light-1920] Advanced limits terbuka menampilkan 5 batas
+  OK   [light-1920] baris Researcher: Edit + menu ⋯ saja — ["Edit","More actions for Researcher"]
+  OK   [light-1920] menu ⋯: Duplicate… dan Delete
+  OK   [light-1920] Duplicate: nilai awal dari nama, bukan id — researcher-copy
+  OK   [light-1920 sebelum-muat-ulang] Browser: "incognito", tanpa "private chats"
+  OK   [light-1920 sesudah-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [light-1920 sesudah-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [light-1920 sesudah-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [light-1920 sesudah-muat-ulang] Browser: "incognito", tanpa "private chats"
+
+== dark · 720 ==
+  OK   [dark-720 sebelum-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [dark-720 sebelum-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [dark-720 sebelum-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [dark-720] Advanced limits terbuka menampilkan 5 batas
+  OK   [dark-720] baris Researcher: Edit + menu ⋯ saja — ["Edit","More actions for Researcher"]
+  OK   [dark-720] menu ⋯: Duplicate… dan Delete
+  OK   [dark-720] Duplicate: nilai awal dari nama, bukan id — researcher-copy
+  OK   [dark-720 sebelum-muat-ulang] Browser: "incognito", tanpa "private chats"
+  OK   [dark-720 sesudah-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [dark-720 sesudah-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [dark-720 sesudah-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [dark-720 sesudah-muat-ulang] Browser: "incognito", tanpa "private chats"
+
+== dark · 1280 ==
+  OK   [dark-1280 sebelum-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [dark-1280 sebelum-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [dark-1280 sebelum-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [dark-1280] Advanced limits terbuka menampilkan 5 batas
+  OK   [dark-1280] baris Researcher: Edit + menu ⋯ saja — ["Edit","More actions for Researcher"]
+  OK   [dark-1280] menu ⋯: Duplicate… dan Delete
+  OK   [dark-1280] Duplicate: nilai awal dari nama, bukan id — researcher-copy
+  OK   [dark-1280 sebelum-muat-ulang] Browser: "incognito", tanpa "private chats"
+  OK   [dark-1280 sesudah-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [dark-1280 sesudah-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [dark-1280 sesudah-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [dark-1280 sesudah-muat-ulang] Browser: "incognito", tanpa "private chats"
+
+== dark · 1920 ==
+  OK   [dark-1920 sebelum-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [dark-1920 sebelum-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [dark-1920 sebelum-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [dark-1920] Advanced limits terbuka menampilkan 5 batas
+  OK   [dark-1920] baris Researcher: Edit + menu ⋯ saja — ["Edit","More actions for Researcher"]
+  OK   [dark-1920] menu ⋯: Duplicate… dan Delete
+  OK   [dark-1920] Duplicate: nilai awal dari nama, bukan id — researcher-copy
+  OK   [dark-1920 sebelum-muat-ulang] Browser: "incognito", tanpa "private chats"
+  OK   [dark-1920 sesudah-muat-ulang] Subagents: tanpa id Indonesia dan tanpa karakter peringatan
+  OK   [dark-1920 sesudah-muat-ulang] Subagents: batas angka tersembunyi sebelum Advanced limits
+  OK   [dark-1920 sesudah-muat-ulang] Subagents: header (Inbox/sidebar) masih ada
+  OK   [dark-1920 sesudah-muat-ulang] Browser: "incognito", tanpa "private chats"
+
+== tautan Playwright ==
+  OK   tautan 'Knowledge › Skills & tools' tampil
+  OK   tautan menuju layar Skills & tools — #/skills-tools?tab=installed
+
+74/74 lulus

@@ -107,7 +107,7 @@ function BrowserCard() {
               <>
                 Install the Playwright plugin in{" "}
                 <Link to="/skills-tools" search={{ tab: "installed" }} className="underline underline-offset-4">
-                  Plugins &amp; skills
+                  Knowledge › Skills &amp; tools
                 </Link>
                 .
               </>
@@ -312,7 +312,7 @@ function VaultCard() {
             </Button>
           </PaneBlock>
         </form>
-        <PaneNote>Values are encrypted with a key kept in Windows Credential Manager. Every sign-in the assistant requests shows a card first, and the vault is not offered in private chats or to subagents.</PaneNote>
+        <PaneNote>Values are encrypted with a key kept in Windows Credential Manager. Every sign-in the assistant requests shows a card first, and the vault is not offered in incognito chats or to subagents.</PaneNote>
       </PaneQuery>
     </PaneCard>
   );

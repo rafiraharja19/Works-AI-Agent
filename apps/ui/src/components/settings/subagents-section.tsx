@@ -6,7 +6,9 @@ import { skillsApi, type Skill } from "@/lib/knowledge-api";
 import { PROFILE_ID_RE, importPayload, parseProfileFile, planImport, type ImportPlanItem } from "@/lib/profile-import";
 import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneNumber, paneTextarea } from "@/components/settings/pane-form";
-import { Bot } from "lucide-react";
+import { Bot, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SubagentAvatar } from "@/components/ui/subagent-avatar";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { SubagentIconPicker } from "@/components/settings/subagent-icon-picker";
@@ -18,6 +20,15 @@ import { SwitchRow } from "@/components/ui/switch";
 import { FilePickButton } from "@/components/ui/file-pick-button";
 import { ToolList } from "@/components/ui/tool-list";
 import { groupTools } from "@/lib/tool-groups";
+
+function WarningText({ children }: { children: string }) {
+  return (
+    <span className="inline-flex items-start gap-1.5">
+      <TriangleAlert className="icon-sm mt-0.5 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </span>
+  );
+}
 
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
@@ -39,6 +50,7 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
   const numbers = [form.max_parallel, form.max_per_task, form.max_items_per_call, form.max_tokens_per_subagent, form.max_tokens_per_task, form.skill_char_budget].map(toInt);
   const invalid = numbers.some((n) => !Number.isInteger(n) || n < 0);
+  const [advanced, setAdvanced] = useState(false);
 
   const num = (label: string, key: keyof typeof form, description?: string) => (
     <Row label={label} description={description} htmlFor={`sub-${key}`}>
@@ -71,8 +83,6 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
       >
         <PaneSwitch checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} label="Allow the agent to use subagents" />
         {num("Run in parallel (max)", "max_parallel", "How many subagents work at the same time (1–5).")}
-        {num("Per task (max)", "max_per_task", "Total subagents one task may start.")}
-        {num("Items per call (max)", "max_items_per_call")}
         <Row label="Default profile">
           <Select
             aria-label="Default profile"
@@ -83,9 +93,20 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
             options={profiles.filter((profile) => profile.enabled || profile.id === form.default_profile).map((profile) => ({ value: profile.id, label: profile.name }))}
           />
         </Row>
-        {num("Token limit per subagent", "max_tokens_per_subagent", "0 = no limit. Counted from the tokens the provider reports.")}
-        {num("Token limit for all subagents in one task", "max_tokens_per_task", "0 = no limit.")}
-        {num("Skill budget (characters)", "skill_char_budget", "0 = no limit. Caps the skill text loaded into one subagent; about 4 characters per token. Skills cut by the cap end with a marker.")}
+        <PaneBlock className="pt-0">
+          <Button size="sm" type="button" variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((open) => !open)}>
+            Advanced limits
+          </Button>
+        </PaneBlock>
+        {advanced ? (
+          <>
+            {num("Per task (max)", "max_per_task", "Total subagents one task may start.")}
+            {num("Items per call (max)", "max_items_per_call")}
+            {num("Token limit per subagent", "max_tokens_per_subagent", "0 = no limit. Counted from the tokens the provider reports.")}
+            {num("Token limit for all subagents in one task", "max_tokens_per_task", "0 = no limit.")}
+            {num("Skill budget (characters)", "skill_char_budget", "0 = no limit. Caps the skill text loaded into one subagent; about 4 characters per token. Skills cut by the cap end with a marker.")}
+          </>
+        ) : null}
         <PaneBlock className="flex justify-end">
           <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
             Save settings
@@ -248,7 +269,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         <ToolList className="mt-1" groups={groupTools(tools.map((tool) => (tool.selectable ? tool : { ...tool, source: "locked" })))} selected={form.tools} onChange={(next) => set("tools", next)} />
         {warnings.map((warning) => (
           <p key={warning.code} role="alert" className="mt-2 text-callout text-warning-text">
-            ⚠ {warning.message}
+            <WarningText>{warning.message}</WarningText>
           </p>
         ))}
       </fieldset>
@@ -305,7 +326,6 @@ function SuggestionsCard() {
           <PaneBlock>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-callout font-medium">{proposal.fields.name}</span>
-              <span className="font-mono text-footnote text-muted-foreground">{proposal.profile_id}</span>
               {proposal.similar_to ? <Badge tone="warn">Similar to {proposal.similar_to}</Badge> : null}
             </div>
             <p className="mt-1 text-callout">{proposal.reason}</p>
@@ -314,12 +334,12 @@ function SuggestionsCard() {
             {proposal.fields.skills?.length ? <p className="mt-1 break-words text-footnote text-muted-foreground">Skills: {proposal.fields.skills.join(", ")}</p> : null}
             {proposal.warnings?.map((warning) => (
               <p key={warning.code} role="alert" className="mt-1 text-callout text-warning-text">
-                ⚠ {warning.message}
+                <WarningText>{warning.message}</WarningText>
               </p>
             ))}
             {proposal.availability_warnings?.map((warning) => (
               <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-callout text-warning-text">
-                ⚠ {warning.message}
+                <WarningText>{warning.message}</WarningText>
               </p>
             ))}
             <div className="mt-2 flex flex-wrap gap-2">
@@ -382,7 +402,6 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
           <li key={item.profile.id} className="py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-callout font-medium">{item.profile.name}</span>
-              <span className="font-mono text-footnote text-muted-foreground">{item.profile.id}</span>
               <Badge tone={item.action === "create" ? "good" : "warn"}>{item.action === "create" ? "New" : "Replaces existing"}</Badge>
               {item.action === "create" && item.profile.enabled !== true ? <Badge>Starts turned off</Badge> : null}
             </div>
@@ -498,7 +517,6 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
             <div className="flex flex-wrap items-center gap-2">
               <SubagentAvatar name={profile.name} icon={profile.icon} tint={profile.tint} />
               <span className="text-callout font-medium">{profile.name}</span>
-              <span className="font-mono text-footnote text-muted-foreground">{profile.id}</span>
               {profile.builtin ? <Badge>Built-in</Badge> : null}
               {profile.enabled ? null : <Badge>Off</Badge>}
               {profile.id === defaultProfile ? <Badge tone="good">Default</Badge> : null}
@@ -509,19 +527,15 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
                   onCheckedChange={async (value) => {
                     if (await run(() => subagentsApi.update(profile.id, { enabled: value }), value ? "Profile turned on" : "Profile turned off")) await refresh();
                   }}
-                  label={
-                    <>
-                      <span className="sr-only">{profile.name}: </span>Turned on
-                    </>
-                  }
+                  label={<><span className="sr-only">{profile.name}: </span>Turned on</>}
                 />
               </span>
-              {profile.warnings?.length ? <Badge tone="warn">⚠ risky tool mix</Badge> : null}
+              {profile.warnings?.length ? <Badge tone="warn"><span className="inline-flex items-center gap-1"><TriangleAlert className="icon-sm" aria-hidden />Risky tool mix</span></Badge> : null}
             </div>
             <p className="mt-1 text-footnote text-muted-foreground">{profile.description}</p>
             {profile.availability_warnings?.map((warning) => (
               <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-callout text-warning-text">
-                ⚠ {warning.message}
+                <WarningText>{warning.message}</WarningText>
               </p>
             ))}
             <p className="mt-1 break-words font-mono text-footnote text-muted-foreground">{profile.tools.join(", ") || "no tools"}</p>
@@ -530,24 +544,23 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
               <Button size="sm" variant="secondary" onClick={() => setEditing(profile)}>
                 Edit
               </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => setDuplicating(profile)}
-              >
-                Duplicate
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={async () => {
-                  if ((await confirmAction(`"${profile.name}" is deleted.`, { title: "Delete profile?", confirmLabel: "Delete", destructive: true })) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
-                }}
-              >
-                Delete
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton size="sm" label={`More actions for ${profile.name}`} disabled={busy}>
+                    <MoreHorizontal aria-hidden />
+                  </IconButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onSelect={() => setDuplicating(profile)}>Duplicate…</DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={async () => {
+                      if ((await confirmAction(`"${profile.name}" is deleted.`, { title: "Delete profile?", confirmLabel: "Delete", destructive: true })) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
+                    }}
+                  >
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </PaneBlock>
         ))}
@@ -558,7 +571,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
         open={duplicating !== null}
         title="Duplicate profile"
         label="ID for the copy (lowercase letters, digits and -)"
-        initialValue={duplicating ? `${duplicating.id}-copy` : ""}
+        initialValue={duplicating ? `${duplicating.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "profile"}-copy` : ""}
         confirmLabel="Duplicate"
         onCancel={() => setDuplicating(null)}
         onSubmit={async (newId) => {

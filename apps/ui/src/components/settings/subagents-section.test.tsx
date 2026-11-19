@@ -248,3 +248,27 @@ describe("Subagents: import profiles", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Import preview" })).toBeNull());
   });
 });
+
+describe("Subagents: 22U cleanup", () => {
+  it("hides numeric limits behind Advanced limits", async () => {
+    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile()] } });
+    renderWithApp(<SubagentsSection />);
+    await screen.findByText("Run in parallel (max)");
+    expect(screen.queryByText("Per task (max)")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Advanced limits" }));
+    expect(screen.getByText("Per task (max)")).toBeTruthy();
+    expect(screen.getByText("Skill budget (characters)")).toBeTruthy();
+  });
+
+  it("does not show profile ids, and keeps one visible button plus a menu per row", async () => {
+    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile({ warnings: [{ code: "read_and_outbound", message: "x" }] })] } });
+    renderWithApp(<SubagentsSection />);
+    await screen.findByText(/1 of 1 active/);
+    expect(screen.queryByText("peneliti")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Duplicate" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More actions for Researcher" })).toBeTruthy();
+    expect(screen.getByText("Risky tool mix").querySelector("svg")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("⚠");
+  });
+});
