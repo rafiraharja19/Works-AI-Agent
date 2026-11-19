@@ -4,12 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
-import { CircleCheck, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { ToolsCard } from "@/components/knowledge/tools-card";
-import { PluginsInstalled, PluginsWaiting } from "@/components/settings/plugins-section";
+import { PluginsInstalled } from "@/components/settings/plugins-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
@@ -19,7 +19,7 @@ function DiffView({ diff }: { diff: string }) {
   return <CodeView code={diff} diff variant="compact" maxHeight="18rem" label="Changes from the current version" className="rounded-md" />;
 }
 
-function ProposalCard({ proposal }: { proposal: SkillProposal }) {
+export function ProposalCard({ proposal }: { proposal: SkillProposal }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const [open, setOpen] = useState(false);
@@ -36,9 +36,8 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
         description={
           <>
             <span className="mb-0.5 flex flex-wrap items-center gap-2">
-              <Badge tone={proposal.kind === "update" ? "warn" : "neutral"}>{proposal.kind === "update" ? "Update" : "New"}</Badge>
-              <Badge>{proposal.proposed_by === "user" ? "from you" : "proposed by the agent"}</Badge>
-              <Badge>{proposal.source}</Badge>
+              <Badge>Skill</Badge>
+              <span>{proposal.kind === "update" ? "Update" : "New"} · {proposal.proposed_by === "user" ? "from you" : "proposed by Works"} · {proposal.source}</span>
             </span>
             <span className="block break-words">{proposal.description}</span>
           </>
@@ -213,7 +212,7 @@ function DeletedSkills() {
   );
 }
 
-function InstallForm() {
+export function InstallForm({ onDone }: { onDone?: () => void } = {}) {
   const uid = useId();
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
@@ -233,6 +232,7 @@ function InstallForm() {
         if (ok && outcome) {
           setLocation("");
           await queryClient.invalidateQueries({ queryKey: ["skill-proposals"] });
+          onDone?.();
         }
       }}
     >
@@ -263,42 +263,11 @@ function InstallForm() {
       ) : null}
       <PaneNote>Nothing is active until you approve it from the queue. Skills are only instructions: they never get permissions of their own.</PaneNote>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" type="submit" size="page" disabled={busy || !location.trim()}>
+        <Button variant="primary" type="submit" size="page" disabled={busy || !location.trim()}>
           Check and queue
         </Button>
       </PaneBlock>
     </form>
-  );
-}
-
-/** Tab Waiting (L4.4b): antrean skill, form Install, antrean tool agen, dan plugin (form tambah + antrean). */
-export function SkillsWaiting() {
-  const proposals = useQuery({ queryKey: ["skill-proposals"], queryFn: skillsApi.proposals, refetchInterval: 8000 });
-  const [installing, setInstalling] = useState(false);
-
-  return (
-    <div>
-      <PaneHeading note="New skills and updates, including ones the agent proposes, stay here until you approve them.">Waiting for your approval{proposals.data?.length ? ` (${proposals.data.length})` : ""}</PaneHeading>
-      <PaneCard>
-        <Row label="Install a skill" description="From a folder, a zip file, or a Git repository.">
-          <Button variant="primary" size="page" onClick={() => setInstalling(!installing)}>
-            {installing ? "Close" : "Install a skill"}
-          </Button>
-        </Row>
-        {installing ? <InstallForm /> : null}
-        <PaneQuery query={proposals}>
-          {proposals.data && proposals.data.length > 0 ? (
-            proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>
-            </PaneBlock>
-          )}
-        </PaneQuery>
-      </PaneCard>
-      <ToolsSection part="waiting" />
-      <PluginsWaiting />
-    </div>
   );
 }
 
@@ -310,9 +279,9 @@ export function SkillsTab({ query = "" }: { query?: string } = {}) {
 
   return (
     <div>
-      <ToolsSection part="in-use" />
+      <ToolsSection />
       <ToolsCard query={query} />
-      <PaneHeading note="Reusable know-how in the agentskills.io format that the agent loads when a task matches.">Installed skills</PaneHeading>
+      <PaneHeading note="Reusable know-how that Works loads when a task matches.">Installed skills</PaneHeading>
       <PaneCard>
         <PaneQuery query={skills}>
           {shownSkills.length > 0 ? (

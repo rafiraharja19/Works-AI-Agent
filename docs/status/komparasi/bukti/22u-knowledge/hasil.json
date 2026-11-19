@@ -1,0 +1,284 @@
+{
+  "light-720": {
+    "memorySegments": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "memoryPrimaries": [
+      "Add memory"
+    ],
+    "memoryText": false,
+    "searchWhileTyping": true,
+    "addFormShown": true,
+    "skillsHash": "#/knowledge?tab=skills",
+    "skillsSubtabs": [
+      "Installed · 1*",
+      "Catalog",
+      "Waiting",
+      "Sources"
+    ],
+    "skillsPrimaries": [],
+    "waitingPrimaries": [
+      "Add…"
+    ],
+    "waitingHeading": [
+      "Waiting for your approval · New skills, "
+    ],
+    "addMenuItems": [
+      "Skill…",
+      "Plugin…"
+    ],
+    "addDialog": "Add a skill\n\nFrom a folder, a zip file, or a Git repository.",
+    "catalogButtons": [
+      "Check for updates"
+    ],
+    "afterReload": [
+      "Installed · 1",
+      "Catalog",
+      "Waiting",
+      "Sources*"
+    ],
+    "backToMemory": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "oldRoute": "#/knowledge?tab=skills&view=waiting",
+    "hscroll": false,
+    "inboxBadge": "Inbox11"
+  },
+  "light-1280": {
+    "memorySegments": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "memoryPrimaries": [
+      "Add memory"
+    ],
+    "memoryText": false,
+    "searchWhileTyping": true,
+    "addFormShown": true,
+    "skillsHash": "#/knowledge?tab=skills",
+    "skillsSubtabs": [
+      "Installed · 1*",
+      "Catalog",
+      "Waiting",
+      "Sources"
+    ],
+    "skillsPrimaries": [],
+    "waitingPrimaries": [
+      "Add…"
+    ],
+    "waitingHeading": [
+      "Waiting for your approval · New skills, "
+    ],
+    "addMenuItems": [
+      "Skill…",
+      "Plugin…"
+    ],
+    "addDialog": "Add a skill\n\nFrom a folder, a zip file, or a Git repository.",
+    "catalogButtons": [
+      "Check for updates"
+    ],
+    "afterReload": [
+      "Installed · 1",
+      "Catalog",
+      "Waiting",
+      "Sources*"
+    ],
+    "backToMemory": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "oldRoute": "#/knowledge?tab=skills&view=waiting",
+    "hscroll": false,
+    "inboxBadge": "Inbox\n11"
+  },
+  "light-1920": {
+    "memorySegments": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "memoryPrimaries": [
+      "Add memory"
+    ],
+    "memoryText": false,
+    "searchWhileTyping": true,
+    "addFormShown": true,
+    "skillsHash": "#/knowledge?tab=skills",
+    "skillsSubtabs": [
+      "Installed · 1*",
+      "Catalog",
+      "Waiting",
+      "Sources"
+    ],
+    "skillsPrimaries": [],
+    "waitingPrimaries": [
+      "Add…"
+    ],
+    "waitingHeading": [
+      "Waiting for your approval · New skills, "
+    ],
+    "addMenuItems": [
+      "Skill…",
+      "Plugin…"
+    ],
+    "addDialog": "Add a skill\n\nFrom a folder, a zip file, or a Git repository.",
+    "catalogButtons": [
+      "Check for updates"
+    ],
+    "afterReload": [
+      "Installed · 1",
+      "Catalog",
+      "Waiting",
+      "Sources*"
+    ],
+    "backToMemory": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "oldRoute": "#/knowledge?tab=skills&view=waiting",
+    "hscroll": false,
+    "inboxBadge": "Inbox\n11"
+  },
+  "dark-720": {
+    "memorySegments": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "memoryPrimaries": [
+      "Add memory"
+    ],
+    "memoryText": false,
+    "searchWhileTyping": true,
+    "addFormShown": true,
+    "skillsHash": "#/knowledge?tab=skills",
+    "skillsSubtabs": [
+      "Installed · 1*",
+      "Catalog",
+      "Waiting",
+      "Sources"
+    ],
+    "skillsPrimaries": [],
+    "waitingPrimaries": [
+      "Add…"
+    ],
+    "waitingHeading": [
+      "Waiting for your approval · New skills, "
+    ],
+    "addMenuItems": [
+      "Skill…",
+      "Plugin…"
+    ],
+    "addDialog": "Add a skill\n\nFrom a folder, a zip file, or a Git repository.",
+    "catalogButtons": [
+      "Check for updates"
+    ],
+    "afterReload": [
+      "Installed · 1",
+      "Catalog",
+      "Waiting",
+      "Sources*"
+    ],
+    "backToMemory": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "oldRoute": "#/knowledge?tab=skills&view=waiting",
+    "hscroll": false,
+    "inboxBadge": "Inbox11"
+  },
+  "dark-1280": {
+    "memorySegments": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "memoryPrimaries": [
+      "Add memory"
+    ],
+    "memoryText": false,
+    "searchWhileTyping": true,
+    "addFormShown": true,
+    "skillsHash": "#/knowledge?tab=skills",
+    "skillsSubtabs": [
+      "Installed · 1*",
+      "Catalog",
+      "Waiting",
+      "Sources"
+    ],
+    "skillsPrimaries": [],
+    "waitingPrimaries": [
+      "Add…"
+    ],
+    "waitingHeading": [
+      "Waiting for your approval · New skills, "
+    ],
+    "addMenuItems": [
+      "Skill…",
+      "Plugin…"
+    ],
+    "addDialog": "Add a skill\n\nFrom a folder, a zip file, or a Git repository.",
+    "catalogButtons": [
+      "Check for updates"
+    ],
+    "afterReload": [
+      "Installed · 1",
+      "Catalog",
+      "Waiting",
+      "Sources*"
+    ],
+    "backToMemory": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "oldRoute": "#/knowledge?tab=skills&view=waiting",
+    "hscroll": false,
+    "inboxBadge": "Inbox\n11"
+  },
+  "dark-1920": {
+    "memorySegments": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "memoryPrimaries": [
+      "Add memory"
+    ],
+    "memoryText": false,
+    "searchWhileTyping": true,
+    "addFormShown": true,
+    "skillsHash": "#/knowledge?tab=skills",
+    "skillsSubtabs": [
+      "Installed · 1*",
+      "Catalog",
+      "Waiting",
+      "Sources"
+    ],
+    "skillsPrimaries": [],
+    "waitingPrimaries": [
+      "Add…"
+    ],
+    "waitingHeading": [
+      "Waiting for your approval · New skills, "
+    ],
+    "addMenuItems": [
+      "Skill…",
+      "Plugin…"
+    ],
+    "addDialog": "Add a skill\n\nFrom a folder, a zip file, or a Git repository.",
+    "catalogButtons": [
+      "Check for updates"
+    ],
+    "afterReload": [
+      "Installed · 1",
+      "Catalog",
+      "Waiting",
+      "Sources*"
+    ],
+    "backToMemory": [
+      "Memory*",
+      "Skills & tools"
+    ],
+    "oldRoute": "#/knowledge?tab=skills&view=waiting",
+    "hscroll": false,
+    "inboxBadge": "Inbox\n11"
+  }
+}

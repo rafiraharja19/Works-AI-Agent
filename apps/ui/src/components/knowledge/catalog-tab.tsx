@@ -16,7 +16,7 @@ import { RISK, catalogApprovalText } from "@/lib/catalog";
 import { confirmAction } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
 
-function ItemCard({ item }: { item: CatalogItem }) {
+export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting?: boolean }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const [open, setOpen] = useState(false);
@@ -34,13 +34,23 @@ function ItemCard({ item }: { item: CatalogItem }) {
         label={<span className="font-semibold">{item.name}</span>}
         description={
           <>
-            <span className="mb-0.5 flex flex-wrap items-center gap-2">
-              <Badge tone={risk.tone}>{risk.label}</Badge>
-              {item.has_scripts ? <Badge>{item.runtimes.join(", ") || "scripts"}</Badge> : <Badge>Instructions only</Badge>}
-              {item.license ? <Badge>{item.license}</Badge> : null}
-              {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
-              {item.install_as ? <Badge>{`Installed as ${item.install_as}`}</Badge> : null}
-            </span>
+            {waiting ? (
+              <span className="mb-0.5 flex flex-wrap items-center gap-2">
+                <Badge>Skill</Badge>
+                <span>
+                  From the catalog · {risk.label} · {item.has_scripts ? item.runtimes.join(", ") || "scripts" : "instructions only"}
+                  {item.license ? ` · ${item.license}` : ""}
+                </span>
+              </span>
+            ) : (
+              <span className="mb-0.5 flex flex-wrap items-center gap-2">
+                <Badge tone={risk.tone}>{risk.label}</Badge>
+                {item.has_scripts ? <Badge>{item.runtimes.join(", ") || "scripts"}</Badge> : <Badge>Instructions only</Badge>}
+                {item.license ? <Badge>{item.license}</Badge> : null}
+                {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
+                {item.install_as ? <Badge>{`Installed as ${item.install_as}`}</Badge> : null}
+              </span>
+            )}
             <span className="block break-words">{item.summary}</span>
           </>
         }
@@ -294,7 +304,7 @@ function AutoApproveCard() {
         <PaneQuery query={status}>
           {data ? (
             <>
-              <Row label="Sync now" description="Check the folder for new or changed manifests.">
+              <Row label="Folder sync" description="Check the folder for new or changed manifests.">
                 <Button
                   size="page"
                   variant="secondary"
@@ -307,7 +317,7 @@ function AutoApproveCard() {
                 </Button>
               </Row>
               <Row
-                label="Approve verified items automatically"
+                label="Automatic approval"
                 description={
                   <>
                     Off by default. Folder: <span className="break-all font-mono">{data.folder}</span>
@@ -362,7 +372,7 @@ function AutoApproveCard() {
                   </ul>
                 </PaneBlock>
               ) : null}
-              <Row label="Revoke auto-approved" description="Removes everything approved automatically and not changed by you.">
+              <Row label="Auto-approved items" description="Revoke removes everything approved automatically and not changed by you.">
                 <Button
                   size="page"
                   variant="secondary"
@@ -372,7 +382,7 @@ function AutoApproveCard() {
                     if (await run(() => autoApproveApi.revoke(), "Auto-approved items revoked")) await refresh();
                   }}
                 >
-                  Revoke auto-approved
+                  Revoke
                 </Button>
               </Row>
             </>
@@ -417,18 +427,6 @@ function RecommendedView() {
       <PaneCard>
         <PaneNote>Install only queues an item; you still review and approve it before anything runs.</PaneNote>
         <PaneBlock className="flex flex-wrap justify-end gap-2">
-          {manifest?.refresh_available ? (
-            <Button
-              size="page"
-              variant="secondary"
-              disabled={busy}
-              onClick={async () => {
-                if (await run(() => recommendedApi.refresh())) await queryClient.invalidateQueries({ queryKey: ["catalog", "recommended"] });
-              }}
-            >
-              Refresh list
-            </Button>
-          ) : null}
           <Button
             size="page"
             variant="secondary"
@@ -436,9 +434,13 @@ function RecommendedView() {
             onClick={async () => {
               let found: UpdateCheck[] = [];
               const ok = await run(async () => {
+                if (manifest?.refresh_available) await recommendedApi.refresh();
                 found = await recommendedApi.checkUpdates();
               }, "Checked for updates");
-              if (ok) setUpdates(Object.fromEntries(found.map((entry) => [entry.id, entry])));
+              if (ok) {
+                setUpdates(Object.fromEntries(found.map((entry) => [entry.id, entry])));
+                await queryClient.invalidateQueries({ queryKey: ["catalog", "recommended"] });
+              }
             }}
           >
             Check for updates
@@ -492,9 +494,8 @@ function RecommendedView() {
   );
 }
 
-/** Isi tab Catalog / Waiting / Sources di halaman Skills & tools (L4.4b). Catalog = daftar rekomendasi + yang terpasang dari katalog; Waiting = antrean tinjauan; Sources = folder manifest + impor repositori. */
-export function CatalogTab({ view }: { view: "catalog" | "waiting" | "sources" }) {
-  const queued = useQuery({ queryKey: ["catalog", "queued"], queryFn: () => catalogApi.list("queued"), enabled: view === "waiting" });
+/** Isi tab Catalog / Sources di halaman Skills & tools (L4.4b). Catalog = daftar rekomendasi + yang terpasang dari katalog; Sources = folder manifest + impor repositori. */
+export function CatalogTab({ view }: { view: "catalog" | "sources" }) {
   const approved = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => catalogApi.list("approved"), enabled: view === "catalog" });
   const [lastImport, setLastImport] = useState<CatalogImport | null>(null);
 
@@ -537,22 +538,6 @@ export function CatalogTab({ view }: { view: "catalog" | "waiting" | "sources" }
                 {lastImport.truncated ? <p className="mt-1 text-footnote text-warning-text">The repository has more than 50 skills; only the first 50 were checked.</p> : null}
               </PaneBlock>
             ) : null}
-          </PaneCard>
-        </>
-      ) : null}
-      {view === "waiting" ? (
-        <>
-          <PaneHeading note="Review the risk, what the scripts do, and the contents, then approve or reject.">Waiting for review{queued.data?.length ? ` (${queued.data.length})` : ""}</PaneHeading>
-          <PaneCard>
-            <PaneQuery query={queued}>
-              {queued.data && queued.data.length > 0 ? (
-                queued.data.map((item) => <ItemCard key={item.id} item={item} />)
-              ) : (
-                <PaneBlock>
-                  <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>
-                </PaneBlock>
-              )}
-            </PaneQuery>
           </PaneCard>
         </>
       ) : null}

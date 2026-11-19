@@ -6,7 +6,7 @@ import { envelopeApi, type EnvelopeInput } from "@/lib/tasks-api";
 export type InboxLink = { route: "knowledge" | "settings" | "chat" | "tasks"; tab?: string; section?: string; conversation?: string };
 /** 8.4: data tombol keputusan kartu izin (jawab lewat jalur yang sama dengan kartu chat). */
 /** 8.4b: usulan "Add to job permissions" yang dihitung backend (folder tepat / pola shell persis); `base_hash` = hash amplop saat dihitung. */
-export type InboxGrant = { base_hash: string | null; envelope: EnvelopeInput; summary: string };
+export type InboxGrant = { base_hash: string | null; envelope: EnvelopeInput; summary: string; adds?: { tools?: string[]; read_folders?: string[]; write_folders?: string[]; shell_patterns?: string[] } };
 export type InboxDecision = {
   pending_id: string;
   question: string;
@@ -40,11 +40,13 @@ export const inboxApi = {
   get: () => apiJson<Inbox>("/api/inbox"),
   setup: () => apiJson<SetupStatus>("/api/setup/status"),
   /** Jawab kartu izin dari Inbox: POST yang sama dengan chat; tugas jalan di backend, jadi aliran SSE tidak dibaca. */
-  decide: async (decision: InboxDecision, optionId: string) => {
+  decide: (decision: InboxDecision, optionId: string) => inboxApi.answer(decision.pending_id, decision.question, optionId),
+  /** I-05: jawab pertanyaan berpilihan dari Inbox; pertanyaan biasa dijawab dengan label opsi (model membaca label itu). */
+  answer: async (pendingId: string, question: string, selected: string) => {
     const response = await fetch(ASK_USER_RESPONSE_ENDPOINT, {
       method: "POST",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify({ pending_id: decision.pending_id, answers: [{ question: decision.question, selected: [optionId] }] }),
+      body: JSON.stringify({ pending_id: pendingId, answers: [{ question, selected: [selected] }] }),
     });
     void response.body?.cancel();
     if (!response.ok) throw new Error(`Could not send your decision (${response.status}). It may have expired or been answered in the chat.`);

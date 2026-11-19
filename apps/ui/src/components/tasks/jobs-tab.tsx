@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, MoreHorizontal } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   EMPTY_SCHEDULE,
@@ -329,9 +331,9 @@ export function JobsTab() {
                       <span className="line-clamp-2 block whitespace-pre-wrap break-words text-foreground">{job.instruction}</span>
                     </>
                   }
-                />
-                <PaneBlock className="flex flex-wrap justify-end gap-2 border-t-0 pb-3 pt-0">
-                  <Button variant="secondary"
+                >
+                  <Button
+                    variant="secondary"
                     size="page"
                     disabled={busy}
                     onClick={async () => {
@@ -354,23 +356,28 @@ export function JobsTab() {
                       Resume
                     </Button>
                   ) : null}
-                  <Button size="page" variant="secondary" onClick={() => setEditing(job)}>
-                    Edit
-                  </Button>
-                  <Button size="page" variant="secondary" onClick={() => setOpenRuns(openRuns === job.id ? null : job.id)}>
-                    {openRuns === job.id ? "Hide history" : "History"}
-                  </Button>
-                  <Button
-                    size="page"
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={async () => {
-                      if ((await confirmAction(`"${job.name}" and its history are deleted.`, { title: "Delete scheduled task?", confirmLabel: "Delete", destructive: true })) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
-                    }}
-                  >
-                    Delete
-                  </Button>
-                </PaneBlock>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <IconButton size="sm" label={`More actions for ${job.name}`}>
+                        <MoreHorizontal />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => setEditing(job)}>Edit…</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setOpenRuns(openRuns === job.id ? null : job.id)}>{openRuns === job.id ? "Hide history" : "History"}</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        disabled={busy}
+                        className="text-destructive-text"
+                        onSelect={async () => {
+                          if ((await confirmAction(`"${job.name}" and its history are deleted.`, { title: "Delete scheduled task?", confirmLabel: "Delete", destructive: true })) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
+                        }}
+                      >
+                        Delete…
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </Row>
                 {openRuns === job.id ? <RunsList job={job} /> : null}
               </div>
             ))
