@@ -15,6 +15,23 @@ describe("N14b-33: strip pemberitahuan dock", () => {
     expect(pickNotice({ offline: false, reconnecting: false, contextRatio: null })).toBeNull();
   });
 
+  it("22.6-d: batas belanja tercapai = satu strip; di bawah offline dan menyambung ulang, di atas konteks penuh", () => {
+    expect(pickNotice({ offline: false, reconnecting: false, budgetOver: true, contextRatio: 0.9 })).toBe("budget");
+    expect(pickNotice({ offline: true, reconnecting: false, budgetOver: true, contextRatio: null })).toBe("offline");
+    expect(pickNotice({ offline: false, reconnecting: true, budgetOver: true, contextRatio: null })).toBe("reconnecting");
+    expect(pickNotice({ offline: false, reconnecting: false, budgetOver: false, contextRatio: null })).toBeNull();
+  });
+
+  it("banner batas belanja: teks mockup, tombol Raise limit… membuka Usage, bisa ditutup", () => {
+    const onRaiseLimit = vi.fn();
+    render(<ChatNotice kind="budget" onRaiseLimit={onRaiseLimit} />);
+    expect(screen.getByRole("status").textContent).toContain("Monthly budget reached. Automatic tasks are waiting; chat still works.");
+    fireEvent.click(screen.getByRole("button", { name: "Raise limit…" }));
+    expect(onRaiseLimit).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("role=status; offline tidak bisa ditutup; menyambung ulang = satu baris tengah tanpa kotak dan tombol (mockup G4b)", () => {
     const { rerender } = render(<ChatNotice kind="offline" />);
     expect(screen.getByRole("status").textContent).toContain("can't reach");

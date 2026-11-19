@@ -5,6 +5,7 @@ import { Badge, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/c
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { budgetApi, providersApi, usageApi, type CompressionSnapshot, type UsageRow, type UsageToolRow } from "@/lib/settings-api";
 import { toolLabel } from "@/lib/tool-descriptions";
 
@@ -16,7 +17,8 @@ const PERIODS = [
 
 const number = new Intl.NumberFormat("en-US");
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
-const dollars = (value: number) => `$${value.toFixed(value >= 1 ? 2 : 4)}`;
+/** 2 desimal; 4 hanya untuk nilai positif di bawah $0.01 (S-09). */
+const dollars = (value: number) => `$${value.toFixed(value > 0 && value < 0.01 ? 4 : 2)}`;
 
 /** Nama tampilan provider; jatuh ke id bila daftar belum ada atau id tak dikenal. */
 function useProviderName() {
@@ -202,16 +204,18 @@ function BudgetValue({ label, hint, unit, current, parse, save, saved }: BudgetV
   );
 }
 
-/** Tiga kartu mockup 8.2c. Spent bulan ini dihitung dari /api/usage (hari 1 sampai hari ini, UTC); batas bulanan belum ditegakkan. */
+/** Tiga kartu mockup 8.2c. Spent bulan ini dari `/api/settings/budget/status` (tabel biaya per panggilan, bulan UTC); batas bulanan ditegakkan di backend (22.6-d). */
 function MonthCards() {
   const now = new Date();
   const providerName = useProviderName();
   const month = useQuery({ queryKey: ["usage", "month", now.getUTCFullYear(), now.getUTCMonth()], queryFn: () => usageApi.get(now.getUTCDate()) });
   const budget = useQuery({ queryKey: ["budget"], queryFn: budgetApi.get });
-  const spent = month.data?.totals.cost_usd ?? 0;
-  const limit = budget.data?.max_usd_per_month ?? null;
-  const over = limit !== null && limit > 0 && spent > limit;
-  const pct = limit ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+  const status = useQuery({ queryKey: ["budget", "status"], queryFn: budgetApi.status });
+  const spent = status.data?.spent_usd ?? 0;
+  const limit = status.data?.limit_usd ?? null;
+  const state = status.data?.state ?? "none";
+  const over = state === "over";
+  const pct = Math.min(100, status.data?.pct ?? 0);
   const byModel = new Map<string, { model: string; provider: string; requests: number; cost: number; priced: boolean }>();
   for (const row of month.data?.rows ?? []) {
     const key = `${row.provider_id}/${row.model_id}`;
@@ -225,26 +229,27 @@ function MonthCards() {
   return (
     <>
       <PaneCard title="This month" note={monthLabel.format(now)}>
-        <QueryState query={month}>
+        <QueryState query={status}>
           <PaneRow label="Spent">
             <span className="tabular-nums">{limit === null ? dollars(spent) : `${dollars(spent)} of ${dollars(limit)}`}</span>
           </PaneRow>
-          {limit !== null && limit > 0 ? (
+          {limit !== null ? (
             <div className="border-t border-border px-3.5 py-2">
               <div role="progressbar" aria-label="Spent this month" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                 <span className={`block h-full ${over ? "bg-warning" : "bg-success"}`} style={{ width: `${pct}%` }} />
               </div>
             </div>
           ) : null}
-          {over ? <p className="mx-3.5 mb-3 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">Over the monthly budget. Works keeps going; this limit is not enforced yet.</p> : null}
-          {month.data && !month.data.totals.cost_complete ? <p className="px-3.5 pb-3 text-footnote text-muted-foreground">Some models have no price, so the total may be higher.</p> : null}
+          {state === "near" ? <p role="status" className="mx-3.5 mb-3 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">{`${status.data?.pct}% of the monthly budget is used.`}</p> : null}
+          {over ? <p role="status" className="mx-3.5 mb-3 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">Monthly budget reached. Schedules, proactive checks, webhooks, and background tasks wait until you raise the limit or the month ends. Chat still works.</p> : null}
+          <p className="px-3.5 pb-3 text-footnote text-muted-foreground">Some models have no price, so the total may be higher.</p>
         </QueryState>
       </PaneCard>
-      <PaneCard title="Budget" note="moved here from Data">
+      <PaneCard title="Budget">
         <QueryState query={budget}>
           <BudgetValue
             label="Per task"
-            hint="stop and ask when reached"
+            hint="Stop and ask when reached"
             unit="tokens"
             current={String(budget.data?.max_tokens_per_task ?? 0)}
             parse={(text) => {
@@ -256,6 +261,7 @@ function MonthCards() {
           />
           <BudgetValue
             label="Per month"
+            hint="At the limit, automatic tasks wait and chat keeps working. You are told at 80% and at 100%."
             unit="USD"
             current={limit === null ? "" : String(limit)}
             parse={(text) => {
@@ -266,7 +272,7 @@ function MonthCards() {
             save={(value) => budgetApi.save({ max_usd_per_month: value })}
             saved="Monthly budget saved"
           />
-          <p className="px-3.5 pb-3 pt-1 text-footnote text-muted-foreground">Per task: 0 means no limit; providers that do not report token usage are not counted. Per month: empty means no limit. The monthly limit is shown here only; it does not stop anything yet.</p>
+          <p className="px-3.5 pb-3 pt-1 text-footnote text-muted-foreground">Per task: 0 means no limit; providers that do not report token usage are not counted. Per month: empty or 0 means no limit.</p>
         </QueryState>
       </PaneCard>
       <PaneCard title="By model">
@@ -292,6 +298,7 @@ export function UsageSection() {
   const data = query.data;
   const providerName = useProviderName();
   const [view, setView] = useState<"model" | "tool">("model");
+  const developer = useDeveloperMode(); // kartu kompresi hanya di Developer mode (S-08)
   const tools = useQuery({ queryKey: ["usage", "tools", days], queryFn: () => usageApi.tools(Number(days)), enabled: view === "tool" });
 
   return (
@@ -371,7 +378,7 @@ export function UsageSection() {
         </PaneCard>
       ) : null}
 
-      {data?.compression ? <CompressionCard snapshot={data.compression} days={days} /> : null}
+      {developer && data?.compression ? <CompressionCard snapshot={data.compression} days={days} /> : null}
 
       {data ? (
         <PaneCard title="Background learning">

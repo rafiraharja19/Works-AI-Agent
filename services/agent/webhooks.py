@@ -23,7 +23,8 @@ from typing import Any, Optional
 
 import untrusted
 from secret_redaction import redact_secrets
-from store import app_settings, db
+import budget_guard
+from store import db
 from store import jobs as job_store
 from store.remote import KeyedLimiter
 
@@ -185,8 +186,11 @@ async def default_start_run(row: dict[str, Any], text: str) -> Any:
 
 async def fire(row: dict[str, Any], body: bytes, *, start_run: Any = None) -> str:
     """Mulai satu run untuk hook ini dan kembalikan id run-nya. ``HookError`` 409 bila hook masih berjalan."""
-    if app_settings.automation_paused():  # satu baca kecil, sinkron: tidak menambah titik tunda sebelum ``_running`` diisi
+    reason = budget_guard.block_reason("webhook")  # bacaan kecil, sinkron: tidak menambah titik tunda sebelum ``_running`` diisi
+    if reason == "paused":
         raise HookError(503, "paused", "Works is paused.")  # henti darurat (22.6-b); dicek setelah autentikasi, jadi penelepon asing tetap 401
+    if reason:
+        raise HookError(503, "budget_exceeded", "The monthly budget is reached.")  # 22.6-d; paused menang bila keduanya berlaku
     hook_id = row["id"]
     if hook_id in _running:
         raise HookError(409, "hook_busy", "This webhook is still handling the previous request.")

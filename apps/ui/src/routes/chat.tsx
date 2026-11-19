@@ -20,6 +20,7 @@ import { ConversationMenu } from "@/components/conversation-menu";
 import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { ChatDock } from "@/components/chat-dock";
 import { ChatNotice } from "@/components/chat-notice";
+import { budgetApi } from "@/lib/settings-api";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
 import { useHealth } from "@/components/settings/diagnostics-section";
 import { OpeningChatSkeleton } from "@/components/chat-skeletons";
@@ -178,7 +179,8 @@ function BotPage() {
   const contextRatio = contextUsage?.limit_tokens ? contextUsage.used_tokens / contextUsage.limit_tokens : null;
   const reconnecting = messages.some((m) => m.role === "bot" && m.streaming && m.reconnecting);
   // Menunggu jawaban pengguna bukan stream yang bisa putus: offline tetap tampil.
-  const noticeKind = pickNotice({ offline, reconnecting, turnActive: chatStreaming && !activeQuestion, contextRatio });
+  const budgetStatus = useQuery({ queryKey: ["budget", "status"], queryFn: budgetApi.status, staleTime: 30_000, refetchInterval: 60_000, retry: false }).data;
+  const noticeKind = pickNotice({ offline, reconnecting, turnActive: chatStreaming && !activeQuestion, budgetOver: budgetStatus?.state === "over", contextRatio });
   // Giliran yang dipindah ke latar (5.7c): kueri sama dengan kartu Background tasks (cache bersama).
   const turnInBackground = useQuery({
     queryKey: ["background", conversationId],
@@ -894,7 +896,7 @@ function BotPage() {
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
           <div data-chat-dock="" className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
-          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} onRaiseLimit={() => void navigate({ to: "/settings", search: { section: "usage" } })} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined}>
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}

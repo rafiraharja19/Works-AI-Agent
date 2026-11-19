@@ -314,10 +314,14 @@ export const subagentsApi = {
 
 // --- anggaran token dan backup -------------------------------------------------------------------------------------------
 
-/** `max_usd_per_month` null = tanpa batas; belum ditegakkan (hanya ditampilkan). */
+/** `max_usd_per_month` null atau 0 = tanpa batas; ditegakkan backend (22.6-d). */
 export type BudgetSettings = { max_tokens_per_task: number; max_usd_per_month: number | null };
 
+/** Belanja bulan ini (UTC) terhadap batas. `pct` dan `limit_usd` null bila `state` = "none". */
+export type BudgetStatus = { month: string; spent_usd: number; limit_usd: number | null; pct: number | null; state: "none" | "under" | "near" | "over" };
+
 export const budgetApi = {
+  status: () => apiJson<BudgetStatus>("/api/settings/budget/status"),
   get: () => apiJson<BudgetSettings>("/api/settings/budget"),
   save: (changes: Partial<BudgetSettings>) => apiJson<BudgetSettings>("/api/settings/budget", { method: "PUT", json: changes }),
 };

@@ -318,6 +318,9 @@ def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, out
 
     usage_calls.record(day=today(), provider_id=provider_id, model_id=model_id, input_tokens=input_tokens, output_tokens=output_tokens,
                        cached=cached, written=written, cost_usd=cost if priced else None, tool=tool)
+    import budget_guard
+
+    budget_guard.check_thresholds()  # 22.6-d: notifikasi 80%/100%; tidak pernah melempar
 
 
 def _record_tokens(provider_id: str, raw: Any, model_id: Optional[str] = None, tool: Optional[str] = None) -> None:
