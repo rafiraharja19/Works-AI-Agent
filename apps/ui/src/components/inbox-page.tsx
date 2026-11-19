@@ -10,6 +10,7 @@ import { hideInboxItem, inboxApi, isInboxHidden, type InboxItem, type InboxLink 
 import { mcpApi } from "@/lib/settings-api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { toolsApi } from "@/lib/tools-api";
+import { grantSentence, useQuestionChoices } from "@/lib/inbox-question";
 import { cn } from "@/lib/utils";
 import { formatWhen } from "@/lib/format-when";
 
@@ -62,22 +63,23 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const done = Boolean(item.done);
-  const choices = item.actionable && !done ? verdicts(item) : [];
+  const asked = useQuestionChoices(item);
+  const choices = item.actionable && !done ? [...verdicts(item), ...(asked ? asked.options.map((option): Verdict => ({ label: option.label, run: () => inboxApi.answer(asked.pendingId, asked.question, option.label) })) : [])] : [];
   const Icon = iconFor(item);
   const when = item.created_at ? formatWhen(item.created_at) : "";
   return (
-    <li className={cn("mb-2 flex items-start gap-3 rounded-xl border-hairline bg-grouped-card px-3.5 py-3", done && "opacity-45")} data-inbox-item={item.id} data-done={done || undefined}>
+    <li className={"mb-2 flex items-start gap-3 rounded-xl border-hairline bg-grouped-card px-3.5 py-3"} data-inbox-item={item.id} data-done={done || undefined}>
       <div className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-surface text-muted-foreground" aria-hidden="true">
         <Icon className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="break-words text-callout font-medium">{item.title}</span>
+          <span className={cn("break-words text-callout font-medium", done && "text-muted-foreground")}>{item.title}</span>
           {done ? <Badge tone="good">Done</Badge> : null}
         </div>
         {item.detail ? <p className="mt-0.5 line-clamp-2 break-words text-footnote leading-normal text-muted-foreground" title={item.detail}>{item.detail}</p> : null}
         {item.decision?.target ? <p className="mt-0.5 line-clamp-2 break-all font-mono text-footnote text-muted-foreground" title={item.decision.target}>{item.decision.target}</p> : null}
-        {item.decision?.grant && !done ? <p className="mt-0.5 line-clamp-2 break-all text-footnote text-muted-foreground" title={item.decision.grant.summary}>{`Add to job permissions adds: ${item.decision.grant.summary}`}</p> : null}
+        {item.decision?.grant && !done ? <p className="mt-0.5 line-clamp-2 break-all text-footnote text-muted-foreground" title={grantSentence(item.decision.grant, item.decision.target)}>{grantSentence(item.decision.grant, item.decision.target)}</p> : null}
         <p className="mt-1 text-caption text-muted-foreground">{`From ${ORIGIN[item.link.route]}${when ? ` · ${when}` : ""}`}</p>
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Decide: ${item.title}`}>
           {choices.map((choice) => (
@@ -150,12 +152,12 @@ export function InboxPage() {
     <div className="flex min-h-0 flex-1 flex-col">
     <AppToolbar title="Inbox" />
     <div className="page-scale min-h-0 flex-1 overflow-y-auto bg-grouped">
-    <div className="mx-auto flex w-full max-w-[760px] flex-col px-6 pb-5 pt-1">
+    <div className="mx-auto flex w-full max-w-3xl flex-col px-6 pb-5 pt-1">
       <QueryState query={query}>
         <section aria-labelledby="waiting-title">
           <h2 id="waiting-title" className={SEC} style={{ marginTop: 0 }}>
             <Hand className="icon-sm" aria-hidden="true" />
-            Needs your decision{waiting.length ? ` (${waiting.length})` : ""}<span className="font-normal text-muted-foreground"> · one place for every approval</span>
+            Needs your decision{waiting.length ? ` (${waiting.length})` : ""}
           </h2>
           {waiting.length || finished.length ? (
             <ul>
@@ -184,7 +186,7 @@ export function InboxPage() {
           <section aria-labelledby="recent-title">
             <h2 id="recent-title" className={SEC}>
               <Bell className="icon-sm" aria-hidden="true" />
-              Updates<span className="font-normal text-muted-foreground"> · merged from Tasks › Notifications</span>
+              Updates
             </h2>
             <ul className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
               {recent.map((item) => (
