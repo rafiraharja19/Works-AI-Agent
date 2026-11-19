@@ -121,7 +121,15 @@ export const outsideApi = {
 // --- MCP ----------------------------------------------------------------------------------------------------------------
 
 /** Yang akan terjadi bila server disetujui (15.9-c). Tidak pernah memuat nilai rahasia. */
+/** Hasil cek advisori OSV (22.6-a). `unchecked` = "Not checked" (OSV tidak terjangkau, K-13); `skipped` = bukan paket npx/uvx. */
+export type McpAdvisory = {
+  status: "clean" | "advisories" | "malware" | "unchecked" | "skipped";
+  package: string | null;
+  advisories: { id: string; severity: string | null; summary: string | null }[];
+};
+
 export type McpManifest = {
+  advisory?: McpAdvisory | null;
   transport: "stdio" | "http";
   command_line: string;
   package: string | null;
@@ -181,6 +189,7 @@ export const mcpApi = {
   list: async () => (await apiJson<{ servers: McpServer[] }>("/api/mcp/servers")).servers,
   add: (input: McpServerInput) => apiJson("/api/mcp/servers", { method: "POST", json: input }),
   approve: (id: string) => apiJson<{ connected: boolean }>(`/api/mcp/servers/${enc(id)}/approve`, { method: "POST" }),
+  advisory: (id: string) => apiJson<McpAdvisory>(`/api/mcp/servers/${enc(id)}/advisory`, { method: "POST" }),
   deny: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}/deny`, { method: "POST" }),
   remove: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}`, { method: "DELETE" }),
   startOAuth: (id: string) => apiJson<{ status: string }>(`/api/mcp/servers/${enc(id)}/oauth/start`, { method: "POST" }),
@@ -195,12 +204,24 @@ export function mcpCommandLine(server: McpServer): string {
   return server.manifest?.command_line || (server.transport === "stdio" ? [server.command, ...server.args].join(" ") : (server.url ?? ""));
 }
 
+/** Baris "Advisories" di kartu izin pasang (mockup 22, empat keadaan). Kosong bila tidak ada yang dicek. */
+export function mcpAdvisoryLines(advisory?: McpAdvisory | null): string[] {
+  if (!advisory || advisory.status === "skipped") return [];
+  if (advisory.status === "clean") return ["Advisories: No known advisories"];
+  if (advisory.status === "unchecked") return ["Advisories: Not checked", "The advisory service could not be reached. The version is pinned."];
+  const items = advisory.advisories.map((item) => [item.id, item.severity, item.summary].filter(Boolean).join(" · "));
+  if (advisory.status === "malware") return ["Advisories: Blocked", ...items.slice(0, 1).map((item) => `${item} · this version is reported as malware.`)];
+  return [`Advisories: ${items.length === 1 ? "1 advisory" : `${items.length} advisories`}`, ...items.slice(0, 3)];
+}
+
 /** Teks kartu tanpa perintah (perintah tampil di blok kode terpisah lewat `mcpCommandLine`). */
-export function mcpApprovalText(server: McpServer): string {
+export function mcpApprovalText(server: McpServer, advisory?: McpAdvisory | null): string {
   const manifest = server.manifest;
   const lines = [`"${server.id}" will run this on your computer:`];
   if (manifest?.package) lines.push("", `Package: ${manifest.package}`);
   if (manifest && manifest.env.length > 0) lines.push("", "Environment:", ...manifest.env.map((item) => `  ${item.name}: ${item.set ? "has a value" : "no value yet"}`));
+  const advisoryLines = mcpAdvisoryLines(advisory ?? manifest?.advisory);
+  if (advisoryLines.length > 0) lines.push("", ...advisoryLines);
   if (manifest?.catalog) lines.push("", mcpRiskText(manifest.catalog));
   if (manifest && manifest.warnings.length > 0) lines.push("", ...manifest.warnings);
   return lines.join("\n");

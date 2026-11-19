@@ -394,7 +394,14 @@ type McpFilter = (typeof MCP_FILTERS)[number]["value"];
 
 async function approveServer(server: McpServer, run: ReturnType<typeof useAction>["run"], refresh: () => Promise<unknown>) {
   const changed = server.reapproval ? "It changed since you approved it (its command or its tools).\n\n" : "";
-  if (!(await confirmAction(`${changed}${mcpApprovalText(server)}`, { title: "Approve MCP server?", confirmLabel: "Approve", code: mcpCommandLine(server) }))) return;
+  const advisory = server.transport === "stdio" ? await mcpApi.advisory(server.id).catch(() => null) : null; // gagal = "Not checked"; server tetap menilai lagi saat disetujui
+  // Malware: tidak ada kartu untuk disetujui; approve ditolak server (409 package_malware) dan galatnya tampil lewat `run`.
+  if (advisory?.status === "malware") {
+    await run(() => mcpApi.approve(server.id));
+    await refresh();
+    return;
+  }
+  if (!(await confirmAction(`${changed}${mcpApprovalText(server, advisory ?? undefined)}`, { title: "Approve MCP server?", confirmLabel: "Approve", code: mcpCommandLine(server) }))) return;
   if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
 }
 

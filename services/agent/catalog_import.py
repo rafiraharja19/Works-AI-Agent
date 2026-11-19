@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+import osv_check
 import skill_format
 import skills_store
 from store import audit, catalog, db
@@ -204,6 +205,11 @@ def _approve_mcp(item: dict[str, Any], *, actor: str = "user", connect: bool = T
         mcp_store.add_server(server_id, transport, command=definition.get("command"), args=definition.get("args") or [], url=definition.get("url"), env_refs={}, trust="ask", auth=definition.get("auth") or "none")
     except ValueError as exc:
         raise CatalogError(f"The MCP server could not be registered: {exc}") from None
+    advisory = osv_check.check(definition.get("command"), definition.get("args") or []) if transport == "stdio" else osv_check.check(None, [])
+    audit.record_quietly(f"mcp:{server_id}", "admin", osv_check.audit_decision(advisory), summary=osv_check.audit_summary(advisory), detail=osv_check.audit_detail(advisory), actor=actor)
+    if advisory["status"] == "malware":  # K-13: MAL- selalu menolak, juga untuk persetujuan otomatis
+        mcp_store.delete(server_id)
+        raise CatalogError("This package version is reported as malware, so Works did not install it.")
     try:
         mcp_store.set_status(server_id, "approved")
         audit.record(f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)
