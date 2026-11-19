@@ -98,7 +98,16 @@ def _finish(run_id: str, status: str, *, conversation_id: Optional[str] = None, 
 # --- /bg: sesi agent penuh --------------------------------------------------------------------------------------------
 
 
+def _check_budget() -> None:
+    """22.6-d: tugas latar baru tidak dimulai saat batas belanja bulanan tercapai (``adopt`` memindahkan giliran yang sudah berjalan, jadi tidak diperiksa)."""
+    import budget_guard
+
+    if budget_guard.block_reason("background", respect_pause=False):
+        raise BackgroundError(409, "budget_exceeded", "The monthly budget is reached. Raise the limit in Settings › Usage & budget to start background tasks.")
+
+
 async def start_bg(instruction: str, source_conversation_id: Optional[str] = None, *, start_run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
+    await asyncio.to_thread(_check_budget)
     row = await asyncio.to_thread(_create, "bg", instruction, source_conversation_id)
     try:
         run = await (start_run or _default_start)(row["instruction"])
@@ -206,6 +215,7 @@ def start_delegate(
 ) -> dict[str, Any]:
     """Mulai subagent di latar (dipanggil dari thread tool). ``tasks`` = [(profil, instruksi)]; ``afters`` (opsional, sejajar) = posisi tugas yang ditunggu. Mengembalikan baris tugas latar."""
     summary = "; ".join(instruction for _profile, instruction in tasks)
+    _check_budget()
     row = _create("delegate", summary, getattr(parent, "conversation_id", None))
     cancel = threading.Event()
     _cancel_events[row["id"]] = cancel

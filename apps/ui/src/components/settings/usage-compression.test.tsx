@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { setDeveloperMode } from "@/components/settings/diagnostics-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import type { CompressionSnapshot } from "@/lib/settings-api";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -13,7 +14,10 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
+beforeEach(() => setDeveloperMode(true)); // kartu kompresi hanya di Developer mode (22.6-d, S-08)
+
 afterEach(() => {
+  setDeveloperMode(false);
   cleanup();
   vi.unstubAllGlobals();
 });

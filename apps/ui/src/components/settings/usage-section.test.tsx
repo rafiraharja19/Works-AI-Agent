@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { setDeveloperMode } from "@/components/settings/diagnostics-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { renderWithApp, stubBackend } from "@/test/render";
 
@@ -37,13 +38,13 @@ describe("Usage pane", () => {
     renderWithApp(<UsageSection />);
     expect(await screen.findByText("6,000")).toBeTruthy(); // input tokens
     expect(screen.getByText("40%")).toBeTruthy(); // cache hit rate
-    expect(screen.getByText("$0.0240", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("$0.02", { selector: "dd" })).toBeTruthy(); // 2 desimal (S-09)
     expect(screen.getByText("Some models have no price")).toBeTruthy();
     const table = screen.getByRole("table", { name: "Usage by day and model" });
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(3); // header + 2
     expect(within(rows[1]!).getByText("claude-x")).toBeTruthy();
-    expect(within(rows[1]!).getByText("$0.0240")).toBeTruthy();
+    expect(within(rows[1]!).getByText("$0.02")).toBeTruthy();
     expect(within(rows[2]!).getByText("No price")).toBeTruthy();
     expect(screen.getByText(/of 20 calls used today/)).toBeTruthy();
   });
@@ -90,8 +91,15 @@ describe("Usage pane", () => {
 
   it("shows This month, Budget and By model cards and saves the budget", async () => {
     let budget = { max_tokens_per_task: 50000, max_usd_per_month: 0.02 as number | null };
+    const status = () => {
+      const limit = budget.max_usd_per_month || null;
+      return limit === null
+        ? { month: "2026-10", spent_usd: 0.024, limit_usd: null, pct: null, state: "none" }
+        : { month: "2026-10", spent_usd: 0.024, limit_usd: limit, pct: Math.floor((0.024 / limit) * 100), state: 0.024 >= limit ? "over" : "under" };
+    };
     const calls = stubBackend({
       "GET /api/usage": DATA,
+      "GET /api/settings/budget/status": status,
       "GET /api/settings/budget": () => budget,
       "PUT /api/settings/budget": (init?: RequestInit) => {
         budget = { ...budget, ...JSON.parse(String(init?.body)) };
@@ -99,16 +107,19 @@ describe("Usage pane", () => {
       },
     });
     renderWithApp(<UsageSection />);
-    expect(await screen.findByText("$0.0240 of $0.0200")).toBeTruthy(); // lewat batas, tetap tampil
+    expect(await screen.findByText("$0.02 of $0.02")).toBeTruthy(); // lewat batas, tetap tampil
     expect(screen.getByRole("progressbar", { name: "Spent this month" }).getAttribute("aria-valuenow")).toBe("100");
-    expect(screen.getByText(/this limit is not enforced yet/)).toBeTruthy();
-    expect(screen.getByText("4 requests · $0.0240")).toBeTruthy();
+    expect(screen.getByText(/Monthly budget reached\. Schedules, proactive checks, webhooks, and background tasks wait/)).toBeTruthy();
+    expect(screen.getByText("At the limit, automatic tasks wait and chat keeps working. You are told at 80% and at 100%.")).toBeTruthy();
+    expect(screen.queryByText(/moved here/)).toBeNull();
+    expect(screen.queryByText(/not enforced yet|does not stop anything/)).toBeNull();
+    expect(screen.getByText("4 requests · $0.02")).toBeTruthy();
     expect(screen.getByText("2 requests · No price")).toBeTruthy();
     const perMonth = screen.getByRole("textbox", { name: "Per month" });
     fireEvent.change(perMonth, { target: { value: "" } });
     fireEvent.click(within(perMonth.closest("form")!).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/settings/budget")?.body).toEqual({ max_usd_per_month: null }));
-    expect(await screen.findByText("$0.0240", { selector: "span.tabular-nums" })).toBeTruthy(); // tanpa batas: tanpa "of" dan tanpa bar
+    expect(await screen.findByText("$0.02", { selector: "span.tabular-nums" })).toBeTruthy(); // tanpa batas: tanpa "of" dan tanpa bar
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
@@ -118,6 +129,43 @@ describe("Usage pane", () => {
     const perTask = await screen.findByRole("textbox", { name: "Per task" });
     fireEvent.change(perTask, { target: { value: "-5" } });
     expect((within(perTask.closest("form")!).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("22.6-d: batas belanja di pane Usage", () => {
+  it("80%: peringatan kuning dan bar; di bawah batas tanpa peringatan", async () => {
+    stubBackend({
+      "GET /api/usage": DATA,
+      "GET /api/settings/budget": { max_tokens_per_task: 0, max_usd_per_month: 30 },
+      "GET /api/settings/budget/status": { month: "2026-10", spent_usd: 24.6, limit_usd: 30, pct: 82, state: "near" },
+    });
+    renderWithApp(<UsageSection />);
+    expect(await screen.findByText("$24.60 of $30.00")).toBeTruthy();
+    expect(screen.getByText("82% of the monthly budget is used.")).toBeTruthy();
+    expect(screen.queryByText(/Monthly budget reached/)).toBeNull();
+  });
+
+  it("biaya: 2 desimal, 4 hanya di bawah $0.01", async () => {
+    stubBackend({
+      "GET /api/usage": { ...DATA, totals: { ...DATA.totals, cost_usd: 0.004 } },
+      "GET /api/settings/budget/status": { month: "2026-10", spent_usd: 0.004, limit_usd: null, pct: null, state: "none" },
+    });
+    renderWithApp(<UsageSection />);
+    expect(await screen.findByText("$0.0040", { selector: "dd" })).toBeTruthy();
+  });
+
+  it("kartu kompresi hanya di Developer mode (S-08)", async () => {
+    const compression = { mode: "shadow", verdict: "small", totals: { saved_tokens: 0, saved_pct_of_tool_results: 0, saved_pct_of_input: 0, observed_tokens: 0, input_tokens: 0, calls: 0, capped_tokens: 0, lossless_saved_tokens: 0 }, tools: [] };
+    stubBackend({ "GET /api/usage": { ...DATA, compression }, "GET /api/settings/budget/status": { month: "2026-10", spent_usd: 0, limit_usd: null, pct: null, state: "none" } });
+    window.localStorage.removeItem("works.developerMode");
+    const { unmount } = renderWithApp(<UsageSection />);
+    await screen.findByText("6,000");
+    expect(screen.queryByText("Tool result compression (preview)")).toBeNull();
+    unmount();
+    setDeveloperMode(true);
+    renderWithApp(<UsageSection />);
+    expect(await screen.findByText("Tool result compression (preview)")).toBeTruthy();
+    setDeveloperMode(false);
   });
 });
 

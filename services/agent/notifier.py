@@ -32,3 +32,18 @@ def notify(job: dict[str, Any], run: dict[str, Any], event: str, title: str, bod
         except Exception as exc:  # noqa: BLE001 - notifikasi gagal tidak boleh menjatuhkan scheduler
             logger.warning("notifikasi %s gagal: %s", channel, type(exc).__name__)
     return ids
+
+
+def notify_budget(level: int, spent: float, limit: float, month: str) -> list[int]:
+    """Notifikasi batas belanja bulanan (22.6-d) ke riwayat dan desktop; satu kali per bulan per tingkat (``dedupe_key``)."""
+    if level >= 100:
+        title, body = "Monthly budget reached", "Automatic tasks are waiting. Chat still works."
+    else:
+        title, body = f"{level}% of the monthly budget used", f"${spent:.2f} of ${limit:.2f} this month."
+    ids: list[int] = []
+    for channel in ("history", "desktop"):
+        try:
+            ids.append(job_store.add_notification(channel, "budget", title, body, dedupe_key=f"budget:{month}:{level}"))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("notifikasi batas belanja %s gagal: %s", channel, type(exc).__name__)
+    return ids
