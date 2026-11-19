@@ -49,7 +49,7 @@ class ToolTests(Case):
         result = self.propose()
         self.assertEqual(result["status"], "pending_owner_decision")
         self.assertIsNone(store.get_profile("perangkum-email"))
-        self.assertEqual({p["id"] for p in store.list_profiles()}, {"peneliti", "peringkas"})
+        self.assertEqual({p["id"] for p in store.list_profiles()}, {"peneliti", "peneliti-lokal", "peringkas"})
         row = proposals.get(result["proposal_id"])
         self.assertEqual((row["status"], row["fields"]["tools"], row["conversation_id"]), ("pending", ["calculate"], "c1"))
         self.assertEqual([r["decision"] for r in audit.recent(5, "propose_subagent_profile")], ["asked"])
