@@ -1,0 +1,194 @@
+{
+  "clean-light-720": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: No known advisories\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: No known advisories"
+    ],
+    "hscroll": "false"
+  },
+  "warn-light-720": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: 1 advisory\nGHSA-7q2p-x4vm-93rr · moderate · path traversal in file export\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: 1 advisory",
+      "GHSA-7q2p-x4vm-93rr · moderate · path traversal in file export"
+    ],
+    "hscroll": "false"
+  },
+  "mal-light-720": {
+    "clickedApprove": true,
+    "toast": true,
+    "dialogOpen": false,
+    "hscroll": "false"
+  },
+  "off-light-720": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: Not checked\nThe advisory service could not be reached. The version is pinned.\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: Not checked",
+      "The advisory service could not be reached. The version is pinned."
+    ],
+    "hscroll": "false"
+  },
+  "clean-light-1280": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: No known advisories\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: No known advisories"
+    ],
+    "hscroll": "false"
+  },
+  "warn-light-1280": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: 1 advisory\nGHSA-7q2p-x4vm-93rr · moderate · path traversal in file export\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: 1 advisory",
+      "GHSA-7q2p-x4vm-93rr · moderate · path traversal in file export"
+    ],
+    "hscroll": "false"
+  },
+  "mal-light-1280": {
+    "clickedApprove": true,
+    "toast": true,
+    "dialogOpen": false,
+    "hscroll": "false"
+  },
+  "off-light-1280": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: Not checked\nThe advisory service could not be reached. The version is pinned.\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: Not checked",
+      "The advisory service could not be reached. The version is pinned."
+    ],
+    "hscroll": "false"
+  },
+  "clean-light-1920": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: No known advisories\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: No known advisories"
+    ],
+    "hscroll": "false"
+  },
+  "warn-light-1920": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: 1 advisory\nGHSA-7q2p-x4vm-93rr · moderate · path traversal in file export\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: 1 advisory",
+      "GHSA-7q2p-x4vm-93rr · moderate · path traversal in file export"
+    ],
+    "hscroll": "false"
+  },
+  "mal-light-1920": {
+    "clickedApprove": true,
+    "toast": true,
+    "dialogOpen": false,
+    "hscroll": "false"
+  },
+  "off-light-1920": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: Not checked\nThe advisory service could not be reached. The version is pinned.\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: Not checked",
+      "The advisory service could not be reached. The version is pinned."
+    ],
+    "hscroll": "false"
+  },
+  "clean-dark-720": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: No known advisories\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: No known advisories"
+    ],
+    "hscroll": "false"
+  },
+  "warn-dark-720": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: 1 advisory\nGHSA-7q2p-x4vm-93rr · moderate · path traversal in file export\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: 1 advisory",
+      "GHSA-7q2p-x4vm-93rr · moderate · path traversal in file export"
+    ],
+    "hscroll": "false"
+  },
+  "mal-dark-720": {
+    "clickedApprove": true,
+    "toast": true,
+    "dialogOpen": false,
+    "hscroll": "false"
+  },
+  "off-dark-720": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: Not checked\nThe advisory service could not be reached. The version is pinned.\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: Not checked",
+      "The advisory service could not be reached. The version is pinned."
+    ],
+    "hscroll": "false"
+  },
+  "clean-dark-1280": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: No known advisories\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: No known advisories"
+    ],
+    "hscroll": "false"
+  },
+  "warn-dark-1280": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: 1 advisory\nGHSA-7q2p-x4vm-93rr · moderate · path traversal in file export\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: 1 advisory",
+      "GHSA-7q2p-x4vm-93rr · moderate · path traversal in file export"
+    ],
+    "hscroll": "false"
+  },
+  "mal-dark-1280": {
+    "clickedApprove": true,
+    "toast": true,
+    "dialogOpen": false,
+    "hscroll": "false"
+  },
+  "off-dark-1280": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: Not checked\nThe advisory service could not be reached. The version is pinned.\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: Not checked",
+      "The advisory service could not be reached. The version is pinned."
+    ],
+    "hscroll": "false"
+  },
+  "clean-dark-1920": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: No known advisories\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: No known advisories"
+    ],
+    "hscroll": "false"
+  },
+  "warn-dark-1920": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: 1 advisory\nGHSA-7q2p-x4vm-93rr · moderate · path traversal in file export\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: 1 advisory",
+      "GHSA-7q2p-x4vm-93rr · moderate · path traversal in file export"
+    ],
+    "hscroll": "false"
+  },
+  "mal-dark-1920": {
+    "clickedApprove": true,
+    "toast": true,
+    "dialogOpen": false,
+    "hscroll": "false"
+  },
+  "off-dark-1920": {
+    "clickedApprove": true,
+    "dialog": "Approve MCP server?\n\n\"notes\" will run this on your computer:\n\nPackage: notes-mcp@1.4.1\n\nAdvisories: Not checked\nThe advisory service could not be reached. The version is pinned.\n\nnpx -y notes-mcp@1.4.1\nCancel\nApprove",
+    "advisoryLine": [
+      "Advisories: Not checked",
+      "The advisory service could not be reached. The version is pinned."
+    ],
+    "hscroll": "false"
+  }
+}
