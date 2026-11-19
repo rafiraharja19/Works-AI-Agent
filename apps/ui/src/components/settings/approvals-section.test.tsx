@@ -37,22 +37,24 @@ describe("Approvals & safety pane", () => {
   it("builds the regex from plain words: Deny contains, and sends the fields", async () => {
     const calls = stubBackend({ "GET /api/approval-policy": POLICY, "POST /api/approval-rules": { rule: POLICY.rules[0] } });
     renderWithApp(<ApprovalsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     await screen.findByLabelText(/^Command/);
     fireEvent.click(screen.getByRole("radio", { name: "Deny" }));
     pickOption("Match", "Command contains");
     fireEvent.change(screen.getByLabelText(/^Command/), { target: { value: "rm -rf /" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
     await waitFor(() => expect(calls.find((call) => call.key === "POST /api/approval-rules")?.body).toMatchObject({ action: "deny", tool: "run_shell", pattern: "rm -rf /" }));
   });
 
   it("Allow shell starts-with refuses chained commands; contains is not offered for Allow", async () => {
     const calls = stubBackend({ "GET /api/approval-policy": POLICY, "POST /api/approval-rules": { rule: POLICY.rules[0] } });
     renderWithApp(<ApprovalsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     fireEvent.change(await screen.findByLabelText(/^Command/), { target: { value: "npm test" } });
     fireEvent.click(screen.getByRole("combobox", { name: "Match" }));
     expect(screen.queryByRole("option", { name: "Command contains" })).toBeNull();
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
     await waitFor(() => {
       const body = calls.find((call) => call.key === "POST /api/approval-rules")?.body as { pattern: string };
       expect(body.pattern.startsWith("^npm test")).toBe(true);
@@ -65,6 +67,7 @@ describe("Approvals & safety pane", () => {
     stubBackend({ "GET /api/approval-policy": POLICY });
     window.localStorage.setItem("works.developerMode", "0");
     const { unmount } = renderWithApp(<ApprovalsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     await screen.findByLabelText(/^Command/);
     fireEvent.click(screen.getByRole("combobox", { name: "Match" }));
     expect(screen.queryByRole("option", { name: "Regular expression" })).toBeNull();
@@ -73,6 +76,7 @@ describe("Approvals & safety pane", () => {
     window.localStorage.setItem("works.developerMode", "1");
     stubBackend({ "GET /api/approval-policy": POLICY });
     renderWithApp(<ApprovalsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     await screen.findByLabelText(/^Command/);
     fireEvent.click(screen.getByRole("combobox", { name: "Match" }));
     expect(screen.getByRole("option", { name: "Regular expression" })).toBeTruthy();
@@ -86,6 +90,15 @@ describe("Approvals & safety pane", () => {
     expect(await screen.findByText("^git status")).toBeTruthy();
     expect(screen.getByText("git push")).toBeTruthy();
     expect(screen.getAllByText(/Command starts with/).length).toBeGreaterThan(0); // baris aturan + pilihan Match
+  });
+
+  it("keeps the rule form closed until Add rule is pressed", async () => {
+    stubBackend({ "GET /api/approval-policy": POLICY });
+    renderWithApp(<ApprovalsSection />);
+    await screen.findByText("^git status");
+    expect(screen.queryByLabelText(/^Command/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    expect(screen.getByLabelText(/^Command/)).toBeTruthy();
   });
 
   it("turns smart approval on", async () => {

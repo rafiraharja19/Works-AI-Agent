@@ -1,0 +1,19 @@
+OK    light 720: chip tidak tampil (sebelum muat ulang) — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    light 720: sama sesudah muat ulang — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    light 720: tanpa judul kanal
+OK    light 1280: chip tidak tampil (sebelum muat ulang) — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    light 1280: sama sesudah muat ulang — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    light 1280: tanpa judul kanal
+OK    light 1920: chip tidak tampil (sebelum muat ulang) — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    light 1920: sama sesudah muat ulang — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    light 1920: tanpa judul kanal
+OK    dark 720: chip tidak tampil (sebelum muat ulang) — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    dark 720: sama sesudah muat ulang — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    dark 720: tanpa judul kanal
+OK    dark 1280: chip tidak tampil (sebelum muat ulang) — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    dark 1280: sama sesudah muat ulang — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    dark 1280: tanpa judul kanal
+OK    dark 1920: chip tidak tampil (sebelum muat ulang) — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    dark 1920: sama sesudah muat ulang — {"chip":false,"radios":[],"groups":["desktop"],"rows":6}
+OK    dark 1920: tanpa judul kanal
+LULUS: 0 gagal

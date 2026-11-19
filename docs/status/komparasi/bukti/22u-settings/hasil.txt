@@ -1,0 +1,32 @@
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 720) — {"header":true,"sidebar":true,"ph":"","badge":true}
+OK    17 pane ada (light 720) — 17
+OK    tiap pane: aktif, terlihat penuh di daftar, ada kalimat penjelas (light 720)
+OK    muat ulang di Diagnostics: pane aktif terlihat (light 720)
+OK    tanpa lencana New di 1.11.0 (light 720)
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 1280) — {"header":true,"sidebar":true,"ph":"","badge":true}
+OK    17 pane ada (light 1280) — 17
+OK    tiap pane: aktif, terlihat penuh di daftar, ada kalimat penjelas (light 1280)
+OK    muat ulang di Diagnostics: pane aktif terlihat (light 1280)
+OK    tanpa lencana New di 1.11.0 (light 1280)
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 1920) — {"header":true,"sidebar":true,"ph":"","badge":true}
+OK    17 pane ada (light 1920) — 17
+OK    tiap pane: aktif, terlihat penuh di daftar, ada kalimat penjelas (light 1920)
+OK    muat ulang di Diagnostics: pane aktif terlihat (light 1920)
+OK    tanpa lencana New di 1.11.0 (light 1920)
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 720) — {"header":true,"sidebar":true,"ph":"","badge":true}
+OK    17 pane ada (dark 720) — 17
+OK    tiap pane: aktif, terlihat penuh di daftar, ada kalimat penjelas (dark 720)
+OK    muat ulang di Diagnostics: pane aktif terlihat (dark 720)
+OK    tanpa lencana New di 1.11.0 (dark 720)
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 1280) — {"header":true,"sidebar":true,"ph":"","badge":true}
+OK    17 pane ada (dark 1280) — 17
+OK    tiap pane: aktif, terlihat penuh di daftar, ada kalimat penjelas (dark 1280)
+OK    muat ulang di Diagnostics: pane aktif terlihat (dark 1280)
+OK    tanpa lencana New di 1.11.0 (dark 1280)
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 1920) — {"header":true,"sidebar":true,"ph":"","badge":true}
+OK    17 pane ada (dark 1920) — 17
+OK    tiap pane: aktif, terlihat penuh di daftar, ada kalimat penjelas (dark 1920)
+OK    muat ulang di Diagnostics: pane aktif terlihat (dark 1920)
+OK    tanpa lencana New di 1.11.0 (dark 1920)
+
+30/30 lulus
