@@ -154,6 +154,41 @@ a{color:var(--link)}
 .bubble.me{align-self:flex-end;background:var(--primary);color:#fff}
 .bubble.bot{align-self:flex-start;background:var(--surface)}
 h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
+
+/* Models & keys ringkas (22.2-r) */
+.pane-lead{margin:-6px 0 0;font-size:13px;color:var(--muted)}
+.segbar{display:flex;align-items:center;gap:8px}
+.seg.wide button{padding:4px 14px}
+.srow{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:.5px solid var(--border)}
+.srow .input{flex:1}
+.mrow{border-top:.5px solid var(--border)}
+.mhead{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:7px 14px;min-height:44px}
+.mhead:hover{background:var(--surface)}
+.mhead[aria-expanded=true]{background:var(--bg-accent)}
+.mhead .mn{flex:1;min-width:0;display:flex;flex-direction:column}
+.mhead .mn b{font:12px var(--mono);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhead .mn small{font-size:12px;color:var(--muted)}
+.mhead .mroles{width:118px;font-size:12px;color:var(--muted);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhead .mprice{width:104px;font-size:12px;text-align:right;white-space:nowrap}
+.mhead .chev{width:14px;color:var(--muted);font-size:11px}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 14px 12px;background:var(--bg);border-top:.5px solid var(--border)}
+.detail label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.detail .full{grid-column:1/-1}
+.detail .foot{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.gh{margin:0;padding:6px 14px;font-size:11px;font-weight:400;color:var(--muted);background:var(--surface);border-top:.5px solid var(--border)}
+.kform{display:flex;gap:8px;padding:0 14px 10px;flex-wrap:wrap}
+.kform .input{flex:1;min-width:160px}
+.tgl{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px;font-size:13px}
+.tgl:hover{background:var(--surface)}
+.win.n720 .settings{grid-template-columns:1fr;height:auto}
+.win.n720 .nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}
+.win.n720 .nav h3{display:none}
+.win.n720 .nav button{width:auto;white-space:nowrap}
+.win.full .settings{height:auto}
+.win.full .pane{overflow:visible}
+.bare .mk-top,.bare .mk-note,.bare #flag,.bare .mk-states{display:none}
+.bare .mk-wrap{padding:0}
+.segbar{margin-top:4px}
 @media (max-width:760px){.settings{grid-template-columns:1fr;height:auto}.nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}.nav h3{display:none}.nav button{width:auto;white-space:nowrap}.pane{min-height:520px}}
 </style>
 </head>
@@ -221,7 +256,8 @@ const CHECKS = [
 // ---------- keadaan ----------
 const S = {
   view: "settings", pane: "models",
-  sheet: null, pick: null, q: "", key: "", probe: "idle", chosen: {}, added: [],
+  sheet: null, pick: null, src: {}, q: "", key: "", probe: "idle", chosen: {}, added: [],
+  seg: "pm", mcount: "10", mq: "", mopen: null, showAll: false, w: "1280", full: false, rejected: false, orLoaded: true, roleOpen: null, keysAdv: false, keyForm: null, keysEmpty: false, mmenu: null,
   catalog: "fresh", len: "standard", lenFromChat: false,
   claude: "in", token: true, codex: "in", rules: "off", agentsOn: true,
   devices: [{ id: 1, n: "Pixel 8", seen: "2 minutes ago", ok: true, push: true }, { id: 2, n: "iPad", seen: "yesterday", ok: false, push: false }],
@@ -243,7 +279,7 @@ const PANES = [
 ];
 
 const NOTES = {
-  models: "<b>22.2 (a–e) dan 22.6-e.</b> Tombol Add provider membuka sheet tiga langkah (K-V1). Preset lokal di atas (K-8), lencana Local dan Free tier (K-V4). Model baru tidak masuk rute peran (K-9). Kartu Model catalog = 22.2-e (K-19). Baris Brave Search di API keys = K-16.",
+  models: "<b>22.2-r (usulan, menunggu pemilik).</b> Pane dipecah jadi tiga segmen: Providers &amp; models, Roles, API keys. Daftar model = satu kartu, satu baris per model, klik membuka detail di tempat (satu terbuka sekaligus). Kartu Model catalog (22.2-e) dan pemilih sumber harga (di detail model) ada di segmen pertama. Sheet Add provider (22.2-d) tidak berubah. Lebar 720 dan 1280, terang dan gelap.",
   chat: "<b>22.3-a dan 22.3-c.</b> Answer length sebagai segmented control empat nilai di pane Chat (K-V2, K-V2b). Terse hanya dirilis bila lolos gerbang 10% (K-7).",
   personal: "<b>22.1-a.</b> Usulan memori dari giliran yang membaca web, browser, lampiran, atau berkas di luar folder kerja tidak disimpan otomatis; ia menunggu di kartu yang sudah ada dengan alasannya (K-2). Tidak ada mode baru (K-3).",
   usage: "<b>22.6-d.</b> Batas bulanan sekarang berakibat: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan (K-17).",
@@ -260,7 +296,7 @@ const NOTES = {
 };
 const FLAGS = {
   diagnostics: "Koreksi atas K-V5: pane <b>Diagnostics sudah ada</b> di grup Devices (Status, Developer mode, Backend status, Capabilities). Jadi mockup ini menambah <b>kartu Health checks di pane itu</b>, bukan pane baru di grup General. Mohon konfirmasi.",
-  models: "Kartu Model catalog (22.2-e) masih menunggu ADR pendek: jadwal segar otomatis dan perilaku luring belum diputuskan, jadi di sini hanya ada tombol Refresh manual.",
+  models: "<b>Pertanyaan untuk pemilik (pilihan pertama = rekomendasi):</b><ol style='margin:6px 0 0 18px;padding:0'><li><b>Tombol primary Add provider.</b> (a) di kepala kartu Providers, hanya di segmen pertama; (b) di sebelah segmen, tampil di ketiga segmen; (c) hanya di keadaan kosong.</li><li><b>Letak Model catalog dan pemilih sumber harga.</b> (a) kartu di bawah Models di segmen pertama, pemilih di detail baris model; (b) kartu di atas Models; (c) semua di “Advanced” pane.</li><li><b>Daftar panjang.</b> (a) 8 baris lalu “Show all N models”; (b) dikelompokkan per provider, terlipat; (c) semua baris, halaman menggulir.</li><li><b>Segmen saat pane dibuka.</b> (a) selalu Providers &amp; models (tautan lama ?section=keys membuka API keys); (b) mengingat segmen terakhir.</li><li><b>Edit provider.</b> (a) membuka sheet “by hand” yang sudah terisi; (b) accordion di tempat pada baris provider.</li><li><b>Tombol Add model.</b> (a) sekunder di kepala kartu Models, membuka baris baru di atas daftar; (b) di menu ⋯ kartu.</li><li><b>Kunci “Claude Code token”</b> (dihapus Fase 23-g). (a) tampil di grup Coding agents bertulisan “No longer used”; (b) disembunyikan sekarang.</li></ol>",
   view_phone: "Bentuk akhir bergantung hasil spike di HP Anda (K-12); iOS hanya mengizinkan push setelah halaman dipasang ke layar utama.",
 };
 
@@ -274,14 +310,123 @@ const st = (kind, text) => `<span class="st"><i style="background:var(--${kind =
 // ---------- pane ----------
 const P = {};
 
-P.models = () => {
-  const rows = [["Google Gemini", "4 models", "free"], ["Groq", "3 models", "free"], ...S.added.map((a) => [a.n, `${a.count} ${a.count === 1 ? "model" : "models"} · not used by any role yet`, a.local ? "local" : a.free ? "free" : "paid"])];
-  return `<h2>Models &amp; keys</h2><div class="pane-in">
-  ${card("Providers", rows.map(([n, s, c]) => row(n, s, `<span class="badge">${c}</span>`)).join(""), `<span class="note">${rows.length} connected</span><button class="btn primary" data-act="sheet:open">Add provider</button>`)}
-  ${card("Model catalog", row("Prices and capabilities", S.catalog === "fresh" ? "From OpenRouter and models.dev · updated 2 days ago" : S.catalog === "busy" ? "Updating…" : "Could not reach the catalog. Works keeps using the last copy from 9 days ago.", S.catalog === "busy" ? '<span class="spin" role="status" aria-label="Updating"></span>' : '<button class="btn" data-act="catalog">Refresh</button>') + '<p class="pnote">OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.</p>')}
-  ${card("API keys", row("Tavily", "Web search", '<span class="badge good">Saved</span>') + row("Brave Search", "Used when Tavily is out of quota or not answering", '<button class="btn">Add key</button>'))}
-  ${card("Roles", row("agent_step", "gemini-2.5-flash, then llama-3.3-70b-versatile", '<button class="btn">Edit</button>'), '<span class="note">which model does what</span>')}
+// Model: [id, provider, usd/M input, usd/M output, sumber harga, peran]
+const MDL = [
+  ["gemini-2.5-flash", "Google Gemini", 0.30, 2.50, "models_dev", ["Chat"]],
+  ["llama-3.3-70b-versatile", "Groq", 0.59, 0.79, "manual", ["Chat", "Subagents"]],
+  ["qwen2.5-coder:14b", "Ollama", 0, 0, "manual", []],
+  ["gemini-2.5-flash-lite", "Google Gemini", 0.10, 0.40, "models_dev", ["Fast tasks"]],
+  ["gemini-2.5-pro", "Google Gemini", 1.25, 10, "models_dev", []],
+  ["llama-3.1-8b-instant", "Groq", 0.05, 0.08, "models_dev", []],
+  ["qwen-qwq-32b", "Groq", 0.29, 0.39, "models_dev", []],
+  ["whisper-large-v3", "Groq", null, null, null, []],
+  ["nvidia/nemotron-3.5-lightning:free", "OpenRouter", 0, 0, "openrouter", []],
+  ["openai/gpt-oss-120b", "OpenRouter", 0.15, 0.60, "openrouter", ["Images"]],
+  ["anthropic/claude-sonnet-5", "OpenRouter", 3, 15, "openrouter", []],
+  ["deepseek/deepseek-chat-v3.1", "OpenRouter", 0.27, 1.10, "openrouter", []],
+  ["llama3.2:3b", "Ollama", 0, 0, "manual", []],
+  ["nomic-embed-text", "Ollama", 0, 0, "manual", []],
+  ["gemma3:12b", "Ollama", 0, 0, "manual", []],
+  ["mistral-small-latest", "Mistral", 0.20, 0.60, "models_dev", []],
+  ["mistral-large-latest", "Mistral", 2, 6, "models_dev", []],
+  ["codestral-latest", "Mistral", 0.30, 0.90, "models_dev", []],
+  ["deepseek-chat", "DeepSeek", 0.27, 1.10, "models_dev", []],
+  ["deepseek-reasoner", "DeepSeek", 0.55, 2.19, "models_dev", []],
+  ["gpt-5-mini", "OpenAI", 0.25, 2, "models_dev", []],
+  ["gpt-5", "OpenAI", 1.25, 10, "models_dev", []],
+  ["claude-haiku-5-5", "Anthropic", null, null, null, []],
+  ["claude-sonnet-5-5", "Anthropic", 3, 15, "models_dev", []],
+  ["grok-4-fast", "xAI", 0.20, 0.50, "models_dev", []],
+];
+const money = (n) => "$" + (n >= 1 ? n.toFixed(2).replace(/\.00$/, "") : n.toFixed(2));
+const priceText = (m) => m[2] === null ? '<span class="badge warn">No price</span>' : m[2] === 0 && m[3] === 0 ? "Free" : `${money(m[2])} / ${money(m[3])}`;
+const SRC = { manual: "Manual", models_dev: "models.dev", openrouter: "OpenRouter" };
+const SRC_HINT = { manual: "Your own price. The catalog never replaces it.", models_dev: "From models.dev: community data, can lag behind the provider.", openrouter: "OpenRouter price, not direct. Buying from the provider can cost less.", none: "No price yet. Type one, or refresh the catalog." };
+
+function modelDetail(m) {
+  const isNew = !m;
+  const id = isNew ? "" : m[0];
+  const src = isNew ? "manual" : (S.src[id] || m[4] || "none");
+  // Hanya sumber yang punya entri untuk model ini ditawarkan (ADR §9.4).
+  const opts = isNew ? [] : ["manual", ...(m[4] !== null && m[1] !== "OpenRouter" ? ["models_dev"] : []), ...(S.orLoaded && m[1] === "OpenRouter" ? ["models_dev", "openrouter"] : [])];
+  const roles = isNew ? "" : m[5].length ? m[5].join(", ") : "Not used by any role yet";
+  return `<div class="detail" role="group" aria-label="${isNew ? "New model" : "Details of " + id}">
+    ${isNew ? '<div class="full"><label for="mid">Model ID</label><input class="input" id="mid" placeholder="openai/gpt-oss-120b"></div>' : ""}
+    <div><label>Provider</label><input class="input" value="${isNew ? "Groq" : m[1]}" ${isNew ? "" : "disabled"} aria-label="Provider"></div>
+    <div><label>Name at the provider</label><input class="input" value="${esc(id)}" aria-label="Name at the provider"></div>
+    <div><label>Price in, USD per M tokens</label><input class="input" value="${isNew || m[2] === null ? "" : m[2]}" aria-label="Price in, USD per M tokens" inputmode="decimal"></div>
+    <div><label>Price out, USD per M tokens</label><input class="input" value="${isNew || m[3] === null ? "" : m[3]}" aria-label="Price out, USD per M tokens" inputmode="decimal"></div>
+    ${isNew ? "" : `<div class="full"><label id="ps">Price source</label><div class="seg" role="radiogroup" aria-labelledby="ps">${opts.map((o) => `<button role="radio" aria-checked="${o === src}" data-act="src:${esc(id)}:${o}">${SRC[o]}</button>`).join("")}</div><small class="hint" style="margin-top:4px">${SRC_HINT[src]}</small></div>`}
+    <div><label>Max output tokens</label><input class="input" value="" placeholder="Provider default" aria-label="Max output tokens"></div>
+    <div><label id="rv">Reads images</label><div style="padding-top:3px">${sw(true, "noop", "Reads images")}</div></div>
+    ${isNew ? "" : `<div class="full"><small class="hint">Used by: ${roles}</small></div>`}
+    <div class="full foot" style="position:relative">${isNew ? '<button class="btn plain" data-act="mopen:">Cancel</button>' : `<button class="btn" aria-label="More actions for ${esc(id)}" aria-haspopup="menu" aria-expanded="${S.mmenu === id}" data-act="mmenu:${esc(id)}">⋯</button>`}<button class="btn" data-act="mopen:">${isNew ? "Add model" : "Save changes"}</button>
+    ${S.mmenu === id && !isNew ? `<div class="menu" role="menu" style="right:auto;left:0;top:auto;bottom:36px"><button role="menuitem" class="danger">Delete model…</button></div>` : ""}</div>
   </div>`;
+}
+
+function modelsCard() {
+  const all = { "0": [], "3": MDL.slice(0, 3), "10": MDL.slice(0, 10), "25": MDL }[S.mcount];
+  const q = S.mq.trim().toLowerCase();
+  const hit = all.filter((m) => !q || m[0].toLowerCase().includes(q) || m[1].toLowerCase().includes(q));
+  const limit = 8;
+  const shown = q || S.showAll ? hit : hit.slice(0, limit);
+  const head = `<span class="note">USD per M tokens, in / out</span><button class="btn" data-act="mopen:new">Add model</button>`;
+  let body = `<div class="srow" style="border-top:0"><input class="input" id="mq" type="search" placeholder="Search models" aria-label="Search models" value="${esc(S.mq)}" ${all.length ? "" : "disabled"}><span class="count">${q ? `${hit.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "model" : "models"}`}</span></div>`;
+  if (S.mopen === "new") body += `<div class="mrow">${modelDetail(null)}</div>`;
+  if (!all.length) body += '<div class="empty">No models yet. Add a provider to get its models, or add one by hand.</div>';
+  else if (!hit.length) body += `<div class="empty">No model matches “${esc(S.mq)}”. <button class="btn plain" data-act="mclear">Clear search</button></div>`;
+  else body += shown.map((m) => `<div class="mrow"><button class="mhead" aria-expanded="${S.mopen === m[0]}" data-act="mopen:${esc(m[0])}"><span class="mn"><b>${esc(m[0])}</b><small>${m[1]}</small></span><span class="mroles" title="Roles that use this model">${m[5].length ? m[5].join(" · ") : "Not in a role"}</span><span class="mprice">${priceText(m)}</span><span class="chev" aria-hidden="true">${S.mopen === m[0] ? "▾" : "▸"}</span></button>${S.mopen === m[0] ? modelDetail(m) : ""}</div>`).join("");
+  if (!q && !S.showAll && hit.length > limit) body += `<button class="tgl" data-act="mall">Show all ${hit.length} models<span class="spacer"></span><span class="chev" aria-hidden="true">▾</span></button>`;
+  else if (!q && S.showAll && hit.length > limit) body += `<button class="tgl" data-act="mall">Show fewer<span class="spacer"></span><span class="chev" aria-hidden="true">▴</span></button>`;
+  return card("Models", body, head);
+}
+
+function providersCard() {
+  const rows = [["Google Gemini", "Any Gemini model works, listed or not", "free"], ["Groq", "1 key", "free"], ["OpenRouter", S.rejected ? "Key rejected. Replace it to use OpenRouter models." : "2 keys · rotates on limit", "free"], ["Ollama", "On this computer", "local"], ...S.added.map((a) => [a.n, "Added just now", a.local ? "local" : "paid"])];
+  const rowHtml = rows.map(([n, sub, c]) => {
+    const bad = S.rejected && n === "OpenRouter";
+    return `<div class="row"><span aria-hidden="true" class="st"><i style="background:var(--${bad ? "danger" : "success"})"></i></span><div class="l"><b>${n}</b><small style="${bad ? "color:var(--danger-text)" : ""}">${sub}</small></div>${c === "local" ? '<span class="badge info">Local</span>' : c === "free" ? '<span class="badge good">Free tier</span>' : ""}<button class="btn" data-act="noop">${bad ? "Replace key" : "Edit"}</button><button class="btn" aria-label="More actions for ${n}" aria-haspopup="menu">⋯</button></div>`;
+  }).join("");
+  return card("Providers", rowHtml, `<span class="note">${rows.length} connected</span><button class="btn primary" data-act="sheet:open">Add provider</button>`);
+}
+
+function catalogCard() {
+  const sub = S.catalog === "fresh" ? "Updated 2 days ago · models.dev and OpenRouter" : S.catalog === "busy" ? "Updating…" : "Could not reach the catalog. Works keeps using the last copy from 9 days ago.";
+  return card("Model catalog", row("Prices and capabilities", sub, S.catalog === "busy" ? '<span class="spin" role="status" aria-label="Updating"></span>' : '<button class="btn" data-act="catalog">Refresh</button>') +
+    row("Refresh automatically", "When Works opens and the copy is more than a day old.", sw(true, "noop", "Refresh automatically")) +
+    '<p class="pnote">Pick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.</p>');
+}
+
+function rolesCard() {
+  const R = [["Chat", "Main chat and tool steps", "gemini-2.5-flash"], ["Fast tasks", "Titles and the Auto mode risk check", "gemini-2.5-flash-lite"], ["Images", "Understanding images", "openai/gpt-oss-120b"], ["Subagents", "", ""]];
+  const body = R.map(([n, h, m]) => `<div class="row" style="flex-wrap:wrap"><div class="l"><b>${n}</b>${h ? `<small>${h}</small>` : ""}</div><button class="btn" style="min-width:210px;text-align:left;display:flex" aria-haspopup="listbox" aria-label="${n} model">${m ? `<span class="mono">${m}</span>` : '<span style="color:var(--muted)">Built-in default</span>'}<span class="spacer"></span>▾</button><button class="btn" aria-expanded="${S.roleOpen === n}" data-act="role:${n}">Fallbacks</button>
+    ${S.roleOpen === n ? `<div style="flex-basis:100%;border-top:.5px solid var(--border);padding-top:8px"><div class="srow" style="border:0;padding:4px 0"><span class="mono" style="flex:1">llama-3.3-70b-versatile</span><span class="hint">$0.59 / $0.79</span><button class="btn" aria-label="Remove llama-3.3-70b-versatile">✕</button></div><div class="srow" style="border:0;padding:4px 0"><button class="btn" style="flex:1;text-align:left" aria-haspopup="listbox">Add a model…</button><button class="btn" aria-label="More actions for ${n}">⋯</button></div></div>` : ""}</div>`).join("");
+  return card("Roles", body + '<p class="pnote">The first model is used. The next ones take over when it fails or its daily limit is reached. Changes are saved as you go.</p>', '<span class="note">which model does what</span>');
+}
+
+function keyRow(label, sub, state, last4) {
+  const open = S.keyForm === label;
+  const badge = state === "saved" ? '<span class="badge good">Saved</span>' : '<span class="badge">Not set</span>';
+  const act = state === "none" ? `<button class="btn" data-act="kform:${esc(label)}">Add key</button>` : `<button class="btn" aria-label="More actions for ${esc(label)}" aria-haspopup="menu">⋯</button>`;
+  return `<div class="row" style="flex-wrap:wrap"><div class="l"><b>${label}</b><small>${sub}</small></div>${last4 ? `<span class="mono hint" style="display:inline">…${last4}</span>` : ""}${badge}${act}${open ? `<form class="kform" style="flex-basis:100%;padding:0"><input class="input" type="password" placeholder="Paste the API key" aria-label="${label} API key"><button class="btn" type="button" data-act="kform:">Save</button><button class="btn plain" type="button" data-act="kform:">Cancel</button></form>` : ""}</div>`;
+}
+
+function keysCard() {
+  let body;
+  if (S.keysEmpty) body = '<div class="empty">No keys yet. When you add a provider, its key is kept here.</div>';
+  else body = `<h4 class="gh">AI models</h4>${keyRow("Google Gemini", "Used by the built-in provider", "saved", "a1b2")}${keyRow("Groq", "Provider you added", "saved", "9f3c")}${keyRow("OpenRouter", "Provider you added · 2 keys", "saved", "77de")}${keyRow("Anthropic", "Provider you have not added yet", "none")}
+    <h4 class="gh">Web search</h4>${keyRow("Tavily", "Main web search", "saved", "c0de")}${keyRow("Brave Search", "Used when Tavily is out of quota or not answering", "none")}
+    <h4 class="gh">Coding agents</h4>${keyRow("Claude Code token", "No longer used. Claude Code signs in on its own.", "saved", "52aa")}`;
+  const adv = `<button class="tgl" aria-expanded="${S.keysAdv}" data-act="kadv">Advanced<span class="spacer"></span><span class="chev" aria-hidden="true">${S.keysAdv ? "▴" : "▾"}</span></button>` + (S.keysAdv ? `<div style="padding:4px 14px 12px;border-top:.5px solid var(--border)"><p class="hint" style="margin:6px 0 8px">Add a key under a name of your choice, then enter <span class="mono">secret:name</span> as the key reference of a provider you add by hand.</p><div class="kform" style="padding:0"><input class="input mono" placeholder="openrouter_api_key" aria-label="New key name"><input class="input" type="password" placeholder="Paste the API key" aria-label="New key value"><button class="btn" data-act="noop">Add key</button></div><p class="hint" style="margin:8px 0 0">Storage: Windows credential store. Backups never include keys.</p></div>` : "");
+  return card("API keys", '<p class="pnote" style="border-top:0;padding-top:0">Keys are encrypted on this computer and never shown again.</p>' + body + adv);
+}
+
+P.models = () => {
+  const segs = [["pm", "Providers &amp; models"], ["roles", "Roles"], ["keys", "API keys"]];
+  const bar = `<div class="segbar"><div class="seg wide" role="radiogroup" aria-label="Models and keys">${segs.map(([v, l]) => `<button role="radio" aria-checked="${S.seg === v}" data-act="set:seg:${v}">${l}</button>`).join("")}</div></div>`;
+  const content = S.seg === "pm" ? providersCard() + modelsCard() + catalogCard() : S.seg === "roles" ? rolesCard() : keysCard();
+  return `<h2>Models &amp; keys</h2><p class="pane-lead">Connect the AI services Works uses and keep their keys safe.</p><div class="pane-in">${bar}${content}</div>`;
 };
 
 P.chat = () => {
@@ -540,7 +685,7 @@ function states() {
   if (S.view === "steer") return chips("steer", [["typing", "Mengetik saat berjalan"], ["waiting", "Menunggu"], ["added", "Sudah disisipkan"], ["stopped", "Dibatalkan oleh Stop"]]) + "<span>·</span>" + chips("steerEng", [["Works", "Works"], ["Codex", "Codex"], ["Claude Code", "Claude Code (antre)"]]);
   if (S.view === "telegram") return chips("tg", [["pause", "/pause"], ["msg", "Pesan saat dijeda"], ["resume", "/resume"], ["stranger", "Pengirim tak dikenal"]]);
   return ({
-    models: chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]),
+    models: chips("seg", [["pm", "Segmen Providers & models"], ["roles", "Segmen Roles"], ["keys", "Segmen API keys"]]) + "<span>·</span>" + chips("w", [["720", "Lebar 720"], ["1280", "Lebar 1280"]]) + (S.seg === "pm" ? "<span>·</span>" + chips("mcount", [["0", "Tanpa model"], ["3", "3 model"], ["10", "10 model"], ["25", "25 model"]]) + "<span>·</span>" + chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]) + "<span>·</span>" + chips("rejected", [[false, "Kunci diterima"], [true, "Kunci ditolak"]]) : S.seg === "keys" ? "<span>·</span>" + chips("keysEmpty", [[false, "Ada kunci"], [true, "Kosong"]]) : ""),
     chat: chips("lenFromChat", [[false, "Diatur di Settings"], [true, "Diatur lewat chat"]]),
     personal: chips("learn", [["pending", "Ada usulan menunggu"], ["empty", "Kosong"]]),
     usage: budget,
@@ -555,15 +700,17 @@ function render() {
   $("#tabs").innerHTML = VIEWS.map(([v, l]) => `<button class="mk-tab" role="tab" aria-selected="${S.view === v}" data-act="view:${v}">${l}</button>`).join("");
   const key = S.view === "settings" ? S.pane : "view_" + S.view;
   $("#note").innerHTML = NOTES[key] || "Pane ini tidak berubah.";
-  $("#flag").innerHTML = FLAGS[key] ? `<p class="mk-flag">${FLAGS[key]}</p>` : "";
+  $("#flag").innerHTML = FLAGS[key] ? `<div class="mk-flag">${FLAGS[key]}</div>` : "";
   const st = states();
   $("#states").innerHTML = st ? "<span>Keadaan:</span>" + st : "";
   let html;
   if (S.view === "settings") {
     const nav = PANES.map(([g, ps]) => `<h3>${g}</h3>${ps.map(([id, l, ch]) => `<button data-act="pane:${id}" ${S.pane === id ? 'aria-current="page"' : ""}>${l}${ch ? '<span class="dot" title="Berubah di Fase 22"></span>' : ""}</button>`).join("")}`).join("");
     const label = PANES.flatMap(([, ps]) => ps).find(([id]) => id === S.pane)[1];
-    html = `<div class="win"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}</div>`;
+    const wcls = S.pane === "models" ? (S.w === "720" ? " n720" : "") + (S.full ? " full" : "") : "";
+    html = `<div class="win${wcls}" style="${S.pane === "models" ? "width:" + S.w + "px;max-width:100%" : ""}"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}</div>`;
   } else html = { chat: chatView, steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
+  $(".mk-wrap").style.maxWidth = S.view === "settings" && S.pane === "models" ? (+S.w + 32) + "px" : "";
   const focusId = document.activeElement && document.activeElement.id;
   $("#stage").innerHTML = html;
   if (focusId && $("#" + focusId)) { const el = $("#" + focusId); el.focus(); if (el.setSelectionRange && el.type !== "password") el.setSelectionRange(el.value.length, el.value.length); }
@@ -596,6 +743,14 @@ document.addEventListener("click", (e) => {
   else if (a === "model") S.chosen[b] ? delete S.chosen[b] : (S.chosen[b] = 1);
   else if (a === "add") { const p = PRESETS.find((x) => x.id === S.pick); S.added.push({ n: p.n, local: p.local, free: p.free, count: Object.keys(S.chosen).length }); S.sheet = null; }
   else if (a === "catalog") { S.catalog = "busy"; render(); setTimeout(() => { S.catalog = "fresh"; render(); }, 800); return; }
+  else if (a === "mopen") { S.mopen = b === "" || S.mopen === b ? null : b; S.mmenu = null; }
+  else if (a === "mmenu") S.mmenu = S.mmenu === b ? null : b;
+  else if (a === "mclear") S.mq = "";
+  else if (a === "mall") S.showAll = !S.showAll;
+  else if (a === "src") { S.src[b] = c; }
+  else if (a === "role") S.roleOpen = S.roleOpen === b ? null : b;
+  else if (a === "kadv") S.keysAdv = !S.keysAdv;
+  else if (a === "kform") S.keyForm = b || null;
   else if (a === "pause") S.paused = !S.paused;
   else if (a === "agentsOn" || a === "newCanApprove" || a === "cliChat" || a === "cliAuto") S[a] = !S[a];
   else if (a === "eng") { S.engine = { n: b, m: c }; S.cli = "chosen"; }
@@ -611,6 +766,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "q") { S.q = e.target.value; render(); }
+  if (e.target.id === "mq") { S.mq = e.target.value; render(); }
   if (e.target.id === "key") S.key = e.target.value;
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.devMenu)) { S.sheet = null; S.devMenu = null; render(); } });
@@ -619,6 +775,20 @@ $("#theme").addEventListener("click", (e) => {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   e.currentTarget.setAttribute("aria-pressed", dark); e.currentTarget.textContent = dark ? "Terang" : "Gelap";
 });
+// Pratinjau lewat URL, mis. #seg=pm&w=720&theme=dark&mcount=3&open=gemini-2.5-flash&full=1 (dipakai untuk tangkapan layar)
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (![...h.keys()].length) return;
+  Object.assign(S, { view: "settings", pane: "models" });
+  for (const k of ["seg", "w", "mcount", "mq", "catalog"]) if (h.has(k)) S[k] = h.get(k);
+  if (h.has("open")) S.mopen = h.get("open");
+  for (const k of ["full", "rejected", "keysAdv", "showAll", "keysEmpty"]) if (h.has(k)) S[k] = h.get(k) === "1";
+  if (h.has("role")) S.roleOpen = h.get("role");
+  if (h.has("kform")) S.keyForm = h.get("kform");
+  if (h.get("sheet") === "1") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });
+  if (h.get("bare") === "1") document.body.classList.add("bare");
+  if (h.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+})();
 render();
 </script>
 </body>
