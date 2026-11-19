@@ -140,7 +140,7 @@ Jawaban pemilik atas 8 pilihan di PR 706 (lewat main chat). Tujuh mengikuti reko
 2. **Strip usulan.** **Disetujui:** A. Satu baris per usulan dengan Create + ⋯.
 3. **Aksi pane (Import, Restore defaults, Forget dismissed).** **Disetujui:** A. Menu ⋯ di samping "New profile".
 4. **Fakta di baris.** **Disetujui:** A. Teks abu polos "Default model · 2 tools".
-5. **Profil mati di daftar.** **Disetujui:** **B (beda dari rekomendasi).** Seluruh baris opasitas 70% seperti sekarang.
+5. **Profil mati di daftar.** **Disetujui:** **B (beda dari rekomendasi).** Seluruh baris opasitas 70% seperti sekarang. **Direvisi pemilik 2026-11-19 setelah ukur kontras di Electron (teks abu 2,85:1 terang / 3,37:1 gelap):** opasitas 70% hanya pada avatar, nama, dan sakelar; teks abu "model · tool" tetap penuh (≥ 4,5:1).
 6. **ID profil baru.** **Disetujui:** A. Dibuat dari nama, tampil hanya di Advanced profil baru.
 7. **Label pembuka batas angka di Settings.** **Disetujui:** A. "Advanced" di semua tempat.
 8. **Menjadikan profil default.** **Disetujui:** A. "Make default" di ⋯ baris terbuka, selain pilihan Default profile di Settings.

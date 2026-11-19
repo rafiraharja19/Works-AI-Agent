@@ -27,6 +27,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "tool-hooks-card": "automations",
   "webhooks-card": "automations",
   "subagents-section": "subagents",
+  "subagents-settings-card": "subagents",
   "subagent-icon-picker": "subagents",
   "external-agents-section": "external-agents",
   "plugins-section": "plugins",

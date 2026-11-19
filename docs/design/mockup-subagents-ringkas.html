@@ -123,7 +123,7 @@ textarea.input{height:auto;min-height:84px;padding:6px 10px;line-height:1.5;resi
 /* Avatar */
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .av.blue{--c:var(--link)}.av.green{--c:var(--success-text)}.av.amber{--c:var(--warning-text)}.av.violet{--c:var(--violet-text)}.av.neutral{--c:var(--muted)}
-.pr.dim .ph{opacity:.7}
+.pr.dim .av,.pr.dim .nm,.pr.dim .sw{opacity:.7} /* 2026-11-19 (A): teks abu tetap penuh agar kontras >= 4,5:1 */
 .av.lg{width:36px;height:36px}
 
 /* Baris profil lipat */
@@ -261,7 +261,7 @@ const STATES = [
   ["menu", "Pane menu", { menu: "pane" }, "⋯ next to 'New profile' holds Import profiles…, Restore built-in profiles… and Forget dismissed suggestions…."],
   ["empty", "Empty", { profiles: [] }, "No profiles at all. One sentence and one secondary action; the pane's primary button stays 'New profile'."],
   ["nores", "Search, no results", { profiles: P8, q: "invoice" }, "Search without a match. The search field keeps its text; 'Clear search' is a plain button."],
-  ["noact", "Filter: none active", { profiles: P0.map((p) => ({ ...p, on: 0 })), filter: "active", dflt: "" }, "Filter 'Active' with every profile off. (Turned-off rows are shown at 70% opacity, as today: see '8 profiles', Email drafter.)"],
+  ["noact", "Filter: none active", { profiles: P0.map((p) => ({ ...p, on: 0 })), filter: "active", dflt: "" }, "Filter 'Active' with every profile off. (Turned-off rows: avatar, name and switch at 70%; see '8 profiles', Email drafter.)"],
   ["off", "Subagents off", { enabled: false }, "The master switch is off: a notice at the top of Profiles with 'Turn on'. Profiles can still be edited."],
   ["settings", "Settings", { seg: "settings" }, "Segment Settings: switch, default profile, parallel runs. Limits are behind 'Advanced'. No 'New profile' button here (see question 1)."],
   ["setadv", "Settings · Advanced", { seg: "settings", setAdv: true }, "Settings with 'Advanced' open: the five numeric limits."],
@@ -273,7 +273,7 @@ const QS = [
   ["Suggestions strip", "Approved: A. One line per suggestion, with Create and ⋯."],
   ["Pane actions (Import, Restore defaults, Forget dismissed)", "Approved: A. Menu ⋯ next to 'New profile'."],
   ["Row facts", "Approved: A. Plain gray text, 'Default model · 2 tools'."],
-  ["Turned-off profile in the list", "Approved: B (differs from the recommendation). Turned-off rows at 70% opacity, as today."],
+  ["Turned-off profile in the list", "Approved: B (differs from the recommendation). Turned-off rows: avatar, name and switch at 70% opacity; the gray “model · tools” text stays at full strength."],
   ["Profile ID for a new profile", "Approved: A. Made from the name, shown only in Advanced of a new profile."],
   ["Label of the limits disclosure in Settings", "Approved: A. 'Advanced' in both places."],
   ["Making a profile the default", "Approved: A. 'Make default' in the open row's ⋯ menu, plus the Default profile select in Settings."],
