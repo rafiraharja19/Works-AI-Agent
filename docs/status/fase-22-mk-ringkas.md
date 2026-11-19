@@ -1,10 +1,10 @@
 # 22-mk Models & keys ringkas: audit, mockup, usulan rencana
-- Status: menunggu pemilik (merge oleh main chat)
+- Status: menunggu merge oleh main chat (semua keputusan pemilik sudah masuk)
 - Diperbarui: 2026-11-19 (sesi worktree, Sonnet; revisi ke-2 setelah jawaban pemilik)
 - Branch / worktree: claude/fase-22-mk-ringkas-mockup-87ff05 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-mk-ringkas-mockup-87ff05
-- Langkah terakhir selesai: audit, mockup, usulan 22.2-r; revisi 2026-11-19 mengikuti 7 jawaban pemilik (model dikelompokkan per provider, grup terlipat, Show all per grup, cari membuka grup otomatis); tangkapan layar diganti; baris §11 apple-design ditulis
-- Langkah berikutnya: pemilik menjawab 2 pertanyaan baru (grup mana terbuka bawaan, urutan grup; audit §6.2), lalu main chat merge PR 705 dan membuat brief 22.2-r (G3)
-- Menunggu: keputusan pemilik atas audit §6.2 (tidak menghalangi merge dokumen)
+- Langkah terakhir selesai: audit, mockup, usulan 22.2-r; revisi 2026-11-19 mengikuti 7 jawaban pemilik (model dikelompokkan per provider, grup terlipat, Show all per grup, cari membuka grup otomatis); aturan grup bawaan (total ≤ 8 semua terbuka, selain itu grup pertama; urutan = kartu Providers) disetujui dan dipasang di mockup, tangkapan layar 3 model diganti; baris §11 apple-design ditulis
+- Langkah berikutnya: main chat merge PR 705, lalu brief 22.2-r (G3)
+- Menunggu: merge oleh main chat
 - Rencana disetujui: bentuk pane disetujui pemilik 2026-11-19; docs/design/rencana-fase-22.md (baris 22.2-r, G3/G4)
 - Bahan: docs/design/audit-models-keys-ringkas.md, docs/design/mockup-fase-22.html (tab Settings › Models & keys), docs/status/komparasi/bukti/22-mk-mockup/
 

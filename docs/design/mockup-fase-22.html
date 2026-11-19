@@ -284,7 +284,7 @@ const PANES = [
 ];
 
 const NOTES = {
-  models: "<b>22.2-r, bentuk disetujui pemilik 2026-11-19.</b> Tiga segmen: Providers &amp; models, Roles, API keys. Kartu Models: cari selalu ada, model dikelompokkan per provider (grup terlipat; di dalam grup 8 baris pertama lalu “Show all N models”; saat mencari, grup berhasil terbuka otomatis), baris model terbuka sebagai accordion (satu sekaligus). Kartu Model catalog di bawah Models; pemilih sumber harga ada di detail baris. Add provider primary di kepala kartu Providers. Lebar 720 dan 1280, terang dan gelap.",
+  models: "<b>22.2-r, disetujui pemilik 2026-11-19.</b> Tiga segmen: Providers &amp; models, Roles, API keys. Kartu Models: cari selalu ada, model dikelompokkan per provider (grup terlipat; di dalam grup 8 baris pertama lalu “Show all N models”; saat mencari, grup berhasil terbuka otomatis), baris model terbuka sebagai accordion (satu sekaligus). Kartu Model catalog di bawah Models; pemilih sumber harga ada di detail baris. Add provider primary di kepala kartu Providers. Lebar 720 dan 1280, terang dan gelap.",
   chat: "<b>22.3-a dan 22.3-c.</b> Answer length sebagai segmented control empat nilai di pane Chat (K-V2, K-V2b). Terse hanya dirilis bila lolos gerbang 10% (K-7).",
   personal: "<b>22.1-a.</b> Usulan memori dari giliran yang membaca web, browser, lampiran, atau berkas di luar folder kerja tidak disimpan otomatis; ia menunggu di kartu yang sudah ada dengan alasannya (K-2). Tidak ada mode baru (K-3).",
   usage: "<b>22.6-d.</b> Batas bulanan sekarang berakibat: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan (K-17).",
@@ -301,7 +301,7 @@ const NOTES = {
 };
 const FLAGS = {
   diagnostics: "Koreksi atas K-V5: pane <b>Diagnostics sudah ada</b> di grup Devices (Status, Developer mode, Backend status, Capabilities). Jadi mockup ini menambah <b>kartu Health checks di pane itu</b>, bukan pane baru di grup General. Mohon konfirmasi.",
-  models: "<b>Pertanyaan baru untuk pemilik (pilihan pertama = rekomendasi):</b><ol style='margin:6px 0 0 18px;padding:0'><li><b>Grup mana yang terbuka bawaan.</b> (a) hanya grup pertama, ditambah grup yang memuat baris terbuka; (b) semua grup yang punya model yang dipakai sebuah peran; (c) semua terbuka bila total ≤ 8 model, selain itu hanya grup pertama.</li><li><b>Urutan grup.</b> (a) sama dengan urutan di kartu Providers; (b) abjad; (c) grup yang punya model yang dipakai peran di atas, sisanya menurut kartu Providers.</li></ol>",
+  models: "<b>Keputusan grup (disetujui pemilik 2026-11-19):</b> semua grup terbuka bila total model ≤ 8; selain itu hanya grup pertama, ditambah grup yang memuat baris terbuka. Urutan grup = urutan kartu Providers. Pencarian mencocokkan id model dan nama provider.",
   view_phone: "Bentuk akhir bergantung hasil spike di HP Anda (K-12); iOS hanya mengizinkan push setelah halaman dipasang ke layar utama.",
 };
 
@@ -382,7 +382,7 @@ function modelsCard() {
   const limit = 8;
   const groups = PROV_ORDER.map((n) => [n, hit.filter((m) => m[1] === n)]).filter(([, r]) => r.length);
   // Terbuka: saat mencari semua grup yang berhasil; selain itu pilihan pemilik, lalu mode, lalu bawaan (grup pertama dan grup yang memuat baris terbuka).
-  const isOpen = (n, i, rows) => q ? true : S.gopen[n] !== undefined ? S.gopen[n] : S.gmode === "all" ? true : S.gmode === "none" ? false : i === 0 || rows.some((m) => m[0] === S.mopen);
+  const isOpen = (n, i, rows) => q ? true : S.gopen[n] !== undefined ? S.gopen[n] : S.gmode === "all" ? true : S.gmode === "none" ? false : all.length <= 8 || i === 0 || rows.some((m) => m[0] === S.mopen);
   const head = `<span class="note">USD per M tokens, in / out</span><button class="btn" data-act="mopen:new">Add model</button>`;
   let body = `<div class="srow" style="border-top:0"><input class="input" id="mq" type="search" placeholder="Search models" aria-label="Search models" value="${esc(S.mq)}" ${all.length ? "" : "disabled"}><span class="count">${q ? `${hit.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "model" : "models"}`}</span></div>`;
   if (S.mopen === "new") body += `<div class="mrow">${modelDetail(null)}</div>`;
@@ -763,7 +763,7 @@ document.addEventListener("click", (e) => {
   else if (a === "mopen") { S.mopen = b === "" || S.mopen === b ? null : b; S.mmenu = null; }
   else if (a === "mmenu") S.mmenu = S.mmenu === b ? null : b;
   else if (a === "mclear") S.mq = "";
-  else if (a === "gtog") { const q0 = S.gopen[b]; S.gopen[b] = q0 === undefined ? !(S.gmode === "all" || (S.gmode === "default" && b === "Google Gemini")) : !q0; }
+  else if (a === "gtog") { const q0 = S.gopen[b]; S.gopen[b] = q0 === undefined ? !(S.gmode === "all" || (S.gmode === "default" && (+S.mcount <= 8 || b === "Google Gemini"))) : !q0; }
   else if (a === "gmore") S.gall[b] = !S.gall[b];
   else if (a === "src") { S.src[b] = c; }
   else if (a === "role") S.roleOpen = S.roleOpen === b ? null : b;

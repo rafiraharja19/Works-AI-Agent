@@ -1,6 +1,6 @@
 # Audit pane Settings › Models & keys, dan usulan versi ringkas
 
-Status: **bentuk pane disetujui pemilik 2026-11-19** (jawaban atas tujuh pertanyaan, §6); dua pertanyaan baru tentang grup model menunggu pemilik (§6.2). Hanya dokumen dan mockup; tidak ada kode aplikasi yang diubah. Mockup: [mockup-fase-22.html](mockup-fase-22.html), pane "Models & keys" (tiga segmen). Tangkapan layar: `docs/status/komparasi/bukti/22-mk-mockup/`. Usulan perubahan rencana: [rencana-fase-22.md](rencana-fase-22.md) §5 (baris 22.2-r, ditandai "usulan, menunggu pemilik").
+Status: **disetujui pemilik 2026-11-19** (tujuh jawaban di §6.1 dan dua jawaban tentang grup model di §6.2). Hanya dokumen dan mockup; tidak ada kode aplikasi yang diubah. Mockup: [mockup-fase-22.html](mockup-fase-22.html), pane "Models & keys" (tiga segmen). Tangkapan layar: `docs/status/komparasi/bukti/22-mk-mockup/`. Usulan perubahan rencana: [rencana-fase-22.md](rencana-fase-22.md) §5 (baris 22.2-r, ditandai "usulan, menunggu pemilik").
 
 Keluhan pemilik: pane terlalu panjang; kartu model dan kartu lain memenuhi halaman. Keputusan pemilik 2026-11-19 yang menjadi dasar usulan: (1) satu kartu "Models", satu baris per model, klik membuka detail di tempat, satu baris terbuka sekaligus; (2) segmented control di puncak pane: Providers & models / Roles / API keys; (3) API keys satu kartu, baris per kunci, dikelompokkan per kegunaan, "Add another key" dan rujukan `secret:` di balik "Advanced", token Telegram hanya di Remote; (4) kolom cari di daftar model selalu ada.
 
@@ -40,9 +40,9 @@ Rahasia yang dikenal backend (`services/agent/secret_store.py:29-36`, selalu tam
 
 Angka "sekarang" adalah **estimasi dari kelas CSS** (padding `py-[9px]`, kepala kartu 41 px, baris 46-56 px, kartu model ≈ 150 px ditambah jarak 12 px), bukan ukuran di Electron; 22.2-r mengukur ulang di Electron sebelum dan sesudah. Angka "usulan" **diukur** pada mockup di Chromium (Edge headless, lebar jendela 720, termasuk judul pane, segmen, dan baris navigasi pane ±52 px; terang dan gelap sama; data contoh 25 model: Gemini 3, Groq 4, OpenRouter 12, Ollama 6).
 
-| Model terdaftar | Sekarang (semua bagian, scroll satu halaman) | Usulan, segmen Providers & models (grup bawaan: hanya yang pertama terbuka) | Usulan, semua grup terlipat | Usulan: Roles | Usulan: API keys |
+| Model terdaftar | Sekarang (semua bagian, scroll satu halaman) | Usulan, segmen Providers & models (grup bawaan: semua terbuka bila total ≤ 8, selain itu hanya yang pertama) | Usulan, semua grup terlipat | Usulan: Roles | Usulan: API keys |
 |---|---|---|---|---|---|
-| 3 | ≈ 1.900-2.000 px | **988 px** | ≈ 930 px | 640 px | 861 px (942 px dengan Advanced) |
+| 3 | ≈ 1.900-2.000 px | **1.078 px** (3 grup terbuka) | ≈ 930 px | 640 px | 861 px (942 px dengan Advanced) |
 | 10 | ≈ 3.050-3.100 px | **1.112 px** | ≈ 977 px | 640 px | 861 px |
 | 25 | ≈ 5.450-5.550 px | **1.112 px** | 977 px | 640 px | 861 px |
 
@@ -50,7 +50,7 @@ Keadaan lain pada 25 model (lebar 720): satu grup besar (12 model) terbuka = 1.5
 
 Rincian estimasi sekarang: tetap ≈ 1.450 px (Providers 3 baris ≈ 180, pengantar model ≈ 40, Roles ≈ 315, API keys ≈ 600 karena form kunci terbuka, Add another key ≈ 250, jarak ≈ 60) ditambah ≈ 160 px per model. Satu baris model terbuka di usulan menambah ≈ 360 px. "Show all" pada grup 12 model menambah 4 × 45 px.
 
-Dampak: tinggi segmen tidak lagi tumbuh bersama jumlah model pada keadaan bawaan (hanya grup pertama terbuka, tiap grup memuat paling banyak delapan baris sampai pemilik menekan "Show all"), dan Fase 22 menambah isi tanpa memperpanjang halaman karena kartu baru masuk ke segmen yang sudah ada.
+Dampak: tinggi segmen tidak lagi tumbuh bersama jumlah model pada keadaan bawaan (total > 8: hanya grup pertama terbuka, tiap grup memuat paling banyak delapan baris sampai pemilik menekan "Show all"), dan Fase 22 menambah isi tanpa memperpanjang halaman karena kartu baru masuk ke segmen yang sudah ada.
 
 ## 3. Masalah ringkas lain
 
@@ -108,10 +108,11 @@ Tautan lama `?section=keys` membuka segmen API keys; segmen bawaan Providers & m
 6. "Add model" secondary di kepala kartu Models, membuka baris baru di atas daftar.
 7. Baris "Claude Code token" tetap tampil di grup Coding agents bertulisan "No longer used".
 
-### 6.2 Pertanyaan baru dari keputusan 3 (pilihan pertama = rekomendasi)
-1. **Grup mana yang terbuka bawaan.** (a) hanya grup pertama, ditambah grup yang memuat baris terbuka; (b) semua grup yang punya model yang dipakai sebuah peran; (c) semua terbuka bila total ≤ 8 model, selain itu hanya grup pertama.
-2. **Urutan grup.** (a) sama dengan urutan di kartu Providers; (b) abjad; (c) grup yang punya model yang dipakai peran di atas, sisanya menurut kartu Providers.
+### 6.2 Disetujui pemilik 2026-11-19 (jawaban atas keputusan 3)
+1. **Grup terbuka bawaan:** semua grup terbuka bila total model ≤ 8; selain itu hanya grup pertama, ditambah grup yang memuat baris terbuka.
+2. **Urutan grup:** sama dengan urutan di kartu Providers.
+3. Pencocokan nama provider saat mencari tetap (mencari "llama" membuka grup Ollama penuh).
 
-Mockup memakai (a) dan (a). Saat mencari, nama provider juga dicocokkan (mencari "llama" membuka grup Ollama penuh); bila tidak diinginkan, cukup cocokkan id model.
+Mockup memakai ketiganya: keadaan 3 model = semua grup terbuka; 10 dan 25 model = grup pertama.
 
 Semua pilihan lain mengikuti §3 rencana (Inggris, sentence case, "…", kamus istilah ramah, KU-1).
