@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup Settings › Subagents (ringkas)</title>
+<style>
+:root{--bg:#ffffff;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
+--warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--violet-text:#8944ab;--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;color-scheme:light}
+:root[data-theme=dark]{--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
+--warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--violet-text:#bf5af2;--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:12px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.sm{width:14px;height:14px}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0 8px 0 0}
+.mk-chips{display:flex;gap:4px;flex-wrap:wrap}
+.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:12px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{padding:16px;max-width:1360px;margin:0 auto}
+.mk-note{font-size:13px;color:var(--muted);margin:0 0 12px}
+.mk-note b{color:var(--fg);font-weight:600}
+.mk-q{margin-top:20px;background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:14px 18px;font-size:13px}
+.mk-q h2{font-size:15px;margin:0 0 8px}
+.mk-q ol{margin:0;padding-left:20px}
+.mk-q li{margin-bottom:8px}
+.mk-q .rec{color:var(--success-text);font-weight:600}
+.spacer{flex:1}
+body.shot .mk-top,body.shot .mk-note,body.shot .mk-q{display:none}
+body.shot .mk-wrap{padding:0;max-width:none}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;margin:0 auto;position:relative}
+body.shot .win{border-radius:0;border:0;box-shadow:none}
+.settings{display:grid;grid-template-columns:220px 1fr;height:var(--h,720px)}
+.nav{background:var(--surface);border-right:.5px solid var(--border);padding:10px 8px;overflow:auto}
+.nav h3{font-size:11px;font-weight:400;color:var(--muted);margin:10px 10px 4px}
+.nav div.it{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r-control);font-size:13px}
+.nav div.it[aria-current=page]{background:var(--bg-accent);color:var(--link)}
+.narrow .settings{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.narrow .nav{display:flex;gap:4px;overflow:hidden;border-right:0;border-bottom:.5px solid var(--border);padding:8px 12px}
+.narrow .nav h3{display:none}
+.narrow .nav div.it{white-space:nowrap}
+.narrow .nav div.it.gone{display:none}
+.pane{overflow:auto;padding:16px 20px 24px;background:var(--surface)}
+.pane h2.t{font-size:20px;font-weight:600;margin:0}
+.pane .lead{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.pane-in{max-width:640px;margin:0 auto}
+.narrow .pane{padding:12px 14px 20px}
+
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar .spacer{min-width:0}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);overflow:hidden;margin-bottom:12px}
+.card>header{display:flex;align-items:center;gap:8px;padding:9px 14px}
+.card>header h3{font-size:13px;font-weight:600;margin:0}
+.card>header .note{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px}
+.row .l{flex:1;min-width:0}
+.row .l b{font-weight:400;display:block}
+.row .l small,.hint{display:block;font-size:12px;color:var(--muted)}
+.row[aria-disabled=true]{opacity:.4}
+
+.btn{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:4px 12px;font-size:13px;white-space:nowrap;min-height:28px}
+.btn:hover{background:var(--surface)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary)}
+.btn.plain{border-color:transparent;color:var(--link);background:none}
+.btn:disabled{opacity:.4;cursor:default}
+.ibtn{width:28px;height:28px;display:grid;place-items:center;border:0;background:none;border-radius:var(--r-control);color:var(--muted)}
+.ibtn:hover,.ibtn[aria-expanded=true]{background:var(--surface-2);color:var(--fg)}
+.badge{font-size:11px;padding:1px 8px;border-radius:999px;background:var(--surface-2);white-space:nowrap}
+.badge.good{background:var(--bg-success);color:var(--success-text)}
+.badge.warn{background:var(--bg-warning);color:var(--warning-text)}
+.badge.info{background:var(--bg-accent);color:var(--link)}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none;transition:background-color .15s}
+.sw::before{content:"";position:absolute;inset:-4px -2px}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--switch-on)}
+.sw[aria-checked=true]::after{left:18px}
+.sw:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-control);padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:3px 14px;border-radius:6px;font-size:13px;min-height:24px}
+.seg button[aria-checked=true]{background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
+.seg.sm button{padding:2px 10px;font-size:12px}
+.input{width:100%;border:.5px solid var(--border-emphasis);background:var(--bg);color:var(--fg);border-radius:var(--r-control);padding:0 10px;height:32px}
+textarea.input{height:auto;min-height:84px;padding:6px 10px;line-height:1.5;resize:none}
+.input.num{width:96px;text-align:right}
+.select{display:flex;align-items:center;justify-content:space-between;gap:8px;border:.5px solid var(--border-emphasis);border-radius:var(--r-control);padding:0 10px;height:32px;background:var(--bg);font-size:13px;min-width:200px}
+.select svg{color:var(--muted)}
+.search{position:relative;flex:1;min-width:160px}
+.search svg{position:absolute;left:9px;top:9px;color:var(--muted)}
+.search .input{padding-left:30px}
+.callout{display:flex;gap:8px;align-items:flex-start;border-radius:var(--r-control);padding:8px 10px;font-size:12px;margin:0 0 12px}
+.callout.warn{background:var(--bg-warning);color:var(--warning-text)}
+.callout.info{background:var(--bg-accent);color:var(--link)}
+.callout .grow{flex:1}
+.callout .btn{margin:-3px 0}
+.menu{position:absolute;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px;z-index:6;min-width:200px}
+.menu div{padding:6px 10px;border-radius:6px;font-size:13px}
+.menu div:hover{background:var(--surface)}
+.menu div.d{color:var(--danger-text)}
+.menu div.off{color:var(--muted)}
+.menu hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.relw{position:relative}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty svg{width:28px;height:28px;color:var(--tertiary)}
+.empty p{margin:0}
+
+/* Avatar */
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.av.blue{--c:var(--link)}.av.green{--c:var(--success-text)}.av.amber{--c:var(--warning-text)}.av.violet{--c:var(--violet-text)}.av.neutral{--c:var(--muted)}
+.av.off{--c:var(--muted);background:var(--surface-2)}
+.av.lg{width:36px;height:36px}
+
+/* Baris profil lipat */
+.pl{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.pr{border-top:.5px solid var(--border)}
+.pr:first-child{border-top:0}
+.ph{display:flex;align-items:center;gap:10px;padding:0 14px 0 6px;min-height:48px}
+.ph .hit{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;min-height:48px;padding:0 0 0 6px}
+.ph .hit:hover .nm{text-decoration:underline;text-decoration-color:var(--tertiary)}
+.chev{transition:transform .15s;color:var(--muted)}
+.pr[data-open=true] .chev{transform:rotate(90deg)}
+.nm{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm.off{color:var(--muted)}
+.meta{font-size:12px;color:var(--muted);white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.mw{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.warnic{color:var(--warning-text);display:grid}
+.pd{padding:2px 16px 14px 56px;border-top:.5px dashed transparent}
+.narrow .pd{padding:2px 14px 14px 14px}
+.pd .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.fld{margin-bottom:12px}
+.fld>label,.fld>.lb{display:block;font-size:13px;font-weight:500;margin-bottom:4px}
+.fld .hint{margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.narrow .two{grid-template-columns:1fr}
+.tl{border:.5px solid var(--border);border-radius:var(--r-control);overflow:hidden}
+.tl .tg{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--surface);font-size:12px;font-weight:500}
+.tl .tg .count{margin-left:auto;font-weight:400;color:var(--muted)}
+.tl .ti{display:flex;align-items:flex-start;gap:8px;padding:6px 10px;border-top:.5px solid var(--border);font-size:13px}
+.tl .ti small{display:block;font-size:12px;color:var(--muted)}
+.tl h5{margin:0;padding:4px 10px 0;font-size:11px;font-weight:400;color:var(--muted)}
+.cb{width:16px;height:16px;border:1px solid var(--border-emphasis);border-radius:4px;flex:none;display:grid;place-items:center;margin-top:1px;color:#fff}
+.cb svg{width:12px;height:12px;stroke-width:2.5;opacity:0}
+.on>.cb{background:var(--primary);border-color:var(--primary)}
+.on>.cb svg{opacity:1}
+.adv{margin:4px 0 12px;border-top:.5px solid var(--border);padding-top:12px}
+.adv .inl{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.adv .inl label{flex:1;font-size:13px}
+.adv .inl label small{display:block;font-size:12px;color:var(--muted)}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.narrow .skills{grid-template-columns:1fr}
+.skills .ti{display:flex;gap:8px;font-size:13px}
+.skills small{display:block;font-size:12px;color:var(--muted)}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+
+/* Strip usulan */
+.strip{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);margin-bottom:12px}
+.strip>header{border-radius:var(--r-card) var(--r-card) 0 0;display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg-accent);font-size:12px}
+.strip>header b{font-weight:600;color:var(--link)}
+.strip>header span{color:var(--muted)}
+.sg{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:.5px solid var(--border);min-height:48px}
+.sg .tx{flex:1;min-width:0}
+.sg .tx b{font-size:13px;font-weight:500;display:flex;gap:8px;align-items:center}
+.sg .tx p{margin:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgd{padding:4px 14px 12px;border-top:.5px solid var(--border)}
+.cnt{font-size:12px;color:var(--muted);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Works · mockup Settings › Subagents (ringkas)</h1>
+  <div class="mk-chips" id="states" role="group" aria-label="Keadaan"></div>
+  <span class="spacer"></span>
+  <div class="mk-chips" id="widths" role="group" aria-label="Lebar jendela"></div>
+  <button class="mk-chip" id="theme" aria-pressed="false">Gelap</button>
+</div>
+<div class="mk-wrap">
+  <p class="mk-note" id="note"></p>
+  <div class="win" id="win"></div>
+  <section class="mk-q" id="qs"></section>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const I = {
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  chev: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+};
+const ic = (n, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* Katalog tool: nama ramah dulu, id di rincian (kamus §3). */
+const TOOLS = [
+  ["Web", "web_search", "Search the web", 0], ["Web", "web_extract", "Read a web page", 0],
+  ["Files", "read_file", "Read files", 0], ["Files", "list_dir", "List folders", 0], ["Files", "write_file", "Write files", 1],
+  ["Memory", "memory_search", "Search memory", 0], ["Built-in", "calculate", "Calculate", 0],
+];
+const SKILLS = [["pdf-reader", "Read and summarize PDF files"], ["table-cleanup", "Tidy up pasted tables"], ["citation-style", "Format sources the same way"], ["meeting-notes", "Turn notes into action items"]];
+
+const P0 = [
+  { id: "peneliti", n: "Web researcher", ic: "search", t: "blue", b: 1, on: 1, def: 1, d: "Searches the web and does simple calculations, then reports short findings with sources.", tools: ["web_search", "calculate"], model: "", secs: 120, steps: 6, chars: 2000,
+    ins: "You are a research helper. Do ONE sub-task: search the web, calculate if needed, then report findings as short points with their source URL. Never invent anything; say what you could not find." },
+  { id: "peneliti-lokal", n: "Local researcher", ic: "folder", t: "blue", b: 1, on: 1, d: "Reads the files you allowed and searches memory, then reports short findings with file names.", tools: ["read_file", "list_dir", "memory_search"], model: "", secs: 120, steps: 6, chars: 2000,
+    ins: "You are a research helper for local material. Do ONE sub-task: read allowed files and search memory, then report findings as short points with the file name. Never invent anything." },
+  { id: "peringkas", n: "Summarizer", ic: "doc", t: "green", b: 1, on: 1, d: "Summarizes or rewrites the text given in the instructions, without tools.", tools: [], model: "", secs: 60, steps: 2, chars: 1500,
+    ins: "You are a summarizing helper. Summarize or rewrite the text you are given, briefly and faithfully. Do not add new facts." },
+];
+const P8 = [...P0,
+  { id: "catatan-rilis", n: "Release notes writer", ic: "doc", t: "violet", on: 1, d: "Turns a list of changes into plain release notes.", tools: ["read_file"], model: "claude-haiku-5-5", secs: 90, steps: 4, chars: 2500, ins: "Write release notes from the changes you are given." },
+  { id: "pengekstrak-tabel", n: "Table extractor", ic: "table", t: "green", on: 1, d: "Pulls tables out of documents and returns them as clean rows.", tools: ["read_file", "list_dir"], model: "", secs: 120, steps: 6, chars: 3000, ins: "Extract tables from the files you are given." },
+  { id: "penulis-email", n: "Email drafter", ic: "mail", t: "blue", on: 0, d: "Drafts short replies in your tone. Never sends anything.", tools: [], model: "claude-sonnet-5-5", secs: 60, steps: 2, chars: 1500, ins: "Draft a short reply in the user's tone." },
+  { id: "penyiap-rapat", n: "Meeting prep", ic: "clock", t: "amber", on: 1, d: "Collects the notes and files for an upcoming meeting.", tools: ["read_file", "list_dir", "memory_search"], model: "", secs: 120, steps: 6, chars: 2000, ins: "Collect what the user needs for the meeting." },
+  { id: "triase-inbox", n: "Inbox triage", ic: "bell", t: "amber", on: 1, risky: 1, d: "Sorts messages by urgency and looks up unknown senders on the web.", tools: ["read_file", "web_search"], model: "", secs: 120, steps: 6, chars: 2000, ins: "Sort the messages by urgency and look up unknown senders." },
+];
+const P20 = [...P8, ...Array.from({ length: 12 }, (_, i) => ({ id: "p" + i, n: ["Contract checker", "Invoice reader", "Changelog digest", "Source comparer", "Glossary builder", "Policy reviewer", "Spec summarizer", "Bug report cleaner", "FAQ drafter", "Data labeler", "Paper skimmer", "Trip planner"][i], ic: ["doc", "table", "doc", "search", "doc", "folder", "doc", "bell", "mail", "table", "search", "clock"][i], t: ["neutral", "green", "blue", "violet", "amber"][i % 5], on: i % 3 !== 0, d: "Short description of what this helper does.", tools: i % 2 ? ["read_file"] : [], model: "", secs: 120, steps: 6, chars: 2000, ins: "Do one sub-task and report briefly." }))];
+const SUGG = [
+  { n: "Spreadsheet checker", why: "You asked three times this week to compare two spreadsheets.", tools: ["read_file"], sim: "" },
+  { n: "Source comparer", why: "You often ask Works to compare claims across web pages.", tools: ["web_search", "web_extract"], sim: "Web researcher" },
+  { n: "Daily digest", why: "Works summarized your unread notes every morning.", tools: ["memory_search"], sim: "" },
+];
+
+const BASE = { seg: "profiles", profiles: P0, sugg: [], q: "", filter: "all", open: null, adv: false, menu: null, enabled: true, dflt: "peneliti", newForm: false, sugEdit: null, setAdv: false, tg: {} };
+let S = { ...BASE };
+
+const STATES = [
+  ["3", "3 profiles", { }, "Profiles · 3 profiles (built-ins after the Researcher split). Collapsed rows: icon, name, model, tool count, switch. One primary button for the pane."],
+  ["8", "8 profiles", { profiles: P8 }, "Profiles · 8 profiles. The list stays one line per profile. 'Inbox triage' shows the risky-mix marker in the row."],
+  ["20", "20 profiles", { profiles: P20 }, "Profiles · 20 profiles. Search and the All/Active filter stay at the top; the page grows by 48 px per profile instead of about 134 px."],
+  ["sug", "Suggestions", { profiles: P0, sugg: SUGG }, "Suggested strip above the list, only when Works has suggestions (max 3). One line each; Create plus a ⋯ menu (Edit then create…, Dismiss)."],
+  ["sugedit", "Edit suggestion", { sugg: SUGG, sugEdit: 1, tg: { Web: 1 } }, "'Edit then create…' opens the same basic form under the suggestion. The submit button says 'Create turned-off profile'."],
+  ["sugmenu", "Suggestion menu", { sugg: SUGG, menu: "sug1" }, "⋯ menu of one suggestion."],
+  ["open", "Row open · basics", { open: "peneliti-lokal", tg: { Files: 1, Memory: 1 } }, "One row open (only one at a time): name, description, instruction, model and tools. Icon, skills and numeric limits are behind 'Advanced'."],
+  ["adv", "Row open · Advanced", { open: "peneliti-lokal", adv: true, tg: { Files: 1, Memory: 1 } }, "Same row with 'Advanced' open: icon, skills, time limit, steps, result length."],
+  ["risky", "Risky mix", { profiles: P8, open: "triase-inbox", tg: { Files: 1, Web: 1 } }, "A custom profile that mixes reading local files with a web tool keeps the warning, now inside its row (marker) and form (message)."],
+  ["rowmenu", "Row menu", { open: "peneliti", menu: "row", tg: { Web: 1, Memory: 1 } }, "⋯ of the open row: Make default, Duplicate…, Delete…. Collapsed rows have no ⋯, so the row stays at one control (switch)."],
+  ["new", "New profile", { newForm: true }, "'New profile' opens an empty form at the top of the list (not at the bottom of the card). ID is made from the name and shown only in Advanced."],
+  ["menu", "Pane menu", { menu: "pane" }, "⋯ next to 'New profile' holds Import profiles…, Restore built-in profiles… and Forget dismissed suggestions…."],
+  ["empty", "Empty", { profiles: [] }, "No profiles at all. One sentence and one secondary action; the pane's primary button stays 'New profile'."],
+  ["nores", "Search, no results", { profiles: P8, q: "invoice" }, "Search without a match. The search field keeps its text; 'Clear search' is a plain button."],
+  ["noact", "Filter: none active", { profiles: P0.map((p) => ({ ...p, on: 0 })), filter: "active", dflt: "" }, "Filter 'Active' with every profile off."],
+  ["off", "Subagents off", { enabled: false }, "The master switch is off: a notice at the top of Profiles with 'Turn on'. Profiles can still be edited."],
+  ["settings", "Settings", { seg: "settings" }, "Segment Settings: switch, default profile, parallel runs. Limits are behind 'Advanced'. No 'New profile' button here (see question 1)."],
+  ["setadv", "Settings · Advanced", { seg: "settings", setAdv: true }, "Settings with 'Advanced' open: the five numeric limits."],
+  ["setoff", "Settings · off", { seg: "settings", enabled: false }, "Settings with the master switch off: the other rows are disabled, not hidden."],
+];
+
+const QS = [
+  ["New profile in the Settings segment", "A. Only in the Profiles segment (recommended: it acts on the list; Settings has nothing to add to). B. In both segments, always in the same spot."],
+  ["Suggestions strip", "A. One line per suggestion, with Create and ⋯ (recommended: nothing hidden, still short at 3). B. One summary line, '3 suggestions · Review', that opens them on click."],
+  ["Pane actions (Import, Restore defaults, Forget dismissed)", "A. Menu ⋯ next to 'New profile' (recommended: rare actions, KU-1 limit of two buttons). B. Keep them as visible secondary buttons."],
+  ["Row facts", "A. Plain gray text, 'Default model · 2 tools' (recommended). B. Two small pills, one for the model and one for the tool count."],
+  ["Turned-off profile in the list", "A. Gray name and muted icon, no opacity (recommended: keeps text above 4.5:1). B. Whole row at 70% opacity as today."],
+  ["Profile ID for a new profile", "A. Made from the name, shown only in Advanced of a new profile (recommended). B. Always a visible ID field in the basic form."],
+  ["Label of the limits disclosure in Settings", "A. 'Advanced' in both places (recommended: one word everywhere, KU-2). B. Keep 'Advanced limits' in Settings and 'Advanced' in the profile form."],
+  ["Making a profile the default", "A. 'Make default' in the open row's ⋯ menu, plus the Default profile select in Settings (recommended). B. Only the select in Settings."],
+];
+
+const sw = (on, label, dis = false) => `<button class="sw" role="switch" aria-checked="${!!on}" aria-label="${label}" data-act="${dis ? "noop" : "sw"}" ${dis ? "disabled" : ""}></button>`;
+const seg = (items, cur, act, cls = "") => `<div class="seg ${cls}" role="radiogroup">${items.map(([v, l]) => `<button role="radio" aria-checked="${cur === v}" data-act="${act}:${v}">${l}</button>`).join("")}</div>`;
+const modelLabel = (m) => (m ? m : "Default model");
+const toolWord = (n) => (n === 0 ? "no tools" : n === 1 ? "1 tool" : n + " tools");
+const nameOf = (id) => (S.profiles.find((p) => p.id === id) || {}).n || "—";
+
+function toolList(sel) {
+  const groups = [...new Set(TOOLS.map((t) => t[0]))];
+  const open = (g) => S.tg[g] !== undefined ? S.tg[g] : false;
+  const sub = (g, w) => {
+    const rows = TOOLS.filter((t) => t[0] === g && !!t[3] === w);
+    if (!rows.length) return "";
+    return `<h5>${w ? "Write tools" : "Read-only tools"}</h5>` + rows.map((t) => `<div class="ti ${sel.includes(t[1]) ? "on" : ""}"><span class="cb">${ic("check")}</span><span>${t[2]}<small class="mono">${t[1]}</small></span></div>`).join("");
+  };
+  return `<div class="tl">${groups.map((g) => {
+    const n = TOOLS.filter((t) => t[0] === g && sel.includes(t[1])).length, all = TOOLS.filter((t) => t[0] === g).length;
+    return `<div class="tg" data-act="tg:${g}" style="cursor:pointer">${ic(open(g) ? "down" : "chev", "sm")}${g}<span class="count">${n} of ${all}</span></div>${open(g) ? sub(g, false) + sub(g, true) : ""}`;
+  }).join("")}</div>`;
+}
+
+function form(p, mode) {
+  // mode: edit | new | sug
+  const risky = p.tools.some((t) => ["read_file", "list_dir", "memory_search"].includes(t)) && p.tools.includes("web_search");
+  const skillsHtml = `<div class="skills">${SKILLS.map(([n, d], i) => `<div class="ti ${i === 0 && p.id === "peneliti-lokal" ? "on" : ""}"><span class="cb">${ic("check")}</span><span>${n}<small>${d}</small></span></div>`).join("")}</div>`;
+  const lbl = mode === "new" ? "Create profile" : mode === "sug" ? "Create turned-off profile" : "Save profile";
+  return `<div class="fld"><label>Name</label><input class="input" value="${p.n}" aria-label="Name"></div>
+  <div class="fld"><label>Description</label><input class="input" value="${p.d}" aria-label="Description"><span class="hint">One sentence. Works reads it to decide which helper to use.</span></div>
+  <div class="fld"><label>Instruction</label><textarea class="input" aria-label="Instruction">${p.ins}</textarea><span class="hint">What this helper is and how it should report back.</span></div>
+  <div class="fld"><label>Model</label><div class="select"><span>${p.model || "Default · Works picks a model for helpers"}</span>${ic("down", "sm")}</div></div>
+  <div class="fld"><div class="lb">Tools <span class="cnt">· ${p.tools.length} selected</span></div>${toolList(p.tools)}
+    ${risky ? `<div class="callout warn" role="alert" style="margin:8px 0 0">${ic("alert", "sm")}<span class="grow">This helper can read your files and use the web. A web page could trick it into sending file contents out. Split the work into two profiles to be safer.</span></div>` : ""}</div>
+  <button class="btn" aria-expanded="${!!S.adv}" data-act="adv">Advanced</button>
+  ${S.adv ? `<div class="adv">
+    ${mode === "new" ? `<div class="inl"><label>ID<small>Lowercase letters, digits and -. Made from the name.</small></label><input class="input" style="width:200px" value="${(p.n || "new-profile").toLowerCase().replace(/[^a-z0-9]+/g, "-")}" aria-label="ID"></div>` : ""}
+    <div class="inl"><label>Icon</label><button class="btn" style="display:flex;gap:8px;align-items:center;padding:2px 10px 2px 3px"><span class="av ${p.t || "neutral"}" style="width:22px;height:22px">${ic(p.ic || "bot", "sm")}</span>Change…</button></div>
+    <div class="fld"><div class="lb">Skills</div>${skillsHtml}<span class="hint">Loaded into the helper's instructions. Skills add knowledge, never permissions.</span></div>
+    <div class="inl"><label>Time limit<small>Seconds</small></label><input class="input num" value="${p.secs || 120}" aria-label="Time limit"></div>
+    <div class="inl"><label>Steps<small>How many tool calls it may make</small></label><input class="input num" value="${p.steps || 6}" aria-label="Steps"></div>
+    <div class="inl"><label>Result length<small>Characters</small></label><input class="input num" value="${p.chars || 2000}" aria-label="Result length"></div>
+  </div>` : ""}
+  <div class="foot"><button class="btn" data-act="close">Cancel</button><button class="btn">${lbl}</button></div>`;
+}
+
+function row(p) {
+  const open = S.open === p.id;
+  const risky = p.risky || (p.tools.includes("web_search") && p.tools.some((t) => ["read_file", "list_dir", "memory_search"].includes(t)));
+  const menu = open && S.menu === "row" ? `<div class="menu" style="right:14px;top:44px"><div class="${p.def ? "off" : ""}">Make default${p.def ? "" : ""}</div><div>Duplicate…</div><hr><div class="d">Delete…</div></div>` : "";
+  return `<div class="pr" data-open="${open}">
+    <div class="ph relw">
+      <button class="hit" aria-expanded="${open}" data-act="open:${p.id}">${ic("chev", "chev sm")}<span class="av ${p.on ? p.t : "off"}">${ic(p.ic, "sm")}</span>
+        <span class="mw"><span class="nm ${p.on ? "" : "off"}">${p.n}</span>${p.id === S.dflt ? '<span class="badge good">Default</span>' : ""}${risky ? `<span class="warnic" title="Risky tool mix" aria-label="Risky tool mix">${ic("alert", "sm")}</span>` : ""}</span>
+        <span class="meta"><span class="mm">${modelLabel(p.model)} · </span>${toolWord(p.tools.length)}</span></button>
+      ${open ? `<button class="ibtn" aria-label="More actions for ${p.n}" aria-expanded="${S.menu === "row"}" data-act="menu:row">${ic("more")}</button>` : ""}
+      ${sw(p.on, p.n + ": turned on", p.id === S.dflt)}
+      ${menu}
+    </div>
+    ${open ? `<div class="pd">${p.b ? `<div class="hint" style="margin-bottom:10px">Built-in profile. Your changes stay until you restore the built-in profiles.</div>` : ""}${form(p, "edit")}</div>` : ""}
+  </div>`;
+}
+
+function suggStrip() {
+  if (!S.sugg.length) return "";
+  return `<section class="strip" aria-label="Suggested profiles"><header><b>Suggested by Works</b><span>${S.sugg.length} ${S.sugg.length === 1 ? "suggestion" : "suggestions"} · a profile you create starts turned off</span></header>` +
+    S.sugg.map((s, i) => `<div class="sg relw"><div class="tx"><b>${s.n}${s.sim ? `<span class="badge warn">Similar to ${s.sim}</span>` : ""}</b><p>${s.why}</p></div>
+      <button class="btn">Create</button><button class="ibtn" aria-label="More actions for ${s.n}" aria-expanded="${S.menu === "sug" + i}" data-act="menu:sug${i}">${ic("more")}</button>
+      ${S.menu === "sug" + i ? `<div class="menu" style="right:14px;top:44px"><div>Edit then create…</div><div>Dismiss</div></div>` : ""}</div>
+      ${S.sugEdit === i ? `<div class="sgd">${form({ n: s.n, d: s.why, ins: "Compare two sources and report the differences.", tools: s.tools, model: "", ic: "doc", t: "blue" }, "sug")}</div>` : ""}`).join("") + `</section>`;
+}
+
+function profilesSeg() {
+  const all = S.profiles, ql = S.q.trim().toLowerCase();
+  let shown = all.filter((p) => !ql || (p.n + " " + p.d).toLowerCase().includes(ql));
+  if (S.filter === "active") shown = shown.filter((p) => p.on);
+  const filtered = shown.length !== all.length;
+  let html = "";
+  if (!S.enabled) html += `<div class="callout info" role="status">${ic("alert", "sm")}<span class="grow">Subagents are turned off, so Works will not hand tasks to these profiles.</span><button class="btn" data-act="turnon">Turn on</button></div>`;
+  html += suggStrip();
+  if (all.length || S.newForm) {
+    html += `<div class="bar"><div class="search">${ic("search", "sm")}<input class="input" id="q" placeholder="Search profiles…" aria-label="Search profiles" value="${S.q}"></div>
+      ${seg([["all", "All"], ["active", "Active"]], S.filter, "filter", "sm")}<span class="cnt">${filtered ? shown.length + " of " + all.length : all.length + " profiles"}</span></div>`;
+  }
+  const newCard = S.newForm ? `<div class="pr" data-open="true"><div class="ph"><span class="av neutral" style="margin-left:8px">${ic("bot", "sm")}</span><span class="nm" style="flex:1">New profile</span></div><div class="pd">${form({ n: "", d: "", ins: "", tools: [], model: "", secs: 120, steps: 6, chars: 2000 }, "new")}</div></div>` : "";
+  if (!all.length && !S.newForm) {
+    html += `<div class="pl"><div class="empty">${ic("bot")}<p>No profiles yet. Works has nothing to hand tasks to.</p><button class="btn">Restore built-in profiles</button></div></div>`;
+  } else if (!shown.length && !S.newForm) {
+    html += `<div class="pl"><div class="empty">${ic("search")}<p>${ql ? `No profiles match “${S.q}”.` : "No active profiles. Turn one on to offer it to Works."}</p>${ql ? `<button class="btn plain" data-act="clear">Clear search</button>` : ""}</div></div>`;
+  } else {
+    html += `<div class="pl">${newCard}${shown.map(row).join("")}</div>`;
+  }
+  return html;
+}
+
+function num(label, val, hint, dis) { return `<div class="row" aria-disabled="${dis}"><div class="l"><b>${label}</b>${hint ? `<small>${hint}</small>` : ""}</div><input class="input num" value="${val}" aria-label="${label}" ${dis ? "disabled" : ""}></div>`; }
+function settingsSeg() {
+  const d = !S.enabled;
+  return `<section class="card"><div class="row" style="border-top:0"><div class="l"><b>Let Works use subagents</b><small>Helpers get no more permissions than Works, and risky actions still ask you first.</small></div>${sw(S.enabled, "Let Works use subagents")}</div>
+  <div class="row" aria-disabled="${d}"><div class="l"><b>Default profile</b><small>Used when Works does not pick a helper itself.</small></div><div class="select">${nameOf(S.dflt)}${ic("down", "sm")}</div></div>
+  ${num("Run in parallel", 3, "How many helpers work at the same time (1–5).", d)}
+  <div class="row" aria-disabled="${d}" style="min-height:auto"><button class="btn" aria-expanded="${S.setAdv}" data-act="setadv" ${d ? "disabled" : ""}>Advanced</button></div>
+  ${S.setAdv && !d ? num("Per task", 6, "Most helpers one task may start.") + num("Items per call", 10, "") + num("Token limit per helper", 0, "0 means no limit. Counted from the tokens the provider reports.") + num("Token limit for one task", 0, "0 means no limit. Counts all helpers in the task.") + num("Skill text limit", 0, "Characters; 0 means no limit. About 4 characters per token.") : ""}
+  <div class="row" style="justify-content:flex-end"><button class="btn" disabled>Save settings</button></div></section>`;
+}
+
+function render() {
+  const w = parseInt(document.documentElement.dataset.w || "1280", 10);
+  const win = $("#win");
+  win.style.width = document.body.classList.contains("shot") ? "100%" : Math.min(w, 1340) + "px";
+  win.classList.toggle("narrow", w < 900);
+  const nav = [["h", "General"], ["Chat"], ["Appearance"], ["Notifications"], ["Personal"], ["h", "Models"], ["Models & keys"], ["Usage & budget"], ["h", "Safety"], ["Approvals & safety"], ["Access"], ["h", "Work"], ["Automations"], ["Subagents", 1], ["Coding agents"], ["Connectors"]];
+  const navHtml = nav.map((n) => n[0] === "h" ? `<h3>${n[1]}</h3>` : `<div class="it ${["Chat", "Appearance", "Notifications", "Personal"].includes(n[0]) && w < 900 ? "gone" : ""}" ${n[1] ? 'aria-current="page"' : ""}>${n[0]}</div>`).join("");
+  const header = `<div class="bar" style="margin-bottom:12px">${seg([["profiles", "Profiles"], ["settings", "Settings"]], S.seg, "seg")}<span class="spacer"></span>${S.seg === "profiles" ? `<div class="relw" style="display:flex;gap:6px;align-items:center"><button class="btn primary" data-act="newp">New profile</button><button class="ibtn" aria-label="More actions" aria-expanded="${S.menu === "pane"}" data-act="menu:pane" style="border:.5px solid var(--border-strong)">${ic("more")}</button>${S.menu === "pane" ? `<div class="menu" style="right:0;top:34px"><div>Import profiles…</div><div>Restore built-in profiles…</div><div class="${S.sugg.length ? "" : "off"}">Forget dismissed suggestions…</div></div>` : ""}</div>` : ""}</div>`;
+  win.innerHTML = `<div class="settings" style="--h:${document.documentElement.dataset.h || "720px"}"><nav class="nav" aria-label="Settings">${navHtml}</nav><div class="pane"><div class="pane-in"><h2 class="t">Subagents</h2><p class="lead">Helpers Works can hand tasks to. They never get more permissions than Works.</p>${header}${S.seg === "profiles" ? profilesSeg() : settingsSeg()}</div></div></div>`;
+  const q = $("#q"); if (q && S.focusQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  S.focusQ = false;
+}
+
+function setState(key) {
+  const st = STATES.find((s) => s[0] === key) || STATES[0];
+  S = { ...BASE, tg: {}, ...st[2] };
+  S.cur = st[0];
+  $("#note").innerHTML = "<b>" + st[1] + ".</b> " + st[3];
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === st[0]));
+  render();
+}
+function setWidth(w) {
+  document.documentElement.dataset.w = w;
+  document.querySelectorAll("#widths button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === String(w)));
+  render();
+}
+
+$("#states").innerHTML = STATES.map((s) => `<button class="mk-chip" data-k="${s[0]}" aria-pressed="false">${s[1]}</button>`).join("");
+$("#widths").innerHTML = [720, 1280].map((w) => `<button class="mk-chip" data-w="${w}" aria-pressed="false">${w}</button>`).join("");
+$("#qs").innerHTML = "<h2>Keputusan visual yang masih terbuka (jawab dengan huruf; rekomendasi = A)</h2><ol>" + QS.map((q) => `<li><b>${q[0]}.</b> ${q[1]}</li>`).join("") + "</ol>";
+
+document.addEventListener("click", (e) => {
+  const ch = e.target.closest("#states button"); if (ch) return setState(ch.dataset.k);
+  const wd = e.target.closest("#widths button"); if (wd) return setWidth(+wd.dataset.w);
+  const el = e.target.closest("[data-act]");
+  if (!el) { if (S.menu) { S.menu = null; render(); } return; }
+  const [a, b] = el.dataset.act.split(":");
+  if (a === "seg") { S.seg = b; S.menu = null; }
+  else if (a === "open") { S.open = S.open === b ? null : b; S.adv = false; S.menu = null; S.newForm = false; }
+  else if (a === "close") { S.open = null; S.newForm = false; S.sugEdit = null; S.adv = false; }
+  else if (a === "adv") S.adv = !S.adv;
+  else if (a === "setadv") S.setAdv = !S.setAdv;
+  else if (a === "menu") S.menu = S.menu === b ? null : b;
+  else if (a === "filter") S.filter = b;
+  else if (a === "tg") S.tg[b] = !S.tg[b];
+  else if (a === "newp") { S.newForm = true; S.open = null; S.menu = null; }
+  else if (a === "clear") S.q = "";
+  else if (a === "turnon") S.enabled = true;
+  else if (a === "sw") { const i = [...document.querySelectorAll(".sw")].indexOf(el); if (S.seg === "settings") S.enabled = !S.enabled; else { const ql = S.q.trim().toLowerCase(); let sh = S.profiles.filter((p) => !ql || (p.n + " " + p.d).toLowerCase().includes(ql)); if (S.filter === "active") sh = sh.filter((p) => p.on); const p = sh[i]; if (p) p.on = p.on ? 0 : 1; } }
+  render();
+});
+document.addEventListener("input", (e) => { if (e.target.id === "q") { S.q = e.target.value; S.focusQ = true; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.menu) { S.menu = null; render(); } });
+$("#theme").addEventListener("click", (e) => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  e.currentTarget.setAttribute("aria-pressed", dark); e.currentTarget.textContent = dark ? "Terang" : "Gelap";
+});
+
+/* Parameter hash untuk tangkapan layar: #s=<keadaan>&t=<light|dark>&w=<lebar>&shot=1&h=<tinggi px|auto> */
+const H = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+if (H.shot) document.body.classList.add("shot");
+if (H.t) { document.documentElement.dataset.theme = H.t; $("#theme").setAttribute("aria-pressed", H.t === "dark"); $("#theme").textContent = H.t === "dark" ? "Terang" : "Gelap"; }
+if (H.h) document.documentElement.dataset.h = H.h === "auto" ? "auto" : H.h + "px";
+document.documentElement.dataset.w = H.w || "1280";
+document.querySelectorAll("#widths button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === (H.w || "1280")));
+setState(H.s || "3");
+</script>
+</body>
+</html>
