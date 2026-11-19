@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Link } from "@tanstack/react-router";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +13,8 @@ const STARTUP_TEXT: Record<DesktopSettingsView["startup"], { tone: "good" | "war
   blocked: { tone: "warn", text: "Windows has blocked Works from starting at sign-in. Turn it back on in Task Manager > Startup apps." },
   unavailable: { tone: "neutral", text: "Not available in a development build." },
 };
+
+const PLATFORM_NAME: Record<string, string> = { win32: "Windows", darwin: "macOS", linux: "Linux" };
 
 const toMB = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1);
 
@@ -82,7 +83,7 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
   };
 
   return (
-    <PaneCard title="Desktop app" note={`Works ${bridge.version} on ${bridge.platform}`}>
+    <PaneCard title="Desktop app" note={`Works ${bridge.version} for ${PLATFORM_NAME[bridge.platform] ?? bridge.platform}`}>
       <PaneQuery query={query}>
         {query.data ? (
           <>
@@ -95,7 +96,6 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
               onCheckedChange={(value) => save({ keepRunningOnClose: value })}
             />
             <Row label="Start Works when I sign in to Windows" htmlFor="desktop-autostart" description={STARTUP_TEXT[query.data.startup].text}>
-              <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge>
               <Switch id="desktop-autostart" aria-label="Start Works when I sign in to Windows" checked={query.data.settings.autostart} disabled={busy || !query.data.packaged} onCheckedChange={(value) => save({ autostart: value })} />
             </Row>
             <PaneSwitch
@@ -105,9 +105,6 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
               description="Only applies when Works starts with Windows."
               onCheckedChange={(value) => save({ startInTray: value })}
             />
-            <PaneNote>
-              Notification preferences moved to <Link to="/settings" search={{ section: "notifications" }} replace className="text-accent-link underline">Settings › Notifications</Link>.
-            </PaneNote>
             <UpdatesRow bridge={bridge} packaged={query.data.packaged} />
             <PaneSwitch
               checked={query.data.settings.allowRemoteImages}
@@ -126,13 +123,11 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
 function Tools({ bridge }: { bridge: DesktopBridge }) {
   const { busy, run } = useAction();
   const [opened, setOpened] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
   return (
     <PaneCard title="Maintenance">
       <PaneNote>Where Works keeps its files, and quick fixes if something looks stuck.</PaneNote>
       <PaneBlock className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
-          Send a test notification
-        </Button>
         <Button size="sm"
           variant="secondary"
           disabled={busy}
@@ -154,15 +149,31 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         >
           Restart the agent
         </Button>
+      </PaneBlock>
+      {opened ? <PaneNote>Backups are in the “backups” folder inside the data folder.</PaneNote> : null}
+      <PaneBlock>
+        <Button size="sm" variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((open) => !open)}>
+          Advanced
+        </Button>
+      </PaneBlock>
+      {advanced ? (
+        <PaneNote>
+          <Badge>Privacy</Badge> The app only talks to the local agent. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
+        </PaneNote>
+      ) : null}
+    </PaneCard>
+  );
+}
+
+function Quit({ bridge }: { bridge: DesktopBridge }) {
+  const { busy, run } = useAction();
+  return (
+    <PaneCard title="Quit">
+      <Row label="Quit Works" description="Stops the local agent and scheduled tasks. If tasks are running, you are asked first.">
         <Button size="sm" variant="destructive" disabled={busy} onClick={() => run(() => bridge.quit())}>
           Quit Works
         </Button>
-      </PaneBlock>
-      {opened ? <PaneNote>Backups are in the “backups” folder inside the data folder.</PaneNote> : null}
-      <PaneNote>Quit Works stops the local agent and scheduled tasks. If tasks are running, you are asked first.</PaneNote>
-      <PaneNote>
-        <Badge>Privacy</Badge> The app only talks to the local agent. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
-      </PaneNote>
+      </Row>
     </PaneCard>
   );
 }
@@ -174,6 +185,7 @@ export function DesktopSection() {
     <div className="flex flex-col gap-4">
       <Behaviour bridge={bridge} />
       <Tools bridge={bridge} />
+      <Quit bridge={bridge} />
     </div>
   );
 }
