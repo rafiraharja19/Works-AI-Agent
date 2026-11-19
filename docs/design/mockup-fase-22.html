@@ -175,6 +175,11 @@ h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
 .detail label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
 .detail .full{grid-column:1/-1}
 .detail .foot{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.ghead{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:var(--surface);text-align:left;padding:7px 14px;font-size:13px}
+.ghead:hover{background:var(--surface-2)}
+.ghead b{font-weight:600}
+.ghead small{font-size:12px;color:var(--muted)}
+.ghead .chev{width:12px;color:var(--muted);font-size:11px}
 .gh{margin:0;padding:6px 14px;font-size:11px;font-weight:400;color:var(--muted);background:var(--surface);border-top:.5px solid var(--border)}
 .kform{display:flex;gap:8px;padding:0 14px 10px;flex-wrap:wrap}
 .kform .input{flex:1;min-width:160px}
@@ -257,7 +262,7 @@ const CHECKS = [
 const S = {
   view: "settings", pane: "models",
   sheet: null, pick: null, src: {}, q: "", key: "", probe: "idle", chosen: {}, added: [],
-  seg: "pm", mcount: "10", mq: "", mopen: null, showAll: false, w: "1280", full: false, rejected: false, orLoaded: true, roleOpen: null, keysAdv: false, keyForm: null, keysEmpty: false, mmenu: null,
+  seg: "pm", mcount: "10", mq: "", mopen: null, gopen: {}, gall: {}, gmode: "default", w: "1280", full: false, rejected: false, orLoaded: true, roleOpen: null, keysAdv: false, keyForm: null, keysEmpty: false, mmenu: null,
   catalog: "fresh", len: "standard", lenFromChat: false,
   claude: "in", token: true, codex: "in", rules: "off", agentsOn: true,
   devices: [{ id: 1, n: "Pixel 8", seen: "2 minutes ago", ok: true, push: true }, { id: 2, n: "iPad", seen: "yesterday", ok: false, push: false }],
@@ -279,7 +284,7 @@ const PANES = [
 ];
 
 const NOTES = {
-  models: "<b>22.2-r (usulan, menunggu pemilik).</b> Pane dipecah jadi tiga segmen: Providers &amp; models, Roles, API keys. Daftar model = satu kartu, satu baris per model, klik membuka detail di tempat (satu terbuka sekaligus). Kartu Model catalog (22.2-e) dan pemilih sumber harga (di detail model) ada di segmen pertama. Sheet Add provider (22.2-d) tidak berubah. Lebar 720 dan 1280, terang dan gelap.",
+  models: "<b>22.2-r, bentuk disetujui pemilik 2026-11-19.</b> Tiga segmen: Providers &amp; models, Roles, API keys. Kartu Models: cari selalu ada, model dikelompokkan per provider (grup terlipat; di dalam grup 8 baris pertama lalu “Show all N models”; saat mencari, grup berhasil terbuka otomatis), baris model terbuka sebagai accordion (satu sekaligus). Kartu Model catalog di bawah Models; pemilih sumber harga ada di detail baris. Add provider primary di kepala kartu Providers. Lebar 720 dan 1280, terang dan gelap.",
   chat: "<b>22.3-a dan 22.3-c.</b> Answer length sebagai segmented control empat nilai di pane Chat (K-V2, K-V2b). Terse hanya dirilis bila lolos gerbang 10% (K-7).",
   personal: "<b>22.1-a.</b> Usulan memori dari giliran yang membaca web, browser, lampiran, atau berkas di luar folder kerja tidak disimpan otomatis; ia menunggu di kartu yang sudah ada dengan alasannya (K-2). Tidak ada mode baru (K-3).",
   usage: "<b>22.6-d.</b> Batas bulanan sekarang berakibat: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan (K-17).",
@@ -296,7 +301,7 @@ const NOTES = {
 };
 const FLAGS = {
   diagnostics: "Koreksi atas K-V5: pane <b>Diagnostics sudah ada</b> di grup Devices (Status, Developer mode, Backend status, Capabilities). Jadi mockup ini menambah <b>kartu Health checks di pane itu</b>, bukan pane baru di grup General. Mohon konfirmasi.",
-  models: "<b>Pertanyaan untuk pemilik (pilihan pertama = rekomendasi):</b><ol style='margin:6px 0 0 18px;padding:0'><li><b>Tombol primary Add provider.</b> (a) di kepala kartu Providers, hanya di segmen pertama; (b) di sebelah segmen, tampil di ketiga segmen; (c) hanya di keadaan kosong.</li><li><b>Letak Model catalog dan pemilih sumber harga.</b> (a) kartu di bawah Models di segmen pertama, pemilih di detail baris model; (b) kartu di atas Models; (c) semua di “Advanced” pane.</li><li><b>Daftar panjang.</b> (a) 8 baris lalu “Show all N models”; (b) dikelompokkan per provider, terlipat; (c) semua baris, halaman menggulir.</li><li><b>Segmen saat pane dibuka.</b> (a) selalu Providers &amp; models (tautan lama ?section=keys membuka API keys); (b) mengingat segmen terakhir.</li><li><b>Edit provider.</b> (a) membuka sheet “by hand” yang sudah terisi; (b) accordion di tempat pada baris provider.</li><li><b>Tombol Add model.</b> (a) sekunder di kepala kartu Models, membuka baris baru di atas daftar; (b) di menu ⋯ kartu.</li><li><b>Kunci “Claude Code token”</b> (dihapus Fase 23-g). (a) tampil di grup Coding agents bertulisan “No longer used”; (b) disembunyikan sekarang.</li></ol>",
+  models: "<b>Pertanyaan baru untuk pemilik (pilihan pertama = rekomendasi):</b><ol style='margin:6px 0 0 18px;padding:0'><li><b>Grup mana yang terbuka bawaan.</b> (a) hanya grup pertama, ditambah grup yang memuat baris terbuka; (b) semua grup yang punya model yang dipakai sebuah peran; (c) semua terbuka bila total ≤ 8 model, selain itu hanya grup pertama.</li><li><b>Urutan grup.</b> (a) sama dengan urutan di kartu Providers; (b) abjad; (c) grup yang punya model yang dipakai peran di atas, sisanya menurut kartu Providers.</li></ol>",
   view_phone: "Bentuk akhir bergantung hasil spike di HP Anda (K-12); iOS hanya mengizinkan push setelah halaman dipasang ke layar utama.",
 };
 
@@ -324,20 +329,21 @@ const MDL = [
   ["openai/gpt-oss-120b", "OpenRouter", 0.15, 0.60, "openrouter", ["Images"]],
   ["anthropic/claude-sonnet-5", "OpenRouter", 3, 15, "openrouter", []],
   ["deepseek/deepseek-chat-v3.1", "OpenRouter", 0.27, 1.10, "openrouter", []],
+  ["meta-llama/llama-3.3-70b-instruct", "OpenRouter", 0.13, 0.38, "openrouter", []],
+  ["google/gemini-2.5-flash", "OpenRouter", 0.30, 2.50, "openrouter", []],
+  ["qwen/qwen3-coder", "OpenRouter", 0.22, 0.95, "openrouter", []],
+  ["mistralai/mistral-medium-3", "OpenRouter", 0.40, 2, "openrouter", []],
+  ["x-ai/grok-4-fast", "OpenRouter", 0.20, 0.50, "openrouter", []],
+  ["moonshotai/kimi-k2", "OpenRouter", 0.57, 2.30, "openrouter", []],
+  ["z-ai/glm-4.6", "OpenRouter", null, null, null, []],
+  ["openai/gpt-5-mini", "OpenRouter", 0.25, 2, "openrouter", []],
   ["llama3.2:3b", "Ollama", 0, 0, "manual", []],
   ["nomic-embed-text", "Ollama", 0, 0, "manual", []],
   ["gemma3:12b", "Ollama", 0, 0, "manual", []],
-  ["mistral-small-latest", "Mistral", 0.20, 0.60, "models_dev", []],
-  ["mistral-large-latest", "Mistral", 2, 6, "models_dev", []],
-  ["codestral-latest", "Mistral", 0.30, 0.90, "models_dev", []],
-  ["deepseek-chat", "DeepSeek", 0.27, 1.10, "models_dev", []],
-  ["deepseek-reasoner", "DeepSeek", 0.55, 2.19, "models_dev", []],
-  ["gpt-5-mini", "OpenAI", 0.25, 2, "models_dev", []],
-  ["gpt-5", "OpenAI", 1.25, 10, "models_dev", []],
-  ["claude-haiku-5-5", "Anthropic", null, null, null, []],
-  ["claude-sonnet-5-5", "Anthropic", 3, 15, "models_dev", []],
-  ["grok-4-fast", "xAI", 0.20, 0.50, "models_dev", []],
+  ["qwen3:8b", "Ollama", 0, 0, "manual", []],
+  ["phi4:14b", "Ollama", 0, 0, "manual", []],
 ];
+const PROV_ORDER = ["Google Gemini", "Groq", "OpenRouter", "Ollama"];
 const money = (n) => "$" + (n >= 1 ? n.toFixed(2).replace(/\.00$/, "") : n.toFixed(2));
 const priceText = (m) => m[2] === null ? '<span class="badge warn">No price</span>' : m[2] === 0 && m[3] === 0 ? "Free" : `${money(m[2])} / ${money(m[3])}`;
 const SRC = { manual: "Manual", models_dev: "models.dev", openrouter: "OpenRouter" };
@@ -365,20 +371,31 @@ function modelDetail(m) {
   </div>`;
 }
 
+function modelRow(m) {
+  return `<div class="mrow"><button class="mhead" aria-expanded="${S.mopen === m[0]}" data-act="mopen:${esc(m[0])}"><span class="mn"><b>${esc(m[0])}</b></span><span class="mroles" title="Roles that use this model">${m[5].length ? m[5].join(" · ") : "Not in a role"}</span><span class="mprice">${priceText(m)}</span><span class="chev" aria-hidden="true">${S.mopen === m[0] ? "▾" : "▸"}</span></button>${S.mopen === m[0] ? modelDetail(m) : ""}</div>`;
+}
+
 function modelsCard() {
   const all = { "0": [], "3": MDL.slice(0, 3), "10": MDL.slice(0, 10), "25": MDL }[S.mcount];
   const q = S.mq.trim().toLowerCase();
   const hit = all.filter((m) => !q || m[0].toLowerCase().includes(q) || m[1].toLowerCase().includes(q));
   const limit = 8;
-  const shown = q || S.showAll ? hit : hit.slice(0, limit);
+  const groups = PROV_ORDER.map((n) => [n, hit.filter((m) => m[1] === n)]).filter(([, r]) => r.length);
+  // Terbuka: saat mencari semua grup yang berhasil; selain itu pilihan pemilik, lalu mode, lalu bawaan (grup pertama dan grup yang memuat baris terbuka).
+  const isOpen = (n, i, rows) => q ? true : S.gopen[n] !== undefined ? S.gopen[n] : S.gmode === "all" ? true : S.gmode === "none" ? false : i === 0 || rows.some((m) => m[0] === S.mopen);
   const head = `<span class="note">USD per M tokens, in / out</span><button class="btn" data-act="mopen:new">Add model</button>`;
   let body = `<div class="srow" style="border-top:0"><input class="input" id="mq" type="search" placeholder="Search models" aria-label="Search models" value="${esc(S.mq)}" ${all.length ? "" : "disabled"}><span class="count">${q ? `${hit.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "model" : "models"}`}</span></div>`;
   if (S.mopen === "new") body += `<div class="mrow">${modelDetail(null)}</div>`;
   if (!all.length) body += '<div class="empty">No models yet. Add a provider to get its models, or add one by hand.</div>';
   else if (!hit.length) body += `<div class="empty">No model matches “${esc(S.mq)}”. <button class="btn plain" data-act="mclear">Clear search</button></div>`;
-  else body += shown.map((m) => `<div class="mrow"><button class="mhead" aria-expanded="${S.mopen === m[0]}" data-act="mopen:${esc(m[0])}"><span class="mn"><b>${esc(m[0])}</b><small>${m[1]}</small></span><span class="mroles" title="Roles that use this model">${m[5].length ? m[5].join(" · ") : "Not in a role"}</span><span class="mprice">${priceText(m)}</span><span class="chev" aria-hidden="true">${S.mopen === m[0] ? "▾" : "▸"}</span></button>${S.mopen === m[0] ? modelDetail(m) : ""}</div>`).join("");
-  if (!q && !S.showAll && hit.length > limit) body += `<button class="tgl" data-act="mall">Show all ${hit.length} models<span class="spacer"></span><span class="chev" aria-hidden="true">▾</span></button>`;
-  else if (!q && S.showAll && hit.length > limit) body += `<button class="tgl" data-act="mall">Show fewer<span class="spacer"></span><span class="chev" aria-hidden="true">▴</span></button>`;
+  else body += groups.map(([n, rows], i) => {
+    const open = isOpen(n, i, rows);
+    const more = !q && rows.length > limit;
+    const shown = open ? (more && !S.gall[n] ? rows.slice(0, limit) : rows) : [];
+    return `<button class="ghead" aria-expanded="${open}" ${q ? "" : `data-act="gtog:${n}"`}><span class="chev" aria-hidden="true">${open ? "▾" : "▸"}</span><b>${n}</b><small>${q ? `${rows.length} of ${all.filter((m) => m[1] === n).length}` : `${rows.length} ${rows.length === 1 ? "model" : "models"}`}</small></button>` +
+      shown.map(modelRow).join("") +
+      (open && more ? `<button class="tgl" data-act="gmore:${n}">${S.gall[n] ? "Show fewer" : `Show all ${rows.length} models`}<span class="spacer"></span><span class="chev" aria-hidden="true">${S.gall[n] ? "▴" : "▾"}</span></button>` : "");
+  }).join("");
   return card("Models", body, head);
 }
 
@@ -685,7 +702,7 @@ function states() {
   if (S.view === "steer") return chips("steer", [["typing", "Mengetik saat berjalan"], ["waiting", "Menunggu"], ["added", "Sudah disisipkan"], ["stopped", "Dibatalkan oleh Stop"]]) + "<span>·</span>" + chips("steerEng", [["Works", "Works"], ["Codex", "Codex"], ["Claude Code", "Claude Code (antre)"]]);
   if (S.view === "telegram") return chips("tg", [["pause", "/pause"], ["msg", "Pesan saat dijeda"], ["resume", "/resume"], ["stranger", "Pengirim tak dikenal"]]);
   return ({
-    models: chips("seg", [["pm", "Segmen Providers & models"], ["roles", "Segmen Roles"], ["keys", "Segmen API keys"]]) + "<span>·</span>" + chips("w", [["720", "Lebar 720"], ["1280", "Lebar 1280"]]) + (S.seg === "pm" ? "<span>·</span>" + chips("mcount", [["0", "Tanpa model"], ["3", "3 model"], ["10", "10 model"], ["25", "25 model"]]) + "<span>·</span>" + chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]) + "<span>·</span>" + chips("rejected", [[false, "Kunci diterima"], [true, "Kunci ditolak"]]) : S.seg === "keys" ? "<span>·</span>" + chips("keysEmpty", [[false, "Ada kunci"], [true, "Kosong"]]) : ""),
+    models: chips("seg", [["pm", "Segmen Providers & models"], ["roles", "Segmen Roles"], ["keys", "Segmen API keys"]]) + "<span>·</span>" + chips("w", [["720", "Lebar 720"], ["1280", "Lebar 1280"]]) + (S.seg === "pm" ? "<span>·</span>" + chips("mcount", [["0", "Tanpa model"], ["3", "3 model"], ["10", "10 model"], ["25", "25 model"]]) + "<span>·</span>" + chips("gmode", [["default", "Grup bawaan"], ["all", "Semua terbuka"], ["none", "Semua terlipat"]]) + "<span>·</span>" + chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]) + "<span>·</span>" + chips("rejected", [[false, "Kunci diterima"], [true, "Kunci ditolak"]]) : S.seg === "keys" ? "<span>·</span>" + chips("keysEmpty", [[false, "Ada kunci"], [true, "Kosong"]]) : ""),
     chat: chips("lenFromChat", [[false, "Diatur di Settings"], [true, "Diatur lewat chat"]]),
     personal: chips("learn", [["pending", "Ada usulan menunggu"], ["empty", "Kosong"]]),
     usage: budget,
@@ -724,7 +741,7 @@ document.addEventListener("click", (e) => {
   if (a === "view") S.view = b;
   else if (a === "pane") { S.pane = b; S.sheet = null; }
   else if (a === "go") { S.view = "settings"; S.pane = b; }
-  else if (a === "set") S[b] = val(c);
+  else if (a === "set") { S[b] = val(c); if (b === "gmode") S.gopen = {}; if (b === "mcount") { S.gall = {}; S.mopen = null; } }
   else if (a === "seg") { if (b === "len") { S.len = c; S.lenFromChat = false; } if (b === "rules") S.rules = c; if (b === "tgProgress") S.tgProgress = c; if (b === "waProgress") S.waProgress = c; }
   else if (a === "sheet") {
     if (b === "open") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });
@@ -746,7 +763,8 @@ document.addEventListener("click", (e) => {
   else if (a === "mopen") { S.mopen = b === "" || S.mopen === b ? null : b; S.mmenu = null; }
   else if (a === "mmenu") S.mmenu = S.mmenu === b ? null : b;
   else if (a === "mclear") S.mq = "";
-  else if (a === "mall") S.showAll = !S.showAll;
+  else if (a === "gtog") { const q0 = S.gopen[b]; S.gopen[b] = q0 === undefined ? !(S.gmode === "all" || (S.gmode === "default" && b === "Google Gemini")) : !q0; }
+  else if (a === "gmore") S.gall[b] = !S.gall[b];
   else if (a === "src") { S.src[b] = c; }
   else if (a === "role") S.roleOpen = S.roleOpen === b ? null : b;
   else if (a === "kadv") S.keysAdv = !S.keysAdv;
@@ -782,7 +800,11 @@ $("#theme").addEventListener("click", (e) => {
   Object.assign(S, { view: "settings", pane: "models" });
   for (const k of ["seg", "w", "mcount", "mq", "catalog"]) if (h.has(k)) S[k] = h.get(k);
   if (h.has("open")) S.mopen = h.get("open");
-  for (const k of ["full", "rejected", "keysAdv", "showAll", "keysEmpty"]) if (h.has(k)) S[k] = h.get(k) === "1";
+  for (const k of ["full", "rejected", "keysAdv", "keysEmpty"]) if (h.has(k)) S[k] = h.get(k) === "1";
+  if (h.has("gmode")) S.gmode = h.get("gmode");
+  for (const n of (h.get("gopen") || "").split(",").filter(Boolean)) S.gopen[n] = true;
+  for (const n of (h.get("gclose") || "").split(",").filter(Boolean)) S.gopen[n] = false;
+  for (const n of (h.get("gall") || "").split(",").filter(Boolean)) S.gall[n] = true;
   if (h.has("role")) S.roleOpen = h.get("role");
   if (h.has("kform")) S.keyForm = h.get("kform");
   if (h.get("sheet") === "1") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });

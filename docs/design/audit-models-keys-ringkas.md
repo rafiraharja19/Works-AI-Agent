@@ -1,6 +1,6 @@
 # Audit pane Settings › Models & keys, dan usulan versi ringkas
 
-Status: **usulan, menunggu pemilik** (2026-11-19). Hanya dokumen dan mockup; tidak ada kode aplikasi yang diubah. Mockup: [mockup-fase-22.html](mockup-fase-22.html), pane "Models & keys" (tiga segmen). Tangkapan layar: `docs/status/komparasi/bukti/22-mk-mockup/`. Usulan perubahan rencana: [rencana-fase-22.md](rencana-fase-22.md) §5 (baris 22.2-r, ditandai "usulan, menunggu pemilik").
+Status: **bentuk pane disetujui pemilik 2026-11-19** (jawaban atas tujuh pertanyaan, §6); dua pertanyaan baru tentang grup model menunggu pemilik (§6.2). Hanya dokumen dan mockup; tidak ada kode aplikasi yang diubah. Mockup: [mockup-fase-22.html](mockup-fase-22.html), pane "Models & keys" (tiga segmen). Tangkapan layar: `docs/status/komparasi/bukti/22-mk-mockup/`. Usulan perubahan rencana: [rencana-fase-22.md](rencana-fase-22.md) §5 (baris 22.2-r, ditandai "usulan, menunggu pemilik").
 
 Keluhan pemilik: pane terlalu panjang; kartu model dan kartu lain memenuhi halaman. Keputusan pemilik 2026-11-19 yang menjadi dasar usulan: (1) satu kartu "Models", satu baris per model, klik membuka detail di tempat, satu baris terbuka sekaligus; (2) segmented control di puncak pane: Providers & models / Roles / API keys; (3) API keys satu kartu, baris per kunci, dikelompokkan per kegunaan, "Add another key" dan rujukan `secret:` di balik "Advanced", token Telegram hanya di Remote; (4) kolom cari di daftar model selalu ada.
 
@@ -38,17 +38,19 @@ Rahasia yang dikenal backend (`services/agent/secret_store.py:29-36`, selalu tam
 
 ## 2. Perkiraan tinggi halaman
 
-Angka "sekarang" adalah **estimasi dari kelas CSS** (padding `py-[9px]`, kepala kartu 41 px, baris 46-56 px, kartu model ≈ 150 px ditambah jarak 12 px), bukan ukuran di Electron; 22.2-r mengukur ulang di Electron sebelum dan sesudah. Angka "usulan" **diukur** pada mockup di Chromium (Edge headless, lebar jendela 720, termasuk judul pane, segmen, dan baris navigasi pane ±52 px; terang dan gelap sama).
+Angka "sekarang" adalah **estimasi dari kelas CSS** (padding `py-[9px]`, kepala kartu 41 px, baris 46-56 px, kartu model ≈ 150 px ditambah jarak 12 px), bukan ukuran di Electron; 22.2-r mengukur ulang di Electron sebelum dan sesudah. Angka "usulan" **diukur** pada mockup di Chromium (Edge headless, lebar jendela 720, termasuk judul pane, segmen, dan baris navigasi pane ±52 px; terang dan gelap sama; data contoh 25 model: Gemini 3, Groq 4, OpenRouter 12, Ollama 6).
 
-| Model terdaftar | Sekarang (semua bagian, scroll satu halaman) | Usulan: segmen terpanjang | Usulan: segmen Roles | Usulan: segmen API keys |
-|---|---|---|---|---|
-| 3 | ≈ 1.900-2.000 px | **980 px** | 640 px | 861 px (942 px dengan Advanced terbuka) |
-| 10 | ≈ 3.050-3.100 px | **1.250 px** (8 baris + "Show all 10") | 640 px | 861 px |
-| 25 | ≈ 5.450-5.550 px | **1.250 px** (8 baris + "Show all 25") | 640 px | 861 px |
+| Model terdaftar | Sekarang (semua bagian, scroll satu halaman) | Usulan, segmen Providers & models (grup bawaan: hanya yang pertama terbuka) | Usulan, semua grup terlipat | Usulan: Roles | Usulan: API keys |
+|---|---|---|---|---|---|
+| 3 | ≈ 1.900-2.000 px | **988 px** | ≈ 930 px | 640 px | 861 px (942 px dengan Advanced) |
+| 10 | ≈ 3.050-3.100 px | **1.112 px** | ≈ 977 px | 640 px | 861 px |
+| 25 | ≈ 5.450-5.550 px | **1.112 px** | 977 px | 640 px | 861 px |
 
-Rincian estimasi sekarang: tetap ≈ 1.450 px (Providers 3 baris ≈ 180, pengantar model ≈ 40, Roles ≈ 315, API keys ≈ 600 karena form kunci terbuka, Add another key ≈ 250, jarak ≈ 60) ditambah ≈ 160 px per model. Satu baris model terbuka di usulan menambah ≈ 360 px. "Show all 25 models" menambah ≈ 17 × 47 px bila diminta.
+Keadaan lain pada 25 model (lebar 720): satu grup besar (12 model) terbuka = 1.509 px; dengan "Show all 12 models" = 1.689 px (terburuk); satu baris model terbuka menambah ≈ 358 px.
 
-Dampak: tinggi segmen terpanjang tidak lagi tumbuh bersama jumlah model (terbatas delapan baris sampai pemilik menekan "Show all"), dan Fase 22 menambah isi tanpa memperpanjang halaman karena kartu baru masuk ke segmen yang sudah ada.
+Rincian estimasi sekarang: tetap ≈ 1.450 px (Providers 3 baris ≈ 180, pengantar model ≈ 40, Roles ≈ 315, API keys ≈ 600 karena form kunci terbuka, Add another key ≈ 250, jarak ≈ 60) ditambah ≈ 160 px per model. Satu baris model terbuka di usulan menambah ≈ 360 px. "Show all" pada grup 12 model menambah 4 × 45 px.
+
+Dampak: tinggi segmen tidak lagi tumbuh bersama jumlah model pada keadaan bawaan (hanya grup pertama terbuka, tiap grup memuat paling banyak delapan baris sampai pemilik menekan "Show all"), dan Fase 22 menambah isi tanpa memperpanjang halaman karena kartu baru masuk ke segmen yang sudah ada.
 
 ## 3. Masalah ringkas lain
 
@@ -87,7 +89,7 @@ Fase 14c tidak menyentuh pane ini.
 
 Pane = judul + satu kalimat + segmented control (satu segmen tampil sekaligus):
 
-1. **Providers & models**: kartu Providers (baris: titik status, nama, satu kalimat, lencana Local/Free tier, **Edit** + ⋯; kepala memuat **Add provider** primary), kartu **Models** (kolom cari + hitungan, baris: id mono + provider, peran yang memakai, harga, chevron; satu baris terbuka sekaligus; **Add model** secondary di kepala; delapan baris pertama lalu "Show all N models"), kartu **Model catalog** (Refresh, "Refresh automatically", catatan harga OpenRouter).
+1. **Providers & models**: kartu Providers (baris: titik status, nama, satu kalimat, lencana Local/Free tier, **Edit** + ⋯; kepala memuat **Add provider** primary), kartu **Models** (kolom cari + hitungan; model dikelompokkan per provider, tiap grup terlipat dengan nama dan hitungan; di dalam grup delapan baris pertama lalu "Show all N models"; cari melintasi grup dan membuka otomatis grup yang punya hasil; baris: id mono, peran yang memakai, harga, chevron; satu baris terbuka sekaligus; **Add model** secondary di kepala, membuka baris baru di atas daftar), kartu **Model catalog** (Refresh, "Refresh automatically", catatan harga OpenRouter).
 2. **Roles**: satu kartu seperti sekarang, deskripsi diringkas.
 3. **API keys**: satu kartu, kelompok AI models / Web search / Coding agents, baris = nama + keterangan + lencana + "…abcd" + ⋯ (atau **Add key** bila kosong); "Advanced" terlipat memuat Add another key, penjelasan `secret:`, dan baris Storage.
 
@@ -95,14 +97,21 @@ Detail baris model (accordion): Provider, Name at the provider, Price in/out, **
 
 Tautan lama `?section=keys` membuka segmen API keys; segmen bawaan Providers & models. `settings-index.ts` dan `findTarget`/`revealTarget` harus tahu segmen agar pencarian pengaturan membuka segmen yang benar. `LONG_PANES` (navigasi antarkartu) bisa dilepas bila tinggi segmen tidak lagi panjang.
 
-## 6. Pertanyaan untuk pemilik (pilihan ganda, rekomendasi pertama)
+## 6. Keputusan dan pertanyaan
 
-1. **Tombol primary "Add provider".** (a) di kepala kartu Providers, hanya di segmen pertama; (b) di sebelah segmented control, tampil di ketiga segmen; (c) hanya di keadaan kosong.
-2. **Letak Model catalog dan pemilih sumber harga (22.2-e).** (a) kartu di bawah Models di segmen pertama, pemilih di detail baris model; (b) kartu di atas Models; (c) semuanya di "Advanced" pane.
-3. **Daftar model panjang.** (a) delapan baris lalu "Show all N models"; (b) dikelompokkan per provider, terlipat; (c) semua baris, halaman menggulir.
-4. **Segmen saat pane dibuka.** (a) selalu Providers & models (`?section=keys` membuka API keys); (b) mengingat segmen terakhir.
-5. **Edit provider.** (a) membuka sheet "by hand" yang sudah terisi; (b) accordion di tempat pada baris provider.
-6. **Tombol Add model.** (a) secondary di kepala kartu Models, membuka baris baru di atas daftar; (b) di menu ⋯ kartu.
-7. **Baris "Claude Code token"** (dihapus Fase 23-g). (a) tampil di grup Coding agents bertulisan "No longer used"; (b) disembunyikan sekarang.
+### 6.1 Disetujui pemilik 2026-11-19 (jawaban atas tujuh pertanyaan di PR 705)
+1. "Add provider" primary di kepala kartu Providers, hanya di segmen Providers & models.
+2. Kartu Model catalog di bawah kartu Models; pemilih sumber harga di detail baris model.
+3. **Gabungan:** model dikelompokkan per provider, tiap grup terlipat; di dalam grup 8 baris pertama lalu "Show all N models"; cari tetap lintas grup, dan saat mencari grup yang punya hasil terbuka otomatis.
+4. Pane selalu membuka Providers & models; `?section=keys` membuka API keys.
+5. Edit provider membuka sheet "by hand" yang sudah terisi.
+6. "Add model" secondary di kepala kartu Models, membuka baris baru di atas daftar.
+7. Baris "Claude Code token" tetap tampil di grup Coding agents bertulisan "No longer used".
 
-Semua pilihan lain mengikuti §3 rencana (Inggris, sentence case, "…", kamus istilah ramah, KU-1) dan keputusan pemilik di atas.
+### 6.2 Pertanyaan baru dari keputusan 3 (pilihan pertama = rekomendasi)
+1. **Grup mana yang terbuka bawaan.** (a) hanya grup pertama, ditambah grup yang memuat baris terbuka; (b) semua grup yang punya model yang dipakai sebuah peran; (c) semua terbuka bila total ≤ 8 model, selain itu hanya grup pertama.
+2. **Urutan grup.** (a) sama dengan urutan di kartu Providers; (b) abjad; (c) grup yang punya model yang dipakai peran di atas, sisanya menurut kartu Providers.
+
+Mockup memakai (a) dan (a). Saat mencari, nama provider juga dicocokkan (mencari "llama" membuka grup Ollama penuh); bila tidak diinginkan, cukup cocokkan id model.
+
+Semua pilihan lain mengikuti §3 rencana (Inggris, sentence case, "…", kamus istilah ramah, KU-1).
