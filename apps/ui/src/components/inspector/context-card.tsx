@@ -41,8 +41,9 @@ export function ContextCard({ conversationId, pending, onCompact }: { conversati
       ) : (
         <p className="text-footnote text-muted-foreground">About {formatTokens(usage.used_tokens)} tokens</p>
       )}
+      <p className="mt-1 text-footnote text-muted-foreground">Works can only read so much at once. Shorten history to free up room.</p>
       <Button variant="secondary" size="sm" className="mt-2" onClick={onCompact} disabled={pending}>
-        Compact
+        Shorten history
       </Button>
     </InspectorCard>
   );

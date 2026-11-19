@@ -73,11 +73,12 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
       <TooltipProvider>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton ref={triggerRef} label="More actions" showTooltip>
+          <IconButton ref={triggerRef} label="Chat actions" showTooltip>
             <MoreHorizontal aria-hidden="true" />
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" wide>
+          {/* KT-5, C-03: 12 butir tetap di menu utama; kelompok dipisah garis. */}
           <DropdownMenuItem disabled={!onSideChat} onSelect={() => onSideChat?.()}>
             <MessageSquare className="icon-md" aria-hidden="true" />
             Side chat
@@ -101,6 +102,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <Target className="icon-md" aria-hidden="true" />
             Set goal
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <Tooltip open={onRunInBackground ? false : undefined}>
             <TooltipTrigger asChild>
               <span>
@@ -114,7 +116,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           </Tooltip>
           <DropdownMenuItem disabled={!onCompact} onSelect={() => onCompact?.()}>
             <Minimize2 className="icon-md" aria-hidden="true" />
-            Compact
+            Shorten history
           </DropdownMenuItem>
           {keepAwake ? (
             // Baris = menuitemcheckbox; Switch hanya penanda visual (klik baris yang mengubahnya, menu tetap terbuka).
@@ -135,12 +137,13 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!onFork} onSelect={() => onFork?.()}>
             <GitFork className="icon-md" aria-hidden="true" />
-            Fork
+            Branch from here
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive}>
             <Archive className="icon-md" aria-hidden="true" />
             Archive
           </DropdownMenuItem>
+          {onIncognito ? <DropdownMenuSeparator /> : null}
           {onIncognito ? (
             <DropdownMenuItem onSelect={onIncognito}>
               <VenetianMask className="icon-md" aria-hidden="true" />

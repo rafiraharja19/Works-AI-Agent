@@ -106,7 +106,7 @@ async function suite(theme, width) {
   check("kartu: radius 12, padding 12px 14px, hairline", g.radius === "12px" && g.pad === "12px 14px" && parseFloat(g.bw) < 1, JSON.stringify(g));
   check("h4 14/500 berikon, judul 'Plan · …'", g.h4 === "14px/500" && g.icon && g.title === "Plan · Arsipkan backup lama", `${g.h4} ${g.title}`);
   check("ol 13px, line-height 1.7 (22.1px), 4 langkah", g.olFs === "13px" && Math.abs(parseFloat(g.olLh) - 22.1) < 0.2 && g.items === 4, `${g.olFs} ${g.olLh} ${g.items}`);
-  check("meta grid 70px/1fr: Touches, Risk, Undo", /^70px /.test(g.cols) && g.labels.join() === "Touches,Risk,Undo", `${g.cols} ${g.labels}`);
+  check("meta grid 70px/1fr: Affects, Risk, Undo", /^70px /.test(g.cols) && g.labels.join() === "Affects,Risk,Undo", `${g.cols} ${g.labels}`);
   check("tombol 12px, padding 6px 12px, gap 6px, urutan mockup", g.btnFs === "12px" && g.btnPad === "6px 12px" && g.gap === "6px" && g.labelsBtn.join("|") === "Approve and run|Run in Auto|Revise|Cancel", JSON.stringify(g.labelsBtn));
   check("utama terisi, lainnya hairline; tanpa Skip/Next; semua data-hit", g.priBg !== g.secBg && parseFloat(g.secBorder) < 1 && !g.skip && g.hits);
   await shot(`plan-${tag}`);

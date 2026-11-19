@@ -16,7 +16,8 @@ export function ChatModeBadge({ conversationId, enabled = true }: { conversation
     enabled,
     retry: false,
   }).data;
-  if (!mode) return null;
+  // K-08: Manual adalah keadaan biasa; lencana hanya untuk Plan dan Auto.
+  if (!mode || mode === "manual") return null;
   return (
     <span data-mode-badge={mode} className={cn("ml-2 shrink-0 rounded-full bg-surface px-2 py-px text-caption leading-normal", mode === "plan" ? "text-accent-link" : "text-muted-foreground")}>
       {MODE_LABEL[mode]}

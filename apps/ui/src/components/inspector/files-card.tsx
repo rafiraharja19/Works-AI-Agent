@@ -202,16 +202,12 @@ export function FilesCard({
     </UnstyledButton>
   );
   const hasItems = inProgress.length > 0 || uploaded.length > 0 || generated.length > 0;
+  // C-05: kartu kosong disembunyikan.
+  if (!hasItems) return null;
 
   return (
     <InspectorCard title="Files" icon={Files} summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
       <div className="space-y-2">
-        {!hasItems && (
-          <p className="px-3 py-4 text-center text-footnote text-muted-foreground">
-            No files in this conversation yet.
-          </p>
-        )}
-
         {inProgress.length > 0 && (
           <section>
             {sectionHeader("Processing", inProgress.length, "progress")}

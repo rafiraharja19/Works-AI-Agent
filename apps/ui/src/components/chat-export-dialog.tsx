@@ -13,8 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { UnstyledButton } from "@/components/ui/unstyled";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 type Chapter = { message_id: string; title: string };
 type Rows = Awaited<ReturnType<typeof listMessages>>;
@@ -162,20 +161,15 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
               </span>
             }
           />
-          <fieldset>
-            <legend className="mb-1.5 text-footnote font-semibold text-muted-foreground">Messages</legend>
-            <RadioGroup value={scope} onValueChange={(v) => setScope(v as "all" | "range")} aria-label="Messages" className="gap-1.5">
-              <label className={optionClass}>
-                <RadioGroupItem value="all" aria-label={`All messages (${total})`} />
-                <span>{`All messages (${total})`}</span>
-              </label>
-              <label className={optionClass}>
-                <RadioGroupItem value="range" aria-label="Selected range" />
-                <span>Selected range</span>
-              </label>
-            </RadioGroup>
+          <div>
+            <div className="flex items-center justify-between gap-2 text-callout">
+              <span className="text-muted-foreground">{scope === "all" ? `Whole chat (${total} ${total === 1 ? "message" : "messages"})` : "Part of the chat"}</span>
+              <Button variant="plain" size="sm" aria-expanded={scope === "range"} onClick={() => setScope(scope === "all" ? "range" : "all")}>
+                {scope === "all" ? "Choose a range…" : "Use the whole chat"}
+              </Button>
+            </div>
             {scope === "range" ? (
-              <div className="mt-2 ml-7 flex items-center gap-2 text-callout text-muted-foreground">
+              <div className="mt-2 flex items-center gap-2 text-callout text-muted-foreground">
                 From message
                 <input type="number" min={1} max={total} value={from} aria-label="From message" onChange={(e) => setFrom(clamp(e.target.value))} className={numberClass} />
                 to
@@ -183,21 +177,16 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
                 {`of ${total}`}
               </div>
             ) : null}
-          </fieldset>
+          </div>
         </div>
         <DialogFooter className="border-t-[0.5px] border-border px-4 py-3">
-          <UnstyledButton type="button" disabled={busy} onClick={() => onOpenChange(false)} className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-8" })}>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
-          </UnstyledButton>
-          <UnstyledButton
-            type="button"
-            disabled={busy || total === 0 || !rangeValid}
-            onClick={() => void handleDownload()}
-            className={buttonVariants({ variant: "primary", size: "sm", className: "min-h-8" })}
-          >
+          </Button>
+          <Button variant="primary" size="sm" disabled={busy || total === 0 || !rangeValid} onClick={() => void handleDownload()}>
             {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
             {busy ? "Exporting…" : "Download"}
-          </UnstyledButton>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

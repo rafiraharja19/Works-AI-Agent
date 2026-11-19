@@ -91,7 +91,7 @@ async function key(k, code, vk) {
   for (const type of ["rawKeyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: vk, ...(type === "rawKeyDown" && k === "Enter" ? { text: "\r" } : {}) });
 }
 const openMenu = async () => {
-  await click(`document.querySelector('header.app-toolbar [aria-label="More actions"]')`);
+  await click(`document.querySelector('header.app-toolbar [aria-label="Chat actions"]')`);
   await waitFor(() => ev(`!!document.querySelector('[role="menu"]')`), 4000);
   await sleep(400);
 };

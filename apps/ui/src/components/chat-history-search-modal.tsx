@@ -239,8 +239,8 @@ export function ChatHistorySearchModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[80vh] overflow-y-auto">
-        <DialogTitle>Search conversations</DialogTitle>
+      <DialogContent aria-modal="true" className="max-h-[80vh] overflow-y-auto">
+        <DialogTitle>Search chats and memories</DialogTitle>
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
@@ -252,8 +252,8 @@ export function ChatHistorySearchModal({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search conversations…"
-            aria-label="Search conversations…"
+            placeholder="Search chats and memories…"
+            aria-label="Search chats and memories…"
             aria-controls="history-search-results"
             aria-activedescendant={
               results[activeIndex] ? `history-search-option-${activeIndex}` : undefined
