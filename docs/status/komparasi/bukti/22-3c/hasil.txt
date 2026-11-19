@@ -1,0 +1,62 @@
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 720)
+OK    4 pilihan Terse/Brief/Standard/Detailed (light 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Standard"]}
+OK    4 segmen muat tanpa luap dan tanpa patah baris (light 720) — {"inView":true,"noOverflowX":true,"noWrap":true,"w":248}
+OK    klik Terse: terpilih (light 720)
+OK    Terse bertahan sesudah muat ulang (light 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Terse"]}
+OK    Terse tersimpan di backend sebagai terse (light 720) — terse
+OK    klik Brief: terpilih (light 720)
+OK    Brief bertahan sesudah muat ulang (light 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (light 720)
+OK    Detailed bertahan sesudah muat ulang (light 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 1280)
+OK    4 pilihan Terse/Brief/Standard/Detailed (light 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    4 segmen muat tanpa luap dan tanpa patah baris (light 1280) — {"inView":true,"noOverflowX":true,"noWrap":true,"w":248}
+OK    klik Terse: terpilih (light 1280)
+OK    Terse bertahan sesudah muat ulang (light 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Terse"]}
+OK    Terse tersimpan di backend sebagai terse (light 1280) — terse
+OK    klik Brief: terpilih (light 1280)
+OK    Brief bertahan sesudah muat ulang (light 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (light 1280)
+OK    Detailed bertahan sesudah muat ulang (light 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 1920)
+OK    4 pilihan Terse/Brief/Standard/Detailed (light 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    4 segmen muat tanpa luap dan tanpa patah baris (light 1920) — {"inView":true,"noOverflowX":true,"noWrap":true,"w":248}
+OK    klik Terse: terpilih (light 1920)
+OK    Terse bertahan sesudah muat ulang (light 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Terse"]}
+OK    Terse tersimpan di backend sebagai terse (light 1920) — terse
+OK    klik Brief: terpilih (light 1920)
+OK    Brief bertahan sesudah muat ulang (light 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (light 1920)
+OK    Detailed bertahan sesudah muat ulang (light 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 720)
+OK    4 pilihan Terse/Brief/Standard/Detailed (dark 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    4 segmen muat tanpa luap dan tanpa patah baris (dark 720) — {"inView":true,"noOverflowX":true,"noWrap":true,"w":248}
+OK    klik Terse: terpilih (dark 720)
+OK    Terse bertahan sesudah muat ulang (dark 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Terse"]}
+OK    Terse tersimpan di backend sebagai terse (dark 720) — terse
+OK    klik Brief: terpilih (dark 720)
+OK    Brief bertahan sesudah muat ulang (dark 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (dark 720)
+OK    Detailed bertahan sesudah muat ulang (dark 720) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 1280)
+OK    4 pilihan Terse/Brief/Standard/Detailed (dark 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    4 segmen muat tanpa luap dan tanpa patah baris (dark 1280) — {"inView":true,"noOverflowX":true,"noWrap":true,"w":248}
+OK    klik Terse: terpilih (dark 1280)
+OK    Terse bertahan sesudah muat ulang (dark 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Terse"]}
+OK    Terse tersimpan di backend sebagai terse (dark 1280) — terse
+OK    klik Brief: terpilih (dark 1280)
+OK    Brief bertahan sesudah muat ulang (dark 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (dark 1280)
+OK    Detailed bertahan sesudah muat ulang (dark 1280) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 1920)
+OK    4 pilihan Terse/Brief/Standard/Detailed (dark 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    4 segmen muat tanpa luap dan tanpa patah baris (dark 1920) — {"inView":true,"noOverflowX":true,"noWrap":true,"w":248}
+OK    klik Terse: terpilih (dark 1920)
+OK    Terse bertahan sesudah muat ulang (dark 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Terse"]}
+OK    Terse tersimpan di backend sebagai terse (dark 1920) — terse
+OK    klik Brief: terpilih (dark 1920)
+OK    Brief bertahan sesudah muat ulang (dark 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (dark 1920)
+OK    Detailed bertahan sesudah muat ulang (dark 1920) — {"labels":["Terse","Brief","Standard","Detailed"],"checked":["Detailed"]}
+
+60/60 lulus
