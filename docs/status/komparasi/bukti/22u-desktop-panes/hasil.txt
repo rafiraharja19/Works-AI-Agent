@@ -1,0 +1,46 @@
+OK    [720] Desktop: header+sidebar sebelum dan sesudah muat ulang, tanpa scroll horizontal
+OK    [720] Notifications tampil tanpa scroll horizontal
+OK    [1280] Desktop: header+sidebar sebelum dan sesudah muat ulang, tanpa scroll horizontal
+OK    [1280] Notifications tampil tanpa scroll horizontal
+OK    [1920] Desktop: header+sidebar sebelum dan sesudah muat ulang, tanpa scroll horizontal
+OK    [1920] Notifications tampil tanpa scroll horizontal
+OK    Desktop: 'Works x for Windows'
+OK    Desktop: tanpa catatan 'moved'
+OK    Desktop: tanpa tombol tes notifikasi
+OK    Desktop: Pyodide terlipat bawaan
+OK    Desktop: Advanced membuka catatan Pyodide
+OK    Desktop: Quit terpisah dari tombol perawatan
+OK    Desktop: satu sakelar autostart
+OK    Notifications: sakelar rinci terlipat bawaan
+OK    Notifications: Customize menampilkan sakelar rinci — 15 sakelar
+OK    Notifications: sakelar utama mati
+OK    Notifications: sakelar grup mati disabled — [true,true,true,true,true]
+OK    Notifications: sakelar disabled tidak bisa difokus dan tidak berubah lewat keyboard
+OK    Notifications: Telegram tetap bisa dipakai
+OK    Notifications: sakelar utama menyala lagi, grup aktif
+OK    Notifications: label jam 'h:mm AM/PM' — ["10:00 PM","7:00 AM"]
+OK    Notifications: tombol tes notifikasi ada
+OK    [720] Desktop: header+sidebar sebelum dan sesudah muat ulang, tanpa scroll horizontal
+OK    [720] Notifications tampil tanpa scroll horizontal
+OK    [1280] Desktop: header+sidebar sebelum dan sesudah muat ulang, tanpa scroll horizontal
+OK    [1280] Notifications tampil tanpa scroll horizontal
+OK    [1920] Desktop: header+sidebar sebelum dan sesudah muat ulang, tanpa scroll horizontal
+OK    [1920] Notifications tampil tanpa scroll horizontal
+OK    Desktop: 'Works x for Windows'
+OK    Desktop: tanpa catatan 'moved'
+OK    Desktop: tanpa tombol tes notifikasi
+OK    Desktop: Pyodide terlipat bawaan
+OK    Desktop: Advanced membuka catatan Pyodide
+OK    Desktop: Quit terpisah dari tombol perawatan
+OK    Desktop: satu sakelar autostart
+OK    Notifications: sakelar rinci terlipat bawaan
+OK    Notifications: Customize menampilkan sakelar rinci — 15 sakelar
+OK    Notifications: sakelar utama mati
+OK    Notifications: sakelar grup mati disabled — [true,true,true,true,true]
+OK    Notifications: sakelar disabled tidak bisa difokus dan tidak berubah lewat keyboard
+OK    Notifications: Telegram tetap bisa dipakai
+OK    Notifications: sakelar utama menyala lagi, grup aktif
+OK    Notifications: label jam 'h:mm AM/PM' — ["10:00 PM","7:00 AM"]
+OK    Notifications: tombol tes notifikasi ada
+
+44/44 lulus

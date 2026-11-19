@@ -30,12 +30,20 @@ describe("Activity tab", () => {
     renderWithApp(<ActivityTab />);
     expect(await screen.findByText("Deploy chat")).toBeTruthy();
     expect(screen.getByText("Waiting for you")).toBeTruthy();
-    expect(screen.getByText(/Needs approval/)).toBeTruthy();
+    expect(screen.getByText(/^Approval/)).toBeTruthy();
+    expect(screen.queryByText(/Needs approval/)).toBeNull();
     expect(screen.getByText("Run git push?")).toBeTruthy();
     expect(screen.getByText(/Stopped by a restart/)).toBeTruthy();
     expect(screen.getByText("New")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open conversation" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Waiting (1)" })).toBeTruthy();
+  });
+
+  it("shows a friendly sentence for an approval, never the tool id", async () => {
+    stubBackend({ "GET /api/activity": feed([item({ source: "pending", id: "p2", status: "waiting", reason: "approval", title: "Deploy chat", summary: "Approve run_shell: npm test" })], { waiting_count: 1 }) });
+    renderWithApp(<ActivityTab />);
+    expect(await screen.findByText("Run a command: npm test")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("run_shell");
   });
 
   it("filters by status and explains an empty filter", async () => {
@@ -87,7 +95,11 @@ describe("Activity tab", () => {
     expect(calls.some((call) => call.key === "GET /api/agent-runs/a1/diff")).toBe(true);
   });
 
-  describe("category chips and search", () => {
+  describe("type menu and search", () => {
+    const pickType = async (name: string) => {
+      fireEvent.pointerDown(screen.getByRole("button", { name: /^Type/ }), { button: 0, ctrlKey: false });
+      fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+    };
     const mixed = () =>
       stubBackend({
         "GET /api/activity": feed([
@@ -98,19 +110,24 @@ describe("Activity tab", () => {
           item({ source: "agent_run", id: "a1", title: "Codex refactor" }),
         ]),
       });
-    it("shows a count per category and filters by chip", async () => {
+    it("has one chip row and a Type menu, not a second chip row", async () => {
+      mixed();
+      renderWithApp(<ActivityTab />);
+      await screen.findByText("Refactor export");
+      expect(screen.queryByRole("group", { name: "Activity category" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Type" })).toBeTruthy();
+    });
+    it("filters by type from the menu", async () => {
       mixed();
       renderWithApp(<ActivityTab />);
       expect(await screen.findByText("Refactor export")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Jobs 2" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "All 5" })).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Jobs 2" }));
+      await pickType("Jobs");
       expect(screen.getByText("Nightly backup")).toBeTruthy();
       expect(screen.getByText("Weekly report")).toBeTruthy();
       expect(screen.queryByText("Refactor export")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("2 of 5");
     });
-    it("searches by title and combines with a chip and the status filter", async () => {
+    it("searches by title and combines with a type and the status filter", async () => {
       mixed();
       renderWithApp(<ActivityTab />);
       await screen.findByText("Refactor export");
@@ -118,8 +135,7 @@ describe("Activity tab", () => {
       expect(screen.getByText("Codex refactor")).toBeTruthy();
       expect(screen.queryByText("Nightly backup")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("2 of 5");
-      expect(screen.getByRole("button", { name: "Coding agents 1" })).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Coding agents 1" }));
+      await pickType("Coding agents");
       expect(screen.queryByText("Refactor export")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("1 of 5");
       fireEvent.click(screen.getByRole("button", { name: "Failed" }));

@@ -27,19 +27,19 @@ describe("Tools card", () => {
     expect(screen.getByRole("region", { name: "gh" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Created" })).toBeTruthy();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    expect(await screen.findByText("run_shell")).toBeTruthy();
+    expect(await screen.findByText("Run a command")).toBeTruthy(); // friendly name; the id is in the detail
     expect(screen.getByText("Write tools")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^gh, 1 tools/ }));
-    expect(await screen.findByText("issue_search")).toBeTruthy();
-    expect(screen.getByText("MCP tool from gh · MCP server gh")).toBeTruthy();
+    expect(await screen.findByText("Issue search")).toBeTruthy();
+    expect(screen.getByText("issue_search · MCP tool from gh · MCP server gh")).toBeTruthy();
   });
 
   it("searches the tool list", async () => {
     stubBackend({ ...base, "GET /api/tools-catalog": { items: catalogItems, counts: {} } });
     renderWithApp(<ToolsCard />);
     fireEvent.change(await screen.findByRole("searchbox", { name: "Search tools" }), { target: { value: "adder" } });
-    expect(await screen.findByText("adder")).toBeTruthy();
-    expect(screen.queryByText("run_shell")).toBeNull();
+    expect(await screen.findByText("Adder")).toBeTruthy();
+    expect(screen.queryByText("Run a command")).toBeNull();
   });
 
   it("submits a new tool through the form and nothing else", async () => {

@@ -197,7 +197,7 @@ async function suite(theme) {
   check("percakapan seed ditemukan", Boolean(convId));
   if (!convId) return;
   await loadRoute(`#/chat?c=${convId}`);
-  const menuTrigger = `[...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "More actions")`;
+  const menuTrigger = `[...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Chat actions")`;
 
   /** Buka menu ⋯ dan pilih item. Pemicu dibuka dengan klik koordinat nyata; bila gagal, dengan keyboard (fokus + Enter). Jalur yang dipakai dicatat. */
   let openedBy = "";

@@ -4,12 +4,22 @@ import { motion } from "framer-motion";
 import { TWEEN_BASE } from "@/lib/motion";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
+import { Button } from "@/components/ui/button";
+import { setChatPrefill } from "@/lib/chat-store";
 
 /** Posisi sapaan + composer saat landing ditutup; dipakai routes/chat.tsx untuk transisi composer turun (L4.1). */
 export const landingSnapshot: { composerTop: number; greeting: { top: number; left: number; width: number; height: number; text: string } | null } = {
   composerTop: 0,
   greeting: null,
 };
+
+/** C-01, KU-1: contoh yang mengisi composer (tidak langsung terkirim); pemilik memilih set kemampuan Works (2026-11-19). */
+const LANDING_CHIPS = [
+  { label: "Research a topic", prompt: "Research this topic and summarize what you find: " },
+  { label: "Write code in my folder", prompt: "Help me write code in my work folder: " },
+  { label: "Set a daily reminder", prompt: "Remind me every day at 9:00 AM to " },
+  { label: "Draft an email", prompt: "Draft an email about " },
+] as const;
 
 export function ChatLandingState() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -83,6 +93,13 @@ export function ChatLandingState() {
         onSend={send}
         placeholder={animatedPlaceholders[placeholderIndex]}
       />
+      <div data-landing-chips="" role="group" aria-label="Examples" className="flex flex-wrap justify-center gap-2">
+        {LANDING_CHIPS.map((chip) => (
+          <Button key={chip.label} variant="secondary" size="sm" className="rounded-full font-normal text-muted-foreground hover:text-foreground" onClick={() => setChatPrefill(chip.prompt)}>
+            {chip.label}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }

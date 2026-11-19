@@ -158,13 +158,13 @@ test("startup: status dibaca dari OS, bukan dari saklar", () => {
   assert.equal(startupStatus({ openAtLogin: true, executableWillLaunchAtLogin: false }, true), "blocked"); // dimatikan di Task Manager
 });
 
-test("tray: Open Works / Close window / Quit; Close window hanya aktif saat jendela terlihat", () => {
+test("tray: Open Works / Close Window / Quit; Close Window hanya aktif saat jendela terlihat", () => {
   const calls = [];
   const handlers = { onOpen: () => calls.push("open"), onClose: () => calls.push("close"), onQuit: () => calls.push("quit") };
   const visible = trayMenuTemplate({ windowVisible: true, ...handlers });
   const hidden = trayMenuTemplate({ windowVisible: false, ...handlers });
   const items = (template) => template.filter((item) => item.type !== "separator");
-  assert.deepEqual(items(visible).map((item) => item.label), ["Open Works", "Close window", "Quit"]);
+  assert.deepEqual(items(visible).map((item) => item.label), ["Open Works", "Close Window", "Quit"]);
   assert.equal(items(visible)[1].enabled, true);
   assert.equal(items(hidden)[1].enabled, false);
   for (const item of items(visible)) item.click();
@@ -506,10 +506,10 @@ test("pembaruan: galat jaringan diam saat otomatis, dilaporkan saat manual, dan 
   assert.equal(await first, "current");
 });
 
-test("menu tray memuat 'Check for updates…' hanya bila disediakan", () => {
+test("menu tray memuat 'Check for Updates…' hanya bila disediakan", () => {
   const labels = (options) => trayMenuTemplate({ windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, ...options }).map((item) => item.label).filter(Boolean);
-  assert.deepEqual(labels({}), ["Open Works", "Close window", "Quit"]);
-  assert.deepEqual(labels({ onCheckUpdates() {} }), ["Open Works", "Close window", "Check for updates…", "Quit"]);
+  assert.deepEqual(labels({}), ["Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ onCheckUpdates() {} }), ["Open Works", "Close Window", "Check for Updates…", "Quit"]);
 });
 
 test("tema: pilihan valid, bawaan System, dan resolusi mengikuti OS hanya untuk System", () => {
@@ -663,7 +663,7 @@ test("menu klik kanan: kolom isian memuat Cut/Copy/Paste/Select All; Cut dan Cop
   assert.equal(selected.find((item) => item.role === "copy").enabled, true);
 });
 
-test("menu klik kanan: kata salah eja menampilkan saran (maks 5) dan Add to dictionary di atas", () => {
+test("menu klik kanan: kata salah eja menampilkan saran (maks 5) dan Add to Dictionary di atas", () => {
   const replaced = [];
   const added = [];
   const menu = contextMenuTemplate(
@@ -672,19 +672,19 @@ test("menu klik kanan: kata salah eja menampilkan saran (maks 5) dan Add to dict
   );
   assert.deepEqual(menu.slice(0, 5).map((item) => item.label), ["hello", "help", "hero", "held", "helm"]);
   menu[0].click();
-  menu.find((item) => item.label === "Add to dictionary").click();
+  menu.find((item) => item.label === "Add to Dictionary").click();
   assert.deepEqual(replaced, ["hello"]);
   assert.deepEqual(added, ["helo"]);
   const none = contextMenuTemplate({ isEditable: true, misspelledWord: "zzqx", dictionarySuggestions: [] }, { replaceMisspelling: () => undefined, addToDictionary: () => undefined });
-  assert.equal(none[0].label, "No suggestions");
+  assert.equal(none[0].label, "No Suggestions");
   assert.equal(none[0].enabled, false);
 });
 
-test("menu klik kanan: teks yang dipilih di luar kolom isian hanya Copy dan Select All; tanpa konteks kosong; ejaan en-US", () => {
+test("menu klik kanan: teks yang dipilih di luar kolom isian hanya Copy dan Select All; tanpa konteks kosong; ejaan en-US + id", () => {
   const actions = { replaceMisspelling: () => undefined, addToDictionary: () => undefined };
   assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "x" }, actions).filter((item) => item.role).map((item) => item.role), ["copy", "selectAll"]);
   assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "" }, actions), []);
-  assert.deepEqual([...SPELLCHECK_LANGUAGES], ["en-US"]);
+  assert.deepEqual([...SPELLCHECK_LANGUAGES], ["en-US", "id"]);
 });
 
 const SCREEN = { x: 0, y: 0, width: 1920, height: 1040 };
@@ -747,16 +747,16 @@ test("jendela: perubahan kecil akibat pembulatan DPI tidak menulis ulang keadaan
   assert.equal(windowChanged(base, { ...base, maximized: true }), true);
 });
 
-test("menu tray: 'Waiting for you (N)' muncul hanya bila ada yang menunggu dan membuka tab Activity", () => {
+test("menu tray: 'Waiting for You (N)' muncul hanya bila ada yang menunggu dan membuka tab Activity", () => {
   const calls = [];
   const base = { windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, onOpenActivity: () => calls.push("activity") };
   const labels = (options) => trayMenuTemplate({ ...base, ...options }).map((item) => item.label).filter(Boolean);
-  assert.deepEqual(labels({}), ["Open Works", "Close window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 0 }), ["Open Works", "Close window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 3 }), ["Open Works", "Waiting for you (3)", "Close window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: -1 }), ["Open Works", "Close window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 2, onOpenActivity: undefined }), ["Open Works", "Close window", "Quit"]);
-  trayMenuTemplate({ ...base, waitingCount: 1 }).find((item) => item.label === "Waiting for you (1)").click();
+  assert.deepEqual(labels({}), ["Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 0 }), ["Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 3 }), ["Open Works", "Waiting for You (3)", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: -1 }), ["Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 2, onOpenActivity: undefined }), ["Open Works", "Close Window", "Quit"]);
+  trayMenuTemplate({ ...base, waitingCount: 1 }).find((item) => item.label === "Waiting for You (1)").click();
   assert.deepEqual(calls, ["activity"]);
 });
 

@@ -63,7 +63,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
       <div className="space-y-px">
         <RailRow icon={Cpu}>
           <span className="min-w-0 truncate text-foreground">{model.data.model ?? "Auto"}</span>
-          {provider ? <span className="shrink-0">· {provider}</span> : null}
+          {provider && provider.toLowerCase() !== (model.data.model ?? "Auto").toLowerCase() ? <span className="shrink-0">· {provider}</span> : null}
         </RailRow>
         {folder ? (
           <RailRow icon={Folder} className="group -mx-1.5 rounded-control px-1.5 hover:bg-surface focus-within:bg-surface">

@@ -104,7 +104,7 @@ async function suite(theme, width) {
   })()`);
   check("ada baris aksi", Boolean(info), JSON.stringify(info));
   if (!info) return;
-  check("urutan: Copy, Retry, Pin, Read aloud, More", JSON.stringify(info.labels.slice(-5)) === JSON.stringify(["Copy answer", "Regenerate answer", "Pin as chapter", "Read answer aloud", "More actions"]), JSON.stringify(info.labels));
+  check("urutan: Copy, Retry, Pin, Read aloud, More", JSON.stringify(info.labels.slice(-5)) === JSON.stringify(["Copy answer", "Regenerate answer", "Pin as chapter", "Read answer aloud", "Answer actions"]), JSON.stringify(info.labels));
   check("tombol 28px, ikon 15px", info.btn[0] === 28 && info.btn[1] === 28 && info.icon === 15, JSON.stringify([info.btn, info.icon]));
   check("gap 2, margin 4px 0 6px -8px", info.gap === "2px" && info.margin.join(" ") === "4px 0px 6px -8px", `${info.gap} ${info.margin}`);
   check("pesan terakhir: baris terlihat tanpa hover", info.opacity === "1", info.opacity);
@@ -125,7 +125,7 @@ async function suite(theme, width) {
   await ev(`${rows}.at(-1).scrollIntoView({ block: "center" })`);
   await settle(300);
   await shot(`${tag}-1-baris`);
-  await click(`${rows}.at(-1).querySelector('button[aria-label="More actions"]')`);
+  await click(`${rows}.at(-1).querySelector('button[aria-label="Answer actions"]')`);
   await settle(500);
   const menu = await ev(`[...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent.trim())`);
   check("More terbuka dan memuat Fork (Continue in a new conversation)", menu.some((t) => /new conversation/i.test(t)), JSON.stringify(menu));

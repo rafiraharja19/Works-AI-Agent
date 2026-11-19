@@ -78,7 +78,8 @@ describe("Inbox decisions (8.4)", () => {
     renderWithApp(<InboxPage />);
     expect(await screen.findByText("Done")).toBeTruthy();
     const row = document.querySelector('[data-inbox-item="question:p1"]')!;
-    expect(row.className).toContain("opacity-45");
+    expect(row.className).not.toContain("opacity");
+    expect(row.querySelector("span.text-muted-foreground")?.textContent).toBe(permission.title);
     expect(row.querySelector("button")).toBeNull();
   });
 
@@ -100,6 +101,32 @@ describe("Inbox decisions (8.4)", () => {
   });
 });
 
+describe("Pertanyaan berpilihan di Inbox (I-05)", () => {
+  const plain = { id: "question:p9", kind: "question", title: "Chat is waiting for you: Trip", detail: "Which color?", created_at: "2026-11-12T01:00:00+00:00", actionable: true, link: { route: "chat", conversation: "c-9" } };
+  const pending = (extra: object = {}) => ({ conversation_id: "c-9", pending_question: { id: "p9", questions: [{ question: "Which color?", options: [{ label: "Red" }, { label: "Blue" }], ...extra }] } });
+
+  it("answers by option label with the same endpoint as the chat card", async () => {
+    const calls = stubBackend({
+      "GET /api/inbox": { count: 1, items: [plain] },
+      "GET /api/conversations/c-9/pending-question": pending(),
+      "POST /api/chat/ask-user-response": new Response("", { status: 200 }),
+    });
+    renderWithApp(<InboxPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Blue" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/chat/ask-user-response")).toBe(true));
+    expect(calls.find((c) => c.key === "POST /api/chat/ask-user-response")?.body).toEqual({ pending_id: "p9", answers: [{ question: "Which color?", selected: ["Blue"] }] });
+    expect(screen.getByRole("link", { name: "Open chat" })).toBeTruthy();
+  });
+
+  it("leaves multi-select questions to the chat", async () => {
+    stubBackend({ "GET /api/inbox": { count: 1, items: [plain] }, "GET /api/conversations/c-9/pending-question": pending({ multiSelect: true }) });
+    renderWithApp(<InboxPage />);
+    await screen.findByRole("link", { name: "Open chat" });
+    await sleepTick();
+    expect(screen.queryByRole("button", { name: "Blue" })).toBeNull();
+  });
+});
+
 const sleepTick = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 describe("Add to job permissions (8.4b)", () => {
@@ -117,7 +144,7 @@ describe("Add to job permissions (8.4b)", () => {
       ],
     },
   });
-  const grant = { base_hash: "h0", envelope, summary: "write folder d:\\backup" };
+  const grant = { base_hash: "h0", envelope, summary: "write folder d:\\backup", adds: { write_folders: ["d:\\backup"] } };
 
   it("puts the button between Allow once and Deny, drops the chat-only option, and shows what is added", async () => {
     stubBackend({ "GET /api/inbox": { count: 1, items: [jobItem(grant)] } });
@@ -125,7 +152,7 @@ describe("Add to job permissions (8.4b)", () => {
     await screen.findByRole("button", { name: "Add to job permissions" });
     const names = [...document.querySelectorAll('[data-inbox-item="question:p1"] [role=group] button')].map((b) => b.textContent);
     expect(names).toEqual(["Allow once", "Add to job permissions", "Deny"]);
-    expect(screen.getByText(/adds: write folder d:\\backup/)).toBeTruthy();
+    expect(screen.getByText(/Always allow changes in d:\\backup for this job/)).toBeTruthy();
   });
 
   it("saves, approves the envelope with the new hash, then answers Allow once", async () => {
@@ -172,7 +199,8 @@ describe("Inbox mengikuti mockup (11.1j)", () => {
     stubBackend({ "GET /api/inbox": { count: 1, items: [waiting, update] } });
     renderWithApp(<InboxPage />);
     expect(await screen.findByRole("link", { name: "Open chat" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /Updates\s*· merged from Tasks › Notifications/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Updates" })).toBeTruthy();
+    expect(screen.queryByText(/merged from|one place for every/)).toBeNull();
     expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
   });
 });

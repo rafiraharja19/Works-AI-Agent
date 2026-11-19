@@ -16,6 +16,8 @@ describe("RemindersTab", () => {
   it("creates a reminder with due date, priority and repeat from Works controls", async () => {
     const calls = stubBackend({ "GET /api/reminders": { reminders: [], has_more: false }, "POST /api/reminders": { reminder: REMINDER } });
     renderWithApp(<RemindersTab />);
+    expect(screen.queryByLabelText("Title")).toBeNull(); // form tertutup sampai tombolnya ditekan (KU-1)
+    fireEvent.click(await screen.findByRole("button", { name: "New reminder" }));
     fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "Pay rent" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Due (optional)" }), { target: { value: "2026-11-05 09:30" } });
     fireEvent.blur(screen.getByRole("textbox", { name: "Due (optional)" }));

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
-import { CircleCheck, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
 import { confirmAction } from "@/lib/confirm";
@@ -96,7 +96,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
   );
 }
 
-function WaitingCard({ card }: { card: ToolCard }) {
+export function WaitingCard({ card }: { card: ToolCard }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
@@ -108,9 +108,8 @@ function WaitingCard({ card }: { card: ToolCard }) {
         description={
           <>
             <span className="mb-0.5 flex flex-wrap items-center gap-2">
-              <span>v{card.version}</span>
-              <Badge tone={card.changes.is_new ? "neutral" : "warn"}>{card.changes.is_new ? "New" : `Update of v${card.active_version}`}</Badge>
-              <Badge>proposed by the agent</Badge>
+              <Badge>Tool</Badge>
+              <span>{card.changes.is_new ? "New" : `Update of v${card.active_version}`} · v{card.version} · proposed by Works</span>
             </span>
             <span className="block break-words">{card.description}</span>
           </>
@@ -182,43 +181,24 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
   );
 }
 
-/** `part`: "waiting" = antrean persetujuan tool (tab Waiting); "in-use" = tool agen aktif (tab Installed). */
-export function ToolsSection({ part }: { part: "waiting" | "in-use" }) {
+/** Tool buatan Works yang aktif (tab Installed). Antrean persetujuan tool ada di tab Waiting (`WaitingCard`). */
+export function ToolsSection() {
   const tools = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
   const active = tools.data?.tools.filter((tool) => tool.versions.some((version) => version.status === "aktif")) ?? [];
   return (
     <>
-      {part === "waiting" ? (
-        <>
-      <PaneHeading note="Tools the agent wrote for itself. Each was checked and tested in an isolated container; you decide what it may do.">Tools waiting for your approval{tools.data?.waiting.length ? ` (${tools.data.waiting.length})` : ""}</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={tools}>
-          {tools.data && tools.data.waiting.length > 0 ? (
-            tools.data.waiting.map((card) => <WaitingCard key={card.name} card={card} />)
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>
-            </PaneBlock>
-          )}
-        </PaneQuery>
-      </PaneCard>
-        </>
-      ) : (
-        <>
-      <PaneHeading note="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">Agent tools in use</PaneHeading>
+      <PaneHeading note="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">Tools made by Works</PaneHeading>
       <PaneCard>
         <PaneQuery query={tools}>
           {active.length > 0 ? (
             active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)
           ) : (
             <PaneBlock>
-              <EmptyState icon={Wrench}>No agent-made tools yet.</EmptyState>
+              <EmptyState icon={Wrench}>No tools made by Works yet.</EmptyState>
             </PaneBlock>
           )}
         </PaneQuery>
       </PaneCard>
-        </>
-      )}
     </>
   );
 }

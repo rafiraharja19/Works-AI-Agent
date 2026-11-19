@@ -73,4 +73,16 @@ describe("ChatModeBadge", () => {
     const badge = await screen.findByText("Plan");
     expect(badge.className).toContain("text-accent-link");
   });
+
+  it("mode manual tidak menampilkan lencana; auto tampil", async () => {
+    const reply = (mode: string) => vi.fn(async () => new Response(JSON.stringify({ last_mode: mode, modes: ["manual", "plan", "auto"] }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", reply("manual"));
+    const { container, unmount } = renderWithApp(<ChatModeBadge conversationId={null} />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(container.querySelector("[data-mode-badge]")).toBeNull();
+    unmount();
+    vi.stubGlobal("fetch", reply("auto"));
+    renderWithApp(<ChatModeBadge conversationId={null} />);
+    expect(await screen.findByText("Auto")).toBeTruthy();
+  });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatLandingState, LandingGreetingGhost, landingSnapshot } from "@/components/chat-landing-state";
 import { ChatComposer } from "@/components/chat-composer";
@@ -29,12 +29,15 @@ afterEach(() => {
 });
 
 describe("landing (L4.1, mockup L0.1)", () => {
-  it("hanya sapaan + composer; tanpa kartu Can help/Limits dan tanpa chip saran", async () => {
+  it("sapaan + composer + 4 chip contoh; klik chip mengisi composer tanpa mengirim; tanpa kartu Can help/Limits", async () => {
     const { container } = renderWithApp(<ChatLandingState />);
     expect(await screen.findByText("Hi there! What can I help with?")).toBeTruthy();
     expect(container.querySelector("[data-chat-composer]")).not.toBeNull();
     expect(screen.queryByText(/Can help|Limits/i)).toBeNull();
     expect(container.querySelector("font-mono, .font-mono")).toBeNull();
+    expect(container.querySelectorAll("[data-landing-chips] button")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Draft an email" }));
+    await waitFor(() => expect(screen.getByRole("textbox").textContent).toBe("Draft an email about "));
   });
 
   it("composer landing selebar kolom chat dan radius 3xl (20 px)", async () => {

@@ -188,7 +188,7 @@ export function ChatActionBar({
         </IconButton>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton data-hit size="sm" label="More actions" showTooltip className={btn}>
+            <IconButton data-hit size="sm" label="Answer actions" showTooltip className={btn}>
               <MoreHorizontal aria-hidden />
             </IconButton>
           </DropdownMenuTrigger>

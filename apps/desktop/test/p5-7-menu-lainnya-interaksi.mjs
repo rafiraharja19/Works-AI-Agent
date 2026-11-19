@@ -72,7 +72,7 @@ const openChat = async (id) => {
   await sleep(1500);
 };
 
-const EXPECT = ["Side chat", "Background tasks", "Plan", "Chapters", "Set goal", "Run in background", "Compact", "Keep computer awake", "Export", "Rename", "Fork", "Archive", "New incognito chat"];
+const EXPECT = ["Side chat", "Background tasks", "Plan", "Chapters", "Set goal", "Run in background", "Shorten history", "Keep computer awake", "Export", "Rename", "Branch from here", "Archive", "New incognito chat"];
 const keyEsc = async () => {
   for (const type of ["rawKeyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await sleep(400);
@@ -85,7 +85,7 @@ async function suite(theme, width) {
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.setItem("works.sessionRail", "0"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   const id = (await api("/api/conversations?limit=100")).body.conversations[0].id;
   await openChat(id);
-  await click(btn("More actions"));
+  await click(btn("Chat actions"));
   await sleep(600);
   const rows = await ev(`[...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((i) => i.textContent.replace(/Ctrl[+];|Only while this chat runs/, "").trim())`);
   check("urutan item sesuai mockup, Chapters (7.7), tanpa Collapse/Expand", JSON.stringify(rows) === JSON.stringify(EXPECT), JSON.stringify(rows));

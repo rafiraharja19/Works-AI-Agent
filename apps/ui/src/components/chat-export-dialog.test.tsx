@@ -64,3 +64,20 @@ test("dialog simpan dibatalkan: dialog tetap terbuka tanpa galat; IPC gagal: tam
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(onOpenChange).not.toHaveBeenCalled();
 });
+
+test("rentang terlipat: bawaan seluruh chat; 'Choose a range…' membuka dua kolom dan mengirim rentang (E-01)", async () => {
+  setup();
+  await download();
+  expect(screen.getByText("Whole chat (2 messages)")).toBeTruthy();
+  expect(document.querySelectorAll("input[type=number]")).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: "Choose a range…" }));
+  expect(document.querySelectorAll("input[type=number]")).toHaveLength(2);
+  fireEvent.change(screen.getByLabelText("From message"), { target: { value: "2" } });
+  fireEvent.click(await download());
+  await vi.waitFor(() => expect(downloadExport).toHaveBeenCalledTimes(1));
+  const content = downloadExport.mock.calls[0]![0].content as string;
+  expect(content).toContain("dua");
+  expect(content).not.toContain("satu");
+  fireEvent.click(screen.getByRole("button", { name: "Use the whole chat" }));
+  expect(document.querySelectorAll("input[type=number]")).toHaveLength(0);
+});

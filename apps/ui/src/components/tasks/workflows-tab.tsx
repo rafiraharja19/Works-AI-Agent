@@ -221,7 +221,7 @@ export function WorkflowsTab() {
                 </PaneBlock>
               )}
               <PaneBlock className="flex justify-end">
-                <Button size="page" variant="secondary" onClick={() => setEditing("new")}>
+                <Button size="page" variant="primary" onClick={() => setEditing("new")}>
                   New workflow
                 </Button>
               </PaneBlock>
