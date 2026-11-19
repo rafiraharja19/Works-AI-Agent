@@ -1,14 +1,36 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight } from "lucide-react";
 import { PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { listPreferences, updatePreference } from "@/lib/account-memory";
 import { apiJson } from "@/lib/api";
+import { formatWhen } from "@/lib/format-when";
 import { useToolActivityView, type ToolActivityView } from "@/lib/tool-activity-view";
 
 const OPTIONS = [
   { value: "collapsed", label: "Collapsed" },
   { value: "expanded", label: "Expanded" },
 ] as const satisfies readonly { value: ToolActivityView; label: string }[];
+
+const LENGTHS = [
+  { value: "brief", label: "Brief" },
+  { value: "standard", label: "Standard" },
+  { value: "detailed", label: "Detailed" },
+] as const;
+type Length = (typeof LENGTHS)[number]["value"];
+
+const LENGTH_NOTE: Record<Length, string> = {
+  brief: "Short answers without extra background.",
+  standard: "Works decides how much to say.",
+  detailed: "Fuller explanations with steps and reasons.",
+};
+
+/** "Set from a chat yesterday" / "Set from a chat on Nov 12": relatif bila formatWhen memberi kata relatif. */
+function fromChatNote(updatedAt: string | null | undefined) {
+  const when = formatWhen(updatedAt);
+  if (!when) return "Set from a chat";
+  return /ago$|^yesterday$|^just now$/.test(when) ? `Set from a chat ${when}` : `Set from a chat on ${when}`;
+}
 
 const SAMPLE = [
   { command: "git status", time: "0.2 s" },
@@ -24,6 +46,12 @@ export function ChatSection() {
   const save = async (next: ToolActivityView) => {
     if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { tool_activity_view: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
   };
+  const prefs = useQuery({ queryKey: ["account-preferences"], queryFn: listPreferences });
+  const length = prefs.data?.preferences.find((item) => item.key === "response_length");
+  const lengthValue = (LENGTHS.some((item) => item.value === length?.value) ? length?.value : "standard") as Length;
+  const saveLength = async (next: Length) => {
+    if (await run(() => updatePreference("response_length", next), "Saved")) await queryClient.invalidateQueries({ queryKey: ["account-preferences"] });
+  };
   const expanded = view === "expanded";
   return (
     <div>
@@ -32,6 +60,10 @@ export function ChatSection() {
         <Row label="Tool activity" description="Whether the activity list under an answer starts open or closed.">
           <SegmentedControl label="Tool activity" variant="pane" value={view} options={OPTIONS} onChange={(next) => !busy && void save(next)} />
         </Row>
+        <Row label="Answer length" description={prefs.data?.enabled === false ? "Turned off: Works is not saving preferences." : LENGTH_NOTE[lengthValue]}>
+          <SegmentedControl label="Answer length" variant="pane" value={lengthValue} options={LENGTHS} onChange={(next) => !busy && prefs.data?.enabled !== false && void saveLength(next)} />
+        </Row>
+        {length?.source_conversation_id ? <p className="px-3.5 pb-3 text-footnote text-muted-foreground">{fromChatNote(length.updated_at)}</p> : null}
       </PaneCard>
       <PaneHeading note="Under an answer, after a run">Preview</PaneHeading>
       <PaneCard>
