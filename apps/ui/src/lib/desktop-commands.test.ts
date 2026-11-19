@@ -41,4 +41,25 @@ describe("shortcut registry", () => {
     runAppCommand("toggle-sidebar", navigate as never, toggle, search);
     expect([search.mock.calls.length, toggle.mock.calls.length, navigate.mock.calls.length]).toEqual([1, 1, 0]);
   });
+
+  it("UI-handled menu commands are menu-only and dispatch the app-command event", async () => {
+    expect(GLOBAL_SHORTCUTS.map(([, command]) => command)).not.toContain("shortcuts");
+    expect(GLOBAL_SHORTCUTS.map(([, command]) => command)).not.toContain("side-chat");
+    // @ts-expect-error berkas .mjs desktop tanpa deklarasi tipe
+    const { appMenuTemplate } = await import("../../../desktop/src/app-menu.mjs");
+    const menu = appMenuTemplate({ isPackaged: true, send: () => undefined, onAbout: () => undefined, onCheckUpdates: () => undefined }) as Array<{ label: string; submenu: Array<{ label?: string; type?: string; accelerator?: string }> }>;
+    const help = menu.find((m) => m.label === "Help")!.submenu;
+    expect(help.map((i) => i.label ?? i.type)).toEqual(["Keyboard Shortcuts", "separator", "About Works", "Check for Updates…"]);
+    expect(help[0].accelerator).toBe("CommandOrControl+/");
+    expect(menu.find((m) => m.label === "View")!.submenu.find((i) => i.label === "Side Chat")?.accelerator).toBe("CommandOrControl+;");
+    vi.stubGlobal("window", new EventTarget());
+    const seen: string[] = [];
+    const listen = (event: Event) => seen.push((event as CustomEvent<string>).detail);
+    window.addEventListener("works:app-command", listen);
+    runAppCommand("shortcuts", vi.fn() as never, vi.fn());
+    runAppCommand("side-chat", vi.fn() as never, vi.fn());
+    window.removeEventListener("works:app-command", listen);
+    vi.unstubAllGlobals();
+    expect(seen).toEqual(["shortcuts", "side-chat"]);
+  });
 });

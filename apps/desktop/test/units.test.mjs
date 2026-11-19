@@ -647,10 +647,10 @@ test("menu aplikasi: bagian baku; tiap perintah registri bertanda menu muncul de
   assert.equal(toAccelerator("mod+k"), "CommandOrControl+K");
 });
 
-test("menu aplikasi: Help hanya memuat About dan Check for Updates bila penangannya ada", () => {
-  const help = (options) => appMenuTemplate({ isPackaged: true, send: () => undefined, ...options }).find((item) => item.label === "Help").submenu.map((item) => item.label);
-  assert.deepEqual(help({}), []);
-  assert.deepEqual(help({ onAbout: () => undefined, onCheckUpdates: () => undefined }), ["About Works", "Check for Updates…"]);
+test("menu aplikasi: Help memuat Keyboard Shortcuts, separator, lalu About dan Check for Updates bila penangannya ada", () => {
+  const help = (options) => appMenuTemplate({ isPackaged: true, send: () => undefined, ...options }).find((item) => item.label === "Help").submenu.map((item) => item.label ?? item.type);
+  assert.deepEqual(help({}), ["Keyboard Shortcuts"]);
+  assert.deepEqual(help({ onAbout: () => undefined, onCheckUpdates: () => undefined }), ["Keyboard Shortcuts", "separator", "About Works", "Check for Updates…"]);
 });
 
 test("menu klik kanan: kolom isian memuat Cut/Copy/Paste/Select All; Cut dan Copy mati tanpa seleksi", () => {

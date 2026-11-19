@@ -12,7 +12,7 @@ import { AppShellProvider, useAppShell } from "@/lib/app-shell";
 import { ConfirmHost } from "@/lib/confirm";
 import { useSideChatWindowReturn } from "@/lib/side-chat/window-bridge";
 import { setChatPrefill } from "@/lib/chat-store";
-import { useDesktopCommands, useGlobalShortcuts } from "@/lib/desktop-commands";
+import { useAppCommandEvent, useDesktopCommands, useGlobalShortcuts } from "@/lib/desktop-commands";
 import { useInboxCount } from "@/lib/inbox-api";
 import { APPEARANCE_EVENT, getAppearance, motionConfigValue } from "@/lib/appearance";
 
@@ -86,7 +86,9 @@ function Shell() {
     "go-tasks": "Go to Tasks",
   }, openSearch);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  useShortcut("mod+/", () => setShortcutHelpOpen(true), { scope: "global", allowInInput: true, description: "View keyboard shortcuts" });
+  const openShortcutHelp = useCallback(() => setShortcutHelpOpen(true), []);
+  useAppCommandEvent("shortcuts", openShortcutHelp);
+  useShortcut("mod+/", openShortcutHelp, { scope: "global", allowInInput: true, description: "View keyboard shortcuts" });
   // Jendela OS side chat: tanpa sidebar dan toolbar aplikasi.
   if (pathname === "/side-chat-window") return <Outlet />;
   return (
