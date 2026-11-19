@@ -1,6 +1,6 @@
 /** Menu klik kanan (14.4-b): saran ejaan di atas, lalu Cut/Copy/Paste/Select All sesuai konteks. Mengembalikan [] bila tidak ada yang relevan. */
 
-export const SPELLCHECK_LANGUAGES = Object.freeze(["en-US"]);
+export const SPELLCHECK_LANGUAGES = Object.freeze(["en-US", "id"]);
 const MAX_SUGGESTIONS = 5;
 
 /**
@@ -15,8 +15,8 @@ export function contextMenuTemplate(params, { replaceMisspelling, addToDictionar
   if (params.isEditable && params.misspelledWord) {
     const suggestions = (params.dictionarySuggestions ?? []).slice(0, MAX_SUGGESTIONS);
     if (suggestions.length) spelling.push(...suggestions.map((word) => ({ label: word, click: () => replaceMisspelling(word) })));
-    else spelling.push({ label: "No suggestions", enabled: false });
-    spelling.push({ label: "Add to dictionary", click: () => addToDictionary(params.misspelledWord) }, { type: "separator" });
+    else spelling.push({ label: "No Suggestions", enabled: false });
+    spelling.push({ label: "Add to Dictionary", click: () => addToDictionary(params.misspelledWord) }, { type: "separator" });
   }
   if (!params.isEditable) return [{ role: "copy" }, { type: "separator" }, { role: "selectAll" }];
   return [

@@ -160,7 +160,13 @@ export function SidebarRecents() {
   const channels = groupByChannel(conversations);
   // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
   const multiChannel = channels.length > 1;
-  const activeFilter = multiChannel ? filter : "all";
+  // Chip hanya bila lebih dari satu kanal yang punya chip (Automations tidak punya chip).
+  const filterOptions = CHANNEL_FILTERS.filter(
+    (entry) =>
+      entry.id === "all" || channels.some((channel) => channel.id === entry.id),
+  );
+  const showFilter = filterOptions.length > 2;
+  const activeFilter = showFilter ? filter : "all";
   const visible =
     activeFilter === "all"
       ? conversations
@@ -389,18 +395,17 @@ export function SidebarRecents() {
                 Recents
               </p>
             )}
-            {multiChannel && (
+            {showFilter && (
               // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.
               <div className="sticky top-0 z-(--z-raised) bg-surface">
                 <SegmentedControl
                   label="Filter by channel"
                   value={activeFilter}
                   onChange={setFilter}
-                  options={CHANNEL_FILTERS.filter(
-                    (entry) =>
-                      entry.id === "all" ||
-                      channels.some((channel) => channel.id === entry.id),
-                  ).map((entry) => ({ value: entry.id, label: entry.label }))}
+                  options={filterOptions.map((entry) => ({
+                    value: entry.id,
+                    label: entry.label,
+                  }))}
                   className="mx-1.5 mb-1.5 mt-0.5 flex [&_button]:flex-auto"
                 />
               </div>

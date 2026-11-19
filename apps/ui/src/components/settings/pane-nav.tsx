@@ -3,6 +3,22 @@ import { useEffect, useState, type RefObject } from "react";
 
 const MIN_CARDS = 3; // 14g: navigasi hanya untuk pane panjang
 
+/** Lencana "New" berlaku selama satu rilis (S-17): hanya saat versi aplikasi (mayor.minor) sama dengan rilis `newIn`. Versi tak diketahui = tanpa lencana. */
+export function isNewIn(newIn: string | undefined, version: string | undefined): boolean {
+  return Boolean(newIn && version && version.split(".").slice(0, 2).join(".") === newIn);
+}
+
+/** Gulir `box` sendiri (bukan scrollIntoView, yang ikut menggeser dialog induk) sampai `el` terlihat penuh, dengan jarak 8 px. */
+export function revealInScroller(box: HTMLElement, el: HTMLElement): void {
+  const b = box.getBoundingClientRect();
+  const e = el.getBoundingClientRect();
+  const gap = 8;
+  if (e.left < b.left + gap) box.scrollLeft += e.left - b.left - gap;
+  else if (e.right > b.right - gap) box.scrollLeft += e.right - b.right + gap;
+  if (e.top < b.top + gap) box.scrollTop += e.top - b.top - gap;
+  else if (e.bottom > b.bottom - gap) box.scrollTop += e.bottom - b.bottom + gap;
+}
+
 /** Judul kartu (`PaneCard`) yang kini ada di isi pane, sesuai urutan tampil. */
 function cardTitles(root: HTMLElement): string[] {
   return [...root.querySelectorAll<HTMLElement>("section > header > h2")].map((h) => h.textContent?.trim() ?? "").filter(Boolean);
