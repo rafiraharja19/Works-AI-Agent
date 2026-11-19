@@ -247,15 +247,28 @@ class RouterTests(SecretCase):
     def test_key_check_reports_without_leaking_the_key(self):
         self.assertEqual(router.check_key("groq_api_key"), {"ok": False, "detail": "No value has been set."})
         secret_store.put("groq_api_key", SECRET)
+        import web_extract
+
+        calls = []
+
+        def fake(code):
+            def request(ip, port, scheme, host, target, headers, timeout):
+                calls.append(headers)
+                if code is None:
+                    raise web_extract.WebExtractError("fetch_failed", "x")
+                response = mock.Mock(status_code=code)
+                response.iter_content.return_value = [b'{"data": [{"id": "m"}]}']
+                return response
+            return request
+
         for code, ok, text in ((200, True, "accepted"), (401, False, "rejected"), (429, True, "rate limiting"), (500, False, "500")):
-            with self.subTest(code=code), mock.patch.object(router.httpx, "request") as request:
-                request.return_value.status_code = code
+            with self.subTest(code=code), mock.patch.object(web_extract, "_request", fake(code)), mock.patch.object(web_extract, "_getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]):
                 result = router.check_key("groq_api_key")
             self.assertEqual(result["ok"], ok)
             self.assertIn(text, result["detail"])
             self.assertNotIn(SECRET, str(result))
-        self.assertEqual(request.call_args.kwargs["headers"]["authorization"], f"Bearer {SECRET}")
-        with mock.patch.object(router.httpx, "request", side_effect=router.httpx.ConnectError("x")):
+        self.assertEqual(calls[-1]["authorization"], f"Bearer {SECRET}")
+        with mock.patch.object(web_extract, "_request", fake(None)), mock.patch.object(web_extract, "_getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]):
             self.assertFalse(router.check_key("groq_api_key")["ok"])
         self.assertIn("no automatic test", router.check_key("token_lain")["detail"] if secret_store.put("token_lain", "abcdefghijklmnop") else "")
 

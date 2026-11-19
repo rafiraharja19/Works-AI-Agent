@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
+import provider_admin
 import secret_store
 from store import audit
 
@@ -33,7 +34,7 @@ def _bad(exc: Exception) -> HTTPException:
 
 @router.get("/api/secrets")
 async def list_secrets() -> dict:
-    return {"secrets": await asyncio.to_thread(secret_store.status), "storage": "Windows Credential Manager (master key); nilai terenkripsi di database"}
+    return {"secrets": await asyncio.to_thread(secret_store.status), "storage": "Windows Credential Manager (master key); values are encrypted in the database"}
 
 
 @router.put("/api/secrets/{name}")
@@ -60,20 +61,11 @@ async def delete_secret(name: str) -> dict:
 
 # --- uji kunci ke penyedia (best-effort; tidak pernah mengembalikan kunci) ------------------------------------------
 
-CHECKS: dict[str, tuple[str, str]] = {
-    "gemini_api_key": ("GET", "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"),
-    "groq_api_key": ("GET", "https://api.groq.com/openai/v1/models"),
-    "anthropic_api_key": ("GET", "https://api.anthropic.com/v1/models"),
+CHECKS: dict[str, tuple[str, str | None]] = {  # nama rahasia -> (kind, base_url); daftar model dipanggil lewat provider_admin.probe (22.2-b)
+    "gemini_api_key": ("gemini", None),
+    "groq_api_key": ("openai_compat", "https://api.groq.com/openai/v1"),
+    "anthropic_api_key": ("anthropic", None),
 }
-
-
-def _request_for(name: str, key: str) -> tuple[str, str, dict[str, str], dict[str, Any] | None]:
-    method, url = CHECKS[name]
-    if name == "gemini_api_key":
-        return method, url, {"x-goog-api-key": key}, None
-    if name == "anthropic_api_key":
-        return method, url, {"x-api-key": key, "anthropic-version": "2023-06-01"}, None
-    return method, url, {"authorization": f"Bearer {key}"}, None
 
 
 def check_key(name: str) -> dict[str, Any]:
@@ -81,20 +73,25 @@ def check_key(name: str) -> dict[str, Any]:
     if not key:
         return {"ok": False, "detail": "No value has been set."}
     if name == "tavily_api_key":
-        method, url, headers, body = "POST", "https://api.tavily.com/search", {}, {"api_key": key, "query": "test", "max_results": 1}
-    elif name in CHECKS:
-        method, url, headers, body = _request_for(name, key)
-    else:
+        try:
+            response = httpx.post("https://api.tavily.com/search", json={"api_key": key, "query": "test", "max_results": 1}, timeout=15.0)
+        except httpx.HTTPError as exc:
+            return {"ok": False, "detail": f"Could not reach the provider ({type(exc).__name__})."}
+        if response.status_code in (401, 403):
+            return {"ok": False, "detail": "The provider rejected the key."}
+        return {"ok": response.status_code < 400, "detail": "The key was accepted." if response.status_code < 400 else f"The provider answered {response.status_code}."}
+    if name not in CHECKS:
         return {"ok": False, "detail": "There is no automatic test for this secret."}
+    kind, base_url = CHECKS[name]
     try:
-        response = httpx.request(method, url, headers=headers, json=body, timeout=15.0)
-    except httpx.HTTPError as exc:
-        return {"ok": False, "detail": f"Could not reach the provider ({type(exc).__name__})."}
-    if response.status_code in (401, 403):
-        return {"ok": False, "detail": "The provider rejected the key."}
-    if response.status_code == 429:
-        return {"ok": True, "detail": "The key is valid (the provider is rate limiting right now)."}
-    return {"ok": response.status_code < 400, "detail": "The key was accepted." if response.status_code < 400 else f"The provider answered {response.status_code}."}
+        result = provider_admin.probe(kind, base_url, api_key=key)
+    except provider_admin.AdminError as exc:
+        return {"ok": False, "detail": str(exc)}
+    if result["status"] == "not_reachable":
+        return {"ok": False, "detail": "Could not reach the provider."}
+    if result["ok"]:
+        return {"ok": True, "detail": result["detail"] if result["status"] == "rate_limited" else "The key was accepted."}
+    return {"ok": False, "detail": result["detail"]}
 
 
 @router.post("/api/secrets/{name}/test")
