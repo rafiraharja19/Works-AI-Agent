@@ -74,7 +74,13 @@ describe("Provider key pool", () => {
     expect(screen.queryByText("env:GROQ_KEY_2")).toBeNull(); // ref env: hanya di Developer mode (L3.10)
     expect(screen.getByText("Key 2")).toBeTruthy();
     expect(screen.getByText("secret:groq_three")).toBeTruthy();
-    expect(screen.getAllByText("Re-enable keys")).toHaveLength(1); // hanya provider yang punya kunci tidak aktif
+    // Re-enable keys ada di menu ⋯ dan hanya untuk provider yang punya kunci tidak aktif; baris paling banyak dua tombol.
+    expect(screen.queryByText("Re-enable keys")).toBeNull();
+    const rowButtons = (name: string) => within(screen.getByText(name).closest("li") as HTMLElement).getAllByRole("button").length;
+    expect(rowButtons("Groq")).toBeLessThanOrEqual(2);
+    expect(rowButtons("Solo")).toBeLessThanOrEqual(2);
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions for Groq" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "Re-enable keys" })).toBeTruthy();
   });
 
   it("shows env: references in Developer mode only", async () => {
@@ -93,7 +99,8 @@ describe("Provider key pool", () => {
       "POST /api/providers/groq/keys/reset": { provider: POOL },
     });
     renderWithApp(<ProvidersSection />);
-    fireEvent.click(await screen.findByRole("button", { name: "Re-enable keys" }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: "More actions for Groq" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Re-enable keys" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/providers/groq/keys/reset")).toBe(true));
   });
 
@@ -131,12 +138,14 @@ describe("Models & keys pane (8.2b)", () => {
     expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy();
   });
 
-  it("toggles the Vision switch and keeps other capabilities", async () => {
+  it("turns off Reads images in the model details and keeps other capabilities when saving", async () => {
     const calls = stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: {} }, "PUT /api/models/alpha/one": {} });
     renderWithApp(<ProvidersSection />);
-    const toggle = await screen.findByRole("switch", { name: "Vision" });
+    fireEvent.click(await screen.findByRole("button", { name: /alpha\/one/ }));
+    const toggle = await screen.findByRole("switch", { name: "Reads images" });
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/models/alpha/one")?.body).toMatchObject({ capabilities: { vision: false, max_output_tokens: 1000 } }));
   });
 
@@ -147,25 +156,23 @@ describe("Models & keys pane (8.2b)", () => {
       "GET /api/roles": { roles: { agent_step: ["alpha/one"] } },
       "PUT /api/roles/agent_step": { models: [] },
     });
-    renderWithApp(<ProvidersSection />);
+    renderWithApp(<ProvidersSection initialSegment="roles" />);
     await screen.findByRole("combobox", { name: "Chat model" });
     pickOption("Chat model", "beta/two");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["beta/two", "alpha/one"] }));
   });
 });
 
-describe("Model capabilities list (L3.3)", () => {
+describe("Model details (L3.3, 22.2-r)", () => {
   const MODEL = { model_id: "alpha/one", provider_id: "solo", remote_name: "alpha/one", capabilities: { max_output_tokens: 8192 }, input_usd_per_mtok: null, output_usd_per_mtok: null };
-  it("shows capabilities as label + value rows, not raw JSON", async () => {
-    stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: {} } });
+  it("shows labelled fields and who uses the model, not raw JSON or filler text", async () => {
+    stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: { agent_step: ["alpha/one"] } } });
     renderWithApp(<ProvidersSection />);
-    const group = await screen.findByRole("group", { name: "Capabilities" });
-    expect(within(group).getByText("Vision")).toBeTruthy();
-    expect(within(group).getByRole("switch", { name: "Vision" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByText(/Click to toggle/)).toBeNull();
-    expect(screen.getByText("What this model can do.")).toBeTruthy();
-    expect(within(group).getByText("Max output")).toBeTruthy();
-    expect(within(group).getByText("8192")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /alpha\/one/ }));
+    const group = await screen.findByRole("group", { name: "Details of alpha/one" });
+    expect((within(group).getByLabelText("Max output tokens") as HTMLInputElement).value).toBe("8192");
+    expect(within(group).getByText("Used by: Chat")).toBeTruthy();
+    expect(screen.queryByText("What this model can do.")).toBeNull();
     expect(group.textContent).not.toContain("{");
   });
 });

@@ -4,7 +4,8 @@
  * Label dinamis (bukan string literal) tidak masuk indeks.
  */
 export type SettingsEntryKind = "pane" | "card" | "option";
-export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string };
+/** `segment`: segmen di dalam pane (Models & keys: pm | roles | keys) yang harus dibuka sebelum target dicari. */
+export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; segment?: string };
 export type SettingsPaneInfo = { id: string; label: string };
 
 /** Berkas sumber pane (selain `*-section.tsx` pane itu sendiri) → id pane tempat kartunya tampil. */
@@ -43,6 +44,13 @@ export const SOURCE_PANE: Record<string, string> = {
   "developer-section": "developer",
 };
 
+/** Segmen pane Models & keys (22.2-r): kunci API ada di segmen `keys`, kartu Roles di `roles`, sisanya di `pm`. */
+function segmentOf(file: string, label: string): string | undefined {
+  if (file === "keys-section") return "keys";
+  if (file === "providers-section") return label === "Roles" ? "roles" : "pm";
+  return undefined;
+}
+
 const CARD_TAGS = "PaneCard";
 const OPTION_TAGS = "Row|PaneRow|PaneSwitch";
 const ATTR = (name: string) => `\\b${name}="([^"]{2,80})"`;
@@ -69,7 +77,8 @@ export function buildSettingsIndex(sources: Record<string, string>, panes: reado
         const key = `${paneId}|${label.toLowerCase()}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        entries.push({ kind, paneId, label });
+        const segment = segmentOf(file, label);
+        entries.push(segment ? { kind, paneId, label, segment } : { kind, paneId, label });
       }
     }
   }

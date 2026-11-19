@@ -98,13 +98,27 @@ describe("Settings pane list", () => {
     expect(screen.queryByRole("radiogroup", { name: "Theme" })).toBeNull();
   });
 
-  it("Models & keys shows providers and API keys together", async () => {
+  it("Models & keys opens on Providers & models and shows one segment at a time", async () => {
     await renderAt("/settings?section=models");
     expect(await screen.findByRole("heading", { name: "Providers" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Providers & models" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("heading", { name: "API keys" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Roles" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "On this pane" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "API keys" }));
     expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Providers" })).toBeNull();
   });
 
-  it.each(["keys", "nope"])("unknown section %s opens the first pane and normalizes the URL with replace", async (name) => {
+  it("the old ?section=keys opens Models & keys on the API keys segment", async () => {
+    const router = await renderAt("/settings?section=keys");
+    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
+    await waitFor(() => expect(router.history.location.search).toBe("?section=models&seg=keys"));
+  });
+
+  it.each(["nope"])("unknown section %s opens the first pane and normalizes the URL with replace", async (name) => {
     const router = await renderAt(`/settings?section=${name}`);
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     expect(within(nav).getByRole("link", { name: "Chat" }).getAttribute("aria-current")).toBe("page");

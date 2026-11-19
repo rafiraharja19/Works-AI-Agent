@@ -1,0 +1,627 @@
+{
+ "failures": [],
+ "report": {
+  "providers": [
+   "gemini:false",
+   "groq:true",
+   "openrouter:true",
+   "ollama:false"
+  ],
+  "light-720": {
+   "__tag": "light-720",
+   "height3": 789,
+   "tinggi-3<=1150": 789,
+   "primary-satu-3": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-3": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-3": true,
+   "tanpa-hscroll-3": true,
+   "groups3": [
+    "Google Gemini:true",
+    "Groq:true",
+    "Ollama:true"
+   ],
+   "height10": 821,
+   "tinggi-10<=1150": 821,
+   "primary-satu-10": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-10": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-10": true,
+   "tanpa-hscroll-10": true,
+   "groups10": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "height25": 821,
+   "tinggi-25<=1150": 821,
+   "primary-satu-25": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-25": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-25": true,
+   "tanpa-hscroll-25": true,
+   "groups25": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "showAllRows": 12,
+   "show-all-openrouter-12": 12,
+   "openRows": 1,
+   "openRowsAfterSecond": 1,
+   "accordion-satu-terbuka": 1,
+   "searchCount": "9 of 25",
+   "searchGroups": [
+    "Groq:true",
+    "OpenRouter:true",
+    "Ollama:true"
+   ],
+   "addModelForm": true,
+   "add-model-form": true,
+   "providerMenu": [
+    "Delete…"
+   ],
+   "editFormOpen": 1,
+   "emptyText": true,
+   "kosong-teks": true,
+   "searchDisabled": true,
+   "kosong-cari-mati": true,
+   "rolesHeadings": [
+    "Roles"
+   ],
+   "roles-satu-kartu": [
+    "Roles"
+   ],
+   "roles-tanpa-primary": true,
+   "roles-tanpa-hscroll": true,
+   "keysGroups": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-kelompok": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-tanpa-telegram": true,
+   "keys-tanpa-primary": true,
+   "keys-form-tertutup": true,
+   "keys-tanpa-hscroll": true,
+   "advancedForm": true,
+   "keys-advanced-terbuka": true
+  },
+  "light-1280": {
+   "__tag": "light-1280",
+   "height3": 789,
+   "primary-satu-3": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-3": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-3": true,
+   "tanpa-hscroll-3": true,
+   "groups3": [
+    "Google Gemini:true",
+    "Groq:true",
+    "Ollama:true"
+   ],
+   "height10": 821,
+   "primary-satu-10": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-10": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-10": true,
+   "tanpa-hscroll-10": true,
+   "groups10": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "height25": 821,
+   "primary-satu-25": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-25": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-25": true,
+   "tanpa-hscroll-25": true,
+   "groups25": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "showAllRows": 12,
+   "show-all-openrouter-12": 12,
+   "openRows": 1,
+   "openRowsAfterSecond": 1,
+   "accordion-satu-terbuka": 1,
+   "searchCount": "9 of 25",
+   "searchGroups": [
+    "Groq:true",
+    "OpenRouter:true",
+    "Ollama:true"
+   ],
+   "addModelForm": true,
+   "add-model-form": true,
+   "providerMenu": [
+    "Delete…"
+   ],
+   "editFormOpen": 1,
+   "emptyText": true,
+   "kosong-teks": true,
+   "searchDisabled": true,
+   "kosong-cari-mati": true,
+   "rolesHeadings": [
+    "Roles"
+   ],
+   "roles-satu-kartu": [
+    "Roles"
+   ],
+   "roles-tanpa-primary": true,
+   "roles-tanpa-hscroll": true,
+   "keysGroups": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-kelompok": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-tanpa-telegram": true,
+   "keys-tanpa-primary": true,
+   "keys-form-tertutup": true,
+   "keys-tanpa-hscroll": true,
+   "advancedForm": true,
+   "keys-advanced-terbuka": true,
+   "legacyKeys": "API keys",
+   "section=keys-membuka-API-keys": "API keys"
+  },
+  "light-1920": {
+   "__tag": "light-1920",
+   "height3": 789,
+   "primary-satu-3": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-3": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-3": true,
+   "tanpa-hscroll-3": true,
+   "groups3": [
+    "Google Gemini:true",
+    "Groq:true",
+    "Ollama:true"
+   ],
+   "height10": 821,
+   "primary-satu-10": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-10": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-10": true,
+   "tanpa-hscroll-10": true,
+   "groups10": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "height25": 821,
+   "primary-satu-25": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-25": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-25": true,
+   "tanpa-hscroll-25": true,
+   "groups25": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "showAllRows": 12,
+   "show-all-openrouter-12": 12,
+   "openRows": 1,
+   "openRowsAfterSecond": 1,
+   "accordion-satu-terbuka": 1,
+   "searchCount": "9 of 25",
+   "searchGroups": [
+    "Groq:true",
+    "OpenRouter:true",
+    "Ollama:true"
+   ],
+   "addModelForm": true,
+   "add-model-form": true,
+   "providerMenu": [
+    "Delete…"
+   ],
+   "editFormOpen": 1,
+   "emptyText": true,
+   "kosong-teks": true,
+   "searchDisabled": true,
+   "kosong-cari-mati": true,
+   "rolesHeadings": [
+    "Roles"
+   ],
+   "roles-satu-kartu": [
+    "Roles"
+   ],
+   "roles-tanpa-primary": true,
+   "roles-tanpa-hscroll": true,
+   "keysGroups": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-kelompok": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-tanpa-telegram": true,
+   "keys-tanpa-primary": true,
+   "keys-form-tertutup": true,
+   "keys-tanpa-hscroll": true,
+   "advancedForm": true,
+   "keys-advanced-terbuka": true
+  },
+  "dark-720": {
+   "__tag": "dark-720",
+   "height3": 789,
+   "tinggi-3<=1150": 789,
+   "primary-satu-3": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-3": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-3": true,
+   "tanpa-hscroll-3": true,
+   "groups3": [
+    "Google Gemini:true",
+    "Groq:true",
+    "Ollama:true"
+   ],
+   "height10": 821,
+   "tinggi-10<=1150": 821,
+   "primary-satu-10": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-10": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-10": true,
+   "tanpa-hscroll-10": true,
+   "groups10": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "height25": 821,
+   "tinggi-25<=1150": 821,
+   "primary-satu-25": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-25": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-25": true,
+   "tanpa-hscroll-25": true,
+   "groups25": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "showAllRows": 12,
+   "show-all-openrouter-12": 12,
+   "openRows": 1,
+   "openRowsAfterSecond": 1,
+   "accordion-satu-terbuka": 1,
+   "searchCount": "9 of 25",
+   "searchGroups": [
+    "Groq:true",
+    "OpenRouter:true",
+    "Ollama:true"
+   ],
+   "addModelForm": true,
+   "add-model-form": true,
+   "providerMenu": [
+    "Delete…"
+   ],
+   "editFormOpen": 1,
+   "emptyText": true,
+   "kosong-teks": true,
+   "searchDisabled": true,
+   "kosong-cari-mati": true,
+   "rolesHeadings": [
+    "Roles"
+   ],
+   "roles-satu-kartu": [
+    "Roles"
+   ],
+   "roles-tanpa-primary": true,
+   "roles-tanpa-hscroll": true,
+   "keysGroups": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-kelompok": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-tanpa-telegram": true,
+   "keys-tanpa-primary": true,
+   "keys-form-tertutup": true,
+   "keys-tanpa-hscroll": true,
+   "advancedForm": true,
+   "keys-advanced-terbuka": true
+  },
+  "dark-1280": {
+   "__tag": "dark-1280",
+   "height3": 789,
+   "primary-satu-3": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-3": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-3": true,
+   "tanpa-hscroll-3": true,
+   "groups3": [
+    "Google Gemini:true",
+    "Groq:true",
+    "Ollama:true"
+   ],
+   "height10": 821,
+   "primary-satu-10": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-10": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-10": true,
+   "tanpa-hscroll-10": true,
+   "groups10": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "height25": 821,
+   "primary-satu-25": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-25": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-25": true,
+   "tanpa-hscroll-25": true,
+   "groups25": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "showAllRows": 12,
+   "show-all-openrouter-12": 12,
+   "openRows": 1,
+   "openRowsAfterSecond": 1,
+   "accordion-satu-terbuka": 1,
+   "searchCount": "9 of 25",
+   "searchGroups": [
+    "Groq:true",
+    "OpenRouter:true",
+    "Ollama:true"
+   ],
+   "addModelForm": true,
+   "add-model-form": true,
+   "providerMenu": [
+    "Delete…"
+   ],
+   "editFormOpen": 1,
+   "emptyText": true,
+   "kosong-teks": true,
+   "searchDisabled": true,
+   "kosong-cari-mati": true,
+   "rolesHeadings": [
+    "Roles"
+   ],
+   "roles-satu-kartu": [
+    "Roles"
+   ],
+   "roles-tanpa-primary": true,
+   "roles-tanpa-hscroll": true,
+   "keysGroups": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-kelompok": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-tanpa-telegram": true,
+   "keys-tanpa-primary": true,
+   "keys-form-tertutup": true,
+   "keys-tanpa-hscroll": true,
+   "advancedForm": true,
+   "keys-advanced-terbuka": true,
+   "legacyKeys": "API keys",
+   "section=keys-membuka-API-keys": "API keys"
+  },
+  "dark-1920": {
+   "__tag": "dark-1920",
+   "height3": 789,
+   "primary-satu-3": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-3": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-3": true,
+   "tanpa-hscroll-3": true,
+   "groups3": [
+    "Google Gemini:true",
+    "Groq:true",
+    "Ollama:true"
+   ],
+   "height10": 821,
+   "primary-satu-10": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-10": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-10": true,
+   "tanpa-hscroll-10": true,
+   "groups10": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "height25": 821,
+   "primary-satu-25": [
+    "Add provider"
+   ],
+   "baris-provider<=2-tombol-25": [
+    1,
+    2,
+    2,
+    2
+   ],
+   "tanpa-form-terbuka-25": true,
+   "tanpa-hscroll-25": true,
+   "groups25": [
+    "Google Gemini:true",
+    "Groq:false",
+    "OpenRouter:false",
+    "Ollama:false"
+   ],
+   "showAllRows": 12,
+   "show-all-openrouter-12": 12,
+   "openRows": 1,
+   "openRowsAfterSecond": 1,
+   "accordion-satu-terbuka": 1,
+   "searchCount": "9 of 25",
+   "searchGroups": [
+    "Groq:true",
+    "OpenRouter:true",
+    "Ollama:true"
+   ],
+   "addModelForm": true,
+   "add-model-form": true,
+   "providerMenu": [
+    "Delete…"
+   ],
+   "editFormOpen": 1,
+   "emptyText": true,
+   "kosong-teks": true,
+   "searchDisabled": true,
+   "kosong-cari-mati": true,
+   "rolesHeadings": [
+    "Roles"
+   ],
+   "roles-satu-kartu": [
+    "Roles"
+   ],
+   "roles-tanpa-primary": true,
+   "roles-tanpa-hscroll": true,
+   "keysGroups": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-kelompok": [
+    "AI models",
+    "Web search",
+    "Coding agents"
+   ],
+   "keys-tanpa-telegram": true,
+   "keys-tanpa-primary": true,
+   "keys-form-tertutup": true,
+   "keys-tanpa-hscroll": true,
+   "advancedForm": true,
+   "keys-advanced-terbuka": true
+  }
+ }
+}

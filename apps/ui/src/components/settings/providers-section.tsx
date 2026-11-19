@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MoreHorizontal, X, Cpu } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, MoreHorizontal, X, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,6 +14,8 @@ import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { KeysSection } from "@/components/settings/keys-section";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
@@ -129,6 +131,7 @@ function providerRejected(provider: Provider) {
   return provider.keys.length > 0 && provider.keys.every((key) => key.state === "disabled");
 }
 
+/** Kartu Providers (22.2-r): baris paling banyak dua tombol (Edit atau Replace key, lalu menu ⋯ berisi Re-enable keys dan Delete…). "Add provider" = satu-satunya primary pane. */
 function ProvidersCard() {
   const dev = useDeveloperMode();
   const queryClient = useQueryClient();
@@ -138,7 +141,7 @@ function ProvidersCard() {
   const connected = query.data?.filter((provider) => provider.enabled && provider.has_key && !providerRejected(provider)).length ?? 0;
 
   return (
-    <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size="sm" variant="secondary" onClick={() => setEditing("new")}>Add provider</Button>}>
+    <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size="sm" variant="primary" onClick={() => setEditing("new")}>Add provider</Button>}>
       <QueryState query={query}>
         <ul>
           {query.data?.map((provider) => {
@@ -148,7 +151,10 @@ function ProvidersCard() {
               ? `Key rejected. Replace it to use ${provider.name} models.`
               : !provider.has_key
                 ? "No key"
-                : [`${count} ${count === 1 ? "key" : "keys"}`, count > 1 ? (provider.key_strategy === "priority" ? "main key first" : "rotates on limit") : null, provider.enabled ? null : "off"].filter(Boolean).join(" · ");
+                : provider.id === "gemini" && provider.builtin
+                  ? "Any Gemini model works, listed or not"
+                  : [`${count} ${count === 1 ? "key" : "keys"}`, count > 1 ? (provider.key_strategy === "priority" ? "main key first" : "rotates on limit") : null, provider.enabled ? null : "off"].filter(Boolean).join(" · ");
+            const canReset = provider.keys.some((key) => key.state !== "active");
             return (
               <li key={provider.id} className={ROW}>
                 <span aria-hidden className={`size-2 shrink-0 rounded-full ${rejected ? "bg-status-danger" : provider.enabled && provider.has_key ? "bg-success" : "bg-warning"}`} />
@@ -175,35 +181,43 @@ function ProvidersCard() {
                   ) : null}
                 </div>
                 <span className="ml-auto flex items-center gap-1.5">
-                  {provider.keys.some((key) => key.state !== "active") ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={async () => (await run(() => providersApi.resetKeys(provider.id), "Keys re-enabled")) && (await queryClient.invalidateQueries({ queryKey: ["providers"] }))}
-                    >
-                      Re-enable keys
-                    </Button>
-                  ) : null}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(provider)}>
                     {rejected ? "Replace key" : "Edit"}
                   </Button>
-                  {!provider.builtin ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={async () => {
-                        if (!(await confirmAction(`"${provider.name}" and its models are deleted.`, { title: "Delete provider?", confirmLabel: "Delete", destructive: true }))) return;
-                        if (await run(() => providersApi.remove(provider.id), "Provider deleted")) {
-                          await queryClient.invalidateQueries({ queryKey: ["providers"] });
-                          await queryClient.invalidateQueries({ queryKey: ["models"] });
-                          await queryClient.invalidateQueries({ queryKey: ["roles"] });
-                        }
-                      }}
-                    >
-                      Delete
-                    </Button>
+                  {canReset || !provider.builtin ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <IconButton size="sm" label={`More actions for ${provider.name}`}>
+                          <MoreHorizontal />
+                        </IconButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {canReset ? (
+                          <DropdownMenuItem
+                            disabled={busy}
+                            onSelect={async () => (await run(() => providersApi.resetKeys(provider.id), "Keys re-enabled")) && (await queryClient.invalidateQueries({ queryKey: ["providers"] }))}
+                          >
+                            Re-enable keys
+                          </DropdownMenuItem>
+                        ) : null}
+                        {!provider.builtin ? (
+                          <DropdownMenuItem
+                            disabled={busy}
+                            className="text-destructive-text"
+                            onSelect={async () => {
+                              if (!(await confirmAction(`"${provider.name}" and its models are deleted.`, { title: "Delete provider?", confirmLabel: "Delete", destructive: true }))) return;
+                              if (await run(() => providersApi.remove(provider.id), "Provider deleted")) {
+                                await queryClient.invalidateQueries({ queryKey: ["providers"] });
+                                await queryClient.invalidateQueries({ queryKey: ["models"] });
+                                await queryClient.invalidateQueries({ queryKey: ["roles"] });
+                              }
+                            }}
+                          >
+                            Delete…
+                          </DropdownMenuItem>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   ) : null}
                 </span>
               </li>
@@ -220,10 +234,29 @@ function ProvidersCard() {
   );
 }
 
-function ModelForm({ providers, initial, onDone }: { providers: Provider[]; initial?: ModelEntry; onDone: () => void }) {
+/** Nama peran pendek untuk kolom "dipakai oleh" di baris model. */
+const ROLE_SHORT: Record<string, string> = { agent_step: "Chat", light: "Fast tasks", vision: "Images", subagent: "Subagents" };
+const GROUP_LIMIT = 8; // baris pertama per grup sebelum "Show all N models"
+
+function money(value: number): string {
+  if (Number.isInteger(value)) return `$${value}`;
+  const decimals = String(value).split(".")[1]?.length ?? 2;
+  return `$${value.toFixed(Math.min(4, Math.max(2, decimals)))}`;
+}
+
+function PriceText({ model }: { model: ModelEntry }) {
+  const { input_usd_per_mtok: input, output_usd_per_mtok: output } = model;
+  if (input === null && output === null) return <Badge tone="warn">No price</Badge>;
+  if (input === 0 && output === 0) return <span>Free</span>;
+  return <span>{`${input === null ? "?" : money(input)} / ${output === null ? "?" : money(output)}`}</span>;
+}
+
+/** Detail satu model di tempat (accordion), atau formulir model baru (tanpa `initial`). */
+function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provider[]; initial?: ModelEntry; usedBy: string[]; onDone: () => void }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const editing = Boolean(initial);
+  const initialVision = initial?.capabilities.vision !== false;
   const [form, setForm] = useState({
     model_id: initial?.model_id ?? "",
     provider_id: initial?.provider_id ?? providers[0]?.id ?? "",
@@ -231,25 +264,33 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
     input: initial?.input_usd_per_mtok?.toString() ?? "",
     output: initial?.output_usd_per_mtok?.toString() ?? "",
     max_output: initial?.capabilities.max_output_tokens?.toString() ?? "",
+    vision: initialVision,
   });
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
   const input = toNumberOrNull(form.input);
   const output = toNumberOrNull(form.output);
   const maxOutput = toNumberOrNull(form.max_output);
   const invalid = Number.isNaN(input) || Number.isNaN(output) || Number.isNaN(maxOutput) || (maxOutput !== null && !Number.isInteger(maxOutput));
+  const field = "flex min-w-0 flex-col gap-1";
+  const labelClass = "text-footnote text-muted-foreground";
+  const id = initial?.model_id ?? "new";
 
   return (
     <form
-      className="border-t-[0.5px] border-border"
+      role="group"
+      aria-label={editing ? `Details of ${initial?.model_id}` : "New model"}
+      className="grid grid-cols-1 gap-x-3 gap-y-2.5 border-t-[0.5px] border-border bg-surface/40 px-3.5 py-3 sm:grid-cols-2"
       onSubmit={async (event) => {
         event.preventDefault();
         const { max_output_tokens: _previous, ...others } = initial?.capabilities ?? {};
+        const base = maxOutput === null ? others : { ...others, max_output_tokens: maxOutput };
+        const capabilities = form.vision === initialVision ? base : { ...base, vision: form.vision };
         const ok = await run(
           () =>
             providersApi.saveModel(form.model_id.trim(), {
               provider_id: form.provider_id,
               remote_name: form.remote_name.trim() || null,
-              capabilities: maxOutput === null ? others : { ...others, max_output_tokens: maxOutput },
+              capabilities,
               input_usd_per_mtok: input,
               output_usd_per_mtok: output,
             }),
@@ -261,30 +302,69 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
         }
       }}
     >
-      <FormRow label="Model ID" description="The name used inside Works and in roles.">
-        <input aria-label="Model ID" className={inputClass} value={form.model_id} disabled={editing} onChange={(e) => set("model_id", e.target.value)} required placeholder="openai/gpt-oss-120b" />
-      </FormRow>
-      <FormRow label="Provider">
-        <Combobox aria-label="Provider" value={form.provider_id} onValueChange={(value) => set("provider_id", value)} options={providers.map((provider) => ({ value: provider.id, label: provider.name }))} />
-      </FormRow>
-      <FormRow label="Name at the provider" description="Empty = same as the model ID.">
-        <input aria-label="Name at the provider" className={inputClass} value={form.remote_name} onChange={(e) => set("remote_name", e.target.value)} />
-      </FormRow>
-      <FormRow label="Max output tokens" description="Empty = the provider default.">
-        <input aria-label="Max output tokens" className={inputClass} value={form.max_output} onChange={(e) => set("max_output", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
-      </FormRow>
-      <>
-        <FormRow label="USD / M input tokens">
-          <input aria-label="USD / M input tokens" className={inputClass} value={form.input} onChange={(e) => set("input", e.target.value)} inputMode="decimal" />
-        </FormRow>
-        <FormRow label="USD / M output tokens">
-          <input aria-label="USD / M output tokens" className={inputClass} value={form.output} onChange={(e) => set("output", e.target.value)} inputMode="decimal" />
-        </FormRow>
-      </>
-      <div className="flex justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
-        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
-          Cancel
-        </Button>
+      {!editing ? (
+        <div className={`${field} sm:col-span-2`}>
+          <label htmlFor={`model-id-${id}`} className={labelClass}>Model ID</label>
+          <input id={`model-id-${id}`} aria-label="Model ID" className={inputClass} value={form.model_id} onChange={(e) => set("model_id", e.target.value)} required placeholder="openai/gpt-oss-120b" />
+        </div>
+      ) : null}
+      <div className={field}>
+        <span className={labelClass}>Provider</span>
+        <Combobox aria-label="Provider" value={form.provider_id} disabled={editing} onValueChange={(value) => set("provider_id", value)} options={providers.map((provider) => ({ value: provider.id, label: provider.name }))} />
+      </div>
+      <div className={field}>
+        <label htmlFor={`remote-${id}`} className={labelClass}>Name at the provider</label>
+        <input id={`remote-${id}`} aria-label="Name at the provider" className={inputClass} value={form.remote_name} onChange={(e) => set("remote_name", e.target.value)} placeholder="Same as the model ID" />
+      </div>
+      <div className={field}>
+        <label htmlFor={`in-${id}`} className={labelClass}>Price in, USD per M tokens</label>
+        <input id={`in-${id}`} aria-label="Price in, USD per M tokens" className={inputClass} value={form.input} onChange={(e) => set("input", e.target.value)} inputMode="decimal" />
+      </div>
+      <div className={field}>
+        <label htmlFor={`out-${id}`} className={labelClass}>Price out, USD per M tokens</label>
+        <input id={`out-${id}`} aria-label="Price out, USD per M tokens" className={inputClass} value={form.output} onChange={(e) => set("output", e.target.value)} inputMode="decimal" />
+      </div>
+      <div className={field}>
+        <label htmlFor={`max-${id}`} className={labelClass}>Max output tokens</label>
+        <input id={`max-${id}`} aria-label="Max output tokens" className={inputClass} value={form.max_output} onChange={(e) => set("max_output", e.target.value)} inputMode="numeric" pattern="[0-9]*" placeholder="Provider default" />
+      </div>
+      <div className={field}>
+        <label htmlFor={`vision-${id}`} className={labelClass}>Reads images</label>
+        <div className="pt-0.5">
+          <Switch id={`vision-${id}`} aria-label="Reads images" checked={form.vision} disabled={busy} onCheckedChange={(value) => set("vision", value)} />
+        </div>
+      </div>
+      {editing ? <p className="text-footnote text-muted-foreground sm:col-span-2">{`Used by: ${usedBy.length ? usedBy.join(", ") : "Not used by any role yet"}`}</p> : null}
+      <div className="flex items-center justify-between gap-2 sm:col-span-2">
+        {editing ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <IconButton size="sm" label={`More actions for ${initial?.model_id}`}>
+                <MoreHorizontal />
+              </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem
+                disabled={busy}
+                className="text-destructive-text"
+                onSelect={async () => {
+                  if (!initial) return;
+                  if (!(await confirmAction(`"${initial.model_id}" is also removed from roles.`, { title: "Delete model?", confirmLabel: "Delete", destructive: true }))) return;
+                  if (await run(() => providersApi.removeModel(initial.model_id), "Model deleted")) {
+                    await queryClient.invalidateQueries({ queryKey: ["models"] });
+                    await queryClient.invalidateQueries({ queryKey: ["roles"] });
+                  }
+                }}
+              >
+                Delete model…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Button size="sm" type="button" variant="plain" onClick={onDone}>
+            Cancel
+          </Button>
+        )}
         <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save changes" : "Add model"}
         </Button>
@@ -293,104 +373,158 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
   );
 }
 
-function ModelCard({ model, providerName, onEdit }: { model: ModelEntry; providerName: string; onEdit: () => void }) {
-  const queryClient = useQueryClient();
-  const { busy, run } = useAction();
-  // Hanya `vision` yang dibaca backend (provider_router: `vision: false` menolak gambar); chip lain tidak ditampilkan (keputusan pemilik 2026-11-10).
-  const vision = model.capabilities.vision !== false;
-  const maxOutput = model.capabilities.max_output_tokens;
+function ModelRow({ model, roles, open, onToggle, children }: { model: ModelEntry; roles: string[]; open: boolean; onToggle: () => void; children?: ReactNode }) {
+  return (
+    <li className="border-t-[0.5px] border-border">
+      <UnstyledButton type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-2.5 px-3.5 py-[9px] text-left text-callout hover:bg-surface-2">
+        <span className="min-w-0 flex-1 truncate font-mono">{model.model_id}</span>
+        <span className="hidden shrink-0 text-footnote text-muted-foreground sm:inline" title="Roles that use this model">{roles.length ? roles.join(" · ") : "Not in a role"}</span>
+        <span className="shrink-0 text-footnote text-muted-foreground">
+          <PriceText model={model} />
+        </span>
+        {open ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+      </UnstyledButton>
+      {open ? children : null}
+    </li>
+  );
+}
+
+type Editing = string | "new" | null;
+
+/** Keadaan tampilan kartu Models. Dipegang `ProvidersSection` agar tetap ada saat pindah segmen dan agar "No price set" di Roles bisa membuka satu model. */
+type ModelsUi = {
+  q: string;
+  setQ: (value: string) => void;
+  open: Editing;
+  setOpen: (value: Editing) => void;
+  groupOpen: Record<string, boolean>;
+  setGroupOpen: (value: Record<string, boolean>) => void;
+  groupAll: Record<string, boolean>;
+  setGroupAll: (value: Record<string, boolean>) => void;
+};
+
+/** Satu kartu Models (22.2-r): cari selalu ada, model dikelompokkan per provider (grup terlipat), 8 baris pertama per grup lalu "Show all N models", detail accordion satu terbuka sekaligus. */
+function ModelsCard({ ui }: { ui: ModelsUi }) {
+  const providers = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
+  const query = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
+  const roles = useQuery({ queryKey: ["roles"], queryFn: providersApi.roles });
+  const { q, open } = ui;
+  const needle = q.trim().toLowerCase();
+  const providerList = providers.data ?? [];
+  const usedBy = (modelId: string) => Object.entries(roles.data ?? {}).filter(([, ids]) => ids.includes(modelId)).map(([role]) => ROLE_SHORT[role] ?? role);
+  const all = query.data ?? [];
+  const nameOf = (id: string) => providerList.find((provider) => provider.id === id)?.name ?? id;
+  const hits = all.filter((model) => !needle || model.model_id.toLowerCase().includes(needle) || nameOf(model.provider_id).toLowerCase().includes(needle));
+  // Urutan grup = urutan kartu Providers; provider yang tidak dikenal (model yatim) menyusul di akhir.
+  const order = [...providerList.map((provider) => provider.id), ...all.map((model) => model.provider_id).filter((id) => !providerList.some((provider) => provider.id === id))];
+  const groups = [...new Set(order)]
+    .map((id) => ({ id, name: nameOf(id), total: all.filter((model) => model.provider_id === id).length, rows: hits.filter((model) => model.provider_id === id) }))
+    .filter((group) => group.rows.length > 0);
+  // Terbuka: saat mencari semua grup yang berhasil; selain itu pilihan pemilik, lalu bawaan (semua bila total <= 8, selain itu grup pertama dan grup yang memuat baris terbuka).
+  const isOpen = (group: (typeof groups)[number], index: number) =>
+    needle ? true : ui.groupOpen[group.id] ?? (all.length <= GROUP_LIMIT || index === 0 || group.rows.some((model) => model.model_id === open));
+
   return (
     <PaneCard
-      title={model.model_id}
-      note={providerName}
+      title="Models"
+      note="USD per M tokens, in / out"
       actions={
-        <>
-          <Button size="sm" variant="secondary" onClick={onEdit}>
-            Edit
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={busy}
-            onClick={async () => {
-              if (!(await confirmAction(`"${model.model_id}" is also removed from roles.`, { title: "Delete model?", confirmLabel: "Delete", destructive: true }))) return;
-              if (await run(() => providersApi.removeModel(model.model_id), "Model deleted")) {
-                await queryClient.invalidateQueries({ queryKey: ["models"] });
-                await queryClient.invalidateQueries({ queryKey: ["roles"] });
-              }
-            }}
-          >
-            Delete
-          </Button>
-        </>
+        <Button size="sm" variant="secondary" disabled={!providerList.length} onClick={() => ui.setOpen("new")}>
+          Add model
+        </Button>
       }
     >
-      <p className="border-t-[0.5px] border-border px-3.5 pt-[9px] pb-2 text-footnote text-muted-foreground">
-        What this model can do.
-        {model.remote_name !== model.model_id ? ` · ${model.remote_name}` : ""}
-        {model.input_usd_per_mtok !== null || model.output_usd_per_mtok !== null ? ` · $${model.input_usd_per_mtok ?? "?"} / $${model.output_usd_per_mtok ?? "?"} per M tokens` : ""}{" "}
-        {model.cost_label ? <CostBadge model={model.model_id} entries={[model]} onSetPrice={() => onEdit()} /> : null}
-      </p>
-      <div role="group" aria-label="Capabilities">
-        <Row label="Vision" htmlFor={`vision-${model.model_id}`}>
-          <Switch
-            id={`vision-${model.model_id}`}
-            checked={vision}
-            disabled={busy}
-            onCheckedChange={async () => {
-              const saved = await run(
-                () =>
-                  providersApi.saveModel(model.model_id, {
-                    provider_id: model.provider_id,
-                    remote_name: model.remote_name,
-                    capabilities: { ...model.capabilities, vision: !vision },
-                    input_usd_per_mtok: model.input_usd_per_mtok,
-                    output_usd_per_mtok: model.output_usd_per_mtok,
-                  }),
-                "Model updated",
-              );
-              if (saved) await queryClient.invalidateQueries({ queryKey: ["models"] });
-            }}
-          />
-        </Row>
-        {typeof maxOutput === "number" ? <PaneRow label="Max output">{maxOutput}</PaneRow> : null}
-      </div>
+      <QueryState query={query}>
+        <div className="flex items-center gap-2.5 px-3.5 pb-2.5">
+          <input type="search" aria-label="Search models" placeholder="Search models" className={`${inputClass} min-w-0 flex-1`} value={q} disabled={all.length === 0} onChange={(event) => ui.setQ(event.target.value)} />
+          <span className="shrink-0 text-footnote text-muted-foreground">{needle ? `${hits.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "model" : "models"}`}</span>
+        </div>
+        {open === "new" && providerList.length ? <ModelDetail key="new" providers={providerList} usedBy={[]} onDone={() => ui.setOpen(null)} /> : null}
+        {all.length === 0 ? (
+          <div className="border-t-[0.5px] border-border px-3.5 py-3">
+            <EmptyState icon={Cpu}>No models yet. Add a provider to get its models, or add one by hand.</EmptyState>
+          </div>
+        ) : hits.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground">
+            <span>{`No model matches “${q.trim()}”.`}</span>
+            <Button size="sm" variant="plain" onClick={() => ui.setQ("")}>
+              Clear search
+            </Button>
+          </div>
+        ) : (
+          groups.map((group, index) => {
+            const expanded = isOpen(group, index);
+            const more = !needle && group.rows.length > GROUP_LIMIT;
+            const showAll = ui.groupAll[group.id] ?? false;
+            const shown = expanded ? (more && !showAll ? group.rows.slice(0, GROUP_LIMIT) : group.rows) : [];
+            return (
+              <div key={group.id} role="group" aria-label={group.name}>
+                <UnstyledButton
+                  type="button"
+                  aria-expanded={expanded}
+                  disabled={Boolean(needle)}
+                  onClick={() => ui.setGroupOpen({ ...ui.groupOpen, [group.id]: !expanded })}
+                  className="flex w-full items-center gap-2 border-t-[0.5px] border-border bg-surface px-3.5 py-1.5 text-left text-callout hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-surface"
+                >
+                  {expanded ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+                  <span className="font-medium">{group.name}</span>
+                  <small className="text-footnote text-muted-foreground">{needle ? `${group.rows.length} of ${group.total}` : `${group.rows.length} ${group.rows.length === 1 ? "model" : "models"}`}</small>
+                </UnstyledButton>
+                {shown.length ? (
+                  <ul>
+                    {shown.map((model) => {
+                      const used = usedBy(model.model_id);
+                      return (
+                        <ModelRow key={model.model_id} model={model} roles={used} open={open === model.model_id} onToggle={() => ui.setOpen(open === model.model_id ? null : model.model_id)}>
+                          <ModelDetail key={model.model_id} providers={providerList} initial={model} usedBy={used} onDone={() => ui.setOpen(null)} />
+                        </ModelRow>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+                {expanded && more ? (
+                  <UnstyledButton
+                    type="button"
+                    onClick={() => ui.setGroupAll({ ...ui.groupAll, [group.id]: !showAll })}
+                    className="flex w-full items-center gap-2 border-t-[0.5px] border-border px-3.5 py-2 text-left text-callout text-accent-link hover:bg-surface-2"
+                  >
+                    {showAll ? "Show fewer" : `Show all ${group.rows.length} models`}
+                    {showAll ? <ChevronUp aria-hidden className="ml-auto size-4 shrink-0" /> : <ChevronDown aria-hidden className="ml-auto size-4 shrink-0" />}
+                  </UnstyledButton>
+                ) : null}
+              </div>
+            );
+          })
+        )}
+      </QueryState>
     </PaneCard>
   );
 }
 
-type Editing = ModelEntry | "new" | null;
-
-function ModelsCards({ editing, setEditing }: { editing: Editing; setEditing: (value: Editing) => void }) {
-  const providers = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
-  const query = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
-
+/**
+ * Kerangka kartu Model catalog (22.2-r, mockup). Logika katalog (muat, Refresh, penyegaran otomatis, sumber harga) diisi 22.2-e,
+ * jadi kontrolnya belum aktif dan kartu hanya menjelaskan.
+ */
+function CatalogCard() {
   return (
-    <QueryState query={query}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-footnote text-muted-foreground">Gemini models that are not listed here still work through the built-in Gemini provider.</p>
-        <Button size="sm" variant="secondary" disabled={!providers.data?.length} onClick={() => setEditing("new")}>
-          Add model
+    <PaneCard title="Model catalog">
+      <Row label="Prices and capabilities" description="Catalog updates are not connected yet.">
+        <Button size="sm" variant="secondary" disabled>
+          Refresh
         </Button>
-      </div>
-      {editing && providers.data ? (
-        <div>
-          <ModelForm key={editing === "new" ? "new" : editing.model_id} providers={providers.data} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
-        </div>
-      ) : null}
-      {query.data && query.data.length > 0 ? (
-        query.data.map((model) => <ModelCard key={model.model_id} model={model} providerName={providers.data?.find((p) => p.id === model.provider_id)?.name ?? model.provider_id} onEdit={() => setEditing(model)} />)
-      ) : (
-        <EmptyState icon={Cpu}>No models registered yet.</EmptyState>
-      )}
-    </QueryState>
+      </Row>
+      <Row label="Refresh automatically" description="When Works opens and the copy is more than a day old.">
+        <Switch aria-label="Refresh automatically" checked={false} onCheckedChange={() => undefined} disabled />
+      </Row>
+      <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.</p>
+    </PaneCard>
   );
 }
 
-/** Baris Roles sesuai mockup: Chat, satu baris gabungan untuk `light` (judul, tugas ringan, risk check Auto), lalu role lain yang ada di pane sebelumnya. */
+/** Baris Roles sesuai mockup: Chat, Fast tasks (`light`: judul dan risk check Auto), lalu role lain yang ada di pane sebelumnya. */
 const ROLE_ROWS: Array<{ role: string; label: string; hint?: string }> = [
   { role: "agent_step", label: "Chat", hint: "Main chat and tool steps" },
-  { role: "light", label: "Fast tasks, titles and risk check", hint: "Cheap, fast tasks, titles and the Auto mode risk check" },
+  { role: "light", label: "Fast tasks", hint: "Titles and the Auto mode risk check" },
   { role: "vision", label: "Images", hint: "Understanding images" },
   { role: "subagent", label: "Subagents" },
 ];
@@ -526,19 +660,54 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
             <RoleRow key={row.role} {...row} models={roles[row.role] ?? []} registered={registered} entries={models.data ?? null} onSetPrice={onSetPrice} />
           ))}
         </ul>
-        <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached. Roles without a model use the built-in defaults. Changes are saved as you go.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used. The next ones take over when it fails or its daily limit is reached. Roles without a model use the built-in defaults. Changes are saved as you go.</p>
       </QueryState>
     </PaneCard>
   );
 }
 
-export function ProvidersSection() {
-  const [editing, setEditing] = useState<Editing>(null);
+type Segment = "pm" | "roles" | "keys";
+const SEGMENTS: Array<{ value: Segment; label: string }> = [
+  { value: "pm", label: "Providers & models" },
+  { value: "roles", label: "Roles" },
+  { value: "keys", label: "API keys" },
+];
+
+/** Pane Models & keys (22.2-r): segmented control di puncak, satu segmen tampil sekaligus; bawaan Providers & models. `initialSegment` datang dari `?section=keys` atau hasil Search settings. */
+export function ProvidersSection({ initialSegment = "pm", onSegmentChange }: { initialSegment?: Segment; onSegmentChange?: (segment: Segment) => void }) {
+  const [segment, setSegmentState] = useState<Segment>(initialSegment);
+  useEffect(() => setSegmentState(initialSegment), [initialSegment]);
+  const setSegment = (next: Segment) => {
+    setSegmentState(next);
+    onSegmentChange?.(next);
+  };
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<Editing>(null);
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
+  const [groupAll, setGroupAll] = useState<Record<string, boolean>>({});
+  const ui: ModelsUi = { q, setQ, open, setOpen, groupOpen, setGroupOpen, groupAll, setGroupAll };
+  // "No price set" di Roles membuka model itu di segmen Providers & models, dengan grupnya terbuka dan barisnya terlihat.
+  const showModel = (entry: ModelEntry) => {
+    setQ("");
+    setGroupOpen({ ...groupOpen, [entry.provider_id]: true });
+    setGroupAll({ ...groupAll, [entry.provider_id]: true });
+    setOpen(entry.model_id);
+    setSegment("pm");
+  };
   return (
     <div className="flex flex-col gap-3">
-      <ProvidersCard />
-      <ModelsCards editing={editing} setEditing={setEditing} />
-      <RolesCard onSetPrice={setEditing} />
+      <SegmentedControl<Segment> variant="pane" label="Models and keys" value={segment} onChange={setSegment} options={SEGMENTS} className="self-start" />
+      {segment === "pm" ? (
+        <>
+          <ProvidersCard />
+          <ModelsCard ui={ui} />
+          <CatalogCard />
+        </>
+      ) : segment === "roles" ? (
+        <RolesCard onSetPrice={showModel} />
+      ) : (
+        <KeysSection />
+      )}
     </div>
   );
 }
