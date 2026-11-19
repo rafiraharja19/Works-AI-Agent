@@ -37,6 +37,10 @@ function WarningText({ children }: { children: string }) {
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
 }
+/** Id profil baru dari nama: huruf kecil, angka, "-"; maks. 32 (aturan backend). */
+function slugFromName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/, "");
+}
 const EMPTY_PROFILE = { id: "", name: "", description: "", instruction: "", model: "", tools: [] as string[], skills: [] as string[], max_seconds: "120", max_steps: "6", max_result_chars: "2000", icon: "bot", tint: "neutral" };
 
 /** Skill yang bisa dimuat ke subagen: aktif dan tidak berubah dari yang disetujui. Skill terpilih yang sudah tidak ada tetap tampil agar bisa dilepas. */
@@ -48,7 +52,7 @@ function SkillPicker({ selected, skills, onChange }: { selected: string[]; skill
     <PaneBlock>
     <fieldset>
       <legend className="text-callout font-medium">Skills</legend>
-      <p className="text-footnote text-muted-foreground">Loaded into the subagent's instructions. Skills add knowledge, never permissions.</p>
+      <p className="text-footnote text-muted-foreground">Loaded into the helper's instructions. Skills add knowledge, never permissions.</p>
       {usable.length === 0 && missing.length === 0 ? <p className="mt-1 text-callout text-muted-foreground">No skills installed yet.</p> : null}
       <div className="mt-1 grid max-h-64 gap-x-4 overflow-y-auto sm:grid-cols-2">
         {usable.map((skill) => (
@@ -83,9 +87,12 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
       : EMPTY_PROFILE,
   );
   const [pickingIcon, setPickingIcon] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [idTouched, setIdTouched] = useState(Boolean(initial)); // profil baru: id mengikuti nama sampai pemilik mengubahnya
   const [warnings, setWarnings] = useState<ToolWarning[]>(initial?.warnings ?? []);
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
   const toolKey = form.tools.join(",");
+  const onName = (name: string) => setForm((current) => ({ ...current, name, ...(idTouched ? {} : { id: slugFromName(name) }) }));
 
   useEffect(() => {
     let alive = true;
@@ -100,6 +107,10 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
 
   const numbers = [form.max_seconds, form.max_steps, form.max_result_chars].map(toInt);
   const invalid = numbers.some((n) => !Number.isInteger(n) || n < 1) || !form.name.trim() || !form.instruction.trim() || (!editing && !PROFILE_ID_RE.test(form.id));
+
+  // Alasan tombol submit mati tidak boleh tersembunyi: bagian Advanced terbuka sendiri bila ia penyebabnya.
+  const advancedInvalid = numbers.some((n) => !Number.isInteger(n) || n < 1) || (!editing && !PROFILE_ID_RE.test(form.id));
+  const showAdvanced = advanced || (advancedInvalid && Boolean(form.name.trim()));
 
   return (
     <form
@@ -128,43 +139,16 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         }
       }}
     >
-      <FormRow label="ID" description="Lowercase letters, digits and -." htmlFor="profile-id">
-        <input id="profile-id" className={paneInput} value={form.id} disabled={editing} onChange={(e) => set("id", e.target.value.toLowerCase())} required />
-      </FormRow>
       <FormRow label="Name" htmlFor="profile-name">
-        <input id="profile-name" className={paneInput} value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} />
+        <input id="profile-name" className={paneInput} value={form.name} onChange={(e) => onName(e.target.value)} required maxLength={80} />
       </FormRow>
-      {suggestion ? null : (
-        <Row label="Icon">
-          <UnstyledButton
-            type="button"
-            aria-label="Change icon"
-            onClick={() => setPickingIcon(true)}
-            className="flex cursor-pointer items-center gap-2 rounded-lg border-hairline bg-surface py-[3px] pl-1 pr-2 text-footnote hover:bg-surface-2"
-          >
-            <SubagentAvatar name={form.name || "Preview"} icon={form.icon} tint={form.tint} className="size-[26px]" />
-            Change…
-          </UnstyledButton>
-          <SubagentIconPicker
-            open={pickingIcon}
-            name={form.name}
-            icon={form.icon}
-            tint={form.tint}
-            onCancel={() => setPickingIcon(false)}
-            onDone={(icon, tint) => {
-              setForm((current) => ({ ...current, icon, tint }));
-              setPickingIcon(false);
-            }}
-          />
-        </Row>
-      )}
-      <FormRow label="Description" htmlFor="profile-description">
+      <FormRow label="Description" description="One sentence. Works reads it to decide which helper to use." htmlFor="profile-description">
         <input id="profile-description" className={paneInput} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={300} />
       </FormRow>
       <FormRow label="Instruction" description="What this helper is and how it should report back." htmlFor="profile-instruction">
         <textarea id="profile-instruction" className={paneTextarea} value={form.instruction} onChange={(e) => set("instruction", e.target.value)} required maxLength={4000} />
       </FormRow>
-      <Row label="Model" description="Default = the “subagent” role, then “light”.">
+      <Row label="Model" description="Default: Works picks a model for helpers.">
         <Combobox
           aria-label="Model"
           className={PANE_SELECT}
@@ -173,15 +157,6 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
           onValueChange={(value) => set("model", value)}
           options={[{ value: "", label: "Default" }, ...models.map((model) => ({ value: model, label: model }))]}
         />
-      </Row>
-      <Row label="Seconds" htmlFor="profile-seconds">
-        <input id="profile-seconds" className={paneNumber} value={form.max_seconds} onChange={(e) => set("max_seconds", e.target.value)} inputMode="numeric" />
-      </Row>
-      <Row label="Steps" htmlFor="profile-steps">
-        <input id="profile-steps" className={paneNumber} value={form.max_steps} onChange={(e) => set("max_steps", e.target.value)} inputMode="numeric" />
-      </Row>
-      <Row label="Result chars" htmlFor="profile-chars">
-        <input id="profile-chars" className={paneNumber} value={form.max_result_chars} onChange={(e) => set("max_result_chars", e.target.value)} inputMode="numeric" />
       </Row>
       <PaneBlock>
       <fieldset>
@@ -194,7 +169,54 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         ))}
       </fieldset>
       </PaneBlock>
-      <SkillPicker selected={form.skills} skills={skills} onChange={(next) => set("skills", next)} />
+      <PaneBlock className="py-2">
+        <Button size="sm" type="button" variant="secondary" aria-expanded={showAdvanced} onClick={() => setAdvanced((open) => !open)}>
+          Advanced
+        </Button>
+      </PaneBlock>
+      {showAdvanced ? (
+        <>
+          {editing ? null : (
+            <FormRow label="ID" description="Lowercase letters, digits and -. Made from the name." htmlFor="profile-id">
+              <input id="profile-id" className={paneInput} value={form.id} onChange={(e) => { setIdTouched(true); set("id", e.target.value.toLowerCase()); }} required />
+            </FormRow>
+          )}
+          {suggestion ? null : (
+            <Row label="Icon">
+              <UnstyledButton
+                type="button"
+                aria-label="Change icon"
+                onClick={() => setPickingIcon(true)}
+                className="flex cursor-pointer items-center gap-2 rounded-lg border-hairline bg-surface py-[3px] pl-1 pr-2 text-footnote hover:bg-surface-2"
+              >
+                <SubagentAvatar name={form.name || "Preview"} icon={form.icon} tint={form.tint} className="size-[26px]" />
+                Change…
+              </UnstyledButton>
+              <SubagentIconPicker
+                open={pickingIcon}
+                name={form.name}
+                icon={form.icon}
+                tint={form.tint}
+                onCancel={() => setPickingIcon(false)}
+                onDone={(icon, tint) => {
+                  setForm((current) => ({ ...current, icon, tint }));
+                  setPickingIcon(false);
+                }}
+              />
+            </Row>
+          )}
+          <SkillPicker selected={form.skills} skills={skills} onChange={(next) => set("skills", next)} />
+          <Row label="Time limit" description="Seconds" htmlFor="profile-seconds">
+            <input id="profile-seconds" className={paneNumber} value={form.max_seconds} onChange={(e) => set("max_seconds", e.target.value)} inputMode="numeric" />
+          </Row>
+          <Row label="Steps" description="How many tool calls it may make" htmlFor="profile-steps">
+            <input id="profile-steps" className={paneNumber} value={form.max_steps} onChange={(e) => set("max_steps", e.target.value)} inputMode="numeric" />
+          </Row>
+          <Row label="Result length" description="Characters" htmlFor="profile-chars">
+            <input id="profile-chars" className={paneNumber} value={form.max_result_chars} onChange={(e) => set("max_result_chars", e.target.value)} inputMode="numeric" />
+          </Row>
+        </>
+      ) : null}
       <PaneBlock className="flex justify-end gap-2">
         <Button size="sm" type="button" variant="secondary" onClick={onDone}>
           Cancel

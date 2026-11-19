@@ -1,0 +1,493 @@
+{
+  "light-720": {
+    "rows": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher"
+    ],
+    "dua-researcher": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher"
+    ],
+    "tanpa-tanda-risky-baris": true,
+    "form-terbuka": true,
+    "tanpa-peringatan-local": true,
+    "advanced-terlipat": true,
+    "tersembunyi-Time limit": true,
+    "tersembunyi-Steps": true,
+    "tersembunyi-Result length": true,
+    "tersembunyi-Skills": true,
+    "tersembunyi-ID": true,
+    "ikon-tersembunyi": true,
+    "tanpa-hscroll-dasar": true,
+    "advanced-terbuka": true,
+    "terlihat-Time limit": true,
+    "terlihat-Steps": true,
+    "terlihat-Result length": true,
+    "terlihat-Skills": true,
+    "ikon-terlihat": true,
+    "profil-ada-tanpa-ID": true,
+    "tanpa-hscroll-advanced": true,
+    "tanpa-peringatan-web": true,
+    "tanda-risky-baris": true,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "pesan-risky-di-form": true,
+    "newId": "uji-sa2-profil",
+    "id-otomatis": "uji-sa2-profil",
+    "form-usulan-di-bawah-baris": true,
+    "usulan-ID-di-advanced": true,
+    "usulan-tanpa-ikon": true
+  },
+  "light-1280": {
+    "rows": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher"
+    ],
+    "dua-researcher": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher"
+    ],
+    "tanpa-tanda-risky-baris": true,
+    "form-terbuka": true,
+    "tanpa-peringatan-local": true,
+    "advanced-terlipat": true,
+    "tersembunyi-Time limit": true,
+    "tersembunyi-Steps": true,
+    "tersembunyi-Result length": true,
+    "tersembunyi-Skills": true,
+    "tersembunyi-ID": true,
+    "ikon-tersembunyi": true,
+    "tanpa-hscroll-dasar": true,
+    "advanced-terbuka": true,
+    "terlihat-Time limit": true,
+    "terlihat-Steps": true,
+    "terlihat-Result length": true,
+    "terlihat-Skills": true,
+    "ikon-terlihat": true,
+    "profil-ada-tanpa-ID": true,
+    "tanpa-hscroll-advanced": true,
+    "tanpa-peringatan-web": true,
+    "tanda-risky-baris": true,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "pesan-risky-di-form": true,
+    "newId": "uji-sa2-profil",
+    "id-otomatis": "uji-sa2-profil",
+    "form-usulan-di-bawah-baris": true,
+    "usulan-ID-di-advanced": true,
+    "usulan-tanpa-ikon": true,
+    "usulan-jadi-profil-mati": false
+  },
+  "light-1920": {
+    "rows": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest"
+    ],
+    "dua-researcher": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest"
+    ],
+    "tanpa-tanda-risky-baris": true,
+    "form-terbuka": true,
+    "tanpa-peringatan-local": true,
+    "advanced-terlipat": true,
+    "tersembunyi-Time limit": true,
+    "tersembunyi-Steps": true,
+    "tersembunyi-Result length": true,
+    "tersembunyi-Skills": true,
+    "tersembunyi-ID": true,
+    "ikon-tersembunyi": true,
+    "tanpa-hscroll-dasar": true,
+    "advanced-terbuka": true,
+    "terlihat-Time limit": true,
+    "terlihat-Steps": true,
+    "terlihat-Result length": true,
+    "terlihat-Skills": true,
+    "ikon-terlihat": true,
+    "profil-ada-tanpa-ID": true,
+    "tanpa-hscroll-advanced": true,
+    "tanpa-peringatan-web": true,
+    "tanda-risky-baris": true,
+    "dimContrast": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.15
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.15
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "pesan-risky-di-form": true,
+    "newId": "uji-sa2-profil",
+    "id-otomatis": "uji-sa2-profil",
+    "form-usulan-di-bawah-baris": true,
+    "usulan-ID-di-advanced": true,
+    "usulan-tanpa-ikon": true
+  },
+  "dark-720": {
+    "rows": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest"
+    ],
+    "dua-researcher": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest"
+    ],
+    "tanpa-tanda-risky-baris": true,
+    "form-terbuka": true,
+    "tanpa-peringatan-local": true,
+    "advanced-terlipat": true,
+    "tersembunyi-Time limit": true,
+    "tersembunyi-Steps": true,
+    "tersembunyi-Result length": true,
+    "tersembunyi-Skills": true,
+    "tersembunyi-ID": true,
+    "ikon-tersembunyi": true,
+    "tanpa-hscroll-dasar": true,
+    "advanced-terbuka": true,
+    "terlihat-Time limit": true,
+    "terlihat-Steps": true,
+    "terlihat-Result length": true,
+    "terlihat-Skills": true,
+    "ikon-terlihat": true,
+    "profil-ada-tanpa-ID": true,
+    "tanpa-hscroll-advanced": true,
+    "tanpa-peringatan-web": true,
+    "tanda-risky-baris": true,
+    "dimContrast": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "pesan-risky-di-form": true,
+    "newId": "uji-sa2-profil",
+    "id-otomatis": "uji-sa2-profil",
+    "form-usulan-di-bawah-baris": true,
+    "usulan-ID-di-advanced": true,
+    "usulan-tanpa-ikon": true
+  },
+  "dark-1280": {
+    "rows": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest"
+    ],
+    "dua-researcher": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest"
+    ],
+    "tanpa-tanda-risky-baris": true,
+    "form-terbuka": true,
+    "tanpa-peringatan-local": true,
+    "advanced-terlipat": true,
+    "tersembunyi-Time limit": true,
+    "tersembunyi-Steps": true,
+    "tersembunyi-Result length": true,
+    "tersembunyi-Skills": true,
+    "tersembunyi-ID": true,
+    "ikon-tersembunyi": true,
+    "tanpa-hscroll-dasar": true,
+    "advanced-terbuka": true,
+    "terlihat-Time limit": true,
+    "terlihat-Steps": true,
+    "terlihat-Result length": true,
+    "terlihat-Skills": true,
+    "ikon-terlihat": true,
+    "profil-ada-tanpa-ID": true,
+    "tanpa-hscroll-advanced": true,
+    "tanpa-peringatan-web": true,
+    "tanda-risky-baris": true,
+    "dimContrast": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "pesan-risky-di-form": true,
+    "newId": "uji-sa2-profil",
+    "id-otomatis": "uji-sa2-profil",
+    "form-usulan-di-bawah-baris": true,
+    "usulan-ID-di-advanced": true,
+    "usulan-tanpa-ikon": true,
+    "usulan-jadi-profil-mati": false
+  },
+  "dark-1920": {
+    "rows": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest",
+      "Daily digest"
+    ],
+    "dua-researcher": [
+      "Local researcher",
+      "Summarizer",
+      "Web researcher",
+      "Daily digest",
+      "Daily digest"
+    ],
+    "tanpa-tanda-risky-baris": true,
+    "form-terbuka": true,
+    "tanpa-peringatan-local": true,
+    "advanced-terlipat": true,
+    "tersembunyi-Time limit": true,
+    "tersembunyi-Steps": true,
+    "tersembunyi-Result length": true,
+    "tersembunyi-Skills": true,
+    "tersembunyi-ID": true,
+    "ikon-tersembunyi": true,
+    "tanpa-hscroll-dasar": true,
+    "advanced-terbuka": true,
+    "terlihat-Time limit": true,
+    "terlihat-Steps": true,
+    "terlihat-Result length": true,
+    "terlihat-Skills": true,
+    "ikon-terlihat": true,
+    "profil-ada-tanpa-ID": true,
+    "tanpa-hscroll-advanced": true,
+    "tanpa-peringatan-web": true,
+    "tanda-risky-baris": true,
+    "dimContrast": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Daily digest",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "Default model · 1 tool",
+        "opacity": 1,
+        "ratio": 5.27
+      },
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "pesan-risky-di-form": true,
+    "newId": "uji-sa2-profil",
+    "id-otomatis": "uji-sa2-profil",
+    "form-usulan-di-bawah-baris": true,
+    "usulan-ID-di-advanced": true,
+    "usulan-tanpa-ikon": true
+  },
+  "failures": []
+}
