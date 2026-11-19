@@ -17,12 +17,13 @@ os.environ["WORKS_DATA_DIR"] = str(data_dir)
 os.environ.pop("WORKS_DB_PATH", None)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "services" / "agent"))
 
+import subagents as subagents_rt  # noqa: E402
 from store import db, subagent_proposals, subagents  # noqa: E402
 
 if Path(db.db_path()).resolve().parent != data_dir:
     raise SystemExit(f"menolak: DB berada di {db.db_path()}")
 subagents.ensure_defaults()
-valid = subagents.selectable_tool_names()
+valid = subagents_rt.selectable_tool_names()
 
 EXTRA = [
     ("catatan-rilis", "Release notes writer", "Turns a list of changes into plain release notes.", ["read_file"], "claude-haiku-5-5", True),
@@ -39,7 +40,7 @@ if mode == "more":
 elif mode == "sugg":
     items = [
         (f"pemeriksa-tabel-{tag}", "Spreadsheet checker", "You asked three times this week to compare two spreadsheets.", ["read_file"]),
-        (f"pembanding-{tag}", "Source comparer", "You often ask Works to compare claims across web pages.", ["web_search", "web_extract"]),
+        (f"pembanding-{tag}", "Source comparer", "You often ask Works to compare claims across web pages.", ["web_search", "calculate"]),
         (f"ringkasan-harian-{tag}", "Daily digest", "Works summarized your unread notes every morning.", ["memory_search"]),
     ]
     for pid, name, reason, tools in items:

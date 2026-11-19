@@ -77,9 +77,9 @@ async function go() {
   await sleep(900);
 }
 const root = `document.querySelector('[role=radiogroup][aria-label="Subagents view"]').parentElement.parentElement`;
-const primaries = () => ev(`[...document.querySelectorAll("main button, [role=main] button")].filter((b) => b.className.includes("bg-primary") && b.offsetParent).map((b) => b.textContent.trim())`);
+const primaries = () => ev(`[...document.querySelectorAll("button")].filter((b) => b.getAttribute("data-variant") === "primary" && b.offsetParent).map((b) => b.textContent.trim())`);
 const hscroll = () => ev(`document.documentElement.scrollWidth > document.documentElement.clientWidth`);
-const controls = () => ev(`(() => { const r = ${root}; const q = 'button, input, [role=radio], [role=switch], [role=combobox], a[href]'; return [...r.querySelectorAll(q)].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden" && e.getAttribute("aria-hidden") !== "true" && e.closest("[hidden]") === null; }).length; })()`);
+const controls = () => ev(`(() => { const r = ${root}; const q = 'button:not([aria-expanded]), input, [role=radio], [role=switch], [role=combobox], a[href]'; return [...r.querySelectorAll(q)].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden" && e.getAttribute("aria-hidden") !== "true" && e.closest("[hidden]") === null; }).length; })()`);
 const contentHeight = () => ev(`Math.round(${root}.getBoundingClientRect().height)`);
 const rowNames = () => ev(`[...document.querySelectorAll("[data-profile-row]")].map((r) => r.querySelector("button[aria-expanded]").querySelector("span.truncate")?.textContent.trim())`);
 const openRows = () => ev(`document.querySelectorAll('[data-profile-row][data-open="true"]').length`);
@@ -141,7 +141,7 @@ try {
       await key("Escape", { code: "Escape", vk: 27 });
       await sleep(300);
       // New profile di puncak daftar
-      await click(byText("main button", "New profile"));
+      await click(byText("button", "New profile"));
       check(r, "form-baru-di-atas", await ev(`(() => { const f = document.querySelector("form"); const row = document.querySelector("[data-profile-row]"); return !!f && !!row && (f.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0; })()`));
       await shot(`profil-baru-${tag}`);
       await click(byText("form button", "Cancel"));
@@ -158,7 +158,7 @@ try {
       await sleep(400);
       check(r, "cari-kosong", await ev(`/No profiles match/.test(document.body.innerText)`));
       await shot(`cari-kosong-${tag}`);
-      await click(byText("main button", "Clear search"));
+      await click(byText("button", "Clear search"));
       // tidak ada yang aktif: matikan lewat filter tidak mungkin tanpa mengubah data; cek filter Active saja
       await click(radio("Show profiles", "Active"));
       r.activeCount = await ev(`document.querySelector('[role=status]')?.textContent.trim()`);
@@ -169,7 +169,7 @@ try {
       await ev(PAGE_HELPERS);
       r.rows8 = (await rowNames()).length;
       r.height8 = await contentHeight();
-      check(r, "8-profil", r.rows8 === 8, r.rows8);
+      check(r, "7-profil", r.rows8 === 7, r.rows8); // 2 bawaan (Researcher belum dipecah) + 5 seed
       r.risky = await ev(`document.querySelectorAll('[data-profile-row] [role=img][aria-label="Risky tool mix"]').length`);
       r.dimContrast = await dimContrast();
       check(r, "kontras-baris-mati>=4.5", r.dimContrast.length > 0 && r.dimContrast.every((x) => x.ratio >= 4.5), r.dimContrast);
@@ -203,7 +203,7 @@ try {
       check(r, "segmen-diingat", JSON.stringify(r.afterReloadSegments) === JSON.stringify(["Profiles", "Settings*"]), r.afterReloadSegments);
       check(r, "settings-tanpa-new-profile", !(await ev(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "New profile")`)));
       await shot(`settings-${tag}`);
-      await click(byText("main button", "Advanced"));
+      await click(byText("button", "Advanced"));
       check(r, "advanced-lima-batas", (await ev(`document.querySelectorAll('input[id^="sub-max_"], #sub-skill_char_budget').length`)) === 6);
       await shot(`settings-advanced-${tag}`);
       check(r, "tanpa-hscroll-settings", !(await hscroll()));
