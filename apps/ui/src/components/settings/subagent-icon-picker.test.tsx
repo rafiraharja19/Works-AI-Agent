@@ -25,6 +25,7 @@ async function openPicker() {
   const calls = stubBackend(BACKEND);
   renderWithApp(<SubagentsSection />);
   fireEvent.click(await screen.findByRole("button", { name: /^Researcher/ })); // klik baris membuka form (22.U-sa-1)
+  fireEvent.click(await screen.findByRole("button", { name: "Advanced" })); // ikon di balik Advanced (22.U-sa-2)
   fireEvent.click(await screen.findByRole("button", { name: "Change icon" }));
   await screen.findByRole("radiogroup", { name: "Icon" });
   return calls;
