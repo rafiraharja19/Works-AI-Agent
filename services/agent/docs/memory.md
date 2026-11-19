@@ -31,6 +31,7 @@ di-quote sehingga operator FTS (`NEAR`, `OR`, `col:`) tidak dapat disuntikkan.
 
 ## Ekstraksi (`memory_extract.py`)
 Opt-in (`AGENT_MEMORY_EXTRACT=on`): satu panggilan model kecil setelah giliran selesai, maks 3 butir, input disamarkan; gagal = diam.
+**Gerbang asal (22.1-a):** bila giliran memanggil tool bersumber luar (`learning.UNTRUSTED_SOURCE_TOOLS`: web, browser, lampiran gambar, baca di luar folder kerja), butir tidak disimpan; ia masuk antrean `pending` dengan `reason = untrusted_source` dan `source_kind`, dan tampil di Settings > Personal > "Waiting for you" dengan alasannya. Aturan yang sama berlaku untuk tinjauan belajar dan untuk flush sebelum kompaksi (nama tool dibaca dari `messages.tool_activity`). MCP dan `coding_agent` tidak termasuk (K-2).
 
 ## Batas yang diketahui
 * Ambang jarak vektor bawaan 0.5, dikalibrasi 2026-10-21 dengan embedding nyata (`gemini-embedding-001`, 4 memori): kueri terkait memberi jarak terdekat 0.32-0.47, kueri tidak terkait 0.54-0.56. Sampel kecil; kalibrasi ulang bila model embedding diganti (`WORKS_MEMORY_MAX_DISTANCE`, `off` = tanpa batas). Kata pendek (<3 huruf) diabaikan di jalur teks karena mencocokkan hampir semua memori.

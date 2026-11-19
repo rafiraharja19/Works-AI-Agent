@@ -18,6 +18,13 @@ const TRIGGER_LABEL: Record<string, string> = {
   habit: "From how you work",
 };
 
+const SOURCE_LABEL = {
+  web: "this chat read a web page",
+  browser: "this chat used the browser",
+  attachment: "this chat looked at an attachment",
+  outside_file: "this chat read a file outside your work folder",
+} as const;
+
 function Learned({ proposal, busy, onUndo }: { proposal: LearningProposal; busy: boolean; onUndo: (memoryId: string) => void }) {
   const isSkill = proposal.kind === "skill";
   const memoryId = proposal.result?.memory_id;
@@ -57,7 +64,11 @@ function Proposal({ proposal, busy, onDecide }: { proposal: LearningProposal; bu
           </details>
         ) : null}
         <p className="mt-1 text-footnote text-muted-foreground">
-          {isSkill ? "Approving only sends it to the safety checks; it is not turned on until you approve it again." : "Saved to memory when you approve."}
+          {isSkill
+            ? "Approving only sends it to the safety checks; it is not turned on until you approve it again."
+            : proposal.reason === "untrusted_source"
+              ? `Not saved automatically: ${(proposal.source_kind && SOURCE_LABEL[proposal.source_kind]) ?? "this chat read outside content"}. Check that it is really about you.`
+              : "Saved to memory when you approve."}
         </p>
       </div>
       <Button size="sm" variant="secondary" disabled={busy} onClick={() => onDecide(proposal.id, "approve")}>
@@ -93,7 +104,6 @@ export function LearningCard() {
     <>
       <PaneCard
         title="Learning"
-        note="moved here from Approvals"
         actions={
           <Switch
             aria-label="Learn from my work in the background"
