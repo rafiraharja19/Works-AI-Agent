@@ -6,7 +6,7 @@ import { toolsApi } from "@/lib/tools-api";
 
 /**
  * Hitungan di label tab Skills & tools (revisi 3c R4, mockup "Installed · 14", "Waiting · 2").
- * Installed = skill + tool aktif + plugin terpasang; Waiting = antrean skill, tool agen, plugin, dan katalog.
+ * Installed = hanya yang dipasang pengguna (KT-11, N-02): skill, plugin, tool buatan Works, dan server MCP; tool bawaan tidak dihitung; Waiting = antrean skill, tool agen, plugin, dan katalog.
  * Memakai kunci query yang sama dengan isi tab, jadi tidak ada permintaan tambahan setelah tab dibuka.
  */
 export function useSkillsToolsCounts(): { installed: number; waiting: number } {
@@ -16,8 +16,10 @@ export function useSkillsToolsCounts(): { installed: number; waiting: number } {
   const skillQueue = useQuery({ queryKey: ["skill-proposals"], queryFn: skillsApi.proposals, refetchInterval: 8000 });
   const toolQueue = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
   const catalogQueue = useQuery({ queryKey: ["catalog", "queued"], queryFn: () => catalogApi.list("queued") });
+  const live = tools.data?.items.filter((item) => item.status === "active" || item.status === "available") ?? [];
+  const mcpServers = new Set(live.filter((item) => item.source === "mcp").map((item) => item.name.split("__")[0]));
   return {
-    installed: (skills.data?.length ?? 0) + (tools.data?.items.filter((item) => item.status === "active" || item.status === "available").length ?? 0) + (plugins.data?.installed.length ?? 0),
+    installed: (skills.data?.length ?? 0) + live.filter((item) => item.source === "authored").length + mcpServers.size + (plugins.data?.installed.length ?? 0),
     waiting: (skillQueue.data?.length ?? 0) + (toolQueue.data?.waiting.length ?? 0) + (plugins.data?.proposals.length ?? 0) + (catalogQueue.data?.length ?? 0),
   };
 }

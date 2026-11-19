@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
-import { CircleCheck, Puzzle } from "lucide-react";
+import { Puzzle } from "lucide-react";
 import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
@@ -17,7 +17,7 @@ type SkillComponent = { name: string; description: string; requested_tools?: str
 type CommandComponent = { name: string; description: string; argument_hint?: string };
 type HookComponent = { name: string; event: "pre_tool" | "post_tool"; tools: string[]; argv: string[] };
 type Components = { skills?: SkillComponent[]; mcp_servers?: McpComponent[]; commands?: CommandComponent[]; hooks?: HookComponent[]; ignored?: string[]; warnings?: string[] };
-type PluginRow = { name: string; version: string; description: string; license: string | null; origin: string | null; components: Components; kind?: "new" | "update" };
+export type PluginRow = { name: string; version: string; description: string; license: string | null; origin: string | null; components: Components; kind?: "new" | "update" };
 type PluginList = { installed: PluginRow[]; proposals: PluginRow[] };
 
 function commandLine(server: McpComponent): string {
@@ -105,90 +105,80 @@ function usePlugins() {
   return { query, busy, run, refresh };
 }
 
-/** Tab Waiting: form "Add a plugin" dan antrean persetujuan plugin. */
-export function PluginsWaiting() {
-  const { query, busy, run, refresh } = usePlugins();
+/** Form "Add a plugin" (dialog Add… di tab Waiting). `onDone` dipanggil setelah plugin masuk antrean. */
+export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
+  const { busy, run, refresh } = usePlugins();
   const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
   const [location, setLocation] = useState("");
 
   return (
-    <div className="flex flex-col gap-3">
-      <PaneCard title="Add a plugin">
-        <PaneNote>A plugin bundles skills and MCP servers. Nothing is activated until you approve it below.</PaneNote>
-        <form
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (await run(() => apiJson("/api/plugins/install", { method: "POST", json: { source, location: location.trim() } }), "Plugin is waiting for your approval")) {
-              setLocation("");
-              await refresh();
-            }
-          }}
-        >
-          <Row label="Source">
-            <Select
-              aria-label="Source"
-              className={PANE_SELECT}
-              selectorIcon
-              value={source}
-              onValueChange={(value) => setSource(value as typeof source)}
-              options={[
-                { value: "folder", label: "Folder on this computer" },
-                { value: "zip", label: "Zip file on this computer" },
-                { value: "git", label: "Git repository (https)" },
-              ]}
-            />
-          </Row>
-          <FormRow label={source === "git" ? "Repository URL" : "Path"} description={source === "git" ? "Only https:// URLs; no hooks are run." : "Full path on this computer."} htmlFor="plugin-location">
-            {source === "git" ? (
-              <input id="plugin-location" className={paneInput} value={location} onChange={(event) => setLocation(event.target.value)} placeholder="https://github.com/owner/plugin" autoCapitalize="none" spellCheck={false} required />
-            ) : (
-              <PathPicker id="plugin-location" mode={source === "zip" ? "file" : "folder"} value={location} onChange={setLocation} placeholder="C:\plugins\my-plugin" />
-            )}
-          </FormRow>
-          <PaneBlock>
-            <Button variant="primary" size="sm" type="submit" disabled={busy || !location.trim()}>
-              Review plugin
-            </Button>
-          </PaneBlock>
-        </form>
-      </PaneCard>
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (await run(() => apiJson("/api/plugins/install", { method: "POST", json: { source, location: location.trim() } }), "Plugin is waiting for your approval")) {
+          setLocation("");
+          await refresh();
+          onDone?.();
+        }
+      }}
+    >
+      <PaneNote>A plugin bundles skills and MCP servers. Nothing is activated until you approve it in Waiting.</PaneNote>
+      <Row label="Source">
+        <Select
+          aria-label="Source"
+          className={PANE_SELECT}
+          selectorIcon
+          value={source}
+          onValueChange={(value) => setSource(value as typeof source)}
+          options={[
+            { value: "folder", label: "Folder on this computer" },
+            { value: "zip", label: "Zip file on this computer" },
+            { value: "git", label: "Git repository (https)" },
+          ]}
+        />
+      </Row>
+      <FormRow label={source === "git" ? "Repository URL" : "Path"} description={source === "git" ? "Only https:// URLs; no hooks are run." : "Full path on this computer."} htmlFor="plugin-location">
+        {source === "git" ? (
+          <input id="plugin-location" className={paneInput} value={location} onChange={(event) => setLocation(event.target.value)} placeholder="https://github.com/owner/plugin" autoCapitalize="none" spellCheck={false} required />
+        ) : (
+          <PathPicker id="plugin-location" mode={source === "zip" ? "file" : "folder"} value={location} onChange={setLocation} placeholder="C:\plugins\my-plugin" />
+        )}
+      </FormRow>
+      <PaneBlock className="flex justify-end">
+        <Button variant="primary" size="sm" type="submit" disabled={busy || !location.trim()}>
+          Review plugin
+        </Button>
+      </PaneBlock>
+    </form>
+  );
+}
 
-      <PaneQuery query={query}>
-        {query.data ? (
-          <PaneCard title="Waiting for approval">
-              <PaneNote>Read what each plugin will install. MCP servers start programs on your computer.</PaneNote>
-              {query.data.proposals.length === 0 ? (
-                <PaneBlock>
-                  <EmptyState icon={CircleCheck}>No plugins are waiting.</EmptyState>
-                </PaneBlock>
-              ) : (
-                query.data.proposals.map((plugin) => (
-                  <PaneBlock key={plugin.name}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-callout font-medium">{plugin.name}</span>
-                      <Badge>{plugin.version}</Badge>
-                      <Badge tone={plugin.kind === "update" ? "warn" : "neutral"}>{plugin.kind === "update" ? "Update" : "New"}</Badge>
-                      {plugin.license ? <Badge>{plugin.license}</Badge> : null}
-                    </div>
-                    <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
-                    {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
-                    <Components components={plugin.components} />
-                    <div className="mt-3 flex gap-2">
-                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
-                        Approve and install
-                      </Button>
-                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
-                        Reject
-                      </Button>
-                    </div>
-                  </PaneBlock>
-                ))
-              )}
-            </PaneCard>
-
-        ) : null}
-      </PaneQuery>
-    </div>
+/** Satu baris antrean plugin untuk daftar Waiting. */
+export function PluginProposalRow({ plugin }: { plugin: PluginRow }) {
+  const { busy, run, refresh } = usePlugins();
+  return (
+    <PaneBlock>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge>Plugin</Badge>
+        <span className="text-callout font-semibold">{plugin.name}</span>
+        <span className="text-footnote text-muted-foreground">
+          {plugin.kind === "update" ? "Update" : "New"} · {plugin.version}
+          {plugin.license ? ` · ${plugin.license}` : ""}
+        </span>
+      </div>
+      <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
+      {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
+      <Components components={plugin.components} />
+      <p className="mt-2 text-footnote text-muted-foreground">Read what this plugin will install. MCP servers start programs on your computer.</p>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
+          Reject
+        </Button>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
+          Approve and install
+        </Button>
+      </div>
+    </PaneBlock>
   );
 }
 

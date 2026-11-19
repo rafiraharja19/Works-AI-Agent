@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { toolsCatalogApi } from "@/lib/settings-api";
 import { ToolList } from "@/components/ui/tool-list";
 import { groupTools } from "@/lib/tool-groups";
+import { toolLabel } from "@/lib/tool-descriptions";
+import type { ToolListGroup } from "@/components/ui/tool-list";
 
 
 function splitList(text: string): string[] {
@@ -79,6 +81,17 @@ function CreateToolForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** Nama ramah (N-05, KU-1): label = `toolLabel`, id mentah masuk rincian (deskripsi). */
+function friendlyGroups(items: Parameters<typeof groupTools>[0]): ToolListGroup[] {
+  return groupTools(items).map((group) => ({
+    ...group,
+    items: group.items.map((item) => {
+      const id = item.label ?? item.name;
+      return { ...item, label: toolLabel(id, id), description: item.description ? `${id} · ${item.description}` : id };
+    }),
+  }));
+}
+
 /** Kartu Tools (dulu Developer › Tools), kini bagian tab Installed di Skills & tools. `query` menyaring nama/deskripsi. */
 export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
   const queryClient = useQueryClient();
@@ -107,7 +120,7 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
       <PaneQuery query={query}>
         {items.length > 0 ? (
           <PaneBlock>
-            <ToolList groups={groupTools(items)} selected={[]} onChange={() => undefined} readOnly searchLabel="Search tools" />
+            <ToolList groups={friendlyGroups(items)} selected={[]} onChange={() => undefined} readOnly searchLabel="Search tools" />
           </PaneBlock>
         ) : (
           <PaneBlock>

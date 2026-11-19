@@ -59,7 +59,8 @@ describe("Knowledge page", () => {
     expect(within(group).getByRole("radio", { name: "Memory" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("heading", { level: 1 }).closest("header")!.contains(group)).toBe(true);
     fireEvent.click(within(group).getByRole("radio", { name: "Skills & tools" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "skills" }));
+    expect(router.state.location.pathname).toBe("/knowledge");
   });
 
   it("the removed Search tab link falls back to Memory", async () => {
