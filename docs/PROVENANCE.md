@@ -23,6 +23,7 @@ per salinan memakai format berikut:
 | Tujuan di Works | Sumber (repo dan path) | Commit | Lisensi dan copyright holder |
 |---|---|---|---|
 | _(belum ada)_ | `nousresearch/hermes-agent` atau `openclaw/openclaw` | _hash_ | MIT; Nous Research (2025) atau OpenClaw Foundation (2026) |
+| Teks Coding rules (22.3-b): `services/agent/catalog/coding_rules.json`, level lite/full/ultra | `DietrichGebert/ponytail`, `skills/ponytail/SKILL.md` | `96608e078b2d` | MIT; Copyright (c) 2026 DietrichGebert (teks lengkap di `THIRD_PARTY_NOTICES.md`) |
 
 Nama dan merek proyek tersebut tidak ikut berlisensi. Lisensi dependensi pihak ketiga mereka diperiksa terpisah.
 

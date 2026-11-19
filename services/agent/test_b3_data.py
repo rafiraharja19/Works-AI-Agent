@@ -157,7 +157,7 @@ class ChapterTests(ApiCase):
 
 class UiSettingsTests(ApiCase):
     def test_defaults_roundtrip_and_validation(self):
-        self.assertEqual(self.client.get("/api/ui-settings").json(), {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True, "automation_paused": False, "automation_paused_since": None})
+        self.assertEqual(self.client.get("/api/ui-settings").json(), {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True, "automation_paused": False, "coding_rules": "off", "automation_paused_since": None})
         saved = self.client.put("/api/ui-settings", json={"developer_mode": True, "tool_activity_view": "expanded"}).json()
         self.assertEqual((saved["developer_mode"], saved["tool_activity_view"], saved["auto_mode_warning_ack"]), (True, "expanded", False))
         self.assertEqual(self.client.get("/api/ui-settings").json()["developer_mode"], True)
