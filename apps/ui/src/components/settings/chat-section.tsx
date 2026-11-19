@@ -13,6 +13,7 @@ const OPTIONS = [
 ] as const satisfies readonly { value: ToolActivityView; label: string }[];
 
 const LENGTHS = [
+  { value: "terse", label: "Terse" },
   { value: "brief", label: "Brief" },
   { value: "standard", label: "Standard" },
   { value: "detailed", label: "Detailed" },
@@ -20,6 +21,7 @@ const LENGTHS = [
 type Length = (typeof LENGTHS)[number]["value"];
 
 const LENGTH_NOTE: Record<Length, string> = {
+  terse: "Shortest answers: no greetings, filler, or recap. Warnings and saved content stay in full.",
   brief: "Short answers without extra background.",
   standard: "Works decides how much to say.",
   detailed: "Fuller explanations with steps and reasons.",

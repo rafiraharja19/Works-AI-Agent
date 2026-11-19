@@ -117,7 +117,7 @@ class KeySpec:
 
 ALLOWED_KEYS: dict[str, KeySpec] = {
     "response_language": KeySpec("Bahasa jawaban", values=("id", "en")),
-    "response_length": KeySpec("Panjang jawaban", values=("brief", "standard", "detailed")),
+    "response_length": KeySpec("Panjang jawaban", values=("terse", "brief", "standard", "detailed")),
     "tone": KeySpec("Gaya bahasa", values=("formal", "casual", "friendly")),
     "emoji_use": KeySpec("Penggunaan emoji", values=("none", "minimal")),
     "format_preference": KeySpec("Format jawaban", values=("bullets", "prose", "table_first")),
@@ -428,7 +428,7 @@ class AccountMemory:
 
 _VALUE_TEXT = {
     "response_language": {"id": "Indonesian", "en": "English"},
-    "response_length": {"brief": "brief answers", "standard": "standard length", "detailed": "detailed answers"},
+    "response_length": {"terse": "terse answers", "brief": "brief answers", "standard": "standard length", "detailed": "detailed answers"},
     "tone": {"formal": "formal tone", "casual": "casual tone", "friendly": "friendly tone"},
     "emoji_use": {"none": "no emoji", "minimal": "minimal emoji"},
     "format_preference": {"bullets": "bullet points", "prose": "flowing prose", "table_first": "tables first when data is tabular"},

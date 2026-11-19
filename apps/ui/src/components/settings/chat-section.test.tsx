@@ -45,10 +45,11 @@ describe("ChatSection (L3.4)", () => {
     expect(screen.getByRole("radio", { name: "Expanded" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("Answer length: tiga pilihan, bawaan Standard saat belum ada preferensi", async () => {
+  it("Answer length: empat pilihan, bawaan Standard saat belum ada preferensi", async () => {
     setup("collapsed");
     expect((await screen.findByRole("radio", { name: "Standard" })).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).not.toContain("Terse");
+    const labels = screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["Terse", "Brief", "Standard", "Detailed"]));
     expect(screen.queryByText(/Set from a chat/)).toBeNull();
   });
 
@@ -57,6 +58,13 @@ describe("ChatSection (L3.4)", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Brief" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/memory/preferences/response_length")?.body).toEqual({ value: "brief" }));
     await waitFor(() => expect(screen.getByRole("radio", { name: "Brief" }).getAttribute("aria-checked")).toBe("true"));
+  });
+
+  it("Answer length: memilih Terse menulis preferensi response_length", async () => {
+    const calls = setup("collapsed");
+    fireEvent.click(await screen.findByRole("radio", { name: "Terse" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/memory/preferences/response_length")?.body).toEqual({ value: "terse" }));
+    expect(await screen.findByText(/Warnings and saved content stay in full/)).toBeTruthy();
   });
 
   it("Answer length: nilai dari chat menampilkan keterangan bertanggal", async () => {

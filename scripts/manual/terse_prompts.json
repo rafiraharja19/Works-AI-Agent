@@ -1,0 +1,29 @@
+{
+  "note": "Prompt tetap untuk ukur 22.3-c; tidak ada yang berisiko tinggi (diverifikasi test).",
+  "prompts": [
+    "Jelaskan perbedaan proses dan thread di sistem operasi.",
+    "Kenapa query SQL saya lambat padahal sudah ada index di kolom WHERE?",
+    "What is the difference between a mutex and a semaphore?",
+    "Bagaimana cara kerja HTTPS dari handshake sampai data terkirim?",
+    "Apa itu closure di JavaScript dan kapan berguna?",
+    "How do I undo my last git commit but keep the changes staged?",
+    "Jelaskan cara kerja garbage collector di Python.",
+    "Kapan sebaiknya pakai Redis dibanding cache di memori aplikasi?",
+    "Explain what a race condition is and give one way to prevent it.",
+    "Bagaimana cara membuat tombol di React yang menonaktifkan diri saat request berjalan?",
+    "Apa bedanya REST dan GraphQL? Kapan memilih salah satunya?",
+    "Why does my Python script say 'ModuleNotFoundError' even though I installed the package?",
+    "Jelaskan konsep idempotent pada API dengan contoh singkat.",
+    "Bagaimana cara kerja DNS ketika saya membuka sebuah situs?",
+    "What does the CSS property 'box-sizing: border-box' do?",
+    "Apa itu deadlock dan bagaimana mendeteksinya di database?",
+    "Saya mau belajar Docker. Mulai dari mana dan apa konsep intinya?",
+    "How does a hash map handle collisions?",
+    "Kenapa fotosintesis butuh cahaya? Jelaskan secara umum.",
+    "Bagaimana cara kerja baterai lithium-ion saat diisi dan dipakai?",
+    "Jelaskan perbedaan TCP dan UDP, dan contoh pemakaiannya.",
+    "What is the best way to structure a small FastAPI project?",
+    "Apa itu migrasi database dan kenapa perlu dibuat berurutan?",
+    "Bagaimana cara menulis unit test untuk fungsi yang memanggil API eksternal?"
+  ]
+}
