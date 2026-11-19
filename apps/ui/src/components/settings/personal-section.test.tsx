@@ -36,7 +36,7 @@ describe("Personal pane", () => {
       "GET /api/learning/proposals": { proposals: [] },
     });
     renderWithApp(<PersonalSection />);
-    expect(await screen.findByText(/moved here from Approvals/)).toBeTruthy();
+    expect(screen.queryByText(/moved here from/)).toBeNull();
     expect(await screen.findByText(/0 lessons this week/)).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Learn from my work in the background" })).toBeTruthy();
   });

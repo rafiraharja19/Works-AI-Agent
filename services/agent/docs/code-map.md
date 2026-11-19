@@ -110,6 +110,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/conversations.py` | `/api/conversations*`, `/api/messages/*` (catatan, keputusan aksi, umpan balik), `/api/pending-tool-calls/*` | [api-endpoints.md](api-endpoints.md) |
 | `store/chat_data.py` | Akses data percakapan/pesan untuk UI (pengganti PostgREST Supabase) | [api-endpoints.md](api-endpoints.md) |
 | `provider_admin.py` | Validasi dan CRUD provider/model/rute peran untuk UI (rahasia tidak dikembalikan) | [providers.md](providers.md) |
+| `provider_presets.py` | Loader murni preset provider (22.2-a): memeriksa `catalog/provider_presets.json` (id unik, `kind` dikenal, https kecuali localhost untuk lokal; satu entri salah = berkas ditolak) | [providers.md](providers.md) |
 | `routers/providers.py` | `/api/providers*`, `/api/models*`, `/api/roles*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/backups.py` | `/api/backups*`: backup database ke folder tetap | [api-endpoints.md](api-endpoints.md) |
 | `api_errors.py` | Bentuk galat API seragam `{code, message}` (`api_error`, `detail_message`) dan handler global yang membungkus `HTTPException` bertipe teks | [api-endpoints.md](api-endpoints.md) |

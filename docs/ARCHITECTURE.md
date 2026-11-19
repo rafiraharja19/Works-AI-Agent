@@ -162,3 +162,97 @@ Konteks dan urutan kerja: [PLAN.md](PLAN.md) §7.5. Setiap ADR memuat konteks, o
 **Konsekuensi.** Bundel installer bertambah sekitar 7 MB plus dependensi Python sidecar. Risiko pemblokiran nomor tetap ada. Jika neonize berhenti dirawat atau wheel hilang, jalan keluarnya Baileys sebagai ADR baru. **[uji pemilik]**: pairing QR dengan nomor kedua pada 19.9.
 
 **Dependensi baru yang diusulkan (baris §3.3).** `neonize==0.5.2` beserta dependensi turunannya (dipin hash) di sidecar WhatsApp.
+
+## 9. ADR Fase 22: katalog model (22.2-e0)
+**Status: DISETUJUI pemilik (2026-11-19).** Keputusan akhir dan konsekuensinya di §9.4; §9.1-§9.3 adalah analisis awal (rekomendasi di sana tidak selalu yang dipilih). Rencana: [rencana-fase-22.md](design/rencana-fase-22.md) §5 22.2-e0 dan 22.2-e; K-19 (sumber: OpenRouter dan models.dev), K-9 (model baru tidak masuk rute peran), KI-2 (tabel biaya 14c-3 satu-satunya sumber biaya). 22.2-e di G4 boleh dikerjakan. Tanggal baca: **2026-11-19**. Dokumen ini hanya dokumen: tidak ada kode, tidak ada data katalog yang diunduh, tidak ada kunci yang dipakai.
+
+**Konteks.** Pemilik mengisi harga dan kapabilitas model sendiri (`provider_models.input_usd_per_mtok`, `output_usd_per_mtok`, kemampuan). Model tanpa harga dicatat sebagai token tanpa harga (`unpriced_tokens`; `usage_calls.cost_usd` kosong), jadi tidak masuk biaya. Katalog otomatis mengisi langkah 3 sheet "tambah cepat" dan harga yang masih kosong. Tabel `provider_models` tidak punya kolom asal harga (isian pemilik atau katalog).
+
+### 9.1 Syarat pakai (dibaca 2026-11-19)
+**OpenRouter** ([Terms of Service](https://openrouter.ai/terms), [GET /api/v1/models](https://openrouter.ai/docs/api-reference/models/get-models), [API overview](https://openrouter.ai/docs/api-reference/overview)):
+* Bagian 7 (Prohibited Conduct) melarang memakai bot atau skrip untuk menyalin informasi Situs atau Layanan, menjual ulang akses API, dan menjual atau mengalihkan akses atau Materials ke pihak lain. Bagian 12: Materials hanya boleh dipakai sesuai izin OpenRouter.
+* Halaman syarat tidak menyebut aturan khusus untuk daftar model atau caching, dan tidak ada ketentuan atribusi. Dokumentasi endpoint tidak menyebut batas laju (hanya respons 429) dan tidak menyebut panduan cache.
+* Endpoint `GET /api/v1/models` terdokumentasi sebagai bagian API. Spesifikasinya memasang syarat bearer key global dan respons 401, tetapi deskripsi endpoint tidak menyatakan eksplisit apakah kunci wajib. **Belum dipastikan; jangan dianggap publik.**
+* Harga: string USD **per token** (`prompt`, `completion`, juga `image`, `request`, `web_search`; ada `discount`). Itu harga lewat OpenRouter, bukan harga langsung provider asal (dokumen resmi menyebut harga mengikuti hitungan token asli model). Kapabilitas: `context_length`, `architecture.input_modalities`, `supported_parameters` (mis. `tools`, `reasoning`). Daftar berhalaman (`limit` bawaan 500, maksimum 1000), hanya modalitas teks bawaan.
+* **Tafsir risiko:** satu permintaan terdokumentasi dari klien pengguna sendiri adalah pemakaian API, bukan "scraping". Menyalin daftar itu ke installer yang dibagikan adalah redistribusi yang tidak jelas izinnya. Ini tafsir atas teks, bukan nasihat hukum.
+
+**models.dev** ([situs](https://models.dev), [repo sst/models.dev](https://github.com/sst/models.dev)):
+* Repo berlisensi **MIT**. Situs dan README tidak memuat syarat pakai tambahan atau batas laju. Data disumbang komunitas dan dirawat tim SST, jadi akurasi tiap baris tidak dijamin.
+* Endpoint data: `https://models.dev/api.json` (tipe khusus dihilangkan bawaan; `?type=all` untuk semua), juga `models.json` dan `catalog.json`. Ada endpoint eksperimental v2 yang tidak dipakai.
+* Harga: `cost.input`, `cost.output` dan opsional `cost.reasoning`, `cost.cache_read`, `cost.cache_write`, semuanya **USD per juta token**, per provider. Batas: `limit.context`, `limit.input`, `limit.output`; juga `modalities`, `tool_call`, `reasoning`, `status`. Satuan sama dengan kolom Works.
+* Lisensi MIT mengizinkan menyertakan salinan, dengan teks lisensi di `THIRD_PARTY_NOTICES.md` dan baris di [PROVENANCE.md](PROVENANCE.md).
+* Ukuran kedua berkas **belum diukur** (tidak diunduh, sesuai batas tugas). Perkiraan, belum diverifikasi: satu sampai beberapa MB mentah per sumber, jauh lebih kecil bila dipangkas ke bidang yang dipakai. 22.2-e mengukurnya dan mencatat angkanya di PR.
+
+### 9.2 Opsi dan keputusan terbuka
+Tiap keputusan: pilihan pertama = rekomendasi.
+
+**D-1. Kapan katalog disegarkan.**
+1. *Manual saja* (rekomendasi): tombol Refresh di kartu Model catalog, dan sekali saat sheet tambah-cepat dibuka tanpa salinan bila pemilik menekan "Load catalog". Tanpa timer, tanpa lalu lintas latar, sesuai mockup. Alasan: permintaan hanya saat pemilik meminta, risiko syarat OpenRouter terkecil, tidak ada jadwal baru yang perlu pemilik tahu.
+2. Manual + otomatis paling sering sekali sehari saat aplikasi dibuka bila salinan lebih tua dari 7 hari. Mati bawaan, sakelar di kartu.
+3. Terjadwal harian lewat penjadwal Works. Ditolak: lalu lintas tanpa ajakan pemilik, dan jadwal itu ikut kena K-14 (henti darurat).
+
+**D-2. Apakah snapshot ikut installer.**
+1. *Tidak ada snapshot* (rekomendasi). Pemasangan baru tanpa jaringan: katalog kosong, langkah 3 sheet menampilkan "No price" dan pemilik mengisi sendiri; kartu menulis "Not loaded yet". Alasan: tidak ada harga basi di rilis, tidak ada soal redistribusi OpenRouter, installer tidak bertambah.
+2. Snapshot models.dev saja, dipangkas ke bidang yang dipakai, ikut installer (MIT, dengan notices dan PROVENANCE). Bertambah beberapa ratus KB sampai beberapa MB (belum diukur). Harga di dalamnya menua sejak tanggal rilis; kartu wajib menampilkan tanggal snapshot.
+3. Snapshot kedua sumber. Ditolak: butuh izin tertulis OpenRouter untuk redistribusi.
+
+**D-3. Aturan bila dua sumber beda harga.** Prinsip: harga mengikuti jalur penagihan. Selalu: isian manual pemilik menang atas katalog.
+1. *Sumber mengikuti penyedia* (rekomendasi): untuk provider yang `base_url`-nya OpenRouter dipakai harga OpenRouter (itu yang ditagih); untuk provider lain dipakai entri models.dev milik provider yang sama; entri provider lain tidak dipakai untuk mengisi. Harga tidak dirata-rata dan tidak ada tebakan lintas provider. Bila entri tidak ada: "No price". Kartu dan sheet menyebut sumber ("OpenRouter price, not direct" / "models.dev").
+2. models.dev selalu didahulukan, OpenRouter hanya mengisi yang kosong. Lebih sederhana, tetapi salah bagi pemakai OpenRouter.
+3. Tampilkan kedua harga dan minta pemilik memilih per model. Ditolak untuk sekarang: terlalu banyak keputusan di sheet (KU-1).
+
+**D-4. Bentuk cache lokal dan "harga manual menang".** `provider_models` tidak membedakan isian manual dan katalog.
+1. *Berkas JSON di data dir; harga katalog tidak pernah ditulis ke `provider_models`* (rekomendasi): `<data>/model_catalog/{openrouter,models_dev}.json` berisi hanya bidang yang dipakai, plus `meta`: `source_url`, `fetched_at` (UTC), `sha256`, `schema_version`, `count`, `status`. Ditulis atomik (berkas sementara lalu rename); salinan rusak atau tidak lolos skema ditolak dan salinan lama dipertahankan. Harga efektif = isian pemilik bila ada, bila kosong baru katalog, dihitung saat dibaca. Tanpa migrasi, tanpa risiko menimpa isian manual. Kekurangan: `provider_router` harus memeriksa katalog ketika harga kosong.
+2. Kolom `price_source` di `provider_models` (migrasi; nomor diambil saat irisan mulai), katalog menulis harga ke tabel. Lebih mudah dikueri, tetapi harga tersalin menjadi basi tanpa terlihat.
+3. Cache di tabel SQLite terpisah tanpa menulis ke `provider_models`. Setara opsi 1 tetapi memerlukan migrasi.
+
+**D-5. Pengaruh pada Usage dan batas belanja 22.6-d.**
+1. *Biaya dari harga katalog ikut dihitung dan tercatat saat panggilan terjadi; riwayat tidak ditulis ulang* (rekomendasi). Panggilan yang sudah tercatat tanpa harga (`cost_usd` kosong) tetap kosong. Menyegarkan katalog hanya memengaruhi panggilan sesudahnya. Pane Usage menampilkan satu catatan "Some prices come from the model catalog (estimates)" bila ada model yang harganya dari katalog; tanpa kolom baru di `usage_calls`. 22.6-d membaca `usage_calls.cost_usd` apa adanya (KI-2), jadi model berharga katalog ikut menghitung batas bulanan. Alasan: tanpa itu, model tanpa harga lolos dari batas (K-17) tanpa disadari.
+2. Katalog hanya untuk tampilan harga di sheet dan tidak memengaruhi biaya: biaya tetap hanya dari harga isian pemilik. Batas 22.6-d tidak melihat model tanpa harga; Usage tetap menampilkan token tanpa harga. Aman dari harga salah, tetapi batas bisa bocor.
+3. Katalog memengaruhi biaya dan tiap baris `usage_calls` diberi tanda asal harga (migrasi kolom). Paling akurat, paling mahal.
+
+**D-6. Perilaku luring dan galat (satu pendekatan, disetujui bersama ADR ini).**
+* Refresh gagal (tanpa jaringan, 401, 429, batas waktu, respons terlalu besar, JSON rusak): status kartu "Refresh failed; using the copy from <tanggal>"; salinan terakhir tetap dipakai; tidak ada percobaan ulang otomatis; chat, sheet, dan Usage tidak pernah diblokir katalog. Kode galat dari klien (`not_reachable`, `key_rejected`, `rate_limited`, `invalid_catalog`), teks dibuat UI (K6).
+* Panggilan lewat penjaga `url_fetch` yang dipakai probe (22.2-b): HTTPS, batas waktu 15 detik, tanpa pengalihan lintas host, badan dibatasi (usulan 8 MB per sumber), tanpa kunci ke models.dev. Ke OpenRouter dikirim **tanpa kunci**; bila 401, OpenRouter dilewati dan kartu menyebutnya, models.dev tetap jalan. Mengirim kunci OpenRouter milik pemilik hanya bila pemilik memilihnya (tidak bawaan).
+* Nilai harga tidak valid (negatif, bukan angka, NaN, `-1` untuk model router OpenRouter) = "No price". Konversi OpenRouter dari USD per token ke per juta token dengan aritmetika desimal.
+* Salinan lebih tua dari 30 hari diberi lencana "Old" di kartu; tetap dipakai.
+
+### 9.3 Konsekuensi
+* Dengan semua rekomendasi: tanpa migrasi, tanpa dependensi baru, installer tidak berubah, nol lalu lintas latar. 22.2-e menjadi `model_catalog.py` (unduh, validasi, cache, hitung harga efektif) + kait kecil di `provider_router` untuk harga kosong + kartu dan sheet.
+* Pemilik perlu tahu: harga OpenRouter adalah harga lewat OpenRouter; harga models.dev dari komunitas dan bisa tertinggal. Keduanya perkiraan, bukan tagihan.
+* Satu verifikasi hidup tersisa untuk 22.2-e atas persetujuan pemilik: apakah `GET /api/v1/models` menjawab tanpa kunci. Uji otomatis memakai transport palsu.
+* Risiko syarat OpenRouter ada pada tafsir "scraping" (bagian 7). Refresh manual dari mesin pemilik satu kali per klik adalah pemakaian terkecil yang masih memenuhi K-19; bila pemilik ingin kepastian, tanyakan ke OpenRouter sebelum memilih D-1 opsi 2.
+
+### 9.4 Diputuskan (pemilik, 2026-11-19) dan konsekuensinya
+Dicatat kata per kata dari pemilik lewat sesi koordinator. Tulisan di bawah hanya menurunkan konsekuensi; tidak mengubah keputusan.
+
+| ID | Diputuskan |
+|---|---|
+| D-1 | Manual + harian saat aplikasi dibuka, bila salinan lebih tua dari 24 jam. |
+| D-2 | **Diubah pemilik:** installer hanya membawa snapshot models.dev (MIT). Data OpenRouter diambil lewat Refresh dari mesin pemilik; tidak dikemas. |
+| D-3 | Sumber harga dipilih per model di UI. |
+| D-4 | JSON di folder data, tanpa migrasi; harga katalog tidak ditulis ke `provider_models`. |
+| D-5 | Tanda sumber harga per baris usage, dengan migrasi. |
+| D-6 | Setuju: salinan terakhir dipakai, tanpa retry otomatis, tanpa kunci OpenRouter bawaan. |
+
+**Konflik D-2 dengan syarat OpenRouter: SELESAI (pemilik memilih opsi (b), 2026-11-19).** ToS OpenRouter (dibaca ulang 2026-11-19) tidak memberi izin tertulis untuk menyalin data `/api/v1/models` ke installer (§7 butir 4, 5, 14; §12 Materials; tidak ada lisensi publik atas keluaran API). Dengan keputusan baru installer tidak memuat data OpenRouter sama sekali, jadi konflik itu tidak berlaku. Yang tersisa: Refresh dari mesin pemilik (D-1) tetap satu permintaan terdokumentasi, dan pengulangan harian otomatis sedikit lebih dekat ke "skrip" daripada klik manual; risiko diterima, dan berhenti bila OpenRouter mengembalikan 429 atau 403 (tanpa retry, D-6). Bukan nasihat hukum.
+* ToS §7 butir 5 melarang memakai bot atau skrip untuk menyalin informasi Situs atau Layanan; butir 4 melarang menjual ulang akses API; butir 14 melarang menjual atau mengalihkan akses. §12 mendefinisikan Materials sebagai antarmuka, desain, kompilasi, informasi, data, kode Layanan, melarang memakainya kecuali diizinkan OpenRouter, dan menyatakan semuanya milik OpenRouter atau pemberi lisensinya.
+* ToS tidak membahas penyebaran daftar model atau harga dan tidak memberi lisensi kepada publik atas keluaran API. Data `/api/v1/models` bisa termasuk "information, data" pada Materials; teksnya tidak menyatakan begitu. Jadi izin menyalin data itu ke installer **tidak ada** secara tertulis. Satu permintaan dari klien pengguna sendiri (D-1) jauh lebih aman daripada mengemas dan menyebarkan salinan ke semua pemasang.
+* Bila snapshot OpenRouter tetap dikemas, pilihan yang diajukan sebagai pengurang risiko (untuk dipilih pemilik, bukan diputuskan di sini): (a) minta izin tertulis OpenRouter dulu; (b) kemas hanya models.dev (MIT, jelas) dan ambil OpenRouter lewat Refresh saja; (c) kemas OpenRouter terpangkas ke id, konteks, dan harga tanpa deskripsi atau benchmark, dengan tanggal dan kalimat "price via OpenRouter" di UI. Ini bukan nasihat hukum.
+* Konflik lebih kecil pada D-1: Refresh harian otomatis dari mesin pemilik tetap satu permintaan terdokumentasi, tetapi pengulangan otomatis lebih dekat ke "skrip" daripada klik manual. Risiko diterima; berhenti segera bila OpenRouter mengembalikan 429 atau 403 (tidak ada percobaan ulang, sesuai D-6).
+
+**Konsekuensi ukuran installer (D-2).** Hanya snapshot models.dev yang ikut. Ukurannya belum diukur (tidak diunduh). Perkiraan belum terverifikasi: sekitar 100 sampai 500 KB setelah dipangkas ke bidang yang dipakai dan dikompres; 22.2-e mengukur dari hasil nyata dan menulis angka di PR (bila lebih dari 5 MB, berhenti dan lapor). Snapshot menua sejak rilis: kartu menampilkan tanggal snapshot dan lencana "Old" (> 30 hari). Butuh teks MIT models.dev di `THIRD_PARTY_NOTICES.md` dan baris di [PROVENANCE.md](PROVENANCE.md). Pemasang pertama tanpa jaringan punya harga models.dev dari snapshot; harga OpenRouter baru ada setelah Refresh pertama. Cache OpenRouter hanya hidup di data dir mesin pemilik.
+
+**Konsekuensi migrasi (D-5 dan D-4).** D-5 butuh **satu migrasi**: kolom asal harga di `usage_calls` (nama dan nilai ditetapkan 22.2-e; usulan `price_source` dengan nilai `manual`, `openrouter`, `models_dev`, `none`, bawaan `none`, `NOT NULL`, baris lama tetap `none`). Nomor migrasi diambil saat irisan mulai (terakhir diketahui di rencana: `0076`; hanya angka kosong berikutnya). Ini mengubah kalimat "Tanpa migrasi kecuali 22.2-e memutuskan lain" di §5 22.2: **22.2-e sekarang memuat satu migrasi**. D-4 tetap tanpa migrasi untuk katalognya sendiri (cache berkas, harga tidak ditulis ke `provider_models`); kedua keputusan tidak bertabrakan, karena migrasi D-5 hanya menambah kolom pencatat di `usage_calls`. Migrasi, seperti 14c-3, memerlukan persetujuan skema oleh pemilik (BERHENTI) dan uji migrasi pada salinan, bukan database nyata. Bentuk hitungan 22.6-d tidak berubah: tetap membaca `usage_calls.cost_usd` (KI-2); kolom baru hanya untuk keterangan di Usage, dan Usage bisa menandai total "termasuk perkiraan" dari baris bertanda `openrouter` atau `models_dev`.
+
+**D-4 versus D-3: di mana pilihan per model disimpan. DIPUTUSKAN pemilik:** tabel `app_settings` (migrasi `0012`), satu kunci per model, mis. `catalog_price_source:<provider_id>:<model_id>`, nilai `manual` | `openrouter` | `models_dev`. Tanpa migrasi, ikut cadangan database, dan tidak melanggar D-4 (harga katalog tetap tidak ditulis ke `provider_models`). Aturan efektif: pilihan pemilik per model; bila belum dipilih, bawaan = aturan D-3/1 lama (OpenRouter untuk provider OpenRouter, selain itu models.dev) dengan isian manual selalu menang; pemilih hanya menawarkan sumber yang punya entri untuk model itu (OpenRouter hanya bila sudah pernah di-Refresh, karena tidak ada snapshotnya). Pilihan dibaca saat panggilan oleh `provider_router`, jadi `price_source` di `usage_calls` selalu mencerminkan pilihan saat itu.
+
+**Konsekuensi UI dari D-3. DIPUTUSKAN pemilik:** mockup pemilih sumber per model dibuat saat 22.2-e mulai, sebelum kode UI; lalu 22.2-e berhenti menunggu persetujuan pemilik atas mockup itu. Pemilih belum ada di mockup sekarang (hanya Refresh di kartu Model catalog dan harga di langkah 3 sheet). Aturan: satu kontrol per baris model, paling banyak dua tombol per baris, sisanya menu ⋯ (KU-1). Teks sumber harga: "OpenRouter price, not direct" dan "models.dev".
+
+**Konsekuensi D-1.** Pemeriksaan umur salinan terjadi sekali saat aplikasi dibuka; gagal diam-diam (kartu menampilkan status, tidak ada dialog dan tidak memblokir). Berlaku K-14 (henti darurat): pemeriksaan harian tidak berjalan saat henti darurat aktif. Perlu sakelar "Refresh automatically" di kartu (bawaan mengikuti keputusan pemilik: aktif).
+
+**Daftar sisa: tidak ada keputusan terbuka untuk memulai 22.2-e.** Titik berhenti di dalam 22.2-e (diputuskan pemilik 2026-11-19):
+1. Mockup pemilih sumber per model dibuat di awal 22.2-e; 22.2-e berhenti menunggu persetujuan pemilik atas mockup sebelum kode UI.
+2. Skema migrasi `usage_calls.price_source` disetujui pemilik saat 22.2-e berhenti untuk skema.
+3. Ukuran snapshot models.dev diukur dan dilaporkan di PR 22.2-e.
+4. Verifikasi hidup tunggal atas izin pemilik: apakah `GET /api/v1/models` menjawab tanpa kunci (uji otomatis memakai transport palsu).

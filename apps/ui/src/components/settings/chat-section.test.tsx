@@ -4,15 +4,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatSection } from "@/components/settings/chat-section";
 import { renderWithApp, stubBackend } from "@/test/render";
 
+vi.mock("@/lib/chat-sse", () => ({ CHAT_API_BASE: "", getAuthHeaders: async () => ({ Authorization: "Bearer test" }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 afterEach(cleanup);
 
-function setup(initial: "collapsed" | "expanded") {
+type Pref = { key: string; label: string; value: string; version: number; updated_at?: string; source_conversation_id?: string | null };
+
+function setup(initial: "collapsed" | "expanded", pref?: Pref, enabled = true) {
+  let current = pref;
   let view = initial;
   const calls = stubBackend({
     "GET /api/ui-settings": () => ({ tool_activity_view: view }),
     "PUT /api/ui-settings": (init?: RequestInit) => ((view = JSON.parse(String(init?.body)).tool_activity_view), { tool_activity_view: view }),
+    "GET /api/memory/preferences": () => ({ enabled, preferences: current ? [current] : [], allowed_keys: [] }),
+    "PUT /api/memory/preferences/response_length": (init?: RequestInit) => {
+      const value = JSON.parse(String(init?.body)).value;
+      current = { key: "response_length", label: "Answer length", value, version: 2, source_conversation_id: null };
+      return { key: "response_length", value, version: 2 };
+    },
   });
   renderWithApp(<ChatSection />);
   return calls;
@@ -33,5 +43,32 @@ describe("ChatSection (L3.4)", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ tool_activity_view: "expanded" }));
     await screen.findByText("git status");
     expect(screen.getByRole("radio", { name: "Expanded" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("Answer length: tiga pilihan, bawaan Standard saat belum ada preferensi", async () => {
+    setup("collapsed");
+    expect((await screen.findByRole("radio", { name: "Standard" })).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).not.toContain("Terse");
+    expect(screen.queryByText(/Set from a chat/)).toBeNull();
+  });
+
+  it("Answer length: memilih Brief menulis preferensi response_length", async () => {
+    const calls = setup("collapsed");
+    fireEvent.click(await screen.findByRole("radio", { name: "Brief" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/memory/preferences/response_length")?.body).toEqual({ value: "brief" }));
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Brief" }).getAttribute("aria-checked")).toBe("true"));
+  });
+
+  it("Answer length: nilai dari chat menampilkan keterangan bertanggal", async () => {
+    setup("collapsed", { key: "response_length", label: "Answer length", value: "brief", version: 1, updated_at: "2020-11-12T10:00:00Z", source_conversation_id: "c1" });
+    expect(await screen.findByText("Set from a chat on Nov 12, 2020")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Brief" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("Answer length: fitur memori mati menonaktifkan penulisan", async () => {
+    const calls = setup("collapsed", undefined, false);
+    expect(await screen.findByText(/not saving preferences/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Detailed" }));
+    expect(calls.some((call) => call.key.startsWith("PUT /api/memory"))).toBe(false);
   });
 });

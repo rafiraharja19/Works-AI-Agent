@@ -60,6 +60,7 @@ Produksi tidak memberi hak default ke tabel baru → setiap migrasi tabel baru w
 - Kunci Gemini lama pernah tertanam di riwayat git (`tesgemini.py` sudah dihapus; kunci WAJIB dicabut pemiliknya, riwayat tidak ditulis ulang).
 - Proteksi password bocor (HaveIBeenPwned) Supabase Auth nonaktif — pengaturan dashboard.
 - Kuota chat harian dimatikan di produksi (`DAILY_TEXT_CALL_LIMIT=0`) sesuai keputusan K3; tidak ada batas biaya TTS/gambar.
+- Gerbang asal memori (22.1-a, S2): giliran yang memanggil tool di `learning.UNTRUSTED_SOURCE_TOOLS` (`web_search`, `web_extract`, `browser_manage`, `view_image`, `outside_access` = baca di luar folder kerja) tidak menambah memori otomatis; usulannya `pending` dengan `reason = untrusted_source` dan `source_kind` (`web`/`browser`/`attachment`/`outside_file`). Berlaku untuk tinjauan belajar, ekstraksi per giliran, dan flush kompaksi. **Risiko yang diterima pemilik (K-2):** MCP dan `coding_agent` tidak termasuk; teks dari server MCP atau keluaran agent eksternal masih bisa tersimpan otomatis sebagai memori. **Celah yang diketahui:** gerbang membaca nama tool, bukan argumen; bacaan di folder luar yang sudah diberi izin sesi tampil sebagai `read_file` biasa sehingga lolos, dan `view_image` atas berkas di folder kerja ikut tertahan.
 - Migrasi 235, 242, 246, 255-B, 262, 277 DITERAPKAN di produksi 2026-10-08 dan diverifikasi (rincian: `.orchestration/backend-audit-remediation-program.md`).
 
 ## Referensi berkas Gemini terikat pengguna (Phase 276, L4)

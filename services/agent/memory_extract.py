@@ -70,12 +70,14 @@ def extract_and_store(
     conversation_id: Optional[str] = None,
     task_id: Optional[str] = None,
     generate: Optional[Callable[..., Any]] = None,
+    source_kind: Optional[str] = None,
 ) -> list[dict[str, Any]]:
-    """Ekstrak dan simpan. Mengembalikan memori yang tersimpan (baru atau duplikat); kosong bila mati/gagal/tidak ada."""
+    """Ekstrak dan simpan. Mengembalikan memori yang tersimpan (baru atau duplikat); kosong bila mati/gagal/tidak ada.
+    ``source_kind`` (22.1-a): giliran bersumber luar; calon memori tidak disimpan, hanya menunggu persetujuan (hasil kosong)."""
     if not enabled() or _private(conversation_id):
         return []
     body = f"Pengguna: {redact_secrets(user_message)}\n\nAsisten: {redact_secrets(assistant_message)}"[:MAX_INPUT_CHARS]
-    return _extract_body(body, conversation_id, task_id, generate)
+    return _extract_body(body, conversation_id, task_id, generate, source_kind=source_kind)
 
 
 def extract_from_turns(
@@ -88,12 +90,15 @@ def extract_from_turns(
     """Flush sebelum kompaksi (15.3-c): SATU panggilan model untuk banyak giliran. Memori yang sama persis tidak digandakan (``agent_memory.add``)."""
     if not enabled() or not turns or _private(conversation_id):
         return []
+    import learning
+
+    source_kind = learning.untrusted_source_of_messages([turn.get("id") for turn in turns])  # 22.1-a: aturan gerbang asal yang sama dengan giliran biasa
     lines = []
     for turn in turns:
         speaker = "Pengguna" if turn.get("role") == "user" else "Asisten"
         text = turn.get("text") if turn.get("text") is not None else turn.get("content") or ""
         lines.append(f"{speaker}: {redact_secrets(str(text))}")
-    return _extract_body("\n\n".join(lines)[:MAX_FLUSH_INPUT_CHARS], conversation_id, task_id, generate, skip_near_duplicates=True)
+    return _extract_body("\n\n".join(lines)[:MAX_FLUSH_INPUT_CHARS], conversation_id, task_id, generate, skip_near_duplicates=True, source_kind=source_kind)
 
 
 def _words(text: str) -> set[str]:
@@ -169,7 +174,7 @@ def _tolerant(raw: Any) -> Optional[Candidate]:
     return Candidate(content=content, kind=kind, importance=importance)
 
 
-def _extract_body(body: str, conversation_id: Optional[str], task_id: Optional[str], generate: Optional[Callable[..., Any]], skip_near_duplicates: bool = False) -> list[dict[str, Any]]:
+def _extract_body(body: str, conversation_id: Optional[str], task_id: Optional[str], generate: Optional[Callable[..., Any]], skip_near_duplicates: bool = False, source_kind: Optional[str] = None) -> list[dict[str, Any]]:
     from providers.messages import message, text_part
 
     import injection_scan
@@ -198,6 +203,16 @@ def _extract_body(body: str, conversation_id: Optional[str], task_id: Optional[s
         if skip_near_duplicates and _near_duplicate(content, conversation_id):
             continue
         kind = item.kind if item.kind in agent_memory.KINDS else "fact"
+        if source_kind:
+            import learning
+
+            key = agent_memory.normalize(content)
+            if key and not learning._is_pending("memory", key):
+                try:
+                    learning.hold_memory(content, kind, item.importance, "extraction", conversation_id, source_kind)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("usulan memori tidak ditahan: %s", type(exc).__name__)
+            continue
         try:
             saved.append(agent_memory.add(content, kind, importance=item.importance, source="extraction", conversation_id=conversation_id, task_id=task_id))
         except Exception as exc:  # noqa: BLE001

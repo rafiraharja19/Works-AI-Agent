@@ -77,7 +77,7 @@ def run(message: str, answer: str, trace: list[tuple[str, bool]], history: list[
         logger.warning("tinjauan belajar dilewati: %s", type(exc).__name__)
     try:
         if memory_extract.enabled():
-            extracted = memory_extract.extract_and_store(message, answer, conversation_id=conversation_id) or []
+            extracted = memory_extract.extract_and_store(message, answer, conversation_id=conversation_id, source_kind=learning.untrusted_source([name for name, _ in trace or []])) or []
     except Exception as exc:  # noqa: BLE001
         logger.warning("ekstraksi memori dilewati: %s", type(exc).__name__)
     if message_id:

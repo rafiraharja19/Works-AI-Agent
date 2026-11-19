@@ -42,6 +42,43 @@ MAX_MEMORIES = 2
 MAX_PROMPT_TURN_CHARS = 1500
 STATUSES = ("pending", "approved", "rejected")
 
+# 22.1-a (K-2): tool yang membawa teks dari luar. Giliran yang memanggilnya tidak boleh menambah memori otomatis; usulannya menunggu pemilik.
+# MCP dan coding_agent SENGAJA tidak ada di sini (risiko diterima pemilik, docs/security-model.md). `outside_access` = kartu baca di luar folder kerja
+# (read_file/list_dir/search_files/view_image di luar folder selalu lewat kartu itu). shortcut: izin sesi untuk folder luar membuat bacaan berikutnya
+# tampil sebagai read_file biasa di trace, jadi lolos; tutup bila trace membawa sumbernya.
+UNTRUSTED_SOURCE_TOOLS = {
+    "web_search": "web",
+    "web_extract": "web",
+    "browser_manage": "browser",
+    "view_image": "attachment",
+    "outside_access": "outside_file",
+}
+UNTRUSTED_REASON = "untrusted_source"
+_SOURCE_ORDER = ("web", "browser", "attachment", "outside_file")
+
+
+def untrusted_source(tool_names: Any) -> Optional[str]:
+    """`source_kind` giliran bersumber luar, atau None bila bersih. `tool_names` = nama tool apa pun yang dipanggil giliran itu."""
+    kinds = {UNTRUSTED_SOURCE_TOOLS[name] for name in tool_names if isinstance(name, str) and name in UNTRUSTED_SOURCE_TOOLS}
+    return next((kind for kind in _SOURCE_ORDER if kind in kinds), None)
+
+
+def untrusted_source_of_messages(message_ids: list[str]) -> Optional[str]:
+    """Flush kompaksi tidak membawa trace: baca nama tool dari `tool_activity` pesan yang diekstraksi. Galat baca = anggap bersumber luar (hati-hati)."""
+    ids = [str(i) for i in message_ids if i]
+    if not ids:
+        return None
+    try:
+        marks = ",".join("?" * len(ids))
+        names: list[str] = []
+        for row in db.rows(f"SELECT tool_activity FROM messages WHERE id IN ({marks}) AND tool_activity IS NOT NULL", tuple(ids)):
+            activity = json.loads(row["tool_activity"]) if isinstance(row["tool_activity"], str) else (row["tool_activity"] or [])
+            names.extend(str(item.get("name") or item.get("tool") or "") for item in activity if isinstance(item, dict))
+        return untrusted_source(names)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("sumber giliran tidak terbaca, ekstraksi ditahan: %s", type(exc).__name__)
+        return "web"
+
 _CORRECTION = re.compile(
     r"^\W*(bukan\b|salah\b|tidak,|nggak,|enggak,|maksud(ku|nya| saya)\b|koreksi\b|sebenarnya\b|no[,.! ]|wrong\b|that'?s (not|wrong)\b|actually\b|i meant\b|not that\b)",
     re.IGNORECASE,
@@ -302,6 +339,8 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     row = dict(row)
     row["payload"] = json.loads(row["payload"]) if isinstance(row.get("payload"), str) else (row.get("payload") or {})
     row["result"] = json.loads(row["result"]) if isinstance(row.get("result"), str) and row["result"] else None
+    row["reason"] = row["payload"].get("reason")  # 22.1-a: kartu menampilkan alasan dari sini
+    row["source_kind"] = row["payload"].get("source_kind")
     return row
 
 
@@ -340,7 +379,7 @@ def review_after_turn(
         if parsed is None:
             return []
         review = parsed if isinstance(parsed, Review) else Review.model_validate(parsed)
-        return _store_review(review, trigger, conversation_id)
+        return _store_review(review, trigger, conversation_id, untrusted_source([name for name, _ in trace or []]))
     except Exception as exc:  # noqa: BLE001 - belajar latar tidak boleh mengganggu chat
         logger.warning("review belajar dilewati: %s", type(exc).__name__)
         return []
@@ -357,8 +396,14 @@ def _reject(idea: MemoryIdea, reason: str, trigger: str, conversation_id: Option
         logger.warning("catatan penolakan belajar dilewati: %s", type(exc).__name__)
 
 
-def _auto_save_memory(idea: MemoryIdea, trigger: str, conversation_id: Optional[str]) -> Optional[dict[str, Any]]:
-    """Simpan satu ide memori OTOMATIS bila lolos pemeriksaan; None bila ditolak pengaman (kosong, injeksi, duplikat). Riwayat = baris ``approved`` dengan ``memory_id``."""
+def hold_memory(content: str, kind: str, importance: int, trigger: str, conversation_id: Optional[str], source_kind: str) -> dict[str, Any]:
+    """22.1-a: usulan memori dari giliran bersumber luar menunggu persetujuan pemilik (``pending``, ``reason = untrusted_source``)."""
+    return _store("memory", {"content": content, "kind": kind, "importance": importance, "reason": UNTRUSTED_REASON, "source_kind": source_kind}, trigger, conversation_id)
+
+
+def _auto_save_memory(idea: MemoryIdea, trigger: str, conversation_id: Optional[str], source_kind: Optional[str] = None) -> Optional[dict[str, Any]]:
+    """Simpan satu ide memori OTOMATIS bila lolos pemeriksaan; None bila ditolak pengaman (kosong, injeksi, duplikat). Riwayat = baris ``approved`` dengan ``memory_id``.
+    Giliran bersumber luar (``source_kind``) tidak disimpan: usulannya ``pending``."""
     content = redact_secrets(idea.content.strip())
     key = agent_memory.normalize(content)
     kind = idea.kind if idea.kind in agent_memory.KINDS else "fact"
@@ -370,6 +415,8 @@ def _auto_save_memory(idea: MemoryIdea, trigger: str, conversation_id: Optional[
     if db.row("SELECT 1 AS x FROM agent_memories WHERE content_hash = ?", (agent_memory._hash(key),)) or _is_pending("memory", key):
         _reject(idea, "duplicate", trigger, conversation_id)
         return None
+    if source_kind:  # sebelum penguatan parafrase: teks luar tidak boleh mengubah memori yang ada
+        return hold_memory(content, kind, idea.importance, trigger, conversation_id, source_kind)
     if aggressive():
         similar = agent_memory.find_similar(content)
         if similar is not None:
@@ -402,10 +449,10 @@ def prompt_guidance() -> str:
     return GUIDANCE if aggressive() else ""
 
 
-def _store_review(review: Review, trigger: str, conversation_id: Optional[str]) -> list[dict[str, Any]]:
+def _store_review(review: Review, trigger: str, conversation_id: Optional[str], source_kind: Optional[str] = None) -> list[dict[str, Any]]:
     created: list[dict[str, Any]] = []
     for idea in review.memories[:MAX_MEMORIES]:
-        saved = _auto_save_memory(idea, trigger, conversation_id)
+        saved = _auto_save_memory(idea, trigger, conversation_id, source_kind)
         if saved is not None:
             created.append(saved)
     skill = review.skill

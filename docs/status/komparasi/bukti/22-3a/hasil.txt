@@ -1,0 +1,38 @@
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 720)
+OK    3 pilihan Brief/Standard/Detailed, tanpa Terse (light 720) — {"labels":["Brief","Standard","Detailed"],"checked":["Standard"]}
+OK    klik Brief: terpilih (light 720)
+OK    Brief bertahan sesudah muat ulang (light 720) — {"labels":["Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (light 720)
+OK    Detailed bertahan sesudah muat ulang (light 720) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 1280)
+OK    3 pilihan Brief/Standard/Detailed, tanpa Terse (light 1280) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    klik Brief: terpilih (light 1280)
+OK    Brief bertahan sesudah muat ulang (light 1280) — {"labels":["Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (light 1280)
+OK    Detailed bertahan sesudah muat ulang (light 1280) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (light 1920)
+OK    3 pilihan Brief/Standard/Detailed, tanpa Terse (light 1920) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    klik Brief: terpilih (light 1920)
+OK    Brief bertahan sesudah muat ulang (light 1920) — {"labels":["Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (light 1920)
+OK    Detailed bertahan sesudah muat ulang (light 1920) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 720)
+OK    3 pilihan Brief/Standard/Detailed, tanpa Terse (dark 720) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    klik Brief: terpilih (dark 720)
+OK    Brief bertahan sesudah muat ulang (dark 720) — {"labels":["Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (dark 720)
+OK    Detailed bertahan sesudah muat ulang (dark 720) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 1280)
+OK    3 pilihan Brief/Standard/Detailed, tanpa Terse (dark 1280) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    klik Brief: terpilih (dark 1280)
+OK    Brief bertahan sesudah muat ulang (dark 1280) — {"labels":["Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (dark 1280)
+OK    Detailed bertahan sesudah muat ulang (dark 1280) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    header/sidebar/placeholder sama sebelum dan sesudah muat ulang (dark 1920)
+OK    3 pilihan Brief/Standard/Detailed, tanpa Terse (dark 1920) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+OK    klik Brief: terpilih (dark 1920)
+OK    Brief bertahan sesudah muat ulang (dark 1920) — {"labels":["Brief","Standard","Detailed"],"checked":["Brief"]}
+OK    klik Detailed: terpilih (dark 1920)
+OK    Detailed bertahan sesudah muat ulang (dark 1920) — {"labels":["Brief","Standard","Detailed"],"checked":["Detailed"]}
+
+36/36 lulus

@@ -4,13 +4,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LearningCard } from "@/components/settings/learning-card";
 import { renderWithApp } from "@/test/render";
 
+let waiting: unknown[] = [];
+
 afterEach(() => {
+  waiting = [];
   cleanup();
   vi.unstubAllGlobals();
 });
 
 const OVERVIEW = { enabled: true, quota: { day: "2026-10-30", used: 3, limit: -1, unlimited: true }, pending: 1 };
 const PENDING = [{ id: 2, kind: "skill", trigger_kind: "multi_step", status: "pending", payload: { name: "laporan-jumat", description: "Menyusun laporan mingguan", instructions: "1. Kumpulkan data." } }];
+const HELD = { id: 3, kind: "memory", trigger_kind: "success", status: "pending", reason: "untrusted_source", source_kind: "web", payload: { content: "Prefers invoices as PDF, sent on the 1st", kind: "preference", importance: 4 } };
 const LEARNED = [
   { id: 5, kind: "memory", trigger_kind: "habit", status: "approved", payload: { content: "Pengguna biasanya bekerja malam hari.", kind: "preference", importance: 3 }, result: { memory_id: "mem-5", auto: true } },
   { id: 6, kind: "skill", trigger_kind: "success", status: "approved", payload: { name: "rapikan-catatan", description: "x", instructions: "y" }, result: { request_id: 9 } },
@@ -28,7 +32,7 @@ function backend(overview = OVERVIEW) {
       const status = url.searchParams.get("status");
       const answers: Record<string, unknown> = {
         "GET /api/learning": overview,
-        "GET /api/learning/proposals": { proposals: status === "approved" ? LEARNED : PENDING },
+        "GET /api/learning/proposals": { proposals: status === "approved" ? LEARNED : waiting.length ? waiting : PENDING },
         "PUT /api/learning/settings": overview,
         "DELETE /api/memories/mem-5": { ok: true },
         "POST /api/learning/proposals/2/approve": {},
@@ -42,6 +46,25 @@ function backend(overview = OVERVIEW) {
 }
 
 describe("Learning card (moved to Personal)", () => {
+  it("explains why a memory is waiting, per source, and drops the 'moved here' note", async () => {
+    const kinds = { web: "this chat read a web page", browser: "this chat used the browser", attachment: "this chat looked at an attachment", outside_file: "this chat read a file outside your work folder" };
+    for (const [kind, text] of Object.entries(kinds)) {
+      waiting = [{ ...HELD, source_kind: kind }];
+      backend();
+      renderWithApp(<LearningCard />);
+      expect(await screen.findByText(`Not saved automatically: ${text}. Check that it is really about you.`)).toBeTruthy();
+      expect(screen.queryByText(/moved here from/)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("keeps the plain text for a waiting memory with no reason", async () => {
+    waiting = [{ ...HELD, reason: null, source_kind: null }];
+    backend();
+    renderWithApp(<LearningCard />);
+    expect(await screen.findByText("Saved to memory when you approve.")).toBeTruthy();
+  });
+
   it("is on by default with no daily limit, and shows what was learned and what waits", async () => {
     backend();
     renderWithApp(<LearningCard />);

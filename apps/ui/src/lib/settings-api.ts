@@ -417,6 +417,9 @@ export type LearningProposal = {
   trigger_kind: string;
   status: "pending" | "approved" | "rejected";
   payload: { content?: string; kind?: string; importance?: number; name?: string; description?: string; instructions?: string };
+  /** 22.1-a: `untrusted_source` = giliran membaca sumber luar, jadi memori menunggu pemilik; `source_kind` menjelaskan sumbernya. */
+  reason?: string | null;
+  source_kind?: "web" | "browser" | "attachment" | "outside_file" | null;
   result?: { memory_id?: string; request_id?: number; auto?: boolean; duplicate?: boolean } | null;
   decided_at?: string | null;
 };
