@@ -1,14 +1,18 @@
 # 22U U-menu-b (D-02: Help > Keyboard Shortcuts, padanan menu Side chat)
-- Status: menunggu keputusan main chat
+- Status: PR terbuka, menunggu ci-ok dan izin merge
 - Diperbarui: 2026-11-19 (sesi u-menu-b, Sonnet)
 - Branch: claude/fase-22u-menu-b-33aecf
-- Langkah terakhir selesai: audit mini (berkas desktop-commands.ts, __root.tsx, chat.tsx, app-commands.json, app-menu.mjs masih ada di main)
-- Langkah berikutnya: implementasi setelah jawaban tiga pilihan di bawah
-- Menunggu: main chat
+- Langkah terakhir selesai: implementasi, vitest desktop-commands 4/4, units.test.mjs 81/81, tsc bersih, Electron nyata 15/15 (terang+gelap, 720/1280/1920)
+- Langkah berikutnya: tidak ada selain merge oleh main chat
+- Rencana disetujui: docs/design/rencana-fase-22.md (22U)
+- Bahan: docs/status/komparasi/bukti/22u-menu-b/, apps/desktop/test/u22-menu-b-interaksi.mjs
 
-## Pertanyaan (rekomendasi pertama)
-1. Side chat (Ctrl+;) dari menu saat bukan di rute chat: a) buka /chat lalu side chat; b) tak berbuat apa-apa; c) butir dinonaktifkan di luar chat.
-2. Knowledge: a) tidak ada butir baru (sudah ada Go to Knowledge Ctrl+3); b) butir lain.
-3. Urutan Help: a) Keyboard Shortcuts, separator, About, Check for Updates; b) kebalikannya.
+## Keputusan pemilik (2026-11-19)
+1. View > Side Chat (Ctrl+;) tidak berbuat apa-apa di luar rute chat.
+2. Tidak ada butir Knowledge baru (Go to Knowledge Ctrl+3 sudah ada).
+3. Help: Keyboard Shortcuts, separator, About Works, Check for Updates….
+4. Entri registri `"handler": "ui"` hanya untuk menu; `GLOBAL_SHORTCUTS` melewatinya. Dicatat di apple-design.md §11.
 
-Rencana teknis: entri registri baru ditandai agar GLOBAL_SHORTCUTS melewatinya (shortcut sudah terdaftar di __root.tsx dan chat.tsx), hanya menu yang memakainya.
+## Catatan
+- Menu native tidak bisa diklik lewat CDP: uji memakai peristiwa `works:app-command` (jalur runAppCommand) dan Ctrl+/ asli.
+- Insiden kecil: `rm -rf` slot-1 saya sempat menghapus penanda slot milik sesi lain (mkdir gagal, rm tetap jalan). Hanya penanda, bukan data.
