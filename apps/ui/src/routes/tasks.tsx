@@ -62,10 +62,7 @@ function TasksPage() {
         }
       />
       <PageShell>
-        {/* relative: kotak centang sr-only (position:absolute) tidak boleh memakai akar aplikasi sebagai acuan, kalau tidak fokus menggulir `h-dvh overflow-hidden` (bug dialog Notify, 2026-11-18). */}
-        <div className="relative">
-          <Active />
-        </div>
+        <Active />
       </PageShell>
     </div>
   );

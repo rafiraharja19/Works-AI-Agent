@@ -6,11 +6,12 @@ import { cn } from "@/lib/utils";
  * Kotak centang bergaya Works (docs/design/apple-design.md §4): kotak 16 px bersudut `rounded-sm`, centang berupa gambar vektor, warna dari token.
  * Tetap `<input type="checkbox">` sungguhan yang disembunyikan secara visual (`sr-only`), jadi form, papan ketik (Spasi), dan pembaca layar
  * berperilaku seperti kotak centang biasa. Tanpa cincin fokus (keputusan pemilik 2026-11-03): fokus keyboard terlihat dari batas kotak yang menebal dan berwarna aksen (aturan `input:focus-visible + [data-checkbox-box]` di styles.css).
+ * `<label>` berposisi `relative` sebagai acuan input `sr-only` (absolute): tanpa itu acuannya akar aplikasi `h-dvh overflow-hidden` dan fokus saat klik menggulirnya (bug centang Notify, 2026-11-18).
  * Sejajar baris pertama label (`items-start`) supaya label berbaris banyak tidak menggeser kotaknya ke tengah.
  */
 export function Checkbox({ checked, onChange, label, disabled, name, id, "aria-label": ariaLabel }: { checked: boolean; onChange: (value: boolean) => void; label?: ReactNode; disabled?: boolean; name?: string; id?: string; "aria-label"?: string }) {
   return (
-    <label className={cn("flex min-h-8 cursor-pointer items-start gap-2 py-1 text-body", disabled && "cursor-not-allowed opacity-60")}>
+    <label className={cn("relative flex min-h-8 cursor-pointer items-start gap-2 py-1 text-body", disabled && "cursor-not-allowed opacity-60")}>
       <input
         type="checkbox"
         id={id}
