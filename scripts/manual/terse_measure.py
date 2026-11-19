@@ -91,14 +91,15 @@ def measure(prompts: list[str], send, levels=LEVELS) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, help="id model OpenRouter, mis. anthropic/claude-haiku-4.5")
+    parser.add_argument("--max-tokens", type=int, default=2000, help="batas token keluaran per jawaban (turunkan bila saldo kecil)")
     parser.add_argument("--out", type=Path, help="tulis hasil JSON ke berkas ini")
     args = parser.parse_args(argv)
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
         print("OPENROUTER_API_KEY tidak ada di lingkungan", file=sys.stderr)
         return 1
-    result = measure(load_prompts(), openrouter_transport(args.model, key))
-    result["model"] = args.model
+    result = measure(load_prompts(), openrouter_transport(args.model, key, args.max_tokens))
+    result["model"], result["max_tokens"] = args.model, args.max_tokens
     text = json.dumps(result, indent=2, ensure_ascii=False)
     print(text)
     if args.out:
