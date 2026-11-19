@@ -161,6 +161,30 @@ class ApprovalContractTests(CodingAgentCase):
         approval = self.call(action="start", folder=str(self.repo), task=f"Use {secret}")["__approval__"]
         self.assertNotIn(secret, json.dumps(approval))
 
+    def test_coding_rules_are_off_by_default_and_the_task_stays_exact(self):  # 22.3-b
+        approval = self.call(action="start", folder=str(self.repo), task="Fix the bug")["__approval__"]
+        self.assertNotIn("CODING RULES", json.dumps(approval))
+        self.assertIn("Fix the bug", json.dumps(approval))
+
+    def test_coding_rules_are_put_before_the_task_on_the_card_and_in_the_request(self):  # 22.3-b
+        from store import app_settings
+
+        app_settings.update_ui_settings({"coding_rules": "ultra"})
+        approval = self.call(action="start", folder=str(self.repo), task="Fix the bug")["__approval__"]
+        dumped = json.dumps(approval)
+        self.assertIn("CODING RULES (level: ultra)", dumped)
+        self.assertNotIn("CODING RULES (level: full)", dumped)
+        self.assertIn("Fix the bug", dumped)
+        self.assertLess(dumped.index("CODING RULES"), dumped.index("Fix the bug"))
+
+    def test_rules_plus_task_over_the_limit_are_refused_before_the_card(self):  # 22.3-b
+        from store import app_settings
+
+        app_settings.update_ui_settings({"coding_rules": "full"})
+        result = self.call(action="start", folder=str(self.repo), task="x" * (external_agents.MAX_PROMPT_CHARS - 100))
+        self.assertEqual(result.get("error"), "invalid_arguments")
+        self.assertNotIn("__approval__", result)
+
     def test_denying_the_card_runs_nothing(self):
         approval = self.call(action="start", folder=str(self.repo), task="x")["__approval__"]
         result = tools_local.run_approval(approval, False)
