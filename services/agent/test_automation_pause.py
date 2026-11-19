@@ -123,6 +123,26 @@ class LearningPauseTests(unittest.TestCase):
         thread.join()
 
 
+class BackgroundLoopPauseTests(unittest.TestCase):
+    """Curator memori dan tinjauan kebiasaan memanggil model sendiri; keduanya ikut diam."""
+
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+
+    def test_curator_and_habits_are_gated_by_the_pause(self):
+        import learning_habits
+        import memory_curator
+
+        now = datetime.now(timezone.utc)
+        pause()
+        self.assertFalse(memory_curator.should_run(now, idle_seconds=99999, busy=False))
+        with mock.patch.object(learning_habits.learning, "enabled", return_value=True), mock.patch.object(learning_habits, "count_new", return_value=10**6):
+            self.assertFalse(learning_habits.should_run(now, idle_seconds=99999, busy=False))
+            resume()
+            self.assertTrue(learning_habits.should_run(now, idle_seconds=99999, busy=False))
+
+
 class WebhookPauseTests(twh.AppCase):
     def test_a_paused_hook_answers_503_paused_then_works_after_resume(self):
         hook = self.hook()
