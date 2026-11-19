@@ -21,6 +21,9 @@ class ShippedFileTests(unittest.TestCase):
         self.assertTrue(all(p["local"] for p in presets[:5]))
         self.assertTrue(any(not p["local"] for p in presets))
 
+    def test_only_proven_free_tiers_are_marked(self):
+        self.assertEqual({p["id"] for p in pp.load() if p["free_tier"]}, {"groq", "openrouter", "gemini"})
+
     def test_kinds_match_provider_admin(self):
         source = (Path(pp.__file__).parent / "provider_admin.py").read_text(encoding="utf-8")
         self.assertIn(f"KINDS = {pp.KINDS!r}".replace("'", '"'), source)

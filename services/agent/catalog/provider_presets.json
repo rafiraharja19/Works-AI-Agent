@@ -97,7 +97,7 @@
    "secret_name": "cerebras_api_key",
    "key_page_url": "https://cloud.cerebras.ai",
    "local": false,
-   "free_tier": true,
+   "free_tier": false,
    "group": "Cloud"
   },
   {

@@ -6,3 +6,6 @@
 - Langkah berikutnya: PR, tunggu ci-ok, berhenti (merge oleh main chat)
 - Menunggu: pemilik meninjau [verifikasi-preset-provider.md](../design/verifikasi-preset-provider.md)
 - Rencana disetujui: docs/design/rencana-fase-22.md §5 22.2-a
+
+## Catatan
+- 2026-11-19 keputusan pemilik: llama.cpp 9931 (mockup diperbarui); free_tier hanya yang terbukti (groq, openrouter, gemini = true; cerebras = false).
