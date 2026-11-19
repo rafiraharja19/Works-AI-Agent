@@ -467,15 +467,16 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
         {shown.map((profile) => {
           const isOpen = open === profile.id;
           const isDefault = profile.id === settings.default_profile;
+          const dim = profile.enabled ? "" : "opacity-70"; // keputusan pemilik 2026-11-19 (A): redup 70% hanya avatar, nama, sakelar; teks abu tetap penuh (kontras >= 4,5:1)
           const warning = profile.warnings?.length ? "Risky tool mix" : profile.availability_warnings?.length ? "Not fully available" : null;
           return (
             <div key={profile.id} data-profile-row="" data-open={isOpen} className="border-t-[0.5px] border-border first:border-t-0">
-              <div className={cn("flex min-h-12 items-center gap-2.5 pr-3.5", profile.enabled ? "" : "opacity-70")}>
+              <div className="flex min-h-12 items-center gap-2.5 pr-3.5">
                 <UnstyledButton type="button" data-hit="" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : profile.id)} className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 pl-3.5 text-left">
                   <ChevronRight aria-hidden className={cn("icon-sm shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard)", isOpen && "rotate-90")} />
-                  <SubagentAvatar name={profile.name} icon={profile.icon} tint={profile.tint} />
+                  <SubagentAvatar name={profile.name} icon={profile.icon} tint={profile.tint} className={dim} />
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-callout font-medium">{profile.name}</span>
+                    <span className={cn("truncate text-callout font-medium", dim)}>{profile.name}</span>
                     {isDefault ? <Badge tone="good">Default</Badge> : null}
                     {warning ? (
                       <span role="img" aria-label={warning} title={warning} className="inline-flex text-warning-text">
@@ -523,6 +524,7 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
                   aria-label={`${profile.name}: turned on`}
                   checked={profile.enabled}
                   disabled={busy || isDefault}
+                  className={dim}
                   onCheckedChange={async (value) => {
                     if (await run(() => subagentsApi.update(profile.id, { enabled: value }), value ? "Profile turned on" : "Profile turned off")) await refresh();
                   }}

@@ -1,0 +1,547 @@
+{
+  "light-720": {
+    "segments": [
+      "Profiles*",
+      "Settings"
+    ],
+    "rows3": [
+      "Researcher",
+      "Summarizer"
+    ],
+    "controls3": 8,
+    "height3": 182,
+    "primaries3": [
+      "New profile"
+    ],
+    "primary-satu": true,
+    "kontrol<=9-lebar>=1280": 8,
+    "tanpa-hscroll": true,
+    "satu-baris-terbuka": true,
+    "rowMenu": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "menu-baris": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "form-baru-di-atas": true,
+    "paneMenu": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "menu-pane": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "cari-kosong": true,
+    "activeCount": "",
+    "rows8": 7,
+    "height8": 426,
+    "7-profil": 7,
+    "risky": 2,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "strip-usulan": true,
+    "suggHeight": 630,
+    "suggMenu": [
+      "Edit then create…",
+      "Dismiss"
+    ],
+    "edit-lalu-buat": true,
+    "pemberitahuan-mati": true,
+    "settings-baris-disabled": true,
+    "afterReloadSegments": [
+      "Profiles",
+      "Settings*"
+    ],
+    "segmen-diingat": [
+      "Profiles",
+      "Settings*"
+    ],
+    "settings-tanpa-new-profile": true,
+    "advanced-lima-batas": true,
+    "tanpa-hscroll-settings": true
+  },
+  "light-1280": {
+    "segments": [
+      "Profiles*",
+      "Settings"
+    ],
+    "rows3": [
+      "Researcher",
+      "Summarizer"
+    ],
+    "controls3": 8,
+    "height3": 182,
+    "primaries3": [
+      "New profile"
+    ],
+    "primary-satu": true,
+    "tinggi-3-profil<=260": 182,
+    "kontrol<=9-lebar>=1280": 8,
+    "tanpa-hscroll": true,
+    "satu-baris-terbuka": true,
+    "rowMenu": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "menu-baris": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "form-baru-di-atas": true,
+    "paneMenu": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "menu-pane": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "cari-kosong": true,
+    "activeCount": "",
+    "rows8": 7,
+    "height8": 426,
+    "7-profil": 7,
+    "risky": 2,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "strip-usulan": true,
+    "suggHeight": 630,
+    "suggMenu": [
+      "Edit then create…",
+      "Dismiss"
+    ],
+    "edit-lalu-buat": true,
+    "pemberitahuan-mati": true,
+    "settings-baris-disabled": true,
+    "afterReloadSegments": [
+      "Profiles",
+      "Settings*"
+    ],
+    "segmen-diingat": [
+      "Profiles",
+      "Settings*"
+    ],
+    "settings-tanpa-new-profile": true,
+    "advanced-lima-batas": true,
+    "tanpa-hscroll-settings": true
+  },
+  "light-1920": {
+    "segments": [
+      "Profiles*",
+      "Settings"
+    ],
+    "rows3": [
+      "Researcher",
+      "Summarizer"
+    ],
+    "controls3": 8,
+    "height3": 182,
+    "primaries3": [
+      "New profile"
+    ],
+    "primary-satu": true,
+    "tinggi-3-profil<=260": 182,
+    "kontrol<=9-lebar>=1280": 8,
+    "tanpa-hscroll": true,
+    "satu-baris-terbuka": true,
+    "rowMenu": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "menu-baris": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "form-baru-di-atas": true,
+    "paneMenu": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "menu-pane": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "cari-kosong": true,
+    "activeCount": "",
+    "rows8": 7,
+    "height8": 426,
+    "7-profil": 7,
+    "risky": 2,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 8.52
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.15
+      }
+    ],
+    "strip-usulan": true,
+    "suggHeight": 630,
+    "suggMenu": [
+      "Edit then create…",
+      "Dismiss"
+    ],
+    "edit-lalu-buat": true,
+    "pemberitahuan-mati": true,
+    "settings-baris-disabled": true,
+    "afterReloadSegments": [
+      "Profiles",
+      "Settings*"
+    ],
+    "segmen-diingat": [
+      "Profiles",
+      "Settings*"
+    ],
+    "settings-tanpa-new-profile": true,
+    "advanced-lima-batas": true,
+    "tanpa-hscroll-settings": true
+  },
+  "dark-720": {
+    "segments": [
+      "Profiles*",
+      "Settings"
+    ],
+    "rows3": [
+      "Researcher",
+      "Summarizer"
+    ],
+    "controls3": 8,
+    "height3": 182,
+    "primaries3": [
+      "New profile"
+    ],
+    "primary-satu": true,
+    "kontrol<=9-lebar>=1280": 8,
+    "tanpa-hscroll": true,
+    "satu-baris-terbuka": true,
+    "rowMenu": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "menu-baris": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "form-baru-di-atas": true,
+    "paneMenu": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "menu-pane": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "cari-kosong": true,
+    "activeCount": "",
+    "rows8": 7,
+    "height8": 426,
+    "7-profil": 7,
+    "risky": 2,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "strip-usulan": true,
+    "suggHeight": 630,
+    "suggMenu": [
+      "Edit then create…",
+      "Dismiss"
+    ],
+    "edit-lalu-buat": true,
+    "pemberitahuan-mati": true,
+    "settings-baris-disabled": true,
+    "afterReloadSegments": [
+      "Profiles",
+      "Settings*"
+    ],
+    "segmen-diingat": [
+      "Profiles",
+      "Settings*"
+    ],
+    "settings-tanpa-new-profile": true,
+    "advanced-lima-batas": true,
+    "tanpa-hscroll-settings": true
+  },
+  "dark-1280": {
+    "segments": [
+      "Profiles*",
+      "Settings"
+    ],
+    "rows3": [
+      "Researcher",
+      "Summarizer"
+    ],
+    "controls3": 8,
+    "height3": 182,
+    "primaries3": [
+      "New profile"
+    ],
+    "primary-satu": true,
+    "tinggi-3-profil<=260": 182,
+    "kontrol<=9-lebar>=1280": 8,
+    "tanpa-hscroll": true,
+    "satu-baris-terbuka": true,
+    "rowMenu": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "menu-baris": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "form-baru-di-atas": true,
+    "paneMenu": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "menu-pane": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "cari-kosong": true,
+    "activeCount": "",
+    "rows8": 7,
+    "height8": 426,
+    "7-profil": 7,
+    "risky": 2,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "strip-usulan": true,
+    "suggHeight": 630,
+    "suggMenu": [
+      "Edit then create…",
+      "Dismiss"
+    ],
+    "edit-lalu-buat": true,
+    "pemberitahuan-mati": true,
+    "settings-baris-disabled": true,
+    "afterReloadSegments": [
+      "Profiles",
+      "Settings*"
+    ],
+    "segmen-diingat": [
+      "Profiles",
+      "Settings*"
+    ],
+    "settings-tanpa-new-profile": true,
+    "advanced-lima-batas": true,
+    "tanpa-hscroll-settings": true
+  },
+  "dark-1920": {
+    "segments": [
+      "Profiles*",
+      "Settings"
+    ],
+    "rows3": [
+      "Researcher",
+      "Summarizer"
+    ],
+    "controls3": 8,
+    "height3": 182,
+    "primaries3": [
+      "New profile"
+    ],
+    "primary-satu": true,
+    "tinggi-3-profil<=260": 182,
+    "kontrol<=9-lebar>=1280": 8,
+    "tanpa-hscroll": true,
+    "satu-baris-terbuka": true,
+    "rowMenu": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "menu-baris": [
+      "Make default",
+      "Duplicate…",
+      "Delete…"
+    ],
+    "form-baru-di-atas": true,
+    "paneMenu": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "menu-pane": [
+      "Import profiles…",
+      "Restore built-in profiles…",
+      "Forget dismissed suggestions…"
+    ],
+    "cari-kosong": true,
+    "activeCount": "",
+    "rows8": 7,
+    "height8": 426,
+    "7-profil": 7,
+    "risky": 2,
+    "dimContrast": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "kontras-baris-mati>=4.5": [
+      {
+        "text": "Email drafter",
+        "opacity": 0.7,
+        "ratio": 7.64
+      },
+      {
+        "text": "claude-sonnet-5-5 · no tools",
+        "opacity": 1,
+        "ratio": 5.27
+      }
+    ],
+    "strip-usulan": true,
+    "suggHeight": 630,
+    "suggMenu": [
+      "Edit then create…",
+      "Dismiss"
+    ],
+    "edit-lalu-buat": true,
+    "pemberitahuan-mati": true,
+    "settings-baris-disabled": true,
+    "afterReloadSegments": [
+      "Profiles",
+      "Settings*"
+    ],
+    "segmen-diingat": [
+      "Profiles",
+      "Settings*"
+    ],
+    "settings-tanpa-new-profile": true,
+    "advanced-lima-batas": true,
+    "tanpa-hscroll-settings": true
+  },
+  "failures": []
+}

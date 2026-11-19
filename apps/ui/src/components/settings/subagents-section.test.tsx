@@ -192,8 +192,10 @@ describe("Subagents: per-profile switch", () => {
     await screen.findByText("2 profiles");
     const off = screen.getByRole("switch", { name: /Code analyst: turned on/ });
     expect(off.getAttribute("aria-checked")).toBe("false");
-    expect(off.parentElement?.className).toContain("opacity-70"); // keputusan pemilik: tetap 70%
-    expect(screen.getByRole("switch", { name: /Researcher: turned on/ }).parentElement?.className).not.toContain("opacity-70");
+    expect(off.className).toContain("opacity-70"); // keputusan pemilik (A): sakelar, avatar, nama 70%
+    expect(screen.getByText("Code analyst").className).toContain("opacity-70");
+    expect(within(off.closest("[data-profile-row]") as HTMLElement).getByText(/Default model/).className).not.toContain("opacity-70"); // teks abu penuh
+    expect(screen.getByRole("switch", { name: /Researcher: turned on/ }).className).not.toContain("opacity-70");
     fireEvent.click(screen.getByRole("radio", { name: "Active" }));
     await waitFor(() => expect(screen.queryByRole("switch", { name: /Code analyst: turned on/ })).toBeNull());
     expect(screen.getByText("1 of 2")).toBeTruthy();

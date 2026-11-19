@@ -1,9 +1,6 @@
-22.U-sa-1: kontras teks pada baris profil mati (opasitas 70%, keputusan pemilik). Diukur di Electron nyata (apps/desktop/test/22-sa-1-interaksi.mjs),
-rasio dihitung dari warna yang dirender dengan opasitas leluhur ikut (window.__sweep.effective, sama dengan alat `test:ui-sweep --tier kontras`).
-Catatan: alat `--tier kontras` MELEWATI elemen beropasitas < 1, jadi baris mati tidak pernah terukur olehnya; ukuran di sini dari skrip sendiri.
+22.U-sa-1: kontras teks pada baris profil mati. Electron nyata (apps/desktop/test/22-sa-1-interaksi.mjs), 720/1280/1920, rasio dari warna yang dirender, opasitas leluhur ikut (window.__sweep.effective).
+Catatan alat: `test:ui-sweep --tier kontras` MELEWATI elemen beropasitas < 1, jadi teks redup tidak pernah terukur olehnya; ukuran ini dari skrip sendiri.
 
-Elemen                              Terang   Gelap   Ambang
-Nama profil (foreground)            8.52     7.64    4.5   lulus
-"claude-sonnet-5-5 · no tools"      2.85     3.37    4.5   GAGAL (muted-foreground x 70%)
-
-Sama di 720/1280/1920. Opasitas tidak diubah; berhenti dan tanya pemilik.
+Sebelum (70% seluruh baris): nama 8,52/7,64; teks abu "model - tool" 2,85 terang / 3,37 gelap -> GAGAL (< 4,5).
+Sesudah (pemilik memilih A, 2026-11-19: 70% hanya avatar, nama, sakelar; teks abu penuh):
+  teks terendah pada baris mati = 5,15 terang / 5,27 gelap -> lulus. Gagal 0 di semua lebar dan tema (hasil.json).
