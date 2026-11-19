@@ -173,9 +173,18 @@ async function suite(theme) {
 }
 
 try {
-  const page0 = await waitFor(async () => connectPage(port), 60_000);
-  page = page0;
-  await page.send("Page.enable");
+  // Renderer yang masih start pada runner padat bisa membiarkan Page.enable tak terjawab: sambung ulang dengan batas pendek per percobaan, selama maksimal 150 dtk.
+  page = await waitFor(async () => {
+    const candidate = await connectPage(port);
+    try {
+      await candidate.send("Page.enable", {}, 15_000);
+      return candidate;
+    } catch (error) {
+      candidate.close();
+      throw error;
+    }
+  }, 150_000);
+  if (!page) throw new Error("halaman Electron tidak menjawab CDP dalam 150 dtk");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => undefined);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await waitFor(() => ev(`document.readyState === "complete" && !!window.works`), 60_000);
