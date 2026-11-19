@@ -13,6 +13,8 @@ import os
 import statistics
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -61,8 +63,14 @@ def openrouter_transport(model: str, api_key: str, max_tokens: int = 2000):
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }).encode()
         request = urllib.request.Request(ENDPOINT, body, {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            return int(json.loads(response.read())["usage"]["completion_tokens"])
+        for attempt in range(8):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    return int(json.loads(response.read())["usage"]["completion_tokens"])
+            except urllib.error.HTTPError as error:
+                if error.code not in (402, 429, 503) or attempt == 7:  # 402 in_flight_budget_exhausted: kunci dipakai bersama, tunggu
+                    raise RuntimeError(f"HTTP {error.code}: {error.read()[:300]!r}") from error
+                time.sleep(int(error.headers.get("Retry-After") or 15))
 
     return send
 
