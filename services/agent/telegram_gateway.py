@@ -33,6 +33,7 @@ import httpx
 from fastapi import HTTPException
 from starlette.datastructures import Headers, UploadFile
 
+import automation_pause
 import secret_store
 import upload_limits
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
@@ -299,6 +300,14 @@ class TelegramGateway:
         text = (message.get("text") or "").strip()
         if not remote.telegram_allowed(sender):
             await self._unknown_sender(sender, text)  # lampiran dari ID tak dikenal tidak pernah diunduh
+            return
+        command = text.split()[0].lower().split("@")[0] if text.startswith("/") else ""
+        reply = await asyncio.to_thread(automation_pause.command, command, CHANNEL_TELEGRAM)  # hanya setelah lolos daftar izin (22.6-b)
+        if reply is not None:
+            await self._send(sender, reply)
+            return
+        if not command and await asyncio.to_thread(automation_pause.paused):
+            await self._send(sender, automation_pause.PAUSED_REPLY)  # pesan biasa dan lampiran; perintah seperti /stop tetap jalan
             return
         attachment = attachment_of(message)
         if attachment is not None:

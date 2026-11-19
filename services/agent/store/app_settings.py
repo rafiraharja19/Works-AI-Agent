@@ -78,7 +78,7 @@ def set_outside_access(enabled: bool) -> None:
 
 # --- pengaturan tampilan (14b.B3d) ------------------------------------------------------------------------------------------------------
 
-UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True}
+UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True, "automation_paused": False}
 UI_TOOL_ACTIVITY_VIEWS = ("collapsed", "expanded")
 _UI_PREFIX = "ui."
 
@@ -117,6 +117,17 @@ def update_ui_settings(changes: dict[str, Any]) -> dict[str, Any]:
                 (_UI_PREFIX + key, json.dumps(value), db.now_iso()),
             )
     return get_ui_settings()
+
+
+def automation_paused() -> bool:
+    """Henti darurat (22.6-b, K-14): jadwal, proactive, webhook, belajar latar, dan pesan masuk kanal menunggu. Hanya nilai ``true`` yang sah menjeda."""
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (_UI_PREFIX + "automation_paused",))
+    if row is None:
+        return False
+    try:
+        return (json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]) is True
+    except ValueError:
+        return False
 
 
 def telegram_notifications_enabled() -> bool:

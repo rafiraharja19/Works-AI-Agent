@@ -27,6 +27,7 @@ import schedule
 from conversations import set_conversation_title
 from channels import Principal
 from run_manager import Run
+from store import app_settings
 from store import jobs as job_store
 import job_envelope
 
@@ -137,6 +138,8 @@ class Scheduler:
 
     async def tick(self, now: Optional[datetime] = None) -> list[str]:
         """Proses semua tugas yang jatuh tempo. Mengembalikan id ``job_runs`` yang dibuat."""
+        if await asyncio.to_thread(app_settings.automation_paused):
+            return []  # henti darurat (22.6-b): tetap jatuh tempo, mengikuti catch_up setelah dilanjutkan
         moment = now or datetime.now(timezone.utc)
         due = await asyncio.to_thread(job_store.due_jobs, schedule.iso(moment))
         created: list[str] = []
