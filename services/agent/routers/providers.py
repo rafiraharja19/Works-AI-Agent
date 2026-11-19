@@ -8,6 +8,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import provider_admin
+import provider_presets
 from store import audit
 
 router = APIRouter()
@@ -64,6 +65,15 @@ async def _run(func, *args, **kwargs):
 @router.get("/api/providers")
 async def list_providers() -> dict:
     return {"providers": await asyncio.to_thread(provider_admin.list_providers)}
+
+
+@router.get("/api/providers/presets")
+async def list_provider_presets() -> dict:
+    """Preset bawaan untuk sheet Add provider (22.2-a). Tidak ada di daftar putih remote."""
+    try:
+        return {"presets": await asyncio.to_thread(provider_presets.load)}
+    except provider_presets.PresetError:
+        raise api_error(500, "presets_invalid", "The provider preset file is invalid.") from None
 
 
 @router.put("/api/providers/{provider_id}")
