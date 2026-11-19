@@ -132,5 +132,87 @@ class LightRoleModelTests(Base):
             self.assertEqual(memory_extract._model(), "model-khusus")
 
 
+class OriginGateTests(Base):
+    """22.1-a (K-2): giliran bersumber luar tidak menambah memori otomatis; usulannya `pending` dengan alasan dan jenis sumber."""
+
+    IDEA = {"memories": [{"content": "Pengguna lebih suka faktur PDF yang dikirim tiap tanggal 1.", "kind": "preference", "importance": 4}]}
+
+    def setUp(self):
+        super().setUp()
+        learning.set_enabled(True)
+
+    def review(self, tools):
+        trace = [(name, True) for name in tools] * 5  # cukup langkah supaya pemicu multi_step menyala
+        return learning.review_after_turn("tolong rapikan", "Selesai.", trace, [], "c1", generate=lambda **kw: SimpleNamespace(parsed=self.IDEA))
+
+    def memories(self):
+        return db.scalar("SELECT COUNT(*) FROM agent_memories")
+
+    def test_clean_turn_is_still_saved_automatically(self):
+        saved = self.review(["run_shell"])
+        self.assertEqual(self.memories(), 1)
+        self.assertEqual(saved[0]["status"], "approved")
+
+    def test_each_untrusted_tool_holds_the_memory_with_its_source_kind(self):
+        for tool, kind in learning.UNTRUSTED_SOURCE_TOOLS.items():
+            with self.subTest(tool=tool):
+                db.execute("DELETE FROM learning_proposals")
+                held = self.review(["run_shell", tool])
+                self.assertEqual(self.memories(), 0)
+                self.assertEqual([(p["status"], p["reason"], p["source_kind"]) for p in held], [("pending", "untrusted_source", kind)])
+                self.assertEqual(learning.list_proposals("pending")[0]["source_kind"], kind)
+
+    def test_the_constant_covers_exactly_the_agreed_tools(self):
+        self.assertEqual(set(learning.UNTRUSTED_SOURCE_TOOLS), {"web_search", "web_extract", "browser_manage", "view_image", "outside_access"})
+
+    def test_mcp_and_coding_agent_keep_saving_automatically(self):  # K-2: risiko yang diterima pemilik
+        for tool in ("mcp_call", "coding_agent"):
+            with self.subTest(tool=tool):
+                db.execute("DELETE FROM agent_memories")
+                self.review([tool])
+                self.assertGreaterEqual(self.memories(), 1)
+
+    def test_held_memory_is_saved_only_when_the_owner_approves(self):
+        held = self.review(["web_search"])
+        self.assertEqual(self.memories(), 0)
+        learning.approve(held[0]["id"])
+        self.assertEqual(self.memories(), 1)
+
+    def test_held_memory_does_not_reinforce_an_existing_one_in_thorough_mode(self):
+        agent_memory.add("Pengguna lebih suka faktur PDF yang dikirim tiap tanggal 1.", "preference", importance=2, source="user")
+        with mock.patch.object(learning, "aggressive", return_value=True), mock.patch.object(agent_memory, "reinforce") as reinforce:
+            self.review(["web_extract"])
+        reinforce.assert_not_called()
+
+    def test_per_turn_extraction_holds_the_memory_too(self):
+        result = SimpleNamespace(parsed={"items": [{"content": "Pengguna kuliah akuntansi semester lima.", "kind": "fact"}]}, text="")
+        saved = memory_extract.extract_and_store("u", "a", conversation_id="c1", generate=lambda **kw: result, source_kind="web")
+        self.assertEqual(saved, [])
+        self.assertEqual(self.memories(), 0)
+        self.assertEqual(learning.list_proposals("pending")[0]["source_kind"], "web")
+
+    def test_compaction_flush_follows_the_same_rule(self):
+        from conversations import insert_message
+
+        db.execute("INSERT INTO conversations (id) VALUES ('c-flush')")
+        conversation = {"id": "c-flush"}
+        user = insert_message(conversation["id"], "user", "cari harga")
+        web = insert_message(conversation["id"], "assistant", "Harganya 10.", tool_activity=[{"id": "t1", "name": "web_search", "status": "ok"}])
+        clean = insert_message(conversation["id"], "assistant", "Halo.")
+        result = SimpleNamespace(parsed={"items": [{"content": "Pengguna kuliah akuntansi semester lima.", "kind": "fact"}]}, text="")
+        turns = lambda *rows: [{"role": r["role"], "text": r["content"], "id": r["id"]} for r in rows]
+        self.assertEqual(memory_extract.extract_from_turns(turns(user, web), conversation_id="c-flush", generate=lambda **kw: result), [])
+        self.assertEqual(self.memories(), 0)
+        self.assertEqual(learning.list_proposals("pending")[0]["source_kind"], "web")
+        saved = memory_extract.extract_from_turns(turns(user, clean), conversation_id="c-flush", generate=lambda **kw: result)
+        self.assertEqual(len(saved), 1)
+
+    def test_turn_runner_passes_the_source_to_extraction(self):
+        with mock.patch.object(learning, "review_after_turn", return_value=[]), mock.patch.object(memory_extract, "extract_and_store", return_value=[]) as extract:
+            learning_turn.run("m", "a", [("web_search", True)], [], "c1")
+            learning_turn.run("m", "a", [("run_shell", True)], [], "c1")
+        self.assertEqual([c.kwargs["source_kind"] for c in extract.call_args_list], ["web", None])
+
+
 if __name__ == "__main__":
     unittest.main()
