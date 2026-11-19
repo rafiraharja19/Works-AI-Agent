@@ -39,7 +39,7 @@ class DbCase(unittest.TestCase):
 
 class StoreTests(DbCase):
     def test_defaults_are_seeded_once_and_are_normal_editable_rows(self):
-        self.assertEqual({p["id"] for p in store.list_profiles()}, {"peneliti", "peringkas"})
+        self.assertEqual({p["id"] for p in store.list_profiles()}, {"peneliti", "peneliti-lokal", "peringkas"})
         self.assertTrue(all(p["builtin"] for p in store.list_profiles()))
         self.assertTrue(store.delete_profile("peringkas"))
         store.ensure_defaults()  # tidak membuat ulang yang sudah dihapus pengguna
@@ -50,7 +50,7 @@ class StoreTests(DbCase):
     def test_a_turned_off_profile_is_hidden_from_the_model_and_cannot_be_called_by_name(self):
         store.create_profile("akademik", {"name": "Akademik", "instruction": "Riset", "description": "Riset jurnal", "tools": ["web_search"]})
         store.update_profile("akademik", {"enabled": False})
-        self.assertEqual({p["id"] for p in store.list_enabled_profiles()}, {"peneliti", "peringkas"})
+        self.assertEqual({p["id"] for p in store.list_enabled_profiles()}, {"peneliti", "peneliti-lokal", "peringkas"})
         description = subagents.delegate_tool().function_declarations[0].description
         self.assertIn("peneliti (", description)
         self.assertNotIn("akademik", description)
@@ -62,7 +62,7 @@ class StoreTests(DbCase):
         self.assertEqual(subagents.resolve_profile("akademik")["id"], "akademik")
 
     def test_with_the_default_off_in_stored_data_the_first_enabled_profile_is_used_and_all_off_disables_delegate(self):
-        db.execute("UPDATE subagent_profiles SET enabled = 0 WHERE id = 'peneliti'")  # keadaan yang tak bisa dibuat lewat API (mis. data lama/diimpor)
+        db.execute("UPDATE subagent_profiles SET enabled = 0 WHERE id IN ('peneliti', 'peneliti-lokal')")  # keadaan yang tak bisa dibuat lewat API (mis. data lama/diimpor)
         self.assertEqual(subagents.resolve_profile(None)["id"], "peringkas")
         db.execute("UPDATE subagent_profiles SET enabled = 0")
         self.assertIsNone(subagents.resolve_profile(None))
@@ -80,13 +80,44 @@ class StoreTests(DbCase):
         store.reset_defaults()
         self.assertFalse(store.get_profile("a2")["enabled"])  # reset tidak menyentuh profil pemilik
 
+    def _as_old_install(self, **edits):
+        """Keadaan DB sebelum pecah Researcher: baris ``peneliti`` bernilai lama, tanpa ``peneliti-lokal`` dan tanpa penanda."""
+        db.execute("DELETE FROM subagent_profiles WHERE id = 'peneliti-lokal'")
+        db.execute("DELETE FROM subagent_settings WHERE key = 'researcher_split_done'")
+        store.update_profile("peneliti", {k: v for k, v in store._LEGACY_RESEARCHER.items() if k not in ("icon", "tint")} | edits)
+
+    def test_split_migrates_an_untouched_old_researcher_and_is_idempotent(self):
+        self._as_old_install()
+        self.assertIn("read_file", store.get_profile("peneliti")["tools"])
+        store.ensure_defaults()
+        web, local = store.get_profile("peneliti"), store.get_profile("peneliti-lokal")
+        self.assertEqual((web["name"], web["tools"]), ("Web researcher", ["web_search", "calculate"]))
+        self.assertEqual((local["name"], local["tools"], local["builtin"]), ("Local researcher", ["read_file", "list_dir", "memory_search"], True))
+        store.update_profile("peneliti", {"max_steps": 9})  # sunting sesudah migrasi + jalankan lagi: tidak ditimpa
+        store.delete_profile("peneliti-lokal")
+        store.ensure_defaults()
+        self.assertEqual(store.get_profile("peneliti")["max_steps"], 9)
+        self.assertIsNone(store.get_profile("peneliti-lokal"))  # penanda: tidak dibuat ulang
+
+    def test_split_leaves_an_owner_edited_researcher_but_still_adds_the_local_one(self):
+        self._as_old_install(max_steps=9)
+        store.ensure_defaults()
+        store.ensure_defaults()
+        edited = store.get_profile("peneliti")
+        self.assertEqual((edited["name"], edited["max_steps"], edited["tools"]), ("Researcher", 9, store._LEGACY_RESEARCHER["tools"]))
+        self.assertEqual(store.get_profile("peneliti-lokal")["name"], "Local researcher")
+
+    def test_no_builtin_profile_has_the_risky_tool_mix(self):
+        for profile in store.BUILTIN_PROFILES:
+            self.assertEqual([w for w in subagents.tool_warnings(profile["tools"]) if w["code"] == "read_and_outbound"], [], profile["id"])
+
     def test_reset_restores_builtin_values_and_leaves_user_profiles_alone(self):
         store.create_profile("milikku", {"name": "Milikku", "instruction": "x"})
         store.update_profile("peneliti", {"name": "Diubah", "tools": []})
         store.delete_profile("peringkas")
         restored = store.reset_defaults()
-        self.assertEqual({p["id"] for p in restored}, {"peneliti", "peringkas"})
-        self.assertEqual(store.get_profile("peneliti")["name"], "Researcher")
+        self.assertEqual({p["id"] for p in restored}, {"peneliti", "peneliti-lokal", "peringkas"})
+        self.assertEqual(store.get_profile("peneliti")["name"], "Web researcher")
         self.assertIn("web_search", store.get_profile("peneliti")["tools"])
         self.assertIsNotNone(store.get_profile("milikku"))
 
@@ -105,7 +136,7 @@ class StoreTests(DbCase):
 
     def test_update_duplicate_and_unknown_fields(self):
         copy = store.duplicate_profile("peneliti", "peneliti-2")
-        self.assertEqual((copy["name"], copy["tools"], copy["builtin"]), ("Researcher (copy)", store.get_profile("peneliti")["tools"], False))
+        self.assertEqual((copy["name"], copy["tools"], copy["builtin"]), ("Web researcher (copy)", store.get_profile("peneliti")["tools"], False))
         self.assertIsNone(store.update_profile("tidak-ada", {"name": "x"}))
         with self.assertRaises(store.SubagentConfigError):
             store.update_profile("peneliti", {"builtin": False})
@@ -217,10 +248,10 @@ class DelegateTests(DbCase):
         self.assertEqual([r["result"] for r in response["results"]], [f"hasil topik {i}" for i in range(3)])  # urutan terjaga
         call = runner.calls[0]
         self.assertEqual(call["model"], subagents.DEFAULT_MODEL)
-        self.assertIn("Kamu subagent peneliti", call["system_instruction"])
+        self.assertIn("You are a web researcher subagent", call["system_instruction"])
         self.assertIn("Aturan tetap: kamu adalah subagent", call["system_instruction"])
         names = [d.name for t in call["tools"] for d in t.function_declarations]
-        self.assertEqual(sorted(names), ["calculate", "memory_search", "web_search"])  # tanpa folder: tool file tidak ada; tanpa delegate/artifact
+        self.assertEqual(sorted(names), ["calculate", "web_search"])  # tanpa folder: tool file tidak ada; tanpa delegate/artifact
         context = runner.contexts[0]
         self.assertTrue(context.subagent)
         self.assertEqual((context.max_steps, context.task_id, context.channel), (6, "parent-1", "desktop"))
@@ -275,8 +306,9 @@ class DelegateTests(DbCase):
     def test_default_profile_is_used_and_falls_back_when_deleted(self):
         runner = Recorder()
         delegate([{"instruction": "x"}], runner)
-        self.assertIn("subagent peneliti", runner.calls[0]["system_instruction"])
+        self.assertIn("web researcher subagent", runner.calls[0]["system_instruction"])
         store.delete_profile("peneliti")
+        store.delete_profile("peneliti-lokal")
         runner2 = Recorder()
         delegate([{"instruction": "x"}], runner2)
         self.assertIn("subagent peringkas", runner2.calls[0]["system_instruction"])  # profil pertama yang ada
@@ -333,7 +365,7 @@ class DelegateTests(DbCase):
         delegate([{"instruction": "catat saya"}], Recorder())
         (row,) = store.list_runs("parent-1")
         self.assertEqual((row["status"], row["parent_task_id"], row["profile_id"], row["conversation_id"]), ("completed", "parent-1", "peneliti", "c1"))
-        self.assertEqual(sorted(row["tools"]), ["calculate", "memory_search", "web_search"])
+        self.assertEqual(sorted(row["tools"]), ["calculate", "web_search"])
         self.assertEqual(row["model"], subagents.DEFAULT_MODEL)
         self.assertIn("catat saya", row["result_text"])
         self.assertEqual(store.count_runs("parent-1"), 1)
@@ -361,7 +393,8 @@ class WarningTests(DbCase):
         created = asyncio.run(router.create_profile(router.ProfileCreate(id="gabung", name="G", instruction="x", tools=["web_search", "read_file"])))
         self.assertEqual([w["code"] for w in created["warnings"]], ["read_and_outbound"])  # tidak diblokir
         listing = {p["id"]: p for p in asyncio.run(router.list_profiles())["profiles"]}
-        self.assertIn("read_and_outbound", {w["code"] for w in listing["peneliti"]["warnings"]})
+        self.assertEqual([w for w in listing["peneliti"]["warnings"] if w["code"] == "read_and_outbound"], [])  # profil bawaan tidak lagi mencampur web + baca lokal
+        self.assertEqual(listing["peneliti-lokal"]["warnings"], [])
         self.assertEqual(listing["peringkas"]["warnings"], [])
         live = asyncio.run(router.tool_warnings(tools="web_search, read_file"))
         self.assertEqual([w["code"] for w in live["warnings"]], ["read_and_outbound"])
@@ -516,7 +549,7 @@ class RouterTests(DbCase):
 
     def test_profile_crud_duplicate_reset_and_tool_validation(self):
         listing = self.run_async(router.list_profiles())["profiles"]
-        self.assertEqual({p["id"] for p in listing}, {"peneliti", "peringkas"})
+        self.assertEqual({p["id"] for p in listing}, {"peneliti", "peneliti-lokal", "peringkas"})
         created = self.run_async(router.create_profile(router.ProfileCreate(id="akademik", name="Akademik", instruction="Riset jurnal", tools=["web_search", "calculate"], max_steps=8)))
         self.assertEqual((created["tools"], created["max_steps"]), (["web_search", "calculate"], 8))
         patched = self.run_async(router.update_profile("akademik", router.ProfileUpdate(model="khusus-model", tools=["web_search"])))
@@ -536,14 +569,14 @@ class RouterTests(DbCase):
         with self.assertRaises(HTTPException):
             self.run_async(router.update_profile("akademik", router.ProfileUpdate(name="x")))
         self.run_async(router.delete_profile("peneliti"))
-        self.assertEqual(len(self.run_async(router.reset_defaults())["profiles"]), 2)
+        self.assertEqual(len(self.run_async(router.reset_defaults())["profiles"]), 3)
         self.assertIsNotNone(store.get_profile("peneliti"))
 
     def test_the_per_profile_switch_through_the_api(self):
         created = self.run_async(router.create_profile(router.ProfileCreate(id="cadangan", name="Cadangan", instruction="x", enabled=False)))
         self.assertIs(created["enabled"], False)
         listing = {p["id"]: p["enabled"] for p in self.run_async(router.list_profiles())["profiles"]}
-        self.assertEqual(listing, {"peneliti": True, "peringkas": True, "cadangan": False})
+        self.assertEqual(listing, {"peneliti": True, "peneliti-lokal": True, "peringkas": True, "cadangan": False})
         turned_on = self.run_async(router.update_profile("cadangan", router.ProfileUpdate(enabled=True)))
         self.assertIs(turned_on["enabled"], True)
         untouched = self.run_async(router.update_profile("cadangan", router.ProfileUpdate(name="Cadangan 2", enabled=None)))

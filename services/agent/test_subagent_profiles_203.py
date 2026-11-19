@@ -159,7 +159,7 @@ class MigrationTests(DbCase):
         self.assertIsNotNone(store.get_profile("peringkas"))  # yang belum ada ditambahkan
         self.assertTrue(store.get_profile("peringkas")["builtin"])
         self.assertFalse(store.get_profile("milikku")["enabled"])
-        self.assertEqual({p["id"] for p in store.list_profiles()}, {"peneliti", "peringkas", "milikku"})
+        self.assertEqual({p["id"] for p in store.list_profiles()}, {"peneliti", "peneliti-lokal", "peringkas", "milikku"})
         store.ensure_defaults()  # kedua kali: tidak mengubah apa pun
         self.assertEqual(store.get_profile("peneliti")["name"], "Riset saya")
 

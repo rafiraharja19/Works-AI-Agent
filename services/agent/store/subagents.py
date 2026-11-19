@@ -54,7 +54,7 @@ ROLE_IDENTITY: dict[str, tuple[str, str]] = {
     "pemeriksa-dependensi": ("package", "amber"), "penjelas-kode": ("bulb", "blue"), "perangkum-rapat": ("message", "green"),
     "pembanding-dokumen": ("book", "neutral"), "pengekstrak-tabel": ("database", "green"), "penulis-email": ("mail", "blue"),
     "peneliti-pustaka": ("microscope", "blue"), "peneliti-api": ("world", "violet"), "pembanding-produk": ("shopping-cart", "amber"),
-    "penyiap-rapat": ("clock", "blue"), "triase-inbox": ("bell", "amber"), "review-mingguan": ("star", "green"),
+    "peneliti-lokal": ("folder", "blue"), "penyiap-rapat": ("clock", "blue"), "triase-inbox": ("bell", "amber"), "review-mingguan": ("star", "green"),
 }
 
 BUILTIN_PROFILES: list[dict[str, Any]] = [
@@ -62,15 +62,31 @@ BUILTIN_PROFILES: list[dict[str, Any]] = [
         "id": "peneliti",
         "icon": "search",
         "tint": "blue",
-        "name": "Researcher",
-        "description": "Searches and reads sources, does simple calculations, then reports short findings.",
+        "name": "Web researcher",
+        "description": "Searches the web and does simple calculations, then reports short findings with sources.",
         "instruction": (
-            "Kamu subagent peneliti. Kerjakan SATU sub-tugas yang diberikan: cari informasi (web, file yang diizinkan, memori), "
-            "hitung bila perlu, lalu laporkan temuan dalam poin ringkas beserta sumbernya (URL atau nama file). "
-            "Jangan mengarang; bila tidak ketemu, katakan apa yang tidak ditemukan. Jawab dalam bahasa instruksi."
+            "You are a web researcher subagent. Do ONE sub-task: search the web, calculate when needed, then report findings as short points "
+            "with their sources (URLs). Do not invent anything; if you find nothing, say what was not found. Answer in the language of the instructions."
         ),
         "model": None,
-        "tools": ["web_search", "calculate", "read_file", "list_dir", "memory_search"],
+        "tools": ["web_search", "calculate"],
+        "skills": [],
+        "max_seconds": 120,
+        "max_steps": 6,
+        "max_result_chars": 2000,
+    },
+    {
+        "id": "peneliti-lokal",
+        "icon": "folder",
+        "tint": "blue",
+        "name": "Local researcher",
+        "description": "Reads the files you allowed and searches memory, then reports short findings with file names.",
+        "instruction": (
+            "You are a local researcher subagent. Do ONE sub-task: look through the allowed files and memory, then report findings as short points "
+            "with their sources (file names). Do not invent anything; if you find nothing, say what was not found. Answer in the language of the instructions."
+        ),
+        "model": None,
+        "tools": ["read_file", "list_dir", "memory_search"],
         "skills": [],
         "max_seconds": 120,
         "max_steps": 6,
@@ -94,6 +110,26 @@ BUILTIN_PROFILES: list[dict[str, Any]] = [
         "max_result_chars": 1500,
     },
 ]
+
+# Nilai bawaan lama profil ``peneliti`` (sebelum dipecah, 2026-11-19). Hanya baris yang masih sama persis yang dimigrasi (lihat ``_split_researcher``).
+_LEGACY_RESEARCHER: dict[str, Any] = {
+    "name": "Researcher",
+    "description": "Searches and reads sources, does simple calculations, then reports short findings.",
+    "instruction": (
+        "Kamu subagent peneliti. Kerjakan SATU sub-tugas yang diberikan: cari informasi (web, file yang diizinkan, memori), "
+        "hitung bila perlu, lalu laporkan temuan dalam poin ringkas beserta sumbernya (URL atau nama file). "
+        "Jangan mengarang; bila tidak ketemu, katakan apa yang tidak ditemukan. Jawab dalam bahasa instruksi."
+    ),
+    "model": None,
+    "tools": ["web_search", "calculate", "read_file", "list_dir", "memory_search"],
+    "skills": [],
+    "max_seconds": 120,
+    "max_steps": 6,
+    "max_result_chars": 2000,
+    "icon": "search",
+    "tint": "blue",
+}
+_SPLIT_KEY = "researcher_split_done"
 
 
 class SubagentConfigError(ValueError):
@@ -293,17 +329,36 @@ def _apply_role_identity() -> None:
         db.execute("UPDATE subagent_profiles SET icon = ?, tint = ? WHERE id = ? AND icon = ? AND tint = ?", (icon, tint, pid, DEFAULT_ICON, DEFAULT_TINT))
 
 
+def _split_researcher() -> None:
+    """Sekali: ``peneliti`` yang belum disunting jadi Web researcher dan ``peneliti-lokal`` ditambahkan. Tanpa kolom baru: "belum disunting" =
+    semua kolom profil sama dengan nilai bawaan lama; penandanya baris ``researcher_split_done`` di ``subagent_settings``."""
+    if db.row("SELECT value FROM subagent_settings WHERE key = ?", (_SPLIT_KEY,)) is not None:
+        return
+    current = get_profile("peneliti")
+    pristine = current is not None and all(current[k] == v for k, v in _LEGACY_RESEARCHER.items())
+    with db.transaction():
+        new = {k: v for k, v in BUILTIN_PROFILES[0].items() if k != "id"}
+        if pristine:
+            update_profile("peneliti", new)
+        local = next(p for p in BUILTIN_PROFILES if p["id"] == "peneliti-lokal")
+        if get_profile("peneliti-lokal") is None:
+            create_profile("peneliti-lokal", {k: v for k, v in local.items() if k != "id"}, builtin=True)
+        db.execute("INSERT INTO subagent_settings (key, value) VALUES (?, 'true') ON CONFLICT (key) DO NOTHING", (_SPLIT_KEY,))
+
+
 def ensure_defaults() -> None:
     """Buat profil bawaan SEKALI (penanda ``defaults_seeded``). Profil yang kemudian dihapus tidak dibuat ulang otomatis."""
     _apply_role_identity()
     seeded = db.row("SELECT value FROM subagent_settings WHERE key = 'defaults_seeded'")
     if seeded is not None:
+        _split_researcher()
         return
     with db.transaction():
         for profile in BUILTIN_PROFILES:
             if get_profile(profile["id"]) is None:
                 create_profile(profile["id"], {k: v for k, v in profile.items() if k != "id"}, builtin=True)
         db.execute("INSERT INTO subagent_settings (key, value) VALUES ('defaults_seeded', 'true')")
+        db.execute("INSERT INTO subagent_settings (key, value) VALUES (?, 'true') ON CONFLICT (key) DO NOTHING", (_SPLIT_KEY,))
 
 
 def reset_defaults() -> list[dict[str, Any]]:
@@ -317,6 +372,7 @@ def reset_defaults() -> list[dict[str, Any]]:
             else:
                 restored.append(update_profile(profile["id"], fields))  # type: ignore[arg-type]
         db.execute("INSERT INTO subagent_settings (key, value) VALUES ('defaults_seeded', 'true') ON CONFLICT (key) DO NOTHING")
+        db.execute("INSERT INTO subagent_settings (key, value) VALUES (?, 'true') ON CONFLICT (key) DO NOTHING", (_SPLIT_KEY,))
     return restored
 
 

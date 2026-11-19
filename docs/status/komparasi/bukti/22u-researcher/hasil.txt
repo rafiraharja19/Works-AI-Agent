@@ -1,0 +1,2 @@
+[light] Web researcher: true | Local researcher: true | risky: false | ⚠/TriangleAlert: false
+[dark] Web researcher: true | Local researcher: true | risky: false | ⚠/TriangleAlert: false

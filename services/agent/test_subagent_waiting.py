@@ -90,7 +90,7 @@ class WaitingRunTests(DbCase):
         self.assertIn("hasil riset", written)  # hasil sumber (teks runner = "hasil " + instruksi)
         runs = {r["id"]: r for r in store.list_runs("parent-1")}
         self.assertEqual(runs[second["run_id"]]["waiting_for_run_id"], first["run_id"])
-        self.assertEqual(runs[second["run_id"]]["waiting_for_profile"], "Researcher")
+        self.assertEqual(runs[second["run_id"]]["waiting_for_profile"], "Web researcher")
         self.assertEqual(runs[second["run_id"]]["status"], "completed")
         self.assertEqual(runs[second["run_id"]]["instruction"], "tulis")  # riwayat menyimpan instruksi asli, bukan yang ditambah hasil
 
