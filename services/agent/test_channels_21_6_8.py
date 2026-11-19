@@ -30,6 +30,14 @@ class SlowLayer:
         return getattr(self.inner, name)
 
 
+async def until(condition, timeout=30.0):
+    """Tunggu kondisi tanpa tebakan waktu: tes tidak bergantung pada kecepatan mesin (batas hanya agar tidak menggantung)."""
+    async with asyncio.timeout(timeout):
+        while not condition():
+            await asyncio.sleep(0)
+            await asyncio.sleep(0.001)
+
+
 class EmailRaceTests(te.Case):
     def test_two_simultaneous_emails_from_one_sender_start_only_one_run(self):  # C-F11
         gateway = self.gateway()
@@ -38,7 +46,7 @@ class EmailRaceTests(te.Case):
         async def go():
             first = asyncio.create_task(gateway.handle_message(te.make_message(mid="a")))
             second = asyncio.create_task(gateway.handle_message(te.make_message(mid="b", message_id="<m2@contoh.id>")))
-            await asyncio.sleep(0.05)
+            await until(lambda: len(self.gmail.sent) == 1)  # surat kedua sudah dijawab "masih bekerja"; yang pertama masih tertahan
             slow.release.set()
             await asyncio.gather(first, second)
 
@@ -88,7 +96,7 @@ class WhatsAppRaceTests(tw.Case):
         async def go():
             first = asyncio.create_task(gateway.handle_event(tw.dm("satu")))
             second = asyncio.create_task(gateway.handle_event(tw.dm("dua")))
-            await asyncio.sleep(0.05)
+            await until(lambda: len(self.sidecar.sent) == 1)  # pesan kedua sudah dijawab "masih bekerja"; yang pertama masih tertahan
             slow.release.set()
             await asyncio.gather(first, second)
             await asyncio.gather(*gateway._tasks)
