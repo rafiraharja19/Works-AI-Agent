@@ -22,5 +22,6 @@ describe("code-highlight", () => {
     expect(r, `${lang} butuh Oniguruma?`).not.toBeNull();
     expect(r!.lines.flat().length).toBeGreaterThan(0);
     expect(r!.lines.map((l) => l.map((t) => t.content).join("")).join("\n")).toBe(SAMPLE.replace(/\n$/, "\n"));
-  }, 30000);
+    // grammar besar (cpp) butuh 36-44 dtk di runner lokal yang sibuk (CI PR 690, 2026-11-19)
+  }, 90_000);
 });
