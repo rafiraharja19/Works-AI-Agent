@@ -1820,6 +1820,7 @@ def build_prompt(
     ask_round: int = 0,
     ask_user_available: bool = True,
     clarification_answered: bool = False,
+    coding_rules_text: str = "",
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -1987,6 +1988,8 @@ CONVERSATION SUMMARY
 {summary_context}
 
 {stored_files_section}""".lstrip("\n")
+    if coding_rules_text:  # 22.3-b: hanya giliran dengan tool tulis berkas; kosong = prompt byte-identik
+        stable_part += "\n" + coding_rules_text + "\n"
     variable_part = f"""
 {dynamic_system_instruction}
 

@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { apiJson } from "@/lib/api";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
@@ -74,6 +76,41 @@ function AgentsCard() {
         <PaneNote>
           Claude Code is not sandboxed: it can run shell commands and use the network inside its worktree. Usage counts against your Claude subscription, and the token is the same one the reviewer uses, so keep this computer to yourself.
         </PaneNote>
+      </PaneQuery>
+    </PaneCard>
+  );
+}
+
+const RULES = [
+  { value: "off", label: "Off" },
+  { value: "lite", label: "Lite" },
+  { value: "full", label: "Full" },
+  { value: "ultra", label: "Ultra" },
+] as const;
+type Rules = (typeof RULES)[number]["value"];
+const RULES_NOTE: Record<Rules, string> = {
+  off: "No extra rules are added.",
+  lite: "Prefer the smallest change that fully solves the task.",
+  full: "Smallest complete change, reuse what exists, no unrequested abstractions, one check for new logic.",
+  ultra: "As Full, and question whether the change is needed at all before writing code.",
+};
+
+/** Coding rules (22.3-b, K-6): `coding_rules` di `/api/ui-settings`; teksnya dari Ponytail (MIT). Disimpan otomatis. */
+function CodingRulesCard() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const query = useQuery({ queryKey: ["ui-settings"], queryFn: () => apiJson<{ coding_rules?: Rules }>("/api/ui-settings"), staleTime: 60_000 });
+  const value = (RULES.some((item) => item.value === query.data?.coding_rules) ? query.data?.coding_rules : "off") as Rules;
+  const save = async (next: Rules) => {
+    if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { coding_rules: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
+  };
+  return (
+    <PaneCard title="Coding rules">
+      <PaneQuery query={query}>
+        <Row label="Keep changes small" description={`${RULES_NOTE[value]} Applies to coding tasks only.`}>
+          <SegmentedControl label="Coding rules" variant="pane" value={value} options={RULES} onChange={(next) => !busy && void save(next)} />
+        </Row>
+        <PaneNote>Rules text from Ponytail (MIT License).</PaneNote>
       </PaneQuery>
     </PaneCard>
   );
@@ -172,6 +209,7 @@ export function ExternalAgentsSection() {
   return (
     <div className="flex flex-col gap-3">
       <AgentsCard />
+      <CodingRulesCard />
       <RunsCard />
     </div>
   );

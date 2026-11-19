@@ -35,6 +35,16 @@ describe("External agents pane", () => {
     expect(screen.getByText("No coding agent runs yet.")).toBeTruthy();
   });
 
+  it("shows the Coding rules card off by default and saves the chosen level", async () => {
+    const calls = stubBackend({ "GET /api/external-agents": agents(), "GET /api/agent-runs": { runs: [] }, "GET /api/ui-settings": { coding_rules: "off" }, "PUT /api/ui-settings": { coding_rules: "full" } });
+    renderWithApp(<ExternalAgentsSection />);
+    expect(await screen.findByText("No extra rules are added. Applies to coding tasks only.")).toBeTruthy();
+    expect(screen.getByText("Rules text from Ponytail (MIT License).")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Full" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ coding_rules: "full" }));
+  });
+
   it("turns the switch on and off through the backend", async () => {
     const calls = stubBackend({ "GET /api/external-agents": agents(), "PUT /api/external-agents/settings": agents({ enabled: true }), "GET /api/agent-runs": { runs: [] } });
     renderWithApp(<ExternalAgentsSection />);

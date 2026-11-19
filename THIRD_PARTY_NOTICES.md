@@ -5,7 +5,7 @@ dan `dependencies` di `apps/ui/package.json` serta `apps/desktop/package.json` (
 lisensi dan hak cipta pemiliknya; teks lengkap ada di paket masing-masing (folder `*.dist-info/` atau `node_modules/<paket>/LICENSE`).
 Runtime bawaan installer: Python (PSF License), Electron (MIT, berikut Chromium dan lisensinya di `LICENSES.chromium.html`).
 
-Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
+Satu teks disalin dari proyek lain (Ponytail, bagian akhir berkas ini); selain itu belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
 
 ## Python (98 paket)
 
@@ -165,3 +165,30 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 * `neonize` 0.5.2 (krypton-byte/neonize): Apache-2.0. Dipasang pemilik ke folder data lewat Settings > Remote > WhatsApp; tidak ada kodenya di repo ini.
 * `whatsmeow` (tulir/whatsmeow): MPL-2.0, terkandung sebagai pustaka bersama (DLL) di dalam wheel neonize; tidak dimodifikasi dan tidak didistribusikan oleh Works.
 
+## Teks aturan Ponytail (22.3-b, disalin)
+
+Teks Coding rules di `services/agent/catalog/coding_rules.json` disalin dari Ponytail (`skills/ponytail/SKILL.md`, commit `96608e078b2d`, https://github.com/DietrichGebert/ponytail), tanpa bagian khusus Claude Code (hook dan perintah slash). Lisensi MIT:
+
+```
+MIT License
+
+Copyright (c) 2026 DietrichGebert
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

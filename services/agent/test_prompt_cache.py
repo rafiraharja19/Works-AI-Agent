@@ -47,6 +47,19 @@ class BoundaryTests(unittest.TestCase):
         self.assertIn("RESPONSE INSTRUCTIONS", rest)
 
 
+class CodingRulesCacheTests(unittest.TestCase):  # 22.3-b
+    def test_the_rules_block_sits_before_the_boundary(self):
+        import coding_rules
+
+        context = ContextResult(recent_history=[], current_intent="general", summary=None)
+        route = RouteResult(intent="general", complexity="standard", model="m")
+        block = coding_rules.block("full")
+        text = build_prompt(message="halo", route=route, context=context, coding_rules_text=block).system_instruction
+        stable, rest = split_cache_boundary(text)
+        self.assertIn(block, stable)
+        self.assertNotIn("CODING RULES", rest)
+
+
 class AnthropicCacheTests(unittest.TestCase):
     def adapter(self, handler=None):
         client = httpx.Client(transport=httpx.MockTransport(handler)) if handler else None

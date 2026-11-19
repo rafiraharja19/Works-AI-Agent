@@ -21,6 +21,7 @@ class UiSettingsUpdate(BaseModel):
     tool_activity_view: Optional[Literal["collapsed", "expanded"]] = None
     notify_telegram: Optional[bool] = None
     automation_paused: Optional[bool] = None
+    coding_rules: Optional[Literal["off", "lite", "full", "ultra"]] = None
 
 
 @router.get("/api/ui-settings")

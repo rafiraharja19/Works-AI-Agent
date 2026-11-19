@@ -78,8 +78,9 @@ def set_outside_access(enabled: bool) -> None:
 
 # --- pengaturan tampilan (14b.B3d) ------------------------------------------------------------------------------------------------------
 
-UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True, "automation_paused": False}
+UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True, "automation_paused": False, "coding_rules": "off"}
 UI_TOOL_ACTIVITY_VIEWS = ("collapsed", "expanded")
+UI_CODING_RULES = ("off", "lite", "full", "ultra")
 _UI_PREFIX = "ui."
 
 
@@ -101,6 +102,8 @@ def get_ui_settings() -> dict[str, Any]:
 def _valid_ui(key: str, value: Any) -> bool:
     if key == "tool_activity_view":
         return value in UI_TOOL_ACTIVITY_VIEWS
+    if key == "coding_rules":
+        return value in UI_CODING_RULES
     return isinstance(value, bool)
 
 

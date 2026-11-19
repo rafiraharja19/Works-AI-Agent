@@ -16,6 +16,7 @@ import threading
 import time
 from typing import Any, Optional
 
+import coding_rules
 import external_agents
 import permissions
 import process_manager
@@ -133,6 +134,9 @@ def _prepare_start(args: dict[str, Any]) -> dict[str, Any]:
     clean_task = redact_secrets(task).strip()
     if len(clean_task) > external_agents.MAX_PROMPT_CHARS or "\x00" in clean_task:
         return _error("invalid_arguments", f"task can be at most {external_agents.MAX_PROMPT_CHARS} characters.")
+    clean_task = coding_rules.wrap_task(clean_task)  # 22.3-b: dipasang sebelum kartu, jadi kartu menampilkan yang benar-benar diterima agent
+    if len(clean_task) > external_agents.MAX_PROMPT_CHARS:
+        return _error("invalid_arguments", f"task plus the coding rules can be at most {external_agents.MAX_PROMPT_CHARS} characters.")
     base_ref = args.get("base_ref") or "HEAD"
     if not isinstance(base_ref, str) or not worktrees.REF_PATTERN.match(base_ref) or ".." in base_ref:
         return _error("invalid_arguments", "base_ref is not valid.")
