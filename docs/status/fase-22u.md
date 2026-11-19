@@ -1,15 +1,21 @@
 # Fase 22U: perbaikan UI dari audit UI 2026-11-17
 - Status: berjalan
 - Diperbarui: 2026-11-19 (main chat)
-- Branch / worktree: — (U-0 selesai; GU2 belum dimulai)
-- Langkah terakhir selesai: U-0 selesai, PR 685 merge (izin pemilik 2026-11-19). Kontras 0 di bawah 4.5:1, uji manual Electron 24/24; bukti di docs/status/komparasi/bukti/22u-0/
-- Langkah berikutnya: GU2 (10 irisan halaman, maks 3 uji Electron bersamaan)
-- Menunggu: aba-aba pemilik untuk GU2. Keputusan pemilik 2026-11-19: daftar primary apa adanya; tombol baris Inbox `size="page"` 30 px; tint badge `bg-accent/8` (apple-design.md §11)
+- Branch / worktree: — (GU2 selesai; irisan susulan belum dimulai)
+- Langkah terakhir selesai: GU2 selesai, 10 PR merge: 687 U-sidebar, 688 U-inbox, 689 U-settings, 690 U-panes-b, 691 U-panes-a, 692 U-knowledge, 693 U-desktop-panes, 694 U-menu, 695 U-tasks (termasuk bug centang Notify), 696 U-chat. Baris §11 GU2 digabung di PR 697; tes code-highlight 90 dtk di PR 698. Rincian per irisan: docs/status/fase-22u-<irisan>.md
+- Langkah berikutnya: irisan susulan GU2 (lihat Catatan), lalu G1 (Fase 22) dengan aba-aba pemilik
+- Menunggu: aba-aba pemilik untuk irisan susulan / G1
 - Rencana disetujui: docs/design/rencana-fase-22.md (bagian 22U, baris U-0)
 - Bahan: docs/design/apple-design.md §11 baris 2026-11-18
 - Aturan khusus alur: satu irisan = satu PR; GU2 (10 irisan halaman) menunggu U-0 di-merge
 
 ## Catatan
+- Irisan susulan GU2 (keputusan pemilik 2026-11-19):
+  - U-menu-b: D-02 (Help > Keyboard Shortcuts `Ctrl+/`, padanan menu Side chat dan Knowledge); butuh handler di `apps/ui` (desktop-commands.ts, __root.tsx, chat.tsx). Bahan: fase-22u-menu.md.
+  - U-checkbox: akar bug centang Notify ada di `components/ui/checkbox.tsx` (input `sr-only` absolute tanpa induk `relative`, fokus menggulir akar aplikasi); perbaiki di komponen, cabut tambalan di Tasks, uji semua pemakai Checkbox. Bahan: fase-22u-tasks.md.
+  - Researcher dipecah (backend + migrasi): id `peneliti` = Web researcher (web_search, calculate), baru `peneliti-lokal` = Local researcher (read_file, list_dir, memory_search); migrasi hanya profil yang belum disunting; uji migrasi pada salinan DB. Bahan dan daftar rujukan: fase-22u-panes-b.md.
+  - Tes rapuh saat runner sibuk: `chat-side-chat` (strip 'Working…'), `code-theme-picker`, `chat-store-learned`, `chat-16-lanjut-interaksi` (timeout CDP). Diperkuat agar tidak bergantung kecepatan mesin.
+- CI 2026-11-19: banyak kegagalan GU2 berasal dari 4 runner di satu laptop yang padat (6 CI PR + sesi Electron bersamaan). Runner 4 dimatikan atas permintaan pemilik; merge dijalankan berurutan.
 - Primary yang dipertahankan (satu per berkas tampilan): Add memory, Install a skill, New scheduled task, aksi kepala pane Settings, tombol dialog, kartu pertanyaan. Diturunkan: Approve (Skills/Tools/Catalog), Run now, Save/Search Memory, submit form Reminders/Workflows/Catalog/Jobs.
 - 26 elemen tetap `border border-border` karena punya `hover:border-*`/`focus:border-*`.
 - Sisa dari plan yang belum: tidak ada tombol `size` baru; `size` md/sm/page/icon sudah ada, kelas tempelan (min-h-9/10, h-5 px-1) diganti ukuran yang ada.
