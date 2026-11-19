@@ -14,7 +14,8 @@ import os
 import re
 import threading
 import time
-from typing import Any, Callable, Optional, Protocol
+from contextlib import contextmanager
+from typing import Any, Callable, Iterator, Optional, Protocol
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -177,6 +178,17 @@ def put(name: str, value: str) -> dict[str, Any]:
         _cache[name] = (time.monotonic(), value)
     _notify(name)
     return _status_for(name)
+
+
+@contextmanager
+def atomic() -> Iterator[None]:
+    """Transaksi DB yang boleh memuat ``put``. Kunci rahasia diambil dulu (urutan sama dengan ``put``: tanpa deadlock); bila batal, cache nilai dibuang."""
+    with _lock, db.transaction():
+        try:
+            yield
+        except BaseException:
+            _cache.clear()  # nilai yang sudah di-cache tidak boleh bertahan setelah ROLLBACK
+            raise
 
 
 def delete(name: str) -> bool:
