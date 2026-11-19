@@ -1,25 +1,29 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
 import { skillsApi, type Skill } from "@/lib/knowledge-api";
 import { PROFILE_ID_RE, importPayload, parseProfileFile, planImport, type ImportPlanItem } from "@/lib/profile-import";
-import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneNumber, paneTextarea } from "@/components/settings/pane-form";
-import { Bot, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { Badge, Checkbox, FormRow, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneQuery, PANE_SELECT, paneInput, paneNumber, paneTextarea } from "@/components/settings/pane-form";
+import { Bot, ChevronRight, MoreHorizontal, Search, TriangleAlert } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SubagentAvatar } from "@/components/ui/subagent-avatar";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { SubagentIconPicker } from "@/components/settings/subagent-icon-picker";
+import { SubagentsSettingsCard } from "@/components/settings/subagents-settings-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { Combobox, Select } from "@/components/ui/select";
-import { SwitchRow } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { Switch } from "@/components/ui/switch";
 import { FilePickButton } from "@/components/ui/file-pick-button";
 import { ToolList } from "@/components/ui/tool-list";
 import { groupTools } from "@/lib/tool-groups";
+import { cn } from "@/lib/utils";
 
 function WarningText({ children }: { children: string }) {
   return (
@@ -33,90 +37,6 @@ function WarningText({ children }: { children: string }) {
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
 }
-
-function SettingsCard({ settings, profiles }: { settings: SubagentSettings; profiles: SubagentProfile[] }) {
-  const queryClient = useQueryClient();
-  const { busy, run } = useAction();
-  const [form, setForm] = useState({
-    enabled: settings.enabled,
-    max_parallel: String(settings.max_parallel),
-    max_per_task: String(settings.max_per_task),
-    max_items_per_call: String(settings.max_items_per_call),
-    default_profile: settings.default_profile,
-    max_tokens_per_subagent: String(settings.max_tokens_per_subagent),
-    max_tokens_per_task: String(settings.max_tokens_per_task),
-    skill_char_budget: String(settings.skill_char_budget),
-  });
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const numbers = [form.max_parallel, form.max_per_task, form.max_items_per_call, form.max_tokens_per_subagent, form.max_tokens_per_task, form.skill_char_budget].map(toInt);
-  const invalid = numbers.some((n) => !Number.isInteger(n) || n < 0);
-  const [advanced, setAdvanced] = useState(false);
-
-  const num = (label: string, key: keyof typeof form, description?: string) => (
-    <Row label={label} description={description} htmlFor={`sub-${key}`}>
-      <input id={`sub-${key}`} className={paneNumber} value={form[key] as string} onChange={(e) => set(key, e.target.value)} inputMode="numeric" />
-    </Row>
-  );
-
-  return (
-    <PaneCard title="Subagents">
-      <PaneNote>Helpers the main agent can delegate sub-tasks to. They never get more permissions than the main agent, and risky actions come back to you for approval.</PaneNote>
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          const ok = await run(
-            () =>
-              subagentsApi.saveSettings({
-                enabled: form.enabled,
-                max_parallel: toInt(form.max_parallel),
-                max_per_task: toInt(form.max_per_task),
-                max_items_per_call: toInt(form.max_items_per_call),
-                default_profile: form.default_profile,
-                max_tokens_per_subagent: toInt(form.max_tokens_per_subagent),
-                max_tokens_per_task: toInt(form.max_tokens_per_task),
-                skill_char_budget: toInt(form.skill_char_budget),
-              }),
-            "Subagent settings saved",
-          );
-          if (ok) await queryClient.invalidateQueries({ queryKey: ["subagent-settings"] });
-        }}
-      >
-        <PaneSwitch checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} label="Allow the agent to use subagents" />
-        {num("Run in parallel (max)", "max_parallel", "How many subagents work at the same time (1–5).")}
-        <Row label="Default profile">
-          <Select
-            aria-label="Default profile"
-            className={PANE_SELECT}
-            selectorIcon
-            value={form.default_profile}
-            onValueChange={(value) => set("default_profile", value)}
-            options={profiles.filter((profile) => profile.enabled || profile.id === form.default_profile).map((profile) => ({ value: profile.id, label: profile.name }))}
-          />
-        </Row>
-        <PaneBlock className="pt-0">
-          <Button size="sm" type="button" variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((open) => !open)}>
-            Advanced limits
-          </Button>
-        </PaneBlock>
-        {advanced ? (
-          <>
-            {num("Per task (max)", "max_per_task", "Total subagents one task may start.")}
-            {num("Items per call (max)", "max_items_per_call")}
-            {num("Token limit per subagent", "max_tokens_per_subagent", "0 = no limit. Counted from the tokens the provider reports.")}
-            {num("Token limit for all subagents in one task", "max_tokens_per_task", "0 = no limit.")}
-            {num("Skill budget (characters)", "skill_char_budget", "0 = no limit. Caps the skill text loaded into one subagent; about 4 characters per token. Skills cut by the cap end with a marker.")}
-          </>
-        ) : null}
-        <PaneBlock className="flex justify-end">
-          <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
-            Save settings
-          </Button>
-        </PaneBlock>
-      </form>
-    </PaneCard>
-  );
-}
-
 const EMPTY_PROFILE = { id: "", name: "", description: "", instruction: "", model: "", tools: [] as string[], skills: [] as string[], max_seconds: "120", max_steps: "6", max_result_chars: "2000", icon: "bot", tint: "neutral" };
 
 /** Skill yang bisa dimuat ke subagen: aktif dan tidak berubah dari yang disetujui. Skill terpilih yang sudah tidak ada tetap tampil agar bisa dilepas. */
@@ -287,8 +207,38 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
   );
 }
 
-/** Usulan profil dari asisten (20.3 tahap C). Isi usulan adalah teks buatan model: tampil sebagai teks polos. Create/Edit hanya dari klik pemilik; profil selalu mulai mati. */
-function SuggestionsCard() {
+type Segment = "profiles" | "settings";
+const SEGMENT_KEY = "works.subagents-segment";
+// Pilihan segmen bertahan selama sesi peramban/jendela (sessionStorage); gagal baca/tulis = Profiles.
+function readSegment(): Segment {
+  try {
+    return window.sessionStorage.getItem(SEGMENT_KEY) === "settings" ? "settings" : "profiles";
+  } catch {
+    return "profiles";
+  }
+}
+function writeSegment(segment: Segment): void {
+  try {
+    window.sessionStorage.setItem(SEGMENT_KEY, segment);
+  } catch {
+    /* penyimpanan tidak tersedia */
+  }
+}
+
+function SegmentBar({ segment, onSegment, children }: { segment: Segment; onSegment: (next: Segment) => void; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <SegmentedControl<Segment> variant="pane" label="Subagents view" value={segment} onChange={onSegment} options={[{ value: "profiles", label: "Profiles" }, { value: "settings", label: "Settings" }]} />
+      {children ? <div className="ml-auto flex items-center gap-1.5">{children}</div> : null}
+    </div>
+  );
+}
+
+const ROW_LINE = "border-t-[0.5px] border-border";
+const NEW_KEY = "__new__"; // bukan id profil yang sah (id: huruf kecil, angka, -)
+
+/** Strip "Suggested by Works" (20.3 tahap C): hanya tampil bila ada usulan. Isi usulan adalah teks buatan model: tampil sebagai teks polos. Create/Edit hanya dari klik pemilik; profil selalu mulai mati. */
+function SuggestionsStrip({ profiles }: { profiles: SubagentProfile[] }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const query = useQuery({ queryKey: ["subagent-proposals"], queryFn: subagentsApi.proposals });
@@ -298,62 +248,53 @@ function SuggestionsCard() {
   const [editing, setEditing] = useState<string | null>(null);
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["subagent-proposals"] }), queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] }), queryClient.invalidateQueries({ queryKey: ["inbox"] })]);
   const proposals = query.data?.proposals ?? [];
+  if (proposals.length === 0) return null;
 
   return (
-    <PaneCard
-      title="Suggested profiles"
-      actions={
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={async () => {
-            if ((await confirmAction("Profiles you dismissed can be suggested again.", { title: "Forget dismissed suggestions?", confirmLabel: "Forget" })) && (await run(() => subagentsApi.resetDismissed(), "Dismissed suggestions forgotten"))) await refresh();
-          }}
-        >
-          Forget dismissed
-        </Button>
-      }
-    >
-      <PaneNote>{`The assistant can suggest a profile when it notices a repeated task (at most ${query.data?.max_open ?? 3} at a time). Nothing is created until you decide, and a profile you create starts turned off.`}</PaneNote>
-      {proposals.length === 0 ? (
-        <PaneBlock>
-          <EmptyState icon={Bot}>No suggestions right now.</EmptyState>
-        </PaneBlock>
-      ) : null}
-        {proposals.map((proposal) => (
+    <section aria-label="Suggested profiles" className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
+      <header className="flex flex-wrap items-center gap-x-2 bg-accent/8 px-3.5 py-2 text-footnote">
+        <b className="font-semibold text-accent">Suggested by Works</b>
+        <span className="text-muted-foreground">
+          {proposals.length} {proposals.length === 1 ? "suggestion" : "suggestions"} · a profile you create starts turned off
+        </span>
+      </header>
+      {proposals.map((proposal) => {
+        const similar = profiles.find((profile) => profile.id === proposal.similar_to)?.name ?? proposal.similar_to;
+        const warnings = [...(proposal.warnings ?? []), ...(proposal.availability_warnings ?? [])];
+        return (
           <Fragment key={proposal.id}>
-          <PaneBlock>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-callout font-medium">{proposal.fields.name}</span>
-              {proposal.similar_to ? <Badge tone="warn">Similar to {proposal.similar_to}</Badge> : null}
-            </div>
-            <p className="mt-1 text-callout">{proposal.reason}</p>
-            {proposal.fields.description ? <p className="mt-1 text-footnote text-muted-foreground">{proposal.fields.description}</p> : null}
-            <p className="mt-1 break-words font-mono text-footnote text-muted-foreground">{(proposal.fields.tools ?? []).join(", ") || "no tools"}</p>
-            {proposal.fields.skills?.length ? <p className="mt-1 break-words text-footnote text-muted-foreground">Skills: {proposal.fields.skills.join(", ")}</p> : null}
-            {proposal.warnings?.map((warning) => (
-              <p key={warning.code} role="alert" className="mt-1 text-callout text-warning-text">
-                <WarningText>{warning.message}</WarningText>
-              </p>
-            ))}
-            {proposal.availability_warnings?.map((warning) => (
-              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-callout text-warning-text">
-                <WarningText>{warning.message}</WarningText>
-              </p>
-            ))}
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className={cn("flex items-center gap-2.5 px-3.5 py-2", ROW_LINE)}>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-callout font-medium">{proposal.fields.name}</span>
+                  {similar ? <Badge tone="warn">Similar to {similar}</Badge> : null}
+                </div>
+                <p className="truncate text-footnote text-muted-foreground">{proposal.reason}</p>
+              </div>
               <Button size="sm" variant="secondary" disabled={busy} onClick={async () => { if (await run(() => subagentsApi.createFromProposal(proposal.id, {}), "Profile created and turned off")) await refresh(); }}>
                 Create
               </Button>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => setEditing(editing === proposal.id ? null : proposal.id)}>
-                Edit then create
-              </Button>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => { if (await run(() => subagentsApi.dismissProposal(proposal.id), "Suggestion dismissed")) await refresh(); }}>
-                Dismiss
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton size="sm" label={`More actions for ${proposal.fields.name}`} disabled={busy}>
+                    <MoreHorizontal aria-hidden />
+                  </IconButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setEditing(editing === proposal.id ? null : proposal.id)}>Edit then create…</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={async () => { if (await run(() => subagentsApi.dismissProposal(proposal.id), "Suggestion dismissed")) await refresh(); }}>Dismiss</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-          </PaneBlock>
+            {warnings.length ? (
+              <div className="px-3.5 pb-2">
+                {warnings.map((warning) => (
+                  <p key={`${warning.code}-${warning.message}`} role="alert" className="text-footnote text-warning-text">
+                    <WarningText>{warning.message}</WarningText>
+                  </p>
+                ))}
+              </div>
+            ) : null}
             {editing === proposal.id && toolsQuery.data ? (
               <ProfileForm
                 key={proposal.id}
@@ -379,8 +320,262 @@ function SuggestionsCard() {
               />
             ) : null}
           </Fragment>
-        ))}
-    </PaneCard>
+        );
+      })}
+    </section>
+  );
+}
+
+function toolWord(count: number): string {
+  return count === 0 ? "no tools" : count === 1 ? "1 tool" : `${count} tools`;
+}
+
+function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: SubagentProfile[]; settings: SubagentSettings; segment: Segment; onSegment: (next: Segment) => void }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const toolsQuery = useQuery({ queryKey: ["subagent-tools"], queryFn: subagentsApi.tools });
+  const skillsQuery = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
+  const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
+  const [open, setOpen] = useState<string | null>(null); // id profil yang terbuka (satu sekaligus) atau NEW_KEY
+  const [duplicating, setDuplicating] = useState<SubagentProfile | null>(null);
+  const [importing, setImporting] = useState<{ plan: ImportPlanItem[]; errors: string[] } | null>(null);
+  const [filter, setFilter] = useState<"all" | "active">("all");
+  const [query, setQuery] = useState("");
+  const importPicker = useRef<HTMLSpanElement>(null);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] });
+  const needle = query.trim().toLowerCase();
+  const shown = profiles.filter((profile) => (filter === "all" || profile.enabled) && (!needle || `${profile.name} ${profile.description}`.toLowerCase().includes(needle)));
+  const count = shown.length === profiles.length ? `${profiles.length} ${profiles.length === 1 ? "profile" : "profiles"}` : `${shown.length} of ${profiles.length}`;
+  const models = modelsQuery.data?.map((model) => model.model_id) ?? [];
+  const creating = open === NEW_KEY;
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    const parsed = parseProfileFile(await file.text());
+    const tools = toolsQuery.data ?? (await subagentsApi.tools());
+    const skills = skillsQuery.data ?? (await skillsApi.list());
+    setImporting({ plan: planImport(parsed.profiles, profiles, tools, skills.filter((skill) => skill.enabled && !skill.tampered).map((skill) => skill.name)), errors: parsed.errors });
+  }
+
+  async function restoreDefaults() {
+    if ((await confirmAction("Your changes to the built-in profiles are lost; your own profiles stay.", { title: "Restore built-in profiles?", confirmLabel: "Restore", destructive: true })) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
+  }
+
+  async function forgetDismissed() {
+    if ((await confirmAction("Profiles you dismissed can be suggested again.", { title: "Forget dismissed suggestions?", confirmLabel: "Forget" })) && (await run(() => subagentsApi.resetDismissed(), "Dismissed suggestions forgotten"))) {
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["subagent-proposals"] }), queryClient.invalidateQueries({ queryKey: ["inbox"] })]);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <SegmentBar segment={segment} onSegment={onSegment}>
+        <Button variant="primary" size="sm" onClick={() => setOpen(NEW_KEY)}>
+          New profile
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton size="sm" variant="secondary" label="More actions" disabled={busy}>
+              <MoreHorizontal aria-hidden />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => importPicker.current?.querySelector("button")?.click()}>Import profiles…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void restoreDefaults()}>Restore built-in profiles…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void forgetDismissed()}>Forget dismissed suggestions…</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <span hidden ref={importPicker}>
+          <FilePickButton size="sm" label="Import profiles…" accept="application/json,.json" aria-label="Import profiles…" onPick={(file) => void onFile(file ?? undefined)} />
+        </span>
+      </SegmentBar>
+      {settings.enabled ? null : (
+        <div role="status" className="flex items-center gap-2 rounded-lg bg-accent/8 px-2.5 py-2 text-footnote text-accent">
+          <span className="min-w-0 flex-1">Subagents are turned off, so Works will not hand tasks to these profiles.</span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              if (await run(() => subagentsApi.saveSettings({ ...settings, enabled: true }), "Subagents turned on")) await queryClient.invalidateQueries({ queryKey: ["subagent-settings"] });
+            }}
+          >
+            Turn on
+          </Button>
+        </div>
+      )}
+      <SuggestionsStrip profiles={profiles} />
+      {importing ? (
+        <div className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
+          <ImportPreview
+            plan={importing.plan}
+            errors={importing.errors}
+            onCancel={() => setImporting(null)}
+            onDone={async () => {
+              setImporting(null);
+              await refresh();
+            }}
+          />
+        </div>
+      ) : null}
+      {profiles.length > 0 || creating ? (
+        <ListToolbar
+          query={query}
+          onQueryChange={setQuery}
+          searchLabel="Search profiles"
+          placeholder="Search profiles…"
+          count={count}
+          trailing={<SegmentedControl<"all" | "active"> label="Show profiles" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "active", label: "Active" }]} />}
+        />
+      ) : null}
+      <div className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
+        {creating && toolsQuery.data ? (
+          <div className="border-b-[0.5px] border-border">
+            <div className="flex min-h-12 items-center gap-2.5 px-3.5">
+              <SubagentAvatar name="New profile" />
+              <span className="text-callout font-medium">New profile</span>
+            </div>
+            <ProfileForm key={NEW_KEY} tools={toolsQuery.data} skills={skillsQuery.data ?? []} models={models} onDone={() => setOpen(null)} />
+          </div>
+        ) : null}
+        {profiles.length === 0 && !creating ? (
+          <EmptyState
+            icon={Bot}
+            action={
+              <Button size="sm" variant="secondary" disabled={busy} onClick={() => void restoreDefaults()}>
+                Restore built-in profiles
+              </Button>
+            }
+          >
+            No profiles yet. Works has nothing to hand tasks to.
+          </EmptyState>
+        ) : null}
+        {profiles.length > 0 && shown.length === 0 ? (
+          <EmptyState
+            icon={needle ? Search : Bot}
+            action={
+              needle ? (
+                <Button size="sm" variant="plain" onClick={() => setQuery("")}>
+                  Clear search
+                </Button>
+              ) : undefined
+            }
+          >
+            {needle ? `No profiles match “${query.trim()}”.` : "No active profiles. Turn one on to offer it to Works."}
+          </EmptyState>
+        ) : null}
+        {shown.map((profile) => {
+          const isOpen = open === profile.id;
+          const isDefault = profile.id === settings.default_profile;
+          const warning = profile.warnings?.length ? "Risky tool mix" : profile.availability_warnings?.length ? "Not fully available" : null;
+          return (
+            <div key={profile.id} data-profile-row="" data-open={isOpen} className="border-t-[0.5px] border-border first:border-t-0">
+              <div className={cn("flex min-h-12 items-center gap-2.5 pr-3.5", profile.enabled ? "" : "opacity-70")}>
+                <UnstyledButton type="button" data-hit="" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : profile.id)} className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 pl-3.5 text-left">
+                  <ChevronRight aria-hidden className={cn("icon-sm shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard)", isOpen && "rotate-90")} />
+                  <SubagentAvatar name={profile.name} icon={profile.icon} tint={profile.tint} />
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-callout font-medium">{profile.name}</span>
+                    {isDefault ? <Badge tone="good">Default</Badge> : null}
+                    {warning ? (
+                      <span role="img" aria-label={warning} title={warning} className="inline-flex text-warning-text">
+                        <TriangleAlert className="icon-sm" aria-hidden />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="ml-auto max-w-60 truncate pl-2 text-footnote text-muted-foreground">
+                    {profile.model ?? "Default model"} · {toolWord(profile.tools.length)}
+                  </span>
+                </UnstyledButton>
+                {isOpen ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <IconButton size="sm" label={`More actions for ${profile.name}`} disabled={busy}>
+                        <MoreHorizontal aria-hidden />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        disabled={isDefault || !profile.enabled}
+                        onSelect={async () => {
+                          if (await run(() => subagentsApi.saveSettings({ ...settings, default_profile: profile.id }), `${profile.name} is now the default`)) await queryClient.invalidateQueries({ queryKey: ["subagent-settings"] });
+                        }}
+                      >
+                        Make default
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setDuplicating(profile)}>Duplicate…</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive-text"
+                        onSelect={async () => {
+                          if ((await confirmAction(`"${profile.name}" is deleted.`, { title: "Delete profile?", confirmLabel: "Delete", destructive: true })) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) {
+                            setOpen(null);
+                            await refresh();
+                          }
+                        }}
+                      >
+                        Delete…
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
+                <Switch
+                  aria-label={`${profile.name}: turned on`}
+                  checked={profile.enabled}
+                  disabled={busy || isDefault}
+                  onCheckedChange={async (value) => {
+                    if (await run(() => subagentsApi.update(profile.id, { enabled: value }), value ? "Profile turned on" : "Profile turned off")) await refresh();
+                  }}
+                />
+              </div>
+              {isOpen ? (
+                <div className="border-t-[0.5px] border-border">
+                  {profile.builtin ? <p className="px-3.5 pt-2.5 text-footnote text-muted-foreground">Built-in profile. Your changes stay until you restore the built-in profiles.</p> : null}
+                  {profile.availability_warnings?.map((item) => (
+                    <p key={`${item.code}-${item.message}`} role="alert" className="px-3.5 pt-2 text-footnote text-warning-text">
+                      <WarningText>{item.message}</WarningText>
+                    </p>
+                  ))}
+                  {toolsQuery.data ? <ProfileForm key={profile.id} initial={profile} tools={toolsQuery.data} skills={skillsQuery.data ?? []} models={models} onDone={() => setOpen(null)} /> : null}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <PromptDialog
+        open={duplicating !== null}
+        title="Duplicate profile"
+        label="ID for the copy (lowercase letters, digits and -)"
+        initialValue={duplicating ? `${duplicating.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "profile"}-copy` : ""}
+        confirmLabel="Duplicate"
+        onCancel={() => setDuplicating(null)}
+        onSubmit={async (newId) => {
+          const source = duplicating;
+          setDuplicating(null);
+          if (source && (await run(() => subagentsApi.duplicate(source.id, newId), "Profile duplicated"))) await refresh();
+        }}
+      />
+    </div>
+  );
+}
+
+export function SubagentsSection() {
+  const settings = useQuery({ queryKey: ["subagent-settings"], queryFn: subagentsApi.settings });
+  const profiles = useQuery({ queryKey: ["subagent-profiles"], queryFn: subagentsApi.profiles });
+  const [segment, setSegment] = useState<Segment>(readSegment);
+  const choose = (next: Segment) => {
+    setSegment(next);
+    writeSegment(next);
+  };
+  if (!settings.data || !profiles.data) return <PaneQuery query={settings.data ? profiles : settings}>{null}</PaneQuery>;
+  return segment === "settings" ? (
+    <div className="flex flex-col gap-3">
+      <SegmentBar segment={segment} onSegment={choose} />
+      <SubagentsSettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} />
+    </div>
+  ) : (
+    <ProfilesPanel profiles={profiles.data} settings={settings.data} segment={segment} onSegment={choose} />
   );
 }
 
@@ -434,164 +629,5 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
       </div>
     </div>
     </PaneBlock>
-  );
-}
-
-function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[]; defaultProfile?: string }) {
-  const queryClient = useQueryClient();
-  const { busy, run } = useAction();
-  const toolsQuery = useQuery({ queryKey: ["subagent-tools"], queryFn: subagentsApi.tools });
-  const skillsQuery = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
-  const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
-  const [editing, setEditing] = useState<SubagentProfile | "new" | null>(null);
-  const [duplicating, setDuplicating] = useState<SubagentProfile | null>(null);
-  const [importing, setImporting] = useState<{ plan: ImportPlanItem[]; errors: string[] } | null>(null);
-  const [filter, setFilter] = useState<"all" | "active">("all");
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] });
-  const activeCount = profiles.filter((profile) => profile.enabled).length;
-  const shown = filter === "active" ? profiles.filter((profile) => profile.enabled) : profiles;
-
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    const parsed = parseProfileFile(await file.text());
-    const tools = toolsQuery.data ?? (await subagentsApi.tools());
-    const skills = skillsQuery.data ?? (await skillsApi.list());
-    setImporting({ plan: planImport(parsed.profiles, profiles, tools, skills.filter((skill) => skill.enabled && !skill.tampered).map((skill) => skill.name)), errors: parsed.errors });
-  }
-
-  return (
-    <PaneCard
-      title="Subagent profiles"
-      note={`${activeCount} of ${profiles.length} active`}
-      actions={
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={busy}
-            onClick={async () => {
-              if ((await confirmAction("Your changes to the built-in profiles are lost; your own profiles stay.", { title: "Restore built-in profiles?", confirmLabel: "Restore", destructive: true })) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
-            }}
-          >
-            Restore defaults
-          </Button>
-          <FilePickButton size="sm" label="Import profiles…" accept="application/json,.json" aria-label="Import profiles…" onPick={(file) => void onFile(file ?? undefined)} />
-          <Button variant="primary" size="sm" onClick={() => setEditing("new")}>New profile</Button>
-        </div>
-      }
-    >
-      <PaneNote>Each profile picks the tools and skills a helper may use. Turned-off profiles are not offered to the assistant.</PaneNote>
-      {importing ? (
-        <ImportPreview
-          plan={importing.plan}
-          errors={importing.errors}
-          onCancel={() => setImporting(null)}
-          onDone={async () => {
-            setImporting(null);
-            await refresh();
-          }}
-        />
-      ) : null}
-      {profiles.length > 0 ? (
-        <PaneBlock className="flex items-center gap-2" role="group" aria-label="Show profiles">
-          <Button size="sm" variant="secondary" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
-            All
-          </Button>
-          <Button size="sm" variant="secondary" aria-pressed={filter === "active"} onClick={() => setFilter("active")}>
-            Active
-          </Button>
-        </PaneBlock>
-      ) : null}
-      {profiles.length === 0 ? (
-        <PaneBlock>
-          <EmptyState icon={Bot}>No profiles.</EmptyState>
-        </PaneBlock>
-      ) : null}
-      {profiles.length > 0 && shown.length === 0 ? (
-        <PaneBlock>
-          <EmptyState icon={Bot}>No active profiles. Turn one on to offer it to the assistant.</EmptyState>
-        </PaneBlock>
-      ) : null}
-        {shown.map((profile) => (
-          <PaneBlock key={profile.id} className={profile.enabled ? "" : "opacity-70"}>
-            <div className="flex flex-wrap items-center gap-2">
-              <SubagentAvatar name={profile.name} icon={profile.icon} tint={profile.tint} />
-              <span className="text-callout font-medium">{profile.name}</span>
-              {profile.builtin ? <Badge>Built-in</Badge> : null}
-              {profile.enabled ? null : <Badge>Off</Badge>}
-              {profile.id === defaultProfile ? <Badge tone="good">Default</Badge> : null}
-              <span className="ml-auto">
-                <SwitchRow
-                  checked={profile.enabled}
-                  disabled={busy || profile.id === defaultProfile}
-                  onCheckedChange={async (value) => {
-                    if (await run(() => subagentsApi.update(profile.id, { enabled: value }), value ? "Profile turned on" : "Profile turned off")) await refresh();
-                  }}
-                  label={<><span className="sr-only">{profile.name}: </span>Turned on</>}
-                />
-              </span>
-              {profile.warnings?.length ? <Badge tone="warn"><span className="inline-flex items-center gap-1"><TriangleAlert className="icon-sm" aria-hidden />Risky tool mix</span></Badge> : null}
-            </div>
-            <p className="mt-1 text-footnote text-muted-foreground">{profile.description}</p>
-            {profile.availability_warnings?.map((warning) => (
-              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-callout text-warning-text">
-                <WarningText>{warning.message}</WarningText>
-              </p>
-            ))}
-            <p className="mt-1 break-words font-mono text-footnote text-muted-foreground">{profile.tools.join(", ") || "no tools"}</p>
-            {profile.skills.length ? <p className="mt-1 break-words text-footnote text-muted-foreground">Skills: {profile.skills.join(", ")}</p> : null}
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={() => setEditing(profile)}>
-                Edit
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <IconButton size="sm" label={`More actions for ${profile.name}`} disabled={busy}>
-                    <MoreHorizontal aria-hidden />
-                  </IconButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuItem onSelect={() => setDuplicating(profile)}>Duplicate…</DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={async () => {
-                      if ((await confirmAction(`"${profile.name}" is deleted.`, { title: "Delete profile?", confirmLabel: "Delete", destructive: true })) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
-                    }}
-                  >
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </PaneBlock>
-        ))}
-      {editing && toolsQuery.data ? (
-        <ProfileForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} tools={toolsQuery.data} skills={skillsQuery.data ?? []} models={modelsQuery.data?.map((model) => model.model_id) ?? []} onDone={() => setEditing(null)} />
-      ) : null}
-      <PromptDialog
-        open={duplicating !== null}
-        title="Duplicate profile"
-        label="ID for the copy (lowercase letters, digits and -)"
-        initialValue={duplicating ? `${duplicating.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "profile"}-copy` : ""}
-        confirmLabel="Duplicate"
-        onCancel={() => setDuplicating(null)}
-        onSubmit={async (newId) => {
-          const source = duplicating;
-          setDuplicating(null);
-          if (source && (await run(() => subagentsApi.duplicate(source.id, newId), "Profile duplicated"))) await refresh();
-        }}
-      />
-    </PaneCard>
-  );
-}
-
-export function SubagentsSection() {
-  const settings = useQuery({ queryKey: ["subagent-settings"], queryFn: subagentsApi.settings });
-  const profiles = useQuery({ queryKey: ["subagent-profiles"], queryFn: subagentsApi.profiles });
-  return (
-    <div className="flex flex-col gap-3">
-      <PaneQuery query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</PaneQuery>
-      <SuggestionsCard />
-      <PaneQuery query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} defaultProfile={settings.data?.default_profile} /> : null}</PaneQuery>
-    </div>
   );
 }
