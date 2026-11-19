@@ -83,6 +83,7 @@ const TEXT: Record<string, readonly [title: string, hint: string]> = {
   mcp_secret_cleanup_failed: ["Secret cleanup failed", "Remove the secret by hand."],
   mcp_server_exists: ["Server already exists", "Use another name."],
   mcp_server_not_found: ["Server not found", "It may have been removed."],
+  package_malware: ["This package was not installed", "Works does not install versions reported as malware. Choose another version or another server."],
   memory_not_found: ["Memory not found", "It may have been deleted."],
   message_not_found: ["Message not found", "It may have been deleted."],
   method_not_allowed: ["Action not allowed", "Use the app instead."],

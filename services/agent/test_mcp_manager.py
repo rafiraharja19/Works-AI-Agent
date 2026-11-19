@@ -267,7 +267,7 @@ class AdminRouterTests(McpCase):
         with self.assertRaises(HTTPException):
             self.run_async(admin.approve_mcp_server("tidak-ada"))
         decisions = [(e["tool"], e["decision"]) for e in reversed(audit.recent(10))]
-        self.assertEqual(decisions, [("mcp:fixture", "approved"), ("mcp:fixture", "denied"), ("mcp:fixture", "denied")])
+        self.assertEqual(decisions, [("mcp:fixture", "allowed"), ("mcp:fixture", "approved"), ("mcp:fixture", "denied"), ("mcp:fixture", "denied")])
 
     def test_invalid_registration_is_a_400(self):
         with self.assertRaises(HTTPException) as bad:

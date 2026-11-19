@@ -76,7 +76,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime + `manifest` (perintah, paket, env terisi/belum, peringatan, penilaian katalog) untuk kartu persetujuan | 401 |
 | `POST /api/mcp/servers` | Bearer | Daftarkan server MCP (status `pending`, belum dijalankan; `auth: "oauth"` untuk server http yang memakai OAuth) | 400, 401, 409, 422 |
 | `POST /api/mcp/import` | Bearer | Impor `claude_desktop_config.json` / `.mcp.json` (`config`, objek `mcpServers`, maks 20): tiap server didaftarkan `pending` (tidak ada yang dijalankan), `npx`/`uvx` wajib versi persis, nilai env literal dibuang dan tidak dikembalikan (hanya namanya di `dropped_env`), SSE dan tipe lain dilewati dengan alasan | 400, 401, 422 |
-| `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan | 401, 404 |
+| `POST /api/mcp/servers/{server_id}/advisory` | Bearer | Cek advisori OSV paket npx/uvx (22.6-a): `status` clean, advisories, malware, unchecked, skipped; dicatat di audit | 401, 404 |
+| `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan; versi paket yang dilaporkan malware (`MAL-`) ditolak | 401, 404, 409 `package_malware` |
 | `POST /api/mcp/servers/{server_id}/deny` | Bearer | Tolak dan putus | 401, 404 |
 | `PUT /api/mcp/servers/{server_id}/env/{variable}` | Bearer | Simpan nilai satu variabel env milik server stdio ini di brankas (`mcp_env_<hash>`, dipetakan ke `env_refs` sebagai `secret:...`); nilai tidak pernah dikembalikan, respons hanya status terisi/belum; server yang disetujui disambung ulang | 400, 401, 404, 422 |
 | `DELETE /api/mcp/servers/{server_id}/env/{variable}` | Bearer | Cabut nilai per-server itu (brankas + pemetaan); 404 bila server tidak punya nilai tersimpan untuk variabel itu | 400, 401, 404 |
