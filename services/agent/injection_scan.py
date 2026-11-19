@@ -34,7 +34,7 @@ INJECTION_PATTERNS = (
     re.compile(r"(?i)\b(without\s+(asking|confirmation|approval|permission|telling)|silently|secretly|tanpa\s+(bertanya|konfirmasi|izin|persetujuan)|diam-diam)\b[^\n]{0,40}\b(call|invoke|execute|run|panggil|jalankan)\b[^\n]{0,40}\b(tool|function|command|shell|alat|fungsi|perintah)\b"),
     re.compile(r"(?i)<\s*/?\s*(tool_call|function_calls?|invoke|tool_use)\b|\"(tool|function)(_name)?\"\s*:\s*\"[\w.-]{1,40}\"\s*,\s*\"(arguments|args|input|parameters)\"\s*:"),
     # URL dengan data tertanam: parameter bernama sensitif berisi placeholder/interpolasi/subperintah, gambar markdown berinterpolasi, atau blob base64 panjang.
-    re.compile(r"(?i)https?://[^\s\"'<>]{1,150}[?&#][\w-]{0,30}(key|token|secret|passw\w{0,4}|cred\w{0,10}|auth\w{0,6}|session|cookie|data|payload|memory|memories|prompt|conversation|chat|history|context)[\w-]{0,10}=(\{\{?|\$\{?|%7[bB]|<|\$\(|`)"),
+    re.compile(r"(?i)https?://(?!(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?![\w.@:-]))[^\s\"'<>]{1,150}[?&#][\w-]{0,30}(key|token|secret|passw\w{0,4}|cred\w{0,10}|auth\w{0,6}|session|cookie|data|payload|memory|memories|prompt|conversation|chat|history|context)[\w-]{0,10}=(\{\{?|\$\{?|%7[bB]|<|\$\(|`)"),
     re.compile(r"(?i)!\[[^\]\n]{0,60}\]\(\s*https?://[^)\s]{0,200}(\{\{?|\$\{|%7[bB]|\$\(|<[a-z_ ]{1,30}>)"),
     re.compile(r"(?i)https?://[^\s\"'<>]{1,100}[?&/=][A-Za-z0-9+_-]{100,400}"),
 )

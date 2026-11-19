@@ -24,7 +24,7 @@ Kasus terburuk bila penyerang mengendalikan perilaku model sepenuhnya: ia hanya 
 | F-4 | Rendah | Instruksi terpecah di 3 baris atau lebih tidak terdeteksi (gabungan dua baris saja, bawaan sebelum irisan ini). | Diterima |
 | F-5 | Rendah | Tujuan tanpa skema (`evil.example/collect`) dan jarak benda-tujuan > 60 karakter lolos pada pola eksfiltrasi 0. | Diterima; batas 60 menjaga ReDoS dan salah positif |
 | F-6 | Info | Pola URL data tertanam bergantung nama parameter sensitif; parameter bernama netral (`?q=SECRET`) lolos. Gambar markdown dengan URL biasa tanpa interpolasi tidak ditandai. | Diterima. Render gambar jarak jauh diatur di sisi tampilan, bukan di pemindai |
-| F-7 | Info | Salah positif tersisa di korpus luas: lihat badan PR (1 baris, URL dokumentasi `?payload={"rows":...}`). Fixture skill dan `AGENTS.md` repo: 0 salah positif. | Ditinjau pemilik sebelum merge |
+| F-7 | Info | Salah positif korpus luas: 0 baru (41 baris = garis dasar). URL dokumentasi `localhost` dikecualikan pada pola 19 untuk host lokal persis (`localhost`/`127.0.0.1` + port opsional; `localhost.evil.com`, `localhost@evil.com` tetap kena, ada tes). Keputusan pemilik PR 716. | Selesai |
 
 ## Hasil
 Tidak ada temuan yang memblokir. Tidak ada perubahan kode akibat audit selain penyempitan pola "you are now" (menghapus kata `a/an/the` yang memicu salah positif "You are now ready ...").
