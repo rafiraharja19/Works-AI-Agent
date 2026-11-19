@@ -16,6 +16,7 @@ import re
 from typing import Any, Optional
 
 import mcp_pin
+import osv_check
 import secret_store
 from store import catalog
 from store import mcp as mcp_store
@@ -94,6 +95,7 @@ def manifest(server: dict[str, Any]) -> dict[str, Any]:
         "command_line": command_line,
         "package": mcp_pin.package_spec(server.get("command"), server.get("args", [])),
         "pinned_version": server.get("pinned_version"),
+        "advisory": osv_check.cached(server.get("command"), server.get("args", [])) if server["transport"] == "stdio" else {"status": "skipped", "package": None, "advisories": []},  # hanya cache: daftar server tidak memanggil jaringan
         "trust": server.get("trust"),
         "env": env,
         "warnings": warnings,

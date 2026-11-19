@@ -18,6 +18,8 @@ describe("Proactive check card", () => {
     const box = (await screen.findByRole("switch", { name: "Check in the background" }));
     expect(box.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText("It has not checked yet.")).toBeTruthy();
+    expect(screen.queryByLabelText(/Check every/)).toBeNull(); // form tertutup bawaan (S-15)
+    fireEvent.click(screen.getByRole("button", { name: "Customize" }));
     expect((screen.getByLabelText(/Check every/) as HTMLInputElement).value).toBe("60");
   });
 
@@ -37,6 +39,7 @@ describe("Proactive check card", () => {
   it("saves new hours only when they changed and are valid", async () => {
     const calls = stubBackend({ "GET /api/proactive": STATUS, "PUT /api/proactive/settings": STATUS });
     renderWithApp(<ProactiveCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "Customize" }));
     const save = (await screen.findByRole("button", { name: "Save" })) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/From hour/), { target: { value: "22" } });

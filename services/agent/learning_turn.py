@@ -14,6 +14,15 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger(__name__)
 
 
+def _paused() -> bool:
+    try:
+        from store import app_settings
+
+        return app_settings.automation_paused()
+    except Exception:  # noqa: BLE001 - belajar tidak boleh menggagalkan giliran
+        return False
+
+
 def last_owner_message(conversation_id: Optional[str]) -> str:
     """Pesan pemilik terakhir di percakapan (untuk jalur resume yang tidak membawa pesan awal); '' bila tidak ada."""
     if not conversation_id:
@@ -77,7 +86,7 @@ def run(message: str, answer: str, trace: list[tuple[str, bool]], history: list[
         logger.warning("tinjauan belajar dilewati: %s", type(exc).__name__)
     try:
         if memory_extract.enabled():
-            extracted = memory_extract.extract_and_store(message, answer, conversation_id=conversation_id) or []
+            extracted = memory_extract.extract_and_store(message, answer, conversation_id=conversation_id, source_kind=learning.untrusted_source([name for name, _ in trace or []])) or []
     except Exception as exc:  # noqa: BLE001
         logger.warning("ekstraksi memori dilewati: %s", type(exc).__name__)
     if message_id:
@@ -104,6 +113,8 @@ def schedule(
     """Jadwalkan pembelajaran di thread latar bila giliran layak; None bila tidak. Tidak menunggu hasil dan tidak pernah melempar."""
     if not eligible(owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat):
         return None
+    if _paused():
+        return None  # henti darurat (22.6-b): belajar latar diam
     work = runner or run
     thread = threading.Thread(
         target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **({"message_id": message_id} if message_id else {})),

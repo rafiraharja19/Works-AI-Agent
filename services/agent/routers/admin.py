@@ -19,6 +19,7 @@ import mcp_import
 import mcp_manager
 import mcp_oauth
 import mcp_secrets
+import osv_check
 import secret_store
 from store import audit, db
 from store import mcp as mcp_store
@@ -145,11 +146,30 @@ async def import_mcp_config(body: McpImportRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from None
 
 
+def _advisory_check(server_id: str) -> dict:
+    """Cek OSV untuk server ini (22.6-a) dan catat ke ``audit_log``. 404 bila tidak ada; ``skipped`` tanpa jaringan bila bukan npx/uvx."""
+    server = mcp_store.get(server_id)
+    if server is None:
+        raise api_error(404, "mcp_server_not_found", "Server not found.")
+    result = osv_check.check(server.get("command"), server.get("args") or []) if server["transport"] == "stdio" else osv_check.check(None, [])
+    _record(f"mcp:{server_id}", "admin", osv_check.audit_decision(result), summary=osv_check.audit_summary(result), detail=osv_check.audit_detail(result), actor="user")
+    return result
+
+
+@router.post("/api/mcp/servers/{server_id}/advisory")
+async def check_mcp_advisory(server_id: str) -> dict:
+    """Hasil cek advisori untuk kartu izin pasang: ``status`` clean | advisories | malware | unchecked | skipped."""
+    return await asyncio.to_thread(_advisory_check, server_id)
+
+
 @router.post("/api/mcp/servers/{server_id}/approve")
 async def approve_mcp_server(server_id: str) -> dict:
+    advisory = await asyncio.to_thread(_advisory_check, server_id)
+    if advisory["status"] == "malware":  # K-13: MAL- selalu menolak
+        raise api_error(409, "package_malware", "This package version is reported as malware, so Works did not install it.")
     if not await asyncio.to_thread(mcp_store.set_status, server_id, "approved"):
         raise api_error(404, "mcp_server_not_found", "Server not found.")
-    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP", actor="user")
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP", detail={"osv": advisory["status"]}, actor="user")
     connected = await asyncio.to_thread(mcp_manager.manager.connect, server_id)
     return {"id": server_id, "status": "approved", "connected": connected}
 

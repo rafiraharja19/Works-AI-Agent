@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 import learning
 import learning_quota
 from secret_redaction import redact_secrets
-from store import db
+from store import app_settings, db
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ def needed_messages(idle_seconds: float) -> int:
 
 def should_run(now: datetime, *, idle_seconds: float, busy: bool) -> bool:
     """Menyala, aplikasi idle, tidak sibuk, dan cukup pesan baru."""
-    if busy or idle_seconds < MIN_IDLE_SECONDS or not learning.enabled():
+    if busy or idle_seconds < MIN_IDLE_SECONDS or app_settings.automation_paused() or not learning.enabled():  # jeda: henti darurat (22.6-b)
         return False
     return count_new() >= needed_messages(idle_seconds)
 

@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 import agent_memory
-from store import db
+from store import app_settings, db
 
 logger = logging.getLogger(__name__)
 
@@ -91,7 +91,7 @@ def due(now: Optional[datetime] = None) -> bool:
 
 
 def should_run(now: datetime, *, idle_seconds: float, busy: bool) -> bool:
-    return not busy and idle_seconds >= IDLE_SECONDS and due(now)
+    return not app_settings.automation_paused() and not busy and idle_seconds >= IDLE_SECONDS and due(now)  # henti darurat (22.6-b)
 
 
 # --- putaran ----------------------------------------------------------------------------------------------------------

@@ -1,0 +1,47 @@
+"""Henti darurat otomasi (Fase 22.6-b, M-80, K-14): satu pintu untuk menjeda dan melanjutkan, dipakai pane Settings, menu tray, dan perintah kanal.
+
+Cakupan saat dijeda: jadwal jatuh tempo, proactive, webhook, belajar latar, dan pesan masuk kanal. Tugas yang sudah berjalan tidak dibunuh.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+import schedule
+from store import app_settings, audit
+from store import jobs as job_store
+
+PAUSED_REPLY = "Works is paused. Send /resume to continue."
+PAUSE_ACK = "Works is paused. Schedules, checks, webhooks, and incoming messages wait. Send /resume to continue."
+
+
+def paused() -> bool:
+    return app_settings.automation_paused()
+
+
+def catch_up_count(now: Optional[datetime] = None) -> int:
+    """Jadwal jatuh tempo yang akan berjalan sekali setelah dilanjutkan (``catch_up=run_once``)."""
+    due = job_store.due_jobs(schedule.iso(now or datetime.now(timezone.utc)))
+    return sum(1 for job in due if job.get("catch_up") != "skip")
+
+
+def set_paused(value: bool, *, channel: str, changes: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Simpan keadaan lalu catat di ``audit_log``. ``changes`` memuat kunci lain yang ikut diubah (dari PUT ui-settings)."""
+    result = app_settings.update_ui_settings({**(changes or {}), "automation_paused": bool(value)})
+    audit.record_quietly("automation_pause" if value else "automation_resume", "admin", "allowed", summary="otomasi dijeda" if value else "otomasi dilanjutkan", channel=channel, actor="user")
+    return result
+
+
+def command(name: str, channel: str) -> Optional[str]:
+    """Balasan untuk ``/pause`` atau ``/resume``; None untuk perintah lain. Pemanggil WAJIB sudah memeriksa daftar izin pengirim."""
+    if name == "/pause":
+        set_paused(True, channel=channel)
+        return PAUSE_ACK
+    if name == "/resume":
+        count = catch_up_count()
+        set_paused(False, channel=channel)
+        if not count:
+            return "Works is running again."
+        return f"Works is running again. {count} scheduled task{' that was' if count == 1 else 's that were'} due will run now."
+    return None

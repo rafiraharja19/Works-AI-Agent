@@ -26,6 +26,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
+import automation_pause
 import secret_store
 import whatsapp_install
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
@@ -292,8 +293,16 @@ class WhatsAppGateway:
         if number in self.pending:
             await self._answer_pending(number, text)
             return
-        if text.startswith("/"):
+        command = text.split()[0].lower() if text.startswith("/") else ""
+        reply = await asyncio.to_thread(automation_pause.command, command, CHANNEL_WHATSAPP)  # hanya setelah lolos daftar izin (22.6-b)
+        if reply is not None:
+            await self._send(number, reply)
+            return
+        if command:
             await self._command(number, text)
+            return
+        if await asyncio.to_thread(automation_pause.paused):
+            await self._send(number, automation_pause.PAUSED_REPLY)
             return
         await self._chat(number, text)
 
