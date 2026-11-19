@@ -58,6 +58,7 @@ const state = {
   /** Keadaan jendela saat dipulihkan atau terakhir disimpan; pembanding agar jendela yang tidak diubah tidak ditulis ulang. */ windowBaseline: null,
   /** @type {Tray | null} */ tray: null,
   /** @type {AbortController | null} */ notifier: null,
+  automationPaused: false,
   settings: loadSettings(settingsPath()),
   persisted: loadState(statePath()),
   connection: { apiBase: "", token: "", version: app.getVersion(), platform: process.platform },
@@ -188,6 +189,7 @@ function createWindow() {
   for (const event of ["resize", "move", "maximize", "unmaximize"]) window.on(event, scheduleSave);
   window.on("hide", () => saveWindowState(window));
   window.on("show", refreshTray);
+  window.on("blur", () => void refreshPaused()); // pengguna biasanya baru mengubahnya di Settings, lalu membuka tray
   window.on("hide", refreshTray);
   window.on("closed", () => {
     clearTimeout(saveTimer);
@@ -392,7 +394,7 @@ async function loadUi() {
 }
 
 async function backendFetch(path, init = {}) {
-  return fetch(`${state.backend.origin}${path}`, { ...init, headers: { Authorization: `Bearer ${state.connection.token}` }, signal: AbortSignal.timeout(5000) });
+  return fetch(`${state.backend.origin}${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${state.connection.token}` }, signal: AbortSignal.timeout(5000) });
 }
 
 // --- Quit ------------------------------------------------------------------------------------------------------------------------
@@ -532,17 +534,43 @@ async function refreshWaiting() {
   refreshTray();
 }
 
+/** Henti darurat otomasi (22.6-b): keadaan dibaca dari backend (satu sumber dengan Settings dan kanal); gagal dibaca = dianggap tidak dijeda dan menu tidak berubah. */
+async function refreshPaused() {
+  if (!state.backend || state.quitting) return;
+  try {
+    const paused = (await backendFetch("/api/ui-settings").then((r) => r.json())).automation_paused === true;
+    if (paused === state.automationPaused) return;
+    state.automationPaused = paused;
+    refreshTray();
+  } catch {
+    // backend belum siap: biarkan keadaan terakhir
+  }
+}
+
+async function toggleAutomationPause() {
+  const next = !state.automationPaused;
+  try {
+    const response = await backendFetch("/api/ui-settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automation_paused: next }) });
+    if (response.ok) state.automationPaused = (await response.json()).automation_paused === true;
+  } catch {
+    logLine("pause automations: backend tidak terjangkau");
+  }
+  refreshTray();
+}
+
 function startKeepAwake() {
   if (state.awakeTimer) return;
   state.awakeTimer = setInterval(() => {
     void refreshKeepAwake();
     void refreshWaiting();
     void refreshInboxBadge();
+    void refreshPaused();
   }, 30_000);
   state.awakeTimer.unref();
   void refreshKeepAwake();
   void refreshWaiting();
   void refreshInboxBadge();
+  void refreshPaused();
 }
 
 // --- tray, autostart, perintah dari renderer -------------------------------------------------------------------------------------
@@ -559,6 +587,8 @@ function refreshTray() {
       trayMenuTemplate({
         windowVisible: Boolean(state.window?.isVisible()),
         waitingCount: state.waitingCount,
+        paused: state.automationPaused,
+        onTogglePause: () => void toggleAutomationPause(),
         onOpenActivity: () => showWindow("#/tasks?tab=activity"),
         onOpen: () => showWindow(),
         onClose: () => state.window?.close(),

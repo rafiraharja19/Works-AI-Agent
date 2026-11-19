@@ -24,6 +24,7 @@ import time
 from email.message import EmailMessage
 from typing import Any, Awaitable, Callable, Optional
 
+import automation_pause
 import google_oauth
 import injection_scan
 from channels import CHANNEL_EMAIL, Principal, layer as default_layer
@@ -232,6 +233,8 @@ class EmailGateway:
     # polling
 
     async def poll_once(self) -> int:
+        if await asyncio.to_thread(automation_pause.paused):
+            return 0  # henti darurat (22.6-b): riwayat tidak dimajukan, surat diproses setelah dilanjutkan
         history_id = await asyncio.to_thread(remote.get_email_history_id)
         if not history_id:  # pertama kali: mulai dari sekarang, surat lama tidak diproses
             profile = await self.client.profile()
@@ -294,6 +297,10 @@ class EmailGateway:
     # satu surat
 
     async def handle_message_id(self, message_id: str) -> None:
+        if await asyncio.to_thread(automation_pause.paused):
+            if message_id not in self._backlog:
+                self._backlog.append(message_id)  # dijeda sesudah polling: tunda, jangan balas
+            return
         try:
             message = await self.client.get_message(message_id)
             await self.handle_message(message)

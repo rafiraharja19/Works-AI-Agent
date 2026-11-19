@@ -14,6 +14,15 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger(__name__)
 
 
+def _paused() -> bool:
+    try:
+        from store import app_settings
+
+        return app_settings.automation_paused()
+    except Exception:  # noqa: BLE001 - belajar tidak boleh menggagalkan giliran
+        return False
+
+
 def last_owner_message(conversation_id: Optional[str]) -> str:
     """Pesan pemilik terakhir di percakapan (untuk jalur resume yang tidak membawa pesan awal); '' bila tidak ada."""
     if not conversation_id:
@@ -104,6 +113,8 @@ def schedule(
     """Jadwalkan pembelajaran di thread latar bila giliran layak; None bila tidak. Tidak menunggu hasil dan tidak pernah melempar."""
     if not eligible(owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat):
         return None
+    if _paused():
+        return None  # henti darurat (22.6-b): belajar latar diam
     work = runner or run
     thread = threading.Thread(
         target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **({"message_id": message_id} if message_id else {})),

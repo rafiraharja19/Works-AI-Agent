@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict
 
+import automation_pause
 from store import app_settings
 
 router = APIRouter()
@@ -19,17 +20,23 @@ class UiSettingsUpdate(BaseModel):
     auto_mode_warning_ack: Optional[bool] = None
     tool_activity_view: Optional[Literal["collapsed", "expanded"]] = None
     notify_telegram: Optional[bool] = None
+    automation_paused: Optional[bool] = None
 
 
 @router.get("/api/ui-settings")
 async def get_ui_settings() -> dict:
-    return await asyncio.to_thread(app_settings.get_ui_settings)
+    def read() -> dict:
+        return {**app_settings.get_ui_settings(), "automation_paused_since": app_settings.automation_paused_since()}
+
+    return await asyncio.to_thread(read)
 
 
 @router.put("/api/ui-settings")
 async def put_ui_settings(body: UiSettingsUpdate) -> dict:
     changes = {key: value for key, value in body.model_dump().items() if value is not None}
     try:
+        if "automation_paused" in changes:
+            return await asyncio.to_thread(automation_pause.set_paused, changes["automation_paused"], channel="desktop", changes=changes)
         return await asyncio.to_thread(app_settings.update_ui_settings, changes)
     except ValueError as exc:
         raise api_error(422, "invalid_setting", str(exc)) from None

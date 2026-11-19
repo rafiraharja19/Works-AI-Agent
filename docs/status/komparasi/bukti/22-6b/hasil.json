@@ -1,0 +1,122 @@
+{
+  "light-720": {
+    "before": "false",
+    "moved": false,
+    "formsOpen": false,
+    "expanded": [
+      "Add webhook:false",
+      "Customize:false",
+      "Add hook:false"
+    ],
+    "afterClick": "true",
+    "backend": true,
+    "since": true,
+    "sinceText": "Paused since 2:00 PM.",
+    "pausedBadges": 3,
+    "overdue": false,
+    "note": true,
+    "customizeOpens": true,
+    "hscroll": false,
+    "resumed": false
+  },
+  "light-1280": {
+    "before": "false",
+    "moved": false,
+    "formsOpen": false,
+    "expanded": [
+      "Add webhook:false",
+      "Customize:false",
+      "Add hook:false"
+    ],
+    "afterClick": "true",
+    "backend": true,
+    "since": true,
+    "sinceText": "Paused since 2:00 PM.",
+    "pausedBadges": 3,
+    "overdue": false,
+    "note": true,
+    "customizeOpens": true,
+    "hscroll": false,
+    "resumed": false
+  },
+  "light-1920": {
+    "before": "false",
+    "moved": false,
+    "formsOpen": false,
+    "expanded": [
+      "Add webhook:false",
+      "Customize:false",
+      "Add hook:false"
+    ],
+    "afterClick": "true",
+    "backend": true,
+    "since": true,
+    "sinceText": "Paused since 2:00 PM.",
+    "pausedBadges": 3,
+    "overdue": false,
+    "note": true,
+    "customizeOpens": true,
+    "hscroll": false,
+    "resumed": false
+  },
+  "dark-720": {
+    "before": "false",
+    "moved": false,
+    "formsOpen": false,
+    "expanded": [
+      "Add webhook:false",
+      "Customize:false",
+      "Add hook:false"
+    ],
+    "afterClick": "true",
+    "backend": true,
+    "since": true,
+    "sinceText": "Paused since 2:00 PM.",
+    "pausedBadges": 3,
+    "overdue": false,
+    "note": true,
+    "customizeOpens": true,
+    "hscroll": false,
+    "resumed": false
+  },
+  "dark-1280": {
+    "before": "false",
+    "moved": false,
+    "formsOpen": false,
+    "expanded": [
+      "Add webhook:false",
+      "Customize:false",
+      "Add hook:false"
+    ],
+    "afterClick": "true",
+    "backend": true,
+    "since": true,
+    "sinceText": "Paused since 2:01 PM.",
+    "pausedBadges": 3,
+    "overdue": false,
+    "note": true,
+    "customizeOpens": true,
+    "hscroll": false,
+    "resumed": false
+  },
+  "dark-1920": {
+    "before": "false",
+    "moved": false,
+    "formsOpen": false,
+    "expanded": [
+      "Add webhook:false",
+      "Customize:false",
+      "Add hook:false"
+    ],
+    "afterClick": "true",
+    "backend": true,
+    "since": true,
+    "sinceText": "Paused since 2:01 PM.",
+    "pausedBadges": 3,
+    "overdue": false,
+    "note": true,
+    "customizeOpens": true,
+    "hscroll": false,
+    "resumed": false
+  }
+}

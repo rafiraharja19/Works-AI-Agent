@@ -24,7 +24,7 @@ import activity
 import learning_quota
 import schedule
 from secret_redaction import redact_secrets
-from store import db
+from store import app_settings, db
 from store import jobs as job_store
 
 logger = logging.getLogger(__name__)
@@ -128,6 +128,8 @@ def due(now: datetime, config: Optional[dict[str, Any]] = None) -> bool:
 
 
 def should_run(now: datetime, *, idle_seconds: Optional[float] = None, busy: bool = False) -> bool:
+    if app_settings.automation_paused():
+        return False  # henti darurat (22.6-b)
     config = settings()
     idle = activity.idle_seconds() if idle_seconds is None else idle_seconds
     return bool(config["enabled"]) and not busy and idle >= IDLE_SECONDS and in_active_hours(now, config) and due(now, config)
