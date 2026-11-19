@@ -12,3 +12,4 @@
 - vitest `chat-side-chat`, `code-theme-picker`, `chat-store-learned` (maxWorkers=2), 5 kali berturut-turut: 5/5 hijau, 27 tes tiap putaran.
 - Electron `chat-16-lanjut-interaksi` (slot-2, build UI baru, terang+gelap), 5 kali berturut-turut: 5/5 `20/20 OK`.
 - Catatan jujur: `code-theme-picker` dan `chat-store-learned` tidak ditemukan gagal di log CI yang bisa dijangkau; tidak ada akar spesifik selain batas 5 dtk di atas, jadi penguatannya hanya batas tunggu.
+- Putaran CI pertama PR 710: vitest 1770/1770 hijau, tetapi Electron gagal `timeout CDP Page.enable` (renderer belum menjawab 60 dtk saat start di runner padat). Perbaikan: sambungan awal + `Page.enable` diulang (15 dtk per percobaan, maks 150 dtk) sampai menjawab; 3 putaran lokal tambahan `20/20 OK`.
