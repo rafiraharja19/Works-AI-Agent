@@ -27,6 +27,15 @@ class ProviderBody(BaseModel):
     key_strategy: Optional[Literal["round_robin", "priority"]] = Field(default=None)  # None = tidak berubah (15.10-d)
 
 
+class ProbeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str = Field(max_length=32)
+    base_url: Optional[str] = Field(default=None, max_length=1024)
+    secret_name: Optional[str] = Field(default=None, max_length=100)
+    api_key: Optional[str] = None  # tanpa max_length: galat validasi FastAPI memantulkan nilai input; panjang diperiksa di provider_admin
+
+
 class ModelBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -74,6 +83,12 @@ async def list_provider_presets() -> dict:
         return {"presets": await asyncio.to_thread(provider_presets.load)}
     except provider_presets.PresetError:
         raise api_error(500, "presets_invalid", "The provider preset file is invalid.") from None
+
+
+@router.post("/api/providers/probe")
+async def probe_provider(body: ProbeBody) -> dict:
+    """Uji sambungan dan ambil daftar model (22.2-b). Kunci tidak dikembalikan atau dicatat. Tidak ada di daftar putih remote."""
+    return await _run(provider_admin.probe, body.kind, body.base_url, secret_name=body.secret_name, api_key=body.api_key)
 
 
 @router.put("/api/providers/{provider_id}")

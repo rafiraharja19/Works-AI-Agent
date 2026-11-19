@@ -193,3 +193,135 @@ class AnthropicTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _FakeResponse:
+    def __init__(self, status=200, body=b"", chunks=None, fail_after=None):
+        self.status_code, self.closed = status, False
+        self._chunks = chunks if chunks is not None else [body]
+        self._fail = fail_after
+
+    def iter_content(self, _size):
+        for chunk in self._chunks:
+            yield chunk
+        if self._fail:
+            raise OSError("reset")
+
+    def close(self):
+        self.closed = True
+
+
+class ProbeTests(unittest.TestCase):
+    """22.2-b: uji sambungan dan daftar model, tanpa jaringan (web_extract._request diganti)."""
+
+    def setUp(self) -> None:
+        from unittest import mock
+
+        import web_extract
+
+        self.web_extract, self.calls, self.reply = web_extract, [], _FakeResponse()
+        self.addCleanup(mock.patch.stopall)
+
+        def fake_request(ip, port, scheme, host, target, headers, timeout):
+            self.calls.append({"ip": ip, "port": port, "scheme": scheme, "host": host, "target": target, "headers": headers, "timeout": timeout})
+            if isinstance(self.reply, Exception):
+                raise self.reply
+            return self.reply
+
+        mock.patch.object(web_extract, "_request", fake_request).start()
+        mock.patch.object(web_extract, "_getaddrinfo", lambda host, port, *a, **k: [(2, 1, 6, "", ("93.184.216.34", port))]).start()
+
+    def probe(self, **kw):
+        import provider_admin
+
+        kw.setdefault("kind", "openai_compat")
+        kw.setdefault("base_url", "https://api.example.com/v1")
+        return provider_admin.probe(kw.pop("kind"), kw.pop("base_url"), **kw)
+
+    def test_ok_lists_models_and_never_echoes_the_key(self) -> None:
+        self.reply = _FakeResponse(200, json.dumps({"data": [{"id": "m-1"}, {"id": "m-2"}, {"id": "bad id"}]}).encode())
+        result = self.probe(api_key="sk-secret")
+        self.assertEqual((result["status"], result["models"], result["ok"]), ("ok", ["m-1", "m-2"], True))
+        self.assertNotIn("sk-secret", json.dumps(result))
+        self.assertEqual(self.calls[0]["headers"]["authorization"], "Bearer sk-secret")
+        self.assertEqual((self.calls[0]["ip"], self.calls[0]["target"], self.calls[0]["timeout"][1] <= 15.0), ("93.184.216.34", "/v1/models", True))
+        self.assertTrue(self.reply.closed)
+
+    def test_gemini_and_anthropic_shapes(self) -> None:
+        self.reply = _FakeResponse(200, json.dumps({"models": [{"name": "models/gemini-x"}]}).encode())
+        self.assertEqual(self.probe(kind="gemini", base_url=None, api_key="k")["models"], ["gemini-x"])
+        self.assertEqual(self.calls[0]["headers"]["x-goog-api-key"], "k")
+        self.reply = _FakeResponse(200, json.dumps({"data": [{"id": "claude-x"}]}).encode())
+        self.assertEqual(self.probe(kind="anthropic", base_url=None, api_key="k")["models"], ["claude-x"])
+        self.assertEqual(self.calls[1]["headers"]["x-api-key"], "k")
+
+    def test_401_is_key_rejected(self) -> None:
+        self.reply = _FakeResponse(401, b"{}")
+        self.assertEqual(self.probe(api_key="bad")["status"], "key_rejected")
+
+    def test_404_or_empty_list_is_no_model_list_and_flow_continues(self) -> None:
+        self.reply = _FakeResponse(404, b"")
+        result = self.probe()
+        self.assertEqual((result["status"], result["ok"]), ("no_model_list", True))
+        self.reply = _FakeResponse(200, b"not json")
+        self.assertEqual(self.probe()["status"], "no_model_list")
+
+    def test_timeout_and_broken_body_are_not_reachable(self) -> None:
+        self.reply = self.web_extract.WebExtractError("fetch_failed", "x")
+        self.assertEqual(self.probe()["status"], "not_reachable")
+        self.reply = _FakeResponse(200, chunks=[b"{"], fail_after=True)
+        self.assertEqual(self.probe()["status"], "not_reachable")
+
+    def test_huge_body_is_cut(self) -> None:
+        import provider_admin
+
+        self.reply = _FakeResponse(200, chunks=[b"x" * 65536] * (provider_admin.PROBE_MAX_BYTES // 65536 + 2))
+        self.assertEqual(self.probe()["status"], "bad_response")
+        self.assertTrue(self.reply.closed)
+
+    def test_redirect_is_not_followed(self) -> None:
+        self.reply = _FakeResponse(302, b"")
+        self.assertEqual(self.probe()["status"], "bad_response")
+        self.assertEqual(len(self.calls), 1)
+
+    def test_private_non_local_addresses_are_refused_before_any_request(self) -> None:
+        import provider_admin
+
+        for url in ("https://192.168.1.5/v1", "https://10.0.0.1/v1", "https://169.254.169.254/v1", "https://[fd00::1]/v1", "https://user:p@api.example.com/v1", "https://api.example.com:8443/v1"):
+            with self.assertRaises(provider_admin.AdminError, msg=url):
+                self.probe(base_url=url)
+        self.web_extract._getaddrinfo = lambda host, port, *a, **k: [(2, 1, 6, "", ("10.1.2.3", port))]
+        with self.assertRaises(provider_admin.AdminError):
+            self.probe(base_url="https://rebind.example.com/v1")
+        self.assertEqual(self.calls, [])
+
+    def test_local_hosts_are_allowed_on_any_port_without_key(self) -> None:
+        self.reply = _FakeResponse(200, json.dumps({"data": [{"id": "llama3"}]}).encode())
+        self.assertEqual(self.probe(base_url="http://localhost:11434/v1")["models"], ["llama3"])
+        self.assertEqual((self.calls[0]["ip"], self.calls[0]["port"], "authorization" in self.calls[0]["headers"]), ("127.0.0.1", 11434, False))
+        self.probe(base_url="http://[::1]:1234/v1")
+        self.assertEqual(self.calls[1]["ip"], "::1")
+
+    def test_local_provider_that_does_not_answer(self) -> None:
+        self.reply = self.web_extract.WebExtractError("fetch_failed", "x")
+        self.assertEqual(self.probe(base_url="http://localhost:11434/v1")["status"], "not_reachable")
+        self.assertEqual([c["ip"] for c in self.calls], ["127.0.0.1", "::1"])
+
+    def test_bad_key_characters_are_refused(self) -> None:
+        import provider_admin
+
+        for key in ("a\r\nX: y", "has space", "x" * 5000):
+            with self.assertRaises(provider_admin.AdminError):
+                self.probe(api_key=key)
+
+    def test_check_key_uses_probe(self) -> None:
+        from unittest import mock
+
+        from routers import secrets
+
+        with mock.patch("secret_store.resolve_env", return_value="k"):
+            self.reply = _FakeResponse(403, b"")
+            self.assertEqual(secrets.check_key("groq_api_key"), {"ok": False, "detail": "The provider rejected the key."})
+            self.reply = _FakeResponse(200, json.dumps({"data": [{"id": "m"}]}).encode())
+            self.assertTrue(secrets.check_key("groq_api_key")["ok"])
+            self.assertEqual(self.calls[-1]["host"], "api.groq.com")

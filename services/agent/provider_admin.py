@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import key_pool
 import provider_router
+import web_extract
 from store import db
 
 BUILTIN_PROVIDER_ID = provider_router.DEFAULT_PROVIDER_ID
@@ -223,3 +226,138 @@ def put_role(role: str, model_ids: list[str]) -> list[str]:
         raise AdminError(f"These models are not registered: {', '.join(unknown)}")
     provider_router.set_role_route(role, model_ids)
     return list_roles().get(role, [])
+
+
+# --- uji sambungan dan daftar model (22.2-b) -----------------------------------------------------------------------
+
+PROBE_TIMEOUT_SECONDS = 15.0
+PROBE_MAX_BYTES = 2 * 1024 * 1024
+MAX_PROBED_MODELS = 500
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+_PROBE_KEY = re.compile(r"^[\x21-\x7e]{1,4096}$")  # tanpa spasi/kontrol: mencegah injeksi header
+_GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100"
+_ANTHROPIC_BASE = "https://api.anthropic.com"
+
+
+class _ProbeFailure(Exception):
+    def __init__(self, status: str, detail: str) -> None:
+        super().__init__(detail)
+        self.status, self.detail = status, detail
+
+
+def _local_targets(parts: Any, host: str) -> tuple[str, int, str, list[str]]:
+    if parts.scheme not in ("http", "https") or parts.username is not None or parts.password is not None:
+        raise AdminError("base_url must be http:// or https:// without credentials.")
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        raise AdminError("base_url has an invalid port.") from None
+    target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    return parts.scheme, port, target, (["127.0.0.1", "::1"] if host == "localhost" else [host])
+
+
+def _guarded_get(url: str, headers: dict[str, str]) -> tuple[int, bytes]:
+    """GET tanpa pengalihan: alamat lokal hanya ``LOCAL_HOSTS``; selain itu wajib publik (penjaga ``web_extract``, IP dikunci). Badan dibatasi."""
+    deadline = time.monotonic() + PROBE_TIMEOUT_SECONDS
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    try:
+        if host in LOCAL_HOSTS:
+            scheme, port, target, addresses = _local_targets(parts, host)
+        else:
+            scheme, host, port, target = web_extract._parse(url)  # shortcut: fungsi privat web_extract; jadikan API publik bila irisan lain memakainya
+            addresses = [web_extract._resolve_public(host, port)]
+    except web_extract.WebExtractError as exc:
+        if exc.code == "dns_failed":
+            raise _ProbeFailure("not_reachable", "The host name could not be resolved.") from None
+        raise AdminError(exc.message) from None
+    response = None
+    for address in addresses:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            response = web_extract._request(address, port, scheme, host, target, {**headers, "User-Agent": web_extract.USER_AGENT, "Accept": "application/json"}, (min(web_extract.CONNECT_TIMEOUT_SECONDS, remaining), remaining))
+            break
+        except web_extract.WebExtractError:
+            continue
+    if response is None:
+        raise _ProbeFailure("not_reachable", "Could not reach the provider.")
+    try:
+        status = response.status_code
+        if 300 <= status < 400:
+            raise _ProbeFailure("bad_response", "The provider tried to redirect, which is not followed.")
+        body = bytearray()
+        try:
+            for chunk in response.iter_content(65536):
+                body.extend(chunk)
+                if len(body) > PROBE_MAX_BYTES or time.monotonic() > deadline:
+                    raise _ProbeFailure("bad_response", "The provider answer was too large or too slow.")
+        except _ProbeFailure:
+            raise
+        except Exception:  # noqa: BLE001  # putus/timeout di tengah badan
+            raise _ProbeFailure("not_reachable", "The connection broke while reading the answer.") from None
+        return status, bytes(body)
+    finally:
+        response.close()
+
+
+def _models_request(kind: str, base_url: Optional[str], key: Optional[str]) -> tuple[str, dict[str, str]]:
+    if kind == "gemini":
+        return _GEMINI_MODELS_URL, {"x-goog-api-key": key} if key else {}
+    base = _check_url(kind, base_url)
+    if kind == "anthropic":
+        headers = {"anthropic-version": "2023-06-01", **({"x-api-key": key} if key else {})}
+        return f"{base or _ANTHROPIC_BASE}/v1/models?limit=100", headers
+    return f"{base}/models", {"authorization": f"Bearer {key}"} if key else {}
+
+
+def _model_ids(kind: str, body: bytes) -> list[str]:
+    try:
+        document = json.loads(body)
+        items = document["models" if kind == "gemini" else "data"]
+    except (ValueError, KeyError, TypeError):
+        return []
+    ids: list[str] = []
+    for item in items if isinstance(items, list) else []:
+        raw = item.get("name" if kind == "gemini" else "id") if isinstance(item, dict) else None
+        if isinstance(raw, str):
+            raw = raw.removeprefix("models/")
+            if MODEL_ID_PATTERN.match(raw) and raw not in ids:
+                ids.append(raw)
+    return ids[:MAX_PROBED_MODELS]
+
+
+def probe(kind: str, base_url: Optional[str], *, secret_name: Optional[str] = None, api_key: Optional[str] = None) -> dict[str, Any]:
+    """Panggil daftar model provider. ``status``: ``ok`` | ``key_rejected`` | ``not_reachable`` | ``no_model_list`` (alur tetap lanjut)
+    | ``rate_limited`` | ``http_error`` | ``bad_response``. Kunci hanya dipakai untuk satu permintaan; tidak dikembalikan, dicatat, atau disimpan."""
+    import secret_store
+
+    if kind not in KINDS:
+        raise AdminError(f"Unknown provider kind: {kind}")
+    key = api_key
+    if key is None and secret_name:
+        if not secret_store.NAME_RE.match(secret_name):
+            raise AdminError("secret_name is not valid.")
+        key = secret_store.resolve_env(secret_name.upper())
+    if key is not None and not _PROBE_KEY.match(key):
+        raise AdminError("The key is not valid (no spaces or control characters, at most 4096 characters).")
+    url, headers = _models_request(kind, base_url, key or None)
+    result: dict[str, Any] = {"ok": False, "status": "", "http_status": None, "models": [], "detail": ""}
+    try:
+        status, body = _guarded_get(url, headers)
+    except _ProbeFailure as exc:
+        return {**result, "status": exc.status, "detail": exc.detail}
+    result["http_status"] = status
+    if status in (401, 403):
+        return {**result, "status": "key_rejected", "detail": "The provider rejected the key."}
+    if status in (404, 405, 501):
+        return {**result, "ok": True, "status": "no_model_list", "detail": "The provider has no model list; enter model names by hand."}
+    if status == 429:
+        return {**result, "ok": True, "status": "rate_limited", "detail": "The key is valid (the provider is rate limiting right now)."}
+    if status >= 400:
+        return {**result, "status": "http_error", "detail": f"The provider answered {status}."}
+    models = _model_ids(kind, body)
+    if not models:
+        return {**result, "ok": True, "status": "no_model_list", "detail": "The provider answered but listed no models; enter model names by hand."}
+    return {**result, "ok": True, "status": "ok", "models": models, "detail": "Connected."}
