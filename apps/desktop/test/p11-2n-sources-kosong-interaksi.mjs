@@ -121,10 +121,10 @@ try {
     await api("DELETE", "/api/secrets/tavily_api_key");
     await open(ids.three);
     const off = await secText();
-    check("Tavily kosong: kalimat penjelasan", off.includes("Web search is off. Add a Tavily key to see sources here."), off.split(String.fromCharCode(10)).join(" | "));
+    check("Tavily kosong: kalimat penjelasan", off.includes("Web search is off. Add a search key to see sources here."), off.split(String.fromCharCode(10)).join(" | "));
     check("Tavily kosong: tidak ada teks bawaan", !off.includes("No sources for this answer"));
     await shot(`${theme}-1-tavily-kosong`);
-    await click(`[...${SECTION}.querySelectorAll("button")].find((b) => b.textContent === "Add Tavily key")`);
+    await click(`[...${SECTION}.querySelectorAll("button")].find((b) => b.textContent === "Add search key")`);
     await waitFor(() => ev(`location.hash.startsWith("#/settings")`));
     await sleep(900);
     const hash = await ev("location.hash");
@@ -134,7 +134,7 @@ try {
     await api("PUT", "/api/secrets/tavily_api_key", { value: "tvly-test-value-demo" });
     await open(ids.three);
     const on = await secText();
-    check("Tavily terisi tanpa sumber: teks bawaan, tanpa aksi", on.includes("No sources for this answer") && !on.includes("Add Tavily key"), on.split(String.fromCharCode(10)).join(" | "));
+    check("Tavily terisi tanpa sumber: teks bawaan, tanpa aksi", on.includes("No sources for this answer") && !on.includes("Add search key"), on.split(String.fromCharCode(10)).join(" | "));
     await shot(`${theme}-3-tavily-terisi-tanpa-sumber`);
     await open(ids.two);
     const n = await ev(`${SECTION}.querySelectorAll("[data-source]").length`);

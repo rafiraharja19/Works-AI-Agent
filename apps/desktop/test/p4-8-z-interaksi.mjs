@@ -90,7 +90,7 @@ async function suite(theme) {
   const rail = await ev(topIs("[data-session-rail]"));
   check("rail tidak tertimpa isi chat (z 40)", rail?.onTop && rail.z === "40", JSON.stringify(rail));
   // Side chat terbuka bersama rail
-  await click(`document.querySelector("button[aria-label='More actions']")`); // mockup 14b: Side chat = item menu ⋯ (tombol toolbar dihapus)
+  await click(`document.querySelector("button[aria-label='Chat actions']")`); // mockup 14b: Side chat = item menu ⋯ (tombol toolbar dihapus)
   await sleep(400);
   await click(`[...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].find((i) => /^Side chat/.test(i.textContent.trim()))`);
   const sideOpen = await waitFor(() => ev(`!!document.querySelector("[data-side-chat]")`), 5000);

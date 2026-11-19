@@ -120,12 +120,12 @@ async function relocated(theme) {
   await sleep(1200);
   check(`${theme}: sidebar tanpa chevron "More chat options"`, await ev(`!document.querySelector("aside [aria-label='More chat options']")`));
   check(`${theme}: New chat hanya ikon +`, await ev(`(() => { const b = ${byText("aside nav button", "New chat")}; return !!b && !!b.querySelector("svg.lucide-plus"); })()`));
-  await click(`document.querySelector("[aria-label='More actions']")`);
+  await click(`document.querySelector("[aria-label='Chat actions']")`);
   check(`${theme}: menu ⋯ memuat New incognito chat`, Boolean(await waitFor(() => ev(`!!${byText("[role=menuitem]", "New incognito chat")}`), 5000)));
   await shot(`${theme}-menu-incognito`);
   await click(byText("[role=menuitem]", "New incognito chat"));
   await sleep(600);
-  await click(`document.querySelector("[aria-label='More actions']")`);
+  await click(`document.querySelector("[aria-label='Chat actions']")`);
   check(`${theme}: setelah dipilih, menu berlabel Leave incognito chat`, Boolean(await waitFor(() => ev(`!!${byText("[role=menuitem]", "Leave incognito chat")}`), 5000)));
   await click(byText("[role=menuitem]", "Leave incognito chat"));
   await sleep(400);
