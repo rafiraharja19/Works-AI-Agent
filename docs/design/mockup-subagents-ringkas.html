@@ -123,7 +123,7 @@ textarea.input{height:auto;min-height:84px;padding:6px 10px;line-height:1.5;resi
 /* Avatar */
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .av.blue{--c:var(--link)}.av.green{--c:var(--success-text)}.av.amber{--c:var(--warning-text)}.av.violet{--c:var(--violet-text)}.av.neutral{--c:var(--muted)}
-.av.off{--c:var(--muted);background:var(--surface-2)}
+.pr.dim .ph{opacity:.7}
 .av.lg{width:36px;height:36px}
 
 /* Baris profil lipat */
@@ -136,7 +136,6 @@ textarea.input{height:auto;min-height:84px;padding:6px 10px;line-height:1.5;resi
 .chev{transition:transform .15s;color:var(--muted)}
 .pr[data-open=true] .chev{transform:rotate(90deg)}
 .nm{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nm.off{color:var(--muted)}
 .meta{font-size:12px;color:var(--muted);white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .mw{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 .warnic{color:var(--warning-text);display:grid}
@@ -262,7 +261,7 @@ const STATES = [
   ["menu", "Pane menu", { menu: "pane" }, "⋯ next to 'New profile' holds Import profiles…, Restore built-in profiles… and Forget dismissed suggestions…."],
   ["empty", "Empty", { profiles: [] }, "No profiles at all. One sentence and one secondary action; the pane's primary button stays 'New profile'."],
   ["nores", "Search, no results", { profiles: P8, q: "invoice" }, "Search without a match. The search field keeps its text; 'Clear search' is a plain button."],
-  ["noact", "Filter: none active", { profiles: P0.map((p) => ({ ...p, on: 0 })), filter: "active", dflt: "" }, "Filter 'Active' with every profile off."],
+  ["noact", "Filter: none active", { profiles: P0.map((p) => ({ ...p, on: 0 })), filter: "active", dflt: "" }, "Filter 'Active' with every profile off. (Turned-off rows are shown at 70% opacity, as today: see '8 profiles', Email drafter.)"],
   ["off", "Subagents off", { enabled: false }, "The master switch is off: a notice at the top of Profiles with 'Turn on'. Profiles can still be edited."],
   ["settings", "Settings", { seg: "settings" }, "Segment Settings: switch, default profile, parallel runs. Limits are behind 'Advanced'. No 'New profile' button here (see question 1)."],
   ["setadv", "Settings · Advanced", { seg: "settings", setAdv: true }, "Settings with 'Advanced' open: the five numeric limits."],
@@ -270,14 +269,14 @@ const STATES = [
 ];
 
 const QS = [
-  ["New profile in the Settings segment", "A. Only in the Profiles segment (recommended: it acts on the list; Settings has nothing to add to). B. In both segments, always in the same spot."],
-  ["Suggestions strip", "A. One line per suggestion, with Create and ⋯ (recommended: nothing hidden, still short at 3). B. One summary line, '3 suggestions · Review', that opens them on click."],
-  ["Pane actions (Import, Restore defaults, Forget dismissed)", "A. Menu ⋯ next to 'New profile' (recommended: rare actions, KU-1 limit of two buttons). B. Keep them as visible secondary buttons."],
-  ["Row facts", "A. Plain gray text, 'Default model · 2 tools' (recommended). B. Two small pills, one for the model and one for the tool count."],
-  ["Turned-off profile in the list", "A. Gray name and muted icon, no opacity (recommended: keeps text above 4.5:1). B. Whole row at 70% opacity as today."],
-  ["Profile ID for a new profile", "A. Made from the name, shown only in Advanced of a new profile (recommended). B. Always a visible ID field in the basic form."],
-  ["Label of the limits disclosure in Settings", "A. 'Advanced' in both places (recommended: one word everywhere, KU-2). B. Keep 'Advanced limits' in Settings and 'Advanced' in the profile form."],
-  ["Making a profile the default", "A. 'Make default' in the open row's ⋯ menu, plus the Default profile select in Settings (recommended). B. Only the select in Settings."],
+  ["New profile in the Settings segment", "Approved: A. Only in the Profiles segment."],
+  ["Suggestions strip", "Approved: A. One line per suggestion, with Create and ⋯."],
+  ["Pane actions (Import, Restore defaults, Forget dismissed)", "Approved: A. Menu ⋯ next to 'New profile'."],
+  ["Row facts", "Approved: A. Plain gray text, 'Default model · 2 tools'."],
+  ["Turned-off profile in the list", "Approved: B (differs from the recommendation). Turned-off rows at 70% opacity, as today."],
+  ["Profile ID for a new profile", "Approved: A. Made from the name, shown only in Advanced of a new profile."],
+  ["Label of the limits disclosure in Settings", "Approved: A. 'Advanced' in both places."],
+  ["Making a profile the default", "Approved: A. 'Make default' in the open row's ⋯ menu, plus the Default profile select in Settings."],
 ];
 
 const sw = (on, label, dis = false) => `<button class="sw" role="switch" aria-checked="${!!on}" aria-label="${label}" data-act="${dis ? "noop" : "sw"}" ${dis ? "disabled" : ""}></button>`;
@@ -327,10 +326,10 @@ function row(p) {
   const open = S.open === p.id;
   const risky = p.risky || (p.tools.includes("web_search") && p.tools.some((t) => ["read_file", "list_dir", "memory_search"].includes(t)));
   const menu = open && S.menu === "row" ? `<div class="menu" style="right:14px;top:44px"><div class="${p.def ? "off" : ""}">Make default${p.def ? "" : ""}</div><div>Duplicate…</div><hr><div class="d">Delete…</div></div>` : "";
-  return `<div class="pr" data-open="${open}">
+  return `<div class="pr ${p.on ? "" : "dim"}" data-open="${open}">
     <div class="ph relw">
-      <button class="hit" aria-expanded="${open}" data-act="open:${p.id}">${ic("chev", "chev sm")}<span class="av ${p.on ? p.t : "off"}">${ic(p.ic, "sm")}</span>
-        <span class="mw"><span class="nm ${p.on ? "" : "off"}">${p.n}</span>${p.id === S.dflt ? '<span class="badge good">Default</span>' : ""}${risky ? `<span class="warnic" title="Risky tool mix" aria-label="Risky tool mix">${ic("alert", "sm")}</span>` : ""}</span>
+      <button class="hit" aria-expanded="${open}" data-act="open:${p.id}">${ic("chev", "chev sm")}<span class="av ${p.t}">${ic(p.ic, "sm")}</span>
+        <span class="mw"><span class="nm">${p.n}</span>${p.id === S.dflt ? '<span class="badge good">Default</span>' : ""}${risky ? `<span class="warnic" title="Risky tool mix" aria-label="Risky tool mix">${ic("alert", "sm")}</span>` : ""}</span>
         <span class="meta"><span class="mm">${modelLabel(p.model)} · </span>${toolWord(p.tools.length)}</span></button>
       ${open ? `<button class="ibtn" aria-label="More actions for ${p.n}" aria-expanded="${S.menu === "row"}" data-act="menu:row">${ic("more")}</button>` : ""}
       ${sw(p.on, p.n + ": turned on", p.id === S.dflt)}
@@ -412,7 +411,7 @@ function setWidth(w) {
 
 $("#states").innerHTML = STATES.map((s) => `<button class="mk-chip" data-k="${s[0]}" aria-pressed="false">${s[1]}</button>`).join("");
 $("#widths").innerHTML = [720, 1280].map((w) => `<button class="mk-chip" data-w="${w}" aria-pressed="false">${w}</button>`).join("");
-$("#qs").innerHTML = "<h2>Keputusan visual yang masih terbuka (jawab dengan huruf; rekomendasi = A)</h2><ol>" + QS.map((q) => `<li><b>${q[0]}.</b> ${q[1]}</li>`).join("") + "</ol>";
+$("#qs").innerHTML = "<h2>Keputusan pemilik 2026-11-19 (disetujui; yang digambar di atas)</h2><ol>" + QS.map((q) => `<li><b>${q[0]}.</b> ${q[1]}</li>`).join("") + "</ol>";
 
 document.addEventListener("click", (e) => {
   const ch = e.target.closest("#states button"); if (ch) return setState(ch.dataset.k);

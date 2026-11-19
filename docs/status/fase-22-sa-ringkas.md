@@ -3,9 +3,9 @@
 - Diperbarui: 2026-11-19 (sesi fase-22-sa-ringkas-mockup, Sonnet)
 - Branch / worktree: claude/fase-22-sa-ringkas-mockup-a4e6c7 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-sa-ringkas-mockup-a4e6c7
 - Langkah terakhir selesai: audit `docs/design/audit-subagents-ringkas.md`, mockup `docs/design/mockup-subagents-ringkas.html` (19 keadaan, terang+gelap, 720 dan 1280), 76 tangkapan layar di `docs/status/komparasi/bukti/22-sa-mockup/`, usulan irisan 22.U-sa di bagian akhir audit
-- Langkah berikutnya: pemilik menjawab 8 pilihan visual (audit §7 dan badan PR), lalu main chat memasukkan irisan 22.U-sa ke `rencana-fase-22.md`
-- Menunggu: keputusan pemilik (8 pilihan visual), izin merge
-- Rencana disetujui: keputusan pemilik 2026-11-19 (segmen Profiles/Settings, baris lipat, cari + All/Active, form dasar + Advanced); irisan belum di rencana
+- Langkah berikutnya: main chat merge PR 706 (izin pemilik, CI hijau) dan memasukkan irisan 22.U-sa ke `rencana-fase-22.md`
+- Menunggu: izin merge main chat
+- Rencana disetujui: keputusan pemilik 2026-11-19 (8 pilihan visual disetujui, butir 5 opasitas 70% beda dari rekomendasi; segmen Profiles/Settings, baris lipat, cari + All/Active, form dasar + Advanced); irisan belum di rencana
 - Bahan: [audit](../design/audit-subagents-ringkas.md), [mockup](../design/mockup-subagents-ringkas.html), bukti `docs/status/komparasi/bukti/22-sa-mockup/`
 - Aturan khusus alur: hanya dokumen dan mockup; tanpa kode aplikasi; jangan sentuh `mockup-fase-22.html` dan `rencana-fase-22.md`
 
