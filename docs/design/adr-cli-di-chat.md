@@ -15,6 +15,7 @@ Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --
 | K-21 | Folder kerja dipilih per percakapan dari folder yang diizinkan di Access. Tanpa folder, CLI tetap bisa mengobrol dan memakai tool Works. Folder bisa dipilih atau diganti di tengah sesi, seperti perilaku Works biasa |
 | K-22 | 22.5 diganti Fase 23 "Mesin CLI di chat", rilis 1.14.0 setelah 1.13.0. `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama |
 | K-23 | Jadwal, webhook, dan kanal (Telegram, WhatsApp, email) juga boleh memakai CLI |
+| K-25 | Disetujui pemilik 2026-11-20: integrasi penuh dengan pola "CLI sebagai otak, Works sebagai penunjang". Selain tool (K-20), CLI memakai skill, server MCP pihak ketiga, plugin, dan subagen Works, ditambah konteks memori. Semuanya lewat Works MCP sesi agar gerbang Works (persetujuan skill, `injection_scan`, pin MCP, cek OSV 22.6-a, `approval_policy`, `audit_log`) tetap berlaku. Fitur di dalam loop CLI (kompaksi, subagen bawaan, memori dan berkas instruksi CLI) tidak digantikan; diterima sebagai batas |
 | K-24 | `cli_engine/` dibangun netral vendor (kontrak `AgentEngine`, skema event bersama, test kontrak) agar mesin lain, termasuk ACP, cukup satu adapter. Hanya Claude Code dan Codex yang dibangun. Rincian: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md) |
 | K-4, K-5 | Tetap: Works tidak menyimpan token; Claude Code memakai login-nya sendiri, Codex memakai login ChatGPT miliknya |
 
@@ -78,3 +79,7 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 3. Apakah `--permission-prompt-tool` dipanggil untuk semua tool bawaan dan bagaimana bentuk balasannya.
 4. Cara penilai supervisor (citra Docker) mengautentikasi setelah token tidak disimpan.
 5. Instruksi tambahan untuk Codex (padanan `--append-system-prompt`).
+6. Skill Works untuk CLI (K-25): tool `list_skills`/`load_skill` di Works MCP, atau teks skill lewat instruksi tambahan; pastikan skill bawaan CLI tidak membayangi skill Works.
+7. Server MCP pihak ketiga dan plugin Works (K-25): diproksi lewat Works MCP sesi (bukan diteruskan langsung ke `--mcp-config`), termasuk batas jumlah tool dan nama tool yang bentrok.
+8. Subagen Works (K-25): tool `delegate` menjalankan profil subagen Works; apakah subagen bawaan CLI (Task) dan memori CLI bisa dimatikan lewat flag, dan apa akibatnya bila tidak.
+9. Suntikan memori (K-25): ringkasan memori relevan lewat instruksi tambahan tiap giliran, atau hanya lewat tool; ukuran maksimal dan pengaruh pada cache prompt CLI.
