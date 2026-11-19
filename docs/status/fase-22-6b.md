@@ -15,4 +15,4 @@
 - Webhook: 503 `paused` hanya setelah token sah (token salah tetap 401).
 - Tray: butir native tidak bisa diklik lewat CDP; diverifikasi lewat unit test template (`units.test.mjs`) dan keadaan backend yang sama dengan Settings. Belum diklik manual di tray asli.
 - Tidak mengubah `app-commands.json` (hanya untuk menu aplikasi + shortcut; tray tidak memakainya). Ditambah di luar daftar: `memory_curator.py`, `learning_habits.py`, `docs/code-map.md`, `test_b3_data.py`.
-- Mockup menampilkan lencana "Paused" per baris dan "since 14:02"; dibuat: "Paused 2 h ago." (formatWhen), tanpa lencana per baris.
+- Keputusan pemilik 2026-11-19: tampilan jeda ikut mockup (lencana "Paused" per baris, kartu Scheduled tasks, "Paused since 2:00 PM."); F-2/F-3 diterima. Sudah dikerjakan dan diuji ulang di Electron.

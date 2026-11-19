@@ -81,6 +81,8 @@ try {
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60000);
+  await api("/api/hooks", { method: "POST", body: JSON.stringify({ name: "GitHub issues", instruction: "Summarise the issue in one sentence." }) });
+  await api("/api/schedule/jobs", { method: "POST", body: JSON.stringify({ name: "Morning brief", instruction: "Summarise my reminders.", schedule_kind: "interval", schedule_spec: { every_minutes: 60 } }) });
   for (const theme of ["light", "dark"]) {
     for (const width of [720, 1280, 1920]) {
       const tag = `${theme}-${width}`;
@@ -100,6 +102,9 @@ try {
       r.afterClick = await ev(`${sw}?.getAttribute("aria-checked")`);
       r.backend = (await api("/api/ui-settings")).automation_paused;
       r.since = (await api("/api/ui-settings")).automation_paused_since !== null;
+      r.sinceText = await ev(`(document.body.innerText.match(/Paused since [^.]*\./) ?? [null])[0]`);
+      r.pausedBadges = await ev(`[...document.querySelectorAll("[role=dialog] span")].filter((e) => e.textContent.trim() === "Paused").length`);
+      r.overdue = await ev(`/runs once after you resume|skipped after you resume/.test(document.body.innerText)`);
       r.note = await ev(`/Tasks that are already running continue/.test(document.body.innerText)`);
       await shot(`paused-${tag}`);
       await click(`[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent.trim() === "Customize")`);

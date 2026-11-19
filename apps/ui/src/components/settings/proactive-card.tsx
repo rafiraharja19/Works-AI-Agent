@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Radar } from "lucide-react";
-import { FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
+import { useAutomationPause } from "@/lib/automation-paused";
 import { PaneBlock, PaneNote, PaneQuery, paneInput } from "@/components/settings/pane-form";
 import { proactiveApi } from "@/lib/settings-api";
 import { formatWhen } from "@/lib/format-when";
@@ -25,6 +26,7 @@ export function ProactiveCard() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["proactive"], queryFn: proactiveApi.get });
   const { busy, run } = useAction();
+  const { paused } = useAutomationPause();
   const [customizing, setCustomizing] = useState(false);
   const data = query.data;
   const [interval, setInterval] = useState("60");
@@ -55,6 +57,7 @@ export function ProactiveCard() {
           description={data ? `every ${data.interval_minutes} min · ${hh(data.start_hour)}–${hh(data.end_hour)}` : undefined}
           icon={<Radar aria-hidden="true" className="icon-md text-muted-foreground" />}
         >
+          {paused ? <Badge tone="warn">Paused</Badge> : null}
           <Switch
             aria-label="Check in the background"
             checked={data?.enabled ?? false}

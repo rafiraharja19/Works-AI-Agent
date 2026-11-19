@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { PaneBlock, PaneNote, PaneQuery, paneInput, paneTextarea } from "@/components/settings/pane-form";
 import { getConnection } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
+import { useAutomationPause } from "@/lib/automation-paused";
 import { hooksApi, type HookCreated } from "@/lib/settings-api";
 
 const SEARCH_MIN_ROWS = 10; // aturan 13e: kolom cari hanya bila daftar > 10 baris
@@ -30,6 +31,7 @@ export function WebhooksCard() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["hooks"], queryFn: hooksApi.list });
   const { busy, run } = useAction();
+  const { paused } = useAutomationPause();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [instruction, setInstruction] = useState("");
@@ -100,7 +102,8 @@ export function WebhooksCard() {
             const last = ago(hook.last_triggered_at);
             return (
               <Fragment key={hook.id}>
-                <Row label={hook.name} description={`runs in Manual${last ? ` · last ${last}` : ""}`} icon={<Webhook aria-hidden="true" className="icon-md text-muted-foreground" />}>
+                <Row label={hook.name} description={paused ? "Callers get “Works is paused”" : `runs in Manual${last ? ` · last ${last}` : ""}`} icon={<Webhook aria-hidden="true" className="icon-md text-muted-foreground" />}>
+                  {paused ? <Badge tone="warn">Paused</Badge> : null}
                   {hook.last_status ? <Badge tone={hook.last_status === "failed" ? "bad" : hook.last_status === "needs_approval" ? "warn" : "neutral"}>{STATUS_TEXT[hook.last_status] ?? hook.last_status}</Badge> : null}
                   <span className="text-footnote text-muted-foreground">{hook.trigger_count} calls</span>
                   <Button
