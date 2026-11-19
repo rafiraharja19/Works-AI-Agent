@@ -4,7 +4,8 @@ import { URL as NodeURL } from "node:url";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import * as api from "@/lib/api";
 import { routeTree } from "@/routeTree.gen";
 import { stubBackend } from "@/test/render";
 
@@ -63,7 +64,7 @@ describe("Settings pane list", () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "NotificationsNew", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Notifications", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Subagents", "Coding agents", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
   });
 
   it("keeps the old section=desktop deep link working next to the new Notifications pane", async () => {
@@ -197,5 +198,46 @@ describe("Search settings", () => {
     expect(router.state.location.pathname).toBe("/settings");
     fireEvent.keyDown(box, { key: "Escape" });
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
+});
+
+describe("Settings frame (22U)", () => {
+  it("puts one explanatory sentence under the title of every pane", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: {} };
+    window.localStorage.setItem("works.developerMode", "1");
+    await renderAt("/settings?section=chat");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    const links = within(nav).getAllByRole("link");
+    expect(links).toHaveLength(17);
+    const seen = new Set<string>();
+    for (const link of links) {
+      fireEvent.click(link);
+      await waitFor(() => expect(link.getAttribute("aria-current")).toBe("page"));
+      const blurb = document.querySelector("[data-pane-blurb]")?.textContent ?? "";
+      expect(blurb, link.textContent ?? "").toMatch(/^[A-Z][^.]+\.$/);
+      seen.add(blurb);
+    }
+    expect(seen.size).toBe(17);
+  });
+
+  it("shows the New badge only during the release it was added in", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: { version: "1.10.2" } };
+    await renderAt("/settings?section=appearance");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).getByRole("link", { name: /Notifications/ }).textContent).toContain("New");
+    cleanup();
+    (window as unknown as { works: unknown }).works = { desktop: { version: "1.11.0" } };
+    await renderAt("/settings?section=appearance");
+    const nav2 = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav2).getByRole("link", { name: /Notifications/ }).textContent).not.toContain("New");
+  });
+
+  it("says settings are only on the computer in the remote browser, with a Back button", async () => {
+    const spy = vi.spyOn(api, "isRemoteBrowser").mockReturnValue(true);
+    await renderAt("/settings?section=chat");
+    expect(await screen.findByText("Settings are only on the computer")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Settings panes" })).toBeNull();
+    spy.mockRestore();
   });
 });

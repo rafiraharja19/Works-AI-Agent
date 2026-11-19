@@ -33,7 +33,7 @@ const CHAT_WIDTH_OPTIONS = [
 const SETTINGS_SIZE_OPTIONS = [
   { value: "small", label: "Small" },
   { value: "medium", label: "Medium" },
-  { value: "large", label: "Big" },
+  { value: "large", label: "Large" },
 ] as const satisfies readonly { value: Appearance["settingsSize"]; label: string }[];
 
 const SANS_STACK = "var(--font-sans)";
