@@ -25,7 +25,10 @@ class UiSettingsUpdate(BaseModel):
 
 @router.get("/api/ui-settings")
 async def get_ui_settings() -> dict:
-    return await asyncio.to_thread(app_settings.get_ui_settings)
+    def read() -> dict:
+        return {**app_settings.get_ui_settings(), "automation_paused_since": app_settings.automation_paused_since()}
+
+    return await asyncio.to_thread(read)
 
 
 @router.put("/api/ui-settings")

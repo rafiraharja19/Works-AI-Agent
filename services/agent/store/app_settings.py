@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Optional
 
 from store import db
 
@@ -128,6 +128,14 @@ def automation_paused() -> bool:
         return (json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]) is True
     except ValueError:
         return False
+
+
+def automation_paused_since() -> Optional[str]:
+    """Waktu terakhir ``automation_paused`` diubah (untuk teks "Paused since" di Settings); None bila tidak sedang dijeda."""
+    if not automation_paused():
+        return None
+    row = db.row("SELECT updated_at FROM app_settings WHERE key = ?", (_UI_PREFIX + "automation_paused",))
+    return row["updated_at"] if row else None
 
 
 def telegram_notifications_enabled() -> bool:

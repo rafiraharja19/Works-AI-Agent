@@ -41,10 +41,12 @@ class SettingTests(unittest.TestCase):
         self.assertIs(client.get("/api/ui-settings").json()["automation_paused"], False)
         self.assertIs(client.put("/api/ui-settings", json={"automation_paused": True}).json()["automation_paused"], True)
         self.assertTrue(app_settings.automation_paused())
+        self.assertTrue(client.get("/api/ui-settings").json()["automation_paused_since"])
         self.assertEqual(client.put("/api/ui-settings", json={"automation_paused": "ya"}).status_code, 422)
         self.assertTrue(app_settings.automation_paused())
         client.put("/api/ui-settings", json={"automation_paused": False})
         self.assertFalse(app_settings.automation_paused())
+        self.assertIsNone(client.get("/api/ui-settings").json()["automation_paused_since"])
 
     def test_pause_and_resume_are_audited_with_their_channel(self):
         pause()

@@ -1026,3 +1026,16 @@ test("side chat IPC: jendela utama sudah hancur → tidak ada kiriman", () => {
   side.close();
   assert.deepEqual(main.webContents.sent, []);
 });
+
+test("menu tray: butir 'Pause Automations' bercentang mengikuti keadaan dan hanya ada bila ada penangannya (22.6-b)", () => {
+  const calls = [];
+  const base = { windowVisible: true, onOpen() {}, onClose() {}, onQuit() {} };
+  assert.deepEqual(trayMenuTemplate(base).filter((item) => item.type === "checkbox"), []);
+  const off = trayMenuTemplate({ ...base, paused: false, onTogglePause: () => calls.push("toggle") });
+  const on = trayMenuTemplate({ ...base, paused: true, onTogglePause: () => calls.push("toggle") });
+  const pick = (template) => template.find((item) => item.label === "Pause Automations");
+  assert.deepEqual([pick(off).type, pick(off).checked, pick(on).checked], ["checkbox", false, true]);
+  assert.equal(off.at(-1).label, "Quit");
+  pick(on).click();
+  assert.deepEqual(calls, ["toggle"]);
+});

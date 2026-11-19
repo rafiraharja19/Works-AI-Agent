@@ -54,7 +54,6 @@ export function WebhooksCard() {
   return (
     <PaneCard
       title="Webhooks"
-      note="moved from Subagents"
       actions={
         <Button size="sm" variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
           Add webhook
@@ -62,7 +61,7 @@ export function WebhooksCard() {
       }
     >
       <PaneQuery query={query}>
-        <PaneNote>Let another system start the agent with a web request. Each webhook has its own secret token and a fixed instruction that you write. What the other system sends is only data for the agent to read, never instructions. Anything risky still waits for your approval.</PaneNote>
+        <PaneNote>Let another app start Works with a web request; what it sends is only data, and risky actions still wait for your approval.</PaneNote>
         {fresh ? (
           <PaneBlock className="text-callout" >
           <div role="status">

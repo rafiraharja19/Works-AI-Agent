@@ -27,7 +27,7 @@ describe("Tool hooks card", () => {
     stubBackend({ "GET /api/tool-hooks": { enabled: false, hooks: [], max_hooks: 20 } });
     renderWithApp(<ToolHooksCard />);
     expect((await screen.findByRole("switch", { name: "Run tool hooks" })).getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByText(/can never allow something/)).toBeTruthy();
+    expect(screen.getByText(/never allow what your approval rules/)).toBeTruthy();
     expect(screen.getByText("No hooks yet.")).toBeTruthy();
   });
 
@@ -41,7 +41,8 @@ describe("Tool hooks card", () => {
   it("adds a hook with the command split into parts and keeps Add disabled until it is filled", async () => {
     const calls = stubBackend({ "GET /api/tool-hooks": { enabled: true, hooks: [], max_hooks: 20 }, "POST /api/tool-hooks": HOOK });
     renderWithApp(<ToolHooksCard />);
-    const add = (await screen.findByRole("button", { name: "Add hook" })) as HTMLButtonElement;
+    fireEvent.click(await screen.findByRole("button", { name: "Add hook" }));
+    const add = (await screen.findByRole("button", { name: "Save hook" })) as HTMLButtonElement;
     expect(add.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Block deletes" } });
     fireEvent.change(screen.getByLabelText(/^For tools/), { target: { value: "run_shell, mcp*" } });

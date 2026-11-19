@@ -77,6 +77,7 @@ export function ToolHooksCard() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["tool-hooks"], queryFn: toolHooksApi.get });
   const { busy, run } = useAction();
+  const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [event, setEvent] = useState<ToolHook["event"]>("pre_tool");
   const [tools, setTools] = useState("*");
@@ -89,7 +90,14 @@ export function ToolHooksCard() {
   const shown = all.filter((hook) => (eventFilter === "all" || hook.event === eventFilter) && `${hook.name} ${hook.argv.join(" ")} ${hook.tools.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <PaneCard title="Tool hooks" note="moved from Approvals">
+    <PaneCard
+      title="Tool hooks"
+      actions={
+        <Button size="sm" variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+          Add hook
+        </Button>
+      }
+    >
       <PaneQuery query={query}>
         <PaneSwitch
           label="Run tool hooks"
@@ -98,7 +106,7 @@ export function ToolHooksCard() {
           disabled={busy}
           onCheckedChange={async (enabled) => (await run(() => toolHooksApi.setEnabled(enabled), enabled ? "Tool hooks on" : "Tool hooks off")) && (await refresh())}
         />
-        <PaneNote>Run your own script before or after the agent uses a tool. A script can block a tool, make Works ask you first, or just log. It can never allow something that your approval rules, blocked actions, or approval cards would stop.</PaneNote>
+        <PaneNote>Run your own script before or after a tool; it can only make Works stricter, never allow what your approval rules would stop.</PaneNote>
         {all.length > SEARCH_MIN_ROWS ? (
           <PaneBlock>
             <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search hooks" placeholder="Search hooks…"
@@ -116,6 +124,7 @@ export function ToolHooksCard() {
         ) : (
           <PaneNote>No hooks yet.</PaneNote>
         )}
+        {adding ? (
         <form
           className="border-t-[0.5px] border-border"
           onSubmit={async (submitEvent) => {
@@ -124,6 +133,7 @@ export function ToolHooksCard() {
             if (await run(() => toolHooksApi.create({ name: name.trim(), event, argv, tools: toolList.length ? toolList : ["*"] }), "Hook added. Approve it to turn it on.")) {
               setName("");
               setCommand("");
+              setAdding(false);
               await refresh();
             }
           }}
@@ -152,10 +162,11 @@ export function ToolHooksCard() {
           </FormRow>
           <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
             <Button size="sm" type="submit" variant="secondary" disabled={busy || !name.trim() || argv.length === 0}>
-              Add hook
+              Save hook
             </Button>
           </div>
         </form>
+        ) : null}
       </PaneQuery>
     </PaneCard>
   );
