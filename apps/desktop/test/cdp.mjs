@@ -89,7 +89,7 @@ async function openClient(url, restore) {
     for (const { reject } of pending.values()) reject(new Error("koneksi CDP tertutup (halaman mati?)"));
     pending.clear();
   });
-  const sendRaw = (method, params = {}, timeout = 30_000) =>
+  const sendRaw = (method, params = {}, timeout = 60_000) =>
     new Promise((ok, reject) => {
       if (closed) return reject(new Error("koneksi CDP tertutup (halaman mati?)"));
       const id = ++nextId;

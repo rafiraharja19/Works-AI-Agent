@@ -47,6 +47,8 @@ export function appMenuTemplate({ isPackaged, platform = process.platform, send,
     {
       label: "Help",
       submenu: [
+        ...commandItems("Help"),
+        ...(onAbout || onCheckUpdates ? [{ type: "separator" }] : []),
         ...(onAbout ? [{ label: "About Works", click: onAbout }] : []),
         ...(onCheckUpdates ? [{ label: "Check for Updates…", click: onCheckUpdates }] : []),
       ],

@@ -133,6 +133,20 @@ describe("Checkbox", () => {
     expect(label.className).toContain("items-start");
     expect(label.className).not.toContain("items-center");
   });
+
+  it("is a positioned box so the sr-only input never anchors to the app root (focus scroll bug)", () => {
+    render(<Checkbox checked={false} onChange={() => {}} label="Notify" />);
+    const input = screen.getByRole("checkbox");
+    expect(input.className).toContain("sr-only");
+    expect(input.closest("label")!.className).toContain("relative");
+  });
+
+  it("focusing the input does not scroll an overflow-hidden root", () => {
+    const { container } = render(<div style={{ height: 40, overflow: "hidden" }} data-testid="root"><Checkbox checked={false} onChange={() => {}} label="Notify" /></div>);
+    const root = container.firstChild as HTMLElement;
+    screen.getByRole("checkbox").focus();
+    expect(root.scrollTop).toBe(0);
+  });
 });
 
 describe("BadgeList", () => {

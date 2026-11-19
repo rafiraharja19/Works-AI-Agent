@@ -85,6 +85,7 @@ import {
   moveTurnToBackground,
   settleExpiredQuestion,
 } from "@/lib/chat-store";
+import { useAppCommandEvent } from "@/lib/desktop-commands";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
@@ -750,6 +751,7 @@ function BotPage() {
     window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-composer-input]")?.focus());
   };
   useShortcut("mod+shift+a", () => setArchiveOpen(true), { allowInInput: true, description: "Archived conversations" });
+  useAppCommandEvent("side-chat", () => void openBtw());
   useShortcut("mod+;", () => openBtw(), { allowInInput: true, description: "Side chat" });
   useShortcut("/", focusComposer, {
     description: "Focus the message field",

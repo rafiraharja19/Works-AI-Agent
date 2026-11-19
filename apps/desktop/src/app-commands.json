@@ -6,5 +6,7 @@
   { "command": "go-chat", "combo": "mod+1", "label": "Go to Chat", "menu": "Go" },
   { "command": "go-inbox", "combo": "mod+2", "label": "Go to Inbox", "menu": "Go" },
   { "command": "go-knowledge", "combo": "mod+3", "label": "Go to Knowledge", "menu": "Go" },
-  { "command": "go-tasks", "combo": "mod+4", "label": "Go to Tasks", "menu": "Go" }
+  { "command": "go-tasks", "combo": "mod+4", "label": "Go to Tasks", "menu": "Go" },
+  { "command": "side-chat", "combo": "mod+;", "label": "Side Chat", "menu": "View", "handler": "ui" },
+  { "command": "shortcuts", "combo": "mod+/", "label": "Keyboard Shortcuts", "menu": "Help", "handler": "ui" }
 ]
