@@ -190,6 +190,7 @@ class AuthChecks(GatewayCase):
             ("PUT", "/api/providers/p"),
             ("GET", "/api/providers/presets"),
             ("POST", "/api/providers/probe"),
+            ("POST", "/api/providers/quick-add"),
             ("GET", "/api/audit"),
         ]:
             response = self.client.request(method, path, headers=self.auth)

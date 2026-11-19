@@ -3,9 +3,9 @@
 import asyncio
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from api_errors import api_error
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 import provider_admin
 import provider_presets
@@ -36,6 +36,29 @@ class ProbeBody(BaseModel):
     api_key: Optional[str] = None  # tanpa max_length: galat validasi FastAPI memantulkan nilai input; panjang diperiksa di provider_admin
 
 
+class QuickModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model_id: str = Field(max_length=128)
+    remote_name: Optional[str] = Field(default=None, max_length=200)
+    capabilities: dict[str, Any] = Field(default_factory=dict)
+    input_usd_per_mtok: Optional[float] = Field(default=None, ge=0)
+    output_usd_per_mtok: Optional[float] = Field(default=None, ge=0)
+
+
+class QuickAddBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    preset_id: Optional[str] = Field(default=None, max_length=32)
+    provider_id: Optional[str] = Field(default=None, max_length=32)
+    kind: Optional[str] = Field(default=None, max_length=32)
+    name: Optional[str] = Field(default=None, max_length=100)
+    base_url: Optional[str] = Field(default=None, max_length=1024)
+    secret_name: Optional[str] = Field(default=None, max_length=64)
+    api_key: Optional[str] = None  # tanpa max_length; panjang diperiksa di secret_store (galat validasi route ini tanpa `input`)
+    models: list[QuickModel] = Field(max_length=provider_admin.MAX_QUICK_MODELS)
+
+
 class ModelBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -59,6 +82,8 @@ def _audit(summary: str, **detail: Any) -> None:
 def _translate(exc: Exception) -> HTTPException:
     if isinstance(exc, provider_admin.NotFound):
         return api_error(404, "not_found", "Not found.")
+    if isinstance(exc, provider_admin.Conflict):
+        return HTTPException(status_code=409, detail={"code": "already_exists", "message": str(exc)})
     if isinstance(exc, provider_admin.InUse):
         return HTTPException(status_code=409, detail={"code": "builtin_provider", "message": str(exc)})
     return HTTPException(status_code=400, detail=str(exc))
@@ -67,7 +92,7 @@ def _translate(exc: Exception) -> HTTPException:
 async def _run(func, *args, **kwargs):
     try:
         return await asyncio.to_thread(func, *args, **kwargs)
-    except (provider_admin.AdminError, provider_admin.NotFound, provider_admin.InUse) as exc:
+    except (provider_admin.AdminError, provider_admin.NotFound, provider_admin.InUse, provider_admin.Conflict) as exc:
         raise _translate(exc) from None
 
 
@@ -89,6 +114,26 @@ async def list_provider_presets() -> dict:
 async def probe_provider(body: ProbeBody) -> dict:
     """Uji sambungan dan ambil daftar model (22.2-b). Kunci tidak dikembalikan atau dicatat. Tidak ada di daftar putih remote."""
     return await _run(provider_admin.probe, body.kind, body.base_url, secret_name=body.secret_name, api_key=body.api_key)
+
+
+@router.post("/api/providers/quick-add")
+async def quick_add_provider(request: Request) -> dict:
+    """Tambah cepat (22.2-c): kunci + provider + model dalam satu transaksi; tidak menyentuh rute peran (K-9). Tidak ada di daftar putih remote."""
+    try:  # divalidasi manual: galat validasi FastAPI memantulkan `input` (memuat api_key); di sini dibuang
+        body = QuickAddBody.model_validate(await request.json())
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors(include_input=False, include_url=False, include_context=False)) from None
+    except ValueError:
+        raise api_error(400, "invalid_json", "The request body is not valid JSON.") from None
+    fields = body.model_dump()
+    fields["models"] = [item.model_dump() for item in body.models]
+    try:
+        result = await _run(provider_admin.quick_add, **fields)
+    except provider_presets.PresetError:
+        raise api_error(500, "presets_invalid", "The provider preset file is invalid.") from None
+    provider = result["provider"]
+    await asyncio.to_thread(_audit, f"tambah cepat provider {provider['id']}", provider=provider["id"], preset=body.preset_id, kind=provider["kind"], api_key_ref=provider["api_key_ref"], models=[m["model_id"] for m in result["models"]])
+    return result
 
 
 @router.put("/api/providers/{provider_id}")

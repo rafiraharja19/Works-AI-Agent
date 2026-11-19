@@ -38,6 +38,10 @@ class InUse(RuntimeError):
     pass
 
 
+class Conflict(RuntimeError):
+    """Id provider atau model sudah dipakai (tambah cepat tidak menimpa)."""
+
+
 def _public_provider(row: dict[str, Any]) -> dict[str, Any]:
     usage = provider_router.usage_today(row["id"])
     return {
@@ -361,3 +365,61 @@ def probe(kind: str, base_url: Optional[str], *, secret_name: Optional[str] = No
     if not models:
         return {**result, "ok": True, "status": "no_model_list", "detail": "The provider answered but listed no models; enter model names by hand."}
     return {**result, "ok": True, "status": "ok", "models": models, "detail": "Connected."}
+
+
+# --- tambah cepat (22.2-c) -----------------------------------------------------------------------------------------
+
+MAX_QUICK_MODELS = 100
+
+
+def quick_add(*, preset_id: Optional[str], provider_id: Optional[str], kind: Optional[str], name: Optional[str], base_url: Optional[str], secret_name: Optional[str], api_key: Optional[str], models: list[dict[str, Any]]) -> dict[str, Any]:
+    """Satu transaksi: simpan kunci, buat provider, daftarkan model. Tidak menyentuh ``role_routes`` (K-9). Gagal di tengah = tidak ada sisa.
+    Dengan ``preset_id``, kind/name/base_url/secret_name diambil dari preset (isian ini harus kosong); selain itu isian kustom. Tidak menimpa provider/model yang ada."""
+    import provider_presets
+    import secret_store
+
+    if preset_id is not None:
+        preset = next((item for item in provider_presets.load() if item["id"] == preset_id), None)
+        if preset is None:
+            raise AdminError("Unknown preset.")
+        if any(value is not None for value in (kind, name, base_url, secret_name)):
+            raise AdminError("A preset sets kind, name, base_url and secret_name; leave them empty.")
+        provider_id = provider_id or preset["id"]
+        kind, name, base_url, secret_name = preset["kind"], preset["name"], preset["base_url"], preset["secret_name"]
+    elif not (provider_id and kind and name):
+        raise AdminError("Without a preset, provider_id, kind and name are required.")
+    if not ID_PATTERN.match(provider_id):
+        raise AdminError("Provider id: lowercase letters, digits, _ or -, starting with a letter, at most 32 characters.")
+    if kind not in KINDS:
+        raise AdminError(f"Unknown provider kind: {kind}")
+    if provider_id == BUILTIN_PROVIDER_ID:
+        raise AdminError("The built-in 'gemini' provider cannot be added again.")
+    if not name.strip():
+        raise AdminError("name is required.")
+    url = _check_url(kind, base_url)
+    if secret_name is not None and not secret_store.NAME_RE.match(secret_name):
+        raise AdminError("secret_name is not valid.")
+    if api_key is not None and secret_name is None:
+        raise AdminError("api_key needs a secret_name.")
+    if not 1 <= len(models) <= MAX_QUICK_MODELS:
+        raise AdminError(f"Choose between 1 and {MAX_QUICK_MODELS} models.")
+    ids = [item["model_id"] for item in models]
+    if len(set(ids)) != len(ids):
+        raise AdminError("The same model is listed twice.")
+    ref = f"env:{secret_name.upper()}" if secret_name else None  # sama dengan provider tulisan tangan: kunci GUI dulu, lalu variabel lingkungan
+    try:
+        with secret_store.atomic():
+            if db.row("SELECT id FROM providers WHERE id = ?", (provider_id,)):
+                raise Conflict(f"A provider with id '{provider_id}' already exists.")
+            for model_id in ids:
+                if db.row("SELECT model_id FROM provider_models WHERE model_id = ?", (model_id,)):
+                    raise Conflict(f"The model '{model_id}' is already registered.")
+            if api_key is not None:
+                secret_store.put(secret_name, api_key)  # type: ignore[arg-type]
+            provider_router.upsert_provider(provider_id, kind, name.strip(), url, ref, True, None)
+            for item in models:
+                put_model(item["model_id"], provider_id=provider_id, remote_name=item.get("remote_name"), capabilities=item.get("capabilities") or {}, input_usd_per_mtok=item.get("input_usd_per_mtok"), output_usd_per_mtok=item.get("output_usd_per_mtok"))
+    except secret_store.SecretError as exc:
+        raise AdminError(str(exc)) from None
+    provider_router.invalidate_role_cache()
+    return {"provider": get_provider(provider_id), "models": [get_model(model_id) for model_id in ids]}

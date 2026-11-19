@@ -75,6 +75,81 @@ class ProviderTests(ApiCase):
         self.assertEqual((response.status_code, response.json()["detail"]["code"]), (409, "builtin_provider"))
 
 
+class QuickAddTests(ApiCase):  # 22.2-c
+    KEY = "gsk_rahasia_quick_add_123456"
+
+    def setUp(self):
+        super().setUp()
+        import secret_store
+
+        self.secrets = secret_store
+        secret_store.set_backend(secret_store.MemoryBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+
+    def add(self, **extra):
+        body = {"preset_id": "groq", "api_key": self.KEY, "models": [{"model_id": "llama-3.1-8b-instant", "input_usd_per_mtok": 0.05, "output_usd_per_mtok": 0.08}], **extra}
+        return self.client.post("/api/providers/quick-add", json=body)
+
+    def test_preset_saves_key_creates_provider_registers_models_and_touches_no_role(self):
+        before = db.rows("SELECT * FROM role_routes")
+        response = self.add()
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual((result["provider"]["id"], result["provider"]["kind"], result["provider"]["api_key_ref"], result["provider"]["has_key"]), ("groq", "openai_compat", "env:GROQ_API_KEY", True))
+        self.assertEqual(result["models"][0]["input_usd_per_mtok"], 0.05)
+        self.assertEqual(self.secrets.get("groq_api_key"), self.KEY)
+        self.assertNotIn(self.KEY, response.text)
+        self.assertIn({"id": "llama-3.1-8b-instant", "provider_id": "groq"}, self.client.get("/api/models").json()["selectable"])
+        self.assertEqual(db.rows("SELECT * FROM role_routes"), before)  # K-9: tidak masuk rute mana pun
+        self.assertEqual(self.client.get("/api/roles").json()["roles"], {})
+        self.assertIn("providers", self.audit_tools())
+
+    def test_local_preset_needs_no_key_and_custom_entry_works(self):
+        self.assertEqual(self.client.post("/api/providers/quick-add", json={"preset_id": "ollama", "models": [{"model_id": "llama3.2:3b"}]}).json()["provider"]["api_key_ref"], None)
+        custom = {"provider_id": "mine", "kind": "openai_compat", "name": "Mine", "base_url": "https://llm.example.com/v1/", "secret_name": "mine_key", "api_key": self.KEY, "models": [{"model_id": "m1", "capabilities": {"tools": True}}]}
+        response = self.client.post("/api/providers/quick-add", json=custom)
+        self.assertEqual((response.status_code, response.json()["provider"]["base_url"], response.json()["models"][0]["capabilities"]), (200, "https://llm.example.com/v1", {"tools": True}))
+        self.assertEqual(self.secrets.get("mine_key"), self.KEY)
+
+    def test_existing_provider_or_model_is_a_conflict_and_nothing_is_overwritten(self):
+        self.assertEqual(self.add().status_code, 200)
+        again = self.add(api_key="gsk_kunci_baru_999999999", models=[{"model_id": "other"}])
+        self.assertEqual((again.status_code, again.json()["detail"]["code"]), (409, "already_exists"))
+        self.assertEqual(self.secrets.get("groq_api_key"), self.KEY)
+        self.assertIsNone(db.row("SELECT 1 FROM provider_models WHERE model_id = 'other'"))
+        taken = self.add(preset_id="ollama", api_key=None, models=[{"model_id": "llama-3.1-8b-instant"}])  # id model milik groq
+        self.assertEqual(taken.status_code, 409)
+        self.assertEqual(db.scalar("SELECT count(*) FROM providers WHERE id = 'ollama'"), 0)
+
+    def test_failure_midway_leaves_no_provider_model_or_secret(self):
+        with mock.patch.object(provider_router, "upsert_model", side_effect=RuntimeError("disk penuh")):
+            with self.assertRaises(RuntimeError):
+                self.add()
+        self.assertEqual(db.scalar("SELECT count(*) FROM providers WHERE id = 'groq'"), 0)
+        self.assertEqual(db.scalar("SELECT count(*) FROM provider_models"), 0)
+        self.assertIsNone(self.secrets.get("groq_api_key"))  # cache juga bersih
+        self.assertEqual(db.scalar("SELECT count(*) FROM secrets"), 0)
+
+    def test_validation_errors_change_nothing(self):
+        cases = [
+            {"preset_id": "nope"},
+            {"name": "ubah nama preset"},
+            {"models": []},
+            {"models": [{"model_id": "a"}, {"model_id": "a"}]},
+            {"models": [{"model_id": "bad id"}]},
+            {"preset_id": None},  # kustom tanpa id/kind/name
+            {"preset_id": None, "provider_id": "gemini", "kind": "gemini", "name": "x"},
+            {"preset_id": None, "provider_id": "x", "kind": "mystery", "name": "x"},
+            {"preset_id": None, "provider_id": "x", "kind": "openai_compat", "name": "x", "base_url": "ftp://x"},
+            {"preset_id": None, "provider_id": "x", "kind": "anthropic", "name": "x"},  # api_key tanpa secret_name
+            {"api_key": "   "},
+        ]
+        for extra in cases:
+            self.assertEqual(self.add(**extra).status_code, 400, extra)
+        self.assertEqual(db.scalar("SELECT count(*) FROM providers WHERE id <> 'gemini'"), 0)
+        self.assertEqual(db.scalar("SELECT count(*) FROM secrets"), 0)
+
+
 class ModelAndRoleTests(ApiCase):
     def setUp(self):
         super().setUp()

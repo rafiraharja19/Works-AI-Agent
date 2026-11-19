@@ -110,6 +110,28 @@ class LogPrivacyTests(unittest.TestCase):
         self.assertIn("test_logging_privacy.py", text)  # frame tercatat
         self.assert_clean(text)
 
+    def test_quick_add_key_is_not_in_response_log_audit_or_error(self) -> None:  # 22.2-c
+        import secret_store
+        from fastapi.testclient import TestClient
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        secret_store.set_backend(secret_store.MemoryBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        client = TestClient(main.app)
+        body = {"preset_id": "groq", "api_key": SECRET, "models": [{"model_id": "m-1"}]}
+        with capture_everything() as logs:
+            ok = client.post("/api/providers/quick-add", json=body)
+            conflict = client.post("/api/providers/quick-add", json=body)
+            invalid = client.post("/api/providers/quick-add", json={**body, "preset_id": None, "api_key": SECRET + " x", "models": []})
+            malformed = client.post("/api/providers/quick-add", json={"preset_id": "groq", "api_key": SECRET})  # 422: galat validasi tidak boleh memantulkan kunci
+            text = logs()
+        self.assertEqual((ok.status_code, conflict.status_code, invalid.status_code, malformed.status_code), (200, 409, 400, 422))
+        self.assert_clean(text + ok.text + conflict.text + invalid.text + malformed.text)
+        self.assert_clean(str(db.rows("SELECT * FROM audit_log")) + str(db.rows("SELECT * FROM providers")) + str(db.rows("SELECT * FROM provider_models")))
+        self.assertEqual(secret_store.get("groq_api_key"), SECRET)
+
 
 if __name__ == "__main__":
     unittest.main()
