@@ -1,0 +1,3 @@
+Sebelum (build main, light 1280x800, klik mouse CDP pada 4 kotak centang Notify):
+setelah klik pertama div.h-dvh.overflow-hidden (akar aplikasi) scrollTop = 466 dari scrollHeight 1267 (client 800): akar yang seharusnya tidak menggulir tergulir sendiri -> layar tergeser, area kosong di bawah dialog.
+Tangkapan: bug-light-1280-sesudah-*.png dan bug-light-1280-antre-*.png (nama "sesudah" = sesudah klik).

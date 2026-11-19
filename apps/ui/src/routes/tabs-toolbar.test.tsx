@@ -24,8 +24,8 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-async function renderAt(url: string) {
-  stubBackend({});
+async function renderAt(url: string, backend: Parameters<typeof stubBackend>[0] = {}) {
+  stubBackend(backend);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -79,11 +79,11 @@ describe("Knowledge page", () => {
 });
 
 describe("Tasks page", () => {
-  it("shows five sections, and Audit log only in Developer mode", async () => {
+  it("shows four sections, and Audit log only in Developer mode", async () => {
     window.localStorage.removeItem("works.developerMode");
     const router = await renderAt("/tasks?tab=scheduled");
     const group = await screen.findByRole("radiogroup", { name: "Task sections" });
-    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Workflows", "Activity", "Notifications"]);
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Workflows", "Activity"]);
     fireEvent.click(within(group).getByRole("radio", { name: "Reminders" }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "reminders" }));
     expect(screen.queryByRole("navigation", { name: "Task sections" })).toBeNull();
@@ -91,8 +91,31 @@ describe("Tasks page", () => {
     window.localStorage.setItem("works.developerMode", "1");
     await renderAt("/tasks?tab=audit");
     const dev = await screen.findByRole("radiogroup", { name: "Task sections" });
-    expect(within(dev).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Workflows", "Activity", "Notifications", "Audit log"]);
+    expect(within(dev).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Workflows", "Activity", "Audit log"]);
     window.localStorage.removeItem("works.developerMode");
+  });
+
+  it("redirects the old Notifications tab to Inbox", async () => {
+    const router = await renderAt("/tasks?tab=notifications");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/inbox"));
+  });
+
+  it("keeps sr-only checkboxes inside a positioned box in the scroller (Notify checkbox page-jump bug)", async () => {
+    window.localStorage.removeItem("works.developerMode");
+    await renderAt("/tasks?tab=scheduled", { "GET /api/schedule/jobs": { jobs: [] }, "GET /api/schedule/notify-channels": { channels: [] } });
+    fireEvent.click(await screen.findByRole("button", { name: "New scheduled task" }));
+    const box = await screen.findByRole("checkbox", { name: "Notification list" });
+    // Tanpa leluhur `relative` di dalam area gulir, kotak sr-only (absolute) memakai akar `h-dvh overflow-hidden` sebagai acuan dan fokus menggulirnya.
+    const anchor = box.closest(".relative");
+    expect(anchor).not.toBeNull();
+    expect(anchor!.closest(".overflow-y-auto")).not.toBeNull();
+  });
+
+  it("normalizes tab=audit in the URL when Developer mode is off", async () => {
+    window.localStorage.removeItem("works.developerMode");
+    const router = await renderAt("/tasks?tab=audit");
+    await screen.findByRole("radiogroup", { name: "Task sections" });
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "scheduled" }));
   });
 });
 

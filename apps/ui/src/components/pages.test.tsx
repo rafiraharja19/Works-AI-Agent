@@ -104,6 +104,7 @@ describe("RemindersTab", () => {
   it("creates a reminder from the form", async () => {
     const calls = stubBackend({ "GET /api/reminders": { reminders: [], has_more: false }, "POST /api/reminders": { reminder: REMINDER } });
     renderWithApp(<RemindersTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "New reminder" }));
     fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "Buy milk" } });
     fireEvent.click(screen.getByRole("button", { name: "Add reminder" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/reminders")).toBe(true));

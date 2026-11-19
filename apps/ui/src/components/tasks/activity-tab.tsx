@@ -13,6 +13,7 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatWhen } from "@/lib/format-when";
 import { Spinner } from "@/components/ui/spinner";
+import { toolLabel } from "@/lib/tool-descriptions";
 
 const TONE: Record<ActivityStatus, "good" | "warn" | "bad" | "neutral"> = {
   waiting: "warn",
@@ -77,6 +78,18 @@ const CATEGORIES: { id: Category; label: string; sources: readonly string[] }[] 
 
 const READABLE = new Set(["task", "job_run", "subagent_run", "background_run", "workflow_run", "agent_run"]);
 
+/** Teks tampil dibuat klien (K6): "Approve run_shell: npm test" dari backend menjadi "Run a command: npm test"; id tool tidak tampil. */
+function friendlySummary(item: ActivityItem): string {
+  const match = item.source === "pending" && item.reason === "approval" ? /^Approve ([\w.-]+)(?:: (.*))?$/.exec(item.summary) : null;
+  if (!match) return item.summary;
+  const label = toolLabel(match[1], "an action");
+  return match[2] ? `${label}: ${match[2]}` : label;
+}
+
+function sourceLabel(item: ActivityItem): string {
+  return item.source === "pending" && item.reason === "approval" ? "Approval" : (SOURCE_LABEL[item.source] ?? item.source);
+}
+
 function statusLabel(status: string): string {
   return STATUS_LABEL[status as ActivityStatus] ?? status.replace(/_/g, " ");
 }
@@ -107,7 +120,9 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const [detail, setDetail] = useState(false);
-  const reason = item.reason ? REASON_LABEL[item.reason] ?? item.reason : null;
+  // "Approval" sudah ada di label jenis; "Needs approval" mengulanginya.
+  const reason = item.reason && !(item.source === "pending" && item.reason === "approval") ? REASON_LABEL[item.reason] ?? item.reason : null;
+  const summary = friendlySummary(item);
   const when = formatWhen(item.updated_at);
   return (
     <Row
@@ -121,11 +136,11 @@ function ActivityRow({ item }: { item: ActivityItem }) {
       description={
         <>
           <span className="block">
-            {SOURCE_LABEL[item.source] ?? item.source}
+            {sourceLabel(item)}
             {reason && item.status !== "done" ? ` · ${reason}` : ""}
             {when ? ` · ${when}` : ""}
           </span>
-          {item.summary ? <span className="line-clamp-2 block break-words">{item.summary}</span> : null}
+          {summary ? <span className="line-clamp-2 block break-words">{summary}</span> : null}
         </>
       }
     >
@@ -188,15 +203,14 @@ export function ActivityTab() {
           </Button>
         </PaneBlock>
         <PaneBlock>
-          <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search activity" placeholder="Search activity…" count={`${items.length} of ${all.length}`} />
-        </PaneBlock>
-        <PaneBlock className="flex flex-wrap items-center gap-2" role="group" aria-label="Activity category">
-          {CATEGORIES.map((entry) => (
-            <Button key={entry.id} size="page" variant="secondary" aria-pressed={category === entry.id} className={category === entry.id ? "border-accent bg-accent/15" : undefined} onClick={() => setCategory(entry.id)}>
-              {entry.label}{" "}
-              <span className="text-muted-foreground">{matching.filter((item) => inCategory(item, entry.id)).length}</span>
-            </Button>
-          ))}
+          <ListToolbar
+            query={search}
+            onQueryChange={setSearch}
+            searchLabel="Search activity"
+            placeholder="Search activity…"
+            filter={{ label: "Type", groups: [{ label: "Type", value: category, all: "all", onChange: (next) => setCategory(next as Category), options: CATEGORIES.map(({ id, label }) => ({ value: id, label })) }] }}
+            count={`${items.length} of ${all.length}`}
+          />
         </PaneBlock>
       </PaneCard>
       <PaneCard>

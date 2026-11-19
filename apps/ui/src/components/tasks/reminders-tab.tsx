@@ -85,6 +85,7 @@ export function RemindersTab() {
   const query = useQuery({ queryKey: ["reminders"], queryFn: () => remindersApi.list("all") });
   const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminders"] });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -149,9 +150,23 @@ export function RemindersTab() {
 
   return (
     <div>
-      <PaneHeading note="You can also ask the agent in chat to create reminders; it asks for your approval first.">New reminder</PaneHeading>
+      <PaneHeading note="You can also ask the agent in chat to create reminders; it asks for your approval first.">Reminders</PaneHeading>
       <PaneCard>
-        <ReminderForm onDone={() => void refresh()} />
+        {adding ? (
+          <ReminderForm
+            onCancel={() => setAdding(false)}
+            onDone={() => {
+              setAdding(false);
+              void refresh();
+            }}
+          />
+        ) : (
+          <PaneBlock className="flex justify-end">
+            <Button variant="primary" size="page" onClick={() => setAdding(true)}>
+              New reminder
+            </Button>
+          </PaneBlock>
+        )}
       </PaneCard>
       {all.length > LIST_TOOLBAR_MIN || filtering ? (
         <PaneCard>
