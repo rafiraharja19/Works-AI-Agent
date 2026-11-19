@@ -1,0 +1,43 @@
+OK   tasks-light-720 "Notification list" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-720 "Desktop notification" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-720 "Finished" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-720 "Failed" scroll=|root=0 fokus-checkbox=true
+OK   personal-light-720 "No daily limit" scroll=|root=0 fokus-checkbox=false
+OK   remote-light-720 "I understand the risk" scroll=|root=0 fokus-checkbox=false
+OK   chrome light-720 sama sebelum/sesudah muat ulang {"header":0,"sidebar":0,"inbox":"","placeholder":null}
+OK   tasks-light-1280 "Notification list" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-1280 "Desktop notification" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-1280 "Finished" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-1280 "Failed" scroll=|root=0 fokus-checkbox=true
+OK   personal-light-1280 "No daily limit" scroll=|root=0 fokus-checkbox=false
+OK   remote-light-1280 "I understand the risk" scroll=NAV.shrink-0 overflow-x-auto borde:94.4000015258789|root=0 fokus-checkbox=false
+OK   chrome light-1280 sama sebelum/sesudah muat ulang {"header":0,"sidebar":0,"inbox":"","placeholder":null}
+OK   tasks-light-1920 "Notification list" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-1920 "Desktop notification" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-1920 "Finished" scroll=|root=0 fokus-checkbox=true
+OK   tasks-light-1920 "Failed" scroll=|root=0 fokus-checkbox=true
+OK   personal-light-1920 "No daily limit" scroll=|root=0 fokus-checkbox=false
+OK   remote-light-1920 "I understand the risk" scroll=NAV.shrink-0 overflow-x-auto borde:94.4000015258789|root=0 fokus-checkbox=false
+OK   chrome light-1920 sama sebelum/sesudah muat ulang {"header":0,"sidebar":0,"inbox":"","placeholder":null}
+OK   tasks-dark-720 "Notification list" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-720 "Desktop notification" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-720 "Finished" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-720 "Failed" scroll=|root=0 fokus-checkbox=true
+OK   personal-dark-720 "No daily limit" scroll=|root=0 fokus-checkbox=false
+OK   remote-dark-720 "I understand the risk" scroll=|root=0 fokus-checkbox=false
+OK   chrome dark-720 sama sebelum/sesudah muat ulang {"header":0,"sidebar":0,"inbox":"","placeholder":null}
+OK   tasks-dark-1280 "Notification list" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-1280 "Desktop notification" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-1280 "Finished" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-1280 "Failed" scroll=|root=0 fokus-checkbox=true
+OK   personal-dark-1280 "No daily limit" scroll=|root=0 fokus-checkbox=false
+OK   remote-dark-1280 "I understand the risk" scroll=NAV.shrink-0 overflow-x-auto borde:94.4000015258789|root=0 fokus-checkbox=false
+OK   chrome dark-1280 sama sebelum/sesudah muat ulang {"header":0,"sidebar":0,"inbox":"","placeholder":null}
+OK   tasks-dark-1920 "Notification list" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-1920 "Desktop notification" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-1920 "Finished" scroll=|root=0 fokus-checkbox=true
+OK   tasks-dark-1920 "Failed" scroll=|root=0 fokus-checkbox=true
+OK   personal-dark-1920 "No daily limit" scroll=|root=0 fokus-checkbox=false
+OK   remote-dark-1920 "I understand the risk" scroll=NAV.shrink-0 overflow-x-auto borde:94.4000015258789|root=0 fokus-checkbox=false
+OK   chrome dark-1920 sama sebelum/sesudah muat ulang {"header":0,"sidebar":0,"inbox":"","placeholder":null}
+TOTAL gagal: 0

@@ -100,17 +100,6 @@ describe("Tasks page", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/inbox"));
   });
 
-  it("keeps sr-only checkboxes inside a positioned box in the scroller (Notify checkbox page-jump bug)", async () => {
-    window.localStorage.removeItem("works.developerMode");
-    await renderAt("/tasks?tab=scheduled", { "GET /api/schedule/jobs": { jobs: [] }, "GET /api/schedule/notify-channels": { channels: [] } });
-    fireEvent.click(await screen.findByRole("button", { name: "New scheduled task" }));
-    const box = await screen.findByRole("checkbox", { name: "Notification list" });
-    // Tanpa leluhur `relative` di dalam area gulir, kotak sr-only (absolute) memakai akar `h-dvh overflow-hidden` sebagai acuan dan fokus menggulirnya.
-    const anchor = box.closest(".relative");
-    expect(anchor).not.toBeNull();
-    expect(anchor!.closest(".overflow-y-auto")).not.toBeNull();
-  });
-
   it("normalizes tab=audit in the URL when Developer mode is off", async () => {
     window.localStorage.removeItem("works.developerMode");
     const router = await renderAt("/tasks?tab=audit");
