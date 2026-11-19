@@ -206,7 +206,7 @@ function BehaviourCard() {
         </form>
         <Row
           label="Smart approval"
-          description="Off by default. When on, the model set for “Fast tasks, titles and risk check” judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log."
+          description="Off by default. When on, the model set for “Fast tasks” judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log."
         >
           <Switch
             aria-label="Smart approval"
