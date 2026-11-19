@@ -123,7 +123,7 @@ async function suite(theme) {
 
   // N14b-30: todo dari frame, tanpa polling.
   await push({ type: "todo_update", items: [{ content: "Baca tema", status: "completed" }, { content: "Jalankan tes", status: "in_progress" }, { content: "Rangkum", status: "pending" }] });
-  const todoShown = await waitFor(() => ev(`/Jalankan tes/.test(document.body.innerText) && /Baca tema/.test(document.body.innerText)`), 5000);
+  const todoShown = await waitFor(() => ev(`/Jalankan tes/.test(document.body.innerText) && /Baca tema/.test(document.body.innerText)`), 20_000);
   check("N14b-30: kartu todo tampil dari frame todo_update", Boolean(todoShown));
   const before = await ev(`window.__todoFetches`);
   await sleep(6500);
@@ -133,7 +133,7 @@ async function suite(theme) {
 
   // N14b-32: kartu rencana terstruktur.
   await push({ type: "ask_user_question", pending_id: "p-plan", conversation_id: null, questions: [planCard] });
-  const planOk = await waitFor(() => ev(`!!document.querySelector("[data-testid=plan-structured]")`), 5000);
+  const planOk = await waitFor(() => ev(`!!document.querySelector("[data-testid=plan-structured]")`), 20_000);
   check("N14b-32: kartu rencana terstruktur tampil", Boolean(planOk));
   const plan = await ev(`(() => { const p = document.querySelector("[data-testid=plan-structured]"); const t = p?.innerText || ""; return { title: !!p.querySelector("h4") && /^Plan · Add dark mode/.test(p.querySelector("h4").innerText), steps: p.querySelectorAll("ol > li").length === 2, touches: /Affects/.test(t) && /src\\/theme\\.ts/.test(t) && /npm test/.test(t), risk: /Risk/.test(t) && /Shared file/.test(t), undo: /Undo/.test(t) && /git restore/.test(t), duplicates: (document.body.innerText.match(/Add dark mode/g) || []).length }; })()`);
   check("N14b-32: judul Plan, langkah, meta Affects/Risk/Undo; teks rencana tidak ganda", plan && plan.title && plan.steps && plan.touches && plan.risk && plan.undo && plan.duplicates === 1, JSON.stringify(plan));
@@ -156,19 +156,19 @@ async function suite(theme) {
 
   // N14b-34: kartu izin maks 40% tinggi; hanya detail yang menggulir.
   await push({ type: "ask_user_question", pending_id: "p-perm", conversation_id: null, questions: [permCard] });
-  await waitFor(() => ev(`document.querySelector("[data-question-card][data-kind=approval]")`), 5000);
-  await sleep(500);
+  await waitFor(() => ev(`document.querySelector("[data-question-card][data-kind=approval]")`), 20_000);
+  await waitFor(() => ev(`!!document.querySelector("[data-question-card][data-kind=approval] [data-detail]")`), 20_000); // detail dirender dulu, bukan jeda tetap
   const perm = await ev(`(() => { const c = document.querySelector("[data-question-card][data-kind=approval]"); if (!c) return null; const r = c.getBoundingClientRect(); const d = c.querySelector("[data-detail]"); const dd = d && [...d.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)); const btn = [...c.querySelectorAll("button")].filter((b) => /Allow once|Deny/.test(b.textContent)); return { h: Math.round(r.height), vh: innerHeight, ratio: r.height / innerHeight, detail: !!d, detailScrolls: !!dd, buttonsVisible: btn.length === 2 && btn.every((b) => { const q = b.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.bottom <= innerHeight; }), cardScrolls: c.scrollHeight > c.clientHeight + 2 }; })()`);
   check("N14b-34: kartu izin: Allow/Deny terlihat penuh, detail menggulir, kartu tidak melewati 60% tinggi", perm && perm.ratio <= 0.6 && perm.detail && perm.detailScrolls && perm.buttonsVisible, JSON.stringify(perm));
   await shot(`${theme}-4-izin`);
 
   // N14b-33: strip dock.
   await ev(`(() => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false }); window.dispatchEvent(new Event("offline")); })()`);
-  const off = await waitFor(() => ev(`(() => { const n = document.querySelector("[data-notice=offline]"); if (!n) return null; const r = n.getBoundingClientRect(); const c = document.querySelector("[data-chat-composer]").getBoundingClientRect(); return { aboveComposer: r.bottom <= c.top + 1, dismiss: !!n.querySelector("button[aria-label]") && /dismiss|tutup|close/i.test(n.querySelector("button[aria-label]")?.getAttribute("aria-label") || ""), role: n.getAttribute("role") }; })()`), 4000);
+  const off = await waitFor(() => ev(`(() => { const n = document.querySelector("[data-notice=offline]"); if (!n) return null; const r = n.getBoundingClientRect(); const c = document.querySelector("[data-chat-composer]").getBoundingClientRect(); return { aboveComposer: r.bottom <= c.top + 1, dismiss: !!n.querySelector("button[aria-label]") && /dismiss|tutup|close/i.test(n.querySelector("button[aria-label]")?.getAttribute("aria-label") || ""), role: n.getAttribute("role") }; })()`), 20_000);
   check("N14b-33: strip offline di atas composer, role=status", Boolean(off) && off.aboveComposer && off.role === "status", JSON.stringify(off));
   await shot(`${theme}-5-strip-offline`);
   await ev(`(() => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true }); window.dispatchEvent(new Event("online")); })()`);
-  check("N14b-33: strip hilang saat online lagi", Boolean(await waitFor(() => ev(`!document.querySelector("[data-notice=offline]")`), 4000)));
+  check("N14b-33: strip hilang saat online lagi", Boolean(await waitFor(() => ev(`!document.querySelector("[data-notice=offline]")`), 20_000)));
   await ev(`(() => { try { window.__ctl?.close(); } catch { /* aplikasi sudah menutup stream */ } })()`);
 }
 

@@ -135,14 +135,16 @@ describe("SideChatPanel revisi pemilik (14b.10c)", () => {
   });
 
   it("jawaban yang berjalan menampilkan strip aktivitas tanpa tombol Cancel dan tanpa timestamp", async () => {
+    // Waktu mulai dibuat di dalam tes: header berganti ke "responding slowly" setelah 15 dtk, dan `NOW` (waktu muat berkas) bisa sudah lewat 15 dtk di runner padat.
+    const started = new Date().toISOString();
     const tab = newTab("a", "m1");
     __devSeedSideChat(
       addTab(emptyState("c1"), {
         ...tab,
         pending: true,
         messages: [
-          { id: "u", role: "user", text: "tanya", createdAt: NOW },
-          { id: "s", role: "assistant", text: "", createdAt: NOW, streaming: true, stages: ["generating"] },
+          { id: "u", role: "user", text: "tanya", createdAt: started },
+          { id: "s", role: "assistant", text: "", createdAt: started, streaming: true, stages: ["generating"] },
         ],
       }),
     );
