@@ -1,10 +1,10 @@
 # 22.3-d0 Mockup dashboard gaya
-- Status: berjalan, menyiapkan varian mockup
+- Status: varian mockup siap, menunggu pilihan pemilik
 - Diperbarui: 2026-11-20 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22-3d0-mockup-dashboard-8b3a92 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-3d0-mockup-dashboard-8b3a92
-- Langkah terakhir selesai: baca rencana §5 (22.3-d0, KD-1..KD-4), mockup tab Chat, chat-dock.tsx
+- Langkah terakhir selesai: mockup dengan varian (tab Chat, kasus "Dashboard gaya (22.3-d0)") dikomit dan di-push
 - Langkah berikutnya: varian di `docs/design/mockup-fase-22.html`, tanya pemilik lewat main chat, rapikan, PR
-- Menunggu: jawaban pemilik atas pilihan visual (belum ditanyakan)
+- Menunggu: pilihan pemilik atas 6 keputusan visual (dikirim ke main chat 2026-11-20)
 - Rencana disetujui: docs/design/rencana-fase-22.md (baris 22.3-d0)
 
 ## Catatan

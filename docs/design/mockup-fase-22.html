@@ -136,6 +136,39 @@ a{color:var(--link)}
 .strip .btn{margin-left:auto;color:var(--fg)}
 .composer{border:.5px solid var(--border-strong);border-radius:20px;padding:12px 14px;color:var(--muted)}
 
+/* Dashboard gaya (22.3-d0) */
+.dock{position:relative;z-index:2}
+.stybar{display:flex;align-items:center;gap:8px;position:relative}
+.sty-chip{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.sty-chip:hover{background:var(--surface)}
+.sty-chip.on{background:var(--bg-accent);color:var(--link);border-color:transparent}
+.sty-chip[aria-expanded=true]{border-color:var(--accent)}
+.sty-chip .g{font:600 11px var(--mono);opacity:.8}
+.sty-chip .sep{opacity:.5}
+.sty-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.stycard{position:absolute;bottom:calc(100% + 8px);left:0;width:min(380px,100%);max-height:460px;overflow:auto;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);z-index:3}
+.stycard.right{left:auto;right:0}
+.stycard.wide{width:100%}
+.stycard>header{display:flex;align-items:center;gap:8px;padding:10px 14px 6px}
+.stycard>header b{font-size:15px;font-weight:600}
+.stysec{padding:8px 14px 10px;border-top:.5px solid var(--border)}
+.stysec h4{margin:0 0 6px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.stysec h4 small{font-size:11px;font-weight:400;color:var(--muted)}
+.seg.fill{display:flex}.seg.fill button{flex:1;padding:4px 6px}
+.sr{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:13px}
+.sr>span{color:var(--muted);flex:1}
+.sr>b{font-weight:400;text-align:right}
+.sr>b.hl{font-weight:600}
+.sr.na>b{color:var(--muted)}
+.sbar{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:8px;padding:4px 0;font-size:12px}
+.sbar>span{color:var(--muted)}
+.sbar .bar i{background:var(--accent)}
+.sbar b{font-weight:400;font-variant-numeric:tabular-nums}
+.styhint{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.stycard>footer{padding:8px 14px 10px;border-top:.5px solid var(--border);font-size:11px;color:var(--muted)}
+.composer{position:relative}.composer .stybar{position:static}
+.composer .cfoot{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px}
+
 /* Tray, ponsel, Telegram */
 .stage{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
 .tray{width:230px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-control);box-shadow:var(--shadow-pop);padding:4px}
@@ -263,7 +296,7 @@ const S = {
   view: "settings", pane: "models",
   sheet: null, pick: null, src: {}, q: "", key: "", probe: "idle", chosen: {}, added: [],
   seg: "pm", mcount: "10", mq: "", mopen: null, gopen: {}, gall: {}, gmode: "default", w: "1280", full: false, rejected: false, orLoaded: true, roleOpen: null, keysAdv: false, keyForm: null, keysEmpty: false, mmenu: null,
-  catalog: "fresh", len: "standard", lenFromChat: false,
+  catalog: "fresh", len: "standard", styOpen: true, styData: "ok", styEng: "works", cw: "1280", chipV: "a", chipPos: "above", cardPos: "pop", ord: "ans", numV: "rows", estV: "badge", lenFromChat: false,
   claude: "in", token: true, codex: "in", rules: "off", agentsOn: true,
   devices: [{ id: 1, n: "Pixel 8", seen: "2 minutes ago", ok: true, push: true }, { id: 2, n: "iPad", seen: "yesterday", ok: false, push: false }],
   devMenu: null, newCanApprove: true,
@@ -294,6 +327,7 @@ const NOTES = {
   view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
   remote: "<b>14c-7a (KI-4):</b> kartu Telegram dengan kontrol <b>Progress updates</b> (Off / Summary / Detailed, bawaan Detailed) dan pratinjau pesan di bawahnya; <b>14c-7b:</b> kartu WhatsApp memakai baris Progress updates yang sama (pratinjau identik; WhatsApp menyunting maksimal tiap 3 detik dan hanya 15 menit pertama, lalu gelembung dihapus). <b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
   diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
+  view_style: "<b>22.3-d0, usulan dashboard gaya (KD-1 s.d. KD-4, pemilik 2026-11-20).</b> Satu chip ringkas di dekat composer membuka kartu melayang berisi dua bagian: Answer style (Brief/Standard/Detailed/Terse) dan Coding rules (Off/Lite/Full/Ultra), masing-masing dengan kontrol level dan statistik. Kontrol mengubah pengaturan global yang sama dengan Settings (KD-3), tampil di semua chat dan bisa disembunyikan lewat Show style dashboard di pane Chat (KD-4). Pilih varian lewat baris Varian; semua angka adalah contoh.",
   view_chat: "<b>Permukaan chat.</b> Banner batas belanja di atas composer (K-V6), kartu izin agent eksternal yang menyebut agent dan akun yang ditagih (23-g), kartu pasang paket dengan hasil cek advisori (22.6-a, K-13), dan baris aktivitas saat web search memakai cadangan (22.6-e).",
   view_desktop: "<b>Menu tray dan notifikasi desktop.</b> Butir Pause automations di menu tray (K-V5); notifikasi batas belanja 80% dan 100% (K-17).",
   view_phone: "<b>Halaman web-remote di HP.</b> Tombol Turn on notifications setelah pairing (22.4-c, menunggu ADR dan spike K-12) dan keadaan perangkat view-only (22.4-a).",
@@ -302,6 +336,7 @@ const NOTES = {
 const FLAGS = {
   diagnostics: "Koreksi atas K-V5: pane <b>Diagnostics sudah ada</b> di grup Devices (Status, Developer mode, Backend status, Capabilities). Jadi mockup ini menambah <b>kartu Health checks di pane itu</b>, bukan pane baru di grup General. Mohon konfirmasi.",
   models: "<b>Keputusan grup (disetujui pemilik 2026-11-19):</b> semua grup terbuka bila total model ≤ 8; selain itu hanya grup pertama, ditambah grup yang memuat baris terbuka. Urutan grup = urutan kartu Providers. Pencarian mencocokkan id model dan nama provider.",
+  view_style: "Angka ukur hemat Terse terhadap Brief belum ada (22.3-c terbuka). Persentase di mockup hanya contoh; keadaan <b>Perkiraan Terse belum ada</b> menunjukkan tampilan bila rasio itu tidak ada. Hemat Coding rules dan biaya juga perkiraan (tidak ada pembanding per giliran).",
   view_phone: "Bentuk akhir bergantung hasil spike di HP Anda (K-12); iOS hanya mengizinkan push setelah halaman dipasang ke layar utama.",
 };
 
@@ -575,6 +610,52 @@ function sheet() {
   return `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh"><header><h3 id="sh">${h}</h3><p>${sub}</p></header><div class="body">${body}</div><footer>${foot}</footer></div></div>`;
 }
 
+// ---------- dashboard gaya (22.3-d0) ----------
+const LEN = { terse: ["Terse", 120], brief: ["Brief", 190], standard: ["Standard", 310], detailed: ["Detailed", 520] };
+const RUL = { off: ["Off", 640], lite: ["Lite", 560], full: ["Full", 470], ultra: ["Ultra", 390] };
+function lenSaving() { return S.len === "terse" && S.styData === "ok" ? { pct: Math.round((1 - 120 / 190) * 100), usd: "$0.15" } : null; }
+function rulSaving() { return S.rules !== "off" && S.styData !== "nodata" ? { pct: Math.round((1 - RUL[S.rules][1] / 640) * 100), usd: "$0.10" } : null; }
+function estVal(t) { return S.estV === "tilde" ? "~" + t : t + ' <span class="badge info">Estimated</span>'; }
+function styStats(kind) {
+  const nodata = S.styData === "nodata", tok = kind === "len" ? LEN[S.len][1] : RUL[S.rules][1], max = kind === "len" ? 520 : 640;
+  const unit = kind === "len" ? "tokens per turn" : "tokens per coding turn", sv = kind === "len" ? lenSaving() : rulSaving();
+  const t7 = Math.round(tok * 1.12);
+  let h = nodata ? '<div class="sr na"><span>This chat</span><b>No data yet</b></div><div class="sr na"><span>Last 7 days</span><b>No data yet</b></div><p class="styhint">Numbers appear after the first answers in this chat.</p>'
+    : S.numV === "bars" ? `<div class="sbar"><span>This chat</span><div class="bar"><i style="width:${Math.round(tok / max * 100)}%"></i></div><b>${tok}</b></div><div class="sbar"><span>Last 7 days</span><div class="bar"><i style="width:${Math.round(t7 / max * 100)}%"></i></div><b>${t7}</b></div><p class="styhint" style="margin-top:0">Output ${unit}.</p>`
+    : `<div class="sr"><span>This chat</span><b>${tok} ${unit}</b></div><div class="sr"><span>Last 7 days</span><b>${t7} ${unit}</b></div>`;
+  if (nodata) return h;
+  if (sv) {
+    h += `<div class="sr"><span>Saving</span><b class="hl">${estVal(sv.pct + "% fewer output tokens")}</b></div>`;
+    h += S.styEng === "cli" ? '<div class="sr na"><span>Cost saved</span><b>Not shown for Claude Code</b></div>' : `<div class="sr"><span>Cost saved</span><b>${estVal(sv.usd + " in 7 days")}</b></div>`;
+  } else if (kind === "len") h += S.len !== "terse" ? '<p class="styhint">Savings are estimated only for Terse.</p>' : '<div class="sr na"><span>Saving</span><b>No estimate yet</b></div><p class="styhint">Terse has not been measured yet, so Works shows no estimate. Token counts above are real.</p>';
+  else h += '<p class="styhint">Turn on Coding rules to see an estimated saving.</p>';
+  return h;
+}
+function stySec(kind) {
+  const len = kind === "len";
+  const ctl = len ? seg("len", S.len, [["terse", "Terse"], ["brief", "Brief"], ["standard", "Standard"], ["detailed", "Detailed"]]) : seg("rules", S.rules, [["off", "Off"], ["lite", "Lite"], ["full", "Full"], ["ultra", "Ultra"]]);
+  return `<section class="stysec" style="order:${(S.ord === "ans") === len ? 1 : 2}"><h4>${len ? "Answer style" : "Coding rules"}<small>${len ? "Caveman" : "Ponytail"}</small></h4>${ctl.replace('class="seg"', 'class="seg fill"')}<div style="margin-top:6px">${styStats(kind)}</div></section>`;
+}
+function styCard(right) {
+  if (!S.styOpen) return "";
+  const foot = S.estV === "tilde" ? '<footer style="order:3">~ means an estimate from a measured ratio. Works cannot count what a turn would have used without the style.</footer>' : "";
+  return `<div class="stycard ${S.cardPos === "wide" ? "wide" : ""} ${right && S.cardPos !== "wide" ? "right" : ""}" role="dialog" aria-label="Style dashboard" style="display:flex;flex-direction:column"><header style="order:0"><b>Style</b><span class="spacer"></span><button class="btn plain" data-act="go:chat">Settings</button></header>${stySec("len")}${stySec("rules")}${foot}</div>`;
+}
+function styChip() {
+  const l = LEN[S.len][0], r = S.rules === "off" ? "Rules off" : "Rules " + RUL[S.rules][0].toLowerCase(), act = S.len === "terse" || S.rules !== "off";
+  const a = lenSaving(), b = rulSaving();
+  let inner = `<span class="g">Aa</span>${l}<span class="sep">·</span><span class="g">&lt;/&gt;</span>${r}`;
+  if (S.chipV === "b" && (a || b)) inner += `<span class="sep">·</span>~${Math.max(a ? a.pct : 0, b ? b.pct : 0)}% saved`;
+  if (S.chipV === "c") inner = `Style${act ? '<i class="dot"></i>' : ""}`;
+  return `<button class="sty-chip ${act ? "on" : ""}" aria-expanded="${S.styOpen}" aria-haspopup="dialog" aria-label="Style: answers ${l}, ${r.toLowerCase()}" data-act="sty:toggle">${inner}</button>`;
+}
+function styStates() {
+  const nl = (l) => `<span style="flex-basis:100%;height:0"></span><span>${l}</span>`;
+  return "<span>·</span>" + chips("styLv", [["off", "Semua off"], ["one", "Satu aktif"], ["both", "Keduanya aktif"]]) + "<span>·</span>" + chips("styData", [["ok", "Ada data"], ["nodata", "Belum ada data"], ["noest", "Perkiraan Terse belum ada"]]) + "<span>·</span>" + chips("styEng", [["works", "Mesin Works"], ["cli", "Mesin CLI"]]) + "<span>·</span>" + chips("cw", [["1280", "Lebar 1280"], ["720", "Lebar 720"]]) + "<span>·</span>" + chips("styOpen", [[true, "Kartu terbuka"], [false, "Kartu tertutup"]]) +
+    nl("Varian chip:") + chips("chipV", [["a", "A Level"], ["b", "B Level + hemat"], ["c", "C Satu kata"]]) + "<span>· posisi:</span>" + chips("chipPos", [["above", "Di atas composer"], ["inside", "Di dalam composer"]]) +
+    nl("Kartu:") + chips("cardPos", [["pop", "Mengambang (380)"], ["wide", "Selebar kolom"]]) + "<span>· urutan:</span>" + chips("ord", [["ans", "Answer dulu"], ["code", "Coding dulu"]]) + "<span>· angka:</span>" + chips("numV", [["rows", "Baris"], ["bars", "Batang"]]) + "<span>· Estimated:</span>" + chips("estV", [["badge", "Lencana"], ["tilde", "Tanda ~ + catatan"]]);
+}
+
 // ---------- permukaan lain ----------
 function chatView() {
   const banner = S.budget === "over" ? `<div class="strip" role="status">Monthly budget reached. Automatic tasks are waiting; chat still works.<button class="btn" data-act="go:usage">Raise limit…</button></div>` : "";
@@ -595,8 +676,12 @@ Limits    30 minutes · $2.00</pre>
 Advisories ${v[0].replace(/<[^>]+>/g, "")}${v[1] ? "\n" + v[1] : ""}</pre>
     ${S.osv === "mal" ? '<p class="callout bad">Works does not install versions reported as malware. Choose another version or another server.</p>' : '<button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Deny</button>'}</section>`;
   }
+  if (S.chatCase === "style") mid = `<div class="user">Rename the helper in the invoices repo</div><div class="act">Edited 3 files</div><div class="answer">Renamed <code>fmt_date</code> to <code>format_date</code> in 3 files. Tests pass.</div>`;
   if (S.chatCase === "search") mid = `<div class="user">What changed in the latest Tailscale release?</div><div class="act">Searched the web with Brave Search · Tavily is out of quota</div><div class="answer">The latest release adds…</div>`;
-  return `<div class="win chat"><div class="tb">Works</div><div class="scroll"><div class="col">${mid}</div></div><div class="dock"><div class="col">${banner}<div class="composer">Reply to Works…</div></div></div></div>`;
+  const st = S.chatCase === "style";
+  const bar = st && S.chipPos === "above" ? `<div class="stybar">${styChip()}${styCard()}</div>` : "";
+  const comp = st && S.chipPos === "inside" ? `<div class="composer"><span>Reply to Works…</span><div class="cfoot"><span>Gemini 2.5 Flash ▾</span><span class="spacer"></span><div class="stybar">${styChip()}${styCard(true)}</div></div></div>` : '<div class="composer">Reply to Works…</div>';
+  return `<div class="win chat" style="${st ? "width:" + S.cw + "px;max-width:100%" : ""}"><div class="tb">Works</div><div class="scroll"><div class="col">${mid}</div></div><div class="dock"><div class="col">${banner}${bar}${comp}</div></div></div>`;
 }
 
 function cliView() {
@@ -691,10 +776,10 @@ function telegramView() {
 }
 
 // ---------- kontrol keadaan per tampilan ----------
-const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${S[key] === v}" data-act="set:${key}:${v}">${l}</button>`).join("");
+const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${(key === "styLv" ? (S.rules !== "off" ? "both" : S.len === "terse" ? "one" : "off") : S[key]) === v}" data-act="set:${key}:${v}">${l}</button>`).join("");
 function states() {
   const budget = chips("budget", [["under", "Di bawah batas"], ["near", "80%"], ["over", "100% terlampaui"]]);
-  if (S.view === "chat") return chips("chatCase", [["budget", "Banner batas belanja"], ["agent", "Izin agent eksternal"], ["osv", "Pasang paket (cek advisori)"], ["search", "Web search cadangan"]]) +
+  if (S.view === "chat") return chips("chatCase", [["budget", "Banner batas belanja"], ["agent", "Izin agent eksternal"], ["osv", "Pasang paket (cek advisori)"], ["search", "Web search cadangan"], ["style", "Dashboard gaya (22.3-d0)"]]) + (S.chatCase === "style" ? styStates() : "") +
     (S.chatCase === "osv" ? "<span>·</span>" + chips("osv", [["clean", "Bersih"], ["warn", "Ada advisori"], ["mal", "Malware"], ["off", "OSV tidak terjangkau"]]) : "<span>·</span>" + budget);
   if (S.view === "desktop") return chips("paused", [[false, "Berjalan"], [true, "Dijeda"]]) + "<span>·</span>" + budget;
   if (S.view === "phone") return chips("phone", [["paired", "Baru berpasangan"], ["on", "Notifikasi nyala"], ["blocked", "Diblokir browser"], ["ios", "iPhone belum dipasang"]]) + "<span>·</span>" + chips("phoneView", [[false, "Boleh menyetujui"], [true, "View only"]]);
@@ -715,7 +800,7 @@ function states() {
 // ---------- render ----------
 function render() {
   $("#tabs").innerHTML = VIEWS.map(([v, l]) => `<button class="mk-tab" role="tab" aria-selected="${S.view === v}" data-act="view:${v}">${l}</button>`).join("");
-  const key = S.view === "settings" ? S.pane : "view_" + S.view;
+  const key = S.view === "settings" ? S.pane : S.view === "chat" && S.chatCase === "style" ? "view_style" : "view_" + S.view;
   $("#note").innerHTML = NOTES[key] || "Pane ini tidak berubah.";
   $("#flag").innerHTML = FLAGS[key] ? `<div class="mk-flag">${FLAGS[key]}</div>` : "";
   const st = states();
@@ -741,7 +826,8 @@ document.addEventListener("click", (e) => {
   if (a === "view") S.view = b;
   else if (a === "pane") { S.pane = b; S.sheet = null; }
   else if (a === "go") { S.view = "settings"; S.pane = b; }
-  else if (a === "set") { S[b] = val(c); if (b === "gmode") S.gopen = {}; if (b === "mcount") { S.gall = {}; S.mopen = null; } }
+  else if (a === "set") { S[b] = val(c); if (b === "styLv") Object.assign(S, c === "off" ? { len: "standard", rules: "off" } : c === "one" ? { len: "terse", rules: "off" } : { len: "terse", rules: "full" }); if (b === "gmode") S.gopen = {}; if (b === "mcount") { S.gall = {}; S.mopen = null; } }
+  else if (a === "sty") { if (b === "toggle") S.styOpen = !S.styOpen; }
   else if (a === "seg") { if (b === "len") { S.len = c; S.lenFromChat = false; } if (b === "rules") S.rules = c; if (b === "tgProgress") S.tgProgress = c; if (b === "waProgress") S.waProgress = c; }
   else if (a === "sheet") {
     if (b === "open") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });
@@ -787,7 +873,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "mq") { S.mq = e.target.value; render(); }
   if (e.target.id === "key") S.key = e.target.value;
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.devMenu)) { S.sheet = null; S.devMenu = null; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.devMenu || (S.view === "chat" && S.chatCase === "style" && S.styOpen))) { S.sheet = null; S.devMenu = null; if (S.view === "chat") S.styOpen = false; render(); } });
 $("#theme").addEventListener("click", (e) => {
   const dark = document.documentElement.dataset.theme !== "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -809,6 +895,12 @@ $("#theme").addEventListener("click", (e) => {
   if (h.has("kform")) S.keyForm = h.get("kform");
   if (h.get("sheet") === "1") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });
   if (h.get("bare") === "1") document.body.classList.add("bare");
+  if (h.get("style") === "1") { // pratinjau dashboard gaya: #style=1&lv=both&data=ok&eng=works&cw=720&chipV=a&chipPos=above&cardPos=pop&ord=ans&numV=rows&estV=badge&open=1&budget=over
+    Object.assign(S, { view: "chat", chatCase: "style" });
+    const lv = h.get("lv") || "one"; Object.assign(S, lv === "off" ? { len: "standard", rules: "off" } : lv === "one" ? { len: "terse", rules: "off" } : { len: "terse", rules: "full" });
+    for (const [k, p] of [["styData", "data"], ["styEng", "eng"], ["cw", "cw"], ["chipV", "chipV"], ["chipPos", "chipPos"], ["cardPos", "cardPos"], ["ord", "ord"], ["numV", "numV"], ["estV", "estV"], ["budget", "budget"]]) if (h.has(p)) S[k] = h.get(p);
+    S.styOpen = h.get("open") !== "0";
+  }
   if (h.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
 })();
 render();
