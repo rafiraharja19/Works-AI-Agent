@@ -65,6 +65,7 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 | Rute peran dan Auto | Tidak dipakai; model dipilih di pemilih |
 | Penilai supervisor, quality gate | Tidak dipakai untuk jawaban CLI |
 | Kompaksi Works | CLI memakai kompaksinya sendiri |
+| Pergantian mesin di tengah percakapan | Boleh kapan saja (KM-2); konteks lewat paket serah-terima (KM-3), sesi asli tiap mesin dilanjutkan saat kembali |
 | Answer length, Terse, Coding rules | Diteruskan lewat `--append-system-prompt` (Claude); Codex diperiksa di spike |
 | Biaya USD di Usage, batas belanja 22.6-d | Pemakaian ditagih ke paket langganan; Usage menampilkan jumlah giliran, bukan USD |
 | Edit dan regenerate bercabang | Lewat `--fork-session` / `thread/fork` |
@@ -89,3 +90,4 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 8. Subagen dan worktree (K-25, K-26, K-27, K-28): tool `delegate` menjalankan profil subagen Works. Untuk subagen bawaan CLI (Task di Claude Code, subagen Codex): event apa yang menandai mulai, aktivitas, dan selesai (untuk kartu rail K-29); apakah izin tool subagen lewat `--permission-prompt-tool` atau approval app-server; batas yang bisa dipasang. Untuk worktree buatan CLI: cara mendeteksinya (event CLI atau `git worktree list` sebelum dan sesudah giliran) dan memastikan path-nya di dalam folder Access.
 9. Suntikan memori (K-25): ringkasan memori relevan lewat instruksi tambahan tiap giliran, atau hanya lewat tool; ukuran maksimal dan pengaruh pada cache prompt CLI.
 10. Agen eksternal (KX-1 sampai KX-4, sub-fase 23X): dikerjakan terpisah di ADR 23X-0 (`adr-agen-eksternal.md`); 23-0 hanya memastikan kontrak `AgentEngine` 23-a0 cukup untuk adapter ACP (giliran, aliran, izin opsional, resume).
+11. Mode mesin dan serah-terima (KM-1 sampai KM-6, sub-fase 23M): padanan `--append-system-prompt` di Codex (butir 5) juga dipakai untuk paket serah-terima; pastikan `--resume`/`thread/resume` tetap jalan setelah percakapan berganti ke mesin lain lalu kembali.
