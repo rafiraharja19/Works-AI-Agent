@@ -149,6 +149,9 @@ a{color:var(--link)}
 .stycard{position:absolute;bottom:calc(100% + 8px);left:0;width:min(380px,100%);max-height:460px;overflow:auto;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);z-index:3}
 .stycard.right{left:auto;right:0}
 .stycard.wide{width:100%}
+.stycard.static{position:static;width:auto;max-height:none;box-shadow:none}
+.cmpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin-top:16px}
+.cmpgrid h5{margin:0 0 4px}
 .stycard>header{display:flex;align-items:center;gap:8px;padding:10px 14px 6px}
 .stycard>header b{font-size:15px;font-weight:600}
 .stysec{padding:8px 14px 10px;border-top:.5px solid var(--border)}
@@ -296,7 +299,7 @@ const S = {
   view: "settings", pane: "models",
   sheet: null, pick: null, src: {}, q: "", key: "", probe: "idle", chosen: {}, added: [],
   seg: "pm", mcount: "10", mq: "", mopen: null, gopen: {}, gall: {}, gmode: "default", w: "1280", full: false, rejected: false, orLoaded: true, roleOpen: null, keysAdv: false, keyForm: null, keysEmpty: false, mmenu: null,
-  catalog: "fresh", len: "standard", styOpen: true, styData: "ok", styEng: "works", cw: "1280", chipV: "a", chipPos: "above", cardPos: "pop", ord: "ans", numV: "rows", estV: "badge", lenFromChat: false,
+  catalog: "fresh", len: "standard", styOpen: true, cmp: false, styData: "ok", styEng: "works", cw: "1280", chipV: "a", chipPos: "above", cardPos: "pop", ord: "ans", numV: "rows", estV: "badge", lenFromChat: false,
   claude: "in", token: true, codex: "in", rules: "off", agentsOn: true,
   devices: [{ id: 1, n: "Pixel 8", seen: "2 minutes ago", ok: true, push: true }, { id: 2, n: "iPad", seen: "yesterday", ok: false, push: false }],
   devMenu: null, newCanApprove: true,
@@ -649,11 +652,17 @@ function styChip() {
   if (S.chipV === "c") inner = `Style${act ? '<i class="dot"></i>' : ""}`;
   return `<button class="sty-chip ${act ? "on" : ""}" aria-expanded="${S.styOpen}" aria-haspopup="dialog" aria-label="Style: answers ${l}, ${r.toLowerCase()}" data-act="sty:toggle">${inner}</button>`;
 }
+function styCompare() {
+  const keep = [S.numV, S.estV], saved = S.styOpen; S.styOpen = true;
+  const cell = ([n, e, t]) => { S.numV = n; S.estV = e; return `<div><h5>${t}</h5>${styCard().replace('class="stycard ', 'class="stycard static ')}</div>`; };
+  const h = [["rows", "badge", "5a Baris + 6a Lencana"], ["rows", "tilde", "5a Baris + 6b ~ dan catatan"], ["bars", "badge", "5b Batang + 6a Lencana"], ["bars", "tilde", "5b Batang + 6b ~ dan catatan"]].map(cell).join("");
+  [S.numV, S.estV] = keep; S.styOpen = saved;
+  return `<div class="cmpgrid">${h}</div>`;
+}
 function styStates() {
   const nl = (l) => `<span style="flex-basis:100%;height:0"></span><span>${l}</span>`;
   return "<span>·</span>" + chips("styLv", [["off", "Semua off"], ["one", "Satu aktif"], ["both", "Keduanya aktif"]]) + "<span>·</span>" + chips("styData", [["ok", "Ada data"], ["nodata", "Belum ada data"], ["noest", "Perkiraan Terse belum ada"]]) + "<span>·</span>" + chips("styEng", [["works", "Mesin Works"], ["cli", "Mesin CLI"]]) + "<span>·</span>" + chips("cw", [["1280", "Lebar 1280"], ["720", "Lebar 720"]]) + "<span>·</span>" + chips("styOpen", [[true, "Kartu terbuka"], [false, "Kartu tertutup"]]) +
-    nl("Varian chip:") + chips("chipV", [["a", "A Level"], ["b", "B Level + hemat"], ["c", "C Satu kata"]]) + "<span>· posisi:</span>" + chips("chipPos", [["above", "Di atas composer"], ["inside", "Di dalam composer"]]) +
-    nl("Kartu:") + chips("cardPos", [["pop", "Mengambang (380)"], ["wide", "Selebar kolom"]]) + "<span>· urutan:</span>" + chips("ord", [["ans", "Answer dulu"], ["code", "Coding dulu"]]) + "<span>· angka:</span>" + chips("numV", [["rows", "Baris"], ["bars", "Batang"]]) + "<span>· Estimated:</span>" + chips("estV", [["badge", "Lencana"], ["tilde", "Tanda ~ + catatan"]]);
+    nl("Pilihan pemilik 2026-11-20: chip level saja, baris sendiri di atas composer, popover 380, Answer dulu. Masih dibandingkan:") + chips("cmp", [[true, "Bandingkan 5 × 6 berdampingan"], [false, "Satu kartu"]]) + "<span>· angka:</span>" + chips("numV", [["rows", "5a Baris"], ["bars", "5b Batang"]]) + "<span>· Estimated:</span>" + chips("estV", [["badge", "6a Lencana"], ["tilde", "6b ~ + catatan"]]);
 }
 
 // ---------- permukaan lain ----------
@@ -681,7 +690,7 @@ Advisories ${v[0].replace(/<[^>]+>/g, "")}${v[1] ? "\n" + v[1] : ""}</pre>
   const st = S.chatCase === "style";
   const bar = st && S.chipPos === "above" ? `<div class="stybar">${styChip()}${styCard()}</div>` : "";
   const comp = st && S.chipPos === "inside" ? `<div class="composer"><span>Reply to Works…</span><div class="cfoot"><span>Gemini 2.5 Flash ▾</span><span class="spacer"></span><div class="stybar">${styChip()}${styCard(true)}</div></div></div>` : '<div class="composer">Reply to Works…</div>';
-  return `<div class="win chat" style="${st ? "width:" + S.cw + "px;max-width:100%" : ""}"><div class="tb">Works</div><div class="scroll"><div class="col">${mid}</div></div><div class="dock"><div class="col">${banner}${bar}${comp}</div></div></div>`;
+  return `<div class="win chat" style="${st ? "width:" + S.cw + "px;max-width:100%" : ""}"><div class="tb">Works</div><div class="scroll"><div class="col">${mid}</div></div><div class="dock"><div class="col">${banner}${bar}${comp}</div></div></div>${st && S.cmp ? styCompare() : ""}`;
 }
 
 function cliView() {
