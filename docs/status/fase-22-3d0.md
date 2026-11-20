@@ -1,10 +1,10 @@
 # 22.3-d0 Mockup dashboard gaya
-- Status: PR dibuka, menunggu pemilik (setujui mockup dan skema)
+- Status: PR 726 dibuka; skema disetujui pemilik; menunggu merge main chat
 - Diperbarui: 2026-11-20 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22-3d0-mockup-dashboard-8b3a92 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-3d0-mockup-dashboard-8b3a92
-- Langkah terakhir selesai: mockup dirapikan ke pilihan pemilik (chip level saja, baris di atas composer, popover 380, Answer dulu, baris angka, lencana Estimated); usulan skema ditulis
+- Langkah terakhir selesai: mockup dirapikan ke pilihan pemilik (chip level saja, baris di atas composer, popover 380, Answer dulu, baris angka, lencana Estimated); skema disetujui dan ditulis final
 - Langkah berikutnya: merge oleh main chat, lalu 22.3-d dan 22.3-e
-- Menunggu: persetujuan pemilik atas mockup (5a + 6a terpilih) dan usulan skema 0078; merge oleh main chat
+- Menunggu: merge PR 726 oleh main chat (izin pemilik)
 - Rencana disetujui: docs/design/rencana-fase-22.md (baris 22.3-d0)
 
 ## Catatan
@@ -12,11 +12,11 @@
 - Nomor migrasi kosong berikutnya di `origin/main` (2026-11-20): **0078** (terakhir 0077_tool_checkpoints). PR lain yang belum merge bisa merebutnya; periksa ulang saat 22.3-d dimulai.
 - Angka hemat Terse terhadap Brief masih terbuka (22.3-c): mockup memakai angka contoh dan punya keadaan "perkiraan belum ada".
 
-## Usulan skema 22.3-d (menunggu persetujuan pemilik; BUKAN kode)
+## Skema 22.3-d: DISETUJUI pemilik 2026-11-20 (apa adanya; `level_known` dipakai, statistik hanya menghitung `level_known=1`, baris lama dikeluarkan). Tetap bukan kode di PR ini
 Keputusan pemilik 2026-11-20: tabel terpisah terhubung ke `usage_calls`, kolom level NOT NULL, backfill nilai bawaan, tambah kolom berguna. Nomor migrasi: **0078** (terakhir di `origin/main`: 0077_tool_checkpoints; periksa ulang saat 22.3-d dimulai).
 
 ```sql
--- 0078_usage_call_style.sql (usulan)
+-- 0078_usage_call_style.sql (disetujui)
 CREATE TABLE usage_call_style (
   usage_call_id     INTEGER PRIMARY KEY REFERENCES usage_calls(id) ON DELETE CASCADE,
   response_length   TEXT    NOT NULL DEFAULT 'standard' CHECK (response_length IN ('terse','brief','standard','detailed')),
@@ -35,7 +35,7 @@ SELECT id, 0 FROM usage_calls;
 - `response_length`, `coding_rules` NOT NULL (keputusan pemilik): level pengaturan saat panggilan.
 - `high_risk_skipped`: blok Terse tidak dipasang (aksi berisiko / dokumen tersimpan), jadi panggilan berlabel `terse` bukan sampel Terse sungguhan.
 - `rules_applied`: blok Coding rules hanya dipasang bila `caps.local_tools` dan bukan side chat (22.3-b); tanpa ini level `full` yang tidak terpasang ikut mencemari rata-rata.
-- `level_known` (usulan tambahan): 0 = baris backfill; 22.3-d bisa mengecualikannya dari baseline.
+- `level_known` (disetujui pemilik): 0 = baris backfill; 22.3-d bisa mengecualikannya dari baseline.
 - **Tidak ditambah `engine`**: sudah ada di `usage_calls.engine` ('works','claude_code','codex'); cukup JOIN. `terse_active` tidak disimpan: turunan (`response_length='terse' AND high_risk_skipped=0`).
 
 **Indeks:** tidak ada tambahan. PK dipakai untuk JOIN; penyaringan hari/percakapan memakai `usage_calls_day_idx` dan `usage_calls_conversation_idx` yang sudah ada; kardinalitas level rendah (4 nilai), indeks tidak berguna.
