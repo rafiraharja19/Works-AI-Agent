@@ -41,6 +41,15 @@ describe("Settings: satu tombol primary per pane", () => {
   }
 });
 
+describe("22.2-r: Add provider adalah satu-satunya primary pane Models & keys", () => {
+  it("Add provider primary; Add model dan tombol baris secondary", () => {
+    const source = readFileSync(join(DIR, "providers-section.tsx"), "utf8");
+    const primaries = openingTags(source, "Button").filter((tag) => /\bvariant="primary"/.test(tag));
+    expect(primaries).toHaveLength(1);
+    expect(source).toMatch(/variant="primary" onClick=\{\(\) => setEditing\("new"\)\}>Add provider</);
+  });
+});
+
 describe("22U U-0: primary eksplisit di semua rute dan komponen", () => {
   const SRC = join(DIR, "..", "..");
   const walk = (dir: string): string[] =>

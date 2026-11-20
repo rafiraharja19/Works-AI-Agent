@@ -33,6 +33,15 @@ describe("settings-index", () => {
     for (const file of Object.keys(SOURCE_PANE)) expect(sources[file], `${file} tidak ada`).toBeDefined();
   });
 
+  it("entri Models & keys membawa segmennya (22.2-r)", () => {
+    const index = buildSettingsIndex(sources, panes);
+    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Providers", segment: "pm" });
+    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Model catalog", segment: "pm" });
+    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Roles", segment: "roles" });
+    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "API keys", segment: "keys" });
+    expect(index.filter((e) => e.paneId !== "models" && e.segment)).toEqual([]);
+  });
+
   it("pane yang tersembunyi tidak ikut", () => {
     const index = buildSettingsIndex(sources, [{ id: "chat", label: "Chat" }]);
     expect(new Set(index.map((e) => e.paneId))).toEqual(new Set(["chat"]));

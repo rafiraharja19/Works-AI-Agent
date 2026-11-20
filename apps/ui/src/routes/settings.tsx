@@ -15,7 +15,6 @@ import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-
 import { BrowserSection } from "@/components/settings/browser-section";
 import { DeveloperSection } from "@/components/settings/developer-section";
 import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
-import { KeysSection } from "@/components/settings/keys-section";
 import { NotificationsSection } from "@/components/settings/notifications-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
@@ -28,13 +27,14 @@ import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
+type ModelsSegment = "pm" | "roles" | "keys";
+const MODELS_SEGMENTS: readonly string[] = ["pm", "roles", "keys"];
+
+/** Pane Models & keys (22.2-r): segmen aktif ada di URL (`?section=models&seg=keys`) supaya tautan dan Search settings membuka segmen yang benar. */
 function ModelsAndKeys() {
-  return (
-    <div className="space-y-4">
-      <ProvidersSection />
-      <KeysSection />
-    </div>
-  );
+  const { seg } = Route.useSearch();
+  const router = useRouter();
+  return <ProvidersSection initialSegment={seg} onSegmentChange={(next) => void router.navigate({ to: "/settings", search: { section: "models", seg: next }, replace: true })} />;
 }
 
 type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
@@ -64,8 +64,8 @@ const PANES = [
   { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection, blurb: "Tools for building on top of Works, such as its connector server." },
 ] as const satisfies readonly Pane[];
 
-/** Pane panjang yang mendapat navigasi antarkartu (14g). Developer menyusul setelah L4.5 (berkasnya sedang dikerjakan jalur B). */
-const LONG_PANES: ReadonlySet<string> = new Set(["models", "access", "subagents"]);
+/** Pane panjang yang mendapat navigasi antarkartu (14g). Models & keys keluar sejak 22.2-r (satu segmen tampil sekaligus). Developer menyusul setelah L4.5 (berkasnya sedang dikerjakan jalur B). */
+const LONG_PANES: ReadonlySet<string> = new Set(["access", "subagents"]);
 
 type PaneId = (typeof PANES)[number]["id"];
 
@@ -75,12 +75,15 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment } => {
     const raw = typeof search.section === "string" ? search.section : "";
-    // Section tak dikenal (termasuk `keys` lama) membuka pane pertama; URL dinormalkan di SettingsPage.
+    // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
     if (raw === "plugins") return { section: raw as PaneId };
-    return { section: PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id };
+    // Alias lama: section=keys membuka Models & keys di segmen API keys (22.2-r).
+    if (raw === "keys") return { section: "models", seg: "keys" };
+    const section = PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id;
+    return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };
   },
   beforeLoad: ({ search }) => {
     if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { tab: "installed" }, replace: true });
@@ -106,12 +109,13 @@ function SettingsRoute() {
 }
 
 function SettingsPage() {
-  const { section } = Route.useSearch();
+  const { section, seg } = Route.useSearch();
   const router = useRouter();
   // Normalkan ?section yang tak dikenal tanpa entri riwayat baru.
   useEffect(() => {
-    if (new URLSearchParams(router.history.location.search).get("section") !== section) void router.navigate({ to: "/settings", search: { section }, replace: true });
-  }, [router, section]);
+    const params = new URLSearchParams(router.history.location.search);
+    if (params.get("section") !== section || params.get("seg") !== (seg ?? null)) void router.navigate({ to: "/settings", search: seg ? { section, seg } : { section }, replace: true });
+  }, [router, section, seg]);
   // Radix hanya mengembalikan fokus ke Trigger; modal ini dibuka lewat rute, jadi elemen pemicu dicatat sendiri.
   const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
@@ -163,7 +167,7 @@ function SettingsPage() {
   const choose = (entry: SettingsEntry) => {
     setQuery("");
     setPending(entry);
-    void router.navigate({ to: "/settings", search: { section: entry.paneId as PaneId }, replace: true });
+    void router.navigate({ to: "/settings", search: entry.segment ? { section: entry.paneId as PaneId, seg: entry.segment as ModelsSegment } : { section: entry.paneId as PaneId }, replace: true });
   };
   // Tutup = kembali ke halaman sebelumnya; tanpa riwayat (tautan dalam yang dibuka langsung) ke beranda.
   const close = () => {
@@ -251,9 +255,8 @@ function SettingsPage() {
                       search={{ section: id }}
                       replace
                       className={cn(
-                        "flex h-[30px] items-center gap-[9px] whitespace-nowrap rounded-md border-[0.5px] border-transparent px-2.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 [&.active]:border-border [&.active]:bg-background [&.active]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+                        "flex h-[30px] items-center gap-[9px] whitespace-nowrap rounded-md border-[0.5px] border-transparent px-2.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-background aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
                       )}
-                      activeOptions={{ includeSearch: true }}
                       aria-current={id === active.id ? "page" : undefined}
                     >
                       <Icon aria-hidden="true" />

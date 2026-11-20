@@ -48,19 +48,27 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
       "PUT /api/roles/agent_step": { models: [] },
     });
 
-  it("shows a cost label on every registered model and on a role entry the registry does not know", async () => {
-    stub(["big", "gemini-2.5-flash"]);
+  it("shows the price on every model row: Free, in / out, or No price", async () => {
+    stub(["big"]);
     renderWithApp(<ProvidersSection />);
     expect(await screen.findByText("Free")).toBeTruthy();
-    expect(screen.getAllByText("Cheap").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Paid").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("No price set").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Built-in default").length).toBeGreaterThan(0); // gemini-2.5-flash tidak terdaftar
+    expect(screen.getByText("$3 / $15")).toBeTruthy();
+    expect(screen.getByText("$0.15 / $0.60")).toBeTruthy();
+    expect(screen.getByText("No price")).toBeTruthy();
+  });
+
+  it("shows a cost label on a role entry and marks one the registry does not know", async () => {
+    stub(["big", "gemini-2.5-flash"]);
+    renderWithApp(<ProvidersSection initialSegment="roles" />);
+    const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
+    fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
+    expect(await within(role).findByText("Paid")).toBeTruthy();
+    expect(within(role).getAllByText("Built-in default").length).toBeGreaterThan(0); // gemini-2.5-flash tidak terdaftar
   });
 
   const open = async (roleModels: string[]) => {
     const calls = stub(roleModels);
-    renderWithApp(<ProvidersSection />);
+    renderWithApp(<ProvidersSection initialSegment="roles" />);
     const role = (await screen.findByText("Chat")).closest("li") as HTMLElement;
     fireEvent.click(within(role).getByRole("button", { name: "Fallbacks" }));
     return { calls, role };
@@ -108,12 +116,13 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
     await waitFor(() => expect(put(calls)[0]?.body).toMatchObject({ models: ["big", "local"] }));
   });
 
-  it("\"No price set\" on a role entry opens the model form where the price is filled in", async () => {
+  it("\"No price set\" on a role entry opens that model in Providers & models, where the price is filled in", async () => {
     const { role } = await open(["mystery", "big"]);
     expect(within(role).queryByRole("button", { name: "Set a price for big" })).toBeNull();
     fireEvent.click(within(role).getByRole("button", { name: "Set a price for mystery" }));
-    const input = (await screen.findByLabelText("USD / M input tokens")) as HTMLInputElement;
+    const input = (await screen.findByLabelText("Price in, USD per M tokens")) as HTMLInputElement;
     expect(input.value).toBe("");
-    expect((screen.getByLabelText("Model ID") as HTMLInputElement).value).toBe("mystery");
+    expect(screen.getByRole("group", { name: "Details of mystery" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Providers & models" }).getAttribute("aria-checked")).toBe("true");
   });
 });
