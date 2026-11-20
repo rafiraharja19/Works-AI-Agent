@@ -136,7 +136,7 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 | G2 | 22.1-b 🔒 · 22.2-b · 22.3-b · 22.6-d | 22.6-d setelah 22.6-b (berkas pemicu sama) |
 | G3 | 22.2-c · **22.2-r** *(disetujui pemilik 2026-11-19)* · 22.3-c | 22.3-c setelah 22.3-b (`prompt_modules.py`). 22.2-r hanya menyentuh UI (`providers-section.tsx`, `keys-section.tsx`, `routes/settings.tsx`), tidak bersinggungan dengan 22.2-c (backend). 22.2-r mengikuti mockup yang disetujui |
 | G4 | 22.2-d · 22.2-e | 22.2-e hanya bila ADR disetujui. **Disetujui pemilik 2026-11-19:** keduanya memakai tata letak 22.2-r; karena sama-sama menyentuh `providers-section.tsx`, 22.2-d lalu 22.2-e berurutan, bukan paralel |
-| R1 | Rilis **1.12.0** | Prosedur rilis di PLAN |
+| R1 | Rilis **1.12.0** | Prosedur rilis di PLAN. Sebelum rilis: angka ukur 22.3-c (gerbang 10%); hemat < 10% = Terse dicabut (keputusan pemilik 2026-11-20) |
 | G5 | 22.4-0 (ADR + spike) · 22.6-c · 22.6-e · 22.6-f | ADR berhenti menunggu pemilik |
 | G6 | 22.4-a 🔒 | |
 | G7 | 22.4-b 🔒 | |
@@ -348,7 +348,7 @@ Titik berhenti: ADR dan mockup 23W-0; tinjauan keamanan pemilik sebelum merge 23
 | Saat U-panes-b | Penyebab peringatan "risky tool mix" pada profil bawaan Researcher |
 | G1 | Persetujuan ADR 22.2-e0 (katalog model) |
 | G2 | Tinjauan salah positif 22.1-b; tabel verifikasi preset 22.2-a |
-| G3 | Angka ukur 22.3-c (gerbang 10%) |
+| G3 | Angka ukur 22.3-c (gerbang 10%): terbuka, diukur sebelum R1 (keputusan pemilik 2026-11-20) |
 | G5 | ADR 22.4-0 beserta spike di HP |
 | G7–G8 | Tinjauan keamanan 22.4-b; uji HP 22.4-c |
 | G9 | ADR 23-0 (termasuk autentikasi penilai) |
