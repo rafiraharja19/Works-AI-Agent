@@ -24,7 +24,7 @@ describe("SetupBanner", () => {
     expect(await screen.findByText(/not connected to an AI provider/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finish setup" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/settings"));
-    expect(router.state.location.search).toEqual({ section: "models" });
+    expect(router.state.location.search).toMatchObject({ section: "models", add: true });
   });
 
   it("stays out of the way once a provider is connected", async () => {

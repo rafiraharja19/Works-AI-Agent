@@ -66,7 +66,8 @@ describe("segments", () => {
     expect(screen.queryByRole("form")).toBeNull();
     expect(screen.queryByLabelText("ID")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add provider" }));
-    expect(await screen.findByLabelText("ID")).toBeTruthy();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.queryByLabelText("ID")).toBeNull(); // form lama hanya di balik "Advanced…"
   });
 });
 
