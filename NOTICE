@@ -1,0 +1,10 @@
+Works
+
+This product includes text copied from Caveman (https://github.com/JuliusBrussee/caveman),
+Copyright 2026 Julius Brussee, licensed under the Apache License, Version 2.0
+(docs/licenses/Apache-2.0-caveman.txt).
+
+  Copied: skills/caveman/SKILL.md at commit 9b243662ff98, as the "Terse" answer style in
+  services/agent/catalog/terse_style.json.
+  Changed: removed host-specific parts (frontmatter, Persistence section, "Tool runs" rule,
+  harness status line item, slash-command mention) and added a Works scope paragraph.

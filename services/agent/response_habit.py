@@ -128,7 +128,7 @@ def _compute(memory: Any, store: Optional[HabitStore]) -> bool:
 
         memory = AccountMemory()
     explicit = memory.active_values().get("response_length")
-    if explicit == "brief":
+    if explicit in {"brief", "terse"}:
         return True
     if explicit in {"detailed", "standard"}:
         return False

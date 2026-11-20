@@ -1821,6 +1821,7 @@ def build_prompt(
     ask_user_available: bool = True,
     clarification_answered: bool = False,
     coding_rules_text: str = "",
+    terse_text: str = "",
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -1969,6 +1970,8 @@ def build_prompt(
     )
     if response_outline is not None:
         response_instructions += "\n\n" + render_heading_hint(response_outline)
+    if terse_text:  # 22.3-c: setelah batas cache (bergantung risiko giliran); kosong = prompt byte-identik
+        response_instructions += "\n\n" + terse_text
 
     # 15.3-a: awalan yang sama antar-giliran di depan (basis, nama, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
     # provider terpakai; bagian yang berubah per giliran menyusul, dan tanggal/jam yang berubah tiap menit PALING AKHIR.

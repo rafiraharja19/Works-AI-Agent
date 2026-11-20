@@ -5,7 +5,7 @@ dan `dependencies` di `apps/ui/package.json` serta `apps/desktop/package.json` (
 lisensi dan hak cipta pemiliknya; teks lengkap ada di paket masing-masing (folder `*.dist-info/` atau `node_modules/<paket>/LICENSE`).
 Runtime bawaan installer: Python (PSF License), Electron (MIT, berikut Chromium dan lisensinya di `LICENSES.chromium.html`).
 
-Satu teks disalin dari proyek lain (Ponytail, bagian akhir berkas ini); selain itu belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
+Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini); selain itu belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
 
 ## Python (98 paket)
 
@@ -192,3 +192,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Teks gaya Caveman (22.3-c, disalin)
+
+Teks level Terse di `services/agent/catalog/terse_style.json` disalin dari Caveman (`skills/caveman/SKILL.md`, commit `9b243662ff98`, https://github.com/JuliusBrussee/caveman), Copyright 2026 Julius Brussee, lisensi Apache-2.0 (teks lengkap: [docs/licenses/Apache-2.0-caveman.txt](docs/licenses/Apache-2.0-caveman.txt); pemberitahuan: [NOTICE](NOTICE)). Perubahan: dibuang bagian khusus host (frontmatter, bagian Persistence, aturan 7 "Tool runs", butir 6 di "When to break the rules", frasa `/caveman-compress` exempt) dan ditambah satu paragraf cakupan Works. Teks SKILL.md identik (89 baris, sha1 `1b862c65fff4dfb762c7de969c7cceb07a296486`) di commit `2e068f735253` dan `9b243662ff98`; salinan plugin 4.0.1 (`2e068f7`) diperiksa 2026-11-20.

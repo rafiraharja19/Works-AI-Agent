@@ -5,6 +5,7 @@ import steer_inbox
 from stream_runtime import run_in_executor_with_context
 import calc_model
 import coding_rules
+import terse_style
 import calc_tool
 import dataclasses
 import explain_notes
@@ -353,6 +354,7 @@ async def _stream_chat_response(
             account_preferences_text=account_preferences_text,
             web_search_available=tavily_configured(),
             coding_rules_text=coding_rules.block() if caps.local_tools and not side_chat_mode else "",
+            terse_text="" if incognito else await asyncio.to_thread(terse_style.block_for_turn, message),
         )
         if caps.personal_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)

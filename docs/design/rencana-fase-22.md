@@ -141,7 +141,7 @@ Gelombang berikutnya baru dibuka setelah semua PR gelombang sebelumnya di-merge 
 | G3c | 22.3-d · lalu 22.3-e | 22.3-e butuh rute 22.3-d; `chat-section.tsx` setelah 22.3-c |
 | G4 | 22.2-d · 22.2-e | 22.2-e hanya bila ADR disetujui. **Disetujui pemilik 2026-11-19:** keduanya memakai tata letak 22.2-r; karena sama-sama menyentuh `providers-section.tsx`, 22.2-d lalu 22.2-e berurutan, bukan paralel |
 | G4b | 22.2-g | Setelah 22.2-d (sheet `provider-quick-add.tsx`) dan 22.2-f |
-| R1 | Rilis **1.12.0** | Prosedur rilis di PLAN |
+| R1 | Rilis **1.12.0** | Prosedur rilis di PLAN. Sebelum rilis: angka ukur 22.3-c (gerbang 10%); hemat < 10% = Terse dicabut (keputusan pemilik 2026-11-20) |
 | G5 | 22.4-0 (ADR + spike) · 22.6-c · 22.6-e · 22.6-f | ADR berhenti menunggu pemilik |
 | G6 | 22.4-a 🔒 | |
 | G7 | 22.4-b 🔒 | |
@@ -431,7 +431,7 @@ Titik berhenti: ADR 23X-0; tinjauan keamanan pemilik sebelum merge 23X-a; uji li
 | G1 | Persetujuan ADR 22.2-e0 (katalog model) |
 | G2 | Tinjauan salah positif 22.1-b; tabel verifikasi preset 22.2-a |
 | G2c | Mockup unduh model lokal 22.2-f0; tabel sumber katalog 22.2-f |
-| G3 | Angka ukur 22.3-c (gerbang 10%) |
+| G3 | Angka ukur 22.3-c (gerbang 10%): terbuka, diukur sebelum R1 (keputusan pemilik 2026-11-20) |
 | G3b | Mockup dashboard gaya 22.3-d0 dan skema kolom `usage_calls` |
 | G5 | ADR 22.4-0 beserta spike di HP |
 | G7–G8 | Tinjauan keamanan 22.4-b; uji HP 22.4-c |
