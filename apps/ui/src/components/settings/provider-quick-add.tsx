@@ -252,7 +252,7 @@ export function ProviderSheet({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[88dvh] max-w-lg flex-col gap-0 p-0">
+      <DialogContent data-sheet="provider" className="flex max-h-[88dvh] max-w-lg flex-col gap-0 p-0">
         <header className="px-4 pb-2 pt-3.5 pr-12">
           <DialogTitle className="text-headline font-semibold">{title}</DialogTitle>
           <DialogDescription className="mt-0.5 text-footnote text-muted-foreground">{sub}</DialogDescription>

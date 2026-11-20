@@ -1,0 +1,617 @@
+{
+ "failures": [],
+ "report": {
+  "light-720": {
+   "__tag": "light-720",
+   "primary-pane-satu": [
+    "Add provider"
+   ],
+   "tanpa-sheet-bawaan": true,
+   "step1": "Add a providerStep 1 of 3 · Choose where the models run",
+   "langkah1-judul": "Add a providerStep 1 of 3 · Choose where the models run",
+   "groups": [
+    "On this computer",
+    "Cloud"
+   ],
+   "grup-urutan": [
+    "On this computer",
+    "Cloud"
+   ],
+   "badges": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "lencana-local-free": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "continue-mati-tanpa-pilihan": true,
+   "primary-sheet-satu": true,
+   "box1": {
+    "l": 104,
+    "r": 616,
+    "t": 57,
+    "b": 843,
+    "vw": 720,
+    "vh": 900
+   },
+   "sheet-di-dalam-layar": {
+    "l": 104,
+    "r": 616,
+    "t": 57,
+    "b": 843,
+    "vw": 720,
+    "vh": 900
+   },
+   "tanpa-hscroll": true,
+   "count": "1 of 16",
+   "hitungan-N-of-M": "1 of 16",
+   "step2cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "langkah2-cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "keyType": "password",
+   "kunci-password": "password",
+   "keyLink": "https://console.groq.com/keys",
+   "get-a-key": "https://console.groq.com/keys",
+   "continue-mati-tanpa-kunci": true,
+   "esc-menutup": true,
+   "adv": "Add a provider by handEnter the details yourself",
+   "advanced-form-lama": "Add a provider by handEnter the details yourself",
+   "back-ke-langkah1": true,
+   "step2local": "Connect OllamaStep 2 of 3 · Check the address",
+   "langkah2-lokal": "Connect OllamaStep 2 of 3 · Check the address",
+   "errLocal": "Nothing is answering at this address. Start Ollama and try again.",
+   "galat-lokal-inline": "Nothing is answering at this address. Start Ollama and try again.",
+   "tetap-langkah2": true,
+   "errKey": "The provider rejected the key. Check that you copied all of it.",
+   "galat-kunci-ditolak": "The provider rejected the key. Check that you copied all of it.",
+   "step3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "langkah3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "checked": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "tiga-pertama-tercentang": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "addLabel": "Add 3 models",
+   "tombol-add-3": "Add 3 models",
+   "back-ke-langkah2": true,
+   "provs": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "provider-baru-di-kartu": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "used": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "not-used-by-any-role-yet": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "peran-tak-tersentuh": {},
+   "edit": "Edit OllamaChange how this provider connects",
+   "edit-sheet-terisi": "Edit OllamaChange how this provider connects",
+   "edit-batal": true
+  },
+  "light-1280": {
+   "__tag": "light-1280",
+   "primary-pane-satu": [
+    "Add provider"
+   ],
+   "tanpa-sheet-bawaan": true,
+   "step1": "Add a providerStep 1 of 3 · Choose where the models run",
+   "langkah1-judul": "Add a providerStep 1 of 3 · Choose where the models run",
+   "groups": [
+    "On this computer",
+    "Cloud"
+   ],
+   "grup-urutan": [
+    "On this computer",
+    "Cloud"
+   ],
+   "badges": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "lencana-local-free": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "continue-mati-tanpa-pilihan": true,
+   "primary-sheet-satu": true,
+   "box1": {
+    "l": 384,
+    "r": 896,
+    "t": 57,
+    "b": 843,
+    "vw": 1280,
+    "vh": 900
+   },
+   "sheet-di-dalam-layar": {
+    "l": 384,
+    "r": 896,
+    "t": 57,
+    "b": 843,
+    "vw": 1280,
+    "vh": 900
+   },
+   "tanpa-hscroll": true,
+   "count": "1 of 16",
+   "hitungan-N-of-M": "1 of 16",
+   "step2cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "langkah2-cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "keyType": "password",
+   "kunci-password": "password",
+   "keyLink": "https://console.groq.com/keys",
+   "get-a-key": "https://console.groq.com/keys",
+   "continue-mati-tanpa-kunci": true,
+   "esc-menutup": true,
+   "adv": "Add a provider by handEnter the details yourself",
+   "advanced-form-lama": "Add a provider by handEnter the details yourself",
+   "back-ke-langkah1": true,
+   "step2local": "Connect OllamaStep 2 of 3 · Check the address",
+   "langkah2-lokal": "Connect OllamaStep 2 of 3 · Check the address",
+   "errLocal": "Nothing is answering at this address. Start Ollama and try again.",
+   "galat-lokal-inline": "Nothing is answering at this address. Start Ollama and try again.",
+   "tetap-langkah2": true,
+   "errKey": "The provider rejected the key. Check that you copied all of it.",
+   "galat-kunci-ditolak": "The provider rejected the key. Check that you copied all of it.",
+   "step3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "langkah3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "checked": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "tiga-pertama-tercentang": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "addLabel": "Add 3 models",
+   "tombol-add-3": "Add 3 models",
+   "back-ke-langkah2": true,
+   "provs": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "provider-baru-di-kartu": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "used": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "not-used-by-any-role-yet": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "peran-tak-tersentuh": {},
+   "edit": "Edit OllamaChange how this provider connects",
+   "edit-sheet-terisi": "Edit OllamaChange how this provider connects",
+   "edit-batal": true,
+   "banner": true,
+   "bannerSheet": "Add a providerStep 1 of 3 · Choose where the models run",
+   "banner-membuka-sheet": "Add a providerStep 1 of 3 · Choose where the models run"
+  },
+  "light-1920": {
+   "__tag": "light-1920",
+   "primary-pane-satu": [
+    "Add provider"
+   ],
+   "tanpa-sheet-bawaan": true,
+   "step1": "Add a providerStep 1 of 3 · Choose where the models run",
+   "langkah1-judul": "Add a providerStep 1 of 3 · Choose where the models run",
+   "groups": [
+    "On this computer",
+    "Cloud"
+   ],
+   "grup-urutan": [
+    "On this computer",
+    "Cloud"
+   ],
+   "badges": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "lencana-local-free": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "continue-mati-tanpa-pilihan": true,
+   "primary-sheet-satu": true,
+   "box1": {
+    "l": 704,
+    "r": 1216,
+    "t": 57,
+    "b": 843,
+    "vw": 1920,
+    "vh": 900
+   },
+   "sheet-di-dalam-layar": {
+    "l": 704,
+    "r": 1216,
+    "t": 57,
+    "b": 843,
+    "vw": 1920,
+    "vh": 900
+   },
+   "tanpa-hscroll": true,
+   "count": "1 of 16",
+   "hitungan-N-of-M": "1 of 16",
+   "step2cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "langkah2-cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "keyType": "password",
+   "kunci-password": "password",
+   "keyLink": "https://console.groq.com/keys",
+   "get-a-key": "https://console.groq.com/keys",
+   "continue-mati-tanpa-kunci": true,
+   "esc-menutup": true,
+   "adv": "Add a provider by handEnter the details yourself",
+   "advanced-form-lama": "Add a provider by handEnter the details yourself",
+   "back-ke-langkah1": true,
+   "step2local": "Connect OllamaStep 2 of 3 · Check the address",
+   "langkah2-lokal": "Connect OllamaStep 2 of 3 · Check the address",
+   "errLocal": "Nothing is answering at this address. Start Ollama and try again.",
+   "galat-lokal-inline": "Nothing is answering at this address. Start Ollama and try again.",
+   "tetap-langkah2": true,
+   "errKey": "The provider rejected the key. Check that you copied all of it.",
+   "galat-kunci-ditolak": "The provider rejected the key. Check that you copied all of it.",
+   "step3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "langkah3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "checked": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "tiga-pertama-tercentang": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "addLabel": "Add 3 models",
+   "tombol-add-3": "Add 3 models",
+   "back-ke-langkah2": true,
+   "provs": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "provider-baru-di-kartu": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "used": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "not-used-by-any-role-yet": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "peran-tak-tersentuh": {},
+   "edit": "Edit OllamaChange how this provider connects",
+   "edit-sheet-terisi": "Edit OllamaChange how this provider connects",
+   "edit-batal": true
+  },
+  "dark-720": {
+   "__tag": "dark-720",
+   "primary-pane-satu": [
+    "Add provider"
+   ],
+   "tanpa-sheet-bawaan": true,
+   "step1": "Add a providerStep 1 of 3 · Choose where the models run",
+   "langkah1-judul": "Add a providerStep 1 of 3 · Choose where the models run",
+   "groups": [
+    "On this computer",
+    "Cloud"
+   ],
+   "grup-urutan": [
+    "On this computer",
+    "Cloud"
+   ],
+   "badges": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "lencana-local-free": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "continue-mati-tanpa-pilihan": true,
+   "primary-sheet-satu": true,
+   "box1": {
+    "l": 104,
+    "r": 616,
+    "t": 57,
+    "b": 843,
+    "vw": 720,
+    "vh": 900
+   },
+   "sheet-di-dalam-layar": {
+    "l": 104,
+    "r": 616,
+    "t": 57,
+    "b": 843,
+    "vw": 720,
+    "vh": 900
+   },
+   "tanpa-hscroll": true,
+   "count": "1 of 16",
+   "hitungan-N-of-M": "1 of 16",
+   "step2cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "langkah2-cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "keyType": "password",
+   "kunci-password": "password",
+   "keyLink": "https://console.groq.com/keys",
+   "get-a-key": "https://console.groq.com/keys",
+   "continue-mati-tanpa-kunci": true,
+   "esc-menutup": true,
+   "adv": "Add a provider by handEnter the details yourself",
+   "advanced-form-lama": "Add a provider by handEnter the details yourself",
+   "back-ke-langkah1": true,
+   "step2local": "Connect OllamaStep 2 of 3 · Check the address",
+   "langkah2-lokal": "Connect OllamaStep 2 of 3 · Check the address",
+   "errLocal": "Nothing is answering at this address. Start Ollama and try again.",
+   "galat-lokal-inline": "Nothing is answering at this address. Start Ollama and try again.",
+   "tetap-langkah2": true,
+   "errKey": "The provider rejected the key. Check that you copied all of it.",
+   "galat-kunci-ditolak": "The provider rejected the key. Check that you copied all of it.",
+   "step3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "langkah3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "checked": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "tiga-pertama-tercentang": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "addLabel": "Add 3 models",
+   "tombol-add-3": "Add 3 models",
+   "back-ke-langkah2": true,
+   "provs": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "provider-baru-di-kartu": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "used": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "not-used-by-any-role-yet": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "peran-tak-tersentuh": {},
+   "edit": "Edit OllamaChange how this provider connects",
+   "edit-sheet-terisi": "Edit OllamaChange how this provider connects",
+   "edit-batal": true
+  },
+  "dark-1280": {
+   "__tag": "dark-1280",
+   "primary-pane-satu": [
+    "Add provider"
+   ],
+   "tanpa-sheet-bawaan": true,
+   "step1": "Add a providerStep 1 of 3 · Choose where the models run",
+   "langkah1-judul": "Add a providerStep 1 of 3 · Choose where the models run",
+   "groups": [
+    "On this computer",
+    "Cloud"
+   ],
+   "grup-urutan": [
+    "On this computer",
+    "Cloud"
+   ],
+   "badges": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "lencana-local-free": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "continue-mati-tanpa-pilihan": true,
+   "primary-sheet-satu": true,
+   "box1": {
+    "l": 384,
+    "r": 896,
+    "t": 57,
+    "b": 843,
+    "vw": 1280,
+    "vh": 900
+   },
+   "sheet-di-dalam-layar": {
+    "l": 384,
+    "r": 896,
+    "t": 57,
+    "b": 843,
+    "vw": 1280,
+    "vh": 900
+   },
+   "tanpa-hscroll": true,
+   "count": "1 of 16",
+   "hitungan-N-of-M": "1 of 16",
+   "step2cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "langkah2-cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "keyType": "password",
+   "kunci-password": "password",
+   "keyLink": "https://console.groq.com/keys",
+   "get-a-key": "https://console.groq.com/keys",
+   "continue-mati-tanpa-kunci": true,
+   "esc-menutup": true,
+   "adv": "Add a provider by handEnter the details yourself",
+   "advanced-form-lama": "Add a provider by handEnter the details yourself",
+   "back-ke-langkah1": true,
+   "step2local": "Connect OllamaStep 2 of 3 · Check the address",
+   "langkah2-lokal": "Connect OllamaStep 2 of 3 · Check the address",
+   "errLocal": "Nothing is answering at this address. Start Ollama and try again.",
+   "galat-lokal-inline": "Nothing is answering at this address. Start Ollama and try again.",
+   "tetap-langkah2": true,
+   "errKey": "The provider rejected the key. Check that you copied all of it.",
+   "galat-kunci-ditolak": "The provider rejected the key. Check that you copied all of it.",
+   "step3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "langkah3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "checked": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "tiga-pertama-tercentang": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "addLabel": "Add 3 models",
+   "tombol-add-3": "Add 3 models",
+   "back-ke-langkah2": true,
+   "provs": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "provider-baru-di-kartu": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "used": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "not-used-by-any-role-yet": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "peran-tak-tersentuh": {},
+   "edit": "Edit OllamaChange how this provider connects",
+   "edit-sheet-terisi": "Edit OllamaChange how this provider connects",
+   "edit-batal": true,
+   "banner": true,
+   "bannerSheet": "Add a providerStep 1 of 3 · Choose where the models run",
+   "banner-membuka-sheet": "Add a providerStep 1 of 3 · Choose where the models run"
+  },
+  "dark-1920": {
+   "__tag": "dark-1920",
+   "primary-pane-satu": [
+    "Add provider"
+   ],
+   "tanpa-sheet-bawaan": true,
+   "step1": "Add a providerStep 1 of 3 · Choose where the models run",
+   "langkah1-judul": "Add a providerStep 1 of 3 · Choose where the models run",
+   "groups": [
+    "On this computer",
+    "Cloud"
+   ],
+   "grup-urutan": [
+    "On this computer",
+    "Cloud"
+   ],
+   "badges": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "lencana-local-free": [
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Local",
+    "Free tier",
+    "Free tier",
+    "Free tier"
+   ],
+   "continue-mati-tanpa-pilihan": true,
+   "primary-sheet-satu": true,
+   "box1": {
+    "l": 704,
+    "r": 1216,
+    "t": 57,
+    "b": 843,
+    "vw": 1920,
+    "vh": 900
+   },
+   "sheet-di-dalam-layar": {
+    "l": 704,
+    "r": 1216,
+    "t": 57,
+    "b": 843,
+    "vw": 1920,
+    "vh": 900
+   },
+   "tanpa-hscroll": true,
+   "count": "1 of 16",
+   "hitungan-N-of-M": "1 of 16",
+   "step2cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "langkah2-cloud": "Connect GroqStep 2 of 3 · Paste your API key",
+   "keyType": "password",
+   "kunci-password": "password",
+   "keyLink": "https://console.groq.com/keys",
+   "get-a-key": "https://console.groq.com/keys",
+   "continue-mati-tanpa-kunci": true,
+   "esc-menutup": true,
+   "adv": "Add a provider by handEnter the details yourself",
+   "advanced-form-lama": "Add a provider by handEnter the details yourself",
+   "back-ke-langkah1": true,
+   "step2local": "Connect OllamaStep 2 of 3 · Check the address",
+   "langkah2-lokal": "Connect OllamaStep 2 of 3 · Check the address",
+   "errLocal": "Nothing is answering at this address. Start Ollama and try again.",
+   "galat-lokal-inline": "Nothing is answering at this address. Start Ollama and try again.",
+   "tetap-langkah2": true,
+   "errKey": "The provider rejected the key. Check that you copied all of it.",
+   "galat-kunci-ditolak": "The provider rejected the key. Check that you copied all of it.",
+   "step3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "langkah3": "Choose modelsStep 3 of 3 · Ollama offers 4 models",
+   "checked": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "tiga-pertama-tercentang": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "addLabel": "Add 3 models",
+   "tombol-add-3": "Add 3 models",
+   "back-ke-langkah2": true,
+   "provs": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "provider-baru-di-kartu": "Providers· 0 connectedAdd providerGoogle GeminiNo keyEditOllamaNo keyEdit",
+   "used": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "not-used-by-any-role-yet": "ProviderOllamaName at the providerPrice in, USD per M tokensPrice out, USD per M tokensMax output tokensReads imagesUsed by: Not used by any role yetSave changes",
+   "peran-tak-tersentuh": {},
+   "edit": "Edit OllamaChange how this provider connects",
+   "edit-sheet-terisi": "Edit OllamaChange how this provider connects",
+   "edit-batal": true
+  }
+ }
+}

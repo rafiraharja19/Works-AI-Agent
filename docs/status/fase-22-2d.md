@@ -1,9 +1,9 @@
 # Fase 22.2-d: sheet Add provider tiga langkah
-- Status: berjalan
+- Status: menunggu CI/merge
 - Diperbarui: 2026-11-20 (sesi g4-22-2d, Sonnet 5.5)
 - Branch / worktree: claude/fase-22-2d-sheet-provider-91ce21 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-2d-sheet-provider-91ce21
-- Langkah terakhir selesai: audit mini (rencana §5 baris 22.2-d, mockup sheet, providers-section.tsx, rute presets/probe/quick-add di main).
-- Langkah berikutnya: `provider-quick-add.tsx` + `settings-api.ts` (presets/probe/quickAdd) + hubungkan Add provider/Edit/banner; Vitest; uji Electron; PR.
+- Langkah terakhir selesai: implementasi, Vitest, uji Electron (semua lulus, bukti di docs/status/komparasi/bukti/22-2d/), §11 apple-design.
+- Langkah berikutnya: PR ke main, ci-ok hijau, merge oleh main chat. Lalu 22.2-e.
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md §5 (22.2-d)
 - Aturan khusus alur: backend tidak diubah; jangan ubah docs/design/mockup-fase-22.html.
