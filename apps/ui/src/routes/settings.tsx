@@ -32,9 +32,9 @@ const MODELS_SEGMENTS: readonly string[] = ["pm", "roles", "keys"];
 
 /** Pane Models & keys (22.2-r): segmen aktif ada di URL (`?section=models&seg=keys`) supaya tautan dan Search settings membuka segmen yang benar. */
 function ModelsAndKeys() {
-  const { seg } = Route.useSearch();
+  const { seg, add } = Route.useSearch();
   const router = useRouter();
-  return <ProvidersSection initialSegment={seg} onSegmentChange={(next) => void router.navigate({ to: "/settings", search: { section: "models", seg: next }, replace: true })} />;
+  return <ProvidersSection initialSegment={seg} openAdd={add} onSegmentChange={(next) => void router.navigate({ to: "/settings", search: { section: "models", seg: next }, replace: true })} />;
 }
 
 type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
@@ -75,7 +75,7 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
@@ -83,6 +83,8 @@ export const Route = createFileRoute("/settings")({
     // Alias lama: section=keys membuka Models & keys di segmen API keys (22.2-r).
     if (raw === "keys") return { section: "models", seg: "keys" };
     const section = PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id;
+    // add=1 (banner "Finish setup", P-03) membuka sheet Add provider di segmen Providers & models.
+    if (section === "models" && (search.add === "1" || search.add === 1 || search.add === true)) return { section, seg: "pm", add: true };
     return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };
   },
   beforeLoad: ({ search }) => {

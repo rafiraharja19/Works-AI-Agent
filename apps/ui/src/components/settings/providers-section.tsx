@@ -16,6 +16,7 @@ import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { KeysSection } from "@/components/settings/keys-section";
+import { ProviderSheet } from "@/components/settings/provider-quick-add";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
@@ -34,7 +35,10 @@ function toNumberOrNull(text: string): number | null {
   return Number.isFinite(value) ? value : Number.NaN;
 }
 
-function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => void }) {
+/** Form lama; di sheet (22.2-d) memakai tombol Save sebagai aksi utama sheet, dengan Back bila dibuka dari "Advanced…". */
+const SHEET_SUBMIT = "primary" as const; // aksi utama sheet (tampilan sendiri), bukan primary pane
+
+function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone: () => void; onBack?: () => void }) {
   const dev = useDeveloperMode(); // 14c: referensi env: hanya di Developer mode
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
@@ -114,10 +118,15 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
         <Switch aria-label="Enabled" checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} />
       </Row>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
+        {onBack ? (
+          <Button size="sm" type="button" variant="secondary" onClick={onBack} className="mr-auto">
+            Back
+          </Button>
+        ) : null}
         <Button size="sm" type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="sm" type="submit" variant="secondary" disabled={busy || Number.isNaN(limit)}>
+        <Button size="sm" type="submit" variant={SHEET_SUBMIT} disabled={busy || Number.isNaN(limit)}>
           {editing ? "Save changes" : "Add provider"}
         </Button>
       </div>
@@ -132,12 +141,12 @@ function providerRejected(provider: Provider) {
 }
 
 /** Kartu Providers (22.2-r): baris paling banyak dua tombol (Edit atau Replace key, lalu menu ⋯ berisi Re-enable keys dan Delete…). "Add provider" = satu-satunya primary pane. */
-function ProvidersCard() {
+function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
   const dev = useDeveloperMode();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const { busy, run } = useAction();
-  const [editing, setEditing] = useState<Provider | "new" | null>(null);
+  const [editing, setEditing] = useState<Provider | "new" | null>(autoOpen ? "new" : null);
   const connected = query.data?.filter((provider) => provider.enabled && provider.has_key && !providerRejected(provider)).length ?? 0;
 
   return (
@@ -224,11 +233,7 @@ function ProvidersCard() {
             );
           })}
         </ul>
-        {editing ? (
-          <div>
-            <ProviderForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
-          </div>
-        ) : null}
+        {editing ? <ProviderSheet key={editing === "new" ? "new" : editing.id} target={editing} onClose={() => setEditing(null)} renderForm={(options) => <ProviderForm {...options} />} /> : null}
       </QueryState>
     </PaneCard>
   );
@@ -674,7 +679,7 @@ const SEGMENTS: Array<{ value: Segment; label: string }> = [
 ];
 
 /** Pane Models & keys (22.2-r): segmented control di puncak, satu segmen tampil sekaligus; bawaan Providers & models. `initialSegment` datang dari `?section=keys` atau hasil Search settings. */
-export function ProvidersSection({ initialSegment = "pm", onSegmentChange }: { initialSegment?: Segment; onSegmentChange?: (segment: Segment) => void }) {
+export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openAdd = false }: { initialSegment?: Segment; onSegmentChange?: (segment: Segment) => void; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean }) {
   const [segment, setSegmentState] = useState<Segment>(initialSegment);
   useEffect(() => setSegmentState(initialSegment), [initialSegment]);
   const setSegment = (next: Segment) => {
@@ -699,7 +704,7 @@ export function ProvidersSection({ initialSegment = "pm", onSegmentChange }: { i
       <SegmentedControl<Segment> variant="pane" label="Models and keys" value={segment} onChange={setSegment} options={SEGMENTS} className="self-start" />
       {segment === "pm" ? (
         <>
-          <ProvidersCard />
+          <ProvidersCard autoOpen={openAdd} />
           <ModelsCard ui={ui} />
           <CatalogCard />
         </>

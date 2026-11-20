@@ -15,7 +15,7 @@ export function SetupBanner() {
       role="status"
       placement="banner"
       title="Works is not connected to an AI provider yet, so it cannot answer."
-      action={{ label: "Finish setup", onClick: () => void navigate({ to: "/settings", search: { section: "models" } }) }}
+      action={{ label: "Finish setup", onClick: () => void navigate({ to: "/settings", search: { section: "models", seg: "pm", add: true } }) }}
     />
   );
 }

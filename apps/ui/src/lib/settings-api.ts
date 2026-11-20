@@ -69,7 +69,43 @@ export type ModelInput = {
   output_usd_per_mtok: number | null;
 };
 
+/** Preset bawaan untuk sheet Add provider (22.2-a). */
+export type ProviderPreset = {
+  id: string;
+  name: string;
+  kind: ProviderKind;
+  base_url: string;
+  secret_name: string | null;
+  key_page_url: string | null;
+  local: boolean;
+  free_tier: boolean;
+  group: string;
+};
+
+/** Hasil uji sambungan (22.2-b): `ok`, `no_model_list`, dan `rate_limited` boleh lanjut; kunci tidak pernah dikembalikan. */
+export type ProbeResult = {
+  ok: boolean;
+  status: "ok" | "key_rejected" | "not_reachable" | "no_model_list" | "rate_limited" | "http_error" | "bad_response";
+  http_status: number | null;
+  models: string[];
+  detail: string;
+};
+
+export type QuickAddInput = {
+  preset_id?: string;
+  provider_id?: string;
+  kind?: ProviderKind;
+  name?: string;
+  base_url?: string | null;
+  secret_name?: string | null;
+  api_key?: string | null;
+  models: { model_id: string; remote_name?: string | null; capabilities?: Record<string, unknown>; input_usd_per_mtok?: number | null; output_usd_per_mtok?: number | null }[];
+};
+
 export const providersApi = {
+  presets: async () => (await apiJson<{ presets: ProviderPreset[] }>("/api/providers/presets")).presets,
+  probe: (input: { kind: ProviderKind; base_url: string | null; api_key?: string | null }) => apiJson<ProbeResult>("/api/providers/probe", { method: "POST", json: input }),
+  quickAdd: (input: QuickAddInput) => apiJson<{ provider: Provider; models: ModelEntry[] }>("/api/providers/quick-add", { method: "POST", json: input }),
   list: async () => (await apiJson<{ providers: Provider[] }>("/api/providers")).providers,
   save: (id: string, input: ProviderInput) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}`, { method: "PUT", json: input }),
   remove: (id: string) => apiJson(`/api/providers/${enc(id)}`, { method: "DELETE" }),
