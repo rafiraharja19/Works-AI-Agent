@@ -59,7 +59,7 @@ Di luar batas: Works membalas sendiri di grup tanpa perintah pemilik; anggota gr
 
 | Kapan | Apa |
 |---|---|
-| Sekarang | Tempat fase ini di antrean (rencana disetujui 2026-11-21) |
+| — | Antrean: mulai setelah R1 rilis 1.12.0 (keputusan pemilik 2026-11-21) |
 | 24-0 | ADR, skema, asumsi (a)–(g), terutama (a) nomor WhatsApp sama dengan remote |
 | 24-0 | Menjalankan spike yang butuh kode login Telegram / QR WhatsApp |
 | 24-m | Pilihan mockup |
