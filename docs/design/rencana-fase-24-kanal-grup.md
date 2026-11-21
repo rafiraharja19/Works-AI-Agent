@@ -1,6 +1,6 @@
 # Rencana Fase 24: Kanal grup (Works membaca dan menulis di grup dan saluran) 🔒
 
-**Status: draf, menunggu persetujuan pemilik.** Disusun main chat 2026-11-21 dari keputusan pemilik di bawah. Aturan kerja mengikuti `CLAUDE.md`, `docs/PLAN.md` §0, dan `docs/design/rencana-fase-22.md` §3 (audit mini per irisan, uji bertahap ringan, Electron maks 3 bersamaan, satu irisan = satu worktree = satu PR, merge dengan izin pemilik).
+**Status: disetujui pemilik 2026-11-21.** Disusun main chat 2026-11-21 dari keputusan pemilik di bawah. Aturan kerja mengikuti `CLAUDE.md`, `docs/PLAN.md` §0, dan `docs/design/rencana-fase-22.md` §3 (audit mini per irisan, uji bertahap ringan, Electron maks 3 bersamaan, satu irisan = satu worktree = satu PR, merge dengan izin pemilik).
 
 ## 1. Tujuan dan batas
 
@@ -59,7 +59,7 @@ Di luar batas: Works membalas sendiri di grup tanpa perintah pemilik; anggota gr
 
 | Kapan | Apa |
 |---|---|
-| Sekarang | Persetujuan rencana ini dan tempatnya di antrean |
+| Sekarang | Tempat fase ini di antrean (rencana disetujui 2026-11-21) |
 | 24-0 | ADR, skema, asumsi (a)–(g), terutama (a) nomor WhatsApp sama dengan remote |
 | 24-0 | Menjalankan spike yang butuh kode login Telegram / QR WhatsApp |
 | 24-m | Pilihan mockup |
