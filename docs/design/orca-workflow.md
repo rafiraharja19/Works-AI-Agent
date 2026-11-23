@@ -1,6 +1,6 @@
 # Panduan Orkestrasi Works via Orca (`stablyai/orca`)
 
-Dokumen ini adalah sumber kebenaran bersama untuk semua Coordinator (Claude Code, Codex, Antigravity) yang menjalankan orkestrasi repo `Works-AI-Agent` melalui aplikasi desktop **Orca**. Aturan inti di [AGENTS.md](../../AGENTS.md), [CLAUDE.md](../../CLAUDE.md), [GEMINI.md](../../GEMINI.md), dan [docs/PLAN.md](../PLAN.md) tetap berlaku penuh.
+Dokumen ini adalah sumber kebenaran bersama untuk semua Coordinator (Claude Code, Codex, Antigravity) yang menjalankan orkestrasi repo `Works-AI-Agent` melalui aplikasi desktop **Orca**. Pengaturan lengkap 6 bot spesialis Orca (`SOUL.md`, `MEMORY.md`, dan opsi UI) tersedia di [orca-bot-profiles.md](orca-bot-profiles.md). Aturan inti di [AGENTS.md](../../AGENTS.md), [CLAUDE.md](../../CLAUDE.md), [GEMINI.md](../../GEMINI.md), dan [docs/PLAN.md](../PLAN.md) tetap berlaku penuh.
 
 ---
 
@@ -50,11 +50,13 @@ Setiap brief yang dikirim Coordinator ke worker di Orca harus berdiri sendiri da
 
 ## 4. Decision Gate (Titik Berhenti Pemilik)
 
-Coordinator berjalan semi-otonom (pecah tugas, spawn worktree, jalankan tes, audit diff worker, buka PR), tetapi **WAJIB berhenti di Decision Gate Orca** untuk meminta persetujuan pemilik pada:
+Coordinator dan bot spesialis ([orca-bot-profiles.md](orca-bot-profiles.md)) berjalan semi-otonom, tetapi **WAJIB berhenti di Decision Gate Orca** untuk meminta persetujuan pemilik pada:
 
-1. Keputusan visual / mockup baru yang belum digambar atau bertentangan dengan [apple-design.md](apple-design.md).
-2. Keputusan arsitektur, skema migrasi database, atau perubahan keamanan.
-3. Izin eksplisit sebelum merge setiap PR ke `main` (`gh pr merge --merge`, hanya saat PR `OPEN`, `CLEAN`, dan check `ci-ok` hijau).
+1. **Sebelum menjalankan eksekusi plan secara otomatis** (sebelum dispatch sub-fase/batch implementasi).
+2. **Setiap kali ada penyesuaian di luar plan yang sudah disetujui** (perubahan cakupan, urutan, atau sisipan irisan baru).
+3. Keputusan visual / mockup baru yang belum digambar atau bertentangan dengan [apple-design.md](apple-design.md).
+4. Keputusan arsitektur, skema migrasi database, atau perubahan keamanan.
+5. Izin eksplisit sebelum merge setiap PR ke `main` (`gh pr merge --merge`, hanya saat PR `OPEN`, `CLEAN`, dan check `ci-ok` hijau).
 
 ### Pasca-Merge
 Segera setelah PR di-merge oleh Coordinator atas izin pemilik:
