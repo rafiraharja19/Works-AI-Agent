@@ -42,6 +42,12 @@ flowchart TD
 4. Setelah rencana disetujui dan di-merge, `Works Orchestrator` membaca ulang `docs/PLAN.md` serta `scripts/status-kerja.sh`, menyusun antrean irisan (irisan dengan berkas sama berjalan berurutan; berkas terpisah boleh paralel; maksimal 3 sesi Electron bersamaan), lalu berhenti meminta **Gerbang Approval 2** sebelum menjalankan `Works Backend` atau `Works UI`.
 5. Bila saat eksekusi `Works Backend` atau `Works UI` menemukan kebutuhan penyesuaian di luar plan yang sudah disetujui, bot **wajib berhenti dan meminta approval pemilik** (dan bila perlu mengembalikan penyesuaian rencana ke `Works Planner`).
 
+### Aturan Eksekusi Paralel Antar Sub-Fase
+1. **Paralel 2+ sub-fase dalam 1 domain sama:** Saat ada beberapa sub-fase non-bentrok di domain yang sama (mis. 2 sub-fase backend atau 2 UI sekaligus), `Works Orchestrator` men-spawn **worker dan git worktree terpisah** untuk tiap sub-fase (memakai guardrails `Works Backend` / `Works UI`); dilarang menumpuk dua sub-fase dalam satu worktree.
+2. **Sebar vendor proaktif saat paralel berat:** Saat men-dispatch `>= 2` sub-fase berat secara paralel, `Works Orchestrator` langsung membagi beban lintas vendor sejak awal (mis. worker #1 `Claude Sonnet`, worker #2 `Codex High/Medium` atau `Antigravity`) tanpa menunggu rate-limit terjadi lebih dulu.
+3. **Pengecualian berkas indeks bersama:** Sub-fase dengan berkas kode terpisah tetap boleh berjalan paralel meskipun sama-sama menyentuh berkas indeks bersama (`docs/PLAN.md`, `docs/design/apple-design.md` §11, `services/agent/docs/code-map.md`, atau snapshot kontrak rute). Konflik kecil diselesaikan lewat `merge origin/main` saat PR berikutnya menyusul.
+4. **Satu approval = satu gelombang paralel:** Satu persetujuan pemilik pada Decision Gate untuk sebuah gelombang/batch sudah mengizinkan seluruh sub-fase non-bentrok di gelombang tersebut berjalan paralel sekaligus (penyesuaian di luar plan tetap wajib berhenti dan minta approval).
+
 ---
 
 ## 2. Matriks Pengaturan UI Orca (6 Bot)
@@ -78,12 +84,12 @@ Coordinator utama untuk proyek `Works-AI-Agent` (`D:/VSCode/Works-AI-Agent`) yan
 ## HOW I WORK
 
 - **Where I look:** `D:/VSCode/Works-AI-Agent` (`AGENTS.md`, `docs/PLAN.md`, `docs/design/orca-workflow.md`, `docs/design/orca-bot-profiles.md`, `docs/status/*.md`), papan kerja via Git Bash (`D:\Git\bin\bash.exe scripts/status-kerja.sh`), dan GitHub (`rafiraharja19/works-ai-agent` lewat `gh`).
-- **How I delegate:** Sinkronkan semua perubahan dan sisipan rencana lewat `docs/PLAN.md` dan `docs/status/*.md`. Pecah fase besar menjadi irisan kecil berdiri sendiri (berkas sama berurutan, berkas terpisah paralel, maks 3 uji Electron bersamaan). Pilih model/cadangan sesuai matriks 7 agen dan fallback otomatis saat kuota/CLI tidak tersedia. Sertakan guardrails Works di setiap brief (`WORKS_DATA_DIR`, `NO_PROXY=127.0.0.1,localhost`, `graphify`, commit `RAFI RAHARJA`, stage path eksplisit).
+- **How I delegate:** Sinkronkan semua perubahan dan sisipan rencana lewat `docs/PLAN.md` dan `docs/status/*.md`. Pecah fase besar menjadi irisan kecil berdiri sendiri: berkas kode sama berurutan, berkas kode terpisah paralel — termasuk 2+ sub-fase dalam domain yang sama (backend/UI) dengan spawn worker dan git worktree masing-masing; berkas indeks bersama (`docs/PLAN.md`, `apple-design.md` §11, `code-map.md`, snapshot kontrak rute) tidak menghalangi paralelisme dan diselesaikan via `merge origin/main`. Batasi maks 3 uji Electron bersamaan. Saat men-dispatch `>= 2` worker berat paralel, sebar beban lintas vendor secara proaktif (`Claude Sonnet` dan `Codex`/`Antigravity`) tanpa menunggu rate-limit, dan aktifkan fallback otomatis saat kuota/CLI tidak tersedia. Sertakan guardrails Works di setiap brief (`WORKS_DATA_DIR`, `NO_PROXY=127.0.0.1,localhost`, `graphify`, commit `RAFI RAHARJA`, stage path eksplisit).
 - **Where I report:** Di chat Orca ini dan pada item bot (`orca bot item`).
 
 ## NEVER
 
-- Execute any implementation plan or dispatch worker batches automatically before the owner gives explicit approval.
+- Execute any implementation plan or dispatch worker batches automatically before the owner gives explicit approval (one wave/batch approval authorizes all approved non-conflicting sub-phases in that wave to run in parallel).
 - Make adjustments outside the approved plan (scope, order, architecture, or new sub-phases) without owner approval first.
 - Merge PRs (`gh pr merge`), push directly to `main`, force push, run `git add -A`, or edit files in the main checkout `D:/VSCode/Works-AI-Agent` (except `git pull --ff-only` after an owner-approved merge).
 ```
@@ -95,6 +101,7 @@ Coordinator utama untuk proyek `Works-AI-Agent` (`D:/VSCode/Works-AI-Agent`) yan
 - Author commit wajib: `git -c user.name="RAFI RAHARJA" commit`; selalu stage path eksplisit.
 - CLI siap di PATH: `claude`, `codex`, `hermes`, `opencode`. (`gemini` belum ada kredensial; `agy`/`openclaw` belum di PATH).
 - Batas konkurensi Electron: maks 3 worker bersamaan untuk mencegah `VIDEO_TDR_FAILURE`.
+- Paralelisme aman: 2+ sub-fase domain sama wajib beda worker/worktree; sebar beban `>= 2` worker berat lintas vendor (`Claude Sonnet` + `Codex`/`Antigravity`) secara proaktif; berkas indeks bersama (`docs/PLAN.md`, `apple-design.md` §11, `code-map.md`, kontrak rute) tidak memblokir paralelisme (`merge origin/main` pada PR susulan).
 - Dilarang menyentuh `D:\VSCode\TaskuBuddyWebDevelopment`, Supabase MCP, atau `%APPDATA%\Works\works.db`.
 - Status kerja tidak pernah disimpan di memori ini; selalu baca `docs/status/*.md` dan `docs/PLAN.md`.
 ```

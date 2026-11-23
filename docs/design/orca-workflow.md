@@ -10,7 +10,7 @@ Anda dapat memilih **Claude Code (Opus)**, **Codex (High)**, atau **Antigravity 
 
 1. Baca papan kerja (`bash scripts/status-kerja.sh`), berkas `docs/status/<slug>.md` terkait, dan rencana di `docs/PLAN.md` atau `docs/design/`.
 2. Pecah tugas besar menjadi sub-fase/irisan kecil yang berdiri sendiri (berkas target, kriteria selesai, batas jelas).
-3. Dispatch worker paralel **hanya** untuk irisan dengan berkas terpisah; irisan yang menyentuh berkas sama wajib berjalan berurutan.
+3. Dispatch worker paralel **hanya** untuk irisan dengan berkas kode terpisah; irisan yang menyentuh berkas kode sama wajib berjalan berurutan. Dua atau lebih sub-fase pada domain yang sama (mis. 2 backend atau 2 UI dengan berkas terpisah) tetap dijalankan paralel menggunakan worker dan git worktree masing-masing. Berkas indeks bersama (`docs/PLAN.md`, `docs/design/apple-design.md` §11, `services/agent/docs/code-map.md`, dan snapshot kontrak rute) tidak menghalangi paralelisme dan diselesaikan lewat `merge origin/main` saat PR menyusul.
 4. Gunakan skill resmi Orca (`orchestration` dan `orca-cli`) untuk membuat worktree, mengirim brief, memantau status, dan meninjau hasil.
 
 ---
@@ -29,6 +29,7 @@ Coordinator memilih agen dan model worker secara otomatis berdasarkan beban tuga
 
 ### Aturan Keras Pemilihan Model
 - **Hierarki kecerdasan:** Model Worker tidak boleh melampaui tier kecerdasan Coordinator pada Run yang sama.
+- **Sebar vendor proaktif saat paralel:** Saat men-dispatch `>= 2` worker berat secara paralel, Coordinator langsung membagi beban lintas vendor (`Claude Sonnet` dan `Codex`/`Antigravity`) sejak awal sebelum terkena batas laju.
 - **Fallback otomatis:** Jika sebuah vendor terkena batas laju (*rate limit*), kuota habis, atau CLI-nya belum terpasang di mesin lokal, Coordinator langsung menggeser dispatch berikutnya ke cadangan di tier yang sama tanpa menghentikan Run.
 
 ---
@@ -52,7 +53,7 @@ Setiap brief yang dikirim Coordinator ke worker di Orca harus berdiri sendiri da
 
 Coordinator dan bot spesialis ([orca-bot-profiles.md](orca-bot-profiles.md)) berjalan semi-otonom, tetapi **WAJIB berhenti di Decision Gate Orca** untuk meminta persetujuan pemilik pada:
 
-1. **Sebelum menjalankan eksekusi plan secara otomatis** (sebelum dispatch sub-fase/batch implementasi).
+1. **Sebelum menjalankan eksekusi plan secara otomatis** (sebelum dispatch sub-fase/batch implementasi; satu persetujuan gelombang/batch sudah mengizinkan seluruh sub-fase non-bentrok di gelombang tersebut berjalan paralel).
 2. **Setiap kali ada penyesuaian di luar plan yang sudah disetujui** (perubahan cakupan, urutan, atau sisipan irisan baru).
 3. Keputusan visual / mockup baru yang belum digambar atau bertentangan dengan [apple-design.md](apple-design.md).
 4. Keputusan arsitektur, skema migrasi database, atau perubahan keamanan.
