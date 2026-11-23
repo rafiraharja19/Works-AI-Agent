@@ -1,0 +1,19 @@
+# Konfigurasi Orca (stablyai/orca) untuk Works-AI-Agent (Windows)
+# Dokumen aturan lengkap: docs/design/orca-workflow.md
+
+worktree:
+  sharedDirectories:
+    - node_modules
+    - services/agent/.venv
+  setup: |
+    powershell -NoProfile -Command "
+      $main = 'D:\VSCode\Works-AI-Agent'
+      if (-not (Test-Path 'node_modules') -and (Test-Path \"$main\node_modules\")) {
+        cmd /c mklink /J node_modules \"$main\node_modules\" | Out-Null
+      }
+      if (-not (Test-Path 'services\agent\.venv') -and (Test-Path \"$main\services\agent\.venv\")) {
+        cmd /c mklink /J services\agent\.venv \"$main\services\agent\.venv\" | Out-Null
+      }
+      New-Item -ItemType Directory -Force -Path '.tmp-works-data' | Out-Null
+    "
+    bash scripts/status-kerja.sh

@@ -39,3 +39,6 @@ apps/desktop/dist-installer/
 
 # graphify (peta kode lokal, dibangun ulang oleh git hook)
 graphify-out/
+
+# Data sementara tes worktree Orca
+.tmp-works-data/
