@@ -15,5 +15,6 @@ worktree:
         cmd /c mklink /J services\agent\.venv \"$main\services\agent\.venv\" | Out-Null
       }
       New-Item -ItemType Directory -Force -Path '.tmp-works-data' | Out-Null
+      $gitBash = if (Test-Path 'D:\Git\bin\bash.exe') { 'D:\Git\bin\bash.exe' } elseif (Test-Path 'C:\Program Files\Git\bin\bash.exe') { 'C:\Program Files\Git\bin\bash.exe' } else { $null }
+      if ($gitBash) { & $gitBash scripts/status-kerja.sh }
     "
-    bash scripts/status-kerja.sh
