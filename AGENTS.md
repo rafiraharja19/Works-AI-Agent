@@ -2,7 +2,7 @@
 
 Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna, tanpa login. Mulai dari [docs/PLAN.md](docs/PLAN.md) (status, aturan kerja, tugas per fase); alasan keputusan di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Jangan memakai `docs/history/` sebagai instruksi.
 
-**Kerja tahan putus:** status alur aktif ada di `docs/status/*.md` (papan: `bash scripts/status-kerja.sh`). Satu sesi = satu worktree; hasil kerja langsung di-commit ke repo, bukan scratchpad; stage dengan path eksplisit, jangan `git add -A`. Aturan lengkap: bagian "Kerja tahan putus" di [CLAUDE.md](CLAUDE.md).
+**Kerja tahan putus:** status alur aktif ada di `docs/status/*.md` (papan: `bash scripts/status-kerja.sh`). Satu sesi = satu worktree; hasil kerja langsung di-commit ke repo, bukan scratchpad; stage dengan path eksplisit, jangan `git add -A`. Aturan lengkap: bagian "Kerja tahan putus" di [CLAUDE.md](CLAUDE.md). Orkestrasi multi-agen via Orca: [docs/design/orca-workflow.md](docs/design/orca-workflow.md) (matriks routing agen, `orca.yaml`, Decision Gate).
 
 ## Aturan proyek
 - Test backend: `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` (harus 0 gagal; loopback HTTP butuh `NO_PROXY=127.0.0.1,localhost`).

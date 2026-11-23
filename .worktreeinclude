@@ -1,0 +1,3 @@
+# Berkas lokal non-rahasia yang disalin Orca ke setiap git worktree baru.
+# JANGAN masukkan .env, berkas rahasia, atau database works.db di sini.
+.claude/settings.local.json
