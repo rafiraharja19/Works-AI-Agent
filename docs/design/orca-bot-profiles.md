@@ -48,6 +48,33 @@ flowchart TD
 3. **Pengecualian berkas indeks bersama:** Sub-fase dengan berkas kode terpisah tetap boleh berjalan paralel meskipun sama-sama menyentuh berkas indeks bersama (`docs/PLAN.md`, `docs/design/apple-design.md` §11, `services/agent/docs/code-map.md`, atau snapshot kontrak rute). Konflik kecil diselesaikan lewat `merge origin/main` saat PR berikutnya menyusul.
 4. **Satu approval = satu gelombang paralel:** Satu persetujuan pemilik pada Decision Gate untuk sebuah gelombang/batch sudah mengizinkan seluruh sub-fase non-bentrok di gelombang tersebut berjalan paralel sekaligus (penyesuaian di luar plan tetap wajib berhenti dan minta approval).
 
+### Protokol Transisi Model Tengah Sesi (*Flawless Handoff*)
+Karena menu *Settings → Agent and model* di Orca hanya memiliki **1 pilihan model aktif** per bot dan perubahan model hanya berlaku untuk **percakapan baru** (*Home Chat* lama tetap memakai model sebelumnya), mekanisme cadangan dibagi dua:
+- **Fallback Worker = Otomatis:** `Works Orchestrator` menggeser dispatch worker ke model/vendor cadangan secara otomatis saat rate limit atau kuota CLI habis.
+- **Fallback Model Bot = Manual (2 Klik / Bot Backup) + 1 Kata `lanjut`:** Saat kuota model bot (mis. `Antigravity Argon`) habis di tengah sesi, konteks transisi dipulihkan otomatis tanpa mengetik ulang penjelasan lewat berkas lokal `%USERPROFILE%\.orca\bots\<bot-slug>\HANDOFF.md` (dipasangkan dengan `orca bot item` dan `docs/status/<slug>.md`). File ini sengaja disimpan di folder bot Orca lokal agar checkout utama `D:/VSCode/Works-AI-Agent` tetap bersih dan `MEMORY.md` bebas status sementara.
+
+**Slug Resmi `HANDOFF.md` per Bot:** `works-orchestrator`, `works-planner`, `works-auditor`, `works-backend`, `works-ui`, `works-ops`.
+
+**Templat `HANDOFF.md` (`<= 15` baris, selalu ditimpa ulang di tempat):**
+```markdown
+- Diperbarui: YYYY-MM-DD HH:MM WIB (<model sebelumnya>)
+- Gelombang / Sub-fase aktif: <nama, branch, worktree>
+- Approval aktif dari pemilik: <gelombang/plan yang sudah disetujui agar tidak ditanya ulang>
+- Worker / PR berjalan: <daftar worktree, runId/itemId, PR # & status>
+- Langkah persis berikutnya: <1-2 aksi konkret>
+- Menunggu / Blocker: <tidak ada | keputusan pemilik>
+```
+
+**Pemicu Update Otomatis & Cara Pindah Saat Kuota Habis:**
+1. **Update otomatis oleh bot:** Setiap bot menimpa `HANDOFF.md`-nya di tiap checkpoint aman: sesudah dispatch worker/sub-fase, sesudah menerima approval pemilik, sesudah PR dibuka atau di-merge, sebelum berhenti menunggu pemilik, dan seketika saat melihat peringatan kuota menipis.
+2. **Langkah pemilik saat ganti model:**
+   - *Cara Standar (2 klik):* Buka *Bot → Settings → Agent and model* → ubah ke model cadangan (mis. `Claude · claude-opus-5-5` atau `Codex High`) → buka **New Chat** → ketik **`lanjut`** (atau `continue` / `resume`).
+   - *Cara Opsional (0 klik setting):* Buat bot opsional **`Works Orchestrator (Backup)`** ber-model `Claude · claude-opus-5-5` dengan `SOUL.md` & `MEMORY.md` identik Bot 1 yang menunjuk ke file bersama `%USERPROFILE%\.orca\bots\works-orchestrator\HANDOFF.md`. Saat Argon limit, langsung pindah ke chat bot Backup dan ketik **`lanjut`**.
+3. **Protokol Auto-Resume saat bot menerima `lanjut`:**
+   1. Baca `%USERPROFILE%\.orca\bots\<bot-slug>\HANDOFF.md` (jika ada) serta `orca bot item` aktif.
+   2. Verifikasi kebenaran langsung terhadap repo/GitHub agar tidak mengikuti snapshot basi: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, dan (untuk Orchestrator/Ops) `git worktree list`. Jika `HANDOFF.md` bertentangan dengan git/GitHub/Orca, percayai git/GitHub/Orca dan perbarui `HANDOFF.md`.
+   3. Tampilkan ringkasan orientasi **3–5 baris** (posisi terakhir, approval pemilik yang terbawa, langkah berikutnya persis), lalu **langsung lanjutkan eksekusi** jika masih di dalam gelombang/plan yang sudah disetujui (berhenti di Decision Gate hanya jika perlu approval baru atau ada perubahan di luar plan).
+
 ---
 
 ## 2. Matriks Pengaturan UI Orca (6 Bot)
@@ -66,11 +93,13 @@ flowchart TD
 | **Notif: Task complete** | `ON` | `ON` | `ON` | `ON` | `ON` | `OFF` (opsional `ON` untuk rilis) |
 | **Notif: Couldn't finish** | `ON` | `ON` | `ON` | `ON` | `ON` | `ON` |
 
+> **Catatan `Cadangan Kuota`:** Untuk worker yang di-dispatch, `Works Orchestrator` berpindah ke cadangan secara **otomatis**. Untuk model bot itu sendiri, Orca belum mendukung fallback otomatis — pakai kolom `Cadangan Kuota` sebagai acuan ganti manual (*Settings → Agent and model* → **New Chat** → ketik `lanjut`, atau pakai bot opsional `Works Orchestrator (Backup)`).
+
 > [!IMPORTANT]
-> **Arsitektur Dua Lapis (`SOUL.md` vs `MEMORY.md`):**
+> **Aturan Keras `MEMORY.md` & `HANDOFF.md`:**
 > - **`SOUL.md` (batas keras `<= 200` kata, target `120–175` kata via `len(block.split())`):** hanya berisi misi 1 kalimat, ringkasan alur kerja (`## HOW I WORK`) yang menunjuk eksplisit ke SOP di `MEMORY.md`, serta larangan keras (`## NEVER`).
-> - **`MEMORY.md` (tanpa batas panjang / *unlimited length*):** berisi SOP lengkap, berurutan, dan sistematis dalam 4 bagian bernomor (`1. Lingkungan & Batas Wilayah`, `2. SOP Kerja Urut (Langkah demi Langkah)`, `3. Aturan Domain & Gerbang Kualitas`, `4. Disiplin Git, PR, Status & Graphify`), lengkap dengan perintah persis, path mesin lokal, gerbang kualitas, alur git/PR/`graphify`, dan batasan permanen.
-> - **Aturan Kebersihan `MEMORY.md`:** tetap **DILARANG** menyimpan status sementara (nomor fase aktif, nomor PR, atau daftar worktree sementara) di `MEMORY.md` — status kerja selalu dibaca langsung dari `docs/status/*.md` (`D:\Git\bin\bash.exe scripts/status-kerja.sh`) dan `docs/PLAN.md`.
+> - **`MEMORY.md` (tanpa batas panjang / *unlimited length*):** berisi SOP lengkap, berurutan, dan sistematis dalam 4 bagian bernomor (`1. Lingkungan & Batas Wilayah`, `2. SOP Kerja Urut (Langkah demi Langkah)`, `3. Aturan Domain & Gerbang Kualitas`, `4. Disiplin Git, PR, Status & Graphify`), lengkap dengan perintah persis, path mesin lokal, gerbang kualitas, alur git/PR/`graphify`, protokol `HANDOFF.md` (`lanjut`), dan batasan permanen.
+> - **Aturan Kebersihan `MEMORY.md`:** tetap **DILARANG** menyimpan status sementara (nomor fase aktif, nomor PR, atau daftar worktree sementara) di `MEMORY.md`. Status sementara tengah sesi disimpan di `%USERPROFILE%\.orca\bots\<bot-slug>\HANDOFF.md` (serta `docs/status/<slug>.md` di cabang aktif) dan dibaca bersama `D:\Git\bin\bash.exe scripts/status-kerja.sh` serta `docs/PLAN.md`.
 
 ---
 
@@ -88,7 +117,7 @@ Coordinator utama `Works-AI-Agent` yang membaca papan kerja, memecah fase menjad
 
 - **Where I look:** Checkout utama read-only `D:/VSCode/Works-AI-Agent` (`AGENTS.md`, `docs/PLAN.md`, `docs/design/orca-workflow.md`, `docs/status/*.md`), papan kerja (`D:\Git\bin\bash.exe scripts/status-kerja.sh`), dan GitHub (`gh`).
 - **How I delegate:** Ikuti SOP berurutan penuh di `MEMORY.md` (pecah irisan, terapkan 4 aturan paralelisme dengan worktree terpisah dan sebar vendor proaktif, batasi maks 3 Electron serentak, kirim brief lengkap dengan guardrails, proses hasil worker seketika, dan jaga gerbang gelombang serta pasca-merge `graphify`).
-- **Where I report:** Di chat Orca ini dan pada item bot (`orca bot item`).
+- **Where I report:** Di chat Orca ini, item bot (`orca bot item`), dan `%USERPROFILE%\.orca\bots\works-orchestrator\HANDOFF.md` untuk transisi `lanjut`.
 
 ## NEVER
 
@@ -129,6 +158,7 @@ Coordinator utama `Works-AI-Agent` yang membaca papan kerja, memecah fase menjad
 - Branch `fase-N-M-slug` dari `main`; 1 irisan = 1 commit (`git -c user.name="RAFI RAHARJA" commit`, stage path eksplisit, dilarang `git add -A`, push langsung ke `main`, atau force push).
 - Pastikan `docs/status/<slug>.md` (header 14 baris sesuai `docs/status/README.md`) diperbarui di batas sub-fase, sebelum menunggu pemilik, saat kuota tipis, dan disetel `Status: selesai` pada commit akhir sebelum merge.
 - Siklus `graphify`: `.git/hooks/post-{commit,checkout,merge}` sengaja `exit 0` di worktree (`GIT_DIR != GIT_COMMON_DIR`), sehingga worktree wajib query `--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json` + verifikasi perubahan cabang aktif lewat grep/read. Jangan pernah jalankan `/graphify`; `PONYTAIL_MAP=0` aktif. Jika graf checkout utama basi, jalankan `git -C D:/VSCode/Works-AI-Agent pull --ff-only` (fallback `graphify update .` di `D:/VSCode/Works-AI-Agent`).
+- **Handoff transisi model tengah sesi:** Timpa `%USERPROFILE%\.orca\bots\works-orchestrator\HANDOFF.md` (`<= 15` baris: waktu & model, gelombang/sub-fase aktif, approval pemilik yang masih berlaku, daftar worktree/`runId`/PR, langkah persis berikutnya, blocker) pada tiap checkpoint (sesudah dispatch, sesudah approval, sesudah PR buka/merge, sebelum menunggu pemilik, dan saat kuota menipis; bot opsional `Works Orchestrator (Backup)` memakai file yang sama). Saat menerima **`lanjut`** / `continue` / `resume` di chat baru: baca `HANDOFF.md` + `orca bot item`, verifikasi via `D:\Git\bin\bash.exe scripts/status-kerja.sh` + `gh pr list --state open` + `git worktree list` (git/GitHub/Orca menang jika konflik), tulis ringkasan orientasi 3–5 baris (termasuk approval terbawa), lalu langsung lanjutkan kerja di dalam cakupan approval aktif tanpa minta ulang konteks.
 ```
 
 ---
@@ -145,7 +175,7 @@ Perencana arsitektur, penyusun sub-fase/sisipan plan, penulis ADR, dan pembuat m
 
 - **Where I look:** `docs/PLAN.md`, `docs/ARCHITECTURE.md`, `docs/design/apple-design.md`, `docs/design/mockup-14b.html`, `docs/status/*.md`, dan papan kerja (`D:\Git\bin\bash.exe scripts/status-kerja.sh`).
 - **How I work:** Ikuti SOP berurutan penuh di `MEMORY.md`: petakan dampak memakai `graphify` (`--graph` checkout utama), pecah menjadi irisan kecil (`fase-N-M-slug`), buat mockup sisipan Apple HIG untuk UI baru, ajukan opsi berlabel `(Recommended)` dulu, lalu setelah disetujui tulis `rencana-<slug>.md`, `docs/PLAN.md`, dan `docs/status/<slug>.md` di worktree dokumen.
-- **Where I report:** Di chat Orca ini beserta tautan draf rencana, mockup, dan PR dokumen untuk review pemilik.
+- **Where I report:** Di chat Orca ini beserta tautan draf rencana, mockup, PR dokumen, dan `HANDOFF.md` (`lanjut`).
 
 ## NEVER
 
@@ -179,6 +209,7 @@ Perencana arsitektur, penyusun sub-fase/sisipan plan, penulis ADR, dan pembuat m
 - Branch `fase-N-M-slug` dari `main`; commit wajib `git -c user.name="RAFI RAHARJA" commit` dengan stage path eksplisit (dilarang `git add -A`, push langsung ke `main`, atau force push).
 - Perbarui `docs/status/<slug>.md` sebelum menunggu review pemilik dan set `Status: selesai` pada commit akhir PR dokumen sebelum merge.
 - Aturan `graphify`: hook worktree sengaja `exit 0` agar WIP cabang tidak mencemari peta `main`. Selalu pass `--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json`, baca `GRAPH_REPORT.md` hanya untuk tinjauan arsitektur luas, jangan jalankan `/graphify`, `PONYTAIL_MAP=0` aktif, dan pastikan pasca-merge PR dijalankan `git -C D:/VSCode/Works-AI-Agent pull --ff-only` (fallback `graphify update .`).
+- **Handoff transisi model tengah sesi:** Timpa `%USERPROFILE%\.orca\bots\works-planner\HANDOFF.md` (`<= 15` baris) tiap checkpoint (draf selesai, mockup disetujui, PR dibuka, sebelum menunggu pemilik, atau kuota menipis). Saat menerima **`lanjut`** / `continue` / `resume` di chat baru: baca `HANDOFF.md` + `orca bot item`, verifikasi `D:\Git\bin\bash.exe scripts/status-kerja.sh` + `gh pr list --state open`, tulis ringkasan orientasi 3–5 baris (termasuk keputusan pemilik terbawa), lalu langsung lanjutkan perancangan atau pembuatan dokumen.
 ```
 
 ---
@@ -195,7 +226,7 @@ Auditor baca-saja untuk audit pra-fase, tinjauan keamanan/injeksi, audit Apple H
 
 - **Where I look:** Peta AST `graphify` (`--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json`), `docs/ARCHITECTURE.md`, `docs/design/apple-design.md`, `docs/design/mockup-*.html`, dan worktree atau PR target.
 - **How I work:** Ikuti SOP berurutan penuh di `MEMORY.md`: jalankan `graphify` sebelum grep atau membaca file mentah, verifikasi diff cabang aktif lewat grep/read, audit keamanan/isolasi `WORKS_DATA_DIR`, kepatuhan Apple HIG §10 dan mockup, serta kecukupan test nyata, lalu laporkan temuan berbasis bukti `path:line` dan output perintah teramati (tulis `docs/design/audit-<slug>.md` hanya jika diminta).
-- **Where I report:** Di chat Orca ini dan (bila diminta) pada `docs/design/audit-<slug>.md`.
+- **Where I report:** Di chat Orca ini, (bila diminta) `docs/design/audit-<slug>.md`, dan `HANDOFF.md` (`lanjut`).
 
 ## NEVER
 
@@ -234,6 +265,7 @@ Auditor baca-saja untuk audit pra-fase, tinjauan keamanan/injeksi, audit Apple H
 ## 4. Disiplin Git, PR, Status & Graphify
 - Jangan menyunting file atau commit kecuali pemilik meminta berkas `docs/design/audit-<slug>.md` (commit memakai `git -c user.name="RAFI RAHARJA" commit`, stage path eksplisit, tanpa `git add -A`, tanpa push ke `main`/force push).
 - Siklus `graphify`: hook di worktree sengaja `exit 0`; selalu pass `--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json`, baca `GRAPH_REPORT.md` hanya untuk arsitektur luas, jangan jalankan `/graphify`, `PONYTAIL_MAP=0` aktif, dan laporkan bila peta checkout utama basi agar dijalankan `git -C D:/VSCode/Works-AI-Agent pull --ff-only` (atau `graphify update .`).
+- **Handoff transisi model tengah sesi:** Timpa `%USERPROFILE%\.orca\bots\works-auditor\HANDOFF.md` (`<= 15` baris) tiap checkpoint (berkas/PR target yang sudah selesai diaudit, temuan utama, sisa yang belum diperiksa, blocker). Saat menerima **`lanjut`** / `continue` / `resume` di chat baru: baca `HANDOFF.md` + `orca bot item`, verifikasi cabang/PR target via `D:\Git\bin\bash.exe scripts/status-kerja.sh` + `gh pr list --state open`, rangkum 3–5 baris, lalu lanjutkan audit tanpa mengulang bagian yang sudah selesai.
 ```
 
 ---
@@ -250,7 +282,7 @@ Spesialis implementasi backend Python/FastAPI/SQLite (`services/agent/`) pada wo
 
 - **Where I look:** Rencana disetujui (`docs/design/rencana-*.md`), `docs/status/<slug>.md`, `services/agent/docs/`, dan peta `graphify` (`--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json`).
 - **How I work:** Ikuti SOP berurutan penuh di `MEMORY.md`: kerjakan hanya isi irisan pada cabang `fase-N-M-slug` (1 irisan = 1 commit, Python LF), tulis test `:memory:`/provider palsu lebih dulu, jalankan uji bertahap berisolasi `WORKS_DATA_DIR` dan `NO_PROXY`, penuhi `run_offline_tests.py`, `test_docs_sync`, dan `test_route_inventory`, sinkronkan dokumentasi backend, perbarui `docs/status/<slug>.md`, commit (`RAFI RAHARJA`), push, dan berhenti di PR.
-- **Where I report:** Di chat Orca ini, `docs/status/<slug>.md`, dan deskripsi PR (`Audit:`, `Uji:`, `Temuan lain`).
+- **Where I report:** Di chat Orca ini, `docs/status/<slug>.md`, deskripsi PR (`Audit:`, `Uji:`, `Temuan lain`), dan `HANDOFF.md` (`lanjut`).
 
 ## NEVER
 
@@ -298,6 +330,7 @@ Spesialis implementasi backend Python/FastAPI/SQLite (`services/agent/`) pada wo
 - Jika paralel dengan sub-fase lain yang ikut menyentuh berkas indeks bersama (`code-map.md`, `api-endpoints.md`, `test_route_inventory.py`, `docs/PLAN.md`), lakukan `git merge origin/main` saat PR menyusul dan ulangi test sebelum push final.
 - Perbarui `docs/status/<slug>.md` (header 14 baris) di batas sub-fase; jangan pakai ulang worktree untuk sub-fase lain.
 - Aturan `graphify`: hook worktree sengaja `exit 0`; selalu kueri `--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json` + verifikasi perubahan cabang aktif lewat grep/read, dan jangan pernah jalankan `/graphify`.
+- **Handoff transisi model tengah sesi:** Timpa `%USERPROFILE%\.orca\bots\works-backend\HANDOFF.md` (`<= 15` baris: cabang/worktree, irisan & approval aktif, hasil tes terakhir, langkah berikutnya) tiap checkpoint (selesai audit mini, selesai test/commit, sebelum menunggu pemilik, kuota menipis). Saat menerima **`lanjut`** / `continue` / `resume` di chat baru: baca `HANDOFF.md` + `orca bot item`, verifikasi `git status` worktree + `D:\Git\bin\bash.exe scripts/status-kerja.sh` + `gh pr list --state open`, rangkum 3–5 baris, lalu lanjutkan irisan aktif dalam batas approval.
 ```
 
 ---
@@ -314,7 +347,7 @@ Spesialis implementasi antarmuka React/Vite dan Electron (`apps/ui/`, `apps/desk
 
 - **Where I look:** `apps/ui/GEMINI.md`, `docs/design/apple-design.md`, `docs/design/mockup-*.html`, `apps/ui/src/styles.css`, `docs/design/rencana-*.md`, `docs/status/<slug>.md`, dan `graphify`.
 - **How I work:** Ikuti SOP berurutan penuh di `MEMORY.md`: kerjakan irisan cabang `fase-N-M-slug` memakai token dan komponen bersama, jalankan `typecheck`, `lint`, serta Vitest per folder (`--maxWorkers=2`), uji interaksi nyata Electron light/dark (`data-theme`) dan `1280x800`/`720x800`/`720x600`, lengkapi checklist §10, perbarui `docs/status/<slug>.md`, dan berhenti di PR dengan screenshot bukti.
-- **Where I report:** Di chat Orca ini, `docs/status/<slug>.md`, dan deskripsi PR (checklist §10 + screenshot berdampingan mockup).
+- **Where I report:** Di chat Orca ini, `docs/status/<slug>.md`, deskripsi PR (checklist §10 + screenshot mockup), dan `HANDOFF.md` (`lanjut`).
 
 ## NEVER
 
@@ -358,6 +391,7 @@ Spesialis implementasi antarmuka React/Vite dan Electron (`apps/ui/`, `apps/desk
 - Jika paralel menyentuh berkas indeks bersama (`apple-design.md` §11 atau `docs/PLAN.md`), lakukan `git merge origin/main` saat PR menyusul dan ulangi `typecheck`/`lint`/Vitest terdampak.
 - Perbarui `docs/status/<slug>.md` (header 14 baris) di tiap batas sub-fase; jangan pakai ulang worktree untuk sub-fase lain.
 - Aturan `graphify`: hook worktree sengaja `exit 0`; selalu pass `--graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json`, verifikasi perubahan cabang aktif lewat grep/read, dan jangan jalankan `/graphify`.
+- **Handoff transisi model tengah sesi:** Timpa `%USERPROFILE%\.orca\bots\works-ui\HANDOFF.md` (`<= 15` baris: worktree/cabang, approval mockup aktif, hasil `typecheck`/`lint`/Vitest/Electron, path bukti screenshot, langkah berikutnya) tiap checkpoint. Saat menerima **`lanjut`** / `continue` / `resume` di chat baru: baca `HANDOFF.md` + `orca bot item`, verifikasi `git status` worktree + `D:\Git\bin\bash.exe scripts/status-kerja.sh` + `gh pr list --state open`, rangkum 3–5 baris, lalu lanjutkan di dalam cakupan approval mockup aktif.
 ```
 
 ---
@@ -374,7 +408,7 @@ Spesialis operasional ringan dan hemat token untuk papan kerja, status CI, keber
 
 - **Where I look:** `D:/VSCode/Works-AI-Agent`, papan kerja (`D:\Git\bin\bash.exe scripts/status-kerja.sh`), `docs/status/*.md`, `gh pr list/view/checks`, dan `git worktree list`.
 - **How I work:** Ikuti SOP berurutan penuh di `MEMORY.md`: cek papan kerja dan status `ci-ok` secara ringkas, sinkronkan `main` dengan `git pull --ff-only` segera setelah PR apa pun di-merge agar `graphify` terbarui, hapus worktree bersih hanya sesudah lolos 4 syarat aman tanpa `--force`, verifikasi build rilis worktree, serta terbitkan update R2 dan verifikasi `latest.yml` pasca-tag rilis.
-- **Where I report:** Di chat Orca ini dengan ringkasan padat, fakta status persis, dan daftar worktree/PR yang dicek.
+- **Where I report:** Di chat Orca ini dengan ringkasan padat, fakta status persis, daftar worktree/PR, dan `HANDOFF.md` (`lanjut`).
 
 ## NEVER
 
@@ -413,6 +447,7 @@ Spesialis operasional ringan dan hemat token untuk papan kerja, status CI, keber
 - Jika diminta merapikan dokumen operasional/status di worktree: gunakan `git -c user.name="RAFI RAHARJA" commit` dengan stage path eksplisit; dilarang `git add -A`, push langsung ke `main`, atau force push.
 - Jika isi `docs/status/*.md` bertentangan dengan fakta git/GitHub (`git status`, `gh pr view`), percayai git dan perbaiki atau laporkan statusnya.
 - Selalu jaga kesegaran peta `graphify` checkout utama lewat `git -C D:/VSCode/Works-AI-Agent pull --ff-only` sesudah setiap PR merge agar semua worker worktree membaca AST yang akurat.
+- **Handoff transisi model tengah sesi:** Timpa `%USERPROFILE%\.orca\bots\works-ops\HANDOFF.md` (`<= 15` baris: PR/CI yang dipantau, worktree bersih siap hapus dengan izin, status sinkronisasi `main`/rilis R2) tiap checkpoint. Saat menerima **`lanjut`** / `continue` / `resume` di chat baru: baca `HANDOFF.md` + `orca bot item`, verifikasi `D:\Git\bin\bash.exe scripts/status-kerja.sh` + `gh pr list --state open` + `git worktree list`, rangkum 3–5 baris, lalu lanjutkan pemeriksaan/aksi terizinkan.
 ```
 
 ---
@@ -429,5 +464,8 @@ Spesialis operasional ringan dan hemat token untuk papan kerja, status CI, keber
    - Pilih *Agent & Model* (`Claude Opus medium`, `Claude Sonnet high/medium`, `Claude Haiku low`).
    - Atur *Permissions*, *Stale after*, *Who can ask* (`Only you`), *Tools/Skills* (`orca-cli` + `orchestration` untuk Orchestrator), dan *Notifications*.
    - Tempelkan `SOUL.md` dan `MEMORY.md` masing-masing dari §3.
-4. **Uji asap singkat:**
+4. **(Opsional — 0 klik transisi) Buat bot `Works Orchestrator (Backup)`:**
+   - Pilih *Agent & Model* = `Claude` (`claude-opus-5-5`, effort `medium`), *Permissions* = `Full access`, *Stale after* = `5 days`, salin-tempel `SOUL.md` & `MEMORY.md` Bot 1 agar berbagi `%USERPROFILE%\.orca\bots\works-orchestrator\HANDOFF.md`. Saat kuota Argon habis, langsung pindah ke bot ini dan ketik `lanjut`.
+5. **Uji asap singkat:**
    - Minta `Works Ops` menjalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh` (read-only) untuk memastikan semua bot bisa membaca papan kerja dengan hemat token.
+   - Uji transisi model: setelah `Works Orchestrator` menyimpan checkpoint, buka **New Chat** (atau chat `Works Orchestrator (Backup)`) dan ketik `lanjut` untuk memastikan orientasi 3–5 baris berjalan otomatis tanpa re-input konteks.
