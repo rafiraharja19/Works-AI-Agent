@@ -1,5 +1,7 @@
 # Rencana Fase 24: Kanal grup (Works membaca dan menulis di grup dan saluran) 🔒
 
+> **Digantikan oleh [rencana-fase-25-34.md](rencana-fase-25-34.md) (keputusan pemilik 2026-11-24).** Irisan yang belum merge dinomori ulang dan diurutkan di sana (peta nomor lama → baru di §7). Isi dokumen ini dipertahankan sebagai jejak keputusan; jangan memulai irisan dari sini.
+
 **Status: disetujui pemilik 2026-11-21.** Disusun main chat 2026-11-21 dari keputusan pemilik di bawah. Aturan kerja mengikuti `CLAUDE.md`, `docs/PLAN.md` §0, dan `docs/design/rencana-fase-22.md` §3 (audit mini per irisan, uji bertahap ringan, Electron maks 3 bersamaan, satu irisan = satu worktree = satu PR, merge dengan izin pemilik).
 
 ## 1. Tujuan dan batas

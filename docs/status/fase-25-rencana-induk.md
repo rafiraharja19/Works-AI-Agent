@@ -1,11 +1,11 @@
 # Fase 25 Rencana induk 25–34 + mockup UI
-- Status: Tahap A, mockup direvisi agar patuh `works-design.md`; BERHENTI menunggu pemilik menyetujui atau merevisi mockup
+- Status: Tahap B selesai; PR dokumen siap ditinjau; BERHENTI menunggu izin merge
 - Diperbarui: 2026-11-24 (Works Planner)
 - Branch / worktree: fase-25-rencana-induk di D:\Works-AI-Agent\fase-25-rencana-induk
 - Langkah terakhir selesai: audit 7 dokumen, keputusan KB-1..9, pilihan visual mockup (di bawah), revisi mockup ke acuan desain Works (PR 750, 2026-11-24)
-- Langkah berikutnya: pemilik meninjau `docs/design/mockup-fase-25-34.html`; setelah disetujui, Tahap B menulis `docs/design/rencana-fase-25-34.md` dan memperbarui `docs/PLAN.md`
-- Menunggu: persetujuan mockup
-- Draf rencana: docs/design/rencana-induk-draf/draf-rencana-fase-25-34.md (disetujui pemilik 2026-11-24 sebagai arah; final setelah mockup)
+- Langkah berikutnya: pemilik meninjau dan merge PR 749; sesudah merge, mulai 25.0 ∥ 25.1 ∥ 25.7 atas aba-aba pemilik
+- Menunggu: izin merge PR 749
+- Rencana final: docs/design/rencana-fase-25-34.md (mockup disetujui pemilik 2026-11-24; draf lama dihapus). PLAN.md: baris 25–34 baru, baris 22/22U/22S/23/23R/23M/23X/23W/24 ditandai digantikan
 
 ## Pilihan visual pemilik (2026-11-24)
 | Bagian | Pilihan |
