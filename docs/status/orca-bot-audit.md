@@ -1,0 +1,17 @@
+# Audit setelan 8 bot Orca
+- Status: berjalan
+- Diperbarui: 2026-11-24 (sesi chore-orca-bot-audit, Sonnet)
+- Branch / worktree: claude/chore-orca-bot-audit-24d8e1 di D:\VSCode\Works-AI-Agent\.claude\worktrees\chore-orca-bot-audit-24d8e1
+- Langkah terakhir selesai: rencana + laporan ditulis ke repo
+- Langkah berikutnya: SOUL/MEMORY live, sinkron doc, PR
+- Menunggu: tidak ada (setelah PR: checklist UI Orca oleh pemilik)
+- Rencana disetujui: docs/design/rencana-orca-bot-audit.md
+- Bahan: docs/design/audit-orca-bots-2026-11-24.md
+- Aturan khusus alur: jangan edit AGENTS.md/CLAUDE.md/bot.json bot; berhenti di PR, jangan merge.
+
+## Checklist pemilik (UI Orca)
+- [ ] Lepas skill `supabase` + `supabase-postgres-best-practices` dari 8 bot
+- [ ] Matikan pewarisan `cloudflare-api`/`MCP_DOCKER`/`9remote` untuk bot claude
+- [ ] Ganti agent Auditor/Backend/Debugger ke claude
+- [ ] Ganti avatar Works UI (bentrok `mascot:L2` dengan Planner)
+- [ ] Izinkan hapus folder kosong `%APPDATA%\orca\bot-linked-skills\6fcc055e-d2f7-44fd-a8d4-c9f180cd0663`
