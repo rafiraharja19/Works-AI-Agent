@@ -1,10 +1,10 @@
 # Audit setelan 8 bot Orca
-- Status: berjalan
+- Status: menunggu pemilik
 - Diperbarui: 2026-11-24 (sesi chore-orca-bot-audit, Sonnet)
 - Branch / worktree: claude/chore-orca-bot-audit-24d8e1 di D:\VSCode\Works-AI-Agent\.claude\worktrees\chore-orca-bot-audit-24d8e1
-- Langkah terakhir selesai: rencana + laporan ditulis ke repo
-- Langkah berikutnya: SOUL/MEMORY live, sinkron doc, PR
-- Menunggu: tidak ada (setelah PR: checklist UI Orca oleh pemilik)
+- Langkah terakhir selesai: SOUL (<=200 kata) + MEMORY `lanjut` live; doc disinkronkan; PR dibuka
+- Langkah berikutnya: pemilik menjalankan checklist UI Orca di bawah, lalu merge PR
+- Menunggu: keputusan pemilik (checklist UI + merge PR)
 - Rencana disetujui: docs/design/rencana-orca-bot-audit.md
 - Bahan: docs/design/audit-orca-bots-2026-11-24.md
 - Aturan khusus alur: jangan edit AGENTS.md/CLAUDE.md/bot.json bot; berhenti di PR, jangan merge.
