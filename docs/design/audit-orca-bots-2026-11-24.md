@@ -23,8 +23,16 @@ Sumber bukti: `bot.json`, `SOUL.md`, `MEMORY.md`, `.orca/bot-tools.json` tiap bo
 | 13 | Slug `works-orchestrator-2` vs nama "Works Orchestrator" | Dicatat di `orca-workflow.md` | Selesai |
 | 14 | Skill tertaut tak relevan (`megacave`, `ultracave`, `caveman-*`, `ponytail-gain/help`) | Opsional, via UI | Opsional |
 | 15 | Format MEMORY Orca satu baris per fakta | Hanya tambah satu baris `lanjut`; SOP tidak dipindah | Ditunda |
+| 16 | (Tinggi) Setelan Orca `branchPrefix: "git-username"` + `autoRenameBranchFromWork: true` (`%APPDATA%\orca\profiles\local-default\profile-state.db`, domain `settings`): cabang worktree dinamai otomatis, bukan `fase-N-M-slug`/`fix-<slug>` | Matikan keduanya di Orca Settings → Git | Menunggu pemilik |
+| 17 | (Tinggi) Claude Code CLI hanya memasang plugin `ponytail@ponytail` dan `caveman@caveman` (`~/.claude/settings.json` enabledPlugins, `~/.claude/plugins/installed_plugins.json`); `securitymaxxing`, `a11y-enforcer`, `vectorlab-ux-skills` tidak ada, jadi bot `claude` tetap tidak bisa menjalankan gerbang §0.7 | Pemilik memasang plugin itu di Claude Code CLI | Menunggu pemilik |
+| 18 | (Sedang) `workspaceCleanupPolicy`: `merged.enabled: true`, `orchestrationWorkers.enabled: true`, `keepWhen: "any-local-files"`; tidak mengecek "0 sesi aktif" dan "0 commit belum di-push" dari aturan 4 syarat | Matikan; pembersihan diserahkan ke Works Ops | Menunggu pemilik |
+| 19 | (Rendah) Automasi "Works Ops CI Failed Alert" punya pemicu `ci_failed` dan `rrule FREQ=DAILY;BYHOUR=0;BYMINUTE=0`, jadi jalan tiap tengah malam tanpa CI gagal | Hapus rrule | Menunggu pemilik |
 
 ## Keputusan pemilik (2026-11-24)
 - Auditor, Backend, Debugger pindah ke agent `claude`; Orchestrator (backup), UI, Ops tetap `antigravity`.
 - MEMORY.md live tetap ringkas; dokumen disesuaikan ke live.
 - Akibat: 5 bot `claude` (Orchestrator, Planner, Auditor, Backend, Debugger) mewarisi `cloudflare-api`. Skill gerbang §0.7 (`code-review`, `securitymaxxing:diff`, `a11y-enforcer:a11y-check`, `vectorlab-ux-skills:ux-audit`) belum tentu ikut setelah ganti agent: cek `orca bot tools --bot <nama> --json`.
+
+## Catatan tambahan
+- Tidak terverifikasi: Permissions, Stale after, Who can ask, dan Notifications per bot hanya ada di UI. Default global Orca `agentPermissionDefault: full-access` tanpa override; pemilik cek di UI bahwa Planner = Accept edits dan Auditor/Ops = Ask for approval.
+- Skill `supabase` berasal dari `~/.claude/skills` (global): lepas tautan per bot di UI, jangan hapus foldernya.
