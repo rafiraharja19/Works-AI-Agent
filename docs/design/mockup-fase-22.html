@@ -218,6 +218,31 @@ h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
 .bare .mk-top,.bare .mk-note,.bare #flag,.bare .mk-states{display:none}
 .bare .mk-wrap{padding:0}
 .segbar{margin-top:4px}
+
+/* Unduh model lokal (22.2-f0) */
+.krow{border-top:.5px solid var(--border)}
+.khead{display:flex;align-items:center;gap:8px;padding-right:14px}
+.khead .mhead{flex:1;min-width:0}
+.khead .mhead .mn small{white-space:normal}
+.kact{display:flex;gap:6px;align-items:center;justify-content:flex-end;min-width:150px}
+.kspec{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;padding:10px 14px 12px;border-top:.5px solid var(--border);font-size:13px}
+.kspec span{display:block;font-size:12px;color:var(--muted)}
+.kspec .full{grid-column:1/-1}
+.kprog{padding:0 14px 10px}
+.kprog small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.krow .callout{margin:0 14px 10px}
+.kcall{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kcall .btn{color:var(--fg)}
+.menu.p{top:40px}
+.dlg{width:min(400px,92%);background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:16px}
+.dlg h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.dlg p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.dlg .sr{border-top:.5px solid var(--border)}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.dlg .callout{margin:10px 0 0}
+.sheet .krow:first-of-type{border-top:0}
+.sheet .kcat{border:.5px solid var(--border);border-radius:var(--r-control);margin-top:8px;overflow:hidden}
+.sheet .kcat .ghead:first-child{border-top:0}
 @media (max-width:760px){.settings{grid-template-columns:1fr;height:auto}.nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}.nav h3{display:none}.nav button{width:auto;white-space:nowrap}.pane{min-height:520px}}
 </style>
 </head>
@@ -286,6 +311,7 @@ const CHECKS = [
 const S = {
   view: "settings", pane: "models",
   sheet: null, pick: null, src: {}, q: "", key: "", probe: "idle", chosen: {}, added: [],
+  dl: "idle", dlId: "qwen3-coder:30b", dlg: null, disk: false, off: false, signin: true, cloudAdded: {}, kopen: null, kgopen: {}, kq: "", pmenu: null, lms: false,
   seg: "pm", mcount: "10", mq: "", mopen: null, gopen: {}, gall: {}, gmode: "default", w: "1280", full: false, rejected: false, orLoaded: true, roleOpen: null, keysAdv: false, keyForm: null, keysEmpty: false, mmenu: null,
   catalog: "fresh", len: "standard", styOpen: true, styData: "ok", styEng: "works", cw: "1280", lenFromChat: false,
   claude: "in", token: true, codex: "in", rules: "off", agentsOn: true,
@@ -308,7 +334,7 @@ const PANES = [
 ];
 
 const NOTES = {
-  models: "<b>22.2-r, disetujui pemilik 2026-11-19.</b> Tiga segmen: Providers &amp; models, Roles, API keys. Kartu Models: cari selalu ada, model dikelompokkan per provider (grup terlipat; di dalam grup 8 baris pertama lalu “Show all N models”; saat mencari, grup berhasil terbuka otomatis), baris model terbuka sebagai accordion (satu sekaligus). Kartu Model catalog di bawah Models; pemilih sumber harga ada di detail baris. Add provider primary di kepala kartu Providers. Lebar 720 dan 1280, terang dan gelap.",
+  models: "<b>22.2-f0 (usulan, menunggu pemilik 2026-11-24).</b> Kartu <b>Get Ollama models</b> di bawah Models: katalog per kegunaan (Coding, General, Small &amp; fast, Vision, Embeddings, Cloud), baris = parameter · ukuran · RAM · kapabilitas, panel terbuka berisi spesifikasi lengkap. Download membuka ConfirmDialog (ukuran, ruang tersisa); progres di baris (persen, ukuran, kecepatan, sisa waktu, Cancel); satu unduhan sekaligus; selesai = langsung terdaftar di grup Ollama. Model Cloud tanpa Download (Add, Sign in to Ollama). Menu ⋯ Ollama berisi Get models; ⋯ LM Studio berisi Open LM Studio dan Refresh models. Angka spesifikasi hanya contoh.<br><b>22.2-r, disetujui pemilik 2026-11-19.</b> Tiga segmen: Providers &amp; models, Roles, API keys. Kartu Models: cari selalu ada, model dikelompokkan per provider (grup terlipat; di dalam grup 8 baris pertama lalu “Show all N models”; saat mencari, grup berhasil terbuka otomatis), baris model terbuka sebagai accordion (satu sekaligus). Kartu Model catalog di bawah Models; pemilih sumber harga ada di detail baris. Add provider primary di kepala kartu Providers. Lebar 720 dan 1280, terang dan gelap.",
   chat: "<b>22.3-a dan 22.3-c.</b> Answer length sebagai segmented control empat nilai di pane Chat (K-V2, K-V2b). Terse hanya dirilis bila lolos gerbang 10% (K-7).",
   personal: "<b>22.1-a.</b> Usulan memori dari giliran yang membaca web, browser, lampiran, atau berkas di luar folder kerja tidak disimpan otomatis; ia menunggu di kartu yang sudah ada dengan alasannya (K-2). Tidak ada mode baru (K-3).",
   usage: "<b>22.6-d.</b> Batas bulanan sekarang berakibat: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat tetap jalan (K-17).",
@@ -402,7 +428,9 @@ function modelRow(m) {
 }
 
 function modelsCard() {
-  const all = { "0": [], "3": MDL.slice(0, 3), "10": MDL.slice(0, 10), "25": MDL }[S.mcount];
+  const base = { "0": [], "3": MDL.slice(0, 3), "10": MDL.slice(0, 10), "25": MDL }[S.mcount];
+  // 22.2-f0: model yang selesai diunduh atau model cloud yang ditambahkan langsung terdaftar di grup Ollama.
+  const all = [...base, ...(S.dl === "done" ? [[S.dlId, "Ollama", 0, 0, "manual", []]] : []), ...Object.keys(S.cloudAdded).map((id) => [id, "Ollama", 0, 0, "manual", []])];
   const q = S.mq.trim().toLowerCase();
   const hit = all.filter((m) => !q || m[0].toLowerCase().includes(q) || m[1].toLowerCase().includes(q));
   const limit = 8;
@@ -426,10 +454,16 @@ function modelsCard() {
 }
 
 function providersCard() {
-  const rows = [["Google Gemini", "Any Gemini model works, listed or not", "free"], ["Groq", "1 key", "free"], ["OpenRouter", S.rejected ? "Key rejected. Replace it to use OpenRouter models." : "2 keys · rotates on limit", "free"], ["Ollama", "On this computer", "local"], ...S.added.map((a) => [a.n, "Added just now", a.local ? "local" : "paid"])];
+  const rows = [["Google Gemini", "Any Gemini model works, listed or not", "free"], ["Groq", "1 key", "free"], ["OpenRouter", S.rejected ? "Key rejected. Replace it to use OpenRouter models." : "2 keys · rotates on limit", "free"], ["Ollama", S.off ? "Not running" : "On this computer", "local"], ...(S.lms ? [["LM Studio", "On this computer", "local"]] : []), ...S.added.map((a) => [a.n, "Added just now", a.local ? "local" : "paid"])];
+  // Menu ⋯ per provider (22.2-f0): Ollama punya "Get models", LM Studio punya Open dan Refresh (KL-4).
+  const MENU = { Ollama: ["Get models", "Delete…"], "LM Studio": ["Open LM Studio", "Refresh models", "Delete…"] };
   const rowHtml = rows.map(([n, sub, c]) => {
     const bad = S.rejected && n === "OpenRouter";
-    return `<div class="row"><span aria-hidden="true" class="st"><i style="background:var(--${bad ? "danger" : "success"})"></i></span><div class="l"><b>${n}</b><small style="${bad ? "color:var(--danger-text)" : ""}">${sub}</small></div>${c === "local" ? '<span class="badge info">Local</span>' : c === "free" ? '<span class="badge good">Free tier</span>' : ""}<button class="btn" data-act="noop">${bad ? "Replace key" : "Edit"}</button><button class="btn" aria-label="More actions for ${n}" aria-haspopup="menu">⋯</button></div>`;
+    const dot = bad ? "danger" : n === "Ollama" && S.off ? "warning" : "success";
+    const cloud = n === "Ollama" && Object.keys(S.cloudAdded).length;
+    const items = MENU[n] || ["Re-enable keys", "Delete…"];
+    const menu = S.pmenu === n ? `<div class="menu p" role="menu">${items.map((t) => `<button role="menuitem" ${t.endsWith("…") ? 'class="danger"' : ""} data-act="${t === "Get models" ? "getmodels" : "pmenu:"}">${t}</button>`).join("")}</div>` : "";
+    return `<div class="row" style="position:relative"><span aria-hidden="true" class="st"><i style="background:var(--${dot})"></i></span><div class="l"><b>${n}</b><small style="${bad ? "color:var(--danger-text)" : ""}">${sub}</small></div>${c === "local" ? '<span class="badge info">Local</span>' : c === "free" ? '<span class="badge good">Free tier</span>' : ""}${cloud ? '<span class="badge">Cloud</span>' : ""}<button class="btn" data-act="noop">${bad ? "Replace key" : "Edit"}</button><button class="btn" aria-label="More actions for ${n}" aria-haspopup="menu" aria-expanded="${S.pmenu === n}" data-act="pmenu:${n}">⋯</button>${menu}</div>`;
   }).join("");
   return card("Providers", rowHtml, `<span class="note">${rows.length} connected</span><button class="btn primary" data-act="sheet:open">Add provider</button>`);
 }
@@ -439,6 +473,106 @@ function catalogCard() {
   return card("Model catalog", row("Prices and capabilities", sub, S.catalog === "busy" ? '<span class="spin" role="status" aria-label="Updating"></span>' : '<button class="btn" data-act="catalog">Refresh</button>') +
     row("Refresh automatically", "When Works opens and the copy is more than a day old.", sw(true, "noop", "Refresh automatically")) +
     '<p class="pnote">Pick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.</p>');
+}
+
+// ---------- katalog unduh model Ollama (22.2-f0, KL-2 s.d. KL-5) ----------
+// [id, grup, parameter, kuantisasi, GB unduhan, konteks, kapabilitas, lisensi, GB RAM]; GB null = model cloud. Angka contoh; nilai asli diverifikasi di 22.2-f.
+const OLL = [
+  ["qwen3-coder:30b", "Coding", "30.5B", "Q4_K_M", 19, "256K", ["Tools"], "Apache 2.0", 24],
+  ["qwen2.5-coder:14b", "Coding", "14.8B", "Q4_K_M", 9.0, "32K", ["Tools"], "Apache 2.0", 16],
+  ["deepseek-coder-v2:16b", "Coding", "15.7B", "Q4_0", 8.9, "160K", [], "DeepSeek License", 16],
+  ["gpt-oss:20b", "General", "20.9B", "MXFP4", 14, "128K", ["Tools", "Thinking"], "Apache 2.0", 16],
+  ["qwen3:8b", "General", "8.2B", "Q4_K_M", 5.2, "40K", ["Tools", "Thinking"], "Apache 2.0", 8],
+  ["gemma3:12b", "General", "12.2B", "Q4_K_M", 8.1, "128K", ["Vision"], "Gemma Terms of Use", 16],
+  ["llama3.1:8b", "General", "8.0B", "Q4_K_M", 4.9, "128K", ["Tools"], "Llama 3.1 Community", 8],
+  ["llama3.2:3b", "Small & fast", "3.2B", "Q4_K_M", 2.0, "128K", ["Tools"], "Llama 3.2 Community", 4],
+  ["qwen3:1.7b", "Small & fast", "2.0B", "Q4_K_M", 1.4, "40K", ["Tools", "Thinking"], "Apache 2.0", 4],
+  ["gemma3:1b", "Small & fast", "1.0B", "Q4_K_M", 0.8, "32K", [], "Gemma Terms of Use", 2],
+  ["qwen2.5vl:7b", "Vision", "8.3B", "Q4_K_M", 6.0, "125K", ["Vision"], "Apache 2.0", 8],
+  ["llama3.2-vision:11b", "Vision", "10.7B", "Q4_K_M", 7.8, "128K", ["Vision"], "Llama 3.2 Community", 12],
+  ["nomic-embed-text", "Embeddings", "137M", "F16", 0.3, "2K", ["Embeddings"], "Apache 2.0", 1],
+  ["mxbai-embed-large", "Embeddings", "334M", "F16", 0.7, "512", ["Embeddings"], "Apache 2.0", 1],
+  ["gpt-oss:120b-cloud", "Cloud", "116.8B", "", null, "128K", ["Tools", "Thinking"], "Apache 2.0", null],
+  ["qwen3-coder:480b-cloud", "Cloud", "480B", "", null, "256K", ["Tools"], "Apache 2.0", null],
+  ["deepseek-v3.1:671b-cloud", "Cloud", "671B", "", null, "160K", ["Tools", "Thinking"], "MIT", null],
+];
+const KGROUPS = ["Coding", "General", "Small & fast", "Vision", "Embeddings", "Cloud"];
+const INSTALLED = ["qwen2.5-coder:14b", "llama3.2:3b", "nomic-embed-text", "gemma3:12b", "qwen3:8b"];
+const freeGB = () => (S.disk ? 4.2 : 41);
+const gb = (n) => (n < 1 ? Math.round(n * 1000) + " MB" : (Number.isInteger(n) ? n : n.toFixed(1)) + " GB");
+const isInst = (id) => INSTALLED.includes(id) || (id === S.dlId && S.dl === "done");
+const busy = () => S.dl === "downloading";
+
+function kAction(m, i) {
+  const [id, , , , size] = m;
+  if (size === null) {
+    if (S.cloudAdded[id]) return '<span class="badge info">Cloud</span><span class="badge good">Added</span>';
+    return `<span class="badge info">Cloud</span><button class="btn" data-act="kadd:${i}" ${S.signin && !S.off ? "" : "disabled"} aria-label="Add ${esc(id)}">Add</button>`;
+  }
+  if (isInst(id)) return '<span class="badge good">Installed</span>';
+  if (id === S.dlId && S.dl === "downloading") return `<button class="btn" data-act="kcancel" aria-label="Cancel download of ${esc(id)}">Cancel</button>`;
+  if (id === S.dlId && S.dl === "failed") return `<button class="btn" data-act="kdl:${i}" ${S.off ? "disabled" : ""}>Try again</button>`;
+  const tight = size > freeGB() ? '<span class="badge warn">Not enough space</span>' : "";
+  return `${tight}<button class="btn" data-act="kdl:${i}" ${S.off || busy() ? "disabled" : ""} ${busy() ? 'title="One download at a time"' : ""} aria-label="Download ${esc(id)}">Download</button>`;
+}
+
+function kRow(m) {
+  const i = OLL.indexOf(m);
+  const [id, , params, quant, size, ctx, caps, lic, ram] = m;
+  const cloud = size === null;
+  const sum = cloud ? `${params} · runs on Ollama's servers${caps.length ? " · " + caps.join(", ") : ""}` : `${params} · ${gb(size)} · needs ${ram} GB RAM${caps.length ? " · " + caps.join(", ") : ""}`;
+  const open = S.kopen === i;
+  let extra = "";
+  if (id === S.dlId && S.dl === "downloading") extra = `<div class="kprog"><div class="bar" role="progressbar" aria-label="Downloading ${esc(id)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" aria-valuetext="42%, 8.0 of 19 GB"><i style="width:42%;background:var(--accent)"></i></div><small>42% · 8.0 of 19 GB · 24 MB/s · about 8 min left</small></div>`;
+  else if (id === S.dlId && S.dl === "failed") extra = '<p class="callout bad" role="alert">Download stopped at 8.0 of 19 GB: Ollama stopped answering. Try again continues where it stopped.</p>';
+  else if (id === S.dlId && S.dl === "done") extra = '<p class="pnote" style="border-top:0;padding-top:0">Added to Models. Not used by any role yet. <a href="#" data-act="set:seg:roles">Choose a role</a></p>';
+  const spec = open ? `<div class="kspec" role="group" aria-label="Details of ${esc(id)}">
+    <div><span>Parameters</span>${params}</div>
+    ${cloud ? "" : `<div><span>Quantization</span>${quant}</div>`}
+    <div><span>Download size</span>${cloud ? "None. Only the name is added." : gb(size)}</div>
+    <div><span>Context</span>${ctx} tokens</div>
+    <div><span>Can do</span>${caps.length ? caps.join(", ") : "Text only"}</div>
+    <div><span>License</span>${lic}</div>
+    <div><span>Memory needed</span>${cloud ? "None on this computer" : `About ${ram} GB RAM`}</div>
+    <div><span>Runs on</span>${cloud ? "Ollama's servers" : "This computer"}</div>
+    <div class="full"><span>Source</span><a href="#" data-act="noop">ollama.com/library/${esc(id.split(":")[0])}</a> · checked 2026-11-20${cloud ? "" : ". Memory is an estimate, not a promise."}</div>
+  </div>` : "";
+  return `<div class="krow"><div class="khead"><button class="mhead" aria-expanded="${open}" data-act="kopen:${i}"><span class="mn"><b>${esc(id)}</b><small>${sum}</small></span><span class="chev" aria-hidden="true">${open ? "▾" : "▸"}</span></button><span class="kact">${kAction(m, i)}</span></div>${extra}${spec}</div>`;
+}
+
+// Grup terbuka bawaan: grup pertama, grup dengan baris terbuka, dan grup yang sedang/baru mengunduh.
+const kDef = (g) => g === KGROUPS[0] || OLL.some((m, i) => m[1] === g && (i === S.kopen || (m[0] === S.dlId && S.dl !== "idle")));
+const kHits = (q) => OLL.filter((m) => !q || m[0].toLowerCase().includes(q) || m[1].toLowerCase().includes(q) || m[6].join(" ").toLowerCase().includes(q));
+function kList() {
+  const q = S.kq.trim().toLowerCase();
+  const hit = kHits(q);
+  if (!hit.length) return `<div class="empty">No model matches “${esc(S.kq)}”. <button class="btn plain" data-act="kclear">Clear search</button></div>`;
+  return KGROUPS.map((g) => {
+    const rows = hit.filter((m) => m[1] === g);
+    if (!rows.length) return "";
+    // Bawaan: grup pertama, grup dengan baris terbuka, dan grup yang sedang mengunduh. Saat mencari semua grup berhasil terbuka.
+    const open = q ? true : S.kgopen[g] !== undefined ? S.kgopen[g] : kDef(g);
+    const inst = rows.filter((m) => isInst(m[0])).length;
+    const cloudNote = g === "Cloud" && open ? `<div class="callout info kcall" style="margin:8px 14px">${S.signin ? "These models run on Ollama's servers. Your messages and what the agent reads are sent to Ollama." : "Sign in to Ollama to use cloud models. Your messages and what the agent reads are then sent to Ollama."}${S.signin ? "" : '<span class="spacer"></span><button class="btn" data-act="ksign">Sign in to Ollama</button>'}</div>` : "";
+    return `<button class="ghead" aria-expanded="${open}" ${q ? "" : `data-act="kg:${g}"`}><span class="chev" aria-hidden="true">${open ? "▾" : "▸"}</span><b>${g}</b><small>${rows.length} ${rows.length === 1 ? "model" : "models"}${inst ? ` · ${inst} installed` : ""}</small></button>${cloudNote}${open ? rows.map(kRow).join("") : ""}`;
+  }).join("");
+}
+
+function ollamaCard() {
+  const right = busy() ? '<span class="note">1 downloading</span>' : `<span class="note">${OLL.length} in catalog</span>`;
+  const off = S.off ? '<div class="callout warn kcall" style="margin:0 14px 10px">Ollama is not running. Start it to download models.<span class="spacer"></span><button class="btn" data-act="kstart">Start Ollama</button></div>' : "";
+  const search = `<div class="srow"><input class="input" id="kq" type="search" placeholder="Search the catalog" aria-label="Search the Ollama catalog" value="${esc(S.kq)}"><span class="count">${S.kq.trim() ? `${kHits(S.kq.trim().toLowerCase()).length} of ${OLL.length}` : ""}</span></div>`;
+  return `<section class="card" id="kcard"><header><h3>Get Ollama models</h3><span class="spacer"></span>${right}</header>${off}${search}${kList()}<p class="pnote">Downloads go to Ollama's model folder on C:, ${gb(freeGB())} free. Only models in this list can be downloaded here.</p></section>`;
+}
+
+function kDialog() {
+  if (S.dlg === null) return "";
+  const m = OLL[S.dlg]; const [id, , , , size] = m;
+  const short = size > freeGB();
+  return `<div class="scrim"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="kdh" aria-describedby="kdd"><h3 id="kdh">Download ${esc(id)}?</h3><p id="kdd">${gb(size)} from ollama.com. You can keep using Works while it downloads.</p>
+    <div class="sr"><span>Free on C: now</span><b>${gb(freeGB())}</b></div><div class="sr ${short ? "na" : ""}"><span>Free after the download</span><b>${short ? "Not enough" : gb(+(freeGB() - size).toFixed(1))}</b></div>
+    ${short ? `<p class="callout bad" role="alert">Needs ${gb(size)}, but only ${gb(freeGB())} is free on C:. Free up space, then try again.</p>` : ""}
+    <footer><button class="btn" data-act="kdlx" autofocus>Cancel</button><button class="btn primary" data-act="kdlgo" ${short ? "disabled" : ""}>Download</button></footer></div></div>`;
 }
 
 function rolesCard() {
@@ -468,7 +602,7 @@ function keysCard() {
 P.models = () => {
   const segs = [["pm", "Providers &amp; models"], ["roles", "Roles"], ["keys", "API keys"]];
   const bar = `<div class="segbar"><div class="seg wide" role="radiogroup" aria-label="Models and keys">${segs.map(([v, l]) => `<button role="radio" aria-checked="${S.seg === v}" data-act="set:seg:${v}">${l}</button>`).join("")}</div></div>`;
-  const content = S.seg === "pm" ? providersCard() + modelsCard() + catalogCard() : S.seg === "roles" ? rolesCard() : keysCard();
+  const content = S.seg === "pm" ? providersCard() + modelsCard() + ollamaCard() + catalogCard() : S.seg === "roles" ? rolesCard() : keysCard();
   return `<h2>Models &amp; keys</h2><p class="pane-lead">Connect the AI services Works uses and keep their keys safe.</p><div class="pane-in">${bar}${content}</div>`;
 };
 
@@ -588,9 +722,15 @@ function sheet() {
       : `<label class="hint" for="key">API key</label><input class="input" id="key" type="password" placeholder="Paste the key here" value="${esc(S.key)}"><small class="hint" style="margin-top:6px">The key is encrypted on this computer. <a href="#" data-act="noop">Get a key from ${p.n}</a></small>${err}`;
     foot = `<button class="btn" data-act="sheet:1">Back</button><span class="spacer"></span><button class="btn" data-act="sheet:close">Cancel</button><button class="btn primary" data-act="probe" ${S.probe === "busy" ? "disabled" : ""}>${S.probe === "busy" ? "Checking…" : "Continue"}</button>`;
   } else if (S.sheet === 3) {
-    const ms = MODELS[p.local ? "local" : "cloud"]; const n = ms.filter((m) => S.chosen[m.id]).length;
-    h = "Choose models"; sub = `Step 3 of 3 · ${p.n} offers ${ms.length} models`;
-    body = `<div class="plist" role="group" aria-label="Models">${ms.map((m) => `<button role="checkbox" aria-checked="${!!S.chosen[m.id]}" data-act="model:${m.id}"><span class="cb">${S.chosen[m.id] ? "✓" : ""}</span><span><span class="mono">${m.id}</span><small class="hint">${m.cap}${m.rec ? " · suggested" : ""}</small></span><span class="spacer"></span>${m.p ? `<span class="hint">${m.p}</span>` : '<span class="badge warn">No price</span>'}</button>`).join("")}</div>
+    // 22.2-f0: model yang selesai diunduh di "Get more" pindah ke "On this computer" dan tercentang.
+    const ms = [...MODELS[p.local ? "local" : "cloud"], ...(p.id === "ollama" && S.dl === "done" ? [{ id: S.dlId, p: "Free", cap: "Tools · just downloaded" }] : [])];
+    if (p.id === "ollama" && S.dl === "done") S.chosen[S.dlId] = 1;
+    const n = ms.filter((m) => S.chosen[m.id]).length;
+    h = "Choose models"; sub = `Step 3 of 3 · ${p.n} has ${ms.length} models`;
+    const list = `<div class="plist" role="group" aria-label="Models">${p.id === "ollama" ? "<h4>On this computer</h4>" : ""}${ms.map((m) => `<button role="checkbox" aria-checked="${!!S.chosen[m.id]}" data-act="model:${m.id}"><span class="cb">${S.chosen[m.id] ? "✓" : ""}</span><span><span class="mono">${m.id}</span><small class="hint">${m.cap}${m.rec ? " · suggested" : ""}</small></span><span class="spacer"></span>${m.p ? `<span class="hint">${m.p}</span>` : '<span class="badge warn">No price</span>'}</button>`).join("")}</div>`;
+    const more = p.id === "ollama" ? `<div style="display:flex;align-items:center;margin-top:12px"><b style="font-size:13px;font-weight:600">Get more</b><span class="count">${busy() ? "1 downloading" : OLL.length + " in catalog"}</span></div>${S.off ? '<div class="callout warn kcall" style="margin:6px 0 0">Ollama is not running. Start it to download models.<span class="spacer"></span><button class="btn" data-act="kstart">Start Ollama</button></div>' : ""}<div class="kcat">${kList()}</div>` : "";
+    const lms = p.id === "lmstudio" ? '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><small class="hint" style="flex:1;min-width:180px">Download models in LM Studio, then refresh this list.</small><button class="btn" data-act="noop">Open LM Studio</button><button class="btn" data-act="noop">Refresh models</button></div>' : "";
+    body = `${list}${lms}${more}
       <small class="hint" style="margin-top:8px">${p.local ? "" : "Price per million tokens, input / output. "}The models appear in the model picker. They are not added to any role; you can do that in Roles.</small>`;
     foot = `<button class="btn" data-act="sheet:2">Back</button><span class="spacer"></span><button class="btn" data-act="sheet:close">Cancel</button><button class="btn primary" data-act="add" ${n ? "" : "disabled"}>Add ${n || ""} ${n === 1 ? "model" : "models"}</button>`;
   } else {
@@ -770,7 +910,9 @@ function states() {
   if (S.view === "steer") return chips("steer", [["typing", "Mengetik saat berjalan"], ["waiting", "Menunggu"], ["added", "Sudah disisipkan"], ["stopped", "Dibatalkan oleh Stop"]]) + "<span>·</span>" + chips("steerEng", [["Works", "Works"], ["Codex", "Codex"], ["Claude Code", "Claude Code (antre)"]]);
   if (S.view === "telegram") return chips("tg", [["pause", "/pause"], ["msg", "Pesan saat dijeda"], ["resume", "/resume"], ["stranger", "Pengirim tak dikenal"]]);
   return ({
-    models: chips("seg", [["pm", "Segmen Providers & models"], ["roles", "Segmen Roles"], ["keys", "Segmen API keys"]]) + "<span>·</span>" + chips("w", [["720", "Lebar 720"], ["1280", "Lebar 1280"]]) + (S.seg === "pm" ? "<span>·</span>" + chips("mcount", [["0", "Tanpa model"], ["3", "3 model"], ["10", "10 model"], ["25", "25 model"]]) + "<span>·</span>" + chips("gmode", [["default", "Grup bawaan"], ["all", "Semua terbuka"], ["none", "Semua terlipat"]]) + "<span>·</span>" + chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]) + "<span>·</span>" + chips("rejected", [[false, "Kunci diterima"], [true, "Kunci ditolak"]]) : S.seg === "keys" ? "<span>·</span>" + chips("keysEmpty", [[false, "Ada kunci"], [true, "Kosong"]]) : ""),
+    models: chips("seg", [["pm", "Segmen Providers & models"], ["roles", "Segmen Roles"], ["keys", "Segmen API keys"]]) + "<span>·</span>" + chips("w", [["720", "Lebar 720"], ["1280", "Lebar 1280"]]) + (S.seg === "pm" ? "<span>·</span>" + chips("mcount", [["0", "Tanpa model"], ["3", "3 model"], ["10", "10 model"], ["25", "25 model"]]) + "<span>·</span>" + chips("gmode", [["default", "Grup bawaan"], ["all", "Semua terbuka"], ["none", "Semua terlipat"]]) + "<span>·</span>" + chips("catalog", [["fresh", "Katalog segar"], ["stale", "Katalog gagal dimuat"]]) + "<span>·</span>" + chips("rejected", [[false, "Kunci diterima"], [true, "Kunci ditolak"]]) +
+      '<span style="flex-basis:100%;height:0"></span><span>Unduh model (22.2-f0):</span>' + chips("dl", [["idle", "Belum terpasang"], ["downloading", "Mengunduh"], ["failed", "Gagal"], ["done", "Selesai"]]) + "<span>·</span>" + chips("disk", [[false, "Disk cukup"], [true, "Ruang disk kurang"]]) + "<span>·</span>" + chips("off", [[false, "Ollama jalan"], [true, "Ollama mati"]]) + "<span>·</span>" + chips("signin", [[true, "Masuk akun Ollama"], [false, "Belum masuk (Cloud)"]]) + "<span>·</span>" + chips("lms", [[false, "Tanpa LM Studio"], [true, "Ada LM Studio"]]) +
+      '<span>·</span><button class="mk-chip" data-act="kdl:0">Dialog konfirmasi</button><button class="mk-chip" data-act="ksheet:ollama">Sheet langkah 3 Ollama</button><button class="mk-chip" data-act="ksheet:lmstudio">Sheet langkah 3 LM Studio</button>' : S.seg === "keys" ? "<span>·</span>" + chips("keysEmpty", [[false, "Ada kunci"], [true, "Kosong"]]) : ""),
     chat: chips("lenFromChat", [[false, "Diatur di Settings"], [true, "Diatur lewat chat"]]),
     personal: chips("learn", [["pending", "Ada usulan menunggu"], ["empty", "Kosong"]]),
     usage: budget,
@@ -793,7 +935,7 @@ function render() {
     const nav = PANES.map(([g, ps]) => `<h3>${g}</h3>${ps.map(([id, l, ch]) => `<button data-act="pane:${id}" ${S.pane === id ? 'aria-current="page"' : ""}>${l}${ch ? '<span class="dot" title="Berubah di Fase 22"></span>' : ""}</button>`).join("")}`).join("");
     const label = PANES.flatMap(([, ps]) => ps).find(([id]) => id === S.pane)[1];
     const wcls = S.pane === "models" ? (S.w === "720" ? " n720" : "") + (S.full ? " full" : "") : "";
-    html = `<div class="win${wcls}" style="${S.pane === "models" ? "width:" + S.w + "px;max-width:100%" : ""}"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}</div>`;
+    html = `<div class="win${wcls}" style="${S.pane === "models" ? "width:" + S.w + "px;max-width:100%" : ""}"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}${kDialog()}</div>`;
   } else html = { chat: chatView, steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
   $(".mk-wrap").style.maxWidth = S.view === "settings" && S.pane === "models" ? (+S.w + 32) + "px" : "";
   const focusId = document.activeElement && document.activeElement.id;
@@ -835,6 +977,19 @@ document.addEventListener("click", (e) => {
   else if (a === "gtog") { const q0 = S.gopen[b]; S.gopen[b] = q0 === undefined ? !(S.gmode === "all" || (S.gmode === "default" && (+S.mcount <= 8 || b === "Google Gemini"))) : !q0; }
   else if (a === "gmore") S.gall[b] = !S.gall[b];
   else if (a === "src") { S.src[b] = c; }
+  else if (a === "kopen") S.kopen = S.kopen === +b ? null : +b;
+  else if (a === "kg") S.kgopen[b] = !(S.kgopen[b] !== undefined ? S.kgopen[b] : kDef(b));
+  else if (a === "kdl") S.dlg = +b;
+  else if (a === "kdlx") S.dlg = null;
+  else if (a === "kdlgo") { S.dlId = OLL[S.dlg][0]; S.dl = "downloading"; S.dlg = null; }
+  else if (a === "kcancel") S.dl = "idle";
+  else if (a === "kstart") S.off = false;
+  else if (a === "ksign") S.signin = true;
+  else if (a === "kadd") S.cloudAdded[OLL[+b][0]] = true;
+  else if (a === "kclear") S.kq = "";
+  else if (a === "pmenu") S.pmenu = b && S.pmenu !== b ? b : null;
+  else if (a === "getmodels") { S.pmenu = null; render(); $("#kcard").scrollIntoView({ block: "start" }); return; }
+  else if (a === "ksheet") Object.assign(S, { sheet: 3, pick: b, probe: "idle", chosen: Object.fromEntries(MODELS.local.filter((m) => m.rec).map((m) => [m.id, 1])) });
   else if (a === "role") S.roleOpen = S.roleOpen === b ? null : b;
   else if (a === "kadv") S.keysAdv = !S.keysAdv;
   else if (a === "kform") S.keyForm = b || null;
@@ -854,9 +1009,10 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => {
   if (e.target.id === "q") { S.q = e.target.value; render(); }
   if (e.target.id === "mq") { S.mq = e.target.value; render(); }
+  if (e.target.id === "kq") { S.kq = e.target.value; render(); }
   if (e.target.id === "key") S.key = e.target.value;
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.devMenu || (S.view === "chat" && S.chatCase === "style" && S.styOpen))) { S.sheet = null; S.devMenu = null; if (S.view === "chat") S.styOpen = false; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.dlg !== null) { S.dlg = null; render(); return; } if (e.key === "Escape" && (S.sheet || S.devMenu || (S.view === "chat" && S.chatCase === "style" && S.styOpen))) { S.sheet = null; S.devMenu = null; if (S.view === "chat") S.styOpen = false; render(); } });
 $("#theme").addEventListener("click", (e) => {
   const dark = document.documentElement.dataset.theme !== "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -877,6 +1033,15 @@ $("#theme").addEventListener("click", (e) => {
   if (h.has("role")) S.roleOpen = h.get("role");
   if (h.has("kform")) S.keyForm = h.get("kform");
   if (h.get("sheet") === "1") Object.assign(S, { sheet: 1, pick: null, q: "", key: "", probe: "idle", chosen: {} });
+  // 22.2-f0: #dl=idle|downloading|failed|done&dlg=1&disk=1&off=1&signin=0&lms=1&kopen=0&kgopen=Cloud&sheet=ollama|lmstudio&pmenu=Ollama
+  if (h.has("dl")) S.dl = h.get("dl");
+  for (const k of ["disk", "off", "lms"]) if (h.has(k)) S[k] = h.get(k) === "1";
+  if (h.has("signin")) S.signin = h.get("signin") !== "0";
+  if (h.get("dlg") === "1") S.dlg = 0;
+  if (h.has("kopen")) S.kopen = +h.get("kopen");
+  for (const g of (h.get("kgopen") || "").split(",").filter(Boolean)) S.kgopen[g] = true;
+  if (h.has("pmenu")) { S.pmenu = h.get("pmenu"); if (S.pmenu === "LM Studio") S.lms = true; }
+  if (["ollama", "lmstudio"].includes(h.get("sheet"))) Object.assign(S, { sheet: 3, pick: h.get("sheet"), probe: "idle", chosen: Object.fromEntries(MODELS.local.filter((m) => m.rec).map((m) => [m.id, 1])) });
   if (h.get("bare") === "1") document.body.classList.add("bare");
   if (h.get("style") === "1") { // pratinjau dashboard gaya: #style=1&lv=both&data=ok&eng=works&cw=720&open=1&budget=over
     Object.assign(S, { view: "chat", chatCase: "style" });
