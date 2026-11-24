@@ -15,3 +15,4 @@
 - Klaim "uji Electron tanpa mencuri fokus" dihapus dari UI MEMORY dan diganti catatan `input.background=false`. Rujukan skill hantu diganti "bila terpasang; bila tidak, checklist manual".
 - Checklist pemilik (bukan tugas sesi ini): A1-A9 (rencana bagian A), tutup PR #742 dengan komentar "digantikan oleh PR ini" (cabang `chore-orca-slimming-skill-policy` ditandai `digantikan`, tidak dihapus), D (hapus worktree via Works Ops dengan 4 syarat, termasuk `audit-bot-workflow-settings-985ba2` dan `chore-orca-bot-audit-24d8e1`).
 - Setelah merge: `git -C D:/VSCode/Works-AI-Agent pull --ff-only`. Uji `lanjut` di New Chat Works Orchestrator (backup).
+- A6 diubah (keputusan pemilik): skill `supabase*` tidak bisa dilepas per skill (Orca menautkan per folder); diganti larangan di MEMORY 8 bot.

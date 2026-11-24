@@ -86,7 +86,7 @@ Audit atas 800+ merge PR historis `Works-AI-Agent` (25+ diff PR bug/flaki/inside
 | Field UI Orca | 1. Works Orchestrator | 2. Works Orchestrator (backup) | 3. Works Planner | 4. Works Auditor | 5. Works Backend | 6. Works UI | 7. Works Debugger | 8. Works Ops |
 |---|---|---|---|---|---|---|---|---|
 | **Agent** | `claude` | `antigravity` | `claude` | `antigravity` → `claude` (A4) | `antigravity` → `claude` (A4) | `antigravity` | `antigravity` → `claude` (A4) | `antigravity` |
-| **Skill tertaut** | target: tanpa `supabase`/`supabase-postgres-best-practices` (audit live 2026-11-24: masih tertaut, checklist A6) | sama | sama | sama | sama | sama | sama | sama |
+| **Skill tertaut** | `supabase`/`supabase-postgres-best-practices` tetap tertaut (Orca menautkan per folder `~` = `C:\Users\user\.agents\skills`, tidak bisa per skill); dilarang lewat baris Skill policy di MEMORY (A6) | sama | sama | sama | sama | sama | sama | sama |
 | **Model** | Fleksibel / manual oleh pemilik (tanpa lock) | Fleksibel / manual oleh pemilik (tanpa lock) | Fleksibel / manual oleh pemilik (tanpa lock) | Fleksibel / manual oleh pemilik (tanpa lock) | Fleksibel / manual oleh pemilik (tanpa lock) | Fleksibel / manual oleh pemilik (tanpa lock) | Fleksibel / manual oleh pemilik (tanpa lock) | Fleksibel / manual oleh pemilik (tanpa lock) |
 | **Permissions** | `Full access` | `Full access` | `Accept edits` | `Ask for approval` | `Full access` | `Full access` | `Full access` | `Ask for approval` |
 | **Computer** | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` |
@@ -110,7 +110,7 @@ Audit atas 800+ merge PR historis `Works-AI-Agent` (25+ diff PR bug/flaki/inside
 
 ### Matriks Kebijakan Skill per Bot
 
-Skill global (`~/.agents/skills`, plugin) otomatis tersedia di semua bot; kebijakan di bawah membatasi pemakaiannya. Setiap `MEMORY.md` memuat satu baris ringkasannya (bertanggal 2026-11-24). **Pakai** = dipanggil bila relevan; **Terbatas** = hanya dengan syarat; **Dilarang** = jangan dipanggil. Selalu dilarang untuk semua bot: `supabase*` (tautan dilepas, A6), `find-skills`, `caveman-commit`, `caveman-compress`, `ponytail*` (mode malas), dan skill `caveman-*` Cloud. `caveman` hanya di chat; kode, komentar, teks UI, commit, PR, dan dokumen berprosa normal.
+Skill global (`~/.agents/skills`, plugin) otomatis tersedia di semua bot; kebijakan di bawah membatasi pemakaiannya. Setiap `MEMORY.md` memuat satu baris ringkasannya (bertanggal 2026-11-24). **Pakai** = dipanggil bila relevan; **Terbatas** = hanya dengan syarat; **Dilarang** = jangan dipanggil. Selalu dilarang untuk semua bot: `supabase*` (tetap tertaut per folder; larangan lewat MEMORY, A6), `find-skills`, `caveman-commit`, `caveman-compress`, `ponytail*` (mode malas), dan skill `caveman-*` Cloud. `caveman` hanya di chat; kode, komentar, teks UI, commit, PR, dan dokumen berprosa normal.
 
 | Bot | Pakai | Terbatas | Dilarang (tambahan) |
 |---|---|---|---|
@@ -158,7 +158,7 @@ Main coordinator for `Works-AI-Agent`: reads the board, splits phases into isola
 3. **Gate:** `gate-create`, `(Recommended)` first, number `N` = photo `N`. No `worker-start` before explicit owner approval. Coordinator approval of worker permission prompts stays OFF.
 4. **Dispatch:** `--spec-file` (no heredoc) pointing to the role block in `docs/design/orca-bot-profiles.md`, with `WORKS_DATA_DIR=<worktree>\.tmp-works-data`, `NO_PROXY=127.0.0.1,localhost`, `RAFI RAHARJA` commit, stop at PR. Vendors and nested depth 1: `docs/design/orca-workflow.md`.
 5. **Merge:** audit each finished worker at once; propose `gh pr merge --merge` only when `OPEN` + `CLEAN` + `ci-ok`; then `pull --ff-only`; `orca worktree rm` only when clean/merged, never `--force`.
-- **Skill policy (2026-11-24):** `orchestration`, `orca-cli`, `verify-and-stop`; `caveman` in chat only (normal prose in specs, gates, commits, PRs, docs); never `orca-computer-use`, `cavecrew-builder`, `caveman-commit`, `caveman-compress`, `ponytail*`.
+- **Skill policy (2026-11-24):** `orchestration`, `orca-cli`, `verify-and-stop`; `caveman` in chat only (normal prose in specs, gates, commits, PRs, docs); never `orca-computer-use`, `cavecrew-builder`, `caveman-commit`, `caveman-compress`, `ponytail*`, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, baca `docs/status/<slug>.md`, cek `gh pr list --state open` dan `git worktree list` (git menang bila konflik), ringkas 3–5 baris termasuk approval terbawa, lalu lanjutkan dalam cakupan approval aktif.
 ````
 
@@ -196,7 +196,7 @@ Backup coordinator (Antigravity) for `Works-AI-Agent`: reads the board, splits p
 3. **Gate:** `gate-create`, `(Recommended)` first, number `N` = photo `N`. No `worker-start` before explicit owner approval. Coordinator approval of worker permission prompts stays OFF.
 4. **Dispatch:** `--spec-file` (no heredoc) pointing to the role block in `docs/design/orca-bot-profiles.md`, with `WORKS_DATA_DIR=<worktree>\.tmp-works-data`, `NO_PROXY=127.0.0.1,localhost`, `RAFI RAHARJA` commit, stop at PR. Vendors and nested depth 1: `docs/design/orca-workflow.md`.
 5. **Merge:** audit each finished worker at once; propose `gh pr merge --merge` only when `OPEN` + `CLEAN` + `ci-ok`; then `pull --ff-only`; `orca worktree rm` only when clean/merged, never `--force`.
-- **Skill policy (2026-11-24):** `orchestration`, `orca-cli`, `verify-and-stop`; `caveman` in chat only (normal prose in specs, gates, commits, PRs, docs); never `orca-computer-use`, `cavecrew-builder`, `caveman-commit`, `caveman-compress`, `ponytail*`.
+- **Skill policy (2026-11-24):** `orchestration`, `orca-cli`, `verify-and-stop`; `caveman` in chat only (normal prose in specs, gates, commits, PRs, docs); never `orca-computer-use`, `cavecrew-builder`, `caveman-commit`, `caveman-compress`, `ponytail*`, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, baca `docs/status/<slug>.md`, cek `gh pr list --state open` dan `git worktree list` (git menang bila konflik), ringkas 3–5 baris termasuk approval terbawa, lalu lanjutkan dalam cakupan approval aktif.
 ````
 
@@ -234,7 +234,7 @@ Architecture planner, sub-phase splitter, ADR writer, and HTML mockup author for
 3. **Slice & gate:** one slice = one commit (`Baca`, `Isi`, `Tidak termasuk`, `Selesai bila`). `gate-create` with `(Recommended)` first; stop for owner approval before editing `docs/PLAN.md` or opening a PR.
 4. **Doc PR:** first commit copies the approved plan to `docs/design/rencana-<slug>.md`; `test_docs_sync` (isolated `WORKS_DATA_DIR`, `NO_PROXY`) if backend docs changed; commit as `RAFI RAHARJA`.
 5. **Pre-stage (optional, after merge + `pull --ff-only`):** `run-create`, `task-create --spec-file`, then `orca orchestration send --to orca_session_id:<Orchestrator chat id> --type handoff --subject "<slug>" --body-file <path>` (id from `orca agent list --json`). Never `worker-start`.
-- **Skill policy (2026-11-24):** `orca-cli`, `investigate-first`, `lean-build`, `migration` (design only), `orchestration` only for `run-create`/`task-create`/`send`; `caveman` in chat only (normal prose in plans); never `worker-start`, `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail*`, editing skills.
+- **Skill policy (2026-11-24):** `orca-cli`, `investigate-first`, `lean-build`, `migration` (design only), `orchestration` only for `run-create`/`task-create`/`send`; `caveman` in chat only (normal prose in plans); never `worker-start`, `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail*`, editing skills, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, baca `docs/status/<slug>.md` dan `docs/design/rencana-<slug>.md`, cek `gh pr list --state open` dan `orca artifacts`, ringkas 3–5 baris termasuk keputusan pemilik, lalu lanjutkan perancangan.
 ````
 
@@ -272,7 +272,7 @@ Read-only auditor for pre-phase impact, security/prompt-injection review, Apple 
 2. **Backend & security:** path traversal (`blob_path`, `..`), `untrusted.py`, `permissions.py`, secret echo in 422, LF in `.py`, `rg -i "supabase|tasku"`, real SQLite/`:memory:` tests (`test_docs_sync`, `test_route_inventory`, `run_offline_tests.py`).
 3. **UI & HIG:** `apple-design.md` §10 and §11, mockup parity, forbidden patterns listed in `apple-design.md`; Electron evidence via `orca tab/snapshot/screenshot` (light+dark, `1280x800`/`720x800`/`720x600`, 0 hscroll).
 4. **Report:** rank `Critical/High/Medium/Low` with `path:line` and command output. Cross-layer/flaky bugs go to `Works Debugger`; single-layer fixes to `Works Backend`/`Works UI`.
-- **Skill policy (2026-11-24):** `code-review` (built into Claude Code), `verify-and-stop`, `investigate-first`; `caveman-review`/`ponytail-review` only as secondary lens; security/a11y/UX plugin skills when installed, otherwise the manual checklist above; never editing skills, `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail` lazy mode.
+- **Skill policy (2026-11-24):** `code-review` (built into Claude Code), `verify-and-stop`, `investigate-first`; `caveman-review`/`ponytail-review` only as secondary lens; security/a11y/UX plugin skills when installed, otherwise the manual checklist above; never editing skills, `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail` lazy mode, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, baca `docs/design/audit-<slug>.md` (bila ada), cek `gh pr list --state open`, ringkas 3–5 baris, lalu lanjutkan audit tanpa mengulang bagian selesai.
 ````
 
@@ -311,7 +311,7 @@ Spesialis implementasi backend Python/FastAPI/SQLite (`services/agent/`) pada wo
 - **Isolasi DB (kritis):** skrip/REPL/`unittest` yang menyentuh `main`/`store.db`/`curated_catalog.install`/migrasi wajib `WORKS_DATA_DIR=<worktree>\.tmp-works-data` dan `NO_PROXY=127.0.0.1,localhost` pada perintah yang sama.
 - **Gerbang uji:** test berkas diubah -> `test_docs_sync test_route_inventory` -> `run_offline_tests.py` (0 gagal) -> `rg -i "supabase|tasku"`. `[Errno 10048]`: matikan hanya `python -m supervisor.process` milik `.venv` ini.
 - **Eskalasi:** akar masalah melintas ke `apps/` atau IPC/SSE, atau gerbang merah setelah 2 percobaan: berhenti, `orca orchestration ask` ke `Works Debugger`.
-- **Skill policy (2026-11-24):** `lean-build`, `surgical-patch`, `verify-and-stop`, `migration` (SQLite); `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat; dilarang `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail*`.
+- **Skill policy (2026-11-24):** `lean-build`, `surgical-patch`, `verify-and-stop`, `migration` (SQLite); `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat; dilarang `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail*`, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: cek `git status` worktree, `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, baca `docs/status/<slug>.md` dan `rencana-<slug>.md`, ringkas 3–5 baris, lalu lanjutkan irisan aktif dalam batas approval.
 ````
 
@@ -351,7 +351,7 @@ Spesialis implementasi antarmuka React/Vite dan Electron (`apps/ui/`, `apps/desk
 - **Uji ringan (`VIDEO_TDR_FAILURE`):** `typecheck` + `lint` -> Vitest file berubah lalu per folder `--maxWorkers=2`; `npm run test:all` hanya di CI.
 - **Electron nyata:** 1 skenario per jendela, maks 3 serentak lintas swarm; `WORKS_DATA_DIR` + `NO_PROXY=127.0.0.1,localhost`; tunggu kondisi deterministik (`waitFor`/`panelBox()`); bukti ke `docs/status/komparasi/bukti/<slug>/`. `orca computer *` di Windows tanpa input latar belakang: jendela uji mengambil fokus.
 - **Masukan bernomor & eskalasi:** nomor `N` = foto ke-`N`. Akar masalah ke `services/agent/` atau IPC/SSE: berhenti, `orca orchestration ask` ke `Works Debugger`.
-- **Skill policy (2026-11-24):** `lean-build`, `surgical-patch`, `verify-and-stop`; `orca computer *` hanya uji Electron; `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat (teks UI, commit, PR prosa normal); dilarang `caveman-commit`, `caveman-compress`, `ponytail*`, Orca browser. Gerbang a11y/UX: skill plugin bila terpasang, bila tidak checklist manual `apple-design.md` §10.
+- **Skill policy (2026-11-24):** `lean-build`, `surgical-patch`, `verify-and-stop`; `orca computer *` hanya uji Electron; `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat (teks UI, commit, PR prosa normal); dilarang `caveman-commit`, `caveman-compress`, `ponytail*`, Orca browser, `supabase`, `supabase-postgres-best-practices`. Gerbang a11y/UX: skill plugin bila terpasang, bila tidak checklist manual `apple-design.md` §10.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: cek `git status` worktree, `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, baca `docs/status/<slug>.md` dan `rencana-<slug>.md`, ringkas 3–5 baris, lalu lanjutkan dalam cakupan approval mockup.
 ````
 
@@ -389,7 +389,7 @@ Spesialis operasional ringan untuk papan kerja, status CI, kebersihan worktree, 
 - **Pembersihan worktree (4 syarat keras):** hapus hanya bila (1) PR di-merge ATAU 0 commit di luar `main`, (2) `git status --short` bersih, (3) 0 commit belum di-push, (4) 0 sesi aktif. Ragu atau PR terbuka: biarkan dan laporkan. Cleanup otomatis Orca `merged`/`orchestrationWorkers` harus OFF; hapus hanya dengan izin pemilik.
 - **CI & merge:** `ci-ok` satu-satunya sinyal lulus (`skipped` bukan gagal; runner `CI_RUNNER=self`). Merge hanya atas izin eksplisit pemilik (`gh pr merge --merge`). `[Errno 10048]`: matikan hanya `python -m supervisor.process` milik `.venv` lokal.
 - **Build rilis & R2 (izin tetap):** junction `services/agent/.venv` + `node_modules` di worktree; uji asap `WORKS_APP_EXE=<worktree>\apps\desktop\dist-installer\win-unpacked\Works.exe` (`test:packaged`, `test:update-feed`). Pasca-tag: `node scripts/publish-update.mjs --bucket works-updates --url https://updates.test48957390457093.sbs/` dari `apps/desktop`, verifikasi `latest.yml`; exit `9` + `UV_HANDLE_CLOSING` setelah `OK` bukan gagal; ulangi bila `502`.
-- **Skill policy (2026-11-24):** `verify-and-stop`, `orca-cli` (metadata saja; `git worktree remove`, `git status --short`, `gh` otoritatif); `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat; dilarang `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail*`, skill pengedit kode.
+- **Skill policy (2026-11-24):** `verify-and-stop`, `orca-cli` (metadata saja; `git worktree remove`, `git status --short`, `gh` otoritatif); `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat; dilarang `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail*`, skill pengedit kode, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, `git worktree list`, `orca automations`, ringkas 3–5 baris, lalu lanjutkan aksi terizinkan.
 ````
 
@@ -428,7 +428,7 @@ Spesialis investigasi akar masalah dan perbaikan bedah lintas lapisan (`services
 - **Isolasi DB:** semua skrip/REPL/`unittest` wajib `WORKS_DATA_DIR=<worktree>\.tmp-works-data` dan `NO_PROXY=127.0.0.1,localhost`; DB nyata hanya `mode=ro`.
 - **Berhenti dan `orca orchestration ask`:** migrasi/skema DB baru, kontrak IPC/API baru, perubahan visual/mockup, cakupan bergeser `> ±30%`, atau uji gagal setelah 2 percobaan.
 - **Verifikasi:** backend `test_docs_sync test_route_inventory` -> `run_offline_tests.py` (0 gagal); `[Errno 10048]` matikan `python -m supervisor.process` milik `.venv` lokal. UI: matikan Electron lama sebelum rebuild `apps/ui/dist`; `typecheck` + `lint` + Vitest `--maxWorkers=2`; Electron maks 3 serentak (light/dark, `1280x800`/`720x800`/`720x600`).
-- **Skill policy (2026-11-24):** `investigate-first`, `surgical-patch`, `verify-and-stop`, `migration`, `safe-refactor`; `orchestration` hanya `ask`/`worker_done`; `orca computer *` hanya uji Electron (Windows: tanpa input latar belakang, jendela mengambil fokus); `caveman` hanya di chat; dilarang `ponytail*` (tanpa guess-patch/`sleep` buta), `caveman-commit`, `caveman-compress`.
+- **Skill policy (2026-11-24):** `investigate-first`, `surgical-patch`, `verify-and-stop`, `migration`, `safe-refactor`; `orchestration` hanya `ask`/`worker_done`; `orca computer *` hanya uji Electron (Windows: tanpa input latar belakang, jendela mengambil fokus); `caveman` hanya di chat; dilarang `ponytail*` (tanpa guess-patch/`sleep` buta), `caveman-commit`, `caveman-compress`, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: cek `git status` worktree, `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, baca `docs/status/<slug>.md`, ringkas 3–5 baris, lalu lanjutkan investigasi dalam batas approval.
 ````
 
