@@ -1,9 +1,9 @@
 # Fase 25 Rencana induk 25–34 + mockup UI
-- Status: Tahap B selesai; PR dokumen siap ditinjau; BERHENTI menunggu izin merge
+- Status: Tahap B selesai + Fase 25b (komponen chat) dilebur; PR dokumen siap ditinjau; BERHENTI menunggu izin merge
 - Diperbarui: 2026-11-24 (Works Planner)
 - Branch / worktree: fase-25-rencana-induk di D:\Works-AI-Agent\fase-25-rencana-induk
 - Langkah terakhir selesai: audit 7 dokumen, keputusan KB-1..9, pilihan visual mockup (di bawah), revisi mockup ke acuan desain Works (PR 750, 2026-11-24)
-- Langkah berikutnya: pemilik meninjau dan merge PR 749; sesudah merge, mulai 25.0 ∥ 25.1 ∥ 25.7 atas aba-aba pemilik
+- Langkah berikutnya: pemilik meninjau dan merge PR 749; sesudah merge, mulai 25.0 ∥ 25.1 ∥ 25.7 atas aba-aba pemilik; 25b.0 setelah 25.0 merge
 - Menunggu: izin merge PR 749
 - Rencana final: docs/design/rencana-fase-25-34.md (mockup disetujui pemilik 2026-11-24; draf lama dihapus). PLAN.md: baris 25–34 baru, baris 22/22U/22S/23/23R/23M/23X/23W/24 ditandai digantikan
 
@@ -33,3 +33,11 @@ Mockup disesuaikan dengan `docs/design/works-design.md` (§2–§5, §8, §13):
 - Tema gelap menambah `--danger` `#ff453a`; tema bawaan mengikuti `prefers-color-scheme` bila hash tanpa `theme`.
 - Transisi memakai `--ease-standard`; tekan `scale(.98)` mati saat reduced motion.
 - Ukuran huruf 10 px diganti 11 px (meta); blok CSS ganda dihapus.
+
+## Fase 25b: komponen chat (2026-11-24)
+
+- Permintaan pemilik sebelum merge PR 749: audit 26 komponen chat, desain ulang satu per satu, setujui satu per satu, lebur ke rencana induk.
+- Audit: docs/design/audit-komponen-chat-2026-11-24.md (temuan S1–S10, persetujuan per kelompok di §4). Mockup: docs/design/mockup-komponen-chat.html.
+- Disetujui (usulan): bingkai K-1, Featured, Comparison, KPI (K-2 = 20 px), Progress, Status, Carousel, Recommendation, Options (revisi: kotak centang kosong yang bisa dicentang pengguna), Quiz, Recipe, Document, Chart, Parametric, Diagram, Action, Image, Office preview, Calc, Calc tools, Suggestions, Code preview, Activity compact.
+- Tetap seperti sekarang: Audio, Gallery, Lightbox (keputusan pemilik), Math (tanpa perubahan visual).
+- Penempatan: Fase 25b baru setelah Fase 25, rilis 1.12.1 (keputusan pemilik), irisan 25b.0–25b.13; KB-11.

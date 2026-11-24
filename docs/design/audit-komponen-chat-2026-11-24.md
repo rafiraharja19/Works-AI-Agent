@@ -68,3 +68,6 @@ Peta token aplikasi → skala works-design §3: `text-caption` 11 (meta) · `tex
 | 2026-11-24 | 2 | #19 Options | Disetujui sesudah revisi: poin = kotak centang kosong saat kartu dibuat, bisa dicentang pengguna (juga checklist Carousel default kosong) |
 | 2026-11-24 | 3 | #15 Chart, #5 Parametric, #18 Diagram, #17 Action, #20 Image, #8 Office preview | Setuju seperti mockup |
 | 2026-11-24 | 3 | #21 Audio, #7 Gallery, #25 Lightbox | **Tetap seperti sekarang** (keputusan pemilik; pengecualian dari temuan S6/S7 untuk lightbox dan galeri, tanpa irisan desain ulang) |
+| 2026-11-24 | 4 | #22 Calc, #23 Calc tools, #24 Suggestions, #9 Code preview, #10 Activity compact | Setuju seperti mockup; #26 Math tanpa perubahan |
+
+Dilebur ke [rencana-fase-25-34.md](rencana-fase-25-34.md) sebagai **Fase 25b** (rilis 1.12.1, keputusan pemilik 2026-11-24).
