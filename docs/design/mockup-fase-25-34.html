@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup Fase 25-34</title>
+<style>
+:root{--bg:#ffffff;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
+--warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-composer:16px;color-scheme:light}
+:root[data-theme=dark]{--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
+--warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:12px}
+a{color:var(--link)}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0 8px 0 0}
+.mk-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.mk-tab,.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:4px 12px;font-size:13px}
+.mk-tab[aria-selected=true],.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{max-width:1120px;margin:0 auto;padding:16px}
+.mk-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.mk-note b{color:var(--fg);font-weight:600}
+.mk-states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mk-states span{font-size:12px;color:var(--muted)}
+.mk-flag{border-left:3px solid var(--warning);background:var(--bg-warning);padding:8px 12px;border-radius:var(--r-control);font-size:13px;margin:0 0 12px}
+.spacer{flex:1}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;position:relative}
+.settings{display:grid;grid-template-columns:220px 1fr;height:640px}
+.nav{background:var(--surface);border-right:.5px solid var(--border);padding:10px 8px;overflow:auto}
+.nav h3{font-size:11px;font-weight:400;color:var(--muted);margin:10px 10px 4px}
+.nav button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:var(--r-control);font-size:13px}
+.nav button:hover{background:var(--surface-2)}
+.nav button[aria-current=page]{background:var(--bg-accent);color:var(--link)}
+.nav .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:auto}
+.nav button:disabled{color:var(--muted);cursor:default}
+.pane{overflow:auto;padding:16px 20px;background:var(--surface)}
+.pane h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.pane-in{max-width:600px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card)}
+.card>header{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.card>header h3{font-size:15px;font-weight:600;margin:0}
+.card>header .note{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px}
+.row .l{flex:1;min-width:0}
+.row .l b{font-weight:400;display:block}
+.row .l small,.hint{display:block;font-size:12px;color:var(--muted)}
+.row.col{flex-direction:column;align-items:stretch;gap:8px}
+.pnote{margin:0;padding:9px 14px;border-top:.5px solid var(--border);font-size:12px;color:var(--muted)}
+.btn{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:5px 12px;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--surface)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary)}
+.btn.plain{border-color:transparent;color:var(--link)}
+.btn.danger{color:var(--danger-text)}
+.btn:disabled{opacity:.4;cursor:default}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-2);white-space:nowrap}
+.badge.good{background:var(--bg-success);color:var(--success-text)}
+.badge.warn{background:var(--bg-warning);color:var(--warning-text)}
+.badge.bad{background:var(--bg-danger);color:var(--danger-text)}
+.badge.info{background:var(--bg-accent);color:var(--link)}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none;transition:background-color .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--switch-on)}
+.sw[aria-checked=true]::after{left:18px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-control);padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:6px;font-size:13px}
+.seg button[aria-checked=true]{background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
+.input{width:100%;border:.5px solid var(--border-emphasis);background:var(--bg);color:var(--fg);border-radius:var(--r-control);padding:6px 10px;font:inherit}
+.bar{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%}
+.callout{margin:0 14px 12px;border-radius:var(--r-control);padding:8px 10px;font-size:12px}
+.callout.warn{background:var(--bg-warning);color:var(--warning-text)}
+.callout.bad{background:var(--bg-danger);color:var(--danger-text)}
+.callout.info{background:var(--bg-accent);color:var(--link)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:50%;flex:none}
+.spin{width:14px;height:14px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sw,.sw::after{transition:none}}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);border-top:.5px solid var(--border);font-size:13px}
+.menu{position:absolute;right:14px;top:36px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px;z-index:3;min-width:150px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;border-radius:6px;font-size:13px}
+.menu button:hover{background:var(--surface)}
+
+/* Sheet */
+.scrim{position:absolute;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:4}
+.sheet{width:min(520px,92%);max-height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop)}
+.sheet>header{padding:14px 16px 8px}
+.sheet>header h3{margin:0;font-size:15px;font-weight:600}
+.sheet>header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.sheet .body{padding:4px 16px 12px;overflow:auto}
+.sheet>footer{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:.5px solid var(--border)}
+.plist{border:.5px solid var(--border);border-radius:var(--r-control);margin-top:8px}
+.plist h4{margin:0;padding:6px 10px;font-size:11px;font-weight:400;color:var(--muted);background:var(--surface)}
+.plist button{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:7px 10px;font-size:13px}
+.plist button:hover{background:var(--surface)}
+.plist button[aria-checked=true]{background:var(--bg-accent)}
+.cb{width:16px;height:16px;border:1px solid var(--border-emphasis);border-radius:4px;flex:none;display:grid;place-items:center;font-size:11px;line-height:1;color:#fff}
+[aria-checked=true]>.cb{background:var(--primary);border-color:var(--primary)}
+.count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.steps{font-size:12px;color:var(--muted)}
+
+/* Chat */
+.chat{height:640px;display:flex;flex-direction:column}
+.chat .tb{padding:10px 16px;border-bottom:.5px solid var(--border);font-weight:500}
+.chat .scroll{flex:1;overflow:auto;padding:16px}
+.col{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.user{align-self:flex-end;background:var(--surface);border-radius:var(--r-composer);padding:8px 14px;max-width:80%}
+.answer{font:16px/1.65 var(--serif)}
+.act{font-size:13px;color:var(--muted)}
+.qcard{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+.qcard>header{padding:10px 14px}
+.qcard>header h4{margin:0;font-size:15px;font-weight:500}
+.qcard>header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.qcard pre{margin:0 14px 10px;padding:8px 10px;background:var(--surface);border-radius:var(--r-control);font:12px/1.5 var(--mono);white-space:pre-wrap}
+.qcard .opt{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px}
+.qcard .opt:hover{background:var(--surface)}
+.qcard .opt kbd{font:12px var(--sans);width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center}
+.dock{padding:8px 16px 14px}
+.dock .col{gap:8px}
+.strip{display:flex;align-items:center;gap:10px;border-radius:var(--r-control);padding:8px 12px;font-size:13px;background:var(--bg-warning);color:var(--warning-text)}
+.strip .btn{margin-left:auto;color:var(--fg)}
+.composer{border:.5px solid var(--border-strong);border-radius:20px;padding:12px 14px;color:var(--muted)}
+
+/* Dashboard gaya (22.3-d0) */
+.dock{position:relative;z-index:2}
+.stybar{display:flex;align-items:center;gap:8px;position:relative}
+.sty-chip{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.sty-chip:hover{background:var(--surface)}
+.sty-chip.on{background:var(--bg-accent);color:var(--link);border-color:transparent}
+.sty-chip[aria-expanded=true]{border-color:var(--accent)}
+.sty-chip .g{font:600 11px var(--mono);opacity:.8}
+.sty-chip .sep{opacity:.5}
+.sty-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.stycard{position:absolute;bottom:calc(100% + 8px);left:0;width:min(380px,100%);max-height:460px;overflow:auto;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);z-index:3}
+.stycard>header{display:flex;align-items:center;gap:8px;padding:10px 14px 6px}
+.stycard>header b{font-size:15px;font-weight:600}
+.stysec{padding:8px 14px 10px;border-top:.5px solid var(--border)}
+.stysec h4{margin:0 0 6px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.stysec h4 small{font-size:11px;font-weight:400;color:var(--muted)}
+.seg.fill{display:flex}.seg.fill button{flex:1;padding:4px 6px}
+.sr{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:13px}
+.sr>span{color:var(--muted);flex:1}
+.sr>b{font-weight:400;text-align:right}
+.sr>b.hl{font-weight:600}
+.sr.na>b{color:var(--muted)}
+.styhint{margin:4px 0 0;font-size:12px;color:var(--muted)}
+
+/* Tray, ponsel, Telegram */
+.stage{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.tray{width:230px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-control);box-shadow:var(--shadow-pop);padding:4px}
+.tray button{display:flex;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
+.tray button:hover{background:var(--bg-accent)}
+.tray hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.tray .ck{width:14px}
+.toast{width:330px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:12px 14px}
+.toast b{display:block;font-weight:600}
+.toast small{color:var(--muted)}
+.phone{width:340px;height:620px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:28px;box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column}
+.phone .ph-h{padding:14px 16px;border-bottom:.5px solid var(--border);font-weight:600}
+.phone .ph-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.phone-mini{margin-top:8px;padding:10px;background:var(--bg-accent);border-radius:14px;max-width:320px}
+.bubble{max-width:82%;padding:7px 12px;border-radius:16px;font-size:14px}
+.bubble.me{align-self:flex-end;background:var(--primary);color:#fff}
+.bubble.bot{align-self:flex-start;background:var(--surface)}
+h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
+
+/* Models & keys ringkas (22.2-r) */
+.pane-lead{margin:-6px 0 0;font-size:13px;color:var(--muted)}
+.segbar{display:flex;align-items:center;gap:8px}
+.seg.wide button{padding:4px 14px}
+.srow{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:.5px solid var(--border)}
+.srow .input{flex:1}
+.mrow{border-top:.5px solid var(--border)}
+.mhead{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:7px 14px;min-height:44px}
+.mhead:hover{background:var(--surface)}
+.mhead[aria-expanded=true]{background:var(--bg-accent)}
+.mhead .mn{flex:1;min-width:0;display:flex;flex-direction:column}
+.mhead .mn b{font:12px var(--mono);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhead .mn small{font-size:12px;color:var(--muted)}
+.mhead .mroles{width:118px;font-size:12px;color:var(--muted);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhead .mprice{width:104px;font-size:12px;text-align:right;white-space:nowrap}
+.mhead .chev{width:14px;color:var(--muted);font-size:11px}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 14px 12px;background:var(--bg);border-top:.5px solid var(--border)}
+.detail label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.detail .full{grid-column:1/-1}
+.detail .foot{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.ghead{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:var(--surface);text-align:left;padding:7px 14px;font-size:13px}
+.ghead:hover{background:var(--surface-2)}
+.ghead b{font-weight:600}
+.ghead small{font-size:12px;color:var(--muted)}
+.ghead .chev{width:12px;color:var(--muted);font-size:11px}
+.gh{margin:0;padding:6px 14px;font-size:11px;font-weight:400;color:var(--muted);background:var(--surface);border-top:.5px solid var(--border)}
+.kform{display:flex;gap:8px;padding:0 14px 10px;flex-wrap:wrap}
+.kform .input{flex:1;min-width:160px}
+.tgl{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px;font-size:13px}
+.tgl:hover{background:var(--surface)}
+.win.n720 .settings{grid-template-columns:1fr;height:auto}
+.win.n720 .nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}
+.win.n720 .nav h3{display:none}
+.win.n720 .nav button{width:auto;white-space:nowrap}
+.win.full .settings{height:auto}
+.win.full .pane{overflow:visible}
+.bare .mk-top,.bare .mk-note,.bare #flag,.bare .mk-states{display:none}
+.bare .mk-wrap{padding:0}
+.segbar{margin-top:4px}
+
+/* Unduh model lokal (22.2-f0) */
+.krow{border-top:.5px solid var(--border)}
+.khead{display:flex;align-items:center;gap:8px;padding-right:14px}
+.khead .mhead{flex:1;min-width:0}
+.khead .mhead .mn small{white-space:normal}
+.kact{display:flex;gap:6px;align-items:center;justify-content:flex-end;min-width:150px}
+.kspec{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;padding:10px 14px 12px;border-top:.5px solid var(--border);font-size:13px}
+.kspec span{display:block;font-size:12px;color:var(--muted)}
+.kspec .full{grid-column:1/-1}
+.kprog{padding:0 14px 10px}
+.kprog small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.krow .callout{margin:0 14px 10px}
+.kcall{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kcall .btn{color:var(--fg)}
+.menu.p{top:40px}
+.dlg{width:min(400px,92%);background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:16px}
+.dlg h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.dlg p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.dlg .sr{border-top:.5px solid var(--border)}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.dlg .callout{margin:10px 0 0}
+.sheet .krow:first-of-type{border-top:0}
+.sheet .kcat{border:.5px solid var(--border);border-radius:var(--r-control);margin-top:8px;overflow:hidden}
+.sheet .kcat .ghead:first-child{border-top:0}
+@media (max-width:760px){.settings{grid-template-columns:1fr;height:auto}.nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}.nav h3{display:none}.nav button{width:auto;white-space:nowrap}.pane{min-height:520px}}
+/* Fase 25–34 (mockup tambahan) */
+.rule{margin:0 14px 10px;padding:10px 12px;border:.5px solid var(--border-strong);border-radius:var(--r-control);background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.rule label{font-size:12px;color:var(--muted)}
+.rule .foot{display:flex;gap:8px;justify-content:flex-end}
+.qcard .opt.sub{background:var(--bg-accent)}
+.qcard .fieldrow{display:flex;gap:8px;align-items:center;padding:0 14px 8px}
+.qcard .kv{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;padding:0 14px 10px;font-size:13px}
+.qcard .kv span{color:var(--muted)}
+.qcard footer{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:.5px solid var(--border)}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--bg-accent);color:var(--link);border-radius:6px;padding:1px 8px;font-size:14px;font-weight:500;margin-right:4px}
+.slash{position:absolute;left:0;right:0;bottom:calc(100% + 6px);background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden}
+.slash .list{max-height:250px;overflow:auto;padding:4px}
+.slash .it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
+.slash .it[aria-selected=true]{background:var(--surface-2)}
+.slash .it .ic{width:18px;text-align:center;color:var(--muted)}
+.slash .it small{margin-left:auto;font-size:11px;color:var(--muted)}
+.slash .sec{font-size:11px;color:var(--muted);padding:6px 10px 2px}
+.slash .hintbar{border-top:.5px solid var(--border);padding:6px 12px;font-size:12px;color:var(--muted)}
+.cwrap{position:relative}
+.mgrid{display:grid;gap:12px}
+.mcard{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:14px;display:flex;flex-direction:column;min-width:0}
+.mcard .ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:600 15px var(--sans);color:#fff;margin-bottom:12px}
+.mcard b{font-size:15px;font-weight:600}
+.mcard p{margin:4px 0 0;font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mcard .ft{display:flex;align-items:center;gap:8px;margin-top:14px}
+.mcard .ft small{font-size:12px;color:var(--tertiary);color:var(--muted);opacity:.8}
+.mcard.row1{flex-direction:row;align-items:center;gap:12px}
+.mcard.row1 .ib{margin:0}
+.mcard.row1 .mid{flex:1;min-width:0}
+.mcard.row1 .ft{margin:0}
+.krow2{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 34px;border-top:.5px solid var(--border);font-size:13px}
+.krow2 .stt{width:150px;display:flex;align-items:center;gap:6px}
+.krow2 .stt i{width:8px;height:8px;border-radius:50%}
+.krow2 .num{width:90px;text-align:right;color:var(--muted);font-size:12px}
+.kbar{display:flex;gap:8px;align-items:center;padding:8px 14px 8px 34px;border-top:.5px solid var(--border);flex-wrap:wrap}
+textarea.input{min-height:120px;font:12px/1.5 var(--mono);resize:vertical}
+.tgbtns{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-self:flex-start;max-width:82%}
+.tgbtns button{border:0;background:var(--bg-accent);color:var(--link);border-radius:8px;padding:6px 12px;font-size:13px}
+.docb{display:flex;align-items:center;gap:8px}
+.docb .fi{width:34px;height:34px;border-radius:8px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:12px}
+.dlg{width:min(400px,92%);background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:16px}
+.dlg h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.dlg p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.chatwin{position:relative}
+.win.n720 .settings{grid-template-columns:1fr;height:auto}
+.win.n720 .nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}
+.win.n720 .nav h3{display:none}
+.win.n720 .nav button{width:auto;white-space:nowrap}
+.bare .mk-top,.bare .mk-note,.bare #flag,.bare .mk-states{display:none}
+.bare .mk-wrap{padding:0}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Works · mockup Fase 25–34</h1>
+  <div class="mk-tabs" role="tablist" id="tabs"></div>
+  <span class="spacer"></span>
+  <button class="mk-chip" id="theme" aria-pressed="false">Gelap</button>
+</div>
+<div class="mk-wrap">
+  <p class="mk-note" id="note"></p>
+  <div id="flag"></div>
+  <div class="mk-states" id="states"></div>
+  <div id="stage"></div>
+</div>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const S = { v: "izin", izin: "card", scope: "folder", sec: "wait", show: false, keys: "mixed", kopen: true, imp: "none", mcp: "3", mcpSt: "none", slash: "open", sel: 0, kanal: "pick", ch: "tg", wt: "card", model: "sonnet", w: "1280" };
+
+const VIEWS = [["izin", "A1 Kartu izin"], ["rahasia", "A2 Kartu rahasia"], ["keys", "D1 API keys pool"], ["mcp", "D4 Popular MCPs"], ["slash", "D5 Menu /"], ["kanal", "D2 Kirim berkas"], ["wt", "D3 Sesi worktree"]];
+const NOTES = {
+  izin: "<b>A1 (KB-7), irisan 26.2 + 26.4.</b> Opsi kedua <b>Always allow…</b> membuka panel Edit rule di dalam kartu: pola terisi saran, cakupan This folder / Everywhere, pratinjau cocok/tidak cocok. Menyimpan menambah entri <span class=mono>approval_rules</span> yang sudah ada (15.1-f); agent tetap tidak punya tool untuk membuat aturan.",
+  rahasia: "<b>A2 (KB-7), irisan 26.3 + 26.5.</b> Agent meminta kunci lewat tool <span class=mono>request_secret</span>; nilai langsung ke <span class=mono>secret_store</span>, model dan transkrip hanya melihat nama <span class=mono>secret:…</span>. Dari kanal, permintaan ditolak dan diarahkan ke desktop atau halaman remote.",
+  keys: "<b>D1 (KB-1), irisan 25.6 + 25.9.</b> Baris Google Gemini di segmen API keys (22.2-r) bisa dibuka menjadi daftar kunci. Strategi priority, cooldown 429, dan nonaktif 401 sudah ada (15.3-e); yang baru: batas 50, impor banyak kunci, metrik per kunci, hitung mundur.",
+  mcp: "<b>D4 (KB-5), irisan 30.3.</b> Bagian Popular MCPs di puncak pane Plugins; segmented 3 / 5 / 1. Mode 5 menyembunyikan deskripsi dan “By”, dan jatuh ke 3 kolom di bawah 900 px. Ikon di mockup monogram; logo resmi hanya bila sumber dan izinnya tercatat di PROVENANCE. Set Up memakai alur pasang + cek OSV yang ada (22.6-a).",
+  slash: "<b>D5 (KB-6), irisan 30.1 + 30.2.</b> Menu <span class=mono>/</span> yang ada (filter, panah, Enter, perintah plugin) diberi ikon per jenis dan urutan Aksi → Fitur Works → Skill. Filter diketik langsung di composer. Setelah dipilih, perintah jadi pil aksen (hapus sekali Backspace). Daftar Fitur Works final dipastikan saat audit mini.",
+  kanal: "<b>D2 (KB-2, KB-3), irisan 33.1–33.3.</b> Berkas ke kanal selalu lewat kartu Allow / Deny, juga di mode Auto. Sumber berkas seluruh disk kecuali rahasia; kartu menampilkan path lengkap dan peringatan bila di luar folder kerja. Batas 50 MB. Tombol cepat setelah giliran membuat berkas tetap membuka kartu.",
+  wt: "<b>D3 (KB-4), dilebur ke ADR 31.0; irisan 31.2 dan 31.5.</b> Kartu izin <span class=mono>start_session</span> dengan pemilih model pekerja (saran agent; model di atas induk boleh dengan peringatan). Kartu laporan: Review diff, Merge into main… (lokal, tanpa push, ConfirmDialog; mati bila worktree kotor atau konflik), lalu Clean up worktree….",
+};
+const FLAGS = {
+  kanal: "KB-3 (seluruh disk kecuali rahasia) adalah risiko yang diterima pemilik: injeksi prompt bisa meminta berkas apa saja; pagarnya kartu dengan path lengkap + daftar rahasia yang diblokir keras.",
+  keys: "Catatan KB-1: memakai banyak kunci gratis dari banyak akun untuk melewati kuota bisa melanggar ketentuan Google.",
+};
+
+const seg = (name, val, opts) => `<div class="seg" role="radiogroup" aria-label="${esc(name)}">${opts.map(([v, l]) => `<button role="radio" aria-checked="${v === val}" data-act="set:${name}:${v}">${l}</button>`).join("")}</div>`;
+const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${String(S[key]) === String(v)}" data-act="set:${key}:${v}">${l}</button>`).join("");
+
+// ---------- bingkai ----------
+const chatFrame = (inner, dock = "") => `<div class="win chatwin" style="width:${S.w}px;max-width:100%"><div class="chat"><div class="tb">Invoice tool</div><div class="scroll"><div class="col">${inner}</div></div><div class="dock"><div class="col">${dock || '<div class="composer">Reply to Works…</div>'}</div></div></div>${S.dlgHtml || ""}</div>`;
+const NAV = [["General", ["Chat", "Appearance", "Personal"]], ["Models", ["Models & keys", "Usage & budget"]], ["Safety", ["Approvals & safety", "Access"]], ["Work", ["Automations", "Plugins", "Coding agents"]], ["Devices", ["Remote", "Diagnostics"]]];
+const settingsFrame = (cur, pane, overlay = "") => `<div class="win${S.w === "720" ? " n720" : ""}" style="width:${S.w}px;max-width:100%"><div class="settings" style="height:auto;min-height:640px"><nav class="nav" aria-label="Settings">${NAV.map(([g, ps]) => `<h3>${g}</h3>${ps.map((p) => `<button ${p === cur ? 'aria-current="page"' : ""}>${p}</button>`).join("")}`).join("")}</nav><div class="pane">${pane}</div></div>${overlay}</div>`;
+const scrim = (inner) => `<div class="scrim">${inner}</div>`;
+
+// ---------- A1 kartu izin ----------
+function izinView() {
+  const user = '<div class="user">Run the tests again after the fix.</div><p class="act">Edited 2 files · invoice.py, test_invoice.py</p>';
+  if (S.izin === "saved") return chatFrame(user + `<p class="act">✓ Allowed · Rule saved: run commands matching <span class="mono">npm test*</span> in <span class="mono">D:\\Code\\invoices</span>. <a href="#" data-act="noop">Manage in Approvals &amp; safety</a></p><p class="act">Ran npm test -- --watch · 142 passed</p><div class="answer">All 142 tests pass now.</div>`);
+  const edit = S.izin === "edit";
+  const rule = edit ? `<div class="rule" role="group" aria-label="Edit rule"><div><label for="pat">Allow commands that match</label><input class="input mono" id="pat" value="npm test*"></div>
+    <small class="hint">Matches: <span class="mono">npm test</span>, <span class="mono">npm test -- --watch</span>. Does not match: <span class="mono">npm install</span>, <span class="mono">npm test; rm -rf</span></small>
+    <div><label id="sc">Where</label><br>${seg("scope", S.scope, [["folder", "This folder"], ["all", "Everywhere"]])}</div>
+    <small class="hint">${S.scope === "folder" ? "Only in D:\\Code\\invoices." : "In every folder Works may use."} You can change or remove rules in Approvals &amp; safety.</small>
+    <div class="foot"><button class="btn" data-act="set:izin:card">Cancel</button><button class="btn primary" data-act="set:izin:saved">Save rule and allow</button></div></div>` : "";
+  return chatFrame(user + `<section class="qcard" role="group" aria-labelledby="qc"><header><h4 id="qc">Run a command?</h4><p>Works wants to run this in <span class="mono">D:\\Code\\invoices</span>.</p></header><pre>npm test -- --watch</pre>
+    <button class="opt" data-act="set:izin:saved"><kbd>1</kbd>Allow</button>
+    <button class="opt ${edit ? "sub" : ""}" aria-expanded="${edit}" data-act="set:izin:${edit ? "card" : "edit"}"><kbd>2</kbd>Always allow…<span class="spacer"></span><span class="hint">${edit ? "▴" : "▾"}</span></button>${rule}
+    <button class="opt" data-act="noop"><kbd>3</kbd>Deny</button></section>`);
+}
+
+// ---------- A2 kartu rahasia ----------
+function rahasiaView() {
+  const user = '<div class="user">Search the web for the latest invoice tax rules.</div>';
+  if (S.sec === "channel") return `<div class="stage"><div><h5>Diminta dari Telegram</h5><div class="phone" style="height:420px"><div class="ph-h">Works bot</div><div class="ph-b"><div class="bubble me">Search the web for the latest invoice tax rules.</div><div class="bubble bot">Web search needs a Tavily API key. For your safety, keys can only be entered on your computer or the Works remote page, not in chat. Open Works to add it, then ask me again.</div></div></div></div></div>`;
+  if (S.sec === "saved") return chatFrame(user + '<p class="act">✓ API key saved as <span class="mono">secret:tavily_key</span></p><p class="act">Searched the web · 6 sources</p><div class="answer">Here are the current rules…</div>');
+  if (S.sec === "cancel") return chatFrame(user + '<p class="act">Key not added.</p><div class="answer">I could not search the web without a key. Here is what I know without searching…</div>');
+  return chatFrame(user + `<section class="qcard" role="group" aria-labelledby="qs"><header><h4 id="qs">Works needs an API key</h4><p>For Tavily web search. <a href="#" data-act="noop">Get a key at tavily.com</a></p></header>
+    <div class="kv"><span>Saved as</span><b class="mono" style="font-weight:400">secret:tavily_key</b></div>
+    <div class="fieldrow"><input class="input" type="${S.show ? "text" : "password"}" value="tvly-3f9a8c1e7b2d" aria-label="Tavily API key"><button class="btn" data-act="toggle:show" aria-pressed="${S.show}">${S.show ? "Hide" : "Show"}</button></div>
+    <p class="hint" style="margin:0 14px 10px">Works stores it encrypted on this computer. The model never sees the value.</p>
+    <footer><span class="spacer"></span><button class="btn" data-act="set:sec:cancel">Cancel</button><button class="btn primary" data-act="set:sec:saved">Save</button></footer></section>`);
+}
+
+// ---------- D1 API keys pool ----------
+const KEYS = [["a1b2", 412, "1.2M"], ["c3d4", 388, "1.1M"], ["e5f6", 0, "0"], ["77de", 301, "0.9M"], ["9f3c", 120, "0.3M"], ["0b1a", 96, "0.2M"]];
+function keyState(i) {
+  const st = S.keys;
+  if (st === "allout") return ["warning", `Cooling down · ${38 + i * 7}s`];
+  if (st === "ready") return ["success", i === 0 ? "Ready · in use" : "Ready"];
+  if (i === 2 && (st === "mixed" || st === "disabled")) return ["danger", "Disabled · key rejected"];
+  if (st === "mixed" && (i === 0 || i === 1)) return ["warning", `Cooling down · ${i ? 12 : 42}s`];
+  return ["success", (st === "mixed" ? i === 3 : i === 0) ? "Ready · in use" : "Ready"];
+}
+function keysView() {
+  const segbar = `<div class="segbar"><div class="seg wide" role="radiogroup" aria-label="Models and keys"><button role="radio" aria-checked="false">Providers &amp; models</button><button role="radio" aria-checked="false">Roles</button><button role="radio" aria-checked="true">API keys</button></div></div>`;
+  const cooling = S.keys === "allout" ? 12 : S.keys === "mixed" ? 2 : 0;
+  const disabled = S.keys === "mixed" || S.keys === "disabled" ? 1 : 0;
+  const sub = `12 keys${cooling ? ` · ${cooling} cooling down` : ""}${disabled ? ` · ${disabled} disabled` : ""}`;
+  const head = `<div class="row" style="cursor:pointer" data-act="toggle:kopen"><span class="chev" aria-hidden="true" style="width:12px;color:var(--muted)">${S.kopen ? "▾" : "▸"}</span><div class="l"><b>Google Gemini</b><small>${sub} · uses the first ready key, moves on at the limit</small></div>${S.keys === "allout" ? '<span class="badge warn">All at limit</span>' : disabled ? '<span class="badge bad">1 disabled</span>' : '<span class="badge good">Saved</span>'}<button class="btn" aria-label="More actions for Google Gemini" aria-haspopup="menu">⋯</button></div>`;
+  const list = S.kopen ? `${S.keys === "allout" ? '<p class="callout warn" style="margin:8px 14px 8px 34px">All 12 keys are at their limit. Chat uses the fallback model from Roles until a key is ready, in about 38 seconds.</p>' : ""}
+    <div class="kbar"><button class="btn" data-act="set:imp:open">Import keys</button><button class="btn" data-act="noop" ${cooling ? "" : "disabled"}>Reset cooldowns</button><span class="spacer"></span><span class="hint" style="display:inline">Calls and tokens since Works started</span></div>
+    ${KEYS.map((k, i) => { const [c, t] = keyState(i); return `<div class="krow2"><span class="stt"><i style="background:var(--${c})"></i>${t}</span><span class="mono hint" style="display:inline;flex:1">…${k[0]}</span><span class="num">${k[1]} calls</span><span class="num">${k[2]} tokens</span><button class="btn" aria-label="More actions for key …${k[0]}" aria-haspopup="menu">⋯</button></div>`; }).join("")}
+    <button class="tgl" style="padding-left:34px">Show all 12 keys<span class="spacer"></span><span class="chev" aria-hidden="true">▾</span></button>` : "";
+  const keyRow = (n, s, l4) => `<div class="row"><span style="width:12px"></span><div class="l"><b>${n}</b><small>${s}</small></div><span class="mono hint" style="display:inline">…${l4}</span><span class="badge good">Saved</span><button class="btn" aria-label="More actions for ${n}">⋯</button></div>`;
+  const card = `<section class="card"><header><h3>API keys</h3></header><p class="pnote" style="border-top:0;padding-top:0">Keys are encrypted on this computer and never shown again.</p><h4 class="gh">AI models</h4>${head}${list}${keyRow("Groq", "Provider you added", "9f3c")}${keyRow("OpenRouter", "Provider you added · 2 keys", "77de")}<h4 class="gh">Web search</h4>${keyRow("Tavily", "Main web search", "c0de")}</section>`;
+  let ov = "";
+  if (S.imp !== "none") {
+    const over = S.imp === "over";
+    const found = over ? 41 : 9;
+    ov = scrim(`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ih"><header><h3 id="ih">Import Gemini keys</h3><p>Paste one key per line. Works checks the format; it does not call Google yet.</p></header><div class="body"><textarea class="input" aria-label="Keys, one per line">AIzaSyB-3x…k91Q
+AIzaSyC-8f…a20L
+AIzaSyD-1m…p55Z
+AIzaSyB-3x…k91Q
+notes from my email
+…</textarea>
+      <p class="hint" style="margin:8px 0 0">${found} keys found · 2 duplicates skipped · 1 line is not a key</p>
+      <p class="${over ? "callout bad" : "hint"}" style="margin:6px 0 0">${over ? `12 saved + ${found} new = 53. The limit is 50 keys per provider. Remove 3 keys to import.` : `12 saved + ${found} new = 21 of 50`}</p></div>
+      <footer><span class="spacer"></span><button class="btn" data-act="set:imp:none">Cancel</button><button class="btn primary" data-act="set:imp:none" ${over ? "disabled" : ""}>Import ${found} keys</button></footer></div>`);
+  }
+  return settingsFrame("Models & keys", `<h2>Models &amp; keys</h2><p class="pane-lead">Connect the AI services Works uses and keep their keys safe.</p><div class="pane-in">${segbar}${card}</div>`, ov);
+}
+
+// ---------- D4 Popular MCPs ----------
+const MCPS = [["GitHub", "Work with repositories, issues, pull requests, and code.", "GitHub", "#24292f", "GH"], ["Linear", "Find, create, and update issues, projects, and comments.", "Linear", "#5e6ad2", "LN"], ["Notion", "Search, read, and update pages and databases in your workspace.", "Notion", "#37352f", "NT"], ["Sentry", "Investigate errors, traces, and application performance.", "Sentry", "#362d59", "SN"], ["Atlassian", "Work with Jira issues, Confluence pages, and team knowledge.", "Atlassian", "#0052cc", "AT"]];
+function mcpView() {
+  const narrow = S.w === "720";
+  const mode = S.mcp === "5" && narrow ? "3" : S.mcp;
+  const cols = mode === "1" ? 1 : +mode;
+  const act = (n) => S.mcpSt === "installed" && n === "GitHub" ? '<span class="badge good">Installed</span><button class="btn">Manage</button>' : S.mcpSt === "checking" && n === "Linear" ? '<span class="spin" role="status" aria-label="Checking the package"></span><span class="hint" style="display:inline">Checking…</span>' : '<button class="btn">Set Up</button>';
+  const cardH = ([n, d, by, col, mono]) => {
+    const ib = `<div class="ib" style="background:${col}" aria-hidden="true">${mono}</div>`;
+    if (mode === "1") return `<div class="mcard row1">${ib}<div class="mid"><b>${n}</b><p>${d}</p><small class="hint">By ${by}</small></div><div class="ft">${act(n)}</div></div>`;
+    if (mode === "5") return `<div class="mcard">${ib}<b>${n}</b><div class="ft" style="margin-top:12px">${act(n)}</div></div>`;
+    return `<div class="mcard">${ib}<b>${n}</b><p>${d}</p><div class="ft"><small>By ${by}</small><span class="spacer"></span>${act(n)}</div></div>`;
+  };
+  const ctl = `<div class="seg" role="radiogroup" aria-label="Card layout">${[["3", "▦▦▦", "Three per row"], ["5", "▦▦▦▦▦", "Five per row"], ["1", "▭", "One per row"]].map(([v, g, l]) => `<button role="radio" aria-checked="${S.mcp === v}" aria-label="${l}" title="${l}" data-act="set:mcp:${v}" style="font-size:10px;letter-spacing:-1px">${g}</button>`).join("")}</div>`;
+  const pane = `<h2>Plugins</h2><div class="pane-in" style="max-width:${S.w === "720" ? 600 : 900}px">
+    <section><div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><h3 style="margin:0;font-size:17px;font-weight:600">Popular MCPs</h3><p class="hint" style="margin:2px 0 0;font-size:13px">Hand-picked MCP servers with a simple setup.</p></div>${ctl}</div>
+    ${S.mcp === "5" && narrow ? '<p class="hint" style="margin:6px 0 0">Five per row needs a wider window; showing three.</p>' : ""}
+    <div class="mgrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));margin-top:12px">${MCPS.map(cardH).join("")}</div></section>
+    <section class="card"><header><h3>All plugins and servers</h3><span class="spacer"></span><span class="note">Existing catalog list (unchanged)</span></header><div class="empty">…</div></section></div>`;
+  return settingsFrame("Plugins", pane);
+}
+
+// ---------- D5 menu / ----------
+const ITEMS = [["action", "📎", "Add files"], ["feature", "⧉", "Side chat", "/btw"], ["feature", "◔", "Usage"], ["feature", "▤", "New document"], ["feature", "⏱", "Schedule a task"], ["skill", "📄", "create-skill"], ["skill", "📄", "deep-research"], ["skill", "📄", "explain-usage"], ["skill", "📄", "theme-factory"], ["skill", "📄", "web-artifacts-builder"], ["plugin", "⌘", "review-pr", "plugin"]];
+function slashView() {
+  const q = S.slash === "filter" ? "cr" : S.slash === "empty" ? "zzz" : "";
+  const list = ITEMS.filter((it) => !q || it[2].toLowerCase().includes(q));
+  let dock;
+  if (S.slash === "chosen") dock = `<div class="composer" style="color:var(--fg)"><span class="pill">📄 create-skill</span>Let's create a new skill for invoice exports▌<div style="display:flex;margin-top:14px;color:var(--muted)"><span>＋</span><span class="spacer"></span><span>⛨✓</span></div></div>`;
+  else {
+    const SEC = { action: "Actions", feature: "Works", skill: "Skills", plugin: "Skills" };
+    let last = "";
+    const rows = list.map((it, i) => { const sec = SEC[it[0]]; const h = sec !== last ? `<div class="sec">${sec}</div>` : ""; last = sec; return `${h}<button class="it" role="option" aria-selected="${i === S.sel}" data-act="pick:${i}"><span class="ic" aria-hidden="true">${it[1]}</span>${esc(it[2])}${it[3] ? `<small>${it[3]}</small>` : ""}</button>`; }).join("");
+    const panel = `<div class="slash" role="listbox" aria-label="Commands"><div class="list">${rows || '<div class="empty" style="border:0;padding:16px">No command matches “/' + q + '”.</div>'}</div><div class="hintbar">Type to filter · ↑↓ to move · Enter to choose · Esc to close</div></div>`;
+    dock = `<div class="cwrap">${panel}<div class="composer" style="color:var(--fg)">/${q}▌<div style="display:flex;margin-top:14px;color:var(--muted)"><span>＋</span><span class="spacer"></span><span>⛨✓</span></div></div></div>`;
+  }
+  return chatFrame('<div class="user">Thanks, that worked.</div><div class="answer">Glad it helped. Anything else for the invoice tool?</div><div style="height:260px"></div>', dock);
+}
+
+// ---------- D2 kirim berkas ----------
+function kanalView() {
+  const tg = S.ch === "tg";
+  const me = (t) => `<div class="bubble me">${t}</div>`;
+  const bot = (t) => `<div class="bubble bot">${t}</div>`;
+  const btns = (arr) => tg ? `<div class="tgbtns">${arr.map((b) => `<button>${b}</button>`).join("")}</div>` : "";
+  const card = (path, out) => bot(`<b>Send this file here?</b><br>Laporan_Final.pdf · 2.4 MB<br><span class="mono" style="font-size:11px">${path}</span>${out ? "<br>⚠ Outside your work folders" : ""}${tg ? "" : "<br><br>Reply 1 to allow, 2 to deny."}`) + btns(["Allow", "Deny"]);
+  let b;
+  switch (S.kanal) {
+    case "pick": b = me("Send me the PDF report in Downloads") + bot(`Which file?<br>1. Laporan_Januari.pdf · 2.1 MB · Nov 20<br>2. Laporan_Final.pdf · 2.4 MB · Nov 23<br>3. Laporan_draft.pdf · 1.9 MB · Nov 18${tg ? "" : "<br><br>Reply 1, 2 or 3. Reply 0 to cancel."}`) + btns(["1", "2", "3", "Cancel"]); break;
+    case "card": b = me("Send me report.pdf from the invoices project") + card("D:\\Code\\invoices\\out\\report.pdf", false); break;
+    case "outside": b = me(tg ? "2" : "2") + card("C:\\Users\\rafi\\Downloads\\Laporan_Final.pdf", true); break;
+    case "sent": b = me(tg ? "Allow" : "1") + `<div class="bubble bot docb"><span class="fi">PDF</span><span>Laporan_Final.pdf<br><small>2.4 MB</small></span></div>`; break;
+    case "big": b = me("Send me the screen recording on my Desktop") + bot(`That file is 73 MB. ${tg ? "Telegram" : "WhatsApp"} messages from Works can carry up to 50 MB. I can zip it or send a shorter part.`); break;
+    case "secret": b = me("Send me the .env file from the project") + bot("I can't send that. Secret files such as .env, SSH keys, and certificates are always blocked."); break;
+    case "quick": b = me("Summarize article X into a text file and send it here") + bot(`Done. I saved the summary as ringkasan.txt (4 KB).${tg ? "" : "<br><br>Reply 1 to get ringkasan.txt."}`) + btns(["Send ringkasan.txt here"]); break;
+  }
+  return `<div class="stage"><div><h5>${tg ? "Telegram (tombol inline)" : "WhatsApp (balas angka)"}</h5><div class="phone" style="height:460px"><div class="ph-h">Works bot</div><div class="ph-b">${b}</div></div></div></div>`;
+}
+
+// ---------- D3 sesi worktree ----------
+function wtView() {
+  const user = '<div class="user">Split the CSV export into its own task and let a cheaper model do it.</div>';
+  S.dlgHtml = "";
+  if (S.wt === "card" || S.wt === "warn") {
+    const warn = S.model === "opus";
+    return chatFrame(user + `<section class="qcard" role="group" aria-labelledby="qw"><header><h4 id="qw">Start a worktree session?</h4><p>Works will create a branch in a separate folder and work there in the background.</p></header>
+      <div class="kv"><span>Task</span><b style="font-weight:400">Add CSV export</b><span>Brief</span><span style="color:var(--fg)">Add an Export CSV button to the invoice list, with tests. Commit when done.</span><span>Branch</span><b class="mono" style="font-weight:400">fase-x-csv-export</b><span>From</span><b class="mono" style="font-weight:400">main</b><span><label for="wm">Model</label></span><span><select class="input" id="wm" style="width:auto" data-act="model"><option value="haiku" ${S.model === "haiku" ? "selected" : ""}>Haiku</option><option value="sonnet" ${S.model === "sonnet" ? "selected" : ""}>Sonnet (suggested)</option><option value="opus" ${warn ? "selected" : ""}>Opus</option></select></span></div>
+      ${warn ? '<p class="callout warn" style="margin:0 14px 10px">Opus is more capable than this chat\'s model (Sonnet) and costs more.</p>' : '<p class="hint" style="margin:0 14px 10px">This chat uses Sonnet. Suggested models are the same or lighter.</p>'}
+      <footer><span class="spacer"></span><button class="btn" data-act="noop">Cancel</button><button class="btn primary" data-act="set:wt:report">Launch</button></footer></section>`);
+  }
+  const merged = S.wt === "merged";
+  const dirty = S.wt === "dirty";
+  if (S.wt === "merge") S.dlgHtml = scrim(`<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="mh"><h3 id="mh">Merge fase-x-csv-export into main?</h3><p>3 commits · 6 files changed · tests passed (142). This merges on this computer. Nothing is pushed.</p><footer><button class="btn" autofocus data-act="set:wt:report">Cancel</button><button class="btn primary" data-act="set:wt:merged">Merge</button></footer></div>`);
+  return chatFrame(user + `<p class="act">Started worktree session · Add CSV export · Sonnet</p><section class="qcard" role="group" aria-labelledby="qr"><header style="display:flex;gap:8px;align-items:center"><h4 id="qr" style="flex:1">Worktree session finished: Add CSV export</h4><span class="badge good">Done</span></header>
+    <div class="kv"><span>Branch</span><b class="mono" style="font-weight:400">fase-x-csv-export</b><span>Changes</span><span>3 commits · 6 files changed</span><span>Tests</span><span>142 passed</span></div>
+    ${dirty ? '<p class="callout warn" style="margin:0 14px 10px">The worktree has uncommitted changes. Ask the session to commit them before merging.</p>' : ""}
+    <footer><button class="btn" data-act="noop">Review diff</button><span class="spacer"></span>${merged ? '<span class="badge good">Merged into main</span>' : `<button class="btn" data-act="set:wt:merge" ${dirty ? "disabled" : ""}>Merge into main…</button>`}<button class="btn" ${merged ? "" : 'disabled title="Merge or discard the changes first"'}>Clean up worktree…</button></footer></section>`);
+}
+
+// ---------- keadaan per tampilan ----------
+function states() {
+  const w = "<span>·</span>" + chips("w", [["720", "Lebar 720"], ["1280", "Lebar 1280"]]);
+  return ({
+    izin: chips("izin", [["card", "Kartu biasa"], ["edit", "Edit rule terbuka"], ["saved", "Aturan tersimpan"]]) + w,
+    rahasia: chips("sec", [["wait", "Menunggu"], ["saved", "Tersimpan"], ["cancel", "Dibatalkan"], ["channel", "Diminta dari kanal"]]) + w,
+    keys: chips("keys", [["ready", "Semua siap"], ["mixed", "Sebagian cooldown + 1 nonaktif"], ["disabled", "Satu nonaktif"], ["allout", "Semua limit"]]) + "<span>·</span>" + chips("imp", [["none", "Tanpa impor"], ["open", "Sheet impor"], ["over", "Impor melebihi 50"]]) + w,
+    mcp: chips("mcp", [["3", "3 per baris"], ["5", "5 per baris"], ["1", "1 per baris"]]) + "<span>·</span>" + chips("mcpSt", [["none", "Belum terpasang"], ["installed", "GitHub terpasang"], ["checking", "Cek OSV berjalan"]]) + w,
+    slash: chips("slash", [["open", "Terbuka"], ["filter", "Difilter “cr”"], ["empty", "Tanpa hasil"], ["chosen", "Sesudah memilih"]]) + w,
+    kanal: chips("ch", [["tg", "Telegram"], ["wa", "WhatsApp"]]) + "<span>·</span>" + chips("kanal", [["pick", "Pilih berkas"], ["card", "Kartu kirim"], ["outside", "Di luar folder kerja"], ["sent", "Terkirim"], ["big", "> 50 MB"], ["secret", "Rahasia ditolak"], ["quick", "Tombol cepat"]]),
+    wt: chips("wt", [["card", "Kartu izin"], ["report", "Laporan selesai"], ["merge", "Dialog merge"], ["merged", "Sudah merge"], ["dirty", "Worktree kotor"]]) + "<span>·</span>" + chips("model", [["sonnet", "Sonnet (saran)"], ["opus", "Opus (peringatan)"]]) + w,
+  })[S.v];
+}
+
+function render() {
+  $("#tabs").innerHTML = VIEWS.map(([v, l]) => `<button class="mk-tab" role="tab" aria-selected="${S.v === v}" data-act="set:v:${v}">${l}</button>`).join("");
+  $("#note").innerHTML = NOTES[S.v];
+  $("#flag").innerHTML = FLAGS[S.v] ? `<div class="mk-flag">${FLAGS[S.v]}</div>` : "";
+  $("#states").innerHTML = "<span>Keadaan:</span>" + states();
+  S.dlgHtml = "";
+  const html = { izin: izinView, rahasia: rahasiaView, keys: keysView, mcp: mcpView, slash: slashView, kanal: kanalView, wt: wtView }[S.v]();
+  $(".mk-wrap").style.maxWidth = (+S.w + 32) + "px";
+  $("#stage").innerHTML = html;
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]"); if (!el || el.tagName === "SELECT") return;
+  if (el.tagName === "A") e.preventDefault();
+  const [a, b, c] = el.dataset.act.split(":");
+  if (a === "set") { S[b] = c; if (b === "wt" && c === "card") S.model = "sonnet"; if (b === "model") S.wt = S.wt === "card" || S.wt === "warn" ? "card" : S.wt; }
+  else if (a === "toggle") S[b] = !S[b];
+  else if (a === "pick") { S.slash = "chosen"; }
+  render();
+});
+document.addEventListener("change", (e) => { if (e.target.id === "wm") { S.model = e.target.value; render(); } });
+document.addEventListener("keydown", (e) => {
+  if (S.v === "slash" && S.slash !== "chosen" && ["ArrowDown", "ArrowUp"].includes(e.key)) { const n = ITEMS.length; S.sel = (S.sel + (e.key === "ArrowDown" ? 1 : n - 1)) % n; render(); e.preventDefault(); }
+  if (e.key === "Escape" && S.imp !== "none") { S.imp = "none"; render(); }
+});
+$("#theme").addEventListener("click", (e) => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  e.currentTarget.setAttribute("aria-pressed", dark); e.currentTarget.textContent = dark ? "Terang" : "Gelap";
+});
+// Pratinjau lewat URL, mis. #v=keys&keys=allout&imp=open&w=720&theme=dark&bare=1
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  for (const [k, v] of h) if (k in S) S[k] = v === "1" && typeof S[k] === "boolean" ? true : v === "0" && typeof S[k] === "boolean" ? false : v;
+  if (h.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+  if (h.get("bare") === "1") document.body.classList.add("bare");
+})();
+render();
+</script>
+</body>
+</html>
