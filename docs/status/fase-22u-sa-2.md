@@ -1,10 +1,10 @@
 # Fase 22.U-sa-2: Subagents ringkas, form dasar + Advanced
-- Status: menunggu CI
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi peaceful-heisenberg, Sonnet)
 - Branch / worktree: claude/peaceful-heisenberg-710b61 di D:\VSCode\Works-AI-Agent\.claude\worktrees\peaceful-heisenberg-710b61
-- Langkah terakhir selesai: kode, vitest (34), typecheck, eslint, Electron 720/1280/1920 terang+gelap 0 gagal, §11
+- Langkah terakhir selesai: kode, vitest (34), typecheck, eslint, Electron 720/1280/1920 terang+gelap 0 gagal, §11; PR #713 merge ke main (2026-11-19)
 - Langkah berikutnya: PR ke main, tunggu ci-ok, berhenti (merge oleh main chat)
-- Menunggu: ci-ok, izin merge
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris 22.U-sa-2); audit docs/design/audit-subagents-ringkas.md §6-§7; mockup docs/design/mockup-subagents-ringkas.html
 - Aturan khusus alur: hanya `subagents-section.tsx` dan tesnya, plus skrip/bukti Electron dan §11
 

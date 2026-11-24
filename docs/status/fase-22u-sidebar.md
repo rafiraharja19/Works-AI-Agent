@@ -1,10 +1,10 @@
 # Fase 22U U-sidebar: chip filter kanal (K-05)
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi u-sidebar, Sonnet)
 - Branch / worktree: fase-22u-sidebar di .claude/worktrees/fase-22u-sidebar-5a9669
-- Langkah terakhir selesai: kode + vitest (19/19), eslint, tsc; uji Electron terang+gelap 720/1280/1920, satu dan dua kanal: 0 gagal (PR 687)
+- Langkah terakhir selesai: kode + vitest (19/19), eslint, tsc; uji Electron terang+gelap 720/1280/1920, satu dan dua kanal: 0 gagal (PR 687); PR #687 merge ke main (2026-11-18)
 - Langkah berikutnya: ci-ok hijau, lalu merge dengan izin pemilik
-- Menunggu: pemilik
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris U-sidebar)
 
 ## Catatan

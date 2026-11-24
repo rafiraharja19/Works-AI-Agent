@@ -1,10 +1,10 @@
 # 22U U-menu (menu, tray, context menu desktop)
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi u-menu, Sonnet)
 - Branch / worktree: claude/fase-22u-menu-1f9d8e di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-menu-1f9d8e
-- Langkah terakhir selesai: D-01 (Ctrl+W diuji Electron nyata, tidak bentrok), D-03 (label), D-04 (title case), D-05 (ejaan en-US + id); units.test 80/80
+- Langkah terakhir selesai: D-01 (Ctrl+W diuji Electron nyata, tidak bentrok), D-03 (label), D-04 (title case), D-05 (ejaan en-US + id); units.test 80/80; PR #694 merge ke main (2026-11-19)
 - Langkah berikutnya: tidak ada di irisan ini. D-02 dikerjakan di U-menu-b
-- Menunggu: izin merge pemilik (CI ci-ok); D-02 menjadi irisan susulan U-menu-b
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris U-menu)
 - Bahan: docs/status/komparasi/bukti/22u-menu/, apps/desktop/test/u22-menu-ctrlw-interaksi.mjs
 - Aturan khusus alur: aturan bersama GU2

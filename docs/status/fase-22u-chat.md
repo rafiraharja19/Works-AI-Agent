@@ -1,10 +1,10 @@
 # 22U U-chat: Chat (selain pemilih model dan composer)
-- Status: menunggu pemilik (PR dibuka, tunggu ci-ok dan izin merge)
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi u-chat, Sonnet 5.5)
 - Branch / worktree: claude/fase-22u-chat-31fb83 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-chat-31fb83
-- Langkah terakhir selesai: implementasi + vitest (inspector, landing, ekspor, menu, aksi, search, toolbar, kartu pertanyaan) lulus; uji Electron 29/29 terang+gelap 720/1280/1920; ui-sweep quick 0 BARU (run kedua)
+- Langkah terakhir selesai: implementasi + vitest (inspector, landing, ekspor, menu, aksi, search, toolbar, kartu pertanyaan) lulus; uji Electron 29/29 terang+gelap 720/1280/1920; ui-sweep quick 0 BARU (run kedua); PR #696 merge ke main (2026-11-19)
 - Langkah berikutnya: PR, ci-ok hijau, lalu berhenti; merge hanya izin pemilik
-- Menunggu: izin merge pemilik
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris U-chat)
 - Bahan: docs/status/komparasi/bukti/22u-chat/ (tangkapan layar), apps/desktop/test/uchat-manual-interaksi.mjs
 
