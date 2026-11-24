@@ -10,8 +10,8 @@
 --danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
 --warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
 --shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
---r-control:8px;--r-card:12px;--r-composer:16px;color-scheme:light}
-:root[data-theme=dark]{--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--r-control:8px;--r-card:12px;--r-composer:16px;--ease-standard:cubic-bezier(.2,0,0,1);color-scheme:light}
+:root[data-theme=dark]{--danger:#ff453a;--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
 --border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
 --danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
 --warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
@@ -19,6 +19,7 @@
 body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
 button:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 code,.mono{font-family:var(--mono);font-size:12px}
 a{color:var(--link)}
@@ -72,8 +73,8 @@ a{color:var(--link)}
 .badge.warn{background:var(--bg-warning);color:var(--warning-text)}
 .badge.bad{background:var(--bg-danger);color:var(--danger-text)}
 .badge.info{background:var(--bg-accent);color:var(--link)}
-.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none;transition:background-color .15s}
-.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none;transition:background-color .15s var(--ease-standard)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s var(--ease-standard)}
 .sw[aria-checked=true]{background:var(--switch-on)}
 .sw[aria-checked=true]::after{left:18px}
 .seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-control);padding:2px;gap:2px}
@@ -134,7 +135,11 @@ a{color:var(--link)}
 .dock .col{gap:8px}
 .strip{display:flex;align-items:center;gap:10px;border-radius:var(--r-control);padding:8px 12px;font-size:13px;background:var(--bg-warning);color:var(--warning-text)}
 .strip .btn{margin-left:auto;color:var(--fg)}
-.composer{border:.5px solid var(--border-strong);border-radius:20px;padding:12px 14px;color:var(--muted)}
+.composer{border:.5px solid var(--border-strong);border-radius:var(--r-composer);padding:12px 14px 8px;color:var(--muted);background:var(--bg)}
+.composer .cbar{display:flex;align-items:center;margin-top:12px;color:var(--muted)}
+.composer .cbar .plus{width:28px;height:28px;border-radius:999px;border:.5px solid var(--border-strong);display:grid;place-items:center}
+.composer .cbar .send{width:32px;height:32px;border-radius:999px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:15px}
+.composer .cbar .send.off{background:var(--surface-2);color:var(--muted)}
 
 /* Dashboard gaya (22.3-d0) */
 .dock{position:relative;z-index:2}
@@ -162,7 +167,7 @@ a{color:var(--link)}
 
 /* Tray, ponsel, Telegram */
 .stage{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
-.tray{width:230px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-control);box-shadow:var(--shadow-pop);padding:4px}
+.tray{width:230px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px}
 .tray button{display:flex;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
 .tray button:hover{background:var(--bg-accent)}
 .tray hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
@@ -173,7 +178,7 @@ a{color:var(--link)}
 .phone{width:340px;height:620px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:28px;box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column}
 .phone .ph-h{padding:14px 16px;border-bottom:.5px solid var(--border);font-weight:600}
 .phone .ph-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-.phone-mini{margin-top:8px;padding:10px;background:var(--bg-accent);border-radius:14px;max-width:320px}
+.phone-mini{margin-top:8px;padding:10px;background:var(--bg-accent);border-radius:var(--r-card);max-width:320px}
 .bubble{max-width:82%;padding:7px 12px;border-radius:16px;font-size:14px}
 .bubble.me{align-self:flex-end;background:var(--primary);color:#fff}
 .bubble.bot{align-self:flex-start;background:var(--surface)}
@@ -253,7 +258,7 @@ h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
 .qcard .kv{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;padding:0 14px 10px;font-size:13px}
 .qcard .kv span{color:var(--muted)}
 .qcard footer{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:.5px solid var(--border)}
-.pill{display:inline-flex;align-items:center;gap:5px;background:var(--bg-accent);color:var(--link);border-radius:6px;padding:1px 8px;font-size:14px;font-weight:500;margin-right:4px}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--bg-accent);color:var(--link);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:500;margin-right:4px}
 .slash{position:absolute;left:0;right:0;bottom:calc(100% + 6px);background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden}
 .slash .list{max-height:250px;overflow:auto;padding:4px}
 .slash .it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
@@ -265,11 +270,11 @@ h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
 .cwrap{position:relative}
 .mgrid{display:grid;gap:12px}
 .mcard{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:14px;display:flex;flex-direction:column;min-width:0}
-.mcard .ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:600 15px var(--sans);color:#fff;margin-bottom:12px}
+.mcard .ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:600 15px var(--sans);background:var(--surface-2);color:var(--fg);margin-bottom:12px}
 .mcard b{font-size:15px;font-weight:600}
 .mcard p{margin:4px 0 0;font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mcard .ft{display:flex;align-items:center;gap:8px;margin-top:14px}
-.mcard .ft small{font-size:12px;color:var(--tertiary);color:var(--muted);opacity:.8}
+.mcard .ft small{font-size:12px;color:var(--muted)}
 .mcard.row1{flex-direction:row;align-items:center;gap:12px}
 .mcard.row1 .ib{margin:0}
 .mcard.row1 .mid{flex:1;min-width:0}
@@ -284,17 +289,7 @@ textarea.input{min-height:120px;font:12px/1.5 var(--mono);resize:vertical}
 .tgbtns button{border:0;background:var(--bg-accent);color:var(--link);border-radius:8px;padding:6px 12px;font-size:13px}
 .docb{display:flex;align-items:center;gap:8px}
 .docb .fi{width:34px;height:34px;border-radius:8px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:12px}
-.dlg{width:min(400px,92%);background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:16px}
-.dlg h3{margin:0 0 4px;font-size:15px;font-weight:600}
-.dlg p{margin:0 0 10px;font-size:13px;color:var(--muted)}
-.dlg footer{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .chatwin{position:relative}
-.win.n720 .settings{grid-template-columns:1fr;height:auto}
-.win.n720 .nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}
-.win.n720 .nav h3{display:none}
-.win.n720 .nav button{width:auto;white-space:nowrap}
-.bare .mk-top,.bare .mk-note,.bare #flag,.bare .mk-states{display:none}
-.bare .mk-wrap{padding:0}
 </style>
 </head>
 <body>
@@ -335,7 +330,7 @@ const seg = (name, val, opts) => `<div class="seg" role="radiogroup" aria-label=
 const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${String(S[key]) === String(v)}" data-act="set:${key}:${v}">${l}</button>`).join("");
 
 // ---------- bingkai ----------
-const chatFrame = (inner, dock = "") => `<div class="win chatwin" style="width:${S.w}px;max-width:100%"><div class="chat"><div class="tb">Invoice tool</div><div class="scroll"><div class="col">${inner}</div></div><div class="dock"><div class="col">${dock || '<div class="composer">Reply to Works…</div>'}</div></div></div>${S.dlgHtml || ""}</div>`;
+const chatFrame = (inner, dock = "") => `<div class="win chatwin" style="width:${S.w}px;max-width:100%"><div class="chat"><div class="tb">Invoice tool</div><div class="scroll"><div class="col">${inner}</div></div><div class="dock"><div class="col">${dock || '<div class="composer">Reply to Works…<div class="cbar"><span class="plus" aria-label="Add">＋</span><span class="spacer"></span><span class="send off" aria-label="Send">↑</span></div></div>'}</div></div></div>${S.dlgHtml || ""}</div>`;
 const NAV = [["General", ["Chat", "Appearance", "Personal"]], ["Models", ["Models & keys", "Usage & budget"]], ["Safety", ["Approvals & safety", "Access"]], ["Work", ["Automations", "Plugins", "Coding agents"]], ["Devices", ["Remote", "Diagnostics"]]];
 const settingsFrame = (cur, pane, overlay = "") => `<div class="win${S.w === "720" ? " n720" : ""}" style="width:${S.w}px;max-width:100%"><div class="settings" style="height:auto;min-height:640px"><nav class="nav" aria-label="Settings">${NAV.map(([g, ps]) => `<h3>${g}</h3>${ps.map((p) => `<button ${p === cur ? 'aria-current="page"' : ""}>${p}</button>`).join("")}`).join("")}</nav><div class="pane">${pane}</div></div>${overlay}</div>`;
 const scrim = (inner) => `<div class="scrim">${inner}</div>`;
@@ -409,19 +404,19 @@ notes from my email
 }
 
 // ---------- D4 Popular MCPs ----------
-const MCPS = [["GitHub", "Work with repositories, issues, pull requests, and code.", "GitHub", "#24292f", "GH"], ["Linear", "Find, create, and update issues, projects, and comments.", "Linear", "#5e6ad2", "LN"], ["Notion", "Search, read, and update pages and databases in your workspace.", "Notion", "#37352f", "NT"], ["Sentry", "Investigate errors, traces, and application performance.", "Sentry", "#362d59", "SN"], ["Atlassian", "Work with Jira issues, Confluence pages, and team knowledge.", "Atlassian", "#0052cc", "AT"]];
+const MCPS = [["GitHub", "Work with repositories, issues, pull requests, and code.", "GitHub", "GH"], ["Linear", "Find, create, and update issues, projects, and comments.", "Linear", "LN"], ["Notion", "Search, read, and update pages and databases in your workspace.", "Notion", "NT"], ["Sentry", "Investigate errors, traces, and application performance.", "Sentry", "SN"], ["Atlassian", "Work with Jira issues, Confluence pages, and team knowledge.", "Atlassian", "AT"]];
 function mcpView() {
   const narrow = S.w === "720";
   const mode = S.mcp === "5" && narrow ? "3" : S.mcp;
   const cols = mode === "1" ? 1 : +mode;
   const act = (n) => S.mcpSt === "installed" && n === "GitHub" ? '<span class="badge good">Installed</span><button class="btn">Manage</button>' : S.mcpSt === "checking" && n === "Linear" ? '<span class="spin" role="status" aria-label="Checking the package"></span><span class="hint" style="display:inline">Checking…</span>' : '<button class="btn">Set Up</button>';
-  const cardH = ([n, d, by, col, mono]) => {
-    const ib = `<div class="ib" style="background:${col}" aria-hidden="true">${mono}</div>`;
+  const cardH = ([n, d, by, mono]) => {
+    const ib = `<div class="ib" aria-hidden="true">${mono}</div>`;
     if (mode === "1") return `<div class="mcard row1">${ib}<div class="mid"><b>${n}</b><p>${d}</p><small class="hint">By ${by}</small></div><div class="ft">${act(n)}</div></div>`;
     if (mode === "5") return `<div class="mcard">${ib}<b>${n}</b><div class="ft" style="margin-top:12px">${act(n)}</div></div>`;
     return `<div class="mcard">${ib}<b>${n}</b><p>${d}</p><div class="ft"><small>By ${by}</small><span class="spacer"></span>${act(n)}</div></div>`;
   };
-  const ctl = `<div class="seg" role="radiogroup" aria-label="Card layout">${[["3", "▦▦▦", "Three per row"], ["5", "▦▦▦▦▦", "Five per row"], ["1", "▭", "One per row"]].map(([v, g, l]) => `<button role="radio" aria-checked="${S.mcp === v}" aria-label="${l}" title="${l}" data-act="set:mcp:${v}" style="font-size:10px;letter-spacing:-1px">${g}</button>`).join("")}</div>`;
+  const ctl = `<div class="seg" role="radiogroup" aria-label="Card layout">${[["3", "▦▦▦", "Three per row"], ["5", "▦▦▦▦▦", "Five per row"], ["1", "▭", "One per row"]].map(([v, g, l]) => `<button role="radio" aria-checked="${S.mcp === v}" aria-label="${l}" title="${l}" data-act="set:mcp:${v}" style="font-size:11px;letter-spacing:-1px">${g}</button>`).join("")}</div>`;
   const pane = `<h2>Plugins</h2><div class="pane-in" style="max-width:${S.w === "720" ? 600 : 900}px">
     <section><div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><h3 style="margin:0;font-size:17px;font-weight:600">Popular MCPs</h3><p class="hint" style="margin:2px 0 0;font-size:13px">Hand-picked MCP servers with a simple setup.</p></div>${ctl}</div>
     ${S.mcp === "5" && narrow ? '<p class="hint" style="margin:6px 0 0">Five per row needs a wider window; showing three.</p>' : ""}
@@ -436,13 +431,13 @@ function slashView() {
   const q = S.slash === "filter" ? "cr" : S.slash === "empty" ? "zzz" : "";
   const list = ITEMS.filter((it) => !q || it[2].toLowerCase().includes(q));
   let dock;
-  if (S.slash === "chosen") dock = `<div class="composer" style="color:var(--fg)"><span class="pill">📄 create-skill</span>Let's create a new skill for invoice exports▌<div style="display:flex;margin-top:14px;color:var(--muted)"><span>＋</span><span class="spacer"></span><span>⛨✓</span></div></div>`;
+  if (S.slash === "chosen") dock = `<div class="composer" style="color:var(--fg)"><span class="pill">📄 create-skill</span>Let's create a new skill for invoice exports▌<div class="cbar"><span class="plus" aria-label="Add">＋</span><span class="spacer"></span><span class="send" aria-label="Send">↑</span></div></div>`;
   else {
     const SEC = { action: "Actions", feature: "Works", skill: "Skills", plugin: "Skills" };
     let last = "";
     const rows = list.map((it, i) => { const sec = SEC[it[0]]; const h = sec !== last ? `<div class="sec">${sec}</div>` : ""; last = sec; return `${h}<button class="it" role="option" aria-selected="${i === S.sel}" data-act="pick:${i}"><span class="ic" aria-hidden="true">${it[1]}</span>${esc(it[2])}${it[3] ? `<small>${it[3]}</small>` : ""}</button>`; }).join("");
     const panel = `<div class="slash" role="listbox" aria-label="Commands"><div class="list">${rows || '<div class="empty" style="border:0;padding:16px">No command matches “/' + q + '”.</div>'}</div><div class="hintbar">Type to filter · ↑↓ to move · Enter to choose · Esc to close</div></div>`;
-    dock = `<div class="cwrap">${panel}<div class="composer" style="color:var(--fg)">/${q}▌<div style="display:flex;margin-top:14px;color:var(--muted)"><span>＋</span><span class="spacer"></span><span>⛨✓</span></div></div></div>`;
+    dock = `<div class="cwrap">${panel}<div class="composer" style="color:var(--fg)">/${q}▌<div class="cbar"><span class="plus" aria-label="Add">＋</span><span class="spacer"></span><span class="send" aria-label="Send">↑</span></div></div></div>`;
   }
   return chatFrame('<div class="user">Thanks, that worked.</div><div class="answer">Glad it helped. Anything else for the invoice tool?</div><div style="height:260px"></div>', dock);
 }
@@ -535,7 +530,9 @@ $("#theme").addEventListener("click", (e) => {
 (() => {
   const h = new URLSearchParams(location.hash.slice(1));
   for (const [k, v] of h) if (k in S) S[k] = v === "1" && typeof S[k] === "boolean" ? true : v === "0" && typeof S[k] === "boolean" ? false : v;
-  if (h.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+  const t = h.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+  if (t === "dark") { $("#theme").setAttribute("aria-pressed", true); $("#theme").textContent = "Terang"; }
   if (h.get("bare") === "1") document.body.classList.add("bare");
 })();
 render();
