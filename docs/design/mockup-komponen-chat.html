@@ -335,6 +335,40 @@ textarea.input{min-height:120px;font:12px/1.5 var(--mono);resize:vertical}
 .o-tile{border:.5px solid var(--border);border-radius:12px;padding:12px;background:var(--bg)}
 .o-row{display:flex;align-items:center;gap:12px;border:.5px solid var(--border);border-radius:12px;padding:8px 12px;margin-top:8px}
 .o-link{display:inline-flex;gap:6px;align-items:center;border:.5px solid var(--border);border-radius:12px;padding:4px 8px;font-size:12px;color:var(--muted)}
+/* Kelompok 2 */
+.ab .foot{display:flex;align-items:center;gap:8px}
+.ab .foot .cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ibtn:disabled{opacity:.4}
+.ab .slide .meta{font-size:12px;color:var(--muted)}
+.ab .slide h4{margin:2px 0 0;font-size:15px;font-weight:600}
+.ab .slide p{margin:4px 0 0;line-height:1.5}
+.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.codeb{margin:8px 0 0;background:var(--surface);border-radius:var(--r-control);padding:8px 10px;font:12px ui-monospace,Consolas,monospace}
+.callout.ok{background:var(--bg-success);color:var(--success-text)}
+.optg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));border-top:.5px solid var(--border)}
+.optg>div{padding:10px 14px 12px;border-left:.5px solid var(--border)}
+.optg>div:first-child{border-left:0}
+.optg h4{margin:0;font-size:15px;font-weight:600}
+.optg ul{list-style:none;margin:8px 0 0;padding:0}
+.optg li{display:flex;gap:8px;font-size:14px;margin-top:4px}
+.optg li span{color:var(--muted);font-size:14px;width:14px;flex:none}
+.qtop{font-size:12px;color:var(--muted);margin-bottom:6px}
+.qopt{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px;cursor:pointer}
+.qopt:hover{background:var(--surface)}
+.qopt kbd{width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center;font:12px ui-monospace,Consolas,monospace;flex:none}
+.qopt.ok kbd{background:var(--success);color:#fff}
+.qopt.bad kbd{background:var(--danger);color:#fff}
+.qopt.dim{color:var(--muted)}
+.ab .sub{font-size:12px;font-weight:600;color:var(--muted);padding-bottom:6px}
+.ab .r.ing code{font-size:12px;color:var(--muted)}
+.ab .r.step{align-items:flex-start}
+.ab .r.step .no{font-size:13px;color:var(--muted);width:16px;flex:none;padding-top:1px}
+.ab .r.step .l b{font-weight:600}
+.ab .r.step .l small{font-size:13px}
+.prose h4{margin:0 0 6px;font-size:15px;font-weight:600}
+.prose ul{margin:0 0 8px;padding-left:20px}
+.prose p{margin:0}
 .cmp{display:grid;gap:16px}
 .cmp>div>h5{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:500}
 </style>
@@ -353,9 +387,21 @@ textarea.input{min-height:120px;font:12px/1.5 var(--mono);resize:vertical}
 </div>
 <script>
 const $ = (q) => document.querySelector(q);
-const S = { v: "frame", mode: "both", k2: "20", w: "720" };
-const TABS = [["frame", "0 Bingkai"], ["featured", "1 Featured"], ["compare", "2 Comparison"], ["kpi", "3 KPI"], ["progress", "4 Progress"], ["status", "16 Status"]];
+const S = { v: "frame", mode: "both", k2: "20", w: "720", st: "" };
+const TABS = [["frame", "0 Bingkai ✓"], ["featured", "1 Featured ✓"], ["compare", "2 Comparison ✓"], ["kpi", "3 KPI ✓"], ["progress", "4 Progress ✓"], ["status", "16 Status ✓"],
+  ["carousel", "11 Carousel"], ["reco", "6 Recommendation"], ["options", "19 Options"], ["quiz", "13 Quiz"], ["recipe", "14 Recipe"], ["doc", "12 Document"]];
+const STATES = {
+  carousel: [["s1", "Langkah biasa"], ["s2", "Peringatan + kode"]],
+  quiz: [["q", "Pertanyaan"], ["wrong", "Dijawab salah"], ["right", "Dijawab benar"], ["score", "Skor"]],
+  doc: [["n", "Biasa"], ["menu", "Menu ⋯ terbuka"]],
+};
 const NOTES = {
+  carousel: "<b>#11 chat-artifact-carousel.</b> Kotak isi `rounded-2xl p-5` di dalam kartu dihapus (S2, S3): slide menempel kartu. Meta “Step 2 · ~5 min” 12 abu, judul slide 15/600 (sekarang 20 `font-display`), isi 14, checklist kotak centang 16, peringatan = callout warn, kode = blok kode radius 8. Kaki: tombol ikon ← →, “2 of 4” 12 abu, “Save as task” Button secondary kecil di kanan (sekarang tombol buatan di atas).",
+  reco: "<b>#6 chat-artifact-recommendation-carousel.</b> Kartu `bg-surface-2 p-4` di dalam kartu dihapus (S2): nama 15/600, subjudul 12 abu, uraian 14/1.5, “Visit ↗” Button secondary kecil. Kaki navigasi sama dengan Carousel (← “1 of 3” →), menggantikan titik 6 px.",
+  options: "<b>#19 chat-artifact-options-card.</b> Kartu opsi berlatar (S2) diganti kolom dipisah garis rambut (2 kolom; satu kolom di bawah 560 px). Judul opsi 15/600 tanpa `font-display`, deskripsi 12 abu, poin dengan tanda ✓ 14 abu. “Show more” = Button plain di kaki.",
+  quiz: "<b>#13 chat-artifact-quiz.</b> Opsi = baris bernomor seperti kartu pertanyaan (kotak nomor 20 px, garis rambut, hover `surface`), bukan tombol berbatas (S4). Progres “Question 2 of 4” + trek 6 px. Sesudah menjawab: baris benar/salah diberi tanda + callout ok/bad (bukan kotak `bg-*/40`, S6), penjelasan 13, “Next” satu-satunya primary. Skor 20/600 (K-2) tanpa kotak, daftar soal bergaris, “Try again” secondary.",
+  recipe: "<b>#14 chat-artifact-recipe.</b> Bahan = baris bergaris nama ↔ takaran (mono 12 abu, rata kanan). Langkah bernomor “1.” 13 abu (sekarang bulatan aksen), judul langkah 14/600, isi 13 abu. Catatan = callout info (sekarang kotak `bg-surface-2/30`, S6). Judul bagian 12/600 abu.",
+  doc: "<b>#12 chat-artifact-document.</b> Bar alat tiga tombol secondary diganti dua kontrol di kepala kartu: “Copy” secondary kecil + IconButton ⋯ (Download as Markdown / PDF / Word, Request revision). Isi prosa di bawah garis rambut, padding 14.",
   frame: "<b>Bingkai semua kartu artefak (S1, K-1).</b> Kepala kartu works-design: padding 10/14, ikon 16, judul 15/600, jenis 12 abu; isi dipisah garis rambut 0,5 px; tombol Expand 28 px muncul saat hover. Sekarang: padding 16 rata, judul 14, isi menempel.",
   featured: "<b>#1 chat-artifact-featured-card.</b> Subjudul 12 abu, deskripsi 14/1.5, kaki dengan Button secondary kecil “Visit ↗” (sekarang tautan buatan radius 12).",
   compare: "<b>#2 chat-artifact-comparison-card.</b> Tabel menempel di kartu (tanpa kotak dalam dan latar kepala), kepala kolom = nama item 13/600 dengan tautan ↗, label baris 12 abu, sel 13, garis rambut. Lebar sempit: gulir mendatar.",
@@ -372,7 +418,45 @@ const PROG = [["Translate chapters", 72, "18 of 25 chapters"], ["Review glossary
 const CMP_ITEMS = ["Ollama", "LM Studio", "llama.cpp"];
 const CMP_ROWS = [["Install", "One installer", "One installer", "Build or download binary"], ["Model downloads", "From Works", "In its own app", "Manual"], ["Server", "Starts on login", "Start in app", "Command line"], ["License", "MIT", "Proprietary (free)", "MIT"]];
 
+const navFoot = (i, n, extra = "") => `<div class="sec foot"><button class="ibtn" aria-label="Previous"${i === 1 ? " disabled" : ""}>←</button><span class="cnt">${i} of ${n}</span><button class="ibtn" aria-label="Next">→</button><span class="spacer"></span>${extra}</div>`;
+const oldNav = (i, n, dot) => `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><span class="o-link" style="padding:6px">←</span><span style="display:flex;gap:6px">${Array.from({ length: n }, (_, k) => `<i style="width:${dot}px;height:${dot}px;border-radius:50%;background:${k === i - 1 ? "var(--accent)" : "var(--border)"}"></i>`).join("")}</span><span class="o-link" style="padding:6px">→</span></div>`;
+const QZ = { prompt: "Which command shows the files changed since the last commit?", opts: ["git log", "git status", "git branch", "git fetch"], right: 1, picked: 0 };
+
 const V = {
+  carousel: {
+    n: () => { const warn = S.st === "s2";
+      return `<section class="ab">${head("❐", "Set up a local model", "Carousel", true)}<div class="sec"><small class="hint">Four steps to run Qwen on your computer with Ollama.</small></div><div class="sec slide"><div class="meta">Step ${warn ? 3 : 2} · ~${warn ? 2 : 5} min</div><h4>${warn ? "Start the server" : "Download the model"}</h4><p>${warn ? "Run the command below in a terminal. Keep the window open while you use the model." : "Pick a size that fits your memory. The 7B model needs about 5 GB of free RAM."}</p>${warn ? `<div class="callout warn" style="margin:8px 0 0">The server listens on port 11434. Close other apps that use this port first.</div><pre class="codeb">ollama serve</pre>` : `<label class="chk"><input type="checkbox" checked> Check free memory in Task Manager</label><label class="chk"><input type="checkbox"> Run <code>ollama pull qwen2.5:7b</code></label>`}</div>${navFoot(warn ? 3 : 2, 4, `<button class="btn sm">Save as task</button>`)}</section>`; },
+    o: () => { const warn = S.st === "s2";
+      return `<section class="old">${oldHead("❐", "Set up a local model", "Carousel")}<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px"><span style="flex:1;color:var(--muted)">Four steps to run Qwen on your computer with Ollama.</span><span class="o-link" style="font-size:14px;padding:6px 10px">☰ Save as task</span></div><div style="border:.5px solid var(--border);background:var(--surface);border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between"><b style="font-size:20px;font-family:Georgia,serif">${warn ? "Start the server" : "Download the model"}</b><small class="hint">◷ ${warn ? 2 : 5} min</small></div><p style="margin:12px 0">${warn ? "Run the command below in a terminal. Keep the window open while you use the model." : "Pick a size that fits your memory. The 7B model needs about 5 GB of free RAM."}</p>${warn ? `<div style="border:.5px solid var(--danger);background:var(--bg-danger);color:var(--danger-text);border-radius:12px;padding:12px">⚠ The server listens on port 11434. Close other apps that use this port first.</div>` : `<div style="font-size:15px">☑ Check free memory in Task Manager<br>☐ Run ollama pull qwen2.5:7b</div>`}</div>${oldNav(warn ? 3 : 2, 4, 8)}<p class="hint" style="text-align:center;margin:6px 0 0">${warn ? 3 : 2} / 4</p></section>`; },
+  },
+  reco: {
+    n: () => `<section class="ab">${head("☆", "Note-taking apps", "Recommendations", true)}<div class="sec slide"><h4 style="margin-top:0">Obsidian</h4><small class="hint">Free for personal use · Windows, macOS, Linux</small><p>Plain Markdown files in a folder you own. Strong linking and a large plugin library.</p><button class="btn sm" style="margin-top:8px">Visit ↗</button></div>${navFoot(1, 3)}</section>`,
+    o: () => `<section class="old">${oldHead("☆", "Note-taking apps", "Recommendations")}<div style="background:var(--surface-2);border-radius:12px;padding:16px"><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-family:Georgia,serif">Obsidian</b><br><small class="hint">Free for personal use · Windows, macOS, Linux</small></div><span class="o-link" style="align-self:flex-start">↗ Visit</span></div><p style="margin:8px 0 0;line-height:1.6">Plain Markdown files in a folder you own. Strong linking and a large plugin library.</p></div>${oldNav(1, 3, 6)}<p class="hint" style="text-align:center;margin:6px 0 0">1 / 3</p></section>`,
+  },
+  options: {
+    n: () => `<section class="ab">${head("☷", "Ways to back up your notes", "Options")}<div class="optg">${[["Cloud folder", "Sync the vault with OneDrive or Google Drive.", ["Works on every device", "Free up to 5 GB", "Conflicts if two devices edit at once"]], ["Git repository", "Commit the vault to a private GitHub repository.", ["Full history of every change", "Needs a little setup", "Best for one main computer"]]].map(([t, d, b]) => `<div><h4>${t}</h4><small class="hint">${d}</small><ul>${b.map((x) => `<li><span aria-hidden="true">✓</span>${x}</li>`).join("")}</ul></div>`).join("")}</div><div class="sec"><button class="btn plain sm">Show more</button></div></section>`,
+    o: () => `<section class="old">${oldHead("☷", "Ways to back up your notes", "Options")}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[["Cloud folder", "Sync the vault with OneDrive or Google Drive.", ["Works on every device", "Free up to 5 GB", "Conflicts if two devices edit at once"]], ["Git repository", "Commit the vault to a private GitHub repository.", ["Full history of every change", "Needs a little setup", "Best for one main computer"]]].map(([t, d, b]) => `<div style="background:var(--surface-2);border-radius:12px;padding:16px"><b style="font-family:Georgia,serif">${t}</b><p class="hint" style="margin:6px 0">${d}</p>${b.map((x) => `<div style="display:flex;gap:8px;margin-top:4px"><span style="width:14px;height:14px;border:.5px solid var(--border);border-radius:4px;flex:none;margin-top:3px"></span>${x}</div>`).join("")}</div>`).join("")}</div><p style="margin:8px 0 0;font-size:12px;color:var(--link)">Show more</p></section>`,
+  },
+  quiz: {
+    n: () => {
+      if (S.st === "score") return `<section class="ab">${head("?", "Git basics", "Quiz")}<div class="sec"><div style="font-size:20px;font-weight:600">3 of 4</div><small class="hint">Your score</small></div>${[["Which command shows the files changed…", 1, "git status"], ["How do you create a new branch?", 1, "git switch -c"], ["What does git fetch do?", 0, "Downloads without merging"], ["How do you undo the last commit but keep changes?", 1, "git reset --soft HEAD~1"]].map(([q, ok, a]) => `<div class="r"><span aria-hidden="true" class="${ok ? "up" : "down"}" style="width:16px;text-align:center">${ok ? "✓" : "✕"}</span><div class="l"><b>${q}</b><small>${ok ? "" : "Correct: "}${a}</small></div>${ok ? "" : `<button class="btn plain sm">Review</button>`}</div>`).join("")}<div class="sec foot"><button class="btn sm">↺ Try again</button></div></section>`;
+      const done = S.st !== "q"; const picked = S.st === "right" ? QZ.right : QZ.picked;
+      return `<section class="ab">${head("?", "Git basics", "Quiz")}<div class="sec"><div class="qtop"><span>Question 2 of 4</span></div><div class="bar" aria-hidden="true"><i style="width:50%;background:var(--accent)"></i></div><h4 style="margin:10px 0 0">${QZ.prompt}</h4></div>${QZ.opts.map((o, k) => { const isR = done && k === QZ.right, isW = done && k === picked && k !== QZ.right; return `<div class="qopt${isR ? " ok" : ""}${isW ? " bad" : ""}${done && !isR && !isW ? " dim" : ""}"><kbd>${k + 1}</kbd><span style="flex:1">${o}</span>${isR ? `<span class="up" aria-label="Correct">✓</span>` : isW ? `<span class="down" aria-label="Your answer, wrong">✕</span>` : ""}</div>`; }).join("")}${done ? `<div class="sec">${S.st === "wrong" ? `<div class="callout bad" style="margin:0 0 8px"><b>Not quite.</b> git log lists past commits, not changes that are not committed yet.</div>` : `<div class="callout ok" style="margin:0 0 8px"><b>Correct.</b></div>`}<p style="margin:0;font-size:13px;color:var(--muted)">git status compares the working folder with the last commit and lists changed, staged, and new files.</p></div>` : `<div class="sec"><button class="btn plain sm">💡 Show hint</button></div>`}<div class="sec foot"><span class="spacer"></span><button class="btn primary sm"${done ? "" : " disabled"}>Next</button></div></section>`;
+    },
+    o: () => {
+      if (S.st === "score") return `<section class="old">${oldHead("?", "Git basics", "Quiz")}<div style="border:.5px solid var(--border);background:var(--surface);border-radius:12px;padding:16px;text-align:center"><div style="font-size:26px;font-weight:600">3 / 4</div><small class="hint">Your score</small></div>${["Which command shows the files changed…", "How do you create a new branch?", "What does git fetch do?", "How do you undo the last commit…"].map((q, k) => `<div style="display:flex;gap:8px;margin-top:8px"><span class="${k === 2 ? "down" : "up"}">${k === 2 ? "✕" : "✓"}</span><span style="flex:1">${q}</span>${k === 2 ? `<u style="font-size:12px;font-weight:600">Review</u>` : ""}</div>`).join("")}<span class="o-link" style="margin-top:12px">↺ Try again</span></section>`;
+      const done = S.st !== "q"; const picked = S.st === "right" ? QZ.right : QZ.picked;
+      return `<section class="old">${oldHead("?", "Git basics", "Quiz")}<div style="display:flex;gap:8px;margin-bottom:12px">${[1, 1, 0, 0].map((x, k) => `<i style="flex:1;height:6px;border-radius:999px;background:${k < 1 ? "var(--success)" : k === 1 ? "var(--accent)" : "var(--surface-2)"}"></i>`).join("")}</div><b>${QZ.prompt}</b>${QZ.opts.map((o, k) => { const isR = done && k === QZ.right, isW = done && k === picked && k !== QZ.right; return `<div style="margin-top:8px;border:.5px solid ${isR ? "var(--success)" : isW ? "var(--danger)" : "var(--border)"};border-radius:12px;padding:8px 12px;${isR ? "background:var(--bg-success)" : isW ? "background:var(--bg-danger)" : ""}">${isR ? "✓ " : isW ? "✕ " : ""}${o}</div>`; }).join("")}${done ? `<div style="margin-top:12px;border:.5px solid ${S.st === "wrong" ? "var(--danger)" : "var(--success)"};border-radius:12px;padding:12px;background:${S.st === "wrong" ? "var(--bg-danger)" : "var(--bg-success)"}"><small style="font-weight:600">${S.st === "wrong" ? "Why your choice is not quite right" : "Why this is right"}</small><br>${S.st === "wrong" ? "git log lists past commits, not changes that are not committed yet." : "git status lists changed files."}</div>` : `<p class="hint" style="margin-top:12px">💡 Show hint</p>`}<div style="text-align:right;margin-top:12px"><span class="btn primary sm" style="opacity:${done ? 1 : .5}">Next</span></div></section>`;
+    },
+  },
+  recipe: {
+    n: () => `<section class="ab">${head("☕", "Iced coffee", "Recipe")}<div class="sec"><small class="hint">Strong, cold, and ready in five minutes.</small></div><div class="sec sub">Ingredients</div>${[["Ground coffee", "20 g"], ["Hot water", "100 ml"], ["Ice", "1 cup"], ["Milk", "150 ml"]].map(([n, a]) => `<div class="r ing"><div class="l"><b>${n}</b></div><code>${a}</code></div>`).join("")}<div class="sec sub">Steps</div>${[["Brew", "Pour the hot water over the coffee and wait 4 minutes."], ["Chill", "Fill a glass with ice and pour the coffee over it."], ["Finish", "Top with milk and stir."]].map(([t, c], k) => `<div class="r step"><span class="no">${k + 1}.</span><div class="l"><b>${t}</b><small>${c}</small></div></div>`).join("")}<div class="sec"><div class="callout info" style="margin:0">Use coarse grounds so the coffee does not turn bitter.</div></div></section>`,
+    o: () => `<section class="old">${oldHead("☕", "Iced coffee", "Recipe")}<small class="hint">Strong, cold, and ready in five minutes.</small><p style="margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--muted)">Ingredients</p>${["20 g ground coffee", "100 ml hot water", "1 cup ice", "150 ml milk"].map((x) => `<div style="display:flex;gap:8px;margin-top:4px"><span style="width:14px;height:14px;border:.5px solid var(--border);border-radius:4px;flex:none;margin-top:3px"></span>${x}</div>`).join("")}<p style="margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--muted)">Steps</p>${[["Brew", "Pour the hot water over the coffee and wait 4 minutes."], ["Chill", "Fill a glass with ice and pour the coffee over it."], ["Finish", "Top with milk and stir."]].map(([t, c], k) => `<div style="display:flex;gap:8px;margin-top:8px"><span style="width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;flex:none">${k + 1}</span><div><b>${t}</b><div style="color:var(--muted)">${c}</div></div></div>`).join("")}<p style="margin:12px 0 0;border:.5px solid var(--border);background:var(--surface);border-radius:12px;padding:8px;font-size:12px;color:var(--muted)">Use coarse grounds so the coffee does not turn bitter.</p></section>`,
+  },
+  doc: {
+    n: () => `<section class="ab" style="overflow:visible;position:relative"><header><span class="ic" aria-hidden="true">▤</span><h3>Release notes 1.12.0</h3><span class="tl">Document</span><span class="acts"><button class="btn sm">Copy</button><button class="ibtn" aria-label="More actions" aria-expanded="${S.st === "menu"}">⋯</button><button class="ibtn" aria-label="Expand to panel">⤢</button></span></header>${S.st === "menu" ? `<div class="menu" style="top:42px;right:46px"><button>Download as Markdown</button><button>Download as PDF</button><button>Download as Word</button><div style="height:.5px;background:var(--border);margin:4px 6px"></div><button>Request revision</button></div>` : ""}<div class="sec prose"><h4>What's new</h4><ul><li>Install local models from the catalog with one click.</li><li>See a live status table for every API key.</li></ul><p>Update from <b>Settings › About</b>. Your chats and settings stay as they are.</p></div></section>`,
+    o: () => `<section class="old">${oldHead("▤", "Release notes 1.12.0", "Document")}<div style="display:flex;gap:8px;border-bottom:.5px solid var(--border);padding-bottom:12px"><button class="btn sm">⇩ Download ▾</button><button class="btn sm">⧉ Copy</button><button class="btn sm">Request revision</button></div><div class="prose" style="margin-top:8px"><h4>What's new</h4><ul><li>Install local models from the catalog with one click.</li><li>See a live status table for every API key.</li></ul><p>Update from <b>Settings › About</b>. Your chats and settings stay as they are.</p></div></section>`,
+  },
   frame: {
     n: () => `<section class="ab">${head("▦", "Q3 sales by region", "Table", true)}<div class="sec" style="color:var(--muted);font-size:13px">Content of the artifact starts below a hairline.</div></section>`,
     o: () => `<section class="old">${oldHead("▦", "Q3 sales by region", "Table")}<div style="color:var(--muted);font-size:13px">Content of the artifact starts right under the title.</div></section>`,
@@ -404,6 +488,7 @@ function render() {
   $("#note").innerHTML = NOTES[S.v];
   const chips = [["mode", "Tampilan", [["both", "Banding"], ["new", "Usulan"], ["old", "Sekarang"]]], ["w", "Lebar", [["720", "720"], ["1280", "1280"]]]];
   if (S.v === "kpi") chips.push(["k2", "K-2", [["20", "Nilai 20 px"], ["15", "Nilai 15 px"]]]);
+  if (STATES[S.v]) { if (!STATES[S.v].some(([k]) => k === S.st)) S.st = STATES[S.v][0][0]; chips.push(["st", "Keadaan", STATES[S.v]]); }
   $("#states").innerHTML = chips.map(([k, lab, opts]) => `<span>${lab}:</span>${opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${S[k] === v}" data-k="${k}" data-val="${v}">${l}</button>`).join("")}`).join("");
   const v = V[S.v];
   const wrap = (inner) => `<div class="stagechat"><div class="col">${answer("Here is the summary you asked for.")}${inner}</div></div>`;
@@ -428,7 +513,7 @@ const setTheme = (t) => {
 $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 (() => {
   const h = new URLSearchParams(location.hash.slice(1));
-  for (const k of ["v", "mode", "k2", "w"]) if (h.get(k)) S[k] = h.get(k);
+  for (const k of ["v", "mode", "k2", "w", "st"]) if (h.get(k)) S[k] = h.get(k);
   setTheme(h.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   if (h.get("bare") === "1") document.body.classList.add("bare");
 })();

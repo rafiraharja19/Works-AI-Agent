@@ -57,3 +57,9 @@ Peta token aplikasi → skala works-design §3: `text-caption` 11 (meta) · `tex
 - **K-1 bingkai:** kepala kartu chat mengikuti Card works-design (kepala `10px 14px`, judul 15/600 + jenis 12, isi dipisah garis rambut) untuk semua artefak. Diusulkan.
 - **K-2 angka besar:** nilai KPI dan skor kuis. Pilihan: 20/600 (token `pane`, diusulkan) atau 15/600 (`title`).
 - **K-3 urutan kerja:** komponen digambar dan disetujui per kelompok kecil; kelompok 1 = bingkai + kartu data sederhana.
+
+## 4. Persetujuan pemilik
+
+| Tanggal | Kelompok | Komponen | Keputusan |
+|---|---|---|---|
+| 2026-11-24 | 1 | Bingkai semua artefak (K-1), #1 Featured, #2 Comparison, #3 KPI, #4 Progress, #16 Status | Setuju seperti mockup; K-2 = nilai **20/600** (juga skor kuis) |
