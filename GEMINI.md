@@ -3,7 +3,7 @@
 Pelengkap [AGENTS.md](AGENTS.md) untuk orkestrasi, model, pengujian, dan kebiasaan operasional di Antigravity. Baca [docs/PLAN.md](docs/PLAN.md) (status, aturan kerja, tugas per fase) dan [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); jangan memakai `docs/history/` sebagai instruksi.
 
 ## Papan kerja & orientasi sesi
-- Hook `SessionStart` di `.agents/hooks.json` menjalankan `scripts/status-kerja.sh` di awal sesi. Bila keluarannya tidak terlihat, jalankan `bash scripts/status-kerja.sh` sendiri sebelum mulai bekerja.
+- Hook `SessionStart` di `.agents/hooks.json` menjalankan `scripts/status-kerja.sh` di awal sesi. Bila keluarannya tidak terlihat, jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh` sendiri (Git Bash, bukan `bash` WSL) sebelum mulai bekerja.
 - Kerjakan satu sub-fase per cabang `fase-N-M-slug`; baca hanya dokumen di baris **Baca** fase aktif.
 - Melanjutkan alur: mulai dari papan kerja → berkas `docs/status/<slug>.md` → rencana dan bahan yang ditunjuk. Bila berkas status bertentangan dengan git (branch/commit), percayai git dan perbaiki berkas status.
 

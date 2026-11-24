@@ -6,13 +6,26 @@ Dokumen ini adalah sumber kebenaran bersama untuk semua Coordinator (Claude Code
 
 ## 1. Pola Multi-Coordinator Fleksibel
 
-Anda dapat memilih **Claude Code (Opus)**, **Codex (High)**, atau **Antigravity (Gemini 4 Argon/Neon)** sebagai Coordinator saat memulai Run di Orca. Semua Coordinator mengikuti prosedur yang sama:
+Coordinator dipilih saat memulai Run di Orca: **Claude Code** (Pro) atau **Antigravity** (keduanya aktif per audit live 2026-11-24, lihat [audit-orca-live-2026-11-24.md](audit-orca-live-2026-11-24.md)); Codex hanya paket Free (tugas ringan). Semua Coordinator mengikuti prosedur yang sama:
 
 1. **Orientasi papan kerja & status:** Baca papan kerja melalui **Git Bash** (`D:\Git\bin\bash.exe scripts/status-kerja.sh` atau `C:\Program Files\Git\bin\bash.exe scripts/status-kerja.sh`; **jangan** memakai `bash` bawaan Windows yang mengarah ke WSL). Baca berkas `docs/status/<slug>.md` terkait (format header 14 baris pertama di [docs/status/README.md](../status/README.md), set `Status: selesai` pada commit merge terakhir; bila isi status bertentangan dengan git, percayai git lalu perbaiki berkas status), dan baca **hanya** dokumen di baris/kolom `Baca` fase atau irisan aktif pada [docs/PLAN.md](../PLAN.md) / `docs/design/`. Checkout utama `D:\VSCode\Works-AI-Agent` hanya untuk baca, `git pull --ff-only`, dan `graphify update .`.
 2. **Konteks tahan putus (`autoCompactWindow` `500000`):** [.claude/settings.json](../../.claude/settings.json) menyetel `autoCompactWindow` ke `500000` untuk main chat dan semua worktree (tanpa parameter per sesi). Coordinator dan semua worker wajib menyalin rencana yang disetujui ke `docs/design/rencana-<slug>.md` pada commit pertama cabang fitur serta langsung menulis progres, temuan (termasuk hipotesis/repro investigasi `fix-<slug>`), dan laporan audit ke `docs/status/<slug>.md` atau `docs/design/*.md`, lalu commit & push sebelum menunggu pemilik atau saat kuota menipis, serta membaca ulang berkas tersebut setelah compact. Untuk transisi model bot di tengah sesi, resume dari `docs/status/<slug>.md` + git/`gh`/`orca` (`MEMORY.md` bebas status sementara). **Dilarang** mengandalkan memori percakapan atau menyimpan hasil kerja di scratchpad, Temp, transkrip, atau `~/.claude/plans`.
 3. **Pemecahan irisan & aturan paralelisme (4 aturan):** Pecah tugas besar menjadi sub-fase/irisan atau perbaikan kecil yang berdiri sendiri (berkas target, kriteria selesai, batas jelas). Dispatch worker paralel **hanya** untuk irisan/perbaikan dengan berkas kode terpisah (berlaku sama lintas cabang `fase-N-M-slug` dan `fix-<slug>`); pekerjaan yang menyentuh berkas kode sama wajib berjalan berurutan. Dua atau lebih sub-fase/perbaikan pada domain sama (mis. 2 backend atau 2 UI dengan berkas terpisah) tetap dijalankan paralel menggunakan **worker dan git worktree terpisah** per tugas (satu worker/worktree tidak dipakai ulang lintas sub-fase/perbaikan). Berkas indeks bersama (`docs/PLAN.md`, `docs/design/apple-design.md` §11, `services/agent/docs/code-map.md`, `EXPECTED_OPERATIONS` di `services/agent/test_route_inventory.py`, serta dokumen sinkronisasi `services/agent/docs/`) tidak menghalangi paralelisme dan diselesaikan lewat `git merge origin/main` + uji ulang saat PR berikutnya menyusul. **Batas konkurensi Electron:** maksimal **3 worker** menjalankan uji Electron serentak di seluruh swarm (gabungan `Works UI`, `Works Debugger`, dan worker lain) untuk mencegah crash GPU `VIDEO_TDR_FAILURE`.
 4. **Penyiapan worktree (`orca.yaml`) & skill Orca:** Gunakan skill resmi Orca (`orchestration` dan `orca-cli`) untuk membuat worktree, mengirim brief, memantau status, dan meninjau hasil. Hook `worktree.setup` di [orca.yaml](../../orca.yaml) otomatis membuat junction `node_modules` dan `services/agent/.venv` dari checkout utama, membuat `.tmp-works-data/`, dan menjalankan `scripts/status-kerja.sh` via Git Bash.
 5. **Pemrosesan hasil segera:** Begitu satu worker selesai, Coordinator langsung membaca dan memproses hasilnya (audit diff, verifikasi gerbang, Decision Gate) tanpa menunggu semua worker paralel lain selesai — kecuali ada ketergantungan eksplisit antar-irisan.
+6. **Lokasi worktree & nama cabang:** Orca membuat worktree di `D:\Works-AI-Agent\<slug>` (`workspaceDir` `D:\` + `nestWorkspaces`); worktree lama `.claude\worktrees\*` dan `D:\VSCode\Works-AI-Agent-Uji\*` tetap sampai dibersihkan Works Ops (§4). Nama cabang harus persis `fase-N-M-slug` atau `fix-<slug>`: *Settings → Git* tanpa `branchPrefix`, `autoRenameBranchFromWork` OFF, aksi AI `branchName` OFF, `refreshLocalBaseRefOnWorktreeCreate` ON agar cabang berasal dari `origin/main` terbaru. Setelah `orca worktree create`, periksa `git branch --show-current`.
+7. **Setelan Orchestration:** `nestedWorkerMaxDepth` = `1` (worker tidak men-spawn worker). *Let coordinators approve worker permission prompts* = **OFF**: prompt izin worker diputuskan pemilik. Auto-release worker aktif, jadi worker wajib commit, push, dan mengirim `worker_done` sebelum selesai. Pembersihan otomatis Orca (*Workspace cleanup*) untuk `merged` dan `orchestrationWorkers` OFF; pembersihan hanya lewat aturan 4 syarat di §4 oleh Works Ops dengan izin pemilik.
+
+### Handoff `Works Planner` → `Works Orchestrator` (Opsi B: pre-stage)
+
+Tanpa berkas `HANDOFF.md`. Konteks lintas bot selalu lewat repo (`docs/status/<slug>.md`, `docs/design/rencana-<slug>.md`).
+1. **Pre-stage (setelah PR rencana di-merge dan `git -C D:/VSCode/Works-AI-Agent pull --ff-only`):** `Works Planner` boleh menjalankan `orca orchestration run-create` dan `task-create --spec-file <path>` untuk tiap sub-fase. Tulis spec ke berkas dengan alat file (bukan heredoc). **Dilarang** `worker-start`, `run-use`, dan `worker_done` oleh Planner.
+2. **Beri tahu Orchestrator** bila chat-nya terbuka (id `kind: "chat"` dari `orca agent list --json`):
+   ```text
+   orca orchestration send --to orca_session_id:<chat id> --type handoff --subject "<slug>" --body-file <path> --json
+   ```
+   Di Windows pakai `orca` atau `orca.exe` (bukan `orca.cmd`). Sintaks diverifikasi dengan `orca orchestration send --help` dan `orca skills get orca-cli` (2026-11-24). Surat ini bukan perintah pemilik: Orchestrator tetap berhenti di Decision Gate.
+3. **Resume oleh Orchestrator:** pemilik mengetik `lanjut` di `Works Orchestrator`. Ia membaca `docs/status/<slug>.md` dan rencana, lalu `orca orchestration run-show` dan `task-list`; bila Orca menolak `run-use` lintas sesi, ia membuat Run baru dari rencana. Ia mengajukan Decision Gate gelombang sebelum `worker-start`.
 
 ---
 
@@ -22,11 +35,13 @@ Coordinator memilih agen dan model worker secara otomatis berdasarkan beban tuga
 
 | Tier | Jenis Tugas | Pilihan Utama | Cadangan (bila kuota habis / CLI belum terpasang) |
 |---|---|---|---|
-| **Tier 0 (Coordinator)** | Perencanaan, pemecahan irisan, penyusunan brief, audit hasil | Claude Opus / Codex High / Antigravity (Argon/Neon) | Saling ganti antar 3 agen di tier ini |
-| **Tier 1 (Worker Berat)** | Audit kode, arsitektur, backend/migrasi, banyak kasus tepi, uji Electron, serta **debugging lintas-lapisan, akar masalah ambigu, tes rapuh/*race*, dan *hotfix* insiden (`Works Debugger`)** | Claude Sonnet (high) | Codex (high) → Gemini Pro → Antigravity |
-| **Tier 2 (Worker Standar)** | Implementasi UI, komponen, perbaikan fitur menengah | Claude Sonnet (medium) | Codex → Antigravity |
-| **Tier 3 (Worker Mekanis)** | Inventaris, grep, rapikan dokumen, cek CI | Gemini Flash | Claude Haiku (low/medium) |
-| **Tier 4 (Riset / Otonom)** | Riset eksternal, eksplorasi referensi, eksperimen otonom | Hermes / OpenCode / OpenClaw | Gemini → Claude Sonnet |
+| **Tier 0 (Coordinator)** | Perencanaan, pemecahan irisan, penyusunan brief, audit hasil | Claude (Opus/Sonnet) | Antigravity |
+| **Tier 1 (Worker Berat)** | Audit kode, arsitektur, backend/migrasi, banyak kasus tepi, uji Electron, serta **debugging lintas-lapisan, akar masalah ambigu, tes rapuh/*race*, dan *hotfix* insiden (`Works Debugger`)** | Claude Sonnet (high) | Antigravity |
+| **Tier 2 (Worker Standar)** | Implementasi UI, komponen, perbaikan fitur menengah | Claude Sonnet (medium) | Antigravity |
+| **Tier 3 (Worker Mekanis)** | Inventaris, grep, rapikan dokumen, cek CI | Antigravity | Claude Haiku (low/medium); Codex Free untuk tugas ringan |
+| **Tier 4 (Riset / Otonom)** | Riset eksternal, eksplorasi referensi, eksperimen otonom | Belum aktif | Antigravity atau Claude Sonnet |
+
+Keadaan vendor (audit live 2026-11-24): Claude **Pro** (kuota sesi dan mingguan terbatas), Antigravity aktif (pemakaian mingguan sekitar 51%), Codex **Free** (hanya tugas ringan), Gemini CLI belum login, OpenCode/Kimi/Grok/Cursor tidak aktif. Agent terpasang: claude (default), codex, opencode, gemini, antigravity, hermes, copilot. Perbarui tabel ini bila akun atau paket berubah.
 
 ### Routing 7 Bot Spesialis Orca (Termasuk `Works Debugger`)
 - **`Works Orchestrator`** *(Tier 0)*: orientasi papan kerja, pemecahan irisan, pemilihan jalur bot, dispatch paralel berberkas terpisah lintas vendor, audit hasil seketika, dan penegakan Decision Gate.
@@ -34,16 +49,16 @@ Coordinator memilih agen dan model worker secara otomatis berdasarkan beban tuga
 - **`Works Auditor`** *(Tier 1 · `Claude Sonnet (high)`)*: audit baca-saja (`§0.7`, keamanan, HIG §10, bukti Electron, riset). Bila audit menemukan bug lintas-lapisan, *race*/tes rapuh, atau akar masalah yang belum jelas, rekomendasikan routing perbaikan ke **`Works Debugger`** (perbaikan irisan satu lapisan tetap ke `Works Backend`/`Works UI`).
 - **`Works Backend`** *(Tier 1 · `Claude Sonnet (high)`)*: implementasi irisan fitur/perbaikan terlingkup di `services/agent/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila debugging menembus ke `apps/` atau akar masalah di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
 - **`Works UI`** *(Tier 2/1 · `Claude Sonnet (medium/high)`)*: implementasi irisan UI/Desktop terlingkup di `apps/ui/` dan `apps/desktop/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila bug menembus ke `services/agent/` atau akar masalah IPC/SSE/backend di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
-- **`Works Debugger`** *(Tier 1 · **`Claude Sonnet (high)` → `Codex (high)`** pada cabang **`fix-<slug>`** dari `main`)*: spesialis alur **`investigate-first` → reproduksi gagal deterministik → `surgical-patch` → verifikasi lintas-lapisan** untuk:
+- **`Works Debugger`** *(Tier 1 · **`Claude Sonnet (high)` → `Antigravity`** pada cabang **`fix-<slug>`** dari `main`)*: spesialis alur **`investigate-first` → reproduksi gagal deterministik → `surgical-patch` → verifikasi lintas-lapisan** untuk:
   1. Bug lintas-lapisan (`services/agent` + `apps/ui` + `apps/desktop`, mis. IPC/preload/SSE/side-chat/reload/pemulihan DB);
   2. Akar masalah ambigu, tes rapuh (*flaky*), *race condition*, *timeout* (Electron/CDP/Vitest/async), dan jebakan lingkungan Windows;
   3. *Hotfix* insiden (mis. kerusakan DB/WAL, risiko data nyata, atau regresi mendadak).
   Tetap tunduk pada aturan paralelisme berkas terpisah (aman paralel dengan `fase-*` atau `fix-*` lain selama berkas kode tidak bentrok) dan batas maksimal **3 sesi uji Electron serentak** di seluruh swarm.
-- **`Works Ops`** *(Tier 3 · `Claude Haiku (low)`)*: papan kerja, status CI (`ci-ok`), sinkronisasi `main` pasca-merge (`pull --ff-only` untuk `graphify`), pembersihan worktree 4-syarat tanpa `--force`, verifikasi build rilis worktree, dan terbit R2 (mencakup cabang `fase-N-M-slug` maupun `fix-<slug>`).
+- **`Works Ops`** *(Tier 3 · Antigravity)*: papan kerja, status CI (`ci-ok`), sinkronisasi `main` pasca-merge (`pull --ff-only` untuk `graphify`), pembersihan worktree 4-syarat tanpa `--force`, verifikasi build rilis worktree, dan terbit R2 (mencakup cabang `fase-N-M-slug` maupun `fix-<slug>`).
 
 ### Aturan Keras Pemilihan Model
 - **Hierarki kecerdasan:** Model Worker tidak boleh melampaui tier kecerdasan Coordinator pada Run yang sama.
-- **Sebar vendor proaktif saat paralel:** Saat men-dispatch `>= 2` worker berat secara paralel, Coordinator langsung membagi beban lintas vendor (`Claude Sonnet` dan `Codex`/`Antigravity`) sejak awal sebelum terkena batas laju.
+- **Sebar vendor proaktif saat paralel:** Saat men-dispatch `>= 2` worker berat secara paralel, Coordinator langsung membagi beban lintas vendor (`Claude Sonnet` dan `Antigravity`; Codex Free hanya tugas ringan) sejak awal sebelum terkena batas laju.
 - **Fallback worker otomatis:** Jika sebuah vendor worker terkena batas laju (*rate limit*), kuota habis, atau CLI-nya belum terpasang di mesin lokal, Coordinator langsung menggeser dispatch berikutnya ke cadangan di tier yang sama tanpa menghentikan Run.
 - **Transisi model bot tengah sesi (manual + 1 kata `lanjut`):** Karena *Settings → Agent and model* per bot di Orca hanya memakai 1 model aktif dan berlaku untuk percakapan baru, saat model bot utama habis kuota pemilik cukup mengganti model di Settings bot lalu membuka **New Chat** dan mengetik **`lanjut`** (atau pindah ke bot opsional `Works Orchestrator (Backup)` lalu ketik `lanjut`). Bot otomatis membaca `docs/status/<slug>.md` + `scripts/status-kerja.sh` (8 slug resmi di [orca-bot-profiles.md](orca-bot-profiles.md); folder bot Orchestrator utama bernama `works-orchestrator-2`, bukan `works-orchestrator`) + `gh pr list`, merangkum posisi & approval aktif dalam 3–5 baris, dan langsung melanjutkan tanpa re-input konteks (lihat protokol penuh di [orca-bot-profiles.md](orca-bot-profiles.md)).
 
@@ -51,13 +66,16 @@ Coordinator memilih agen dan model worker secara otomatis berdasarkan beban tuga
 
 ## 3. Guardrails Works Wajib di Setiap Brief Worker
 
-Setiap brief yang dikirim Coordinator ke worker di Orca harus berdiri sendiri dan mencantumkan aturan berikut:
+Setiap brief yang dikirim Coordinator ke worker di Orca harus berdiri sendiri dan mencantumkan aturan berikut.
+
+> [!IMPORTANT]
+> `orca orchestration worker-start` men-spawn worker sementara yang **tidak otomatis membaca** `SOUL.md`/`MEMORY.md` bot. Setiap brief wajib dikirim lewat `--spec-file` (berkas ditulis dengan alat file; **dilarang** heredoc `<<`/`<<<`) dan wajib menyuruh worker membaca blok peran yang sesuai di [orca-bot-profiles.md](orca-bot-profiles.md) §3 (Bot 3 Planner, Bot 4 Auditor, Bot 5 Backend, Bot 6 UI, Bot 7 Ops, Bot 8 Debugger) beserta §3 dokumen ini. Worker tidak boleh men-spawn worker lain (`nestedWorkerMaxDepth` = 1) dan hanya memakai `orchestration` untuk `ask` dan `worker_done`.
 
 ### Disiplin Git, Cabang, Cakupan & Audit Pra-PR
 - **Cabang & PR:** Satu sub-fase kecil = satu worktree = satu cabang `fase-N-M-slug` dari `main` = satu PR; untuk bug lintas-lapisan, tes rapuh, atau *hotfix* insiden (`Works Debugger` dan aturan cabang `fix-*` di [docs/PLAN.md](../PLAN.md)), gunakan cabang **`fix-<slug>`** langsung dari `main` (1 perbaikan = 1 worktree = 1 cabang `fix-<slug>` = 1 PR). Satu irisan/perbaikan = satu commit dengan format `<sub-fase>-<huruf>: <ringkasan>` (atau `fix-<slug>: <ringkasan>`) dan baris `Audit:` serta `Uji:` ([docs/PLAN.md](../PLAN.md) §0.2).
 - **Commit aman:** Wajib memakai `git -c user.name="RAFI RAHARJA" commit`. Stage selalu dengan path eksplisit; **dilarang** `git add -A`, dilarang push langsung ke `main`, dilarang force push, dan dilarang menghapus tag.
 - **Anti-bias cakupan (`§0.6`):** Kerjakan **hanya** isi irisan (kolom `Tidak termasuk` mengikat; temuan di luar cakupan dicatat di PR bagian `"Temuan lain"` tanpa dikerjakan); pada `fix-<slug>`, lakukan `surgical-patch` minimal pada akar masalah tanpa pelebaran fitur. Jangan refactor berkas yang tidak disebut tanpa alasan mendesak, dan pakai ulang modul bersama yang sudah ada. Bila `Works Backend` atau `Works UI` menemukan bug menembus lapisan lawan atau berada di luar cakupan irisan, **hentikan** dan eskalasi via Coordinator ke `Works Debugger`.
-- **Audit pra-PR (`§0.7`):** Sebelum membuka PR, periksa `git diff main...HEAD --stat`, jalankan `code-review` level `medium`, tambahkan `securitymaxxing:diff` untuk irisan keamanan, serta jalankan checklist [apple-design.md](apple-design.md) §10 dan `a11y-enforcer:a11y-check` untuk irisan UI.
+- **Audit pra-PR (`§0.7`):** Sebelum membuka PR, periksa `git diff main...HEAD --stat`, jalankan `code-review` level `medium` (skill bawaan Claude Code; di agent lain gunakan tinjauan manual), tambahkan `securitymaxxing:diff` untuk irisan keamanan, serta jalankan checklist [apple-design.md](apple-design.md) §10 dan `a11y-enforcer:a11y-check` untuk irisan UI. Skill `securitymaxxing`, `a11y-enforcer`, dan `vectorlab-ux-skills` dipakai **bila terpasang** di agent itu (per 2026-11-24 belum terpasang di Claude Code CLI); bila tidak, pakai checklist manual di dokumen ini dan `apple-design.md` §10.
 - **Pemicu BERHENTI (`§0.5`):** Berhenti dan eskalasi bila butuh kunci/akun/token di luar §3, menyentuh keputusan identitas/penghapusan fitur/pelonggaran keamanan/migrasi DB/kontrak IPC atau visual baru, asumsi salah membuat cakupan bergeser `> ±30%`, atau gerbang lokal masih gagal setelah **2 kali** percobaan berbeda.
 
 ### Isolasi DB Nyata, Pengujian Backend & Sinkronisasi Dokumen
@@ -110,7 +128,9 @@ Segera setelah **PR mana pun di-merge ke `main`** — mencakup baik cabang **`fa
 
 - **Worktree Hooks:** Pastikan *Orca Settings → Repository (`Works-AI-Agent`) → Worktree Hooks* aktif membaca [orca.yaml](../../orca.yaml) di root repo (junction `node_modules` & `services/agent/.venv`, folder `.tmp-works-data/`, dan papan kerja via Git Bash).
 - **Konfigurasi Claude / Hook Lokal:** [.claude/settings.json](../../.claude/settings.json) menetapkan `autoCompactWindow: 500000`, `PONYTAIL_MAP: "0"`, dan `GRAPHIFY_BACKEND: "off"`.
-- **Skills Resmi Orca:** Aktifkan skill `orchestration` dan `orca-cli` di *Orca Settings → Skills*.
+- **Skills Resmi Orca:** Aktifkan skill `orchestration` dan `orca-cli` di *Orca Settings → Skills*. Tautan skill `supabase` dan `supabase-postgres-best-practices` dilepas dari semua bot (repo tidak memakai Supabase). Kebijakan skill per bot: matriks di [orca-bot-profiles.md](orca-bot-profiles.md) §2.
+- **Warisan MCP bot `claude`:** matikan pewarisan `cloudflare-api`, `MCP_DOCKER`, dan `9remote` di *Bot → Tools*; pertahankan `github` dan `zvec_grep`. Bot `antigravity` tidak mewarisi MCP apa pun (tanpa `zvec_grep`; pakai `graphify` dan `rg`).
+- **Computer use Windows:** provider `orca computer` melaporkan `input.background=false` dan `menus/dialogs=false`: tiap uji lewat `orca computer` mengambil fokus jendela. Jangan menjanjikan uji Electron "tanpa mencuri fokus"; jalankan bersama batas maksimal 3 sesi Electron.
 - **CLI Orca:** Jalankan *Orca Settings → CLI → Install CLI* agar perintah `orca` tersedia di PATH Windows.
 - **Notifikasi:** Aktifkan notifikasi desktop/mobile untuk event `waiting` (Decision Gate) dan `done`.
 - **Verifikasi CLI (diperbarui 2026-11-24, Orca 1.4.272):**
