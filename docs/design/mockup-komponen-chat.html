@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup komponen chat</title>
+<style>
+:root{--bg:#ffffff;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
+--warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-composer:16px;--ease-standard:cubic-bezier(.2,0,0,1);color-scheme:light}
+:root[data-theme=dark]{--danger:#ff453a;--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
+--warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:12px}
+a{color:var(--link)}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0 8px 0 0}
+.mk-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.mk-tab,.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:4px 12px;font-size:13px}
+.mk-tab[aria-selected=true],.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{max-width:1120px;margin:0 auto;padding:16px}
+.mk-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.mk-note b{color:var(--fg);font-weight:600}
+.mk-states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mk-states span{font-size:12px;color:var(--muted)}
+.mk-flag{border-left:3px solid var(--warning);background:var(--bg-warning);padding:8px 12px;border-radius:var(--r-control);font-size:13px;margin:0 0 12px}
+.spacer{flex:1}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;position:relative}
+.settings{display:grid;grid-template-columns:220px 1fr;height:640px}
+.nav{background:var(--surface);border-right:.5px solid var(--border);padding:10px 8px;overflow:auto}
+.nav h3{font-size:11px;font-weight:400;color:var(--muted);margin:10px 10px 4px}
+.nav button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:var(--r-control);font-size:13px}
+.nav button:hover{background:var(--surface-2)}
+.nav button[aria-current=page]{background:var(--bg-accent);color:var(--link)}
+.nav .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:auto}
+.nav button:disabled{color:var(--muted);cursor:default}
+.pane{overflow:auto;padding:16px 20px;background:var(--surface)}
+.pane h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.pane-in{max-width:600px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card)}
+.card>header{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.card>header h3{font-size:15px;font-weight:600;margin:0}
+.card>header .note{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px}
+.row .l{flex:1;min-width:0}
+.row .l b{font-weight:400;display:block}
+.row .l small,.hint{display:block;font-size:12px;color:var(--muted)}
+.row.col{flex-direction:column;align-items:stretch;gap:8px}
+.pnote{margin:0;padding:9px 14px;border-top:.5px solid var(--border);font-size:12px;color:var(--muted)}
+.btn{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:5px 12px;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--surface)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary)}
+.btn.plain{border-color:transparent;color:var(--link)}
+.btn.danger{color:var(--danger-text)}
+.btn:disabled{opacity:.4;cursor:default}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-2);white-space:nowrap}
+.badge.good{background:var(--bg-success);color:var(--success-text)}
+.badge.warn{background:var(--bg-warning);color:var(--warning-text)}
+.badge.bad{background:var(--bg-danger);color:var(--danger-text)}
+.badge.info{background:var(--bg-accent);color:var(--link)}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none;transition:background-color .15s var(--ease-standard)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s var(--ease-standard)}
+.sw[aria-checked=true]{background:var(--switch-on)}
+.sw[aria-checked=true]::after{left:18px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-control);padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:6px;font-size:13px}
+.seg button[aria-checked=true]{background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
+.input{width:100%;border:.5px solid var(--border-emphasis);background:var(--bg);color:var(--fg);border-radius:var(--r-control);padding:6px 10px;font:inherit}
+.bar{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%}
+.callout{margin:0 14px 12px;border-radius:var(--r-control);padding:8px 10px;font-size:12px}
+.callout.warn{background:var(--bg-warning);color:var(--warning-text)}
+.callout.bad{background:var(--bg-danger);color:var(--danger-text)}
+.callout.info{background:var(--bg-accent);color:var(--link)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:50%;flex:none}
+.spin{width:14px;height:14px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sw,.sw::after{transition:none}}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);border-top:.5px solid var(--border);font-size:13px}
+.menu{position:absolute;right:14px;top:36px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px;z-index:3;min-width:150px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;border-radius:6px;font-size:13px}
+.menu button:hover{background:var(--surface)}
+
+/* Sheet */
+.scrim{position:absolute;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:4}
+.sheet{width:min(520px,92%);max-height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop)}
+.sheet>header{padding:14px 16px 8px}
+.sheet>header h3{margin:0;font-size:15px;font-weight:600}
+.sheet>header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.sheet .body{padding:4px 16px 12px;overflow:auto}
+.sheet>footer{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:.5px solid var(--border)}
+.plist{border:.5px solid var(--border);border-radius:var(--r-control);margin-top:8px}
+.plist h4{margin:0;padding:6px 10px;font-size:11px;font-weight:400;color:var(--muted);background:var(--surface)}
+.plist button{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:7px 10px;font-size:13px}
+.plist button:hover{background:var(--surface)}
+.plist button[aria-checked=true]{background:var(--bg-accent)}
+.cb{width:16px;height:16px;border:1px solid var(--border-emphasis);border-radius:4px;flex:none;display:grid;place-items:center;font-size:11px;line-height:1;color:#fff}
+[aria-checked=true]>.cb{background:var(--primary);border-color:var(--primary)}
+.count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.steps{font-size:12px;color:var(--muted)}
+
+/* Chat */
+.chat{height:640px;display:flex;flex-direction:column}
+.chat .tb{padding:10px 16px;border-bottom:.5px solid var(--border);font-weight:500}
+.chat .scroll{flex:1;overflow:auto;padding:16px}
+.col{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.user{align-self:flex-end;background:var(--surface);border-radius:var(--r-composer);padding:8px 14px;max-width:80%}
+.answer{font:16px/1.65 var(--serif)}
+.act{font-size:13px;color:var(--muted)}
+.qcard{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+.qcard>header{padding:10px 14px}
+.qcard>header h4{margin:0;font-size:15px;font-weight:500}
+.qcard>header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.qcard pre{margin:0 14px 10px;padding:8px 10px;background:var(--surface);border-radius:var(--r-control);font:12px/1.5 var(--mono);white-space:pre-wrap}
+.qcard .opt{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px}
+.qcard .opt:hover{background:var(--surface)}
+.qcard .opt kbd{font:12px var(--sans);width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center}
+.dock{padding:8px 16px 14px}
+.dock .col{gap:8px}
+.strip{display:flex;align-items:center;gap:10px;border-radius:var(--r-control);padding:8px 12px;font-size:13px;background:var(--bg-warning);color:var(--warning-text)}
+.strip .btn{margin-left:auto;color:var(--fg)}
+.composer{border:.5px solid var(--border-strong);border-radius:var(--r-composer);padding:12px 14px 8px;color:var(--muted);background:var(--bg)}
+.composer .cbar{display:flex;align-items:center;margin-top:12px;color:var(--muted)}
+.composer .cbar .plus{width:28px;height:28px;border-radius:999px;border:.5px solid var(--border-strong);display:grid;place-items:center}
+.composer .cbar .send{width:32px;height:32px;border-radius:999px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:15px}
+.composer .cbar .send.off{background:var(--surface-2);color:var(--muted)}
+
+/* Dashboard gaya (22.3-d0) */
+.dock{position:relative;z-index:2}
+.stybar{display:flex;align-items:center;gap:8px;position:relative}
+.sty-chip{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.sty-chip:hover{background:var(--surface)}
+.sty-chip.on{background:var(--bg-accent);color:var(--link);border-color:transparent}
+.sty-chip[aria-expanded=true]{border-color:var(--accent)}
+.sty-chip .g{font:600 11px var(--mono);opacity:.8}
+.sty-chip .sep{opacity:.5}
+.sty-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.stycard{position:absolute;bottom:calc(100% + 8px);left:0;width:min(380px,100%);max-height:460px;overflow:auto;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);z-index:3}
+.stycard>header{display:flex;align-items:center;gap:8px;padding:10px 14px 6px}
+.stycard>header b{font-size:15px;font-weight:600}
+.stysec{padding:8px 14px 10px;border-top:.5px solid var(--border)}
+.stysec h4{margin:0 0 6px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.stysec h4 small{font-size:11px;font-weight:400;color:var(--muted)}
+.seg.fill{display:flex}.seg.fill button{flex:1;padding:4px 6px}
+.sr{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:13px}
+.sr>span{color:var(--muted);flex:1}
+.sr>b{font-weight:400;text-align:right}
+.sr>b.hl{font-weight:600}
+.sr.na>b{color:var(--muted)}
+.styhint{margin:4px 0 0;font-size:12px;color:var(--muted)}
+
+/* Tray, ponsel, Telegram */
+.stage{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.tray{width:230px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px}
+.tray button{display:flex;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
+.tray button:hover{background:var(--bg-accent)}
+.tray hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.tray .ck{width:14px}
+.toast{width:330px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:12px 14px}
+.toast b{display:block;font-weight:600}
+.toast small{color:var(--muted)}
+.phone{width:340px;height:620px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:28px;box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column}
+.phone .ph-h{padding:14px 16px;border-bottom:.5px solid var(--border);font-weight:600}
+.phone .ph-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.phone-mini{margin-top:8px;padding:10px;background:var(--bg-accent);border-radius:var(--r-card);max-width:320px}
+.bubble{max-width:82%;padding:7px 12px;border-radius:16px;font-size:14px}
+.bubble.me{align-self:flex-end;background:var(--primary);color:#fff}
+.bubble.bot{align-self:flex-start;background:var(--surface)}
+h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
+
+/* Models & keys ringkas (22.2-r) */
+.pane-lead{margin:-6px 0 0;font-size:13px;color:var(--muted)}
+.segbar{display:flex;align-items:center;gap:8px}
+.seg.wide button{padding:4px 14px}
+.srow{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:.5px solid var(--border)}
+.srow .input{flex:1}
+.mrow{border-top:.5px solid var(--border)}
+.mhead{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:7px 14px;min-height:44px}
+.mhead:hover{background:var(--surface)}
+.mhead[aria-expanded=true]{background:var(--bg-accent)}
+.mhead .mn{flex:1;min-width:0;display:flex;flex-direction:column}
+.mhead .mn b{font:12px var(--mono);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhead .mn small{font-size:12px;color:var(--muted)}
+.mhead .mroles{width:118px;font-size:12px;color:var(--muted);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhead .mprice{width:104px;font-size:12px;text-align:right;white-space:nowrap}
+.mhead .chev{width:14px;color:var(--muted);font-size:11px}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 14px 12px;background:var(--bg);border-top:.5px solid var(--border)}
+.detail label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.detail .full{grid-column:1/-1}
+.detail .foot{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.ghead{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:var(--surface);text-align:left;padding:7px 14px;font-size:13px}
+.ghead:hover{background:var(--surface-2)}
+.ghead b{font-weight:600}
+.ghead small{font-size:12px;color:var(--muted)}
+.ghead .chev{width:12px;color:var(--muted);font-size:11px}
+.gh{margin:0;padding:6px 14px;font-size:11px;font-weight:400;color:var(--muted);background:var(--surface);border-top:.5px solid var(--border)}
+.kform{display:flex;gap:8px;padding:0 14px 10px;flex-wrap:wrap}
+.kform .input{flex:1;min-width:160px}
+.tgl{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px;font-size:13px}
+.tgl:hover{background:var(--surface)}
+.win.n720 .settings{grid-template-columns:1fr;height:auto}
+.win.n720 .nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}
+.win.n720 .nav h3{display:none}
+.win.n720 .nav button{width:auto;white-space:nowrap}
+.win.full .settings{height:auto}
+.win.full .pane{overflow:visible}
+.bare .mk-top,.bare .mk-note,.bare #flag,.bare .mk-states{display:none}
+.bare .mk-wrap{padding:0}
+.segbar{margin-top:4px}
+
+/* Unduh model lokal (22.2-f0) */
+.krow{border-top:.5px solid var(--border)}
+.khead{display:flex;align-items:center;gap:8px;padding-right:14px}
+.khead .mhead{flex:1;min-width:0}
+.khead .mhead .mn small{white-space:normal}
+.kact{display:flex;gap:6px;align-items:center;justify-content:flex-end;min-width:150px}
+.kspec{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;padding:10px 14px 12px;border-top:.5px solid var(--border);font-size:13px}
+.kspec span{display:block;font-size:12px;color:var(--muted)}
+.kspec .full{grid-column:1/-1}
+.kprog{padding:0 14px 10px}
+.kprog small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.krow .callout{margin:0 14px 10px}
+.kcall{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kcall .btn{color:var(--fg)}
+.menu.p{top:40px}
+.dlg{width:min(400px,92%);background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:16px}
+.dlg h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.dlg p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.dlg .sr{border-top:.5px solid var(--border)}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.dlg .callout{margin:10px 0 0}
+.sheet .krow:first-of-type{border-top:0}
+.sheet .kcat{border:.5px solid var(--border);border-radius:var(--r-control);margin-top:8px;overflow:hidden}
+.sheet .kcat .ghead:first-child{border-top:0}
+@media (max-width:760px){.settings{grid-template-columns:1fr;height:auto}.nav{display:flex;overflow:auto;border-right:0;border-bottom:.5px solid var(--border)}.nav h3{display:none}.nav button{width:auto;white-space:nowrap}.pane{min-height:520px}}
+/* Fase 25–34 (mockup tambahan) */
+.rule{margin:0 14px 10px;padding:10px 12px;border:.5px solid var(--border-strong);border-radius:var(--r-control);background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.rule label{font-size:12px;color:var(--muted)}
+.rule .foot{display:flex;gap:8px;justify-content:flex-end}
+.qcard .opt.sub{background:var(--bg-accent)}
+.qcard .fieldrow{display:flex;gap:8px;align-items:center;padding:0 14px 8px}
+.qcard .kv{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;padding:0 14px 10px;font-size:13px}
+.qcard .kv span{color:var(--muted)}
+.qcard footer{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:.5px solid var(--border)}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--bg-accent);color:var(--link);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:500;margin-right:4px}
+.slash{position:absolute;left:0;right:0;bottom:calc(100% + 6px);background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden}
+.slash .list{max-height:250px;overflow:auto;padding:4px}
+.slash .it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
+.slash .it[aria-selected=true]{background:var(--surface-2)}
+.slash .it .ic{width:18px;text-align:center;color:var(--muted)}
+.slash .it small{margin-left:auto;font-size:11px;color:var(--muted)}
+.slash .sec{font-size:11px;color:var(--muted);padding:6px 10px 2px}
+.slash .hintbar{border-top:.5px solid var(--border);padding:6px 12px;font-size:12px;color:var(--muted)}
+.cwrap{position:relative}
+.mgrid{display:grid;gap:12px}
+.mcard{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:14px;display:flex;flex-direction:column;min-width:0}
+.mcard .ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:600 15px var(--sans);background:var(--surface-2);color:var(--fg);margin-bottom:12px}
+.mcard b{font-size:15px;font-weight:600}
+.mcard p{margin:4px 0 0;font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mcard .ft{display:flex;align-items:center;gap:8px;margin-top:14px}
+.mcard .ft small{font-size:12px;color:var(--muted)}
+.mcard.row1{flex-direction:row;align-items:center;gap:12px}
+.mcard.row1 .ib{margin:0}
+.mcard.row1 .mid{flex:1;min-width:0}
+.mcard.row1 .ft{margin:0}
+.krow2{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 34px;border-top:.5px solid var(--border);font-size:13px}
+.krow2 .stt{width:150px;display:flex;align-items:center;gap:6px}
+.krow2 .stt i{width:8px;height:8px;border-radius:50%}
+.krow2 .num{width:90px;text-align:right;color:var(--muted);font-size:12px}
+.kbar{display:flex;gap:8px;align-items:center;padding:8px 14px 8px 34px;border-top:.5px solid var(--border);flex-wrap:wrap}
+textarea.input{min-height:120px;font:12px/1.5 var(--mono);resize:vertical}
+.tgbtns{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-self:flex-start;max-width:82%}
+.tgbtns button{border:0;background:var(--bg-accent);color:var(--link);border-radius:8px;padding:6px 12px;font-size:13px}
+.docb{display:flex;align-items:center;gap:8px}
+.docb .fi{width:34px;height:34px;border-radius:8px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:12px}
+.chatwin{position:relative}
+
+/* Komponen chat (audit 2026-11-24) */
+.stagechat{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);padding:20px 16px;max-width:100%}
+.stagechat .col{gap:14px}
+.ab{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);overflow:hidden;width:100%}
+.ab>header{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.ab>header .ic{width:16px;text-align:center;color:var(--muted);flex:none}
+.ab>header h3{margin:0;font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ab>header .tl{font-size:12px;color:var(--muted);flex:none}
+.ab>header .acts{margin-left:auto;display:flex;gap:4px}
+.ibtn{width:28px;height:28px;border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.ibtn:hover{background:var(--surface)}
+.ab .sec{padding:10px 14px;border-top:.5px solid var(--border)}
+.ab .r{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px}
+.ab .r .l{flex:1;min-width:0}
+.ab .r .l b{display:block;font-weight:400;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ab .r .l small{display:block;font-size:12px;color:var(--muted)}
+.btn.sm{padding:3px 10px;font-size:13px}
+.kpi{display:grid;border-top:.5px solid var(--border)}
+.kpi>div{padding:12px 14px;border-left:.5px solid var(--border);min-width:0}
+.kpi>div:first-child{border-left:0}
+.kpi .lb{font-size:12px;color:var(--muted)}
+.kpi .v{margin-top:2px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .ch{margin-top:2px;font-size:12px;display:flex;align-items:center;gap:4px}
+.up{color:var(--success-text)}.down{color:var(--danger-text)}.flat{color:var(--muted)}
+.pr .top{display:flex;align-items:baseline;gap:8px}
+.pr .top b{flex:1;font-weight:400;font-size:14px}
+.pr .top code{color:var(--muted)}
+.pr .bar{margin-top:6px}
+.pr small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.ctab{width:100%;border-collapse:collapse;font-size:13px}
+.ctab th,.ctab td{padding:8px 14px;border-top:.5px solid var(--border);text-align:left;vertical-align:top}
+.ctab thead th{font-size:12px;font-weight:400;color:var(--muted)}
+.ctab thead th a{color:var(--fg);font-size:13px;font-weight:600;text-decoration:none}
+.ctab tbody th{font-size:12px;font-weight:400;color:var(--muted);width:120px}
+.scroll-x{overflow-x:auto}
+/* Gaya "sekarang" (perkiraan dari kode, untuk banding) */
+.old{background:var(--bg);border:.5px solid var(--border);border-radius:12px;padding:16px;width:100%}
+.old>header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.old>header h3{margin:0;font-size:14px;font-weight:600}
+.old>header .tl{font-size:12px;color:var(--muted)}
+.old>header .ic{color:var(--muted)}
+.o-tile{border:.5px solid var(--border);border-radius:12px;padding:12px;background:var(--bg)}
+.o-row{display:flex;align-items:center;gap:12px;border:.5px solid var(--border);border-radius:12px;padding:8px 12px;margin-top:8px}
+.o-link{display:inline-flex;gap:6px;align-items:center;border:.5px solid var(--border);border-radius:12px;padding:4px 8px;font-size:12px;color:var(--muted)}
+/* Kelompok 2 */
+.ab .foot{display:flex;align-items:center;gap:8px}
+.ab .foot .cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ibtn:disabled{opacity:.4}
+.ab .slide .meta{font-size:12px;color:var(--muted)}
+.ab .slide h4{margin:2px 0 0;font-size:15px;font-weight:600}
+.ab .slide p{margin:4px 0 0;line-height:1.5}
+.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.codeb{margin:8px 0 0;background:var(--surface);border-radius:var(--r-control);padding:8px 10px;font:12px ui-monospace,Consolas,monospace}
+.callout.ok{background:var(--bg-success);color:var(--success-text)}
+.optg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));border-top:.5px solid var(--border)}
+.optg>div{padding:10px 14px 12px;border-left:.5px solid var(--border)}
+.optg>div:first-child{border-left:0}
+.optg h4{margin:0;font-size:15px;font-weight:600}
+.optg ul{list-style:none;margin:8px 0 0;padding:0}
+.optg li{display:flex;gap:8px;font-size:14px;margin-top:4px}
+.optg li span{color:var(--muted);font-size:14px;width:14px;flex:none}
+.chk:has(input:checked){color:var(--muted);text-decoration:line-through}
+.qtop{font-size:12px;color:var(--muted);margin-bottom:6px}
+.qopt{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px;cursor:pointer}
+.qopt:hover{background:var(--surface)}
+.qopt kbd{width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center;font:12px ui-monospace,Consolas,monospace;flex:none}
+.qopt.ok kbd{background:var(--success);color:#fff}
+.qopt.bad kbd{background:var(--danger);color:#fff}
+.qopt.dim{color:var(--muted)}
+.ab .sub{font-size:12px;font-weight:600;color:var(--muted);padding-bottom:6px}
+.ab .r.ing code{font-size:12px;color:var(--muted)}
+.ab .r.step{align-items:flex-start}
+.ab .r.step .no{font-size:13px;color:var(--muted);width:16px;flex:none;padding-top:1px}
+.ab .r.step .l b{font-weight:600}
+.ab .r.step .l small{font-size:13px}
+.prose h4{margin:0 0 6px;font-size:15px;font-weight:600}
+.prose ul{margin:0 0 8px;padding-left:20px}
+.prose p{margin:0}
+.cmp{display:grid;gap:16px}
+/* Kelompok 3 */
+.chartbox{padding:12px 14px 8px;border-top:.5px solid var(--border)}
+.chartbox svg{display:block;width:100%;height:200px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 14px 10px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.sl{display:grid;grid-template-columns:110px 1fr 56px;align-items:center;gap:12px;padding:8px 14px;border-top:.5px solid var(--border);font-size:12px;color:var(--muted)}
+.sl code{text-align:right;color:var(--fg)}
+.rng{position:relative;height:16px}
+.rng .t{position:absolute;left:0;right:0;top:5px;height:6px;border-radius:999px;background:var(--surface-2)}
+.rng .f{position:absolute;left:0;top:5px;height:6px;border-radius:999px;background:var(--accent)}
+.rng .k{position:absolute;top:0;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px var(--border-strong),0 1px 3px rgba(0,0,0,.25);transform:translateX(-8px)}
+.dgm{position:relative;border-top:.5px solid var(--border);padding:18px 14px;display:flex;justify-content:center}
+.dgm .zoom{position:absolute;right:10px;bottom:10px}
+.node{border:.5px solid var(--border-strong);border-radius:var(--r-control);padding:6px 12px;font-size:13px;background:var(--bg)}
+.arrow{color:var(--muted);padding:0 8px;align-self:center}
+.badge.bad{background:var(--bg-danger);color:var(--danger-text)}
+.inp{width:100%;box-sizing:border-box;border:.5px solid var(--border-emphasis);border-radius:var(--r-control);padding:6px 10px;font:inherit;font-size:14px;background:var(--bg);color:var(--fg)}
+.lbl{font-size:12px;color:var(--muted);margin:8px 0 4px;display:block}
+.img8{display:block;max-width:100%;border-radius:var(--r-control);border:.5px solid var(--border)}
+.ph{background:linear-gradient(135deg,#7aa7d9,#3d5f8f 60%,#2b3f5c);aspect-ratio:16/10}
+.ph2{background:linear-gradient(135deg,#e4b97a,#b36b3d)}.ph3{background:linear-gradient(135deg,#8fc79a,#3f7a4d)}.ph4{background:linear-gradient(135deg,#c79ad1,#6b3f7a)}.ph5{background:linear-gradient(135deg,#9ab8c7,#3f5f7a)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:520px}
+.gal a{position:relative;aspect-ratio:1;border-radius:var(--r-control);overflow:hidden;display:block;outline:2px solid transparent;outline-offset:1px}
+.gal a.hov{outline-color:var(--accent)}
+.gal a .more{position:absolute;inset:0;display:grid;place-items:center;background:var(--overlay);color:#fff;font-size:15px;font-weight:600}
+.lbx{position:relative;height:460px;border-radius:var(--r-card);overflow:hidden;background:var(--overlay);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.lbx .ibtn{position:absolute;width:36px;height:36px;background:var(--bg);color:var(--fg)}
+.lbx .info{background:var(--bg);border-radius:var(--r-control);padding:6px 12px;font-size:12px;display:flex;gap:10px;align-items:center}
+.otab{width:100%;border-collapse:collapse;font-size:13px}
+.otab th,.otab td{padding:7px 14px;border-top:.5px solid var(--border);text-align:left;white-space:nowrap}
+.otab thead th{font-size:12px;font-weight:600;color:var(--muted);background:var(--bg);position:sticky;top:0}
+.otab td.n{text-align:right;font-variant-numeric:tabular-nums}
+/* Kelompok 4 */
+.fx{font:italic 17px Georgia,'Times New Roman',serif;text-align:center;padding:6px 0}
+.fx small{display:block;font:13px ui-monospace,Consolas,monospace;color:var(--muted);margin-top:4px;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.vchip{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--border-strong);border-radius:999px;padding:3px 10px;font-size:13px;background:var(--bg)}
+.vchip span{color:var(--muted)}
+.vchip b{font-weight:500;font-variant-numeric:tabular-nums}
+.vchip.sel{box-shadow:0 0 0 2px var(--accent)}
+.vchip.res{background:var(--bg-accent);color:var(--link);border-color:transparent}
+.vchip.res span{color:var(--link)}
+.ved{margin-top:10px;border-top:.5px solid var(--border);padding-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.ved .inp{width:120px}
+.selx{border:.5px solid var(--border-emphasis);border-radius:var(--r-control);padding:6px 26px 6px 10px;font-size:14px;background:var(--bg) linear-gradient(transparent,transparent);position:relative}
+.ctbl td.on{background:var(--bg-accent)}
+.ctbl thead th.on{color:var(--link)}
+.sugg{border:.5px solid var(--border-strong);border-radius:var(--r-card);background:var(--bg);box-shadow:var(--shadow-pop);overflow:hidden;margin-bottom:8px}
+.sugg>header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;font-size:13px;font-weight:600}
+.sugg .opt{display:flex;gap:10px;align-items:center;padding:9px 14px;border-top:.5px solid var(--border);font-size:14px;cursor:pointer}
+.sugg .opt:hover,.sugg .opt.hl{background:var(--surface)}
+.sugg kbd{font:12px ui-monospace,Consolas,monospace;width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center;flex:none}
+.sugg footer{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:.5px solid var(--border)}
+.cpv{border:.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.cpv .code{background:var(--surface);font:12px/1.6 ui-monospace,Consolas,monospace;padding:10px 14px;white-space:pre;color:var(--fg)}
+.cpv .pbar{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 6px 0 14px;border-top:.5px solid var(--border);font-size:13px;font-weight:500}
+.cpv .pview{background:#fff;color:#111;padding:18px;border-top:.5px solid var(--border);font:14px system-ui}
+.cpv .cap{font-size:11px;color:var(--muted);padding:6px 14px;border-top:.5px solid var(--border)}
+.acl{list-style:none;margin:0;padding:0;font-size:13px;color:var(--muted)}
+.acl li{display:flex;align-items:center;gap:8px;min-height:26px}
+.acl .i{width:14px;text-align:center;flex:none;font-size:12px}
+.acl code{font:12px ui-monospace,Consolas,monospace;color:var(--fg)}
+.acl .chev{font-size:11px;width:10px}
+.acl .kids{margin:2px 0 4px 7px;border-left:.5px solid var(--border);padding-left:12px;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre}
+.cmp>div>h5{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:500}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Komponen chat</h1>
+  <div class="mk-tabs" role="tablist" id="tabs"></div>
+  <span class="spacer"></span>
+  <button class="mk-chip" id="theme" aria-pressed="false">Gelap</button>
+</div>
+<div class="mk-wrap">
+  <p class="mk-note" id="note"></p>
+  <div class="mk-states" id="states"></div>
+  <div id="root"></div>
+</div>
+<script>
+const $ = (q) => document.querySelector(q);
+const S = { v: "frame", mode: "both", k2: "20", w: "720", st: "" };
+const TABS = [["frame", "0 Bingkai ✓"], ["featured", "1 Featured ✓"], ["compare", "2 Comparison ✓"], ["kpi", "3 KPI ✓"], ["progress", "4 Progress ✓"], ["status", "16 Status ✓"],
+  ["carousel", "11 Carousel ✓"], ["reco", "6 Recommendation ✓"], ["options", "19 Options ✓"], ["quiz", "13 Quiz ✓"], ["recipe", "14 Recipe ✓"], ["doc", "12 Document ✓"],
+  ["chart", "15 Chart ✓"], ["param", "5 Parametric ✓"], ["diagram", "18 Diagram ✓"], ["action", "17 Action ✓"], ["image", "20 Image ✓"], ["audio", "21 Audio = sekarang"], ["gallery", "7 Gallery = sekarang"], ["lightbox", "25 Lightbox = sekarang"], ["office", "8 Office preview ✓"],
+  ["calc", "22 Calc"], ["calctools", "23 Calc tools"], ["sugg", "24 Suggestions"], ["cpv", "9 Code preview"], ["actc", "10 Activity"], ["math", "26 Math"]];
+const STATES = {
+  carousel: [["s1", "Langkah biasa"], ["s2", "Peringatan + kode"]],
+  quiz: [["q", "Pertanyaan"], ["wrong", "Dijawab salah"], ["right", "Dijawab benar"], ["score", "Skor"]],
+  doc: [["n", "Biasa"], ["menu", "Menu ⋯ terbuka"]],
+  diagram: [["n", "Biasa"], ["menu", "Menu ⋯ terbuka"], ["err", "Gagal digambar"]],
+  action: [["p", "Menunggu"], ["edit", "Menyunting"], ["done", "Selesai"]],
+  audio: [["c", "Transkrip tertutup"], ["o", "Transkrip terbuka"]],
+  calc: [["n", "Biasa"], ["edit", "Mengisi variabel"]],
+  calctools: [["cmp", "Banding skenario"], ["goal", "Find a value"]],
+  sugg: [["n", "Terbuka"], ["own", "Something else"]],
+  actc: [["c", "Tertutup"], ["o", "Satu terbuka"], ["fail", "Ada yang gagal"]],
+};
+const NOTES = {
+  calc: "<b>#22 chat-calc.</b> Rumus tetap KaTeX, substitusi mono 13 abu. Variabel = pil berbatas garis (label abu + nilai), hasil = pil lembut aksen `--bg-accent` (sekarang `bg-accent/10 border-accent/40`, S6). Pil terpilih = cincin aksen 2 px. Penyunting variabel di bawah garis rambut (bukan kotak `p-2` bersarang, S2): input garis `border-emphasis` radius 8, pilihan satuan, Apply primary kecil + Reset secondary (sekarang `rounded-md` 6, S3).",
+  calctools: "<b>#23 chat-calc-tools.</b> “Find a value” dan “Compare scenarios” = Button secondary kecil (sekarang tombol buatan). Skenario = segmented + “+” IconButton. Tabel bergaris, angka rata kanan, kolom aktif `--bg-accent` (token, bukan `bg-accent/10`). Find a value: tiga isian sebaris dengan input/select token, tombol Solve primary kecil.",
+  sugg: "<b>#24 chat-suggestions.</b> Popover radius 12 di atas composer (sekarang radius 16 seperti composer dan tombol radius 12, S3). Kepala 13/600 + IconButton tutup; saran = baris bernomor kotak 20 px bergaris seperti kartu pertanyaan (bukan tombol berbatas, S4); “Something else” = baris dengan ikon pensil yang membuka input + Send primary; kaki: Skip plain.",
+  cpv: "<b>#9 code-preview-panel.</b> Bar pratinjau tinggi 36: “Preview” 13/500 + Reload dan Open plain kecil. Keterangan 11 abu tanpa `opacity-70`, di bawah garis rambut.",
+  actc: "<b>#10 activity-compact.</b> Sudah dekat aturan; disamakan dengan Activity stream §8: teks 13 abu, ikon 14, target mono 12 warna teks, chevron ▸/▾ 11, anak di garis kiri 0,5 px mono 12. Gagal: ikon + pesan mono warna bahaya; berhenti: “Stopped”.",
+  math: "<b>#26 math-code.</b> Hanya pembungkus KaTeX untuk blok `math`. Tidak ada perubahan visual; dicatat selesai tanpa irisan.",
+  chart: "<b>#15 chat-artifact-chart.</b> Grafik menempel kartu di bawah garis rambut, tinggi 200. Legenda = garis warna 10×3 + nama 12 abu di bawah grafik (sekarang legenda Recharts berbingkai); lebih dari 6 seri dilipat “Show more” (Button plain). Tooltip = popover radius 12. Warna seri tetap token chart.",
+  param: "<b>#5 chat-artifact-parametric-chart.</b> Slider native `accent-accent` (S9) diganti slider bergaya token: trek 6, isi aksen, kenop 16 putih; label 12 abu kiri, nilai mono 12 kanan; tiap parameter satu baris bergaris. “Show analysis” = Button plain di kaki.",
+  diagram: "<b>#18 chat-artifact-diagram.</b> Delapan tombol ikon di bar diringkas: kepala = Copy (ikon) + ⋯ (Save as SVG, Save as PNG, View source) + Expand. Zoom (− 100% +) segmented di pojok kanan bawah, muncul saat hover. Layar penuh = dialog radius 12 (sekarang 16, S3). Gagal digambar = callout bad + “Try to fix” (sekarang kotak `bg-destructive/5`, S6).",
+  action: "<b>#17 chat-artifact-action.</b> Bentuk kartu izin §8: kepala “Proposed changes” + jumlah; tiap operasi satu baris bergaris (badge jenis, ringkasan 14, Edit plain), bukan kotak sendiri (S2) dan tanpa bingkai `border-accent/30` (S6). Kaki: Reject all secondary + Approve all satu-satunya primary. Menyunting: input garis `border-emphasis` radius 8. Selesai: status per baris (Created ✓, Cancelled, Failed + detail bahaya).",
+  image: "<b>#20 chat-artifact-image.</b> Gambar radius 8 + garis rambut di dalam kartu, tinggi maks 320. “Download” Button secondary kecil di kepala kartu (sekarang tombol buatan di bawah gambar, S4).",
+  audio: "<b>#21 chat-artifact-audio.</b> Pemutar bawaan peramban tetap (aksesibel, papan ketik). Durasi mono 12 abu. Transkrip = disclosure “Show transcript ▸/▾” Button plain, isi 14 di bawah garis rambut.",
+  gallery: "<b>#7 chat-image-gallery.</b> Petak radius 8 (sekarang 12), jarak 6. Hover/fokus = garis aksen 2 px (sekarang bayangan popover, S7). “+N” 15/600 putih di scrim token (sekarang 20 px, S5). Tanpa bingkai kartu (bagian dari jawaban).",
+  lightbox: "<b>#25 chat-image-lightbox.</b> Latar = scrim token `--overlay` (sekarang `bg-background/95` + blur, S6). Close, Previous, Next = IconButton secondary 36 px (area sentuh 44). Kaki info = pil `bg` radius 8: favicon + domain 12 abu + “Open image source ↗” tautan.",
+  office: "<b>#8 chat-office-preview.</b> Tab lembar = segmented (sekarang tombol buatan, S4). Tabel menempel kartu (tanpa kotak dalam): kepala lengket 12/600 abu, sel 13, angka rata kanan, garis rambut, hover `surface`. Kaki 12 abu “Showing 50 of 1,240 rows”.",
+  carousel: "<b>#11 chat-artifact-carousel.</b> Kotak isi `rounded-2xl p-5` di dalam kartu dihapus (S2, S3): slide menempel kartu. Meta “Step 2 · ~5 min” 12 abu, judul slide 15/600 (sekarang 20 `font-display`), isi 14, checklist kotak centang 16, peringatan = callout warn, kode = blok kode radius 8. Kaki: tombol ikon ← →, “2 of 4” 12 abu, “Save as task” Button secondary kecil di kanan (sekarang tombol buatan di atas).",
+  reco: "<b>#6 chat-artifact-recommendation-carousel.</b> Kartu `bg-surface-2 p-4` di dalam kartu dihapus (S2): nama 15/600, subjudul 12 abu, uraian 14/1.5, “Visit ↗” Button secondary kecil. Kaki navigasi sama dengan Carousel (← “1 of 3” →), menggantikan titik 6 px.",
+  options: "<b>#19 chat-artifact-options-card.</b> Kartu opsi berlatar (S2) diganti kolom dipisah garis rambut (2 kolom; satu kolom di bawah 560 px). Judul opsi 15/600 tanpa `font-display`, deskripsi 12 abu, poin = kotak centang 16 yang <b>kosong saat kartu dibuat</b> dan bisa dicentang pengguna (revisi pemilik 2026-11-24; teks dicoret abu saat dicentang, centang hanya keadaan tampilan, tidak dikirim ke model). “Show more” = Button plain di kaki.",
+  quiz: "<b>#13 chat-artifact-quiz.</b> Opsi = baris bernomor seperti kartu pertanyaan (kotak nomor 20 px, garis rambut, hover `surface`), bukan tombol berbatas (S4). Progres “Question 2 of 4” + trek 6 px. Sesudah menjawab: baris benar/salah diberi tanda + callout ok/bad (bukan kotak `bg-*/40`, S6), penjelasan 13, “Next” satu-satunya primary. Skor 20/600 (K-2) tanpa kotak, daftar soal bergaris, “Try again” secondary.",
+  recipe: "<b>#14 chat-artifact-recipe.</b> Bahan = baris bergaris nama ↔ takaran (mono 12 abu, rata kanan). Langkah bernomor “1.” 13 abu (sekarang bulatan aksen), judul langkah 14/600, isi 13 abu. Catatan = callout info (sekarang kotak `bg-surface-2/30`, S6). Judul bagian 12/600 abu.",
+  doc: "<b>#12 chat-artifact-document.</b> Bar alat tiga tombol secondary diganti dua kontrol di kepala kartu: “Copy” secondary kecil + IconButton ⋯ (Download as Markdown / PDF / Word, Request revision). Isi prosa di bawah garis rambut, padding 14.",
+  frame: "<b>Bingkai semua kartu artefak (S1, K-1).</b> Kepala kartu works-design: padding 10/14, ikon 16, judul 15/600, jenis 12 abu; isi dipisah garis rambut 0,5 px; tombol Expand 28 px muncul saat hover. Sekarang: padding 16 rata, judul 14, isi menempel.",
+  featured: "<b>#1 chat-artifact-featured-card.</b> Subjudul 12 abu, deskripsi 14/1.5, kaki dengan Button secondary kecil “Visit ↗” (sekarang tautan buatan radius 12).",
+  compare: "<b>#2 chat-artifact-comparison-card.</b> Tabel menempel di kartu (tanpa kotak dalam dan latar kepala), kepala kolom = nama item 13/600 dengan tautan ↗, label baris 12 abu, sel 13, garis rambut. Lebar sempit: gulir mendatar.",
+  kpi: "<b>#3 chat-artifact-kpi-card.</b> Tile berbatas di dalam kartu (S2) diganti sel dipisah garis rambut; perubahan 12 px dengan ikon tren dan warna teks status. Ukuran nilai = keputusan K-2 (chip 20 / 15).",
+  progress: "<b>#4 chat-artifact-progress.</b> Trek 6 px (sekarang 8), baris dipisah garis rambut, persen mono 12, keterangan 12.",
+  status: "<b>#16 chat-artifact-status.</b> Tiap baris tidak lagi kotak sendiri (S2): baris 9/14 + garis rambut, titik status 8 px + teks status 13 di kanan; detail gagal berwarna teks bahaya.",
+};
+const head = (ic, t, tl, exp) => `<header><span class="ic" aria-hidden="true">${ic}</span><h3>${t}</h3><span class="tl">${tl}</span>${exp ? `<span class="acts"><button class="ibtn" aria-label="Expand to panel" title="Expand to panel">⤢</button></span>` : ""}</header>`;
+const oldHead = (ic, t, tl) => `<header><span class="ic">${ic}</span><h3>${t}</h3><span class="tl">${tl}</span></header>`;
+const answer = (t) => `<p class="answer" style="margin:0">${t}</p>`;
+const KPI = [["Revenue", "$48.2k", "+12%", "up", "↗"], ["Orders", "1,284", "−3%", "down", "↘"], ["Refund rate", "1.9%", "No change", "flat", "–"]];
+const STATUS = [["Build installer", "Done in 4 min", "var(--success)", "Completed"], ["Upload to release", "12 of 40 MB", "var(--accent)", "Active"], ["Notify testers", "", "var(--warning)", "Pending"], ["Update docs site", "Permission denied", "var(--danger)", "Failed"]];
+const PROG = [["Translate chapters", 72, "18 of 25 chapters"], ["Review glossary", 40, ""], ["Proofread", 0, "Starts after review"]];
+const CMP_ITEMS = ["Ollama", "LM Studio", "llama.cpp"];
+const CMP_ROWS = [["Install", "One installer", "One installer", "Build or download binary"], ["Model downloads", "From Works", "In its own app", "Manual"], ["Server", "Starts on login", "Start in app", "Command line"], ["License", "MIT", "Proprietary (free)", "MIT"]];
+
+const navFoot = (i, n, extra = "") => `<div class="sec foot"><button class="ibtn" aria-label="Previous"${i === 1 ? " disabled" : ""}>←</button><span class="cnt">${i} of ${n}</span><button class="ibtn" aria-label="Next">→</button><span class="spacer"></span>${extra}</div>`;
+const oldNav = (i, n, dot) => `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><span class="o-link" style="padding:6px">←</span><span style="display:flex;gap:6px">${Array.from({ length: n }, (_, k) => `<i style="width:${dot}px;height:${dot}px;border-radius:50%;background:${k === i - 1 ? "var(--accent)" : "var(--border)"}"></i>`).join("")}</span><span class="o-link" style="padding:6px">→</span></div>`;
+const QZ = { prompt: "Which command shows the files changed since the last commit?", opts: ["git log", "git status", "git branch", "git fetch"], right: 1, picked: 0 };
+
+const V = {
+  calc: {
+    n: () => { const ed = S.st === "edit";
+      return `<div class="fx" aria-label="Interactive formula">A = P (1 + r/n)<sup>nt</sup><small>A = 10,000,000 × (1 + 0.06/12)<sup>12×5</sup> = 13,488,502</small></div><ul class="vars" style="list-style:none;padding:0;margin:10px 0 0">${[["P", "10,000,000"], ["r", "6%"], ["n", "12"], ["t", "5 years"]].map(([l, v]) => `<li><button class="vchip${ed && l === "r" ? " sel" : ""}"><span>${l}</span><b>${v}</b></button></li>`).join("")}<li><span class="vchip res"><span>A</span><b>13,488,502</b></span></li></ul>${ed ? `<div class="ved"><label><span class="lbl" style="margin-top:0">Interest rate r</span><input class="inp" value="6"></label><label><span class="lbl" style="margin-top:0">Unit</span><select class="inp" style="width:110px"><option>% per year</option></select></label><span class="spacer"></span><button class="btn sm">Reset</button><button class="btn primary sm">Apply</button></div>` : `<small class="hint" style="display:block;margin-top:8px">Click a variable to enter its value.</small>`}`; },
+    o: () => { const ed = S.st === "edit";
+      return `<div class="fx">A = P (1 + r/n)<sup>nt</sup><small>A = 10,000,000 × (1 + 0.06/12)<sup>12×5</sup> = 13,488,502</small></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:16px">${[["P", "10,000,000"], ["r", "6%"], ["n", "12"], ["t", "5 years"]].map(([l, v]) => `<span style="border:.5px solid var(--border);border-radius:8px;padding:4px 10px;font-size:13px"><span style="color:var(--muted)">${l}</span> ${v}</span>`).join("")}<span style="border:.5px solid var(--accent);background:var(--bg-accent);border-radius:12px;padding:4px 10px;font-size:12px;font-weight:600">A 13,488,502</span></div>${ed ? `<div style="margin-top:8px;border:.5px solid var(--border);border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center"><input style="height:32px;width:96px;border:.5px solid var(--border);border-radius:6px;padding:0 8px" value="6"><span class="hint">% per year</span><span style="border:.5px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px">Apply</span></div>` : `<small class="hint">Click a variable to enter its value.</small>`}`; },
+  },
+  calctools: {
+    n: () => { const goal = S.st === "goal";
+      return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" aria-expanded="${goal}">◎ Find a value</button><button class="btn sm">+ Compare scenarios</button></div>${goal ? `<div class="ved" style="margin-top:10px"><label><span class="lbl" style="margin-top:0">Result to reach</span><select class="inp" style="width:120px"><option>A</option></select></label><label><span class="lbl" style="margin-top:0">Goal for A</span><input class="inp" value="15,000,000"></label><label><span class="lbl" style="margin-top:0">Variable to change</span><select class="inp" style="width:120px"><option>r</option></select></label><button class="btn primary sm">Solve</button></div>` : `<div style="display:flex;gap:8px;align-items:center;margin-top:12px"><span class="seg" role="tablist" aria-label="Scenarios">${["Base", "Higher rate", "Longer term"].map((t, i) => `<button role="tab" aria-checked="${i === 1}">${t}</button>`).join("")}</span><button class="ibtn" aria-label="Add scenario">+</button></div><div class="scroll-x" style="margin-top:10px"><table class="otab ctbl"><thead><tr><th></th><th style="text-align:right">Base</th><th class="on" style="text-align:right">Higher rate</th><th style="text-align:right">Longer term</th></tr></thead><tbody>${[["r", "6%", "8%", "6%"], ["t", "5 years", "5 years", "8 years"], ["A", "13,488,502", "14,898,457", "16,141,427"]].map((r, k) => `<tr${k === 2 ? ' style="font-weight:600"' : ""}><th style="font-size:12px;font-weight:400;color:var(--muted)">${r[0]}</th><td class="n">${r[1]}</td><td class="n on">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join("")}</tbody></table></div>`}`; },
+    o: () => { const goal = S.st === "goal";
+      return `<div style="display:flex;gap:6px"><span class="o-link">◎ Find a value</span><span class="o-link">+ Compare scenarios</span></div>${goal ? `<div style="margin-top:12px;border:.5px solid var(--border);border-radius:8px;padding:8px;display:flex;gap:8px;align-items:flex-end;font-size:12px;color:var(--muted)"><label>Result to reach<br><select style="height:32px"><option>A</option></select></label><label>Goal for A<br><input style="height:32px;width:140px;border:.5px solid var(--border);border-radius:6px" value="15,000,000"></label><label>Variable to change<br><select style="height:32px"><option>r</option></select></label></div>` : `<div style="display:flex;gap:6px;margin-top:12px">${["Base", "Higher rate", "Longer term"].map((t, i) => `<span style="border:.5px solid ${i === 1 ? "var(--accent)" : "var(--border)"};border-radius:12px;padding:3px 10px;font-size:12px;${i === 1 ? "background:var(--bg-accent)" : ""}">${t}</span>`).join("")}</div><table class="otab" style="font-size:12px;margin-top:12px"><tbody>${[["r", "6%", "8%", "6%"], ["t", "5 years", "5 years", "8 years"], ["A", "13,488,502", "14,898,457", "16,141,427"]].map((r) => `<tr><th style="color:var(--muted);font-weight:400">${r[0]}</th><td class="n">${r[1]}</td><td class="n" style="background:var(--bg-accent)">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join("")}</tbody></table>`}`; },
+  },
+  sugg: {
+    n: () => { const own = S.st === "own";
+      return `<div class="sugg" role="dialog" aria-label="Suggestions"><header><span style="color:var(--muted)">✦</span><span style="flex:1">What would you like to do next?</span><button class="ibtn" style="border:0" aria-label="Close suggestions">✕</button></header>${["Summarize this into 5 bullet points", "Turn it into a table", "Write a short email to the team"].map((t, k) => `<div class="opt${k === 0 && !own ? " hl" : ""}"><kbd>${k + 1}</kbd><span style="flex:1">${t}</span></div>`).join("")}${own ? `<div class="opt" style="cursor:default"><kbd>✎</kbd><input class="inp" style="flex:1" placeholder="Type your own instruction…" value="Translate it into Indonesian" aria-label="Something else"><button class="btn primary sm">Send</button></div>` : `<div class="opt"><kbd>✎</kbd><span style="flex:1;color:var(--muted)">Something else</span></div>`}<footer><small class="hint" style="flex:1">↑↓ to move · Enter to pick</small><button class="btn plain sm">Skip</button></footer></div><div class="composer">Ask anything…<div class="cbar"><span class="plus">+</span><span class="spacer"></span><span class="send off">↑</span></div></div>`; },
+    o: () => { const own = S.st === "own";
+      return `<div style="border:.5px solid var(--border-emphasis);border-radius:16px;padding:12px;box-shadow:var(--shadow-pop);margin-bottom:8px;background:var(--bg)"><div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600"><span style="color:var(--primary)">✦</span><span style="flex:1">What would you like to do next?</span><span class="hint">✕</span></div>${["Summarize this into 5 bullet points", "Turn it into a table", "Write a short email to the team"].map((t, k) => `<div style="margin-top:6px;display:flex;align-items:center;gap:10px;border:.5px solid var(--border-emphasis);border-radius:12px;padding:8px 10px;font-size:12px"><span style="width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:600">${k + 1}</span>${t}</div>`).join("")}${own ? `<div style="margin-top:6px;display:flex;gap:8px"><input style="flex:1;border:0;border-radius:12px;background:var(--surface-2);padding:8px 10px;font-size:12px" value="Translate it into Indonesian"><span style="border-radius:12px;background:var(--primary);color:#fff;padding:8px 12px;font-size:12px;font-weight:600">Send</span></div>` : `<div style="margin-top:6px;display:flex;align-items:center;gap:10px;border:.5px solid var(--border-emphasis);border-radius:12px;padding:8px 10px;font-size:12px"><span style="width:20px;height:20px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center">✎</span>Something else</div>`}<div style="text-align:right;margin-top:8px;font-size:12px;color:var(--muted)">Skip</div></div><div class="composer">Ask anything…<div class="cbar"><span class="plus">+</span><span class="spacer"></span><span class="send off">↑</span></div></div>`; },
+  },
+  cpv: {
+    n: () => `<div class="cpv"><div class="code">&lt;button class="cta"&gt;Start free trial&lt;/button&gt;</div><div class="pbar"><span aria-hidden="true" style="color:var(--muted)">◉</span><span style="flex:1">Preview</span><button class="btn plain sm">↻ Reload</button><button class="btn plain sm">↗ Open</button></div><div class="pview"><button style="background:#0066d6;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit">Start free trial</button></div><div class="cap">Runs isolated without internet access; external resources (images, fonts, CDN scripts) are not loaded.</div></div>`,
+    o: () => `<div class="cpv"><div class="code">&lt;button class="cta"&gt;Start free trial&lt;/button&gt;</div><div class="pbar" style="font-size:12px;font-weight:600;min-height:36px"><span>◉</span><span style="flex:1">Preview</span><span class="hint">↻ Reload</span><span class="hint">↗</span></div><div class="pview"><button style="background:#0066d6;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit">Start free trial</button></div><div class="cap" style="font-size:11px;opacity:.7;color:var(--fg);background:var(--surface)">Runs isolated without internet access; external resources (images, fonts, CDN scripts) are not loaded.</div></div>`,
+  },
+  actc: {
+    n: () => { const o = S.st === "o", f = S.st === "fail";
+      return `<ul class="acl" aria-label="Agent activity"><li><span class="i">▤</span>Read <code>docs/PLAN.md</code></li><li><span class="i">⌕</span>Searched <code>"price_source"</code> · 6 results</li><li><span class="i">$</span><code>npm run typecheck</code>${f ? `<span style="color:var(--danger-text);font:12px ui-monospace,Consolas,monospace">exit 2</span>` : ""}<span class="chev">${o ? "▾" : "▸"}</span></li>${o ? `<li style="display:block"><div class="kids">src/a.ts:12  ok\nsrc/b.ts:40  ok\nDone in 3.1s</div></li>` : ""}<li><span class="i">✎</span><code>apps/ui/src/components/chat-block.tsx</code></li>${f ? `<li><span class="i">■</span>Ran <code>npm test</code><span>Stopped</span></li>` : ""}</ul>`; },
+    o: () => { const o = S.st === "o", f = S.st === "fail";
+      return `<ul class="acl"><li><span class="i">▤</span>Read <code>docs/PLAN.md</code></li><li><span class="i">⌕</span>Searched <code>"price_source"</code> · 6 results</li><li><span class="i">$</span><code>npm run typecheck</code>${f ? `<span style="color:var(--danger-text);font:12px ui-monospace,Consolas,monospace">exit 2</span>` : ""}<span class="chev" style="opacity:.7">${o ? "⌄" : "›"}</span></li>${o ? `<li style="display:block"><div class="kids" style="border-left:1px solid var(--border)">src/a.ts:12  ok\nsrc/b.ts:40  ok\nDone in 3.1s</div></li>` : ""}<li><span class="i">✎</span><code>apps/ui/src/components/chat-block.tsx</code></li>${f ? `<li><span class="i">■</span>Ran <code>npm test</code><span>Stopped</span></li>` : ""}</ul>`; },
+  },
+  math: {
+    n: () => `<div class="fx">∫<sub>0</sub><sup>1</sup> x² dx = 1/3</div><small class="hint">Tidak berubah: blok KaTeX tetap.</small>`,
+    o: () => `<div class="fx">∫<sub>0</sub><sup>1</sup> x² dx = 1/3</div>`,
+  },
+  chart: {
+    n: () => `<section class="ab">${head("📈", "Monthly visitors", "Chart", true)}<div class="chartbox"><svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-label="Line chart"><g stroke="var(--border)" stroke-width=".5">${[40, 80, 120, 160].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}"/>`).join("")}</g><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="0,150 100,130 200,120 300,90 400,95 500,60 600,40"/><polyline fill="none" stroke="var(--warning)" stroke-width="2" points="0,170 100,160 200,150 300,140 400,120 500,118 600,100"/></svg><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px">${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"].map((m) => `<span>${m}</span>`).join("")}</div></div><div class="legend"><span><i style="background:var(--accent)"></i>Website</span><span><i style="background:var(--warning)"></i>App</span></div></section>`,
+    o: () => `<section class="old">${oldHead("📈", "Monthly visitors", "Chart")}<div style="border:1px solid var(--border);border-radius:8px;padding:8px"><svg viewBox="0 0 600 256" style="width:100%;height:256px" preserveAspectRatio="none"><g stroke="var(--border)" stroke-dasharray="3 3">${[50, 100, 150, 200].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}"/>`).join("")}</g><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="0,190 100,165 200,150 300,115 400,120 500,75 600,50"/><polyline fill="none" stroke="var(--warning)" stroke-width="2" points="0,215 100,200 200,190 300,175 400,150 500,148 600,125"/></svg><div style="text-align:center;font-size:12px;margin-top:6px"><span style="color:var(--accent)">■</span> Website &nbsp; <span style="color:var(--warning)">■</span> App</div></div></section>`,
+  },
+  param: {
+    n: () => `<section class="ab">${head("ƒ", "y = a·sin(bx)", "Parametric chart", true)}<div class="chartbox"><svg viewBox="0 0 600 200" preserveAspectRatio="none"><line x1="0" x2="600" y1="100" y2="100" stroke="var(--border)" stroke-width=".5"/><path fill="none" stroke="var(--accent)" stroke-width="2" d="${Array.from({ length: 61 }, (_, k) => `${k ? "L" : "M"}${k * 10},${(100 - 70 * Math.sin(k / 6)).toFixed(1)}`).join("")}"/></svg></div>${[["Amplitude a", 70, "1.40"], ["Frequency b", 35, "0.83"]].map(([l, v, val]) => `<div class="sl"><span>${l}</span><div class="rng" role="slider" aria-label="${l}" aria-valuenow="${val}"><span class="t"></span><span class="f" style="width:${v}%"></span><span class="k" style="left:${v}%"></span></div><code>${val}</code></div>`).join("")}<div class="sec"><button class="btn plain sm">Show analysis</button></div></section>`,
+    o: () => `<section class="old">${oldHead("ƒ", "y = a·sin(bx)", "Parametric chart")}<svg viewBox="0 0 600 200" style="width:100%;height:200px;border:1px solid var(--border);border-radius:8px" preserveAspectRatio="none"><path fill="none" stroke="var(--accent)" stroke-width="2" d="${Array.from({ length: 61 }, (_, k) => `${k ? "L" : "M"}${k * 10},${(100 - 70 * Math.sin(k / 6)).toFixed(1)}`).join("")}"/></svg>${[["Amplitude a", 70, "1.40"], ["Frequency b", 35, "0.83"]].map(([l, v, val]) => `<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px"><span style="width:100px">${l}</span><input type="range" value="${v}" style="flex:1;accent-color:var(--accent)"><code>${val}</code></div>`).join("")}<p style="margin:8px 0 0;font-size:12px;color:var(--link)">Show analysis</p></section>`,
+  },
+  diagram: {
+    n: () => `<section class="ab" style="overflow:visible;position:relative"><header><span class="ic" aria-hidden="true">⌘</span><h3>Sign-in flow</h3><span class="tl">Diagram</span><span class="acts"><button class="ibtn" aria-label="Copy diagram code">⧉</button><button class="ibtn" aria-label="More actions" aria-expanded="${S.st === "menu"}">⋯</button><button class="ibtn" aria-label="Expand to panel">⤢</button></span></header>${S.st === "menu" ? `<div class="menu" style="top:42px;right:46px"><button>Save as SVG</button><button>Save as PNG</button><div style="height:.5px;background:var(--border);margin:4px 6px"></div><button>View source</button></div>` : ""}${S.st === "err" ? `<div class="sec"><div class="callout bad" style="margin:0;display:flex;align-items:center;gap:10px"><span style="flex:1"><b>Could not draw this diagram.</b> Line 4: unexpected token “--&gt;&gt;”.</span><button class="btn sm">Try to fix</button></div></div>` : `<div class="dgm"><span class="node">User</span><span class="arrow">→</span><span class="node">Sign-in page</span><span class="arrow">→</span><span class="node">Auth server</span><span class="arrow">→</span><span class="node">Home</span><span class="seg zoom" role="group" aria-label="Zoom"><button aria-label="Zoom out">−</button><button aria-label="Reset zoom">100%</button><button aria-label="Zoom in">+</button></span></div>`}</section>`,
+    o: () => `<section class="old">${oldHead("⌘", "Sign-in flow", "Diagram")}<div style="display:flex;gap:4px;justify-content:flex-end;margin-bottom:8px">${["⧉", "SVG", "PNG", "−", "+", "↺", "⛶", "⤢"].map((x) => `<span class="ibtn" style="width:auto;min-width:28px;padding:0 4px">${x}</span>`).join("")}</div>${S.st === "err" ? `<div style="border:.5px solid var(--danger);background:var(--bg-danger);border-radius:12px;padding:12px;font-size:13px;color:var(--danger-text)">Could not draw this diagram. Line 4: unexpected token.</div>` : `<div style="display:flex;justify-content:center;padding:18px"><span class="node">User</span><span class="arrow">→</span><span class="node">Sign-in page</span><span class="arrow">→</span><span class="node">Auth server</span><span class="arrow">→</span><span class="node">Home</span></div>`}</section>`,
+  },
+  action: {
+    n: () => { const ops = [["Create", "", "Buy a birthday gift for Rina", "Work · due Friday"], ["Update", "", "Move “Dentist” to 10:00 tomorrow", ""], ["Delete", "bad", "Remove “Old gym plan”", ""]];
+      const res = [["up", "✓ Created"], ["up", "✓ Updated"], ["flat", "Cancelled"]];
+      const edit = S.st === "edit", done = S.st === "done";
+      return `<section class="ab"><header><span class="ic" aria-hidden="true">✎</span><h3>Proposed changes</h3><span class="tl">3 actions</span></header>${ops.map(([k, b, t, d], i) => `<div class="r" style="align-items:flex-start"><span class="badge ${b || ""}" style="flex:none;margin-top:2px">${k}</span><div class="l">${edit && i === 0 ? `<label class="lbl" style="margin-top:0">Title</label><input class="inp" value="${t}"><label class="lbl">Detail (optional)</label><input class="inp" placeholder="Detail (optional)"><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><span class="seg" role="radiogroup">${["Personal", "Work", "Finance", "Health", "Other"].map((c) => `<button aria-checked="${c === "Work"}">${c}</button>`).join("")}</span><span class="spacer"></span><button class="btn sm">Done editing</button></div>` : `<b style="white-space:normal">${t}</b>${d ? `<small>${d}</small>` : ""}${done && i === 2 ? "" : ""}`}</div>${done ? `<span class="${res[i][0]}" style="font-size:13px;flex:none">${res[i][1]}</span>` : edit && i === 0 ? "" : `<button class="btn plain sm" style="flex:none">Edit</button>`}</div>`).join("")}${done ? "" : `<div class="sec foot"><span class="spacer"></span><button class="btn sm">Reject all</button><button class="btn primary sm"${edit ? " disabled" : ""}>Approve all</button></div>`}</section>`; },
+    o: () => { const ops = [["Create", "Buy a birthday gift for Rina"], ["Update", "Move “Dentist” to 10:00 tomorrow"], ["Delete", "Remove “Old gym plan”"]];
+      return `<section class="old" style="border-color:var(--accent)">${oldHead("✎", "Proposed changes", "Action")}<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><span class="btn primary sm">Approve all</span></div>${ops.map(([k, t]) => `<div style="border:.5px solid var(--border);border-radius:12px;padding:12px;margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${t}</span><span style="background:var(--surface-2);border-radius:999px;padding:2px 8px;font-size:12px;color:var(--muted);flex:none">${k}</span></div><div style="display:flex;gap:6px;margin-top:8px"><span class="btn sm">Edit</span><span class="btn primary sm" style="margin-left:auto">Approve</span><span class="btn sm">Reject</span></div></div>`).join("")}</section>`; },
+  },
+  image: {
+    n: () => `<section class="ab"><header><span class="ic" aria-hidden="true">▣</span><h3>Mountain lake at dawn</h3><span class="tl">Image</span><span class="acts"><button class="btn sm">Download</button><button class="ibtn" aria-label="Expand to panel">⤢</button></span></header><div class="sec"><div class="img8 ph" role="img" aria-label="Mountain lake at dawn" style="max-height:320px;width:100%"></div></div></section>`,
+    o: () => `<section class="old">${oldHead("▣", "Mountain lake at dawn", "Image")}<div class="ph" style="border-radius:12px;width:100%;max-height:320px"></div><span class="o-link" style="margin-top:8px">⇩ Download</span></section>`,
+  },
+  audio: {
+    n: () => `<section class="ab">${head("♪", "Summary read aloud", "Audio")}<div class="sec" style="display:flex;align-items:center;gap:10px"><audio controls preload="none" aria-label="Spoken audio" style="flex:1;height:36px"></audio><code style="font-size:12px;color:var(--muted)">1:42</code></div><div class="sec"><button class="btn plain sm" aria-expanded="${S.st === "o"}">${S.st === "o" ? "Hide transcript ▾" : "Show transcript ▸"}</button>${S.st === "o" ? `<p style="margin:8px 0 0;line-height:1.5">This week revenue rose twelve percent, orders fell three percent, and the refund rate stayed flat at one point nine percent.</p>` : ""}</div></section>`,
+    o: () => `<section class="old">${oldHead("♪", "Summary read aloud", "Audio")}<div style="display:flex;align-items:center;gap:12px"><audio controls preload="none" style="flex:1;height:40px"></audio><small class="hint">1:42</small></div><p style="margin:8px 0 0;color:var(--muted)">▸ Transcript</p>${S.st === "o" ? `<p style="margin:8px 0 0">This week revenue rose twelve percent, orders fell three percent, and the refund rate stayed flat at one point nine percent.</p>` : ""}</section>`,
+  },
+  gallery: {
+    n: () => `<div class="gal">${["ph", "ph ph2", "ph ph3", "ph ph4"].map((c, i) => `<a href="#" class="${c}${i === 1 ? " hov" : ""}" aria-label="View image">${i === 3 ? `<span class="more">+5</span>` : ""}</a>`).join("")}</div><small class="hint">Hover/fokus pada gambar ke-2: garis aksen 2 px.</small>`,
+    o: () => `<div class="gal" style="gap:8px">${["ph", "ph ph2", "ph ph3", "ph ph4"].map((c, i) => `<a href="#" class="${c}" style="border-radius:12px;${i === 1 ? "box-shadow:var(--shadow-pop);z-index:1" : ""}">${i === 3 ? `<span class="more" style="font-size:20px">+5</span>` : ""}</a>`).join("")}</div><small class="hint">Hover pada gambar ke-2: bayangan popover.</small>`,
+  },
+  lightbox: {
+    n: () => `<div class="lbx" role="dialog" aria-label="Mountain lake at dawn"><button class="ibtn" style="top:12px;right:12px" aria-label="Close">✕</button><button class="ibtn" style="left:12px;top:45%" aria-label="Previous image">‹</button><button class="ibtn" style="right:12px;top:45%" aria-label="Next image">›</button><div class="ph" style="width:62%;border-radius:var(--r-control)"></div><div class="info"><span style="width:14px;height:14px;border-radius:3px;background:var(--surface-2);display:inline-block"></span><span style="color:var(--muted)">unsplash.com</span><a href="#" style="color:var(--link);text-decoration:none">Open image source ↗</a><span style="color:var(--muted)">2 of 9</span></div></div>`,
+    o: () => `<div class="lbx" style="background:var(--bg);opacity:.97"><span class="ibtn" style="top:12px;right:12px;width:44px;height:44px;background:var(--surface);border-radius:12px">✕</span><span class="ibtn" style="left:12px;top:45%;width:44px;height:44px;background:var(--surface);border-radius:12px">‹</span><span class="ibtn" style="right:12px;top:45%;width:44px;height:44px;background:var(--surface);border-radius:12px">›</span><div class="ph" style="width:62%;border-radius:12px"></div><div class="info" style="background:var(--surface);border:.5px solid var(--border);border-radius:12px"><span style="color:var(--muted)">unsplash.com</span><u style="color:var(--link)">Open image source</u></div></div>`,
+  },
+  office: {
+    n: () => { const rows = [["2026-11-01", "Jakarta", "142", "$12,480"], ["2026-11-01", "Bandung", "87", "$7,320"], ["2026-11-02", "Surabaya", "103", "$9,010"], ["2026-11-02", "Medan", "64", "$5,440"]];
+      return `<section class="ab">${head("▦", "sales-november.xlsx", "Spreadsheet", true)}<div class="sec"><span class="seg" role="tablist">${["Orders", "Returns", "Summary"].map((t, i) => `<button role="tab" aria-checked="${i === 0}">${t}</button>`).join("")}</span></div><div class="scroll-x"><table class="otab"><thead><tr><th>Date</th><th>City</th><th style="text-align:right">Orders</th><th style="text-align:right">Revenue</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join("")}</tbody></table></div><div class="sec" style="font-size:12px;color:var(--muted)">Showing 50 of 1,240 rows</div></section>`; },
+    o: () => { const rows = [["2026-11-01", "Jakarta", "142", "$12,480"], ["2026-11-01", "Bandung", "87", "$7,320"], ["2026-11-02", "Surabaya", "103", "$9,010"], ["2026-11-02", "Medan", "64", "$5,440"]];
+      return `<section class="old">${oldHead("▦", "sales-november.xlsx", "Spreadsheet")}<div style="border:.5px solid var(--border);border-radius:12px;overflow:hidden"><div style="display:flex;gap:4px;padding:8px;border-bottom:.5px solid var(--border)">${["Orders", "Returns", "Summary"].map((t, i) => `<span style="padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;${i === 0 ? "background:var(--bg-accent);color:var(--link)" : "color:var(--muted)"}">${t}</span>`).join("")}</div><table class="otab" style="font-size:12px"><thead><tr style="background:var(--surface)">${["Date", "City", "Orders", "Revenue"].map((h) => `<th style="background:var(--surface);color:var(--fg);border-top:0">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table><p style="margin:0;padding:8px 12px;border-top:.5px solid var(--border);font-size:12px;color:var(--muted)">Showing 50 of 1,240 rows</p></div></section>`; },
+  },
+  carousel: {
+    n: () => { const warn = S.st === "s2";
+      return `<section class="ab">${head("❐", "Set up a local model", "Carousel", true)}<div class="sec"><small class="hint">Four steps to run Qwen on your computer with Ollama.</small></div><div class="sec slide"><div class="meta">Step ${warn ? 3 : 2} · ~${warn ? 2 : 5} min</div><h4>${warn ? "Start the server" : "Download the model"}</h4><p>${warn ? "Run the command below in a terminal. Keep the window open while you use the model." : "Pick a size that fits your memory. The 7B model needs about 5 GB of free RAM."}</p>${warn ? `<div class="callout warn" style="margin:8px 0 0">The server listens on port 11434. Close other apps that use this port first.</div><pre class="codeb">ollama serve</pre>` : `<label class="chk"><input type="checkbox"> Check free memory in Task Manager</label><label class="chk"><input type="checkbox"> Run <code>ollama pull qwen2.5:7b</code></label>`}</div>${navFoot(warn ? 3 : 2, 4, `<button class="btn sm">Save as task</button>`)}</section>`; },
+    o: () => { const warn = S.st === "s2";
+      return `<section class="old">${oldHead("❐", "Set up a local model", "Carousel")}<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px"><span style="flex:1;color:var(--muted)">Four steps to run Qwen on your computer with Ollama.</span><span class="o-link" style="font-size:14px;padding:6px 10px">☰ Save as task</span></div><div style="border:.5px solid var(--border);background:var(--surface);border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between"><b style="font-size:20px;font-family:Georgia,serif">${warn ? "Start the server" : "Download the model"}</b><small class="hint">◷ ${warn ? 2 : 5} min</small></div><p style="margin:12px 0">${warn ? "Run the command below in a terminal. Keep the window open while you use the model." : "Pick a size that fits your memory. The 7B model needs about 5 GB of free RAM."}</p>${warn ? `<div style="border:.5px solid var(--danger);background:var(--bg-danger);color:var(--danger-text);border-radius:12px;padding:12px">⚠ The server listens on port 11434. Close other apps that use this port first.</div>` : `<div style="font-size:15px">☑ Check free memory in Task Manager<br>☐ Run ollama pull qwen2.5:7b</div>`}</div>${oldNav(warn ? 3 : 2, 4, 8)}<p class="hint" style="text-align:center;margin:6px 0 0">${warn ? 3 : 2} / 4</p></section>`; },
+  },
+  reco: {
+    n: () => `<section class="ab">${head("☆", "Note-taking apps", "Recommendations", true)}<div class="sec slide"><h4 style="margin-top:0">Obsidian</h4><small class="hint">Free for personal use · Windows, macOS, Linux</small><p>Plain Markdown files in a folder you own. Strong linking and a large plugin library.</p><button class="btn sm" style="margin-top:8px">Visit ↗</button></div>${navFoot(1, 3)}</section>`,
+    o: () => `<section class="old">${oldHead("☆", "Note-taking apps", "Recommendations")}<div style="background:var(--surface-2);border-radius:12px;padding:16px"><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-family:Georgia,serif">Obsidian</b><br><small class="hint">Free for personal use · Windows, macOS, Linux</small></div><span class="o-link" style="align-self:flex-start">↗ Visit</span></div><p style="margin:8px 0 0;line-height:1.6">Plain Markdown files in a folder you own. Strong linking and a large plugin library.</p></div>${oldNav(1, 3, 6)}<p class="hint" style="text-align:center;margin:6px 0 0">1 / 3</p></section>`,
+  },
+  options: {
+    n: () => `<section class="ab">${head("☷", "Ways to back up your notes", "Options")}<div class="optg">${[["Cloud folder", "Sync the vault with OneDrive or Google Drive.", ["Works on every device", "Free up to 5 GB", "Conflicts if two devices edit at once"]], ["Git repository", "Commit the vault to a private GitHub repository.", ["Full history of every change", "Needs a little setup", "Best for one main computer"]]].map(([t, d, b]) => `<div><h4>${t}</h4><small class="hint">${d}</small><ul>${b.map((x) => `<li><label class="chk" style="margin:0"><input type="checkbox"> ${x}</label></li>`).join("")}</ul></div>`).join("")}</div><div class="sec"><button class="btn plain sm">Show more</button></div></section>`,
+    o: () => `<section class="old">${oldHead("☷", "Ways to back up your notes", "Options")}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[["Cloud folder", "Sync the vault with OneDrive or Google Drive.", ["Works on every device", "Free up to 5 GB", "Conflicts if two devices edit at once"]], ["Git repository", "Commit the vault to a private GitHub repository.", ["Full history of every change", "Needs a little setup", "Best for one main computer"]]].map(([t, d, b]) => `<div style="background:var(--surface-2);border-radius:12px;padding:16px"><b style="font-family:Georgia,serif">${t}</b><p class="hint" style="margin:6px 0">${d}</p>${b.map((x) => `<div style="display:flex;gap:8px;margin-top:4px"><span style="width:14px;height:14px;border:.5px solid var(--border);border-radius:4px;flex:none;margin-top:3px"></span>${x}</div>`).join("")}</div>`).join("")}</div><p style="margin:8px 0 0;font-size:12px;color:var(--link)">Show more</p></section>`,
+  },
+  quiz: {
+    n: () => {
+      if (S.st === "score") return `<section class="ab">${head("?", "Git basics", "Quiz")}<div class="sec"><div style="font-size:20px;font-weight:600">3 of 4</div><small class="hint">Your score</small></div>${[["Which command shows the files changed…", 1, "git status"], ["How do you create a new branch?", 1, "git switch -c"], ["What does git fetch do?", 0, "Downloads without merging"], ["How do you undo the last commit but keep changes?", 1, "git reset --soft HEAD~1"]].map(([q, ok, a]) => `<div class="r"><span aria-hidden="true" class="${ok ? "up" : "down"}" style="width:16px;text-align:center">${ok ? "✓" : "✕"}</span><div class="l"><b>${q}</b><small>${ok ? "" : "Correct: "}${a}</small></div>${ok ? "" : `<button class="btn plain sm">Review</button>`}</div>`).join("")}<div class="sec foot"><button class="btn sm">↺ Try again</button></div></section>`;
+      const done = S.st !== "q"; const picked = S.st === "right" ? QZ.right : QZ.picked;
+      return `<section class="ab">${head("?", "Git basics", "Quiz")}<div class="sec"><div class="qtop"><span>Question 2 of 4</span></div><div class="bar" aria-hidden="true"><i style="width:50%;background:var(--accent)"></i></div><h4 style="margin:10px 0 0">${QZ.prompt}</h4></div>${QZ.opts.map((o, k) => { const isR = done && k === QZ.right, isW = done && k === picked && k !== QZ.right; return `<div class="qopt${isR ? " ok" : ""}${isW ? " bad" : ""}${done && !isR && !isW ? " dim" : ""}"><kbd>${k + 1}</kbd><span style="flex:1">${o}</span>${isR ? `<span class="up" aria-label="Correct">✓</span>` : isW ? `<span class="down" aria-label="Your answer, wrong">✕</span>` : ""}</div>`; }).join("")}${done ? `<div class="sec">${S.st === "wrong" ? `<div class="callout bad" style="margin:0 0 8px"><b>Not quite.</b> git log lists past commits, not changes that are not committed yet.</div>` : `<div class="callout ok" style="margin:0 0 8px"><b>Correct.</b></div>`}<p style="margin:0;font-size:13px;color:var(--muted)">git status compares the working folder with the last commit and lists changed, staged, and new files.</p></div>` : `<div class="sec"><button class="btn plain sm">💡 Show hint</button></div>`}<div class="sec foot"><span class="spacer"></span><button class="btn primary sm"${done ? "" : " disabled"}>Next</button></div></section>`;
+    },
+    o: () => {
+      if (S.st === "score") return `<section class="old">${oldHead("?", "Git basics", "Quiz")}<div style="border:.5px solid var(--border);background:var(--surface);border-radius:12px;padding:16px;text-align:center"><div style="font-size:26px;font-weight:600">3 / 4</div><small class="hint">Your score</small></div>${["Which command shows the files changed…", "How do you create a new branch?", "What does git fetch do?", "How do you undo the last commit…"].map((q, k) => `<div style="display:flex;gap:8px;margin-top:8px"><span class="${k === 2 ? "down" : "up"}">${k === 2 ? "✕" : "✓"}</span><span style="flex:1">${q}</span>${k === 2 ? `<u style="font-size:12px;font-weight:600">Review</u>` : ""}</div>`).join("")}<span class="o-link" style="margin-top:12px">↺ Try again</span></section>`;
+      const done = S.st !== "q"; const picked = S.st === "right" ? QZ.right : QZ.picked;
+      return `<section class="old">${oldHead("?", "Git basics", "Quiz")}<div style="display:flex;gap:8px;margin-bottom:12px">${[1, 1, 0, 0].map((x, k) => `<i style="flex:1;height:6px;border-radius:999px;background:${k < 1 ? "var(--success)" : k === 1 ? "var(--accent)" : "var(--surface-2)"}"></i>`).join("")}</div><b>${QZ.prompt}</b>${QZ.opts.map((o, k) => { const isR = done && k === QZ.right, isW = done && k === picked && k !== QZ.right; return `<div style="margin-top:8px;border:.5px solid ${isR ? "var(--success)" : isW ? "var(--danger)" : "var(--border)"};border-radius:12px;padding:8px 12px;${isR ? "background:var(--bg-success)" : isW ? "background:var(--bg-danger)" : ""}">${isR ? "✓ " : isW ? "✕ " : ""}${o}</div>`; }).join("")}${done ? `<div style="margin-top:12px;border:.5px solid ${S.st === "wrong" ? "var(--danger)" : "var(--success)"};border-radius:12px;padding:12px;background:${S.st === "wrong" ? "var(--bg-danger)" : "var(--bg-success)"}"><small style="font-weight:600">${S.st === "wrong" ? "Why your choice is not quite right" : "Why this is right"}</small><br>${S.st === "wrong" ? "git log lists past commits, not changes that are not committed yet." : "git status lists changed files."}</div>` : `<p class="hint" style="margin-top:12px">💡 Show hint</p>`}<div style="text-align:right;margin-top:12px"><span class="btn primary sm" style="opacity:${done ? 1 : .5}">Next</span></div></section>`;
+    },
+  },
+  recipe: {
+    n: () => `<section class="ab">${head("☕", "Iced coffee", "Recipe")}<div class="sec"><small class="hint">Strong, cold, and ready in five minutes.</small></div><div class="sec sub">Ingredients</div>${[["Ground coffee", "20 g"], ["Hot water", "100 ml"], ["Ice", "1 cup"], ["Milk", "150 ml"]].map(([n, a]) => `<div class="r ing"><div class="l"><b>${n}</b></div><code>${a}</code></div>`).join("")}<div class="sec sub">Steps</div>${[["Brew", "Pour the hot water over the coffee and wait 4 minutes."], ["Chill", "Fill a glass with ice and pour the coffee over it."], ["Finish", "Top with milk and stir."]].map(([t, c], k) => `<div class="r step"><span class="no">${k + 1}.</span><div class="l"><b>${t}</b><small>${c}</small></div></div>`).join("")}<div class="sec"><div class="callout info" style="margin:0">Use coarse grounds so the coffee does not turn bitter.</div></div></section>`,
+    o: () => `<section class="old">${oldHead("☕", "Iced coffee", "Recipe")}<small class="hint">Strong, cold, and ready in five minutes.</small><p style="margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--muted)">Ingredients</p>${["20 g ground coffee", "100 ml hot water", "1 cup ice", "150 ml milk"].map((x) => `<div style="display:flex;gap:8px;margin-top:4px"><span style="width:14px;height:14px;border:.5px solid var(--border);border-radius:4px;flex:none;margin-top:3px"></span>${x}</div>`).join("")}<p style="margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--muted)">Steps</p>${[["Brew", "Pour the hot water over the coffee and wait 4 minutes."], ["Chill", "Fill a glass with ice and pour the coffee over it."], ["Finish", "Top with milk and stir."]].map(([t, c], k) => `<div style="display:flex;gap:8px;margin-top:8px"><span style="width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;flex:none">${k + 1}</span><div><b>${t}</b><div style="color:var(--muted)">${c}</div></div></div>`).join("")}<p style="margin:12px 0 0;border:.5px solid var(--border);background:var(--surface);border-radius:12px;padding:8px;font-size:12px;color:var(--muted)">Use coarse grounds so the coffee does not turn bitter.</p></section>`,
+  },
+  doc: {
+    n: () => `<section class="ab" style="overflow:visible;position:relative"><header><span class="ic" aria-hidden="true">▤</span><h3>Release notes 1.12.0</h3><span class="tl">Document</span><span class="acts"><button class="btn sm">Copy</button><button class="ibtn" aria-label="More actions" aria-expanded="${S.st === "menu"}">⋯</button><button class="ibtn" aria-label="Expand to panel">⤢</button></span></header>${S.st === "menu" ? `<div class="menu" style="top:42px;right:46px"><button>Download as Markdown</button><button>Download as PDF</button><button>Download as Word</button><div style="height:.5px;background:var(--border);margin:4px 6px"></div><button>Request revision</button></div>` : ""}<div class="sec prose"><h4>What's new</h4><ul><li>Install local models from the catalog with one click.</li><li>See a live status table for every API key.</li></ul><p>Update from <b>Settings › About</b>. Your chats and settings stay as they are.</p></div></section>`,
+    o: () => `<section class="old">${oldHead("▤", "Release notes 1.12.0", "Document")}<div style="display:flex;gap:8px;border-bottom:.5px solid var(--border);padding-bottom:12px"><button class="btn sm">⇩ Download ▾</button><button class="btn sm">⧉ Copy</button><button class="btn sm">Request revision</button></div><div class="prose" style="margin-top:8px"><h4>What's new</h4><ul><li>Install local models from the catalog with one click.</li><li>See a live status table for every API key.</li></ul><p>Update from <b>Settings › About</b>. Your chats and settings stay as they are.</p></div></section>`,
+  },
+  frame: {
+    n: () => `<section class="ab">${head("▦", "Q3 sales by region", "Table", true)}<div class="sec" style="color:var(--muted);font-size:13px">Content of the artifact starts below a hairline.</div></section>`,
+    o: () => `<section class="old">${oldHead("▦", "Q3 sales by region", "Table")}<div style="color:var(--muted);font-size:13px">Content of the artifact starts right under the title.</div></section>`,
+  },
+  featured: {
+    n: () => `<section class="ab">${head("✦", "Ollama", "Featured")}<div class="sec"><small class="hint">Run models on your own computer</small><p style="margin:4px 0 0;line-height:1.5">Ollama runs open models like Llama, Qwen, and Gemma locally. Works can use it as a provider without an API key.</p></div><div class="sec"><button class="btn sm">Visit ↗</button></div></section>`,
+    o: () => `<section class="old">${oldHead("✦", "Ollama", "Featured")}<small class="hint">Run models on your own computer</small><p style="margin:8px 0;line-height:1.6">Ollama runs open models like Llama, Qwen, and Gemma locally. Works can use it as a provider without an API key.</p><span class="o-link">↗ Visit</span></section>`,
+  },
+  compare: {
+    n: () => `<section class="ab">${head("⚖", "Local model runners", "Comparison")}<div class="scroll-x"><table class="ctab"><thead><tr><th></th>${CMP_ITEMS.map((i) => `<th><a href="#">${i} ↗</a></th>`).join("")}</tr></thead><tbody>${CMP_ROWS.map((r) => `<tr><th>${r[0]}</th>${r.slice(1).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`,
+    o: () => `<section class="old">${oldHead("⚖", "Local model runners", "Comparison")}<div style="border:.5px solid var(--border);border-radius:12px;overflow:hidden"><table class="ctab" style="font-size:12px"><thead><tr style="background:var(--surface)"><th style="padding:6px 8px;border-top:0"></th>${CMP_ITEMS.map((i) => `<th style="padding:6px 8px;border-top:0;font-weight:600;color:var(--fg);font-size:12px">${i} ↗</th>`).join("")}</tr></thead><tbody>${CMP_ROWS.map((r) => `<tr><th style="padding:6px 8px;font-weight:600;color:var(--fg)">${r[0]}</th>${r.slice(1).map((c) => `<td style="padding:6px 8px">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`,
+  },
+  kpi: {
+    n: () => `<section class="ab">${head("◔", "This week", "KPI")}<div class="kpi" style="grid-template-columns:repeat(3,minmax(0,1fr))">${KPI.map(([l, v, c, t, i]) => `<div><div class="lb">${l}</div><div class="v" style="font-size:${S.k2}px">${v}</div><div class="ch ${t}"><span aria-hidden="true">${i}</span>${c}</div></div>`).join("")}</div></section>`,
+    o: () => `<section class="old">${oldHead("◔", "This week", "KPI")}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">${KPI.map(([l, v, c, t, i]) => `<div class="o-tile"><div class="hint">${l}</div><div style="font-size:20px;font-weight:600;margin-top:4px">${v}</div><div class="hint ${t}" style="font-weight:600;margin-top:4px">${i} ${c}</div></div>`).join("")}</div></section>`,
+  },
+  progress: {
+    n: () => `<section class="ab">${head("∿", "Book translation", "Progress")}${PROG.map(([l, v, c]) => `<div class="sec pr"><div class="top"><b>${l}</b><code>${v}%</code></div><div class="bar" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="${l}"><i style="width:${v}%;background:var(--accent)"></i></div>${c ? `<small>${c}</small>` : ""}</div>`).join("")}</section>`,
+    o: () => `<section class="old">${oldHead("∿", "Book translation", "Progress")}${PROG.map(([l, v, c]) => `<div style="margin-top:14px"><div style="display:flex"><span style="flex:1">${l}</span><code style="color:var(--muted)">${v}%</code></div><div style="height:8px;border-radius:999px;background:var(--surface-2);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${v}%;background:var(--accent)"></i></div>${c ? `<small class="hint">${c}</small>` : ""}</div>`).join("")}</section>`,
+  },
+  status: {
+    n: () => `<section class="ab">${head("◉", "Release 1.12.0", "Status")}${STATUS.map(([l, d, c, s]) => `<div class="r"><span class="st"><i style="background:${c}"></i></span><div class="l"><b>${l}</b>${d ? `<small${s === "Failed" ? ' style="color:var(--danger-text)"' : ""}>${d}</small>` : ""}</div><span style="font-size:13px;color:var(--muted)">${s}</span></div>`).join("")}</section>`,
+    o: () => `<section class="old">${oldHead("◉", "Release 1.12.0", "Status")}${STATUS.map(([l, d, c, s]) => `<div class="o-row"><i style="width:10px;height:10px;border-radius:50%;background:${c};flex:none"></i><div style="flex:1"><div>${l}</div>${d ? `<small class="hint">${d}</small>` : ""}</div><small class="hint">${s}</small></div>`).join("")}</section>`,
+  },
+};
+
+function render() {
+  $("#tabs").innerHTML = TABS.map(([id, l]) => `<button class="mk-tab" role="tab" aria-selected="${S.v === id}" data-v="${id}">${l}</button>`).join("");
+  $("#note").innerHTML = NOTES[S.v];
+  const chips = [["mode", "Tampilan", [["both", "Banding"], ["new", "Usulan"], ["old", "Sekarang"]]], ["w", "Lebar", [["720", "720"], ["1280", "1280"]]]];
+  if (S.v === "kpi") chips.push(["k2", "K-2", [["20", "Nilai 20 px"], ["15", "Nilai 15 px"]]]);
+  if (STATES[S.v]) { if (!STATES[S.v].some(([k]) => k === S.st)) S.st = STATES[S.v][0][0]; chips.push(["st", "Keadaan", STATES[S.v]]); }
+  $("#states").innerHTML = chips.map(([k, lab, opts]) => `<span>${lab}:</span>${opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${S[k] === v}" data-k="${k}" data-val="${v}">${l}</button>`).join("")}`).join("");
+  const v = V[S.v];
+  const wrap = (inner) => `<div class="stagechat"><div class="col">${answer("Here is the summary you asked for.")}${inner}</div></div>`;
+  const cw = S.w === "720" ? 688 : 1248;
+  let html;
+  if (S.mode === "new") html = wrap(v.n());
+  else if (S.mode === "old") html = wrap(v.o());
+  else html = `<div class="cmp" style="grid-template-columns:${S.w === "720" ? "1fr" : "1fr 1fr"}"><div><h5>Usulan</h5>${wrap(v.n())}</div><div><h5>Sekarang (perkiraan dari kode)</h5>${wrap(v.o())}</div></div>`;
+  $("#root").style.maxWidth = cw + "px";
+  $("#root").innerHTML = html;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-v],[data-k]"); if (!t) return;
+  if (t.dataset.v) S.v = t.dataset.v; else S[t.dataset.k] = t.dataset.val;
+  render();
+});
+const setTheme = (t) => {
+  document.documentElement.dataset.theme = t;
+  $("#theme").setAttribute("aria-pressed", t === "dark");
+  $("#theme").textContent = t === "dark" ? "Terang" : "Gelap";
+};
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  for (const k of ["v", "mode", "k2", "w", "st"]) if (h.get(k)) S[k] = h.get(k);
+  setTheme(h.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  if (h.get("bare") === "1") document.body.classList.add("bare");
+})();
+render();
+</script>
+</body>
+</html>
