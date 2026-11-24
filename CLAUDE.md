@@ -8,7 +8,7 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 - Test backend: `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` (harus 0 gagal).
 - Commit: `git -c user.name="RAFI RAHARJA" commit`. Push/merge hanya sesuai aturan kerja di `docs/PLAN.md` (izin tetap D2 berlaku setelah PR 13.2 di-merge; sebelum itu hanya dengan izin pemilik). Jangan push ke `main` langsung, jangan force push.
 - Jangan sentuh `D:\VSCode\TaskuBuddyWebDevelopment` dan jangan pakai Supabase MCP (terhubung ke database produksi TasKU).
-- UI dan desain: ikuti [docs/design/apple-design.md](docs/design/apple-design.md) (Apple HIG desktop sebagai sumber kebenaran). Berlaku juga untuk `apps/desktop` (menu, jendela, tray).
+- UI dan desain: ikuti [docs/design/works-design.md](docs/design/works-design.md) (acuan desain Works dari mockup 14b dan Fase 22; `apple-design.md` dipensiunkan 2026-11-24). Berlaku juga untuk `apps/desktop` (menu, jendela, tray).
 - File Python memakai newline LF.
 
 ## Kerja tahan putus (kuota, sesi, akun bisa berganti kapan saja)
