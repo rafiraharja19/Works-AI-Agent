@@ -12,6 +12,13 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 - File Python memakai newline LF.
 - Satu irisan = satu commit, satu sub-fase = satu cabang `fase-N-M-slug` dan satu PR; kerjakan hanya isi irisan.
 
+## Invariant penting (ringkas; Codex hanya membaca berkas ini)
+- **Isolasi DB:** skrip, REPL, atau `unittest` yang mengimpor `main`/`store.db`/`curated_catalog.install` atau migrasi wajib menyetel `WORKS_DATA_DIR=<worktree>\.tmp-works-data` dan `NO_PROXY=127.0.0.1,localhost` di perintah yang sama. Jangan menulis atau memigrasi `%APPDATA%\Works\works.db`; baca hanya dengan SQLite `mode=ro`.
+- **Windows:** Git Bash `D:\Git\bin\bash.exe` (bukan `bash` WSL) untuk `scripts/status-kerja.sh`. Jangan sentuh `D:\actions-runner\...`.
+- **Peta kode:** di worktree pakai `graphify query "<pertanyaan>" --graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json`, lalu verifikasi kode cabang dengan grep/Read. Jangan menjalankan `/graphify`.
+- **CI dan merge:** `ci-ok` satu-satunya sinyal lulus. Setelah PR di-merge: `git -C D:/VSCode/Works-AI-Agent pull --ff-only`.
+- **Orca:** worktree di `D:\Works-AI-Agent\<slug>`; nama cabang persis `fase-N-M-slug` atau `fix-<slug>`. Profil bot: [docs/design/orca-bot-profiles.md](docs/design/orca-bot-profiles.md).
+
 ## Desain UI (ringkasan; sumber penuh: [docs/design/apple-design.md](docs/design/apple-design.md))
 Apple HIG desktop adalah sumber kebenaran; bila rencana bertentangan, HIG menang.
 - Prinsip: clarity, deference (konten di depan, tanpa dekorasi), depth lewat elevasi.

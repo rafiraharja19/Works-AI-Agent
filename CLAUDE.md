@@ -12,7 +12,7 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 - File Python memakai newline LF.
 
 ## Kerja tahan putus (kuota, sesi, akun bisa berganti kapan saja)
-- Satu sesi = satu alur = satu worktree di luar checkout utama (`D:\VSCode\Works-<slug>`). Checkout utama hanya untuk membaca. Stage dengan path eksplisit; jangan `git add -A`.
+- Satu sesi = satu alur = satu worktree di luar checkout utama (sesi Orca: `D:\Works-AI-Agent\<slug>`, nama cabang persis `fase-N-M-slug` atau `fix-<slug>`; sesi Claude Code lama: `D:\VSCode\Works-<slug>`). Checkout utama hanya untuk membaca. Stage dengan path eksplisit; jangan `git add -A`.
 - Hasil kerja (rencana yang disetujui, laporan, temuan, keluaran subagen, foto rujukan pemilik) langsung ditulis ke repo di branch alur, lalu di-commit dan di-push. Scratchpad, Temp, transkrip, dan folder `~/.claude/plans` bukan penyimpanan.
 - Rencana yang disetujui pemilik disalin ke `docs/design/rencana-<slug>.md` di commit pertama branch.
 - Perbarui `docs/status/<slug>.md` (konvensi: [docs/status/README.md](docs/status/README.md)) di setiap batas fase/sub-fase, sebelum menunggu pemilik, dan begitu pemilik menyebut kuota hampir habis. Commit dan push saat itu juga.
