@@ -1,5 +1,7 @@
 # Aturan desain Works (Apple HIG desktop)
 
+> **DIPENSIUNKAN 2026-11-24 (keputusan pemilik).** Acuan desain Works sekarang [works-design.md](works-design.md); isi yang masih berlaku ada di Lampiran A dokumen itu. Berkas ini dipertahankan sementara hanya karena tes `desktop-commands.test.ts` dan `settings-panes.test.tsx` membaca tabelnya; jangan menambah aturan atau keputusan di sini.
+
 Satu-satunya tempat aturan desain UI ditulis. Berlaku untuk `apps/ui` dan UI `apps/desktop` (menu, jendela, tray). Audit asal aturan ini: [audit-ui-ux-apple.md](audit-ui-ux-apple.md). Pelaksanaan: Fase 14 di [../PLAN.md](../PLAN.md).
 
 > **Status 14b.** Bagian bertanda **[14b.N]** adalah aturan rombakan 14b ([rencana-14b.md](rencana-14b.md)). Aturan itu berlaku untuk kode begitu sub-fase N di-merge; sampai saat itu kode mengikuti aturan lama pada baris yang sama, dan lint atau tes yang mengunci aturan baru dinyalakan oleh sub-fase yang sama. Kontrak komponen K1–K12 ada di §4.1.
