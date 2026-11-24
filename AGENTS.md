@@ -19,7 +19,7 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 - **CI dan merge:** `ci-ok` satu-satunya sinyal lulus. Setelah PR di-merge: `git -C D:/VSCode/Works-AI-Agent pull --ff-only`.
 - **Orca:** worktree di `D:\Works-AI-Agent\<slug>`; nama cabang persis `fase-N-M-slug` atau `fix-<slug>`. Profil bot: [docs/design/orca-bot-profiles.md](docs/design/orca-bot-profiles.md).
 
-## Desain UI (ringkasan; sumber penuh: [docs/design/apple-design.md](docs/design/apple-design.md))
+## Desain UI (ringkasan; sumber penuh: [docs/design/works-design.md](docs/design/works-design.md); `apple-design.md` dipensiunkan 2026-11-24)
 Apple HIG desktop adalah sumber kebenaran; bila rencana bertentangan, HIG menang.
 - Prinsip: clarity, deference (konten di depan, tanpa dekorasi), depth lewat elevasi.
 - Hanya token (`apps/ui/src/styles.css`). Dilarang: hex, `text-[Npx]`, `rounded-[`, warna palet mentah, `transition-all`.
