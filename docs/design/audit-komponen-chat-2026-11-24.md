@@ -64,4 +64,5 @@ Peta token aplikasi → skala works-design §3: `text-caption` 11 (meta) · `tex
 |---|---|---|---|
 | 2026-11-24 | 1 | Bingkai semua artefak (K-1), #1 Featured, #2 Comparison, #3 KPI, #4 Progress, #16 Status | Setuju seperti mockup; K-2 = nilai **20/600** (juga skor kuis) |
 | 2026-11-24 | 2 | #11 Carousel, #6 Recommendation, #13 Quiz, #12 Document | Setuju seperti mockup |
-| 2026-11-24 | 2 | #19 Options, #14 Recipe | Revisi (rincian ditanyakan) |
+| 2026-11-24 | 2 | #14 Recipe | Setuju seperti mockup |
+| 2026-11-24 | 2 | #19 Options | Revisi: poin = kotak centang kosong saat kartu dibuat, bisa dicentang pengguna (juga checklist Carousel default kosong) |
