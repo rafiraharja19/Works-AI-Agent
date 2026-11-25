@@ -19,7 +19,7 @@ export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxe
 /**
  * @deprecated untuk pane Settings (11.2d): pakai `PaneCard` + `Row`/`FormRow` di bawah (gaya acuan Appearance); 11.2e/11.2f memigrasikan pane.
  * Tetap dipakai Knowledge, Tasks, setup, dan `ChatBlock` (bukan Settings), jadi gayanya tidak diubah di sini.
- * Satu-satunya permukaan kartu (docs/design/apple-design.md §4): radius 10 px, garis `border`, latar `card`. Tanpa `title`
+ * Satu-satunya permukaan kartu (docs/design/works-design.md §8 dan Lampiran A A4): radius 10 px, garis `border`, latar `card`. Tanpa `title`
  * tidak ada header. Jangan menumpuk kartu di dalam kartu; di dalam kartu, pisahkan bagian dengan jarak atau garis pemisah.
  */
 export function Card({
@@ -151,7 +151,7 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE
   return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-footnote font-semibold", TONES[tone])}>{children}</span>;
 }
 
-/** Satu status utama sebagai lencana, sisanya teks sekunder (apple-design.md §4). `items` berurutan dari prioritas tertinggi; yang kosong dilewati. */
+/** Satu status utama sebagai lencana, sisanya teks sekunder (works-design.md §8 dan Lampiran A A4). `items` berurutan dari prioritas tertinggi; yang kosong dilewati. */
 export function BadgeList({ items }: { items: Array<{ label: string; tone?: keyof typeof TONES } | null | false | undefined> }) {
   const shown = items.filter((item): item is { label: string; tone?: keyof typeof TONES } => Boolean(item));
   if (!shown.length) return null;

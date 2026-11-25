@@ -1,8 +1,8 @@
 # Fase 22U irisan U-tasks: Tasks
-- Status: PR dibuka, menunggu ci-ok
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi u-tasks)
 - Branch / worktree: fase-22-u-tasks-tab-tasks / .claude/worktrees/fase-22u-tasks-b12de4
-- Langkah terakhir selesai: kode + vitest + uji Electron (terang/gelap, 720/1280/1920) + bukti
+- Langkah terakhir selesai: kode + vitest + uji Electron (terang/gelap, 720/1280/1920) + bukti; PR #695 merge ke main (2026-11-19)
 - Langkah berikutnya: tunggu ci-ok hijau, lalu berhenti; merge hanya dengan izin pemilik
 - Rencana: docs/design/rencana-fase-22.md (22U, baris U-tasks); keputusan di apple-design.md §11 baris 2026-11-19 (U-tasks)
 

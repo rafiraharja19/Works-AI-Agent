@@ -1,8 +1,8 @@
 # 22U U-knowledge: Knowledge satu halaman
-- Status: menunggu pemilik (PR dibuka, CI dipantau)
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi worktree fase-22u-knowledge, Sonnet 5.5)
 - Branch / worktree: claude/fase-22u-knowledge-b61a69 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-knowledge-b61a69
-- Langkah terakhir selesai: kode, vitest knowledge+routes hijau (45 tes), typecheck dan eslint bersih, uji Electron nyata terang+gelap 720/1280/1920 (hasil.json + tangkapan layar di docs/status/komparasi/bukti/22u-knowledge/), baris §11.
+- Langkah terakhir selesai: kode, vitest knowledge+routes hijau (45 tes), typecheck dan eslint bersih, uji Electron nyata terang+gelap 720/1280/1920 (hasil.json + tangkapan layar di docs/status/komparasi/bukti/22u-knowledge/), baris §11.; PR #692 merge ke main (2026-11-19)
 - Langkah berikutnya: tunggu ci-ok hijau; merge hanya dengan izin pemilik.
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (bagian 22U, baris U-knowledge)

@@ -110,7 +110,7 @@ async function exercise(theme, name, { open, trigger, initial, value, observe, s
   check(`${name}: fokus awal di kolom teks`, f.inDialog && f.tag === "INPUT", JSON.stringify(f));
   check(`${name}: nilai awal sesuai`, f.value === (typeof initial === "function" ? await initial() : initial), JSON.stringify(f.value));
   const ring = await ev(`(() => { const s = getComputedStyle(document.activeElement); return { outline: s.outlineStyle + " " + s.outlineWidth, shadow: s.boxShadow }; })()`);
-  check(`${name}: kolom teks memakai cincin fokus :focus-visible (apple-design.md:241, keputusan L1 mencabut O3)`, ring.outline.startsWith("solid") && !ring.outline.endsWith(" 0px"), JSON.stringify(ring));
+  check(`${name}: kolom teks memakai cincin fokus :focus-visible (works-design.md Lampiran A A6, keputusan L1 mencabut O3)`, ring.outline.startsWith("solid") && !ring.outline.endsWith(" 0px"), JSON.stringify(ring));
   await shot(`${name === "Duplicate profile" ? "duplicate" : name === "Rename conversation" ? "rename" : "goal"}-${theme}`);
 
   // Esc: batal tanpa efek, fokus kembali ke pemicu.

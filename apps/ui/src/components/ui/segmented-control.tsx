@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export type SegmentedOption<T extends string> = { value: T; label: string; /** Varian `pane`: ikon menggantikan teks; `label` jadi nama aksesibel dan tooltip. */ icon?: ReactNode };
 
 /**
- * Segmented control gaya macOS (docs/design/apple-design.md §4): 2–5 pilihan setara pada satu tampilan.
+ * Segmented control gaya macOS (docs/design/works-design.md §8 dan Lampiran A A4): 2–5 pilihan setara pada satu tampilan.
  * Dibangun di atas radio group Radix sehingga panah kiri/kanan dan pembaca layar bekerja tanpa kode tambahan.
  * `default` = `.seg` sidebar-kanal; `inbox` = `.seg` inbox (track lebih terang, teks lebih besar, aktif berhairline).
  * Label tampil satu baris penuh (tidak dipotong); lebar kontrol mengikuti isi.

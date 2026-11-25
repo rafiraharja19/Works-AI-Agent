@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Pemilih satu nilai (pengganti `<select>` mentah) dan varian yang bisa disaring (`Combobox`), di atas Radix Popover + listbox
- * (docs/design/apple-design.md §4). Panah naik/turun menggeser sorotan, Enter memilih, Esc menutup, Home/End ke ujung. Pilihan
+ * (docs/design/works-design.md §8 dan Lampiran A A4). Panah naik/turun menggeser sorotan, Enter memilih, Esc menutup, Home/End ke ujung. Pilihan
  * memakai `role="option"` dengan `aria-selected`; pemicu `role="combobox"` membawa `aria-expanded`.
  */
 export type SelectOption = { value: string; label: string; description?: string; disabled?: boolean; /** Pratinjau: baris opsi ditulis dengan font ini (pemilih font). */ fontFamily?: string; /** Alasan opsi dinonaktifkan atau penjelasan panjang; tampil sebagai tooltip bawaan. */ title?: string };

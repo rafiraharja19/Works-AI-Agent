@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 /**
- * Aturan desain (docs/design/apple-design.md §2 dan §10): kelas Tailwind di string/template hanya boleh memakai token.
+ * Aturan desain (docs/design/works-design.md §2–§5 dan §13): kelas Tailwind di string/template hanya boleh memakai token.
  * Dinyalakan bertahap: 14.1-f warna palet mentah dan text-[Npx] = error, transition-all = warn;
  * 14.2-f rounded-[ jadi error dan <button> mentah di luar components/ui diperingatkan; 14.5-e transition-all jadi error. Dua nama aturan karena satu aturan hanya punya satu severity.
  */
@@ -37,28 +37,28 @@ const noI18nLayer = {
 const ERROR_CLASSES = [
   {
     pattern: String.raw`\b(text|bg|border|ring|from|to|via|fill|stroke|divide|outline|decoration|shadow)-` + PALETTE + String.raw`-[0-9]{2,3}\b`,
-    message: "Warna palet mentah dilarang: pakai token semantik (text-success, text-warning, bg-warning-bg, text-destructive-text, dst.). Lihat docs/design/apple-design.md §2.",
+    message: "Warna palet mentah dilarang: pakai token semantik (text-success, text-warning, bg-warning-bg, text-destructive-text, dst.). Lihat docs/design/works-design.md §2.",
   },
   {
     pattern: String.raw`\btext-\[[0-9.]+(px|rem|em)\]`,
-    message: "Ukuran teks arbitrer dilarang: pakai token teks (text-caption, text-footnote, text-callout, text-body, text-headline, text-title). Lihat apple-design.md §2.3.",
+    message: "Ukuran teks arbitrer dilarang: pakai token teks (text-caption, text-footnote, text-callout, text-body, text-headline, text-title). Lihat works-design.md §3.",
   },
   {
     pattern: String.raw`\brounded(-[a-z]{1,2})?-\[`,
-    message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px dan rounded-sm 4px detail kecil, rounded-md 8px kontrol, rounded-lg 12px kartu, rounded-xl 12px popover, rounded-2xl 16px composer samping/bubble, rounded-3xl 20px composer chat). Lihat apple-design.md §2.4.",
+    message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px dan rounded-sm 4px detail kecil, rounded-md 8px kontrol, rounded-lg 12px kartu, rounded-xl 12px popover, rounded-2xl 16px composer samping/bubble, rounded-3xl 20px composer chat). Lihat works-design.md §4.",
   },
 ];
 ERROR_CLASSES.push({
   pattern: String.raw`(^|[^&\w/])#[0-9a-fA-F]{3,8}\b|\b(rgb|hsl)a?\(|\b(bg|text|border|ring|shadow|fill|stroke)-\[(#|rgb|hsl)|\bshadow-\[`,
-  message: "Warna mentah dan shadow arbitrer dilarang di komponen: pakai token (bg-surface, bg-paper, shadow-popover, ...). Pengecualian terdaftar ada di COLOR_LITERAL_FILES. Lihat apple-design.md §2.",
+  message: "Warna mentah dan shadow arbitrer dilarang di komponen: pakai token (bg-surface, bg-paper, shadow-popover, ...). Pengecualian terdaftar ada di COLOR_LITERAL_FILES. Lihat works-design.md §2.",
 });
 ERROR_CLASSES.push({
   pattern: String.raw`(^|[^\w-])size-3(\.5)?(?![\w.-])`,
-  message: "Ukuran ikon hanya 14/16/20 px: pakai icon-sm, icon-md, atau icon-lg (size-3 dan size-3.5 dihapus). Lihat apple-design.md §7.",
+  message: "Ukuran ikon hanya 14/16/20 px: pakai icon-sm, icon-md, atau icon-lg (size-3 dan size-3.5 dihapus). Lihat works-design.md §6 dan Lampiran A A7.",
 });
 ERROR_CLASSES.push({
   pattern: String.raw`\btransition-all\b`,
-  message: "transition-all dilarang: sebut properti yang bergerak (transition-colors, transition-[width], ...) dan pakai duration-(--duration-fast|base) ease-(--ease-standard). Lihat apple-design.md §2.4.",
+  message: "transition-all dilarang: sebut properti yang bergerak (transition-colors, transition-[width], ...) dan pakai duration-(--duration-fast|base) ease-(--ease-standard). Lihat works-design.md §5.",
 });
 ERROR_CLASSES.push({
   pattern: String.raw`focus(-visible|-within)?:(ring|outline|shadow)|focus-quiet`,
@@ -96,19 +96,19 @@ const RESTRICTED_SYNTAX = [
   "error",
   {
     selector: "JSXOpeningElement[name.name='button']",
-    message: "<button> mentah: pakai Button (components/ui/button), IconButton, ToolbarButton, atau UnstyledButton. Lihat apple-design.md §4.",
+    message: "<button> mentah: pakai Button (components/ui/button), IconButton, ToolbarButton, atau UnstyledButton. Lihat works-design.md §8 dan Lampiran A A4.",
   },
   {
     selector: "JSXOpeningElement[name.name='select']",
-    message: "<select> mentah: pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
+    message: "<select> mentah: pakai Select/Combobox (components/ui/select). Lihat works-design.md §8 dan Lampiran A A4.",
   },
   {
     selector: "JSXOpeningElement[name.name='NativeSelect']",
-    message: "NativeSelect sudah dihapus (14b.17g): pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
+    message: "NativeSelect sudah dihapus (14b.17g): pakai Select/Combobox (components/ui/select). Lihat works-design.md §8 dan Lampiran A A4.",
   },
   {
     selector: "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'][value.value=/^(checkbox|datetime-local|time|file)$/]",
-    message: "<input> bawaan untuk checkbox/tanggal/jam/berkas dilarang (14b.17g): pakai Checkbox/SwitchRow, DateTimeField, TimeField, FilePickButton dari components/ui. Lihat apple-design.md §4.",
+    message: "<input> bawaan untuk checkbox/tanggal/jam/berkas dilarang (14b.17g): pakai Checkbox/SwitchRow, DateTimeField, TimeField, FilePickButton dari components/ui. Lihat works-design.md §8 dan Lampiran A A4.",
   },
 ];
 

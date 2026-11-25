@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * 14.5-e (apple-design §2.4 Motion): dua token (150 ms state kontrol, 250 ms panel), satu kurva, tanpa overshoot.
+ * 14.5-e (works-design.md §5 Motion): dua token (150 ms state kontrol, 250 ms panel), satu kurva, tanpa overshoot.
  * Pemindai sumber: tanpa `transition-all`, durasi/kurva hanya lewat token, tanpa efek tombol terangkat.
  */
 const SRC = import.meta.dirname;

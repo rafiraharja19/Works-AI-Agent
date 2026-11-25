@@ -10,7 +10,7 @@ const KEYFRAMES = `
 @keyframes logo-loader-shadow{0%,100%{transform:scale(1);opacity:.25}50%{transform:scale(.6);opacity:.12}}
 @keyframes logo-loader-pulse{0%,100%{opacity:1}50%{opacity:.45}}`;
 
-/** Loader logo untuk muat halaman penuh (apple-design §6). Bagian kecil tetap memakai `Spinner`. */
+/** Loader logo untuk muat halaman penuh (works-design.md Lampiran A A6). Bagian kecil tetap memakai `Spinner`. */
 export function LogoLoader({ label = "Loading page…", className }: { label?: string; className?: string }) {
   const gradient = useId();
   return (

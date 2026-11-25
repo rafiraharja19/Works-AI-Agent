@@ -1,8 +1,8 @@
 # 22.3-a Answer length di pane Chat
-- Status: PR dibuka, menunggu ci-ok dan izin merge pemilik
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22-3a-answer-length-c281be di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-3a-answer-length-c281be
-- Langkah terakhir selesai: kode `chat-section.tsx` + 4 tes baru (vitest settings 36 berkas/298 lulus, tsc bersih); backend `test_response_habit` (20) dan `test_preferences_cache` (9) lulus; uji Electron 36/36 (terang+gelap, 720/1280/1920), bukti di docs/status/komparasi/bukti/22-3a/; §11 apple-design ditulis
+- Langkah terakhir selesai: kode `chat-section.tsx` + 4 tes baru (vitest settings 36 berkas/298 lulus, tsc bersih); backend `test_response_habit` (20) dan `test_preferences_cache` (9) lulus; uji Electron 36/36 (terang+gelap, 720/1280/1920), bukti di docs/status/komparasi/bukti/22-3a/; §11 apple-design ditulis; PR #702 merge ke main (2026-11-19)
 - Langkah berikutnya: ci-ok hijau, lalu izin merge pemilik
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (baris 22.3-a)

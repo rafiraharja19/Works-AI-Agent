@@ -1,5 +1,5 @@
 /**
- * Tema aplikasi (docs/design/apple-design.md §2): pilihan System / Light / Dark / Tasku light, disimpan di localStorage `works.theme`,
+ * Tema aplikasi (docs/design/works-design.md §2): pilihan System / Light / Dark / Tasku light, disimpan di localStorage `works.theme`,
  * diterapkan sebagai atribut `data-theme` pada <html>. Skrip `public/theme-init.js` memasang tema yang sama sebelum CSS dimuat
  * (tanpa kilatan); logikanya harus tetap setara dengan `applyTheme` di sini (dijaga theme.test.ts).
  */

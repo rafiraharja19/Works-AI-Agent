@@ -16,6 +16,14 @@ from store import audit, db
 NOW = datetime(2026, 10, 25, 12, 0, tzinfo=timezone.utc)
 
 
+class FrozenDatetime(datetime):
+    """Jam curator untuk jalur API: `POST /api/curator/run` tidak menerima `now`, jadi dibekukan di NOW."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return NOW
+
+
 def iso(days_ago: float) -> str:
     return (NOW - timedelta(days=days_ago)).strftime("%Y-%m-%dT%H:%M:%S.000000+00:00")
 
@@ -264,6 +272,9 @@ class PromotionTests(CuratorCase):
 class ApiTests(CuratorCase):
     def setUp(self):
         super().setUp()
+        clock = mock.patch.object(curator, "datetime", FrozenDatetime)
+        clock.start()
+        self.addCleanup(clock.stop)
         self.client = TestClient(main.app)
 
     def test_overview_manual_run_and_restore(self):  # C1-06

@@ -1,10 +1,10 @@
 # Fase 22.U-sa-1: Subagents ringkas, kerangka dan daftar
-- Status: berjalan
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi 22u-sa-1, Sonnet)
 - Branch / worktree: claude/fase-22u-sa-1-d91de2 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-sa-1-d91de2
-- Langkah terakhir selesai: kode, vitest, typecheck, eslint; keputusan pemilik A (kontras) diterapkan; Electron 720/1280/1920 terang+gelap 0 gagal (teks baris mati >= 5,15:1); bukti + §11 + audit §7 + mockup diperbarui
+- Langkah terakhir selesai: kode, vitest, typecheck, eslint; keputusan pemilik A (kontras) diterapkan; Electron 720/1280/1920 terang+gelap 0 gagal (teks baris mati >= 5,15:1); bukti + §11 + audit §7 + mockup diperbarui; PR #712 merge ke main (2026-11-19)
 - Langkah berikutnya: PR, tunggu ci-ok, berhenti (merge oleh main chat)
-- Menunggu: ci-ok, izin merge
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris 22.U-sa-1); audit docs/design/audit-subagents-ringkas.md §6-§7; mockup docs/design/mockup-subagents-ringkas.html
 - Aturan khusus alur: hanya `subagents-section.tsx`, `subagents-settings-card.tsx`, `settings-index.ts`, tesnya; opasitas profil mati tetap 70% (keputusan pemilik); kontras < 4,5:1 = BERHENTI dan tanya; `checkbox.tsx` milik U-checkbox, jangan disentuh
 

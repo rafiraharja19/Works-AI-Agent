@@ -1,10 +1,10 @@
 # Fase 22U U-panes-b: Subagents dan Browser & vault
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi u-panes-b, Sonnet)
 - Branch / worktree: claude/fase-22u-panes-b-b84469 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-panes-b-b84469
-- Langkah terakhir selesai: kode `subagents-section.tsx` dan `browser-section.tsx` + vitest (subagents 19, browser, settings-index, primary-buttons lulus); tsc dan eslint bersih; Electron `apps/desktop/test/u22-panes-b-interaksi.mjs` 74/74 (terang+gelap, 720/1280/1920, sebelum+sesudah muat ulang, tautan menuju skills-tools); bukti di `docs/status/komparasi/bukti/22u-panes-b/`
+- Langkah terakhir selesai: kode `subagents-section.tsx` dan `browser-section.tsx` + vitest (subagents 19, browser, settings-index, primary-buttons lulus); tsc dan eslint bersih; Electron `apps/desktop/test/u22-panes-b-interaksi.mjs` 74/74 (terang+gelap, 720/1280/1920, sebelum+sesudah muat ulang, tautan menuju skills-tools); bukti di `docs/status/komparasi/bukti/22u-panes-b/`; PR #690 merge ke main (2026-11-19)
 - Langkah berikutnya: PR, tunggu ci-ok; keputusan pemilik soal peringatan Researcher
-- Menunggu: ci-ok, izin merge, keputusan pemilik (peringatan Researcher)
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris U-panes-b)
 - Aturan khusus alur: hanya `subagents-section.tsx`, `browser-section.tsx`, tesnya; jangan ubah perilaku peringatan Researcher
 

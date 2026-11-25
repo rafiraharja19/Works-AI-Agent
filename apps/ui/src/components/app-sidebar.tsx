@@ -10,7 +10,7 @@ import { startNewConversation } from "@/lib/chat-store";
 import { cn } from "@/lib/utils";
 
 /**
- * Sidebar navigasi aplikasi (docs/design/apple-design.md §3, §3.1): Chat, Inbox (dengan badge), Knowledge, Tasks; Settings di
+ * Sidebar navigasi aplikasi (docs/design/works-design.md §7, Lampiran A A3.1): Chat, Inbox (dengan badge), Knowledge, Tasks; Settings di
  * bawah. Di layar ≥ 900 px menempel di kiri; di layar sempit tampil sebagai overlay modal yang dibuka dari bilah atas.
  */
 type AppSidebarProps = {

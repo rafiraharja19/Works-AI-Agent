@@ -1,8 +1,8 @@
 # 22.2-r Models & keys ringkas (implementasi UI)
-- Status: menunggu PR/CI
+- Status: selesai
 - Diperbarui: 2026-11-20 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22-2r-models-keys-ringkas-270809 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-2r-models-keys-ringkas-270809
-- Langkah terakhir selesai: implementasi (providers-section, keys-section, settings.tsx, settings-index, §11), Vitest per folder hijau (settings/routes/lib 821 tes), uji Electron 0 kegagalan terang+gelap 720/1280/1920 (bukti docs/status/komparasi/bukti/22-2r/)
+- Langkah terakhir selesai: implementasi (providers-section, keys-section, settings.tsx, settings-index, §11), Vitest per folder hijau (settings/routes/lib 821 tes), uji Electron 0 kegagalan terang+gelap 720/1280/1920 (bukti docs/status/komparasi/bukti/22-2r/); PR #723 merge ke main (2026-11-19)
 - Langkah berikutnya: buka PR ke main, tunggu ci-ok; merge oleh main chat
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (baris 22.2-r §5)

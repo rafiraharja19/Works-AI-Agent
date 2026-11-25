@@ -8,7 +8,7 @@ import { formatDateTime, pad, parseDateTime, parseTime, type DateTimeParts } fro
 import { cn } from "@/lib/utils";
 
 /**
- * Tanggal-jam dan jam bergaya Works (docs/design/apple-design.md §4), pengganti `datetime-local` dan `time` bawaan peramban.
+ * Tanggal-jam dan jam bergaya Works (docs/design/works-design.md §8 dan Lampiran A A4), pengganti `datetime-local` dan `time` bawaan peramban.
  * Nilai tetap string lokal yang sama dengan input bawaannya (`YYYY-MM-DDTHH:mm` dan `HH:mm`), jadi kode pemanggil, API, dan tes lama tidak berubah.
  * Boleh diketik langsung (`2026-11-04 14:30`, juga dengan `T`) atau dipilih dari popover (kalender bulanan + jam/menit); tanpa pustaka tanggal.
  * Teks yang tidak valid atau di luar `min`/`max` tidak pernah memanggil `onChange`; kolom ditandai `aria-invalid`. Mengosongkan teks memanggil `onChange("")`.

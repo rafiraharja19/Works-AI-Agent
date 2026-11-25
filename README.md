@@ -11,7 +11,7 @@ AI agent desktop pribadi yang berjalan lokal: chat, file lokal, terminal, otomat
 | `docs/PROVENANCE.md` | Asal setiap salinan kode |
 
 ## Desain UI
-Aturan desain ada di satu tempat: [docs/design/apple-design.md](docs/design/apple-design.md). Sumber kebenarannya Apple Human Interface Guidelines untuk desktop; bila rencana di `docs/PLAN.md` bertentangan dengan HIG, HIG yang menang. Asal aturan: [docs/design/audit-ui-ux-apple.md](docs/design/audit-ui-ux-apple.md). Agent mengikutinya otomatis lewat `CLAUDE.md`, `apps/ui/CLAUDE.md`, dan `AGENTS.md`.
+Aturan desain ada di satu tempat: [docs/design/works-design.md](docs/design/works-design.md) (acuan desain Works; bagian Apple HIG yang masih berlaku ada di Lampiran A). Bila rencana di `docs/PLAN.md` bertentangan dengan acuan desain, acuan desain yang menang. Asal aturan lama: [docs/design/audit-ui-ux-apple.md](docs/design/audit-ui-ux-apple.md). Agent mengikutinya otomatis lewat `CLAUDE.md`, `apps/ui/CLAUDE.md`, `apps/ui/GEMINI.md`, dan `AGENTS.md`.
 
 ## Alur kerja agent
 Main chat (Opus) merencanakan dan mengorkestrasi; audit dan implementasi dikerjakan sesi worktree dengan model dan effort sesuai tugas (Sonnet `medium`/`high`, Haiku maksimal `medium`; main chat Opus `medium`), satu worktree per sub-fase kecil (fase besar dipecah Opus lebih dulu). Tabel lengkap, aturan brief, dan pengaturan auto-compact (`autoCompactWindow` 500000 di `.claude/settings.json`) ada di `CLAUDE.md`. Setelah pekerjaan paralel selesai, main chat menghapus worktree yang tidak terpakai dan aman dihapus (syaratnya di `CLAUDE.md`).

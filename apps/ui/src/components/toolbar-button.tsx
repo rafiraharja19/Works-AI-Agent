@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /**
  * Tombol aksi di bilah alat permukaan kode (header code block, panel pratinjau, panel hasil jalan). Permukaan kode selalu
  * gelap di kedua tema, jadi hover dan state tekan memakai `--code-fg`, bukan token latar halaman. Ikon di dalamnya 14 px.
- * Satu-satunya tempat gaya ini ditulis (docs/design/apple-design.md §4); jangan menyalin kelasnya ke tombol lain.
+ * Satu-satunya tempat gaya ini ditulis (docs/design/works-design.md §8 dan Lampiran A A4); jangan menyalin kelasnya ke tombol lain.
  */
 type ToolbarButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> & {
   /** Nama aksesibel sekaligus tooltip. Kosongkan hanya bila isi tombol sudah berupa teks yang jelas. */
