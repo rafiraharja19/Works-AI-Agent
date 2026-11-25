@@ -6,6 +6,7 @@ from stream_runtime import run_in_executor_with_context
 import calc_model
 import coding_rules
 import terse_style
+import style_stats
 import calc_tool
 import dataclasses
 import explain_notes
@@ -344,6 +345,9 @@ async def _stream_chat_response(
             run_context.set_current(dataclasses.replace(run_context.current(), conversation_id=status_conversation_id))
         plan_active = bool(status_conversation_id) and plan_mode.is_active(status_conversation_id)
         memory_used = bool(account_preferences_text.strip())
+        rules_applied = bool(caps.local_tools and not side_chat_mode)
+        terse_text = "" if incognito else await asyncio.to_thread(terse_style.block_for_turn, message)
+        await asyncio.to_thread(style_stats.note_turn, terse_text=terse_text, rules_applied=rules_applied)  # 25.7: level gaya untuk usage_call_style
         prompt = build_prompt(
             message=message,
             route=route,
@@ -353,8 +357,8 @@ async def _stream_chat_response(
             stored_files_text=format_stored_files_block(stored_files),
             account_preferences_text=account_preferences_text,
             web_search_available=tavily_configured(),
-            coding_rules_text=coding_rules.block() if caps.local_tools and not side_chat_mode else "",
-            terse_text="" if incognito else await asyncio.to_thread(terse_style.block_for_turn, message),
+            coding_rules_text=coding_rules.block() if rules_applied else "",
+            terse_text=terse_text,
         )
         if caps.personal_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
