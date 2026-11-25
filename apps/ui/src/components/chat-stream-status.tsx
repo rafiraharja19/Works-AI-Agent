@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { describeCode } from "@/lib/describe-error";
+import { useStartableRuntime } from "@/lib/use-local-runtime";
 import type { ResponseVersion, StreamStatus } from "@/lib/stream-status";
 import { WarningCard, type WarningTone } from "@/components/warning-card";
 
@@ -71,7 +72,10 @@ export function ChatStreamStatus({
   const known = status === "failed" && errorCode ? describeCode(errorCode) : null;
   const cause = known?.known ? known : null;
   const failTitle = errorCode === "timeout" ? "Took longer than 15 min" : cause?.title;
-  const detail = cause?.hint ?? errorMessage;
+  // 25.2: galat jaringan + Ollama/LM Studio terpasang tapi mati (dan dipakai sebagai provider) → "Start …", lalu ulangi giliran.
+  // `provider_unconfigured` ikut: backend menilai "siap" dari provider BERKUNCI, jadi pengguna yang hanya punya Ollama (tanpa kunci) selalu menerima kode itu.
+  const local = useStartableRuntime({ enabled: status === "failed" && (errorCode === "network" || errorCode === "provider_unconfigured") });
+  const detail = local.message ?? cause?.hint ?? errorMessage;
 
   const card = status === "interrupted" || status === "cancelled" || status === "failed" ? CARD[status] : null;
 
@@ -97,6 +101,19 @@ export function ChatStreamStatus({
             </>
           }
           detail={detail}
+          secondaryAction={
+            canRetry && local.runtime
+              ? {
+                  label: local.busy ? "Starting…" : local.label,
+                  disabled: local.busy,
+                  onClick: () => {
+                    void local.start().then((started) => {
+                      if (started) onRetry();
+                    });
+                  },
+                }
+              : undefined
+          }
           action={
             canRetry
               ? { label: status === "cancelled" ? "Retry" : "Try again", onClick: onRetry, icon: RotateCcw }

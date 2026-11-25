@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+import local_runtime
 import provider_admin
 import provider_presets
 from store import audit
@@ -34,6 +35,12 @@ class ProbeBody(BaseModel):
     base_url: Optional[str] = Field(default=None, max_length=1024)
     secret_name: Optional[str] = Field(default=None, max_length=100)
     api_key: Optional[str] = None  # tanpa max_length: galat validasi FastAPI memantulkan nilai input; panjang diperiksa di provider_admin
+
+
+class LocalStartBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # hanya `preset_id`: tidak ada argumen, path, atau perintah dari permintaan
+
+    preset_id: str = Field(max_length=32)
 
 
 class QuickModel(BaseModel):
@@ -114,6 +121,26 @@ async def list_provider_presets() -> dict:
 async def probe_provider(body: ProbeBody) -> dict:
     """Uji sambungan dan ambil daftar model (22.2-b). Kunci tidak dikembalikan atau dicatat. Tidak ada di daftar putih remote."""
     return await _run(provider_admin.probe, body.kind, body.base_url, secret_name=body.secret_name, api_key=body.api_key)
+
+
+@router.get("/api/providers/local/status")
+async def local_runtime_status() -> dict:
+    """Ollama dan LM Studio: terpasang (lokasi resmi yang dipin) dan port menjawab (25.2). Tanpa path. Tidak ada di daftar putih remote."""
+    return {"runtimes": await asyncio.to_thread(local_runtime.status)}
+
+
+@router.post("/api/providers/local/start")
+async def start_local_runtime(body: LocalStartBody) -> dict:
+    """Nyalakan Ollama atau LM Studio sekali (25.2): perintah tetap, proses terlepas, tunggu port maks 20 dtk. Bukan tool agent. Tidak ada di daftar putih remote."""
+    if body.preset_id not in local_runtime.RUNTIMES:
+        known = {preset["id"] for preset in await asyncio.to_thread(provider_presets.load)}
+        if body.preset_id in known:
+            raise api_error(400, "not_startable", "Works can only start Ollama and LM Studio.")
+        raise api_error(404, "not_found", "Not found.")
+    result = await asyncio.to_thread(local_runtime.start, body.preset_id)
+    if result["spawned"]:
+        await asyncio.to_thread(audit.record_quietly, "providers", "admin", "approved", summary=f"nyalakan server lokal {body.preset_id}", detail={"preset": body.preset_id, "result": result["status"]}, actor="user")
+    return result
 
 
 @router.post("/api/providers/quick-add")

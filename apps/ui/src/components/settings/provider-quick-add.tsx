@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { Badge, inputClass } from "@/components/kit";
+import { StartLocalButton } from "@/components/settings/start-local-button";
 import { providersApi, type Provider, type ProviderPreset } from "@/lib/settings-api";
 
 type Step = 1 | 2 | 3 | "adv";
@@ -37,6 +38,7 @@ export function ProviderSheet({
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unreachable, setUnreachable] = useState(false); // probe lokal terakhir: tidak ada yang menjawab (tombol Start, 25.2)
   const [models, setModels] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [manual, setManual] = useState("");
@@ -49,6 +51,7 @@ export function ProviderSheet({
 
   const go = (next: Step) => {
     setError(null);
+    setUnreachable(false);
     setStep(next);
   };
   const choose = (preset: ProviderPreset) => {
@@ -60,9 +63,11 @@ export function ProviderSheet({
   async function connect(preset: ProviderPreset) {
     setBusy(true);
     setError(null);
+    setUnreachable(false);
     try {
       const result = await providersApi.probe({ kind: preset.kind, base_url: preset.local ? address.trim() : preset.base_url, api_key: preset.local ? null : key.trim() || null });
       if (!result.ok) {
+        setUnreachable(result.status === "not_reachable" && preset.local);
         setError(
           result.status === "not_reachable" && preset.local
             ? `Nothing is answering at this address. Start ${preset.name} and try again.`
@@ -179,6 +184,7 @@ export function ProviderSheet({
         <input id="provider-address" className={`${inputClass} mt-1`} value={address} onChange={(event) => setAddress(event.target.value)} inputMode="url" spellCheck={false} />
         <p className={`${hint} mt-1.5`}>No key is needed. Models stay on this computer.</p>
         {errorBox}
+        {unreachable ? <StartLocalButton presetId={pick.id} onStarted={() => void connect(pick)} /> : null}
       </form>
     ) : (
       <form

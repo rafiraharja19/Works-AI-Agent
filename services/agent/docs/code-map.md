@@ -113,6 +113,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `store/chat_data.py` | Akses data percakapan/pesan untuk UI (pengganti PostgREST Supabase) | [api-endpoints.md](api-endpoints.md) |
 | `provider_admin.py` | Validasi dan CRUD provider/model/rute peran untuk UI (rahasia tidak dikembalikan) | [providers.md](providers.md) |
 | `provider_presets.py` | Loader murni preset provider (22.2-a): memeriksa `catalog/provider_presets.json` (id unik, `kind` dikenal, https kecuali localhost untuk lokal; satu entri salah = berkas ditolak) | [providers.md](providers.md) |
+| `local_runtime.py` | Nyalakan server lokal sekali klik (25.2): hanya Ollama (`ollama serve`) dan LM Studio (`lms server start`), perintah tetap tanpa shell, berkas program hanya dari lokasi pasang resmi yang dipin (bawaan, lalu `InstallLocation` kunci Uninstall ber-AppId tetap untuk Ollama; `PATH` tidak dibaca), proses terlepas, tunggu port maks 20 dtk; `status()` terpasang/hidup tanpa path | [providers.md](providers.md) |
 | `routers/providers.py` | `/api/providers*`, `/api/models*`, `/api/roles*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/backups.py` | `/api/backups*`: backup database ke folder tetap | [api-endpoints.md](api-endpoints.md) |
 | `api_errors.py` | Bentuk galat API seragam `{code, message}` (`api_error`, `detail_message`) dan handler global yang membungkus `HTTPException` bertipe teks | [api-endpoints.md](api-endpoints.md) |

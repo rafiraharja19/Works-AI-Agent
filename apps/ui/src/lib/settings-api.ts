@@ -91,6 +91,11 @@ export type ProbeResult = {
   detail: string;
 };
 
+/** Server lokal yang bisa dinyalakan Works (25.2): hanya Ollama dan LM Studio; `installed` = ada di lokasi pasang resmi. */
+export type LocalRuntime = { preset_id: string; name: string; installed: boolean; running: boolean };
+export type LocalStartStatus = "already_running" | "not_installed" | "started" | "timeout" | "failed";
+export type LocalStartResult = { status: LocalStartStatus; preset_id: string; name: string; spawned: boolean };
+
 export type QuickAddInput = {
   preset_id?: string;
   provider_id?: string;
@@ -105,6 +110,8 @@ export type QuickAddInput = {
 export const providersApi = {
   presets: async () => (await apiJson<{ presets: ProviderPreset[] }>("/api/providers/presets")).presets,
   probe: (input: { kind: ProviderKind; base_url: string | null; api_key?: string | null }) => apiJson<ProbeResult>("/api/providers/probe", { method: "POST", json: input }),
+  localStatus: async () => (await apiJson<{ runtimes: LocalRuntime[] }>("/api/providers/local/status")).runtimes,
+  localStart: (presetId: string) => apiJson<LocalStartResult>("/api/providers/local/start", { method: "POST", json: { preset_id: presetId } }),
   quickAdd: (input: QuickAddInput) => apiJson<{ provider: Provider; models: ModelEntry[] }>("/api/providers/quick-add", { method: "POST", json: input }),
   list: async () => (await apiJson<{ providers: Provider[] }>("/api/providers")).providers,
   save: (id: string, input: ProviderInput) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}`, { method: "PUT", json: input }),

@@ -52,3 +52,7 @@ Cara menambah provider OpenAI-compatible: `provider_router.upsert_provider(...)`
 ## API pengelolaan (Fase 8-API-2)
 
 `/api/providers*`, `/api/models*`, `/api/roles*` (lihat [api-endpoints.md](api-endpoints.md)) membungkus `provider_admin.py`: validasi id/URL/`api_key_ref` (hanya `env:NAMA` atau `secret:nama`, nilai kunci tidak pernah disimpan atau dikembalikan; `has_key` menunjukkan ada/tidak), provider bawaan `gemini` tidak dapat dihapus, dan tiap perubahan dicatat di `audit_log`. Perubahan berlaku langsung (adapter dibangun segar per panggilan; cache rute peran dibatalkan).
+
+## Server lokal sekali klik (25.2)
+
+`local_runtime.py` + `POST /api/providers/local/start` (lihat [api-endpoints.md](api-endpoints.md)). Hanya preset `ollama` dan `lmstudio`. Program dicari hanya di lokasi yang dipin: Ollama `%LOCALAPPDATA%\Programs\Ollama\ollama.exe`, lalu `InstallLocation` pada kunci Uninstall `{44E83376-CE68-45EB-8FC1-393500EB558C}_is1` (HKCU lalu HKLM; folder harus lokal absolut, bukan UNC, tanpa `..`, digabung tepat `ollama.exe`, dan berkas harus ada); LM Studio `%USERPROFILE%\.lmstudio\bin\lms.exe`. `PATH`, masukan pengguna, dan model tidak pernah dibaca. Perintah tetap (`ollama serve`, `lms server start`), `shell=False`, proses terlepas (`DETACHED_PROCESS`), satu start sekaligus per program (kunci), klik lagi saat proses sebelumnya masih berjalan hanya menunggu port, port sudah hidup = tidak ada yang dijalankan.
