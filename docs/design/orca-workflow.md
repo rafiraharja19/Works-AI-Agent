@@ -29,37 +29,58 @@ Tanpa berkas `HANDOFF.md`. Konteks lintas bot selalu lewat repo (`docs/status/<s
 
 ---
 
-## 2. Matriks Routing Agen, 7 Bot Spesialis & Fallback Kuota
+## 2. Matriks Routing Agen, 8 Bot Spesialis & Fallback Kuota
 
-Coordinator memilih agen dan model worker secara otomatis berdasarkan beban tugas serta ketersediaan CLI/kuota saat itu:
+Routing provider/model/effort ditetapkan pemilik pada **2026-11-25** (rencana: [rencana-orca-routing-model.md](rencana-orca-routing-model.md)). Orca tidak punya router: pilihan worker hanya dari flag `orca orchestration worker-start --agent --model [--effort]`, jadi **setiap `worker-start` wajib `--agent` dan `--model` eksplisit** (jangan memakai bawaan).
 
-| Tier | Jenis Tugas | Pilihan Utama | Cadangan (bila kuota habis / CLI belum terpasang) |
+### Worker per tier (utama: Antigravity)
+
+| Tier | Jenis Tugas | Utama | Fallback (Antigravity limit/gagal) |
 |---|---|---|---|
-| **Tier 0 (Coordinator)** | Perencanaan, pemecahan irisan, penyusunan brief, audit hasil | Claude (Opus/Sonnet) | Antigravity |
-| **Tier 1 (Worker Berat)** | Audit kode, arsitektur, backend/migrasi, banyak kasus tepi, uji Electron, serta **debugging lintas-lapisan, akar masalah ambigu, tes rapuh/*race*, dan *hotfix* insiden (`Works Debugger`)** | Claude Sonnet (high) | Antigravity |
-| **Tier 2 (Worker Standar)** | Implementasi UI, komponen, perbaikan fitur menengah | Claude Sonnet (medium) | Antigravity |
-| **Tier 3 (Worker Mekanis)** | Inventaris, grep, rapikan dokumen, cek CI | Antigravity | Claude Haiku (low/medium); Codex Free untuk tugas ringan |
-| **Tier 4 (Riset / Otonom)** | Riset eksternal, eksplorasi referensi, eksperimen otonom | Belum aktif | Antigravity atau Claude Sonnet |
+| **Tier 1 (berat)** | Backend/migrasi, audit, debugging lintas-lapisan, uji Electron | `--agent antigravity --model gemini-4-neon-high` | `--agent claude --model sonnet --effort high` |
+| **Tier 2 (standar)** | UI, fitur menengah | `--agent antigravity --model gemini-4-neon-medium` | `--agent claude --model sonnet --effort medium` |
+| **Tier 3 (mekanis)** | Inventaris, dokumen, cek CI | `--agent antigravity --model gemini-4-hydrogen-medium` | `--agent claude --model haiku --effort low`; Codex Free untuk tugas ringan |
+
+- "neon" berarti `gemini-4-neon-*`, **bukan** `gemini-pro-orchestrator-neon`. Id `gemini-pro-orchestrator-neon` hanya untuk koordinator `Works Orchestrator (backup)`, tidak untuk worker.
+- Effort Antigravity ada di id model: **jangan** memakai `--effort` untuk `--agent antigravity`. `--effort` hanya untuk fallback claude.
+- Riset eksternal/otonom (Tier 4) belum aktif.
+
+### Matriks akhir per bot
+
+| Bot / peran | Utama | Fallback saat kuota habis |
+|---|---|---|
+| `Works Orchestrator` | claude Opus 5.5 medium | `Works Orchestrator (backup)`, Antigravity |
+| `Works Orchestrator (backup)` | Antigravity `gemini-pro-orchestrator-neon` | `Works Orchestrator` (claude) |
+| `Works Planner` | claude Opus 5.5 medium | Antigravity `gemini-4-neon-high` |
+| `Works Backend` | claude Sonnet 5.5 high | Antigravity `gemini-4-neon-high` |
+| `Works Auditor` | Antigravity `gemini-4-neon-high` | claude Sonnet 5.5 high |
+| `Works Debugger` | Antigravity `gemini-4-neon-high` | claude Sonnet 5.5 high |
+| `Works UI` | Antigravity `gemini-4-neon-medium` | claude Sonnet 5.5 medium |
+| `Works Ops` | Antigravity `gemini-4-hydrogen-medium` | claude Haiku 5.5 low, lalu Codex Free |
+
+Model chat bot Antigravity dipilih di kotak chat (tidak disimpan per bot); `MEMORY.md` tiap bot mencatat model yang diharapkan.
 
 Keadaan vendor (audit live 2026-11-24): Claude **Pro** (kuota sesi dan mingguan terbatas), Antigravity aktif (pemakaian mingguan sekitar 51%), Codex **Free** (hanya tugas ringan), Gemini CLI belum login, OpenCode/Kimi/Grok/Cursor tidak aktif. Agent terpasang: claude (default), codex, opencode, gemini, antigravity, hermes, copilot. Perbarui tabel ini bila akun atau paket berubah.
 
-### Routing 7 Bot Spesialis Orca (Termasuk `Works Debugger`)
-- **`Works Orchestrator`** *(Tier 0)*: orientasi papan kerja, pemecahan irisan, pemilihan jalur bot, dispatch paralel berberkas terpisah lintas vendor, audit hasil seketika, dan penegakan Decision Gate.
-- **`Works Planner`** *(Tier 0/1 · `Claude Opus (medium)`)*: desain arsitektur, ADR, pemecahan sub-fase `fase-N-M-slug`, penyusunan `docs/design/rencana-*.md`, serta pembuatan mockup HTML sisipan.
-- **`Works Auditor`** *(Tier 1 · `Claude Sonnet (high)`)*: audit baca-saja (`§0.7`, keamanan, HIG §10, bukti Electron, riset). Bila audit menemukan bug lintas-lapisan, *race*/tes rapuh, atau akar masalah yang belum jelas, rekomendasikan routing perbaikan ke **`Works Debugger`** (perbaikan irisan satu lapisan tetap ke `Works Backend`/`Works UI`).
-- **`Works Backend`** *(Tier 1 · `Claude Sonnet (high)`)*: implementasi irisan fitur/perbaikan terlingkup di `services/agent/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila debugging menembus ke `apps/` atau akar masalah di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
-- **`Works UI`** *(Tier 2/1 · `Claude Sonnet (medium/high)`)*: implementasi irisan UI/Desktop terlingkup di `apps/ui/` dan `apps/desktop/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila bug menembus ke `services/agent/` atau akar masalah IPC/SSE/backend di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
-- **`Works Debugger`** *(Tier 1 · **`Claude Sonnet (high)` → `Antigravity`** pada cabang **`fix-<slug>`** dari `main`)*: spesialis alur **`investigate-first` → reproduksi gagal deterministik → `surgical-patch` → verifikasi lintas-lapisan** untuk:
+### Peran 8 Bot Spesialis Orca (Termasuk `Works Debugger`)
+- **`Works Orchestrator`** *(Tier 0 · claude Opus 5.5 medium)*: orientasi papan kerja, pemecahan irisan, pemilihan jalur bot, dispatch paralel berberkas terpisah lintas vendor, audit hasil seketika, dan penegakan Decision Gate.
+- **`Works Planner`** *(Tier 0/1 · claude Opus 5.5 medium)*: desain arsitektur, ADR, pemecahan sub-fase `fase-N-M-slug`, penyusunan `docs/design/rencana-*.md`, serta pembuatan mockup HTML sisipan.
+- **`Works Auditor`** *(Tier 1 · Antigravity `gemini-4-neon-high`)*: audit baca-saja (`§0.7`, keamanan, HIG §10, bukti Electron, riset). Bila audit menemukan bug lintas-lapisan, *race*/tes rapuh, atau akar masalah yang belum jelas, rekomendasikan routing perbaikan ke **`Works Debugger`** (perbaikan irisan satu lapisan tetap ke `Works Backend`/`Works UI`).
+- **`Works Backend`** *(Tier 1 · claude Sonnet 5.5 high)*: implementasi irisan fitur/perbaikan terlingkup di `services/agent/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila debugging menembus ke `apps/` atau akar masalah di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
+- **`Works UI`** *(Tier 2 · Antigravity `gemini-4-neon-medium`)*: implementasi irisan UI/Desktop terlingkup di `apps/ui/` dan `apps/desktop/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila bug menembus ke `services/agent/` atau akar masalah IPC/SSE/backend di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
+- **`Works Debugger`** *(Tier 1 · **Antigravity `gemini-4-neon-high`** pada cabang **`fix-<slug>`** dari `main`)*: spesialis alur **`investigate-first` → reproduksi gagal deterministik → `surgical-patch` → verifikasi lintas-lapisan** untuk:
   1. Bug lintas-lapisan (`services/agent` + `apps/ui` + `apps/desktop`, mis. IPC/preload/SSE/side-chat/reload/pemulihan DB);
   2. Akar masalah ambigu, tes rapuh (*flaky*), *race condition*, *timeout* (Electron/CDP/Vitest/async), dan jebakan lingkungan Windows;
   3. *Hotfix* insiden (mis. kerusakan DB/WAL, risiko data nyata, atau regresi mendadak).
   Tetap tunduk pada aturan paralelisme berkas terpisah (aman paralel dengan `fase-*` atau `fix-*` lain selama berkas kode tidak bentrok) dan batas maksimal **3 sesi uji Electron serentak** di seluruh swarm.
-- **`Works Ops`** *(Tier 3 · Antigravity)*: papan kerja, status CI (`ci-ok`), sinkronisasi `main` pasca-merge (`pull --ff-only` untuk `graphify`), pembersihan worktree 4-syarat tanpa `--force`, verifikasi build rilis worktree, dan terbit R2 (mencakup cabang `fase-N-M-slug` maupun `fix-<slug>`).
+- **`Works Ops`** *(Tier 3 · Antigravity `gemini-4-hydrogen-medium` · Full access dengan pengaman profil)*: papan kerja, status CI (`ci-ok`), sinkronisasi `main` pasca-merge (`pull --ff-only` untuk `graphify`), pembersihan worktree 4-syarat tanpa `--force`, verifikasi build rilis worktree, dan terbit R2 (mencakup cabang `fase-N-M-slug` maupun `fix-<slug>`).
 
 ### Aturan Keras Pemilihan Model
-- **Hierarki kecerdasan:** Model Worker tidak boleh melampaui tier kecerdasan Coordinator pada Run yang sama.
-- **Sebar vendor proaktif saat paralel:** Saat men-dispatch `>= 2` worker berat secara paralel, Coordinator langsung membagi beban lintas vendor (`Claude Sonnet` dan `Antigravity`; Codex Free hanya tugas ringan) sejak awal sebelum terkena batas laju.
-- **Fallback worker otomatis:** Jika sebuah vendor worker terkena batas laju (*rate limit*), kuota habis, atau CLI-nya belum terpasang di mesin lokal, Coordinator langsung menggeser dispatch berikutnya ke cadangan di tier yang sama tanpa menghentikan Run.
+- **Flag eksplisit:** `worker-start` tanpa `--agent`/`--model` dilarang. Pada Run Fase 25 gelombang 1, flag kosong membuat worker claude jalan di Sonnet medium dan worker antigravity memakai `gemini-pro-orchestrator-neon`.
+- **Hierarki lintas vendor:** "worker ≤ koordinator" hanya berlaku di dalam satu vendor. Lintas vendor, tier ditentukan tabel di atas.
+- **Fallback worker:** bila Antigravity limit atau gagal, Coordinator menggeser dispatch berikutnya ke baris fallback di tabel tier (claude `--model sonnet --effort high|medium` / `--model haiku --effort low`) tanpa menghentikan Run.
+- **Kuota Claude habis di tengah Run:** semua geser ke Antigravity, termasuk koordinasi (`Works Orchestrator (backup)`) dan bot claude (Planner, Backend). Orchestrator menulis status ke `docs/status/<slug>.md`, commit dan push, lalu pemilik melanjutkan di backup dengan `lanjut`. Worker memakai Antigravity tanpa fallback claude.
+- **Bahasa:** semua bot dan worker menjawab dalam Bahasa Indonesia; kode, perintah, path, dan error tetap persis. Tiap `--spec-file` memuat aturan ini.
 - **Transisi model bot tengah sesi (manual + 1 kata `lanjut`):** Karena *Settings → Agent and model* per bot di Orca hanya memakai 1 model aktif dan berlaku untuk percakapan baru, saat model bot utama habis kuota pemilik cukup mengganti model di Settings bot lalu membuka **New Chat** dan mengetik **`lanjut`** (atau pindah ke bot opsional `Works Orchestrator (Backup)` lalu ketik `lanjut`). Bot otomatis membaca `docs/status/<slug>.md` + `scripts/status-kerja.sh` (8 slug resmi di [orca-bot-profiles.md](orca-bot-profiles.md); folder bot Orchestrator utama bernama `works-orchestrator-2`, bukan `works-orchestrator`) + `gh pr list`, merangkum posisi & approval aktif dalam 3–5 baris, dan langsung melanjutkan tanpa re-input konteks (lihat protokol penuh di [orca-bot-profiles.md](orca-bot-profiles.md)).
 
 ---
