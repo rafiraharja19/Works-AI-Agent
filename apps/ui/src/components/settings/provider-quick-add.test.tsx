@@ -155,6 +155,57 @@ describe("probe errors, cancel and Esc", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Nothing is answering at this address. Start Ollama and try again.");
   });
 
+  describe("Start button for a local provider (25.2)", () => {
+    const DOWN = { ok: false, status: "not_reachable", http_status: null, models: [], detail: "Could not reach the provider." };
+    const status = (installed: boolean, running = false) => ({ runtimes: [{ preset_id: "ollama", name: "Ollama", installed, running }] });
+    const reach = async () => {
+      await openSheet();
+      await pickPreset("Ollama");
+      await screen.findByLabelText("Address");
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      await screen.findByText("Nothing is answering at this address. Start Ollama and try again.");
+    };
+
+    it("starts Ollama once with only its preset id, then probes again and moves on", async () => {
+      let probes = 0;
+      const calls = setup({
+        "GET /api/providers/local/status": status(true),
+        "POST /api/providers/local/start": { status: "started", preset_id: "ollama", name: "Ollama", spawned: true },
+        "POST /api/providers/probe": () => (++probes === 1 ? DOWN : OK),
+      });
+      await reach();
+      fireEvent.click(await screen.findByRole("button", { name: "Start Ollama" }));
+      expect(await screen.findByText("Step 3 of 3 · Ollama offers 4 models")).toBeTruthy();
+      const starts = calls.filter((call) => call.key === "POST /api/providers/local/start");
+      expect(starts.map((call) => call.body)).toEqual([{ preset_id: "ollama" }]);
+      expect(probes).toBe(2);
+    });
+
+    it("shows no button when the program is not installed", async () => {
+      setup({ "GET /api/providers/local/status": status(false), "POST /api/providers/probe": DOWN });
+      await reach();
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Start Ollama" })).toBeNull());
+    });
+
+    it("shows no button when the server is already running", async () => {
+      setup({ "GET /api/providers/local/status": status(true, true), "POST /api/providers/probe": DOWN });
+      await reach();
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Start Ollama" })).toBeNull());
+    });
+
+    it("keeps the sheet on step 2 and explains a start that timed out", async () => {
+      setup({
+        "GET /api/providers/local/status": status(true),
+        "POST /api/providers/local/start": { status: "timeout", preset_id: "ollama", name: "Ollama", spawned: true },
+        "POST /api/providers/probe": DOWN,
+      });
+      await reach();
+      fireEvent.click(await screen.findByRole("button", { name: "Start Ollama" }));
+      expect(await screen.findByText("Ollama did not answer within 20 seconds. Start it yourself, then try again.")).toBeTruthy();
+      expect(screen.getByText("Step 2 of 3 · Check the address")).toBeTruthy();
+    });
+  });
+
   it("shows a refused address (HTTP error) inline", async () => {
     setup({ "POST /api/providers/probe": () => new Response(JSON.stringify({ detail: { code: "bad_request", message: "That address is not allowed." } }), { status: 400, headers: { "Content-Type": "application/json" } }) });
     await openSheet();

@@ -125,6 +125,7 @@ Kode khusus Explain: `explain_timeout` (504), `explain_model_failed`/`explain_in
 | `no_backup` | — | `routers/recovery.py` |
 | `not_available_remotely` | 403 | `remote_access.py` |
 | `not_damaged` | — | `routers/recovery.py` |
+| `not_startable` | 400 | `routers/providers.py` |
 | `not_found` | 404 | `remote_access.py` dkk. |
 | `not_running` | 409 | `routers/agent_runs.py` |
 | `output_not_found` | — | `routers/shell_output.py` |

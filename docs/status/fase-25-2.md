@@ -1,0 +1,15 @@
+# 25.2 Nyalakan server lokal sekali klik (KL-1, asal 22.2-b2)
+- Status: PR #756 dibuka; temuan audit keamanan M1, M2, L1, L4 diperbaiki (komit `25.2: perbaiki temuan audit M1 M2 L1 L4`), menunggu `ci-ok` pada head baru; jangan merge
+- Diperbarui: 2026-11-25
+- Branch / worktree: fase-25-2-server-lokal di D:\Works-AI-Agent\fase-25-2-server-lokal
+- Langkah terakhir selesai: `local_runtime.py` + `POST /api/providers/local/start` + `GET /api/providers/local/status`; tombol di kartu galat chat dan sheet Add provider; backend penuh 5383 tes 0 gagal; Vitest per folder hijau; Electron nyata dengan Ollama asli (SEMUA LULUS, terang+gelap, 1280x800/720x800/720x600; bukti di `docs/status/komparasi/bukti/fase-25-2/`).
+- Perbaikan audit keamanan (disetujui pemilik 2026-11-25; laporan audit: `audit-keamanan-pr756.md` milik Works Auditor):
+  - M1: server tidak lagi mati saat Works Quit. Backend memanggil peluncur perantara `services/agent/local_runtime_launch.py` (interpreter yang sama, `-I`, `shell=False`) yang memvalidasi ulang exe + argumen tetap, menjalankan server terlepas, lalu keluar; `backend.mjs` tidak diubah. Bukti: `services/agent/scripts/manual/local_runtime_survives_taskkill.py` (taskkill `/T /F` pada backend tiruan, 11434 tetap menjawab) dan `apps/desktop/test/25-2-quit-server-bertahan.mjs` (Electron nyata + Ollama asli: Start lewat tombol, Quit Works, 11434 tetap menjawab, backend Works mati; hasil `docs/status/komparasi/bukti/fase-25-2/hasil-25-2-quit.json`).
+  - M2: env server = env backend tanpa nama rahasia (`secret_patterns.works_secret_names()`, `EXTRA_DENIED_ENV`, awalan `WORKS_`); peluncur mewarisi env tersaring yang sama.
+  - L1: audit dicatat lewat `on_spawn` tepat setelah percobaan menjalankan (juga yang gagal, keputusan `failed`), sebelum tunggu 20 dtk.
+  - L4: `PresetError` pada rute start menjadi 500 `presets_invalid`.
+  - Penjaga klik ganda: kunci per program + cek port + keadaan "starting" 30 dtk (pengganti handle `poll`).
+- Langkah berikutnya: tunggu `ci-ok` hijau, lalu lapor ke koordinator; jangan merge.
+- Menunggu: tinjauan keamanan pemilik sebelum merge (rencana §6).
+- Keputusan pemilik 2026-11-25 (item 8): deteksi Ollama = `%LOCALAPPDATA%\Programs\Ollama\ollama.exe`, lalu `InstallLocation` dari kunci Uninstall ber-AppId tetap `{44E83376-CE68-45EB-8FC1-393500EB558C}_is1` (HKCU lalu HKLM); LM Studio = `%USERPROFILE%\.lmstudio\bin\lms.exe`.
+- Temuan di luar irisan: lihat PR ("Temuan lain"): pengguna yang hanya punya provider lokal tanpa kunci selalu menerima kode galat `provider_unconfigured` (`setup_status` menilai "siap" dari provider berkunci).

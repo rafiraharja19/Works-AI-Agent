@@ -1,0 +1,219 @@
+{
+  "failures": [],
+  "report": {
+    "setup": {
+      "add": 200,
+      "role": 200
+    },
+    "sheet-light-1280x800": {
+      "__tag": "sheet-light-1280x800",
+      "ollama-berhenti": true,
+      "sheet-galat-tampil": true,
+      "sheet-tombol-start-ada": {
+        "variant": "secondary",
+        "disabled": false,
+        "h": 28
+      },
+      "sheet-tombol-secondary": "secondary",
+      "sheet-satu-primary": [
+        "Continue"
+      ],
+      "sheet-tanpa-scroll-horizontal": true,
+      "sheet-dalam-viewport": true,
+      "sheet-langkah3-setelah-start": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.Ba",
+      "sheet-model-nyata-terdaftar": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.BackCancelAdd 1 modelClose",
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    },
+    "chat-light-1280x800": {
+      "__tag": "chat-light-1280x800",
+      "ollama-berhenti": true,
+      "chat-teks-di-composer": true,
+      "chat-kartu-galat": "No model provider set upAdd an API key in Settings, Models.Try again",
+      "chat-tombol-start-dan-try-again": [
+        "Start Ollama",
+        "Try again"
+      ],
+      "chat-tanpa-scroll-horizontal": true,
+      "chat-kartu-galat-hilang": true,
+      "chat-giliran-berhasil-tanpa-terminal": true,
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    },
+    "sheet-light-720x800": {
+      "__tag": "sheet-light-720x800",
+      "ollama-berhenti": true,
+      "sheet-galat-tampil": true,
+      "sheet-tombol-start-ada": {
+        "variant": "secondary",
+        "disabled": false,
+        "h": 28
+      },
+      "sheet-tombol-secondary": "secondary",
+      "sheet-satu-primary": [
+        "Continue"
+      ],
+      "sheet-tanpa-scroll-horizontal": true,
+      "sheet-dalam-viewport": true,
+      "sheet-langkah3-setelah-start": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.Ba",
+      "sheet-model-nyata-terdaftar": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.BackCancelAdd 1 modelClose",
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    },
+    "chat-light-720x800": {
+      "__tag": "chat-light-720x800",
+      "ollama-berhenti": true,
+      "chat-teks-di-composer": true,
+      "chat-kartu-galat": "No model provider set upAdd an API key in Settings, Models.Try again",
+      "chat-tombol-start-dan-try-again": [
+        "Start Ollama",
+        "Try again"
+      ],
+      "chat-tanpa-scroll-horizontal": true
+    },
+    "sheet-light-720x600": {
+      "__tag": "sheet-light-720x600",
+      "ollama-berhenti": true,
+      "sheet-galat-tampil": true,
+      "sheet-tombol-start-ada": {
+        "variant": "secondary",
+        "disabled": false,
+        "h": 28
+      },
+      "sheet-tombol-secondary": "secondary",
+      "sheet-satu-primary": [
+        "Continue"
+      ],
+      "sheet-tanpa-scroll-horizontal": true,
+      "sheet-dalam-viewport": true,
+      "sheet-langkah3-setelah-start": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.Ba",
+      "sheet-model-nyata-terdaftar": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.BackCancelAdd 1 modelClose",
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    },
+    "chat-light-720x600": {
+      "__tag": "chat-light-720x600",
+      "ollama-berhenti": true,
+      "chat-teks-di-composer": true,
+      "chat-kartu-galat": "No model provider set upAdd an API key in Settings, Models.Try again",
+      "chat-tombol-start-dan-try-again": [
+        "Start Ollama",
+        "Try again"
+      ],
+      "chat-tanpa-scroll-horizontal": true
+    },
+    "sheet-dark-1280x800": {
+      "__tag": "sheet-dark-1280x800",
+      "ollama-berhenti": true,
+      "sheet-galat-tampil": true,
+      "sheet-tombol-start-ada": {
+        "variant": "secondary",
+        "disabled": false,
+        "h": 28
+      },
+      "sheet-tombol-secondary": "secondary",
+      "sheet-satu-primary": [
+        "Continue"
+      ],
+      "sheet-tanpa-scroll-horizontal": true,
+      "sheet-dalam-viewport": true,
+      "sheet-langkah3-setelah-start": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.Ba",
+      "sheet-model-nyata-terdaftar": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.BackCancelAdd 1 modelClose",
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    },
+    "chat-dark-1280x800": {
+      "__tag": "chat-dark-1280x800",
+      "ollama-berhenti": true,
+      "chat-teks-di-composer": true,
+      "chat-kartu-galat": "No model provider set upAdd an API key in Settings, Models.Try again",
+      "chat-tombol-start-dan-try-again": [
+        "Start Ollama",
+        "Try again"
+      ],
+      "chat-tanpa-scroll-horizontal": true
+    },
+    "sheet-dark-720x800": {
+      "__tag": "sheet-dark-720x800",
+      "ollama-berhenti": true,
+      "sheet-galat-tampil": true,
+      "sheet-tombol-start-ada": {
+        "variant": "secondary",
+        "disabled": false,
+        "h": 28
+      },
+      "sheet-tombol-secondary": "secondary",
+      "sheet-satu-primary": [
+        "Continue"
+      ],
+      "sheet-tanpa-scroll-horizontal": true,
+      "sheet-dalam-viewport": true,
+      "sheet-langkah3-setelah-start": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.Ba",
+      "sheet-model-nyata-terdaftar": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.BackCancelAdd 1 modelClose",
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    },
+    "chat-dark-720x800": {
+      "__tag": "chat-dark-720x800",
+      "ollama-berhenti": true,
+      "chat-teks-di-composer": true,
+      "chat-kartu-galat": "No model provider set upAdd an API key in Settings, Models.Try again",
+      "chat-tombol-start-dan-try-again": [
+        "Start Ollama",
+        "Try again"
+      ],
+      "chat-tanpa-scroll-horizontal": true
+    },
+    "sheet-dark-720x600": {
+      "__tag": "sheet-dark-720x600",
+      "ollama-berhenti": true,
+      "sheet-galat-tampil": true,
+      "sheet-tombol-start-ada": {
+        "variant": "secondary",
+        "disabled": false,
+        "h": 28
+      },
+      "sheet-tombol-secondary": "secondary",
+      "sheet-satu-primary": [
+        "Continue"
+      ],
+      "sheet-tanpa-scroll-horizontal": true,
+      "sheet-dalam-viewport": true,
+      "sheet-langkah3-setelah-start": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.Ba",
+      "sheet-model-nyata-terdaftar": "Choose modelsStep 3 of 3 · Ollama offers 1 modelgemma4:e2bFreeThe models appear in the model picker. They are not added to any role; you can do that in Roles.BackCancelAdd 1 modelClose",
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    },
+    "chat-dark-720x600": {
+      "__tag": "chat-dark-720x600",
+      "ollama-berhenti": true,
+      "chat-teks-di-composer": true,
+      "chat-kartu-galat": "No model provider set upAdd an API key in Settings, Models.Try again",
+      "chat-tombol-start-dan-try-again": [
+        "Start Ollama",
+        "Try again"
+      ],
+      "chat-tanpa-scroll-horizontal": true,
+      "chat-kartu-galat-hilang": true,
+      "chat-giliran-berhasil-tanpa-terminal": true,
+      "ollama-hidup": true,
+      "tepat-satu-ollama-serve": [
+        "D:\\Ollama\\App\\ollama.exe serve"
+      ]
+    }
+  }
+}

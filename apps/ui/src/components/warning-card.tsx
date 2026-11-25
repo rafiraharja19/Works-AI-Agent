@@ -24,6 +24,7 @@ export function WarningCard({
   title,
   detail,
   action,
+  secondaryAction,
   placement = "answer",
   role = "alert",
   className,
@@ -35,6 +36,8 @@ export function WarningCard({
   detail?: ReactNode;
   /** Tanpa `action` (mis. offline) kartu tidak punya tombol. */
   action?: { label: string; onClick: () => void; icon?: IconType };
+  /** Aksi kedua di kiri `action` (mis. "Start Ollama", 25.2); paling banyak dua tombol per kartu. */
+  secondaryAction?: { label: string; onClick: () => void; disabled?: boolean };
   placement?: WarningPlacement;
   role?: "alert" | "status";
   className?: string;
@@ -59,6 +62,17 @@ export function WarningCard({
         <span className="font-semibold">{title}</span>
         {detail ? <span className="block text-footnote opacity-90">{detail}</span> : null}
       </span>
+      {secondaryAction ? (
+        <UnstyledButton
+          type="button"
+          data-hit=""
+          disabled={secondaryAction.disabled}
+          onClick={secondaryAction.onClick}
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-current px-3 text-footnote font-semibold transition-colors hover:bg-background/20 disabled:opacity-40"
+        >
+          {secondaryAction.label}
+        </UnstyledButton>
+      ) : null}
       {action ? (
         <UnstyledButton
           type="button"
