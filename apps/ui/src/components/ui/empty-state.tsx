@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Keadaan kosong (apple-design §6, L0.4 gaya A): ubin 30 px berisi ikon, satu kalimat 13 px, dan paling banyak satu aksi; `title` opsional (h3 15 px) di antara ikon dan kalimat. Bukan kotak putus-putus. */
+/** Keadaan kosong (works-design.md §8 dan Lampiran A A6, L0.4 gaya A): ubin 30 px berisi ikon, satu kalimat 13 px, dan paling banyak satu aksi; `title` opsional (h3 15 px) di antara ikon dan kalimat. Bukan kotak putus-putus. */
 export function EmptyState({ icon: Icon, title, children, action, className }: { icon: LucideIcon; title?: string; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center gap-2 px-3 py-8 text-center", className)}>

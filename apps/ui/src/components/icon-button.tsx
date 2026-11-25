@@ -3,7 +3,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 
 /**
- * Tombol berikon (docs/design/apple-design.md §4 dan §7). Varian selaras dengan Button: `plain` (bawaan), `secondary`, `primary`.
+ * Tombol berikon (docs/design/works-design.md §6, §8, dan Lampiran A A4). Varian selaras dengan Button: `plain` (bawaan), `secondary`, `primary`.
  * Ikon di dalamnya memakai token 16 px (`icon-md`); butuh label karena tidak punya teks.
  */
 type IconButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> & {

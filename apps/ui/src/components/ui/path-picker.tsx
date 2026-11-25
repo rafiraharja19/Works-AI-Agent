@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Isian jalur + tombol "Browse…" (docs/design/apple-design.md §4). Di aplikasi desktop tombol memanggil dialog sistem lewat jembatan
+ * Isian jalur + tombol "Browse…" (docs/design/works-design.md §8 dan Lampiran A A4). Di aplikasi desktop tombol memanggil dialog sistem lewat jembatan
  * Electron (`pickFolder`/`pickFile`, hanya mengembalikan jalur yang dipilih pengguna). Di web/remote (tanpa jembatan) hanya ada
  * isian teks biasa. Komponen tidak memvalidasi jalur: backend (mis. `PUT work-folder`) yang memvalidasi.
  */

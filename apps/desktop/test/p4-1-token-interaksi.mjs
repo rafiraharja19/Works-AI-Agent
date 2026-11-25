@@ -87,7 +87,7 @@ async function suite(theme) {
   await click(`[...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Collapse sidebar")`);
   await sleep(200);
   const clicked = await ev(FOCUS);
-  // Fokus setelah klik bisa dialihkan ke komposer (div contenteditable: :focus-visible selalu true, tetapi tanpa outline — apple-design.md:241); yang diuji: tidak ada outline tergambar.
+  // Fokus setelah klik bisa dialihkan ke komposer (div contenteditable: :focus-visible selalu true, tetapi tanpa outline — works-design.md Lampiran A A6); yang diuji: tidak ada outline tergambar.
   check(`${theme}: klik mouse pada tombol tidak menampilkan cincin`, clicked.st === "none" && (clicked.tag !== "button" || !clicked.fv), JSON.stringify(clicked));
   // Tab: cincin 2px offset 2 pada tombol dan input
   const seen = new Map();

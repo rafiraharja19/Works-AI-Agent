@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-/** Aturan desain di eslint.config.js (apple-design.md §10), diuji dengan ESLint sungguhan. */
+/** Aturan desain di eslint.config.js (works-design.md §13 dan Lampiran A A10), diuji dengan ESLint sungguhan. */
 const eslint = new ESLint({ cwd: fileURLToPath(new URL("..", import.meta.url)) });
 
 async function severities(code: string, filePath: string): Promise<Record<string, number>> {

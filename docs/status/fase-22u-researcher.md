@@ -1,5 +1,6 @@
 # Fase 22U: pecah Researcher (backend + migrasi)
-- Status: PR menunggu ci-ok
+- Status: selesai
+- Langkah terakhir selesai: PR #709 merge ke main (2026-11-19)
 - Diperbarui: 2026-11-19 (sesi fase-22u-pecah-researcher, Sonnet)
 - Branch: claude/fase-22u-pecah-researcher-2442d0
 - Rencana: `docs/status/fase-22u-panes-b.md` (keputusan pemilik 2026-11-19), `docs/design/audit-subagents-ringkas.md` §5

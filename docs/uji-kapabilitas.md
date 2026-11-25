@@ -214,7 +214,7 @@ Kasus yang melibatkan beberapa area sekaligus. Diisi bertambah oleh irisan Fase 
 | C13-57 | Layar Tools: filter, Add MCP server, Create tool dari form dengan kode benar, lalu kode yang melanggar gerbang; Withdraw | Tool dari form menempuh gerbang, tes kontainer, penilai, dan kartu yang sama dengan buatan agent; kode terlarang ditolak; tidak ada string Indonesia | [C] (live) | 15.8-g | ✅ 2026-10-27 (dengan perbaikan T16-1: tool dari form melewati gerbang, tes kontainer, penilai "ragu", fixer, "ragu", fixer, "lolos" (audit 156-167) lalu kartu `waiting`; kode `os.system()` ditolak gerbang; tanpa string Indonesia) |
 
 ## C14 Tampilan & platform
-Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/apple-design.md](design/apple-design.md).
+Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/works-design.md](design/works-design.md).
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
 | C14-01 | Settings > Appearance: pilih Light, Dark, lalu System; ganti tema OS Windows | UI mengikuti dalam < 1 dtk tanpa reload; pilihan bertahan setelah restart aplikasi; tidak ada kilatan warna saat start | [P] | 14.1-c, 14.1-d, 14.1-e | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
@@ -269,7 +269,7 @@ Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan da
 | C17-17 | Daftarkan env bernama kunci Works | Ditolak | [C] | 19.4 | ☐ |
 | C17-18 | Recommended → Install → Approve → pakai skill di chat | `use_skill` memuat skill itu | [P] | 19.5 | ☐ |
 | C17-19 | Pasang MCP Fetch dari Recommended dan panggil lewat chat | Kartu `mcp_call` muncul sebelum eksekusi | [P] | 19.5 | ☐ |
-| C17-20 | Layar Catalog di light dan dark pada 720, 1280, 1920 px | Tanpa scroll horizontal; checklist [design/apple-design.md](design/apple-design.md) §10 lulus | [P] | 19.5 | ☐ |
+| C17-20 | Layar Catalog di light dan dark pada 720, 1280, 1920 px | Tanpa scroll horizontal; checklist [design/works-design.md](design/works-design.md) §13 lulus | [P] | 19.5 | ☐ |
 | C17-21 | `a11y-check` pada layar Catalog | Nol pelanggaran | [C] | 19.5 | ☐ |
 | C17-22 | Pemindai string UI | Tidak ada teks Indonesia di UI | [C] | 19.5 | ☐ |
 | C17-23 | Di Auto, minta kirim Gmail lewat `workspace-mcp` | Tetap kartu; audit bukan `mode_auto` | [C] | 19.7 | ☐ |

@@ -3,7 +3,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-/** Pengganti `window.prompt` (apple-design.md §4): dialog satu kolom teks; Enter mengirim, Esc membatalkan. */
+/** Pengganti `window.prompt` (works-design.md §8 dan Lampiran A A4): dialog satu kolom teks; Enter mengirim, Esc membatalkan. */
 type PromptDialogProps = {
   open: boolean;
   title: string;

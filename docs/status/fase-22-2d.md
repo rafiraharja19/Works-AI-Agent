@@ -1,8 +1,8 @@
 # Fase 22.2-d: sheet Add provider tiga langkah
-- Status: menunggu CI/merge
+- Status: selesai
 - Diperbarui: 2026-11-20 (sesi g4-22-2d, Sonnet 5.5)
 - Branch / worktree: claude/fase-22-2d-sheet-provider-91ce21 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-2d-sheet-provider-91ce21
-- Langkah terakhir selesai: implementasi, Vitest, uji Electron (semua lulus, bukti di docs/status/komparasi/bukti/22-2d/), §11 apple-design.
+- Langkah terakhir selesai: implementasi, Vitest, uji Electron (semua lulus, bukti di docs/status/komparasi/bukti/22-2d/), §11 apple-design.; PR #727 merge ke main (2026-11-20)
 - Langkah berikutnya: PR ke main, ci-ok hijau, merge oleh main chat. Lalu 22.2-e.
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md §5 (22.2-d)

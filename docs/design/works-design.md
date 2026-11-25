@@ -10,7 +10,7 @@
 | 2 | Mockup yang disetujui pemilik untuk irisan itu | Tata letak dan isi layar tertentu |
 | 3 | Halaman Apple HIG (tautan di Lampiran A) | Hanya bila dokumen ini dan mockup tidak mengatur; hasilnya dicatat di log keputusan |
 
-**Pensiun `apple-design.md`.** Berkas lama tetap ada sementara, hanya karena dua tes UI membaca tabelnya (`desktop-commands.test.ts`: tabel shortcut; `settings-panes.test.tsx`: urutan pane) dan ± 200 rujukan di kode, tes, dan dokumen. Irisan worker tersendiri memindahkan tes dan rujukan itu ke dokumen ini, lalu menghapus `apple-design.md`. Sampai saat itu: bila keduanya berbeda, dokumen ini yang dipakai; keputusan desain baru dicatat di Lampiran A §11 dokumen ini, bukan di `apple-design.md`.
+**Pensiun `apple-design.md`.** Berkas lama sudah dipensiunkan dan dihapus pada irisan 25.0; kedua tes UI (`desktop-commands.test.ts`: tabel shortcut Lampiran A `A5`; `settings-panes.test.tsx`: urutan pane Lampiran A `A3.1`) serta rujukan aktif sudah dipindah ke dokumen ini. Keputusan desain baru dicatat di Lampiran A §11 dokumen ini.
 
 Alur saat aturan tidak ada di sini: cari di dokumen ini → mockup terkait → halaman HIG → implementasikan hanya dengan token §2 (butuh token baru: tambah dulu ke §2) → catat di log keputusan. Tanya pemilik hanya bila menyentuh identitas (warna aksen, nama, ikon), menghapus fitur, atau bertentangan dengan keputusan pemilik yang tercatat. Penyimpangan dari Apple yang disengaja ada di §14.
 
@@ -171,7 +171,7 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 ## 11. Aksesibilitas
 
 - Fokus terlihat: garis 2 px aksen, offset 2 px.
-- Kontras teks minimal 4.5:1 (nilai dihitung di `apple-design.md` §2.2).
+- Kontras teks minimal 4.5:1 (nilai dihitung di Lampiran A A2.2).
 - `aria-expanded` pada lipatan, `role="radiogroup"` pada segmented, `role="switch"` pada switch, `role="progressbar"` dengan nilai, `alertdialog` pada konfirmasi.
 - Semua alur bisa dengan keyboard: panah di daftar dan menu `/`, Enter memilih, Esc menutup lapisan teratas.
 
