@@ -2,7 +2,7 @@
 - Status: menunggu pemilik
 - Diperbarui: 2026-11-25 (sesi fix-tes-curator-jam, Sonnet, Works Debugger)
 - Branch / worktree: fix-tes-curator-jam di D:\Works-AI-Agent\fix-tes-curator-jam
-- Langkah terakhir selesai: tes `ApiTests` membekukan jam curator di `NOW`; PR dibuka
+- Langkah terakhir selesai: tes `ApiTests` membekukan jam curator di `NOW`; PR #753 dibuka
 - Langkah berikutnya: merge oleh main chat setelah `ci-ok` hijau dan izin pemilik
 - Menunggu: main chat
 
