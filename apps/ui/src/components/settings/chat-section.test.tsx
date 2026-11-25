@@ -2,12 +2,16 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatSection } from "@/components/settings/chat-section";
+import { STYLE_DASHBOARD_STORAGE_KEY } from "@/components/style-dashboard";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 vi.mock("@/lib/chat-sse", () => ({ CHAT_API_BASE: "", getAuthHeaders: async () => ({ Authorization: "Bearer test" }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.removeItem(STYLE_DASHBOARD_STORAGE_KEY);
+});
 
 type Pref = { key: string; label: string; value: string; version: number; updated_at?: string; source_conversation_id?: string | null };
 
@@ -78,5 +82,17 @@ describe("ChatSection (L3.4)", () => {
     expect(await screen.findByText(/not saving preferences/)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Detailed" }));
     expect(calls.some((call) => call.key.startsWith("PUT /api/memory"))).toBe(false);
+  });
+
+  it("Show style dashboard: bawaan nyala dan toggle menyimpan preferensi lokal (25.10)", async () => {
+    setup("collapsed");
+    const toggle = await screen.findByRole("switch", { name: "Show style dashboard" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(window.localStorage.getItem(STYLE_DASHBOARD_STORAGE_KEY)).toBe("0");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(window.localStorage.getItem(STYLE_DASHBOARD_STORAGE_KEY)).toBeNull();
   });
 });
