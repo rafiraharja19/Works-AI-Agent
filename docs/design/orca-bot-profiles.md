@@ -11,7 +11,7 @@ flowchart TD
     Owner["Pemilik (Anda)"]
     Orch["1. Works Orchestrator<br/>(claude Sonnet 5.5 high · Full access)"]
     OrchB["2. Works Orchestrator (backup)<br/>(Antigravity gemini-pro-orchestrator-neon · Full access)"]
-    Plan["3. Works Planner<br/>(claude Sonnet 5.5 high · Accept edits)"]
+    Plan["3. Works Planner<br/>(claude Opus 5.5 medium · Accept edits)"]
     Audit["4. Works Auditor<br/>(Antigravity gemini-4-neon-high · Ask for approval)"]
     Back["5. Works Backend<br/>(claude Sonnet 5.5 high · Full access)"]
     UI["6. Works UI<br/>(Antigravity gemini-4-neon-medium · Full access)"]
@@ -87,7 +87,7 @@ Audit atas 800+ merge PR historis `Works-AI-Agent` (25+ diff PR bug/flaki/inside
 |---|---|---|---|---|---|---|---|---|
 | **Agent** | `claude` | `antigravity` | `claude` | `antigravity` | `claude` | `antigravity` | `antigravity` | `antigravity` |
 | **Skill tertaut** | `supabase`/`supabase-postgres-best-practices` tetap tertaut (Orca menautkan per folder `~` = `C:\Users\user\.agents\skills`, tidak bisa per skill); dilarang lewat baris Skill policy di MEMORY (A6) | sama | sama | sama | sama | sama | sama | sama |
-| **Model (2026-11-26)** | claude Sonnet 5.5 high (Opus 5.5 medium hanya atas pilihan pemilik); fallback Works Orchestrator (backup) | Antigravity `gemini-pro-orchestrator-neon`; fallback Works Orchestrator (claude) | claude Sonnet 5.5 high (Opus 5.5 medium hanya atas pilihan pemilik); fallback Antigravity `gemini-4-neon-high` | Antigravity `gemini-4-neon-high`; fallback claude Sonnet 5.5 high | claude Sonnet 5.5 high; fallback Antigravity `gemini-4-neon-high` | Antigravity `gemini-4-neon-medium`; fallback claude Sonnet 5.5 medium | Antigravity `gemini-4-neon-high`; fallback claude Sonnet 5.5 high | Antigravity `gemini-4-hydrogen-medium`; fallback claude Haiku 5.5 low, lalu Codex Free |
+| **Model (2026-11-26)** | claude Sonnet 5.5 high (Opus 5.5 medium hanya atas pilihan pemilik); fallback Works Orchestrator (backup) | Antigravity `gemini-pro-orchestrator-neon`; fallback Works Orchestrator (claude) | claude Opus 5.5 medium (keputusan pemilik); fallback Antigravity `gemini-4-neon-high` | Antigravity `gemini-4-neon-high`; fallback claude Sonnet 5.5 high | claude Sonnet 5.5 high; fallback Antigravity `gemini-4-neon-high` | Antigravity `gemini-4-neon-medium`; fallback claude Sonnet 5.5 medium | Antigravity `gemini-4-neon-high`; fallback claude Sonnet 5.5 high | Antigravity `gemini-4-hydrogen-medium`; fallback claude Haiku 5.5 low, lalu Codex Free |
 | **Permissions** | `Full access` | `Full access` | `Accept edits` | `Ask for approval` | `Full access` | `Full access` | `Full access` | `Full access` (keputusan pemilik 2026-11-25; pengaman di profil: `orca workspace cleanup run`, `orca worktree rm`, merge PR, dan terbit R2 wajib "ya" pemilik di chat) |
 | **Computer** | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` | `Local Windows` |
 | **Active** | `ON` | `ON` | `ON` | `ON` | `ON` | `ON` | `ON` | `ON` |
@@ -126,7 +126,7 @@ Skill global (`~/.agents/skills`, plugin) otomatis tersedia di semua bot; kebija
 
 ## 3. Isian Salinan Live (`SOUL.md` & `MEMORY.md`)
 
-> **Doc ikut live (keputusan pemilik 2026-11-24):** isi di bawah adalah salinan berkas live `~/.orca/bots/<slug>/SOUL.md` dan `MEMORY.md` setelah pemangkasan ringan 2026-11-24 (baseline 3.593 kata → 2.716 kata untuk 16 berkas), lalu diperbarui 2026-11-25 (routing model, Bahasa Indonesia, Works Ops Full access; rencana: [rencana-orca-routing-model.md](rencana-orca-routing-model.md)) dan 2026-11-26 (Orchestrator/Planner Sonnet 5.5 high, aturan hemat token; rencana: [rencana-orca-hemat-token.md](rencana-orca-hemat-token.md)). Bila live berubah, salin ulang ke sini. Folder bot Orchestrator utama bernama `works-orchestrator-2` (dikelola Orca; jangan mencari `works-orchestrator`). Berkas `AGENTS.md`, `CLAUDE.md`, dan `bot.json` di folder bot dikelola Orca dan tidak diubah. Nomor bot di §3 dipakai `--spec-file` (workflow §3); urutan kolom §2 berbeda untuk Debugger dan Ops.
+> **Doc ikut live (keputusan pemilik 2026-11-24):** isi di bawah adalah salinan berkas live `~/.orca/bots/<slug>/SOUL.md` dan `MEMORY.md` setelah pemangkasan ringan 2026-11-24 (baseline 3.593 kata → 2.716 kata untuk 16 berkas), lalu diperbarui 2026-11-25 (routing model, Bahasa Indonesia, Works Ops Full access; rencana: [rencana-orca-routing-model.md](rencana-orca-routing-model.md)) dan 2026-11-26 (Orchestrator Sonnet 5.5 high, Planner tetap Opus 5.5 medium, aturan hemat token; rencana: [rencana-orca-hemat-token.md](rencana-orca-hemat-token.md)). Bila live berubah, salin ulang ke sini. Folder bot Orchestrator utama bernama `works-orchestrator-2` (dikelola Orca; jangan mencari `works-orchestrator`). Berkas `AGENTS.md`, `CLAUDE.md`, dan `bot.json` di folder bot dikelola Orca dan tidak diubah. Nomor bot di §3 dipakai `--spec-file` (workflow §3); urutan kolom §2 berbeda untuk Debugger dan Ops.
 
 ### Bot 1 — `Works Orchestrator`
 
@@ -281,7 +281,7 @@ Architecture planner, sub-phase splitter, ADR writer, and HTML mockup author for
 
 ## Desain
 - (2026-11-24) Acuan desain UI = `docs/design/works-design.md` (PR 750, disetujui pemilik; dari mockup-14b + mockup-fase-22). `apple-design.md` dipensiunkan, isi berlaku di Lampiran A; keputusan desain baru dicatat di Lampiran A §11. Radius composer 16 px. Mockup baru wajib ikut §12 aturan mockup. · from: another agent
-- **Model (2026-11-26):** utama claude Sonnet 5.5 high; Opus 5.5 medium hanya bila pemilik memilihnya di kotak chat untuk memecah fase besar; fallback Antigravity `gemini-4-neon-high`. Model dipilih di kotak chat (tidak disimpan per bot).
+- **Model (2026-11-26):** utama claude Opus 5.5 medium (keputusan pemilik); fallback Antigravity `gemini-4-neon-high`. Model dipilih di kotak chat (tidak disimpan per bot).
 - **Bahasa (2026-11-25):** jawab semua pertanyaan dalam Bahasa Indonesia; kode/perintah/path/error tetap persis.
 - **Konteks (2026-11-26):** auto-compact Claude di 200000 token. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang; setelah compact, baca ulang berkas status dan rencana. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya.
 - **Tanpa kerja tangan (2026-11-26):** Planner tidak menjalankan test, build, uji Electron, atau mengambil screenshot verifikasi di worktree. Verifikasi visual dan uji didelegasikan lewat Works Orchestrator ke worker atau Works Auditor. Membaca foto dan mockup dari pemilik tetap boleh; baca setiap gambar sekali saja.

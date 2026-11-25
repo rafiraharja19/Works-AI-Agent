@@ -7,3 +7,6 @@
 - Menunggu: keputusan pemilik (merge)
 - Rencana disetujui: docs/design/rencana-orca-hemat-token.md
 - Aturan khusus alur: berhenti di PR; merge hanya izin pemilik. Profil bot live (~/.orca/bots) hanya dibaca.
+
+## Catatan
+- 2026-11-26 koreksi pemilik: Works Planner TETAP claude Opus 5.5 medium (bukan Sonnet). Hanya Works Orchestrator pindah ke Sonnet 5.5 high. Aturan "Planner tanpa kerja tangan" tetap. Dokumen disesuaikan; rencana asli (`rencana-orca-hemat-token.md`) menyebut Planner Sonnet dan digantikan koreksi ini.

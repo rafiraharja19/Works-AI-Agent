@@ -56,3 +56,6 @@ Audit transkrip 3 hari (`~/.claude/projects`: 49 sesi bot Orca, 10 sesi worker O
   - sesi bot memakai `claude-sonnet-5-5`;
   - tidak ada lagi giliran `[Orca: Item N is In progress but nothing is running`;
   - giliran orca-mail per sesi koordinator turun.
+
+## Koreksi pemilik (2026-11-26)
+Works Planner TETAP claude Opus 5.5 medium (bukan Sonnet 5.5 high seperti tertulis di atas). Hanya Works Orchestrator pindah ke Sonnet 5.5 high. Aturan "Planner tanpa kerja tangan" tetap berlaku. Langkah 3 (UI Orca): kotak chat Orchestrator = Sonnet 5.5 High; Planner tetap Opus 5.5 medium.
