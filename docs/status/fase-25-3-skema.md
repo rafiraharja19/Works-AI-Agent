@@ -1,21 +1,21 @@
-# 25.3 Usulan skema `usage_calls.price_source`
-- Status: USULAN, menunggu persetujuan pemilik (belum ada migrasi dan kode)
+# 25.3 Skema `usage_calls.price_source` (DISETUJUI pemilik 2026-11-26)
+- Status: DISETUJUI pemilik 2026-11-26; migrasi dan kode belum dibuat (kode = 25.4)
 - Diperbarui: 2026-11-26
 - Branch / worktree: fase-25-3-katalog-model
-- Menunggu: persetujuan skema (BERHENTI) sesuai baris 25.3 dan ADR `ARCHITECTURE.md` §9.4 D-5
+- Berikutnya: 25.4 (kode) setelah pemilik memerintahkan; migrasi `0079` ditulis di 25.4
 - Dasar: ADR §9.4 (D-3 sumber harga per model, D-4 pilihan di `app_settings`, D-5 tanda sumber per baris usage dengan satu migrasi); `rencana-fase-25-34.md` §5 baris 25.3/25.4.
 
-## 1. DDL usulan
+## 1. DDL (disetujui)
 
 ```sql
--- 0079_usage_call_price_source.sql (USULAN, belum ditulis)
+-- 0079_usage_call_price_source.sql (disetujui pemilik 2026-11-26, belum ditulis)
 -- 25.3/25.4 (D-5): dari mana harga panggilan ini berasal.
 ALTER TABLE usage_calls ADD COLUMN price_source TEXT NOT NULL DEFAULT 'none'
   CHECK (price_source IN ('manual', 'models_dev', 'openrouter', 'none'));
 UPDATE usage_calls SET price_source = 'manual' WHERE engine = 'works' AND cost_usd IS NOT NULL;
 ```
 
-| Aspek | Usulan | Alasan |
+| Aspek | Keputusan | Alasan |
 |---|---|---|
 | Tipe | `TEXT` | Pola yang sama dengan `engine`; SQLite tanpa enum. |
 | NULL/default | `NOT NULL DEFAULT 'none'` | `ALTER TABLE ADD COLUMN` dengan default konstan aman di SQLite dan tidak menulis ulang tabel. `record()` yang lama (tanpa argumen) tetap sah: baris jatuh ke `none`. |
@@ -25,9 +25,9 @@ UPDATE usage_calls SET price_source = 'manual' WHERE engine = 'works' AND cost_u
 | Indeks | **Tidak ada** | Tidak ada kueri 25.4 yang memfilter atau mengelompokkan menurut kolom ini (hanya ditampilkan per baris atau dihitung di dalam agregat yang sudah memfilter `day`/`engine`). Indeks pada kolom 4 nilai tidak selektif dan menambah biaya tulis tiap panggilan. Tambah nanti bila ada kueri nyata. |
 | CHECK | Ya | Nilai liar dari kode lain ditolak di basis data; default memenuhi CHECK, jadi baris lama valid. |
 
-## 2. Backfill baris lama (butuh keputusan pemilik)
+## 2. Backfill baris lama (disetujui: lihat §8 butir 2)
 Sebelum katalog, satu-satunya sumber harga adalah `provider_models` (isian manual atau preset yang menjadi isian). Jadi setiap baris `works` yang punya `cost_usd` sebenarnya berharga manual.
-- **Usulan saya: `manual`** untuk `engine = 'works' AND cost_usd IS NOT NULL`, sisanya `none`. Alasannya: tetap bisa dibedakan baris yang berharga dari yang tidak.
+- **Disetujui: `manual`** untuk `engine = 'works' AND cost_usd IS NOT NULL`, sisanya `none`. Alasannya: tetap bisa dibedakan baris yang berharga dari yang tidak.
 - Usulan awal ADR: semua baris lama tetap `none`. Lebih sederhana (tanpa `UPDATE`), tetapi baris berharga dan tidak berharga jadi tak terbedakan lewat kolom ini.
 
 ## 3. Nomor migrasi
@@ -47,16 +47,16 @@ Sebelum katalog, satu-satunya sumber harga adalah `provider_models` (isian manua
 
 Uji migrasi (25.4): pada salinan database, bukan `%APPDATA%\Works\works.db`, dengan `WORKS_DATA_DIR` terisolasi: kolom ada, baris lama sesuai backfill, `INSERT` dengan nilai di luar daftar ditolak, `record()` lama menghasilkan `none`.
 
-## 5. Opsi alternatif (singkat)
+## 5. Opsi alternatif (singkat; tidak dipilih)
 | Opsi | Catatan |
 |---|---|
-| A (usulan) kolom `TEXT NOT NULL DEFAULT 'none'` + CHECK | Sesuai D-5; satu migrasi; bentuk paling sederhana. |
+| A (disetujui) kolom `TEXT NOT NULL DEFAULT 'none'` + CHECK | Sesuai D-5; satu migrasi; bentuk paling sederhana. |
 | B tanpa CHECK | Lebih mudah menambah sumber baru (tanpa membangun ulang tabel), tetapi tanpa penjaga basis data. SQLite tidak bisa mengubah CHECK tanpa membangun ulang tabel; menambah sumber ke-4 nanti butuh migrasi tabel. Pilih B bila sumber baru diperkirakan sering. |
 | C kolom nullable (`NULL` = tak diketahui) | Membedakan "tak diketahui" (baris lama) dari "memang tanpa harga" (`none`). Lebih jujur, tetapi pembaca harus menangani NULL dan ADR sudah menetapkan `none`. |
 | D tabel samping `usage_call_price` (pola `usage_call_style`) | Tidak perlu: hanya satu bidang, hubungan 1:1 menambah join tanpa manfaat. |
 
-## 6. Rekomendasi
-Opsi A dengan backfill `manual` (§2), tanpa indeks, nomor `0079`. Pertimbangan CHECK vs. nanti menambah sumber: tiga sumber sudah ditetapkan ADR, jadi CHECK dipertahankan.
+## 6. Keputusan
+Opsi A dengan backfill `manual` (§2), tanpa indeks, nomor `0079`, CHECK dipertahankan (§8).
 
 ## 7. Rancangan `app_settings` (pilihan per model, tanpa tabel baru)
 Diputuskan pemilik 2026-11-19 (ADR §9.4). Tanpa migrasi: tabel `app_settings (key, value, updated_at)` sudah ada (0012).
@@ -68,7 +68,8 @@ Diputuskan pemilik 2026-11-19 (ADR §9.4). Tanpa migrasi: tabel `app_settings (k
 - Baca saat panggilan oleh `provider_router`, sehingga `usage_calls.price_source` mencerminkan pilihan saat itu.
 - Ikut cadangan database; harga katalog tidak ditulis ke `provider_models` (D-4).
 
-## 8. Pertanyaan terbuka untuk pemilik
-1. Backfill baris lama: `manual` untuk baris `works` berharga (usulan), atau semua `none` (usulan awal ADR)?
-2. CHECK dipertahankan (usulan) atau dilepas agar sumber baru tidak butuh pembangunan ulang tabel?
-3. Apakah 25.4 perlu menampilkan `price_source` per panggilan di `GET /api/usage/calls`/UI rincian, atau hanya mencatat? (Usulan: hanya mencatat; tampilan menunggu kebutuhan.)
+## 8. Keputusan pemilik (2026-11-26)
+1. Skema opsi A, migrasi `0079`: `ALTER TABLE usage_calls ADD COLUMN price_source TEXT NOT NULL DEFAULT 'none' CHECK (price_source IN ('manual','models_dev','openrouter','none'))`, tanpa indeks.
+2. Backfill: `manual` untuk baris `engine = 'works' AND cost_usd IS NOT NULL`, sisanya `none`.
+3. CHECK dipertahankan (tiga sumber sesuai ADR).
+4. 25.4 hanya mencatat `price_source`; tidak menampilkannya per panggilan.
