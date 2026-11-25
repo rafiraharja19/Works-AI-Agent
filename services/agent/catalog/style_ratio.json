@@ -1,0 +1,4 @@
+{
+  "terse_vs_brief": null,
+  "note": "Bagian token keluaran yang dihemat Terse terhadap Brief (0 sampai <1), dari scripts/manual/terse_measure.py (saving_terse_vs_brief). null = belum diukur: perkiraan hemat Terse menjadi null."
+}

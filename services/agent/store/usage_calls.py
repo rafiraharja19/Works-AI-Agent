@@ -20,12 +20,25 @@ def record(
         turn_no = None
         if ctx["conversation_id"]:
             turn_no = int(db.row("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND role = 'user' AND COALESCE(stages, '') NOT LIKE '%\"steer\"%'", (ctx["conversation_id"],))["n"]) or None
-        db.execute(
-            "INSERT INTO usage_calls (created_at, day, engine, origin, run_id, conversation_id, turn_no, call_no, tool, provider_id, model_id, turns, "
-            "input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (db.now_iso(), day, engine, ctx["origin"], ctx["run_id"], ctx["conversation_id"], turn_no, ctx["call_no"], tool, provider_id, model_id, turns,
-             input_tokens, output_tokens, cached, written, cost_usd),
-        )
+        style = ctx.get("style") if ctx["origin"] == "chat" else None  # panggilan latar (judul, memori) bukan sampel jawaban
+        with db.transaction():
+            cur = db.execute(
+                "INSERT INTO usage_calls (created_at, day, engine, origin, run_id, conversation_id, turn_no, call_no, tool, provider_id, model_id, turns, "
+                "input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (db.now_iso(), day, engine, ctx["origin"], ctx["run_id"], ctx["conversation_id"], turn_no, ctx["call_no"], tool, provider_id, model_id, turns,
+                 input_tokens, output_tokens, cached, written, cost_usd),
+            )
+            # 25.7: tiap panggilan punya satu baris gaya; tanpa level yang diketahui (di luar jalur chat) level_known=0 dan tidak dihitung.
+            known = style is not None
+            style = style or {}
+            try:
+                db.execute(
+                    "INSERT INTO usage_call_style (usage_call_id, response_length, coding_rules, high_risk_skipped, rules_applied, level_known) VALUES (?, ?, ?, ?, ?, ?)",
+                    (cur.lastrowid, style.get("response_length", "standard"), style.get("coding_rules", "off"),
+                     int(style.get("high_risk_skipped", 0)), int(style.get("rules_applied", 0)), int(known)),
+                )
+            except Exception:  # noqa: BLE001 - gagal baris gaya tidak boleh menghapus baris biaya
+                logger.warning("usage_calls: gagal mencatat baris gaya", exc_info=True)
     except Exception:  # noqa: BLE001 - rincian hanya tambahan; jawaban dan agregat tidak boleh gagal karenanya
         logger.warning("usage_calls: gagal mencatat panggilan", exc_info=True)
 

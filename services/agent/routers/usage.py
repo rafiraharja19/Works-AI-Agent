@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 
 import learning_quota
 import provider_router
+import style_stats
 import tool_compression
 from store import audit, db, usage_calls
 
@@ -90,3 +91,9 @@ async def get_usage_tools(days: int = Query(default=7, ge=1, le=90)) -> dict:
 async def get_usage_calls(conversation_id: str = Query(min_length=1), turn_no: int = Query(ge=1)) -> dict:
     """Rincian per panggilan satu giliran (14c-3), untuk tooltip usage."""
     return {"calls": await asyncio.to_thread(usage_calls.calls_for_turn, conversation_id, turn_no)}
+
+
+@router.get("/api/usage/style")
+async def get_usage_style(conversation_id: str | None = Query(default=None, min_length=1)) -> dict:
+    """Statistik gaya (25.7): rata-rata token keluaran per giliran per level Answer dan Coding rules, untuk percakapan ini (bila diberi) dan 7 hari UTC. Hanya angka; hemat selalu `estimated`."""
+    return await asyncio.to_thread(style_stats.stats, conversation_id)

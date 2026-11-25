@@ -126,6 +126,13 @@ def begin_usage_context(origin: str, conversation_id: Optional[str] = None, run_
     _usage_ctx.set({"origin": origin, "conversation_id": conversation_id, "run_id": run_id or current_request_id(), "call_no": 0})
 
 
+def set_usage_style(style: dict) -> None:
+    """25.7: level gaya giliran ini; ikut ke semua panggilan berikutnya di konteks yang sama. Tanpa konteks tidak berbuat apa-apa."""
+    ctx = _usage_ctx.get()
+    if ctx is not None:
+        ctx["style"] = style
+
+
 def next_usage_call() -> dict:
     """Konteks untuk panggilan berikut (call_no naik). Tanpa konteks: origin 'lainnya'."""
     ctx = _usage_ctx.get()
