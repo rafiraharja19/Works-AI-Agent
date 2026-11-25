@@ -286,7 +286,7 @@ export function StyleDashboard({
             aria-haspopup="dialog"
             aria-label={`Style: answers ${answerText}, ${rulesText.toLowerCase()}`}
             className={cn(
-              "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2.5 py-1 text-footnote whitespace-nowrap transition-colors duration-(--duration-fast) ease-(--ease-standard) active:scale-[0.98] motion-reduce:transition-none",
+              "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2.5 py-1 text-footnote whitespace-nowrap transition-colors duration-(--duration-fast) ease-(--ease-standard) motion-reduce:transition-none",
               active
                 ? "border-hairline border-transparent bg-status-info-bg text-status-info-text hover:bg-status-info-bg"
                 : "border-hairline-strong bg-background text-foreground hover:bg-surface",
