@@ -24,17 +24,25 @@ def launch(argv: list[str]) -> int:
     if not exe.is_absolute() or exe.name not in LAUNCHABLE or tuple(argv[1:]) != LAUNCHABLE[exe.name] or not exe.is_file():
         return NOT_ALLOWED
     flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-    subprocess.Popen(  # noqa: S603  # exe terverifikasi + argumen tabel tetap, tanpa shell; env diwarisi dari backend yang sudah disaring
-        [str(exe), *argv[1:]],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        close_fds=True,
-        shell=False,
-        creationflags=flags,
-        cwd=str(exe.parent),
-        env=os.environ.copy(),
-    )
+    # Keluar dari Job Object pembungkus (kill-on-close) bila diizinkan; job yang melarang breakaway menolak flag itu, maka coba lagi tanpa flag.
+    attempts = [flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, flags] if sys.platform == "win32" else [flags]
+    for index, creationflags in enumerate(attempts):
+        try:
+            subprocess.Popen(  # noqa: S603  # exe terverifikasi + argumen tabel tetap, tanpa shell; env diwarisi dari backend yang sudah disaring
+                [str(exe), *argv[1:]],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                shell=False,
+                creationflags=creationflags,
+                cwd=str(exe.parent),
+                env=os.environ.copy(),
+            )
+            return 0
+        except OSError:
+            if index == len(attempts) - 1:
+                raise
     return 0
 
 

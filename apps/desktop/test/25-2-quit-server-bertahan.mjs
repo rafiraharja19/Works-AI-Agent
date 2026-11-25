@@ -118,7 +118,7 @@ try {
   check("sheet-langkah3-setelah-start", !!(await waitFor(() => ev(`${dlg}?.querySelector("header")?.textContent.includes("Step 3 of 3")`), 60000)));
   check("ollama-hidup-sebelum-quit", await answers("http://127.0.0.1:11434/"));
   const before = ollamaServe();
-  check("tepat-satu-ollama-serve-sebelum-quit", before.length === 1, before);
+  check("tepat-satu-ollama-serve-sebelum-quit", before.length === 1, before.length); // hanya jumlah: path pasang pemilik tidak masuk repo
 
   // Quit Works persis seperti menu Quit: will-quit -> backend.stop() -> taskkill /PID <backend> /T /F
   ev(`window.works.desktop.quit()`).catch(() => {}); // halaman hilang saat Electron keluar
@@ -128,7 +128,7 @@ try {
   await sleep(3000);
   check("ollama-masih-menjawab-sesudah-quit", await answers("http://127.0.0.1:11434/"));
   const after = ollamaServe();
-  check("ollama-serve-masih-berjalan-sesudah-quit", after.length === 1, after);
+  check("ollama-serve-masih-berjalan-sesudah-quit", after.length === 1, after.length);
 } catch (e) {
   failures.push(`galat skrip: ${e?.stack ?? e}`);
   failures.push(`isi sheet: ${await ev(`${dlg}?.textContent?.slice(0, 400) ?? document.body.textContent.slice(0, 300)`).catch(() => "?")}`);

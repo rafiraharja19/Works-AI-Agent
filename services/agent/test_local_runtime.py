@@ -292,6 +292,21 @@ class LauncherTests(unittest.TestCase):
             flags = kwargs["creationflags"]
             self.assertTrue(flags & self.launch.subprocess.DETACHED_PROCESS and flags & self.launch.subprocess.CREATE_NEW_PROCESS_GROUP)
 
+    @unittest.skipUnless(lr.sys.platform == "win32", "Job Object hanya di Windows")
+    def test_breakaway_from_job_is_tried_first_and_dropped_when_the_job_refuses(self):
+        exe = self.make("ollama.exe")
+        calls = []
+
+        def popen(argv, **kwargs):
+            calls.append(kwargs["creationflags"])
+            if kwargs["creationflags"] & self.launch.subprocess.CREATE_BREAKAWAY_FROM_JOB:
+                raise PermissionError("job melarang breakaway")
+
+        with mock.patch.object(self.launch.subprocess, "Popen", popen):
+            self.assertEqual(self.launch.launch([exe, "serve"]), 0)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0] & ~self.launch.subprocess.CREATE_BREAKAWAY_FROM_JOB, calls[1])
+
     def test_lmstudio_args(self):
         exe = self.make("lms.exe")
         with mock.patch.object(self.launch.subprocess, "Popen") as popen:

@@ -5,14 +5,10 @@
     "sheet-galat-nothing-answering": true,
     "sheet-langkah3-setelah-start": true,
     "ollama-hidup-sebelum-quit": true,
-    "tepat-satu-ollama-serve-sebelum-quit": [
-      "D:\\Ollama\\App\\ollama.exe serve"
-    ],
+    "tepat-satu-ollama-serve-sebelum-quit": 1,
     "electron-keluar": 0,
     "backend-works-mati-sesudah-quit": true,
     "ollama-masih-menjawab-sesudah-quit": true,
-    "ollama-serve-masih-berjalan-sesudah-quit": [
-      "D:\\Ollama\\App\\ollama.exe serve"
-    ]
+    "ollama-serve-masih-berjalan-sesudah-quit": 1
   }
 }
