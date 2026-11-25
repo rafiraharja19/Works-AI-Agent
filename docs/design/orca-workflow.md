@@ -49,9 +49,9 @@ Routing provider/model/effort ditetapkan pemilik pada **2026-11-25** (rencana: [
 
 | Bot / peran | Utama | Fallback saat kuota habis |
 |---|---|---|
-| `Works Orchestrator` | claude Opus 5.5 medium | `Works Orchestrator (backup)`, Antigravity |
-| `Works Orchestrator (backup)` | Antigravity `gemini-pro-orchestrator-neon` | `Works Orchestrator` (claude) |
-| `Works Planner` | claude Opus 5.5 medium | Antigravity `gemini-4-neon-high` |
+| `Works Orchestrator` | claude Sonnet 5.5 high (Opus 5.5 medium hanya bila pemilik memilihnya di kotak chat untuk memecah fase besar) | `Works Orchestrator (backup)`, Antigravity |
+| `Works Orchestrator (backup)` | Antigravity `gemini-pro-orchestrator-neon` | `Works Orchestrator` (claude Sonnet 5.5 high) |
+| `Works Planner` | claude Sonnet 5.5 high (Opus 5.5 medium hanya bila pemilik memilihnya di kotak chat untuk memecah fase besar) | Antigravity `gemini-4-neon-high` |
 | `Works Backend` | claude Sonnet 5.5 high | Antigravity `gemini-4-neon-high` |
 | `Works Auditor` | Antigravity `gemini-4-neon-high` | claude Sonnet 5.5 high |
 | `Works Debugger` | Antigravity `gemini-4-neon-high` | claude Sonnet 5.5 high |
@@ -60,11 +60,22 @@ Routing provider/model/effort ditetapkan pemilik pada **2026-11-25** (rencana: [
 
 Model chat bot Antigravity dipilih di kotak chat (tidak disimpan per bot); `MEMORY.md` tiap bot mencatat model yang diharapkan.
 
+### Hemat token (2026-11-26)
+
+Audit transkrip 3 hari (49 sesi bot Orca, 10 sesi worker, 22 sesi desktop; rencana: [rencana-orca-hemat-token.md](rencana-orca-hemat-token.md)):
+- Tidak ada loop atau proses bocor; semua sesi memakai cache 1 jam. Per panggilan, Orca lebih hemat dari desktop (konteks awal bot sekitar 40–60 ribu token, desktop sekitar 84 ribu).
+- Penyebab boros: (1) Opus di Planner dan Orchestrator (satu sesi Planner: 253 panggilan Opus, konteks sampai 445 ribu token, termasuk kerja tangan di worktree); (2) koordinator sering dibangunkan, 21 kali oleh mail/event worker dan 13 kali oleh pengingat "Item N is In progress but nothing is running", masing-masing membaca ulang 150–260 ribu token; (3) kerja paralel menghabiskan kuota per jam.
+
+Tiga aturan (tercatat di `MEMORY.md`/`SOUL.md` bot, salinan di [orca-bot-profiles.md](orca-bot-profiles.md) §3):
+1. **Planner tanpa kerja tangan:** tidak menjalankan test, build, uji Electron, atau screenshot verifikasi di worktree; verifikasi didelegasikan ke worker atau `Works Auditor`. Membaca foto dan mockup pemilik tetap boleh.
+2. **Papan bersih:** begitu worker selesai atau berhenti, tutup itemnya dengan `orca bot item done`, `orca bot item cancel`, atau `orca bot item set`; jangan biarkan item In progress tanpa worker berjalan.
+3. **Hemat bangun-ulang:** spec worker meminta hanya `ask` (blocking `--wait` untuk antigravity) dan `worker_done`, tanpa `task-update` atau `send` berkala; koordinator membaca hasil sekaligus dengan `worker-read` setelah `worker_done`.
+
 Keadaan vendor (audit live 2026-11-24): Claude **Pro** (kuota sesi dan mingguan terbatas), Antigravity aktif (pemakaian mingguan sekitar 51%), Codex **Free** (hanya tugas ringan), Gemini CLI belum login, OpenCode/Kimi/Grok/Cursor tidak aktif. Agent terpasang: claude (default), codex, opencode, gemini, antigravity, hermes, copilot. Perbarui tabel ini bila akun atau paket berubah.
 
 ### Peran 8 Bot Spesialis Orca (Termasuk `Works Debugger`)
-- **`Works Orchestrator`** *(Tier 0 · claude Opus 5.5 medium)*: orientasi papan kerja, pemecahan irisan, pemilihan jalur bot, dispatch paralel berberkas terpisah lintas vendor, audit hasil seketika, dan penegakan Decision Gate.
-- **`Works Planner`** *(Tier 0/1 · claude Opus 5.5 medium)*: desain arsitektur, ADR, pemecahan sub-fase `fase-N-M-slug`, penyusunan `docs/design/rencana-*.md`, serta pembuatan mockup HTML sisipan.
+- **`Works Orchestrator`** *(Tier 0 · claude Sonnet 5.5 high)*: orientasi papan kerja, pemecahan irisan, pemilihan jalur bot, dispatch paralel berberkas terpisah lintas vendor, audit hasil seketika, dan penegakan Decision Gate.
+- **`Works Planner`** *(Tier 0/1 · claude Sonnet 5.5 high)*: desain arsitektur, ADR, pemecahan sub-fase `fase-N-M-slug`, penyusunan `docs/design/rencana-*.md`, serta pembuatan mockup HTML sisipan.
 - **`Works Auditor`** *(Tier 1 · Antigravity `gemini-4-neon-high`)*: audit baca-saja (`§0.7`, keamanan, HIG §10, bukti Electron, riset). Bila audit menemukan bug lintas-lapisan, *race*/tes rapuh, atau akar masalah yang belum jelas, rekomendasikan routing perbaikan ke **`Works Debugger`** (perbaikan irisan satu lapisan tetap ke `Works Backend`/`Works UI`).
 - **`Works Backend`** *(Tier 1 · claude Sonnet 5.5 high)*: implementasi irisan fitur/perbaikan terlingkup di `services/agent/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila debugging menembus ke `apps/` atau akar masalah di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
 - **`Works UI`** *(Tier 2 · Antigravity `gemini-4-neon-medium`)*: implementasi irisan UI/Desktop terlingkup di `apps/ui/` dan `apps/desktop/` pada cabang `fase-N-M-slug`. **Eskalasi wajib:** bila bug menembus ke `services/agent/` atau akar masalah IPC/SSE/backend di luar kontrak irisan (`§0.6`), hentikan perbaikan dan eskalasi via Coordinator ke **`Works Debugger`**.
