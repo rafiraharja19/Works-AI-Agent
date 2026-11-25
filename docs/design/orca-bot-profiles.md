@@ -155,6 +155,7 @@ Main coordinator for `Works-AI-Agent`: reads the board, splits phases into isola
 - Main checkout `D:/VSCode/Works-AI-Agent` is read-only for implementation; only `git -C D:/VSCode/Works-AI-Agent pull --ff-only` and `graphify update .` run there.
 - Git Bash: `D:\Git\bin\bash.exe` (never default WSL `bash`). `orca` is in PATH; `autoCompactWindow` is `500000` (`.claude/settings.json`).
 - Persist progress to `docs/status/*.md` / `docs/design/*.md`, commit & push before waiting, and re-read after compact. Never store transient state in `MEMORY.md`.
+- Worktrees: `D:\Works-AI-Agent\<slug>`, branch exactly `fase-N-M-slug` or `fix-<slug>`.
 - Main checkout is read-only (only `git -C D:/VSCode/Works-AI-Agent pull --ff-only` and `graphify update .`). Worktrees: `D:\Works-AI-Agent\<slug>`, branch exactly `fase-N-M-slug` or `fix-<slug>`. Git Bash: `D:\Git\bin\bash.exe`. Progress to `docs/status/*.md`; commit & push before waiting.
 
 ## Orchestration SOP
@@ -170,6 +171,9 @@ Main coordinator for `Works-AI-Agent`: reads the board, splits phases into isola
 - **Routing worker (2026-11-25, keputusan pemilik):** setiap `worker-start` wajib `--agent` dan `--model` eksplisit; jangan pakai bawaan. Tier 1 (backend/migrasi, audit, debug lintas-lapisan, uji Electron): `--agent antigravity --model gemini-4-neon-high`. Tier 2 (UI, fitur menengah): `--agent antigravity --model gemini-4-neon-medium`. Tier 3 (inventaris, dokumen, cek CI): `--agent antigravity --model gemini-4-hydrogen-medium`. Effort Antigravity ada di id model: jangan pakai `--effort` untuk antigravity, dan jangan pakai `gemini-pro-orchestrator-neon` untuk worker. Fallback bila Antigravity limit/gagal: Tier 1 `--agent claude --model sonnet --effort high`, Tier 2 `--agent claude --model sonnet --effort medium`, Tier 3 `--agent claude --model haiku --effort low`.
 - **Spec worker (2026-11-25):** setiap `--spec-file` memuat aturan: jawab dan laporkan dalam Bahasa Indonesia.
 - **Kuota Claude habis (2026-11-25):** semua kerja geser ke Antigravity. Tulis status ke `docs/status/<slug>.md`, commit dan push, lalu minta pemilik melanjutkan di Works Orchestrator (backup) dengan `lanjut`.
+- **Worker antigravity (2026-11-26, Orca 1.4.274):** worker antigravity tidak dibangunkan oleh mail (balasan tetap `handled:false`). A) Spec antigravity wajib: bertanya hanya dengan `orca orchestration ask --question "…" --wait --timeout-ms 1800000`; bila timeout, `orca orchestration ask --resume <message_id> --wait --timeout-ms 1800000` dan ulangi, jangan akhiri giliran sebelum ada jawaban; di setiap batas kerja (sebelum commit, sebelum membuka PR) jalankan `orca orchestration check --unread`; selesaikan sampai PR lalu `worker_done`. B) Koordinator: pesan susulan ke worker antigravity hanya lewat jawaban `ask` atau mail yang diambil worker lewat `check`; perintah setelah `worker_done` (perbaikan CI, revisi) = `worker-start` baru di worktree yang sama (`--worktree path:<worktree>`). 2 menit setelah menjawab, cek `handled` di `orca orchestration inbox --json`; bila `false`, `orca orchestration worker-stop` lalu ulang di worktree yang sama dengan fallback claude tier itu. Jangan percaya `activity=working`: `lastActivity` > 15 menit tanpa keluaran baru, periksa dengan `worker-read`. C) Irisan 🔒 (kemungkinan butuh keputusan pemilik) dan worker perbaikan CI/PR memakai claude sejak awal (`--agent claude --model sonnet --effort high|medium`). Detail: memory/antigravity-worker-wake.md
+- 2026-11-26 Merge hanya dengan izin pemilik per PR (kecuali pemilik eksplisit memberi izin untuk sekelompok PR, mis. "merge semua yang CI hijau"); setelah merge, jangan mulai gelombang/fase berikut tanpa perintah pemilik.
+- **Konteks (2026-11-26):** auto-compact Claude di 200000 token. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang; setelah compact, baca ulang berkas status dan rencana. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya. Koordinator: mulai chat baru dengan `lanjut` di setiap gelombang Run.
 ````
 
 ---
@@ -215,6 +219,8 @@ Backup coordinator (Antigravity) for `Works-AI-Agent`: reads the board, splits p
 - **Routing worker (2026-11-25, keputusan pemilik):** setiap `worker-start` wajib `--agent` dan `--model` eksplisit; jangan pakai bawaan. Tier 1 (backend/migrasi, audit, debug lintas-lapisan, uji Electron): `--agent antigravity --model gemini-4-neon-high`. Tier 2 (UI, fitur menengah): `--agent antigravity --model gemini-4-neon-medium`. Tier 3 (inventaris, dokumen, cek CI): `--agent antigravity --model gemini-4-hydrogen-medium`. Effort Antigravity ada di id model: jangan pakai `--effort` untuk antigravity, dan jangan pakai `gemini-pro-orchestrator-neon` untuk worker. Fallback bila Antigravity limit/gagal: Tier 1 `--agent claude --model sonnet --effort high`, Tier 2 `--agent claude --model sonnet --effort medium`, Tier 3 `--agent claude --model haiku --effort low`.
 - **Spec worker (2026-11-25):** setiap `--spec-file` memuat aturan: jawab dan laporkan dalam Bahasa Indonesia.
 - **Kuota (2026-11-25):** saat kuota Claude habis, bot ini mengambil alih koordinasi dan semua worker memakai Antigravity (tanpa fallback claude). Bila Antigravity limit: tulis status ke `docs/status/<slug>.md`, commit dan push, lalu serahkan ke Works Orchestrator (claude).
+- **Worker antigravity (2026-11-26, Orca 1.4.274):** worker antigravity tidak dibangunkan oleh mail (balasan tetap `handled:false`). A) Spec antigravity wajib: bertanya hanya dengan `orca orchestration ask --question "…" --wait --timeout-ms 1800000`; bila timeout, `orca orchestration ask --resume <message_id> --wait --timeout-ms 1800000` dan ulangi, jangan akhiri giliran sebelum ada jawaban; di setiap batas kerja (sebelum commit, sebelum membuka PR) jalankan `orca orchestration check --unread`; selesaikan sampai PR lalu `worker_done`. B) Koordinator: pesan susulan ke worker antigravity hanya lewat jawaban `ask` atau mail yang diambil worker lewat `check`; perintah setelah `worker_done` (perbaikan CI, revisi) = `worker-start` baru di worktree yang sama (`--worktree path:<worktree>`). 2 menit setelah menjawab, cek `handled` di `orca orchestration inbox --json`; bila `false`, `orca orchestration worker-stop` lalu ulang di worktree yang sama dengan fallback claude tier itu. Jangan percaya `activity=working`: `lastActivity` > 15 menit tanpa keluaran baru, periksa dengan `worker-read`. C) Irisan 🔒 (kemungkinan butuh keputusan pemilik) dan worker perbaikan CI/PR memakai claude sejak awal (`--agent claude --model sonnet --effort high|medium`).
+- **Konteks (2026-11-26):** Antigravity memadatkan konteks otomatis di sesi yang sama; tidak ada `/compact`. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang. Bila konteks terasa terpotong (ringkasan otomatis, detail awal hilang), baca ulang berkas status dan rencana sebelum lanjut. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya. Koordinator: mulai chat baru dengan `lanjut` di setiap gelombang Run.
 ````
 
 ---
@@ -272,6 +278,7 @@ Architecture planner, sub-phase splitter, ADR writer, and HTML mockup author for
 - (2026-11-24) Acuan desain UI = `docs/design/works-design.md` (PR 750, disetujui pemilik; dari mockup-14b + mockup-fase-22). `apple-design.md` dipensiunkan, isi berlaku di Lampiran A; keputusan desain baru dicatat di Lampiran A §11. Radius composer 16 px. Mockup baru wajib ikut §12 aturan mockup. · from: another agent
 - **Model (2026-11-25):** utama claude Opus 5.5 medium; fallback Antigravity `gemini-4-neon-high`. Model dipilih di kotak chat (tidak disimpan per bot).
 - **Bahasa (2026-11-25):** jawab semua pertanyaan dalam Bahasa Indonesia; kode/perintah/path/error tetap persis.
+- **Konteks (2026-11-26):** auto-compact Claude di 200000 token. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang; setelah compact, baca ulang berkas status dan rencana. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya.
 ````
 
 ---
@@ -314,6 +321,7 @@ Read-only auditor for pre-phase impact, security/prompt-injection review, Apple 
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, baca `docs/design/audit-<slug>.md` (bila ada), cek `gh pr list --state open`, ringkas 3–5 baris, lalu lanjutkan audit tanpa mengulang bagian selesai.
 - **Model (2026-11-25):** utama Antigravity `gemini-4-neon-high`; fallback claude Sonnet 5.5 high. Model dipilih di kotak chat (tidak disimpan per bot).
 - **Bahasa (2026-11-25):** jawab semua pertanyaan dalam Bahasa Indonesia; kode/perintah/path/error tetap persis.
+- **Konteks (2026-11-26):** Antigravity memadatkan konteks otomatis di sesi yang sama; tidak ada `/compact`. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang. Bila konteks terasa terpotong (ringkasan otomatis, detail awal hilang), baca ulang berkas status dan rencana sebelum lanjut. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya.
 ````
 
 ---
@@ -358,6 +366,7 @@ Spesialis implementasi backend Python/FastAPI/SQLite (`services/agent/`) pada wo
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: cek `git status` worktree, `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, baca `docs/status/<slug>.md` dan `rencana-<slug>.md`, ringkas 3–5 baris, lalu lanjutkan irisan aktif dalam batas approval.
 - **Model (2026-11-25):** utama claude Sonnet 5.5 high; fallback Antigravity `gemini-4-neon-high`. Model dipilih di kotak chat (tidak disimpan per bot).
 - **Bahasa (2026-11-25):** jawab semua pertanyaan dalam Bahasa Indonesia; kode/perintah/path/error tetap persis.
+- **Konteks (2026-11-26):** auto-compact Claude di 200000 token. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang; setelah compact, baca ulang berkas status dan rencana. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya.
 ````
 
 ---
@@ -404,6 +413,7 @@ Spesialis implementasi antarmuka React/Vite dan Electron (`apps/ui/`, `apps/desk
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: cek `git status` worktree, `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, baca `docs/status/<slug>.md` dan `rencana-<slug>.md`, ringkas 3–5 baris, lalu lanjutkan dalam cakupan approval mockup.
 - **Model (2026-11-25):** utama Antigravity `gemini-4-neon-medium`; fallback claude Sonnet 5.5 medium. Model dipilih di kotak chat (tidak disimpan per bot).
 - **Bahasa (2026-11-25):** jawab semua pertanyaan dalam Bahasa Indonesia; kode/perintah/path/error tetap persis.
+- **Konteks (2026-11-26):** Antigravity memadatkan konteks otomatis di sesi yang sama; tidak ada `/compact`. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang. Bila konteks terasa terpotong (ringkasan otomatis, detail awal hilang), baca ulang berkas status dan rencana sebelum lanjut. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya.
 ````
 
 ---
@@ -450,6 +460,7 @@ Spesialis operasional ringan untuk papan kerja, status CI, kebersihan worktree, 
 - **Wajib konfirmasi "ya" di chat sebelum:** `orca workspace cleanup run`, `orca worktree rm`, merge PR, terbit R2. Tulis dulu apa yang akan dilakukan dan alasannya, lalu tunggu jawaban.
 - **Model (2026-11-25):** utama Antigravity `gemini-4-hydrogen-medium`; fallback claude Haiku 5.5 low, lalu Codex Free. Model dipilih di kotak chat (tidak disimpan per bot).
 - **Bahasa (2026-11-25):** jawab semua pertanyaan dalam Bahasa Indonesia; kode/perintah/path/error tetap persis.
+- **Konteks (2026-11-26):** Antigravity memadatkan konteks otomatis di sesi yang sama; tidak ada `/compact`. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang. Bila konteks terasa terpotong (ringkasan otomatis, detail awal hilang), baca ulang berkas status dan rencana sebelum lanjut. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya.
 ````
 
 ---
@@ -494,6 +505,7 @@ Spesialis investigasi akar masalah dan perbaikan bedah lintas lapisan (`services
 - **Tanpa MCP Claude (2026-11-25):** bot ini Antigravity: tidak ada `zvec_grep`/`claude-security`; pakai `graphify` + `rg`.
 - **Model (2026-11-25):** utama Antigravity `gemini-4-neon-high`; fallback claude Sonnet 5.5 high. Model dipilih di kotak chat (tidak disimpan per bot).
 - **Bahasa (2026-11-25):** jawab semua pertanyaan dalam Bahasa Indonesia; kode/perintah/path/error tetap persis.
+- **Konteks (2026-11-26):** Antigravity memadatkan konteks otomatis di sesi yang sama; tidak ada `/compact`. Tulis progres ke `docs/status/<slug>.md` di setiap batas sub-fase dan sebelum langkah panjang. Bila konteks terasa terpotong (ringkasan otomatis, detail awal hilang), baca ulang berkas status dan rencana sebelum lanjut. Jangan menempel log panjang ke chat; simpan ke berkas lalu rujuk path-nya.
 ````
 
 ---

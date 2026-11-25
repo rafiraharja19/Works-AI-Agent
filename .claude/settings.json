@@ -1,5 +1,5 @@
 {
-  "autoCompactWindow": 500000,
+  "autoCompactWindow": 200000,
   "env": {
     "PONYTAIL_MAP": "0",
     "GRAPHIFY_BACKEND": "off"
@@ -7,7 +7,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Grep",
+        "matcher": "Grep",
         "hooks": [
           {
             "type": "command",
@@ -17,7 +17,7 @@
         ]
       },
       {
-        "matcher": "Read|Glob",
+        "matcher": "Glob",
         "hooks": [
           {
             "type": "command",

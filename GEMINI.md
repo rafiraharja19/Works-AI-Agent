@@ -12,7 +12,7 @@ Pelengkap [AGENTS.md](AGENTS.md) untuk orkestrasi, model, pengujian, dan kebiasa
 - Tulis rencana disetujui, laporan, temuan, keluaran subagen, dan foto rujukan pemilik langsung ke repo di cabang alur, lalu commit dan push sambil jalan. Scratchpad, Temp, dan transkrip bukan penyimpanan.
 - Rencana yang disetujui pemilik disalin ke `docs/design/rencana-<slug>.md` pada commit pertama cabang.
 - Perbarui `docs/status/<slug>.md` (konvensi: [docs/status/README.md](docs/status/README.md)) di setiap batas sub-fase, sebelum menunggu pemilik, dan begitu kuota hampir habis. Commit dan push saat itu juga.
-- Sesudah compact (`/compact` atau auto-compact harness) maupun pergantian sesi/model, baca ulang `docs/status/<slug>.md` dan berkas rencana aktif—jangan mengandalkan memori chat. Catatan: `autoCompactWindow: 500000` di `.claude/settings.json` hanya berlaku untuk Claude Code (berkas Markdown seperti `GEMINI.md` tidak mengatur batas engine Antigravity, dan repo ini tidak membuat `.codex/config.toml` karena `codex-cli` memakai default `effective_context_window_percent = 95` per model).
+- Sesudah compact (`/compact` atau auto-compact harness) maupun pergantian sesi/model, baca ulang `docs/status/<slug>.md` dan berkas rencana aktif—jangan mengandalkan memori chat. Catatan: `autoCompactWindow: 200000` di `.claude/settings.json` hanya berlaku untuk Claude Code (berkas Markdown seperti `GEMINI.md` tidak mengatur batas engine Antigravity, dan repo ini tidak membuat `.codex/config.toml` karena `codex-cli` memakai default `effective_context_window_percent = 95` per model).
 - Stage selalu dengan path eksplisit; jangan pernah `git add -A`.
 
 ## Orkestrasi Antigravity & Pool Model
