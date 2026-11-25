@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * 14.5-d: teks UI berbahasa Inggris (apple-design §9). Memindai literal string di apps/ui/src (komentar diabaikan)
+ * 14.5-d: teks UI berbahasa Inggris (works-design.md §10 dan Lampiran A A9). Memindai literal string di apps/ui/src (komentar diabaikan)
  * untuk kata Indonesia umum. Komentar kode dan nama test boleh tetap Indonesia.
  */
 const SRC = join(import.meta.dirname, "..");

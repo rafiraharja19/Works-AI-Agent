@@ -133,11 +133,16 @@ describe("Settings pane list", () => {
   });
 });
 
-describe("pane order follows docs/design/apple-design.md section 3.1", () => {
-  const doc = readFileSync(new NodeURL("../../../../docs/design/apple-design.md", import.meta.url), "utf8");
-  const mapOrder = [...doc.matchAll(/^\| \d+ \| ([A-Za-z&' ]+?) \|/gm)].map((match) => match[1]!.trim());
+describe("pane order follows docs/design/works-design.md Lampiran A A3.1", () => {
+  const doc = readFileSync(new NodeURL("../../../../docs/design/works-design.md", import.meta.url), "utf8");
+  const start = doc.indexOf("#### A3.1 Peta informasi");
+  const end = doc.indexOf("#### A3.2", start);
+  const section = start >= 0 && end > start ? doc.slice(start, end) : "";
+  const mapOrder = [...section.matchAll(/^\| \d+ \| ([A-Za-z&' ]+?) \|/gm)].map((match) => match[1]!.trim());
 
   it("the panes that exist keep the relative order of the map", async () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });

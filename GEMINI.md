@@ -44,7 +44,7 @@ Aturan eksekusi worker:
 
 ## Keputusan Visual, Mockup & Masukan Pemilik
 - **Tanya setiap keputusan visual atau pilihan**: ajukan lewat `ask_question` pilihan ganda dengan opsi rekomendasi di urutan pertama bertanda `(Recommended)`. Worker juga berhenti dan bertanya.
-- **Mockup = sumber kebenaran**: bila Works berbeda dari mockup (`docs/design/mockup-14b.html`, dll.), samakan visual dan perilakunya dengan mockup — kecuali dicabut pemilik atau bertentangan dengan [docs/design/apple-design.md](docs/design/apple-design.md). Butir yang belum digambar mockup dibuatkan mockup sisipan dulu untuk persetujuan pemilik sebelum implementasi.
+- **Mockup = sumber kebenaran**: bila Works berbeda dari mockup (`docs/design/mockup-14b.html`, dll.), samakan visual dan perilakunya dengan mockup — kecuali dicabut pemilik atau bertentangan dengan [docs/design/works-design.md](docs/design/works-design.md). Butir yang belum digambar mockup dibuatkan mockup sisipan dulu untuk persetujuan pemilik sebelum implementasi.
 - **Masukan bernomor + foto**: nomor `N` selalu menjelaskan foto ke-`N` sesuai urutan lampiran. Jangan memasangkan menurut isi gambar; ulangi pemetaan saat merangkum dan tanya bila jumlah nomor dan foto berbeda.
 
 ## Keamanan DB Nyata (Kritis)

@@ -1,7 +1,7 @@
 /**
  * Tema jendela desktop. Pilihan (System / Light / Dark / Tasku light) berasal dari renderer lewat IPC `desktop:set-theme`, disimpan di
  * `desktop-state.json`, dan dipakai proses utama sebelum UI dimuat: warna latar jendela, splash, dan `nativeTheme`.
- * Nilai warna harus sama dengan token di apps/ui/src/styles.css (docs/design/apple-design.md §2.1).
+ * Nilai warna harus sama dengan token di apps/ui/src/styles.css (docs/design/works-design.md §2).
  */
 
 import { SPLASH_CSP } from "./csp.mjs";

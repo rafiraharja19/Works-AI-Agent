@@ -30,7 +30,7 @@
 }
 
 /*
- * Design tokens Works: Apple HIG desktop (docs/design/apple-design.md §2).
+ * Design tokens Works (docs/design/works-design.md §2–§5).
  * Tema ditentukan atribut data-theme pada <html> (light / dark / tasku-light). Tanpa atribut = dark.
  * Komponen hanya memakai token ini; nilai mentah dilarang. Pasangan teks/latar dijaga design-tokens.test.ts.
  */
@@ -167,7 +167,7 @@
 
 /* Bukan `inline`: utilitas text-* memakai var(--text-*), sehingga data-ui-size (Interface text size) dapat menimpanya. */
 @theme {
-  /* Skala teks macOS (apple-design.md §2.3). Utilitas: text-large-title, text-title, text-headline, text-body, text-callout, text-footnote, text-caption. */
+  /* Skala teks Works (works-design.md §3). Utilitas: text-large-title, text-title, text-headline, text-body, text-callout, text-footnote, text-caption. */
   --text-large-title: 1.625rem;
   --text-large-title--line-height: 1.2;
   --text-title: 1.25rem;
@@ -482,7 +482,7 @@
   }
 }
 
-/* Ukuran ikon (apple-design.md §7): 14 px untuk teks kecil, 16 px untuk toolbar dan tombol, 20 px untuk judul. */
+/* Ukuran ikon (works-design.md §6 dan Lampiran A A7): 14 px untuk teks kecil, 16 px untuk toolbar dan tombol, 20 px untuk judul. */
 @utility icon-sm {
   width: 0.875rem;
   height: 0.875rem;
