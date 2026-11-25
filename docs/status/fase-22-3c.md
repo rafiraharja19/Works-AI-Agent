@@ -1,10 +1,10 @@
 # 22.3-c Level Terse (Answer length, nilai keempat)
-- Status: PR siap, menunggu ci-ok dan merge main chat (angka ukur: butir terbuka)
+- Status: selesai
 - Diperbarui: 2026-11-20 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22-3c-terse-cddb68 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-3c-terse-cddb68
-- Langkah terakhir selesai: backend (terse_style.py, catalog/terse_style.json, nilai `terse`, terse_text di build_prompt), UI chat-section, skrip ukur scripts/manual/terse_measure.py, NOTICE/THIRD_PARTY/PROVENANCE; test backend + vitest hijau (commit sebelumnya)
+- Langkah terakhir selesai: backend (terse_style.py, catalog/terse_style.json, nilai `terse`, terse_text di build_prompt), UI chat-section, skrip ukur scripts/manual/terse_measure.py, NOTICE/THIRD_PARTY/PROVENANCE; test backend + vitest hijau (commit sebelumnya); PR #725 merge ke main (2026-11-20)
 - Langkah berikutnya: ci-ok, merge; ukur sebelum R1 (perintah di badan PR); gerbang: hemat < 10% terhadap Brief = tutup PR
-- Menunggu: ci-ok; merge oleh main chat
+- Menunggu: ukur hemat Terse oleh pemilik sebelum R1
 - Rencana disetujui: docs/design/rencana-fase-22.md (baris 22.3-c)
 - Aturan khusus alur: hemat < 10% terhadap Brief = PR ditutup tanpa merge; pemilik melihat angka ukur sebelum merge
 

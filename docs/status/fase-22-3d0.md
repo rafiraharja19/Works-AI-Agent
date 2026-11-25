@@ -1,10 +1,10 @@
 # 22.3-d0 Mockup dashboard gaya
-- Status: PR 726 dibuka; skema disetujui pemilik; menunggu merge main chat
+- Status: selesai
 - Diperbarui: 2026-11-20 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22-3d0-mockup-dashboard-8b3a92 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-3d0-mockup-dashboard-8b3a92
-- Langkah terakhir selesai: mockup dirapikan ke pilihan pemilik (chip level saja, baris di atas composer, popover 380, Answer dulu, baris angka, lencana Estimated); skema disetujui dan ditulis final
+- Langkah terakhir selesai: mockup dirapikan ke pilihan pemilik (chip level saja, baris di atas composer, popover 380, Answer dulu, baris angka, lencana Estimated); skema disetujui dan ditulis final; PR #726 merge ke main (2026-11-20)
 - Langkah berikutnya: merge oleh main chat, lalu 22.3-d dan 22.3-e
-- Menunggu: merge PR 726 oleh main chat (izin pemilik)
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (baris 22.3-d0)
 
 ## Catatan

@@ -1,8 +1,8 @@
 # 22.3-b Coding rules
-- Status: PR dibuka, menunggu ci-ok dan izin merge pemilik
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22-3b-coding-rules-b1b018 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-3b-coding-rules-b1b018
-- Langkah terakhir selesai: kode, tes (backend 4 berkas lulus; vitest 8 lulus; tsc bersih), Electron 54/54 (terang+gelap, 720/1280/1920, bukti docs/status/komparasi/bukti/22-3b/), atribusi, §11
+- Langkah terakhir selesai: kode, tes (backend 4 berkas lulus; vitest 8 lulus; tsc bersih), Electron 54/54 (terang+gelap, 720/1280/1920, bukti docs/status/komparasi/bukti/22-3b/), atribusi, §11; PR #717 merge ke main (2026-11-19)
 - Langkah berikutnya: ci-ok hijau, lalu izin merge pemilik
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (baris 22.3-b)

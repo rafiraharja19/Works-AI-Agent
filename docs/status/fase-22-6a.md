@@ -1,8 +1,8 @@
 # 22.6-a Cek advisori paket OSV (M-38) 🔒
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi fase-22-6a-osv, Sonnet)
 - Branch / worktree: claude/fase-22-6a-osv-1db24c di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22-6a-osv-1db24c
-- Langkah terakhir selesai: uji Electron 4 keadaan x terang/gelap x 720/1280/1920 (24/24 sesuai, tanpa scroll mendatar), audit di docs/design/audit-22-6a.md; osv_check.py + tes (13), gerbang di approve admin dan catalog_import, UI kartu izin + vitest (settings 295 lulus)
+- Langkah terakhir selesai: uji Electron 4 keadaan x terang/gelap x 720/1280/1920 (24/24 sesuai, tanpa scroll mendatar), audit di docs/design/audit-22-6a.md; osv_check.py + tes (13), gerbang di approve admin dan catalog_import, UI kartu izin + vitest (settings 295 lulus); PR #704 merge ke main (2026-11-19)
 - Langkah berikutnya: tidak ada; tunggu ci-ok dan izin merge pemilik (PR 704)
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22.6-a)

@@ -1,8 +1,8 @@
 # Fase 22U U-desktop-panes: pane Desktop dan Notifications
-- Status: PR dibuka, menunggu ci-ok
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi u-desktop-panes)
 - Branch / worktree: claude/fase-22u-desktop-panes-2c088f / .claude/worktrees/fase-22u-desktop-panes-2c088f
-- Langkah terakhir selesai: kode, vitest (19/19), lint, typecheck, uji Electron 44/44 (terang+gelap, 720/1280/1920)
+- Langkah terakhir selesai: kode, vitest (19/19), lint, typecheck, uji Electron 44/44 (terang+gelap, 720/1280/1920); PR #693 merge ke main (2026-11-19)
 - Langkah berikutnya: tunggu `ci-ok` hijau, lalu berhenti; merge hanya dengan izin pemilik
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris U-desktop-panes)
 - Bahan: docs/design/apple-design.md §11 baris 2026-11-19 (U-desktop-panes)

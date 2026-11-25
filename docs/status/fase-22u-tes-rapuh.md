@@ -1,7 +1,8 @@
 # 22U tes rapuh (irisan susulan GU2)
 
 - Branch: `claude/fase-22u-tes-rapuh-f083d6`. Hanya berkas tes/helper tes yang berubah; kode aplikasi tidak disentuh.
-- Status: selesai, PR dibuka.
+- Status: selesai
+- Langkah terakhir selesai: PR #710 merge ke main (2026-11-19)
 
 ## Akar dan perbaikan
 - `chat-side-chat` (strip "Working…"): akar NYATA, bukan kecepatan semata. `ActivityStreamHeader` berganti label menjadi "responding slowly" setelah 15 dtk sejak `createdAt` pesan, sedangkan tes memakai `NOW` yang dihitung saat berkas dimuat. Pada runner padat jarak muat berkas ke tes bisa >15 dtk. Perbaikan: waktu mulai dibuat di dalam tes. Dibuktikan: dengan `createdAt` 20 dtk lalu tes gagal persis "Unable to find ... Working…".

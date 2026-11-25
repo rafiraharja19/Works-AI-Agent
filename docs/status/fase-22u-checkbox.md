@@ -1,8 +1,8 @@
 # Fase 22U irisan U-checkbox: akar bug fokus-gulir Checkbox
-- Status: PR dibuka, menunggu ci-ok
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi u-checkbox)
 - Branch / worktree: claude/fase-22u-checkbox-739609 / .claude/worktrees/fase-22u-checkbox-739609
-- Langkah terakhir selesai: perbaikan, tes regresi, vitest per folder, uji Electron + bukti
+- Langkah terakhir selesai: perbaikan, tes regresi, vitest per folder, uji Electron + bukti; PR #708 merge ke main (2026-11-19)
 - Langkah berikutnya: tunggu ci-ok hijau, lalu berhenti; merge oleh main chat
 - Bahan: docs/status/fase-22u-tasks.md (bug + tambalan), docs/status/fase-22u.md (Catatan)
 

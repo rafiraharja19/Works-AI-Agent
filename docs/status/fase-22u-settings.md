@@ -1,8 +1,8 @@
 # 22U U-settings (kerangka Settings)
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi worktree, Sonnet)
 - Branch / worktree: claude/fase-22u-settings-9b134b di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-22u-settings-9b134b
-- Langkah terakhir selesai: uji Electron 30/30 (bug gulir saat muat langsung diperbaiki: ukur ulang 300 ms setelah animasi dialog), §11 ditulis; kode + vitest (pane-nav, settings-panes) lulus; tsc dan eslint bersih
+- Langkah terakhir selesai: uji Electron 30/30 (bug gulir saat muat langsung diperbaiki: ukur ulang 300 ms setelah animasi dialog), §11 ditulis; kode + vitest (pane-nav, settings-panes) lulus; tsc dan eslint bersih; PR #689 merge ke main (2026-11-18)
 - Langkah berikutnya: ci-ok hijau, lalu izin merge pemilik
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (22U, baris U-settings)

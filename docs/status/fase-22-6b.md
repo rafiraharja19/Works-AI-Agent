@@ -1,8 +1,8 @@
 # Fase 22.6-b Henti darurat (M-80)
-- Status: menunggu pemilik (PR terbuka; merge hanya dengan izin)
+- Status: selesai
 - Diperbarui: 2026-11-19 (sesi worktree zealous-khayyam, Sonnet 5.5)
 - Branch / worktree: claude/fase-22-6b-henti-darurat di D:\VSCode\Works-AI-Agent\.claude\worktrees\zealous-khayyam-4de915
-- Langkah terakhir selesai: backend + UI + tray + audit (`docs/design/audit-22-6b.md`, F-1 ditutup) + uji Electron terang/gelap 720/1280/1920 (bukti `docs/status/komparasi/bukti/22-6b/`). Tes: `test_automation_pause` 19, vitest settings 295+, node units 81.
+- Langkah terakhir selesai: backend + UI + tray + audit (`docs/design/audit-22-6b.md`, F-1 ditutup) + uji Electron terang/gelap 720/1280/1920 (bukti `docs/status/komparasi/bukti/22-6b/`). Tes: `test_automation_pause` 19, vitest settings 295+, node units 81.; PR #707 merge ke main (2026-11-19)
 - Langkah berikutnya: tunggu `ci-ok`, lalu izin pemilik untuk merge.
 - Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-fase-22.md (§5 baris 22.6-b), mockup docs/design/mockup-fase-22.html
