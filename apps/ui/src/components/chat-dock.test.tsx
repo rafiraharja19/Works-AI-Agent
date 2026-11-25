@@ -5,6 +5,7 @@ import { URL as NodeURL } from "node:url";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatDock } from "@/components/chat-dock";
+import { ChatNotice } from "@/components/chat-notice";
 import { DockHint } from "@/components/dock-hint";
 import { ArrowUp } from "lucide-react";
 import { renderWithApp } from "@/test/render";
@@ -65,6 +66,26 @@ describe("ChatDock (14b.16a, K1)", () => {
     const order = [...dock.querySelectorAll("[data-dock-hint], p")].map((el) => el.textContent);
     expect(order).toEqual(["Waiting for your answer to continue", "composer"]);
     expect(pill.closest("[role=status]")).not.toBeNull();
+  });
+
+  it("chip styleBar muat bersama banner batas belanja 22.6-d di atas composer (25.10)", async () => {
+    renderWithApp(
+      <ChatDock
+        showJump={false}
+        onJump={() => undefined}
+        queued={[]}
+        onDequeue={() => undefined}
+        notice={<ChatNotice kind="budget" onRaiseLimit={() => undefined} />}
+        styleBar={<div data-style-bar="">Style chip</div>}
+      >
+        <p>composer</p>
+      </ChatDock>,
+    );
+    expect(await screen.findByText(/Monthly budget reached/)).toBeTruthy();
+    expect(screen.getByText("Style chip")).toBeTruthy();
+    const dock = document.querySelector("[data-dock]")!;
+    const order = [...dock.querySelectorAll("[data-notice], [data-style-bar], p")].map((el) => el.getAttribute("data-notice") ?? el.textContent);
+    expect(order).toEqual(["budget", "Style chip", "composer"]);
   });
 
   it("komposer chat tidak lagi absolut dan halaman chat tidak punya tombol jump absolut (I7.1)", () => {

@@ -17,6 +17,7 @@ export function ChatDock({
   hint,
   onHintClick,
   steerStrip,
+  styleBar,
   children,
 }: {
   showJump: boolean;
@@ -31,6 +32,8 @@ export function ChatDock({
   onHintClick?: () => void;
   /** 14c-6: strip catatan steer yang menunggu, di atas antrean. */
   steerStrip?: ReactNode;
+  /** 25.10: chip dashboard gaya di baris sendiri tepat di atas composer (bukan strip K1). */
+  styleBar?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -71,6 +74,7 @@ export function ChatDock({
           ))}
         </ul>
       ) : null}
+      {styleBar}
       {children}
     </div>
   );

@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight } from "lucide-react";
 import { PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
+import { PaneSwitch } from "@/components/settings/pane-form";
+import { useShowStyleDashboard } from "@/components/style-dashboard";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { listPreferences, updatePreference } from "@/lib/account-memory";
 import { apiJson } from "@/lib/api";
@@ -44,6 +46,7 @@ const SAMPLE = [
 export function ChatSection() {
   const queryClient = useQueryClient();
   const view = useToolActivityView();
+  const [showStyleDashboard, setShowStyleDashboard] = useShowStyleDashboard();
   const { busy, run } = useAction();
   const save = async (next: ToolActivityView) => {
     if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { tool_activity_view: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
@@ -66,6 +69,12 @@ export function ChatSection() {
           <SegmentedControl label="Answer length" variant="pane" value={lengthValue} options={LENGTHS} onChange={(next) => !busy && prefs.data?.enabled !== false && void saveLength(next)} />
         </Row>
         {length?.source_conversation_id ? <p className="px-3.5 pb-3 text-footnote text-muted-foreground">{fromChatNote(length.updated_at)}</p> : null}
+        <PaneSwitch
+          label="Show style dashboard"
+          description="Show the style chip above the chat composer."
+          checked={showStyleDashboard}
+          onCheckedChange={setShowStyleDashboard}
+        />
       </PaneCard>
       <PaneHeading note="Under an answer, after a run">Preview</PaneHeading>
       <PaneCard>
