@@ -4,7 +4,7 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Pemilih berkas bergaya Works (docs/design/apple-design.md §4): `Button` yang membuka dialog berkas bawaan sistem, sementara
+ * Pemilih berkas bergaya Works (docs/design/works-design.md §8 dan Lampiran A A4): `Button` yang membuka dialog berkas bawaan sistem, sementara
  * `<input type="file">` disembunyikan di dalam komponen. Nama berkas terpilih tampil di sebelah tombol (terpotong dengan tooltip).
  * `onPick` menerima berkas terpilih, atau `null` bila dialog dibatalkan setelah sebelumnya ada pilihan. Memilih berkas yang sama dua kali tetap memanggil `onPick`.
  */

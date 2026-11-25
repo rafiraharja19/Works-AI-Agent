@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /**
- * Tombol (docs/design/apple-design.md §4). Empat varian: `primary` (aksi utama, paling banyak satu per tampilan, SELALU ditulis eksplisit), `secondary` (bawaan),
+ * Tombol (docs/design/works-design.md §8 dan Lampiran A A4). Empat varian: `primary` (aksi utama, paling banyak satu per tampilan, SELALU ditulis eksplisit), `secondary` (bawaan),
  * `plain` (tanpa bingkai, untuk aksi tersier) dan `destructive`. Ukuran `md` (bawaan) dan `sm`; `icon` untuk tombol persegi
  * berikon. Hanya token desain; gerak memakai durasi dan kurva token.
  */

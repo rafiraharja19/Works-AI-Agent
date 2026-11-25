@@ -23,8 +23,8 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 Apple HIG desktop adalah sumber kebenaran; bila rencana bertentangan, HIG menang.
 - Prinsip: clarity, deference (konten di depan, tanpa dekorasi), depth lewat elevasi.
 - Hanya token (`apps/ui/src/styles.css`). Dilarang: hex, `text-[Npx]`, `rounded-[`, warna palet mentah, `transition-all`.
-- Satu warna aksen systemBlue. Isi tombol primary dan teks tautan memakai varian di §2.2 agar lolos kontras 4.5:1.
+- Satu warna aksen systemBlue. Isi tombol primary dan teks tautan memakai varian di §2 / Lampiran A A2.2 agar lolos kontras 4.5:1.
 - Paling banyak satu tombol primary per tampilan. Light dan dark wajib; periksa keduanya.
 - Teks UI bahasa Inggris, sentence case. Konfirmasi destruktif: judul pertanyaan, tombol kata kerja, default Cancel.
 - Shortcut: `Ctrl+N` (chat baru), `Ctrl+,` (Settings), `Ctrl+1…4` (Chat, Inbox, Knowledge, Tasks), `Ctrl+\` (sidebar). Windows saja.
-- Sebelum selesai: checklist di §10 dokumen sumber.
+- Sebelum selesai: checklist di §13 dokumen sumber.

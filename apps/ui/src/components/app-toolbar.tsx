@@ -4,7 +4,7 @@ import { IconButton } from "@/components/icon-button";
 import { useAppShell } from "@/lib/app-shell";
 
 /**
- * Toolbar per halaman (docs/design/apple-design.md §3): toggle sidebar, judul halaman, aksi utama di kanan.
+ * Toolbar per halaman (docs/design/works-design.md §7, Lampiran A A3): toggle sidebar, judul halaman, aksi utama di kanan.
  * Judul adalah satu-satunya <h1> halaman, jadi halaman tidak boleh punya judul besar sendiri.
  */
 export function AppToolbar({ title, status, tabs, actions, bare, titleFade }: { title: string; /** Judul memudar saat percakapan menunggu input (L7.4). */ titleFade?: boolean; /** Toolbar chat (5.6, mockup `.tb`): tanpa tombol sidebar dan tanpa garis bawah, tinggi 46 px. */ bare?: boolean; /** Keadaan di samping judul (mis. "Working… 0:23" pada chat). */ status?: ReactNode; /** Segmented control bagian halaman (mis. Knowledge, Tasks). Di layar sempit pindah ke baris sendiri di bawah judul. */ tabs?: ReactNode; actions?: ReactNode }) {

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Gerbang Fase 14 (apple-design §4 dan §10 butir 4): satu pane Settings paling banyak punya satu tombol primary.
+ * Gerbang Fase 14 (works-design.md §1, §13 butir 1, dan Lampiran A A4): satu pane Settings paling banyak punya satu tombol primary.
  * Sejak 22U U-0 bawaan `Button` = `secondary`; primary = `variant="primary"` yang ditulis eksplisit. Aksi kepala pane (Add provider, Allow folder, Back up now, New profile, ...) memegang primary;
  * submit per kartu dan aksi baris memakai `variant="secondary"`.
  */

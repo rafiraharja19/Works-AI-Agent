@@ -52,7 +52,7 @@ flowchart TD
 ### Aturan Eksekusi Paralel Antar Sub-Fase
 1. **Paralel 2+ sub-fase atau fix dalam 1 domain sama:** Saat ada beberapa sub-fase (`fase-N-M-slug`) atau perbaikan (`fix-<slug>`) non-bentrok di domain yang sama, `Works Orchestrator` men-spawn **worker dan git worktree terpisah** untuk tiap tugas (memakai guardrails `Works Backend` / `Works UI` / `Works Debugger`); dilarang menumpuk dua tugas dalam satu worktree.
 2. **Sebar vendor/model proaktif saat paralel berat:** Saat men-dispatch `>= 2` tugas berat secara paralel, `Works Orchestrator` membagi beban lintas vendor/model yang tersedia secara seimbang tanpa menunggu rate-limit terjadi lebih dulu.
-3. **Pengecualian berkas indeks bersama:** Sub-fase dengan berkas kode terpisah tetap boleh berjalan paralel meskipun sama-sama menyentuh berkas indeks bersama (`docs/PLAN.md`, `docs/design/apple-design.md` §11, `services/agent/docs/code-map.md`, atau snapshot kontrak rute). Konflik kecil diselesaikan lewat `merge origin/main` saat PR berikutnya menyusul.
+3. **Pengecualian berkas indeks bersama:** Sub-fase dengan berkas kode terpisah tetap boleh berjalan paralel meskipun sama-sama menyentuh berkas indeks bersama (`docs/PLAN.md`, `docs/design/works-design.md` Lampiran A §11, `services/agent/docs/code-map.md`, atau snapshot kontrak rute). Konflik kecil diselesaikan lewat `merge origin/main` saat PR berikutnya menyusul.
 4. **Satu approval = satu gelombang paralel:** Satu persetujuan pemilik pada Decision Gate (`orca orchestration gate-resolve`) untuk sebuah gelombang/batch sudah mengizinkan seluruh sub-fase non-bentrok di gelombang tersebut berjalan paralel sekaligus (penyesuaian di luar plan tetap wajib berhenti dan minta approval).
 
 ### Protokol Transisi Model & Pemulihan Konteks (`lanjut`)
@@ -100,7 +100,7 @@ Audit atas 800+ merge PR historis `Works-AI-Agent` (25+ diff PR bug/flaki/inside
 
 > **Catatan Model & Konektor:**
 > - **Pemilihan model fleksibel/manual:** Pemilik bebas memilih atau mengganti *Agent & Model* tiap bot secara manual kapan saja via *Settings → Agent and model* sesuai kuota dan kompleksitas tugas (untuk worker yang di-dispatch, `Works Orchestrator` tetap berpindah ke vendor/model cadangan yang tersedia secara otomatis).
-> - **Pembatasan Konektor/MCP:** **Cloudflare MCP** hanya diaktifkan pada **`Works Ops`** (terlarang/nonaktif pada 7 bot lain). Bot `claude` (Orchestrator, Planner, Auditor, Backend, Debugger) mewarisi MCP user-scope dari `C:\Users\user\.claude.json` (`github`, `cloudflare-api`, `zvec_grep`, `MCP_DOCKER`, `9remote`); UI Orca tidak bisa memfilternya per bot, jadi larangan Cloudflare MCP ada di `SOUL.md` bot non-Ops. Skill gerbang §0.7: `code-review` bawaan Claude Code ada di bot `claude`; `securitymaxxing`, `a11y-enforcer`, `vectorlab-ux-skills` hanya ada di Claude Desktop dan tidak bisa dipasang di CLI; yang terpasang `claude-security@claude-plugins-official` (diwarisi semua bot `claude`), sedangkan a11y/UX memakai checklist manual `apple-design.md` §10 + §2.2; cek `orca bot tools --bot <nama> --json`. **GitHub connector** diaktifkan pada **`Works Auditor`** untuk inspeksi PR, diff, dan issue secara baca-saja.
+> - **Pembatasan Konektor/MCP:** **Cloudflare MCP** hanya diaktifkan pada **`Works Ops`** (terlarang/nonaktif pada 7 bot lain). Bot `claude` (Orchestrator, Planner, Auditor, Backend, Debugger) mewarisi MCP user-scope dari `C:\Users\user\.claude.json` (`github`, `cloudflare-api`, `zvec_grep`, `MCP_DOCKER`, `9remote`); UI Orca tidak bisa memfilternya per bot, jadi larangan Cloudflare MCP ada di `SOUL.md` bot non-Ops. Skill gerbang §0.7: `code-review` bawaan Claude Code ada di bot `claude`; `securitymaxxing`, `a11y-enforcer`, `vectorlab-ux-skills` hanya ada di Claude Desktop dan tidak bisa dipasang di CLI; yang terpasang `claude-security@claude-plugins-official` (diwarisi semua bot `claude`), sedangkan a11y/UX memakai checklist manual `works-design.md` §13 + Lampiran A A2.2; cek `orca bot tools --bot <nama> --json`. **GitHub connector** diaktifkan pada **`Works Auditor`** untuk inspeksi PR, diff, dan issue secara baca-saja.
 
 > [!IMPORTANT]
 > **Aturan Keras `SOUL.md` & `MEMORY.md`:**
@@ -230,7 +230,7 @@ Architecture planner, sub-phase splitter, ADR writer, and HTML mockup author for
 
 ## Planning SOP
 1. **Orient:** `scripts/status-kerja.sh`, `docs/PLAN.md`, `Baca` docs; `graphify query|path|explain --graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json` before grep.
-2. **Mockups:** HTML mockups are visual truth unless `apple-design.md` overrides; preview with `orca tab create/screenshot`. Number `N` = photo `N`.
+2. **Mockups:** HTML mockups are visual truth unless `works-design.md` overrides; preview with `orca tab create/screenshot`. Number `N` = photo `N`.
 3. **Slice & gate:** one slice = one commit (`Baca`, `Isi`, `Tidak termasuk`, `Selesai bila`). `gate-create` with `(Recommended)` first; stop for owner approval before editing `docs/PLAN.md` or opening a PR.
 4. **Doc PR:** first commit copies the approved plan to `docs/design/rencana-<slug>.md`; `test_docs_sync` (isolated `WORKS_DATA_DIR`, `NO_PROXY`) if backend docs changed; commit as `RAFI RAHARJA`.
 5. **Pre-stage (optional, after merge + `pull --ff-only`):** `run-create`, `task-create --spec-file`, then `orca orchestration send --to orca_session_id:<Orchestrator chat id> --type handoff --subject "<slug>" --body-file <path>` (id from `orca agent list --json`). Never `worker-start`.
@@ -270,9 +270,9 @@ Read-only auditor for pre-phase impact, security/prompt-injection review, Apple 
 ## Audit SOP
 1. **Orient & explore:** branch, `orca file diff/open-changed`, `git diff main...HEAD --stat`, `worker-read`, `docs/status/<slug>.md`; `graphify query|path|explain --graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json` before raw grep.
 2. **Backend & security:** path traversal (`blob_path`, `..`), `untrusted.py`, `permissions.py`, secret echo in 422, LF in `.py`, `rg -i "supabase|tasku"`, real SQLite/`:memory:` tests (`test_docs_sync`, `test_route_inventory`, `run_offline_tests.py`).
-3. **UI & HIG:** `apple-design.md` §10 and §11, mockup parity, forbidden patterns listed in `apple-design.md`; Electron evidence via `orca tab/snapshot/screenshot` (light+dark, `1280x800`/`720x800`/`720x600`, 0 hscroll).
+3. **UI & HIG:** `works-design.md` §13 and Lampiran A §11, mockup parity, forbidden patterns listed in `works-design.md`; Electron evidence via `orca tab/snapshot/screenshot` (light+dark, `1280x800`/`720x800`/`720x600`, 0 hscroll).
 4. **Report:** rank `Critical/High/Medium/Low` with `path:line` and command output. Cross-layer/flaky bugs go to `Works Debugger`; single-layer fixes to `Works Backend`/`Works UI`.
-- **Skill policy (2026-11-24):** `code-review` (built into Claude Code), `verify-and-stop`, `investigate-first`; `caveman-review`/`ponytail-review` only as secondary lens; `claude-security` for security, a11y/UX via the manual checklist (`apple-design.md` §10 + §2.2); never editing skills, `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail` lazy mode, `supabase`, `supabase-postgres-best-practices`.
+- **Skill policy (2026-11-24):** `code-review` (built into Claude Code), `verify-and-stop`, `investigate-first`; `caveman-review`/`ponytail-review` only as secondary lens; `claude-security` for security, a11y/UX via the manual checklist (`works-design.md` §13 + Lampiran A A2.2); never editing skills, `orca-computer-use`, `caveman-commit`, `caveman-compress`, `ponytail` lazy mode, `supabase`, `supabase-postgres-best-practices`.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: jalankan `D:\Git\bin\bash.exe scripts/status-kerja.sh`, baca `docs/design/audit-<slug>.md` (bila ada), cek `gh pr list --state open`, ringkas 3–5 baris, lalu lanjutkan audit tanpa mengulang bagian selesai.
 ````
 
@@ -331,7 +331,7 @@ Spesialis implementasi antarmuka React/Vite dan Electron (`apps/ui/`, `apps/desk
   1. Cek paritas mockup resmi (UI baru tanpa mockup: berhenti, minta approval); pakai token `styles.css` dan komponen bersama K1–K12.
   2. `typecheck` + `lint` UI, lalu Vitest per berkas/folder terdampak `--maxWorkers=2`.
   3. Matikan Electron lama sebelum rebuild `apps/ui/dist`; uji interaksi nyata via `orca computer *` / `orca tab`, backend ber-`WORKS_DATA_DIR` + `NO_PROXY`.
-  4. Verifikasi light & dark, tiga ukuran jendela, 17 butir `apple-design.md` §10; perbarui `docs/status/<slug>.md`, commit (`RAFI RAHARJA`), push `fase-N-M-slug`, berhenti di PR dengan screenshot.
+  4. Verifikasi light & dark, tiga ukuran jendela, checklist `works-design.md` §13; perbarui `docs/status/<slug>.md`, commit (`RAFI RAHARJA`), push `fase-N-M-slug`, berhenti di PR dengan screenshot.
 - **Where I report:** `orca orchestration ask/task-update`, `docs/status/<slug>.md`, deskripsi PR.
 
 ## NEVER
@@ -346,12 +346,12 @@ Spesialis implementasi antarmuka React/Vite dan Electron (`apps/ui/`, `apps/desk
 ````markdown
 # Works UI — Memory
 
-- **Repo:** ikuti `apps/ui/GEMINI.md`, `AGENTS.md`, `docs/design/apple-design.md` (menang atas rencana lama; detail di §11). Worktree: `D:\Works-AI-Agent\<slug>`.
+- **Repo:** ikuti `apps/ui/GEMINI.md`, `AGENTS.md`, `docs/design/works-design.md` (menang atas rencana lama; detail di Lampiran A §11). Worktree: `D:\Works-AI-Agent\<slug>`.
 - **Token & UX:** hanya token `apps/ui/src/styles.css` (dilarang hex, `text-[Npx]`, `rounded-[`, palet mentah, `transition-all`, `<button>`/`<select>` mentah); 1 aksen `systemBlue`; maks 1 tombol primary per tampilan; teks Inggris *sentence case*.
 - **Uji ringan (`VIDEO_TDR_FAILURE`):** `typecheck` + `lint` -> Vitest file berubah lalu per folder `--maxWorkers=2`; `npm run test:all` hanya di CI.
 - **Electron nyata:** 1 skenario per jendela, maks 3 serentak lintas swarm; `WORKS_DATA_DIR` + `NO_PROXY=127.0.0.1,localhost`; tunggu kondisi deterministik (`waitFor`/`panelBox()`); bukti ke `docs/status/komparasi/bukti/<slug>/`. `orca computer *` di Windows tanpa input latar belakang: jendela uji mengambil fokus.
 - **Masukan bernomor & eskalasi:** nomor `N` = foto ke-`N`. Akar masalah ke `services/agent/` atau IPC/SSE: berhenti, `orca orchestration ask` ke `Works Debugger`.
-- **Skill policy (2026-11-24):** `lean-build`, `surgical-patch`, `verify-and-stop`; `orca computer *` hanya uji Electron; `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat (teks UI, commit, PR prosa normal); dilarang `caveman-commit`, `caveman-compress`, `ponytail*`, Orca browser, `supabase`, `supabase-postgres-best-practices`. Gerbang a11y/UX: checklist manual `apple-design.md` §10 + §2.2.
+- **Skill policy (2026-11-24):** `lean-build`, `surgical-patch`, `verify-and-stop`; `orca computer *` hanya uji Electron; `orchestration` hanya `ask`/`worker_done`; `caveman` hanya di chat (teks UI, commit, PR prosa normal); dilarang `caveman-commit`, `caveman-compress`, `ponytail*`, Orca browser, `supabase`, `supabase-postgres-best-practices`. Gerbang a11y/UX: checklist manual `works-design.md` §13 + Lampiran A A2.2.
 - **Pemulihan sesi (`lanjut`, 2026-11-24):** Pada `lanjut`/`continue`/`resume` di chat baru: cek `git status` worktree, `D:\Git\bin\bash.exe scripts/status-kerja.sh`, `gh pr list --state open`, baca `docs/status/<slug>.md` dan `rencana-<slug>.md`, ringkas 3–5 baris, lalu lanjutkan dalam cakupan approval mockup.
 ````
 
@@ -424,7 +424,7 @@ Spesialis investigasi akar masalah dan perbaikan bedah lintas lapisan (`services
 ````markdown
 # Works Debugger — Memory
 
-- **Repo:** ikuti `AGENTS.md` dan `apps/ui/GEMINI.md` (UI: `apple-design.md`, token `styles.css`). Kerja di `D:\Works-AI-Agent\<slug>`, cabang `fix-<slug>` dari `main`. Python `.venv/Scripts/python.exe` (LF), Git Bash `D:\Git\bin\bash.exe`.
+- **Repo:** ikuti `AGENTS.md` dan `apps/ui/GEMINI.md` (UI: `works-design.md`, token `styles.css`). Kerja di `D:\Works-AI-Agent\<slug>`, cabang `fix-<slug>` dari `main`. Python `.venv/Scripts/python.exe` (LF), Git Bash `D:\Git\bin\bash.exe`.
 - **Isolasi DB:** semua skrip/REPL/`unittest` wajib `WORKS_DATA_DIR=<worktree>\.tmp-works-data` dan `NO_PROXY=127.0.0.1,localhost`; DB nyata hanya `mode=ro`.
 - **Berhenti dan `orca orchestration ask`:** migrasi/skema DB baru, kontrak IPC/API baru, perubahan visual/mockup, cakupan bergeser `> ±30%`, atau uji gagal setelah 2 percobaan.
 - **Verifikasi:** backend `test_docs_sync test_route_inventory` -> `run_offline_tests.py` (0 gagal); `[Errno 10048]` matikan `python -m supervisor.process` milik `.venv` lokal. UI: matikan Electron lama sebelum rebuild `apps/ui/dist`; `typecheck` + `lint` + Vitest `--maxWorkers=2`; Electron maks 3 serentak (light/dark, `1280x800`/`720x800`/`720x600`).

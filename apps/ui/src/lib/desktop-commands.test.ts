@@ -3,15 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 import appCommands from "../../../desktop/src/app-commands.json";
 import { GLOBAL_SHORTCUTS, runAppCommand } from "@/lib/desktop-commands";
 
-/** 14b.2e: satu registri shortcut; tabel §5 apple-design.md dan menu Electron harus sama dengannya. */
+/** 14b.2e: satu registri shortcut; tabel Lampiran A A5 works-design.md dan menu Electron harus sama dengannya. */
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
-const doc = read("../../../../docs/design/apple-design.md");
+const doc = read("../../../../docs/design/works-design.md");
 
 const display = (combo: string) => combo.replace("mod+", "Ctrl+");
 
 describe("shortcut registry", () => {
-  it("every global shortcut appears in the apple-design.md table", () => {
-    const table = doc.slice(doc.indexOf("## 5. Menu dan keyboard"), doc.indexOf("## 6."));
+  it("every global shortcut appears in the works-design.md table", () => {
+    const start = doc.indexOf("### A5. Menu dan keyboard");
+    const end = doc.indexOf("### A6.", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const table = doc.slice(start, end);
     for (const [combo] of GLOBAL_SHORTCUTS) {
       const shown = display(combo);
       const digit = /^mod\+[1-4]$/.test(combo);

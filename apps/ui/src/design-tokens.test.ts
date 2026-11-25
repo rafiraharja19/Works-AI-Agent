@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Menjaga token desain di styles.css (docs/design/apple-design.md §2): setiap token ada di light dan dark,
+ * Menjaga token desain di styles.css (docs/design/works-design.md §2–§5 dan Lampiran A A2.2): setiap token ada di light dan dark,
  * dan pasangan teks/latar utama lolos kontras WCAG 4.5:1 (dihitung, bukan ditebak).
  */
 const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

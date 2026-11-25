@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Sakelar nyala/mati (docs/design/apple-design.md §4; acuan `.tg` di mockup-14b-spec/settings.md). Tombol `role="switch"` dengan
+ * Sakelar nyala/mati (docs/design/works-design.md §8 dan Lampiran A A4; acuan `.tg` di mockup-14b-spec/settings.md). Tombol `role="switch"` dengan
  * `aria-checked`; Space dan Enter mengubahnya (perilaku bawaan tombol). `size="default"` 32x18 (knob 14, inset 2px);
  * `size="sm"` 28x16 untuk rail dan menu (knob 12). Target klik mengikuti baris pembungkus. Hanya token desain.
  */

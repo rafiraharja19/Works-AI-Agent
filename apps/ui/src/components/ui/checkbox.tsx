@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Kotak centang bergaya Works (docs/design/apple-design.md §4): kotak 16 px bersudut `rounded-sm`, centang berupa gambar vektor, warna dari token.
+ * Kotak centang bergaya Works (docs/design/works-design.md §8 dan Lampiran A A4): kotak 16 px bersudut `rounded-sm`, centang berupa gambar vektor, warna dari token.
  * Tetap `<input type="checkbox">` sungguhan yang disembunyikan secara visual (`sr-only`), jadi form, papan ketik (Spasi), dan pembaca layar
  * berperilaku seperti kotak centang biasa. Tanpa cincin fokus (keputusan pemilik 2026-11-03): fokus keyboard terlihat dari batas kotak yang menebal dan berwarna aksen (aturan `input:focus-visible + [data-checkbox-box]` di styles.css).
  * `<label>` berposisi `relative` sebagai acuan input `sr-only` (absolute): tanpa itu acuannya akar aplikasi `h-dvh overflow-hidden` dan fokus saat klik menggulirnya (bug centang Notify, 2026-11-18).
