@@ -133,14 +133,18 @@ async def local_runtime_status() -> dict:
 async def start_local_runtime(body: LocalStartBody) -> dict:
     """Nyalakan Ollama atau LM Studio sekali (25.2): perintah tetap, proses terlepas, tunggu port maks 20 dtk. Bukan tool agent. Tidak ada di daftar putih remote."""
     if body.preset_id not in local_runtime.RUNTIMES:
-        known = {preset["id"] for preset in await asyncio.to_thread(provider_presets.load)}
+        try:
+            known = {preset["id"] for preset in await asyncio.to_thread(provider_presets.load)}
+        except provider_presets.PresetError:
+            raise api_error(500, "presets_invalid", "The provider preset file is invalid.") from None
         if body.preset_id in known:
             raise api_error(400, "not_startable", "Works can only start Ollama and LM Studio.")
         raise api_error(404, "not_found", "Not found.")
-    result = await asyncio.to_thread(local_runtime.start, body.preset_id)
-    if result["spawned"]:
-        await asyncio.to_thread(audit.record_quietly, "providers", "admin", "approved", summary=f"nyalakan server lokal {body.preset_id}", detail={"preset": body.preset_id, "result": result["status"]}, actor="user")
-    return result
+
+    def record_spawn(ok: bool) -> None:  # dipanggil di thread `start` tepat setelah percobaan menjalankan, sebelum tunggu 20 dtk: baris ada walau permintaan batal
+        audit.record_quietly("providers", "admin", "approved" if ok else "failed", summary=f"nyalakan server lokal {body.preset_id}", detail={"preset": body.preset_id, "result": "spawned" if ok else "failed"}, actor="user")
+
+    return await asyncio.to_thread(local_runtime.start, body.preset_id, on_spawn=record_spawn)
 
 
 @router.post("/api/providers/quick-add")

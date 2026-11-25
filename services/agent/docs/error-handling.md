@@ -337,4 +337,4 @@ Phase 303 (Side Chat): `400 side_chat_unsupported` menolak `side_chat_of` bersam
 
 # Fase 25.2 — server lokal
 
-`POST /api/providers/local/start` selalu 200 dengan `status` bila `preset_id` dikenal: `already_running`, `not_installed`, `started`, `timeout` (port tidak menjawab dalam 20 dtk; proses tetap berjalan terlepas), atau `failed` (proses tidak bisa dijalankan). `400 not_startable` untuk preset selain Ollama dan LM Studio, `404 not_found` untuk `preset_id` yang tidak ada di preset, `422` bila ada kolom lain di body. Tidak ada percobaan ulang otomatis: UI yang mengulang probe atau giliran setelah `started`.
+`POST /api/providers/local/start` selalu 200 dengan `status` bila `preset_id` dikenal: `already_running`, `not_installed`, `started`, `timeout` (port tidak menjawab dalam 20 dtk; proses tetap berjalan terlepas), atau `failed` (proses tidak bisa dijalankan). `400 not_startable` untuk preset selain Ollama dan LM Studio, `404 not_found` untuk `preset_id` yang tidak ada di preset, `422` bila ada kolom lain di body, `500 presets_invalid` bila berkas preset rusak. Tidak ada percobaan ulang otomatis: UI yang mengulang probe atau giliran setelah `started`.

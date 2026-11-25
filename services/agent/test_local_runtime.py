@@ -1,5 +1,6 @@
 """Nyalakan server lokal sekali klik (25.2): pin lokasi pasang, proses palsu, tanpa argumen dari permintaan."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,25 +33,42 @@ class Clock:
 
 class StartTests(unittest.TestCase):
     def setUp(self):
-        lr._spawned.clear()
-        self.addCleanup(lr._spawned.clear)
+        lr._started_at.clear()
+        self.addCleanup(lr._started_at.clear)
 
-    def test_second_click_after_timeout_does_not_spawn_a_copy_while_the_first_still_runs(self):
-        class Handle:
-            running = True
-
-            def poll(self):
-                return None if self.running else 1
-
-        handle, spawned = Handle(), []
-        kwargs = dict(locator=lambda _id: OLLAMA, alive=lambda _p: False, sleep=lambda _s: None)
-        ticks = iter(range(0, 10_000))
-        first = lr.start("ollama", spawn=lambda argv: (spawned.append(argv), handle)[1], now=lambda: next(ticks), timeout=3, **kwargs)
-        second = lr.start("ollama", spawn=lambda argv: self.fail("tidak boleh jalan"), now=lambda: next(ticks), timeout=3, **kwargs)
+    def test_click_during_starting_grace_does_not_spawn_a_copy_but_a_later_click_does(self):
+        clock, spawned = Clock(), []
+        kwargs = dict(locator=lambda _id: OLLAMA, alive=lambda _p: False, sleep=clock.sleep, now=clock.now, timeout=3)
+        first = lr.start("ollama", spawn=spawned.append, **kwargs)
+        second = lr.start("ollama", spawn=lambda argv: self.fail("tidak boleh jalan"), **kwargs)  # masih dalam masa "starting"
         self.assertEqual((first["status"], first["spawned"], second["status"], second["spawned"]), ("timeout", True, "timeout", False))
-        handle.running = False  # proses pertama sudah mati: klik berikutnya boleh menjalankan lagi
-        third = lr.start("ollama", spawn=lambda argv: (spawned.append(argv), handle)[1], now=lambda: next(ticks), timeout=3, **kwargs)
+        clock.t += lr.STARTING_GRACE_SECONDS  # masa "starting" lewat dan port tetap mati: klik berikutnya boleh menjalankan lagi
+        third = lr.start("ollama", spawn=spawned.append, **kwargs)
         self.assertEqual((third["spawned"], len(spawned)), (True, 2))
+
+    def test_failed_spawn_does_not_block_the_next_click(self):
+        clock, spawned = Clock(), []
+
+        def boom(argv):
+            raise OSError("tidak bisa")
+
+        kwargs = dict(locator=lambda _id: OLLAMA, alive=lambda _p: False, sleep=clock.sleep, now=clock.now, timeout=3)
+        self.assertEqual(lr.start("ollama", spawn=boom, **kwargs)["status"], "failed")
+        self.assertTrue(lr.start("ollama", spawn=spawned.append, **kwargs)["spawned"])
+
+    def test_on_spawn_runs_right_after_the_spawn_attempt_before_the_wait(self):
+        clock, events = Clock(), []
+
+        def sleep(seconds):
+            events.append("wait")
+            clock.sleep(seconds)
+
+        lr.start("ollama", locator=lambda _id: OLLAMA, alive=lambda _p: False, spawn=lambda argv: events.append("spawn"), sleep=sleep, now=clock.now, on_spawn=lambda ok: events.append(f"audit:{ok}"))
+        self.assertEqual(events[:3], ["spawn", "audit:True", "wait"])
+        lr._started_at.clear()
+        failed = []
+        lr.start("ollama", locator=lambda _id: OLLAMA, alive=lambda _p: False, spawn=lambda argv: (_ for _ in ()).throw(OSError("x")), sleep=sleep, now=clock.now, on_spawn=failed.append)
+        self.assertEqual(failed, [False])
 
     def test_each_runtime_has_its_own_lock(self):
         self.assertIsNot(lr._locks["ollama"], lr._locks["lmstudio"])
@@ -201,17 +219,110 @@ class LocateTests(unittest.TestCase):
 
 
 class SpawnTests(unittest.TestCase):
-    def test_spawn_is_detached_without_shell_or_stdio(self):
-        with mock.patch.object(lr.subprocess, "Popen") as popen:
-            lr.spawn_detached([OLLAMA, "serve"])
-        args, kwargs = popen.call_args
-        self.assertEqual(args[0], [OLLAMA, "serve"])
+    def run_spawn(self, argv, *, environ=None, returncode=0):
+        with mock.patch.dict(lr.os.environ, environ or {"PATH": "p"}, clear=True), mock.patch.object(lr.subprocess, "run", return_value=mock.Mock(returncode=returncode)) as run:
+            lr.spawn_detached(argv)
+        return run.call_args
+
+    def test_spawn_goes_through_the_launcher_with_fixed_argv_and_no_shell(self):
+        args, kwargs = self.run_spawn([OLLAMA, "serve"])
+        self.assertEqual(args[0], [lr.sys.executable, "-I", str(lr.LAUNCHER), OLLAMA, "serve"])
+        self.assertTrue(Path(lr.LAUNCHER).is_file())
         self.assertIs(kwargs["shell"], False)
         for stream in ("stdin", "stdout", "stderr"):
             self.assertIs(kwargs[stream], lr.subprocess.DEVNULL)
-        if lr.sys.platform == "win32":
+
+    def test_launcher_refusal_is_an_oserror(self):
+        with self.assertRaises(OSError):
+            self.run_spawn([OLLAMA, "serve"], returncode=2)
+
+    def test_launcher_timeout_is_reported_as_failed_by_start(self):
+        with mock.patch.object(lr.subprocess, "run", side_effect=lr.subprocess.TimeoutExpired("x", 1)):
+            result = lr.start("ollama", locator=lambda _id: OLLAMA, alive=lambda _p: False, sleep=lambda _s: None)
+        self.assertEqual((result["status"], result["spawned"]), ("failed", False))
+
+    def test_env_passed_to_the_spawn_has_no_secret_names_but_keeps_path(self):
+        fake = {"PATH": r"C:\bin", "OLLAMA_HOST": "127.0.0.1:11434", "CUDA_VISIBLE_DEVICES": "0", "WORKS_API_TOKEN": "t", "works_data_dir": "x", "GROQ_API_KEY": "k", "GEMINI_API_KEY": "k", "TELEGRAM_BOT_TOKEN": "k", "GITHUB_TOKEN": "k", "OPENAI_API_KEY": "k", "ANTHROPIC_API_KEY": "k"}
+        _args, kwargs = self.run_spawn([OLLAMA, "serve"], environ=fake)
+        self.assertEqual(kwargs["env"], {"PATH": r"C:\bin", "OLLAMA_HOST": "127.0.0.1:11434", "CUDA_VISIBLE_DEVICES": "0"})
+
+    def test_env_filter_covers_every_name_the_house_treats_as_secret(self):
+        import secret_patterns
+
+        names = secret_patterns.works_secret_names() | secret_patterns.EXTRA_DENIED_ENV | {"WORKS_ANYTHING"}
+        with mock.patch.dict(lr.os.environ, {**{name: "v" for name in names}, "PATH": "p"}, clear=True):
+            self.assertEqual(lr.child_env(), {"PATH": "p"})
+
+    def test_launcher_table_matches_runtimes(self):
+        import local_runtime_launch as launch
+
+        self.assertEqual(launch.LAUNCHABLE, {r.exe_name: r.args for r in lr.RUNTIMES.values()})
+
+    def test_launcher_file_is_lf(self):
+        self.assertNotIn(b"\r", Path(lr.LAUNCHER).read_bytes())
+
+
+class LauncherTests(unittest.TestCase):
+    """`local_runtime_launch.launch`: validasi ulang exe dan argumen, lalu Popen tanpa shell dan terlepas."""
+
+    def setUp(self):
+        import local_runtime_launch
+
+        self.launch = local_runtime_launch
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def make(self, name):
+        path = self.root / name
+        path.write_bytes(b"")
+        return str(path)
+
+    def test_valid_exe_and_fixed_args_are_launched_detached_without_shell(self):
+        exe = self.make("ollama.exe")
+        with mock.patch.object(self.launch.subprocess, "Popen") as popen:
+            self.assertEqual(self.launch.launch([exe, "serve"]), 0)
+        args, kwargs = popen.call_args
+        self.assertEqual(args[0], [exe, "serve"])
+        self.assertIs(kwargs["shell"], False)
+        self.assertEqual(kwargs["cwd"], str(self.root))
+        for stream in ("stdin", "stdout", "stderr"):
+            self.assertIs(kwargs[stream], self.launch.subprocess.DEVNULL)
+        if self.launch.sys.platform == "win32":
             flags = kwargs["creationflags"]
-            self.assertTrue(flags & lr.subprocess.DETACHED_PROCESS and flags & lr.subprocess.CREATE_NEW_PROCESS_GROUP)
+            self.assertTrue(flags & self.launch.subprocess.DETACHED_PROCESS and flags & self.launch.subprocess.CREATE_NEW_PROCESS_GROUP)
+
+    def test_lmstudio_args(self):
+        exe = self.make("lms.exe")
+        with mock.patch.object(self.launch.subprocess, "Popen") as popen:
+            self.assertEqual(self.launch.launch([exe, "server", "start"]), 0)
+        self.assertEqual(popen.call_args[0][0], [exe, "server", "start"])
+
+    def test_anything_else_is_refused_and_starts_nothing(self):
+        ollama, lms, other = self.make("ollama.exe"), self.make("lms.exe"), self.make("calc.exe")
+        bad = [
+            [],
+            [ollama],
+            [ollama, "serve", "--evil"],
+            [ollama, "run", "x"],
+            [lms, "serve"],
+            [other, "serve"],
+            ["ollama.exe", "serve"],  # relatif
+            [str(self.root / "missing" / "ollama.exe"), "serve"],  # tidak ada
+            [str(self.root) + "\\", "serve"],  # folder
+            [str(self.root / "OLLAMA.EXE"), "serve"],  # nama tidak persis
+        ]
+        with mock.patch.object(self.launch.subprocess, "Popen") as popen:
+            for argv in bad:
+                self.assertEqual(self.launch.launch(argv), self.launch.NOT_ALLOWED, argv)
+        popen.assert_not_called()
+
+    def test_launcher_script_exits_at_once_with_the_launch_result(self):
+        import subprocess
+
+        refused = subprocess.run([lr.sys.executable, "-I", str(lr.LAUNCHER), str(self.root / "ollama.exe"), "serve"], capture_output=True, timeout=20)
+        self.assertEqual(refused.returncode, self.launch.NOT_ALLOWED)
+        self.assertEqual(subprocess.run([lr.sys.executable, "-I", str(lr.LAUNCHER)], capture_output=True, timeout=20).returncode, self.launch.NOT_ALLOWED)
 
 
 class PortAliveTests(unittest.TestCase):
@@ -256,8 +367,8 @@ class PortAliveTests(unittest.TestCase):
 
 class RouteTests(unittest.TestCase):
     def setUp(self):
-        lr._spawned.clear()
-        self.addCleanup(lr._spawned.clear)
+        lr._started_at.clear()
+        self.addCleanup(lr._started_at.clear)
         db.reset(":memory:")
         self.addCleanup(db.close)
         self.addCleanup(provider_router.invalidate_role_cache)
@@ -293,12 +404,41 @@ class RouteTests(unittest.TestCase):
         self.assertIn("ollama", rows[0]["summary"])
         self.assertNotIn("ollama.exe", str(rows[0]))  # path tidak dicatat
 
+    def test_failed_spawn_is_audited_as_failed(self):
+        with mock.patch.object(lr, "spawn_detached", side_effect=OSError("tidak bisa")):
+            response = self.start({"preset_id": "ollama"})
+        self.assertEqual((response.status_code, response.json()["status"], response.json()["spawned"]), (200, "failed", False))
+        rows = self.audit_rows()
+        self.assertEqual([(r["tool"], r["decision"], r["actor"]) for r in rows], [("providers", "failed", "user")])
+        self.assertEqual(json.loads(rows[0]["detail"]), {"preset": "ollama", "result": "failed"})
+
+    def test_audit_row_exists_before_the_wait_so_a_cancelled_request_still_has_one(self):
+        seen = []
+
+        def sleep(_s):
+            seen.append(len(self.audit_rows()))  # baris sudah ada saat tunggu port dimulai
+            raise RuntimeError("tunggu terputus")  # mewakili permintaan yang batal di tengah tunggu
+
+        with mock.patch.object(lr, "port_alive", lambda _port: False), mock.patch.object(lr.time, "sleep", sleep):
+            response = TestClient(main.app, raise_server_exceptions=False).post("/api/providers/local/start", json={"preset_id": "ollama"})
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(seen, [1])
+        rows = self.audit_rows()
+        self.assertEqual([(r["tool"], r["decision"]) for r in rows], [("providers", "approved")])
+        self.assertEqual(json.loads(rows[0]["detail"]), {"preset": "ollama", "result": "spawned"})
+
     def test_second_call_starts_nothing_and_is_not_audited_again(self):
         self.start({"preset_id": "ollama"})
         again = self.start({"preset_id": "ollama"})
         self.assertEqual(again.json()["status"], "already_running")
         self.assertEqual(len(self.spawned), 1)
         self.assertEqual(len(self.audit_rows()), 1)
+
+    def test_invalid_presets_file_is_500_presets_invalid_not_a_raw_error(self):
+        with mock.patch.object(provider_presets, "load", side_effect=provider_presets.PresetError("rusak")):
+            response = self.start({"preset_id": "llamacpp"})
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (500, "presets_invalid"))
+        self.assertEqual((self.spawned, self.audit_rows()), ([], []))
 
     def test_not_installed_starts_nothing(self):
         response = self.start({"preset_id": "lmstudio"})
