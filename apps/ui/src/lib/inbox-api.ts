@@ -34,7 +34,7 @@ export type InboxItem = {
 export type Inbox = { count: number; items: InboxItem[] };
 
 export type SetupStep = { id: "provider" | "folders" | "docker"; done: boolean; required: boolean };
-export type SetupStatus = { ready: boolean; providers_with_key: string[]; folders: number; docker: boolean; steps: SetupStep[] };
+export type SetupStatus = { ready: boolean; providers_with_key: string[]; ready_providers: string[]; folders: number; docker: boolean; steps: SetupStep[] };
 
 export const inboxApi = {
   get: () => apiJson<Inbox>("/api/inbox"),

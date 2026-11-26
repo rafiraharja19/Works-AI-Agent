@@ -11,11 +11,11 @@ Ada empat tempat `code` muncul:
 
 ## 1. Frame galat stream (`error` / `response_error`)
 
-Dipetakan oleh `providers/errors.py::error_frame_code` (status "belum ada penyedia berkunci" didahulukan). Stream utama (`/api/chat/stream`) dan lanjutan jawaban kartu (`/api/chat/ask-user-response`) memakai pemetaan yang sama.
+Dipetakan oleh `providers/errors.py::error_frame_code` (status "belum ada penyedia siap" didahulukan). Stream utama (`/api/chat/stream`) dan lanjutan jawaban kartu (`/api/chat/ask-user-response`) memakai pemetaan yang sama.
 
 | Kode | Kapan muncul | Boleh diulang otomatis | Contoh |
 |---|---|---|---|
-| `provider_unconfigured` | Belum ada penyedia dengan kunci terisi | tidak | `{"type":"error","code":"provider_unconfigured",...}` |
+| `provider_unconfigured` | Belum ada penyedia aktif yang siap (berkunci atau lokal loopback) | tidak | `{"type":"error","code":"provider_unconfigured",...}` |
 | `provider_rejected` | Provider menolak kunci (401/403, atau 400 "api key") | tidak | |
 | `rate_limited` | Provider 429 / kuota habis (`ProviderError.kind == "quota"`, `resource_exhausted`) | ya (setelah jeda) | `{"type":"error","code":"rate_limited","message":"Sorry, ... Reason: the provider rate limit or daily quota was reached."}` |
 | `provider_unavailable` | Provider membalas status 5xx | ya | |
