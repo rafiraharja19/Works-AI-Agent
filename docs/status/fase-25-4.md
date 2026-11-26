@@ -1,10 +1,10 @@
 # 25.4 Katalog model: kode (migrasi 0079 `price_source` + katalog)
-- Status: PR #762 dibuka; CI dua shard dijalankan ulang setelah merge `origin/main` (PR #764) dan perbaikan `test_store`; menunggu `ci-ok` dan tinjauan pemilik
+- Status: PR #762 hijau: `ci-ok` pass pada run 45761530575 (head 1e733d95; shard 1/2 9m6s, shard 2/2 7m12s, ui-desktop 5m23s), `mergeStateStatus` CLEAN; menunggu izin merge pemilik
 - Diperbarui: 2026-11-26 (worker Antigravity, Gemini 4 Neon High; lanjutan: worker Works Backend, Sonnet)
 - Branch / worktree: fase-25-4-katalog-model-kode di D:\Works-AI-Agent\fase-25-4-katalog-model-kode
 - Langkah terakhir selesai: implementasi lengkap 25.4 (`0079_usage_call_price_source.sql`, `store/usage_calls.py`, `model_catalog.py`, snapshot `catalog/models_dev.json.gz`, `provider_router.py`, `provider_admin.py`, `routers/providers.py`, `main.py`, `store/db.py`, UI `providers-section.tsx` + `provider-quick-add.tsx` + `settings-api.ts` + `model-cost.ts`, dokumen & lisensi), uji backend penuh (5416 tes, 0 gagal, 0 koneksi non-loopback diblokir setelah perbaikan `under_test_runner`), Vitest settings & gerbang desain (0 gagal), dan uji Electron nyata terang/gelap pada lebar 720/1280/1920 (semua pemeriksaan lulus, bukti di `docs/status/komparasi/bukti/fase-25-4/`).
 - Langkah berikutnya: pantau `ci-ok` dan review PR; merge hanya dengan izin eksplisit pemilik.
-- Menunggu: `ci-ok` dan tinjauan pemilik (jangan merge).
+- Menunggu: izin merge pemilik (jangan merge).
 - Rencana disetujui: `docs/design/rencana-fase-25-34.md` §5 baris 25.3 dan 25.4; ADR `docs/ARCHITECTURE.md` §9.4; skema `docs/status/fase-25-3-skema.md`.
 
 ## Catatan keputusan implementasi
