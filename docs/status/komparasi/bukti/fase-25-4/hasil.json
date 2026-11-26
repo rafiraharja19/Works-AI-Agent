@@ -1,0 +1,141 @@
+{
+ "failures": [],
+ "report": {
+  "light-720": {
+   "__tag": "light-720",
+   "themeState": {
+    "theme": "light",
+    "bg": "rgb(255, 255, 255)"
+   },
+   "data-theme-cocok": {
+    "theme": "light",
+    "bg": "rgb(255, 255, 255)"
+   },
+   "primary-satu": [
+    "Add provider"
+   ],
+   "tanpa-hscroll": true,
+   "kartu-katalog-segar": "Model catalog\nPrices and capabilities\nUpdated just now · models.dev and OpenRouter\nRefresh\nRefresh automatically\nWhen Works opens and the copy is more than a day old.\n\nPick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.",
+   "opsi-price-source-openrouter": [
+    "Manual",
+    "models.dev",
+    "OpenRouter"
+   ]
+  },
+  "light-1280": {
+   "__tag": "light-1280",
+   "themeState": {
+    "theme": "light",
+    "bg": "rgb(255, 255, 255)"
+   },
+   "data-theme-cocok": {
+    "theme": "light",
+    "bg": "rgb(255, 255, 255)"
+   },
+   "primary-satu": [
+    "Add provider"
+   ],
+   "tanpa-hscroll": true,
+   "kartu-katalog-segar": "Model catalog\nPrices and capabilities\nUpdated just now · models.dev and OpenRouter\nRefresh\nRefresh automatically\nWhen Works opens and the copy is more than a day old.\n\nPick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.",
+   "opsi-price-source-openrouter": [
+    "Manual",
+    "models.dev",
+    "OpenRouter"
+   ],
+   "ganti-sumber-ke-models-dev": true,
+   "toggle-auto-refresh-mati": {
+    "beforeSw": "true",
+    "afterSw": true
+   },
+   "keadaan-gagal-dan-old": "Model catalog\nPrices and capabilities\nCould not reach the catalog. Works keeps using the last copy from Sep 1.\nOld\nRefresh\nRefresh automatically\nWhen Works opens and the copy is more than a day old.\n\nPick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less."
+  },
+  "light-1920": {
+   "__tag": "light-1920",
+   "themeState": {
+    "theme": "light",
+    "bg": "rgb(255, 255, 255)"
+   },
+   "data-theme-cocok": {
+    "theme": "light",
+    "bg": "rgb(255, 255, 255)"
+   },
+   "primary-satu": [
+    "Add provider"
+   ],
+   "tanpa-hscroll": true,
+   "kartu-katalog-segar": "Model catalog\nPrices and capabilities\nUpdated just now · models.dev and OpenRouter\nRefresh\nRefresh automatically\nWhen Works opens and the copy is more than a day old.\n\nPick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.",
+   "opsi-price-source-openrouter": [
+    "Manual",
+    "models.dev",
+    "OpenRouter"
+   ]
+  },
+  "dark-720": {
+   "__tag": "dark-720",
+   "themeState": {
+    "theme": "dark",
+    "bg": "rgb(28, 28, 30)"
+   },
+   "data-theme-cocok": {
+    "theme": "dark",
+    "bg": "rgb(28, 28, 30)"
+   },
+   "primary-satu": [
+    "Add provider"
+   ],
+   "tanpa-hscroll": true,
+   "kartu-katalog-segar": "Model catalog\nPrices and capabilities\nUpdated just now · models.dev and OpenRouter\nRefresh\nRefresh automatically\nWhen Works opens and the copy is more than a day old.\n\nPick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.",
+   "opsi-price-source-openrouter": [
+    "Manual",
+    "models.dev",
+    "OpenRouter"
+   ]
+  },
+  "dark-1280": {
+   "__tag": "dark-1280",
+   "themeState": {
+    "theme": "dark",
+    "bg": "rgb(28, 28, 30)"
+   },
+   "data-theme-cocok": {
+    "theme": "dark",
+    "bg": "rgb(28, 28, 30)"
+   },
+   "primary-satu": [
+    "Add provider"
+   ],
+   "tanpa-hscroll": true,
+   "kartu-katalog-segar": "Model catalog\nPrices and capabilities\nUpdated just now · models.dev and OpenRouter\nRefresh\nRefresh automatically\nWhen Works opens and the copy is more than a day old.\n\nPick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.",
+   "opsi-price-source-openrouter": [
+    "Manual",
+    "models.dev",
+    "OpenRouter"
+   ]
+  },
+  "dark-1920": {
+   "__tag": "dark-1920",
+   "themeState": {
+    "theme": "dark",
+    "bg": "rgb(28, 28, 30)"
+   },
+   "data-theme-cocok": {
+    "theme": "dark",
+    "bg": "rgb(28, 28, 30)"
+   },
+   "primary-satu": [
+    "Add provider"
+   ],
+   "tanpa-hscroll": true,
+   "kartu-katalog-segar": "Model catalog\nPrices and capabilities\nUpdated just now · models.dev and OpenRouter\nRefresh\nRefresh automatically\nWhen Works opens and the copy is more than a day old.\n\nPick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.",
+   "opsi-price-source-openrouter": [
+    "Manual",
+    "models.dev",
+    "OpenRouter"
+   ]
+  },
+  "bgColors": {
+   "light": "rgb(255, 255, 255)",
+   "dark": "rgb(28, 28, 30)"
+  }
+ }
+}

@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { Badge, inputClass } from "@/components/kit";
 import { StartLocalButton } from "@/components/settings/start-local-button";
-import { providersApi, type Provider, type ProviderPreset } from "@/lib/settings-api";
+import { providersApi, type ProbeCatalogEntry, type Provider, type ProviderPreset } from "@/lib/settings-api";
 
 type Step = 1 | 2 | 3 | "adv";
 const SUGGESTED = 3; // probe hanya mengembalikan id model, jadi tanpa data katalog (22.2-e) yang dicentang awal = tiga pertama
@@ -40,6 +40,7 @@ export function ProviderSheet({
   const [error, setError] = useState<string | null>(null);
   const [unreachable, setUnreachable] = useState(false); // probe lokal terakhir: tidak ada yang menjawab (tombol Start, 25.2)
   const [models, setModels] = useState<string[]>([]);
+  const [probedCatalog, setProbedCatalog] = useState<Record<string, ProbeCatalogEntry>>({});
   const [chosen, setChosen] = useState<string[]>([]);
   const [manual, setManual] = useState("");
 
@@ -78,6 +79,7 @@ export function ProviderSheet({
         return;
       }
       setModels(result.models);
+      setProbedCatalog(result.catalog ?? {});
       setChosen(result.models.slice(0, SUGGESTED));
       setManual("");
       go(3);
@@ -91,7 +93,11 @@ export function ProviderSheet({
   async function add(preset: ProviderPreset) {
     const ids = models.length ? chosen : manual.trim() ? [manual.trim()] : [];
     const price = preset.local ? { input_usd_per_mtok: 0, output_usd_per_mtok: 0 } : {};
-    const list = ids.map((model_id) => ({ model_id, ...price }));
+    // Harga katalog tidak ditulis ke provider_models (ADR §9.4 D-4); hanya kapabilitas yang diteruskan.
+    const list = ids.map((model_id) => {
+      const caps = probedCatalog[model_id]?.capabilities;
+      return { model_id, ...(caps && Object.keys(caps).length ? { capabilities: caps } : {}), ...price };
+    });
     // Preset memaksa alamatnya sendiri; alamat lokal yang diubah pemilik dikirim sebagai isian kustom.
     const custom = preset.local && address.trim() !== preset.base_url;
     setBusy(true);
@@ -216,12 +222,27 @@ export function ProviderSheet({
     title = "Choose models";
     sub = models.length ? `Step 3 of 3 · ${pick.name} offers ${models.length} ${models.length === 1 ? "model" : "models"}` : `Step 3 of 3 · ${pick.name} did not list its models`;
     const count = models.length ? chosen.length : manual.trim() ? 1 : 0;
+    const formatMoney = (value: number) => (Number.isInteger(value) ? `$${value}` : `$${value.toFixed(Math.min(4, Math.max(2, String(value).split(".")[1]?.length ?? 2)))}`);
+    const hasOpenRouterPrice = models.some((id) => probedCatalog[id]?.price_source === "openrouter");
+    const hasCatalogPrice = models.some((id) => probedCatalog[id]?.input_usd_per_mtok !== null && probedCatalog[id]?.input_usd_per_mtok !== undefined);
     body = (
       <>
         {models.length ? (
           <div role="group" aria-label="Models" className={LIST}>
             {models.map((id) => {
               const on = chosen.includes(id);
+              const cat = probedCatalog[id];
+              const priceEl = pick.local ? (
+                <span className={hint}>Free</span>
+              ) : cat && cat.input_usd_per_mtok !== null && cat.output_usd_per_mtok !== null ? (
+                cat.input_usd_per_mtok === 0 && cat.output_usd_per_mtok === 0 ? (
+                  <span className={hint}>Free</span>
+                ) : (
+                  <span className={hint}>{`${formatMoney(cat.input_usd_per_mtok)} / ${formatMoney(cat.output_usd_per_mtok)}`}</span>
+                )
+              ) : (
+                <Badge tone="warn">No price</Badge>
+              );
               return (
                 <div key={id} className="border-t-[0.5px] border-border first:border-t-0">
                   <Checkbox
@@ -230,7 +251,7 @@ export function ProviderSheet({
                     label={
                       <span className="flex w-full items-center gap-2">
                         <span className="min-w-0 flex-1 truncate font-mono text-callout">{id}</span>
-                        {pick.local ? <span className={hint}>Free</span> : <Badge tone="warn">No price</Badge>}
+                        {priceEl}
                       </span>
                     }
                   />
@@ -246,7 +267,17 @@ export function ProviderSheet({
             <input id="manual-model" className={`${inputClass} mt-1`} value={manual} onChange={(event) => setManual(event.target.value)} placeholder="Name as the provider spells it" />
           </div>
         )}
-        <p className={`${hint} mt-2`}>{`${pick.local ? "" : "Prices are not known yet; set them later under Models. "}The models appear in the model picker. They are not added to any role; you can do that in Roles.`}</p>
+        <p className={`${hint} mt-2`}>
+          {`${
+            pick.local
+              ? ""
+              : hasOpenRouterPrice
+                ? "OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less. "
+                : hasCatalogPrice
+                  ? "Prices come from the model catalog and can be changed later under Models. "
+                  : "Prices are not known yet; set them later under Models. "
+          }The models appear in the model picker. They are not added to any role; you can do that in Roles.`}
+        </p>
         {errorBox}
       </>
     );

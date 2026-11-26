@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 def record(
     *, day: str, provider_id: Optional[str], model_id: Optional[str], input_tokens: Optional[int], output_tokens: Optional[int],
     cached: int, written: int, cost_usd: Optional[float], tool: Optional[str] = None, engine: str = "works", turns: int = 1,
+    price_source: str = "none",
 ) -> None:
     """Tulis satu baris. Konteks (origin, run, percakapan) dari ``request_context``; ``call_no`` naik per panggilan dalam run. Tidak pernah melempar."""
     from request_context import next_usage_call
@@ -24,9 +25,9 @@ def record(
         with db.transaction():
             cur = db.execute(
                 "INSERT INTO usage_calls (created_at, day, engine, origin, run_id, conversation_id, turn_no, call_no, tool, provider_id, model_id, turns, "
-                "input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd, price_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (db.now_iso(), day, engine, ctx["origin"], ctx["run_id"], ctx["conversation_id"], turn_no, ctx["call_no"], tool, provider_id, model_id, turns,
-                 input_tokens, output_tokens, cached, written, cost_usd),
+                 input_tokens, output_tokens, cached, written, cost_usd, price_source),
             )
             # 25.7: tiap panggilan punya satu baris gaya; tanpa level yang diketahui (di luar jalur chat) level_known=0 dan tidak dihitung.
             known = style is not None

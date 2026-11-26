@@ -46,6 +46,7 @@ import secret_store
 import mcp_manager
 import browser_control
 import mcp_serve
+import model_catalog
 import process_manager
 import pending_expiry
 import scheduler as scheduler_module
@@ -278,6 +279,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.sweeper_tasks = tasks
     app.state.ai_status_sweeper = None
     mcp_connect: Optional[asyncio.Task] = None
+    catalog_task: Optional[asyncio.Task] = None
     scheduler_task: Optional[asyncio.Task] = None
     retention_task: Optional[asyncio.Task] = None
     curator_task: Optional[asyncio.Task] = None
@@ -336,6 +338,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
         mcp_connect = asyncio.create_task(asyncio.to_thread(_start_browser_then_connect_mcp))
+        # Katalog model (25.4, D-1): sekali saat dibuka bila salinan > 24 jam, auto-refresh aktif, dan tidak sedang dijeda (K-14).
+        if not store_db.under_test_runner():
+            catalog_task = asyncio.create_task(asyncio.to_thread(model_catalog.maybe_auto_refresh))
 
         # Tugas terjadwal (Fase 5): scheduler berjalan selama aplikasi hidup; mati bila AGENT_SCHEDULER=off.
         if scheduler_module.enabled():
@@ -406,6 +411,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _guarded("run_manager.shutdown", run_manager.shutdown)
         if mcp_connect is not None:
             await asyncio.gather(mcp_connect, return_exceptions=True)
+        if catalog_task is not None:
+            catalog_task.cancel()
+            await asyncio.gather(catalog_task, return_exceptions=True)
         await _guarded("mcp_serve.stop", app.state.mcp_serve.stop)
         await _guarded_thread("process_manager.stop_all", process_manager.stop_all)
         await _guarded_thread("browser_control.stop", browser_control.stop)

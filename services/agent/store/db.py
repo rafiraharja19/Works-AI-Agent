@@ -39,10 +39,11 @@ _depth = 0
 
 
 def under_test_runner() -> bool:
-    """Proses ini dijalankan oleh pelari tes (``python -m unittest``, ``pytest``, atau ``python test_x.py``). Sempit sengaja: aplikasi sungguhan selalu dijalankan sebagai ``main.py``."""
+    """Proses ini dijalankan oleh pelari tes (``python -m unittest``, ``pytest``, ``run_offline_tests.py``, atau ``python test_x.py``). Sempit sengaja: aplikasi sungguhan selalu dijalankan sebagai ``main.py``."""
     # ``python -m unittest`` mengubah argv[0] menjadi teks "python -m unittest", jadi cukup mencari nama pelari di argv[0].
     first = (sys.argv[0] or "").replace("\\", "/").lower()
-    return "unittest" in first or "pytest" in first or Path(first).name.startswith("test_")
+    name = Path(first).name
+    return "unittest" in first or "pytest" in first or name.startswith("test_") or name == "run_offline_tests.py"
 
 
 def data_dir() -> Path:

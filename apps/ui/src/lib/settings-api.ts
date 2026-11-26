@@ -50,6 +50,9 @@ export type ProviderInput = {
   key_strategy?: KeyStrategy;
 };
 
+export type PriceSource = "manual" | "models_dev" | "openrouter" | "none";
+export type PriceSourceChoice = "manual" | "models_dev" | "openrouter";
+
 export type ModelEntry = {
   model_id: string;
   provider_id: string;
@@ -57,6 +60,12 @@ export type ModelEntry = {
   capabilities: Record<string, unknown>;
   input_usd_per_mtok: number | null;
   output_usd_per_mtok: number | null;
+  /** Harga efektif setelah digabung dengan katalog (25.4, D-4); harga manual selalu menang dan katalog tidak ditulis ke provider_models. */
+  effective_input_usd_per_mtok?: number | null;
+  effective_output_usd_per_mtok?: number | null;
+  price_source?: PriceSource;
+  price_source_choice?: PriceSourceChoice | null;
+  catalog_prices?: Partial<Record<"models_dev" | "openrouter", { input: number; output: number }>>;
   /** Turunan harga di backend (15.10-c): free, cheap (input ≤ $1 per juta token), paid, unpriced, atau default (model bawaan tanpa harga). */
   cost_label?: "free" | "cheap" | "paid" | "unpriced" | "default";
 };
@@ -83,12 +92,41 @@ export type ProviderPreset = {
 };
 
 /** Hasil uji sambungan (22.2-b): `ok`, `no_model_list`, dan `rate_limited` boleh lanjut; kunci tidak pernah dikembalikan. */
+export type ProbeCatalogEntry = {
+  input_usd_per_mtok: number | null;
+  output_usd_per_mtok: number | null;
+  price_source: PriceSource;
+  capabilities: Record<string, unknown>;
+};
+
 export type ProbeResult = {
   ok: boolean;
   status: "ok" | "key_rejected" | "not_reachable" | "no_model_list" | "rate_limited" | "http_error" | "bad_response";
   http_status: number | null;
   models: string[];
+  catalog?: Record<string, ProbeCatalogEntry>;
   detail: string;
+};
+
+/** Status katalog harga dan kapabilitas model (25.4, ADR §9). */
+export type ModelCatalogError = "not_reachable" | "key_rejected" | "rate_limited" | "invalid_catalog";
+export type ModelCatalogSourceStatus = {
+  available: boolean;
+  from_snapshot: boolean;
+  fetched_at: string | null;
+  count: number;
+  last_status: string;
+  last_error: ModelCatalogError | null;
+};
+export type ModelCatalogStatus = {
+  auto_refresh: boolean;
+  status: "fresh" | "stale" | "old" | "partial" | "failed" | "empty";
+  updated_at: string | null;
+  is_old: boolean;
+  is_stale: boolean;
+  last_attempt_at: string | null;
+  last_error: ModelCatalogError | null;
+  sources: { models_dev: ModelCatalogSourceStatus; openrouter: ModelCatalogSourceStatus };
 };
 
 /** Server lokal yang bisa dinyalakan Works (25.2): hanya Ollama dan LM Studio; `installed` = ada di lokasi pasang resmi. */
@@ -112,6 +150,11 @@ export const providersApi = {
   probe: (input: { kind: ProviderKind; base_url: string | null; api_key?: string | null }) => apiJson<ProbeResult>("/api/providers/probe", { method: "POST", json: input }),
   localStatus: async () => (await apiJson<{ runtimes: LocalRuntime[] }>("/api/providers/local/status")).runtimes,
   localStart: (presetId: string) => apiJson<LocalStartResult>("/api/providers/local/start", { method: "POST", json: { preset_id: presetId } }),
+  catalog: () => apiJson<ModelCatalogStatus>("/api/providers/catalog"),
+  refreshCatalog: () => apiJson<ModelCatalogStatus>("/api/providers/catalog/refresh", { method: "POST" }),
+  saveCatalogSettings: (auto_refresh: boolean) => apiJson<ModelCatalogStatus>("/api/providers/catalog/settings", { method: "PUT", json: { auto_refresh } }),
+  setModelPriceSource: (provider_id: string, model_id: string, source: PriceSourceChoice | null) =>
+    apiJson<{ model: ModelEntry }>("/api/providers/catalog/price-source", { method: "PUT", json: { provider_id, model_id, source } }),
   quickAdd: (input: QuickAddInput) => apiJson<{ provider: Provider; models: ModelEntry[] }>("/api/providers/quick-add", { method: "POST", json: input }),
   list: async () => (await apiJson<{ providers: Provider[] }>("/api/providers")).providers,
   save: (id: string, input: ProviderInput) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}`, { method: "PUT", json: input }),
