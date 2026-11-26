@@ -1,11 +1,11 @@
 # 25.5 Katalog dan unduh model Ollama (backend, KL-5)
-- Status: PR #763 terbuka, head b52a225c; suite lokal 5467 test 0 gagal; CI `backend` dibatalkan batas 45 menit (run 45736989226 dan 45742248485); menunggu perbaikan CI item 14 (dua shard)
-- Diperbarui: 2026-11-26 (worker 25.5, serah-terima ke orkestrator)
+- Status: PR #763 terbuka, head 83adeb78 (merge origin/main 19aed3c6, memuat 25.4 dan PR #764); CI hijau di run 45769592972: `ci-ok` pass, `backend (shard 1/2)` 24m27s, `backend (shard 2/2)` 19m25s, `ui-desktop` 7m25s; siap merge dengan izin pemilik
+- Diperbarui: 2026-11-26 (worker lanjutan 25.5: merge origin/main + CI dua shard)
 - Branch / worktree: fase-25-5-katalog-ollama di D:\Works-AI-Agent\fase-25-5-katalog-ollama
 - Langkah terakhir selesai: katalog 10 entri terverifikasi dari halaman resmi ollama.com (2026-11-26), `local_models.py`, tiga rute (blok terpisah di akhir `routers/providers.py`), 50 test di `test_local_models.py`, inventaris rute + kontrak OpenAPI, dokumen (api-endpoints, error-handling, providers, environment, code-map); perbaikan tinjauan kode (batal saat menyambung = `pull_cancelled`, `START_TIMEOUT`, cek disk memperhitungkan model terpasang, path dibuang dari teks galat Ollama)
-- Langkah berikutnya: setelah PR CI item 14 merge dan 25.4 (#762) merge, worker baru di worktree ini: `git merge origin/main` (selesaikan konflik docs/error-handling.md, docs/providers.md, SHA kontrak di test_route_inventory.py), satu run CI, `ci-ok` hijau, lalu merge hanya dengan izin pemilik
-- Menunggu: PR perbaikan CI item 14 (worker ctx_eea46244b477), merge #762, dan izin merge pemilik. Jangan re-run CI dan jangan ubah .github/workflows
-- Rencana disetujui: docs/design/rencana-fase-25-34.md §5 baris 25.5 (KL-5 disetujui 2026-11-20; mulai 25.5 disetujui pemilik 2026-11-26)
+- Langkah terakhir selesai: `git merge origin/main` (konflik docs/api-endpoints.md, error-handling.md, providers.md dan SHA kontrak test_route_inventory.py diselesaikan dengan mempertahankan 25.4 dan 25.5); tes terdampak hijau (test_model_catalog, test_local_models, test_route_inventory, test_docs_sync, test_shipped_manifest, test_migration_upgrade); push; CI dua shard hijau
+- Langkah berikutnya: merge oleh koordinator hanya dengan izin pemilik ("merge setelah hijau"), lalu `git -C D:/VSCode/Works-AI-Agent pull --ff-only`
+- Menunggu: izin merge pemilik. Jangan re-run CI dan jangan ubah .github/workflows
 - Bahan: services/agent/catalog/ollama_models.json, services/agent/local_models.py, services/agent/test_local_models.py
 - Aturan khusus alur: rute baru di blok terpisah paling akhir `routers/providers.py` (25.4 menyentuh berkas yang sama); tidak menyentuh rute 25.2; tidak ada UI (25.8), kunci (25.6), harga (25.4)
 
