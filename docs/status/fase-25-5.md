@@ -1,10 +1,10 @@
 # 25.5 Katalog dan unduh model Ollama (backend, KL-5)
-- Status: implementasi + perbaikan tinjauan kode selesai; 55 test hijau; suite penuh ulang, tinjauan keamanan, dan PR berjalan
+- Status: PR #763 terbuka; suite penuh lokal 5467 test 0 gagal; menunggu `ci-ok`
 - Diperbarui: 2026-11-26 (worker 25.5)
 - Branch / worktree: fase-25-5-katalog-ollama di D:\Works-AI-Agent\fase-25-5-katalog-ollama
 - Langkah terakhir selesai: katalog 10 entri terverifikasi dari halaman resmi ollama.com (2026-11-26), `local_models.py`, tiga rute (blok terpisah di akhir `routers/providers.py`), 50 test di `test_local_models.py`, inventaris rute + kontrak OpenAPI, dokumen (api-endpoints, error-handling, providers, environment, code-map); perbaikan tinjauan kode (batal saat menyambung = `pull_cancelled`, `START_TIMEOUT`, cek disk memperhitungkan model terpasang, path dibuang dari teks galat Ollama)
-- Langkah berikutnya: commit, `git merge origin/main`, suite penuh ulang, tinjauan keamanan, push, buka PR, pantau `ci-ok`
-- Menunggu: belum ada (PR belum dibuka)
+- Langkah berikutnya: pantau `ci-ok` dan tinjauan; perbaiki bila gagal; kirim worker_done; tidak merge
+- Menunggu: CI PR #763 dan izin merge dari pemilik
 - Rencana disetujui: docs/design/rencana-fase-25-34.md §5 baris 25.5 (KL-5 disetujui 2026-11-20; mulai 25.5 disetujui pemilik 2026-11-26)
 - Bahan: services/agent/catalog/ollama_models.json, services/agent/local_models.py, services/agent/test_local_models.py
 - Aturan khusus alur: rute baru di blok terpisah paling akhir `routers/providers.py` (25.4 menyentuh berkas yang sama); tidak menyentuh rute 25.2; tidak ada UI (25.8), kunci (25.6), harga (25.4)
