@@ -1,6 +1,7 @@
 """Uji lapisan data SQLite (``store/``) pada database ``:memory:`` sungguhan: migrasi, trigger, dan 14 pengganti RPC."""
 
 import sqlite3
+import sys
 import tempfile
 import threading
 import unittest
@@ -91,7 +92,8 @@ class ConnectionTests(unittest.TestCase):
             self.assertTrue(Path(target).exists())
 
     def test_default_location_is_under_appdata(self):
-        with mock.patch.dict("os.environ", {"APPDATA": "C:/Users/x/AppData/Roaming", "WORKS_DB_PATH": "", "WORKS_DATA_DIR": ""}):
+        # argv "main.py": tanpa ini under_test_runner() (run_offline_tests.py) mengalihkan folder data ke Temp.
+        with mock.patch.dict("os.environ", {"APPDATA": "C:/Users/x/AppData/Roaming", "WORKS_DB_PATH": "", "WORKS_DATA_DIR": ""}), mock.patch.object(sys, "argv", ["main.py"]):
             self.assertEqual(Path(db.db_path()), Path("C:/Users/x/AppData/Roaming/Works/works.db"))
             self.assertEqual(db.files_dir(), Path("C:/Users/x/AppData/Roaming/Works/files"))
 
