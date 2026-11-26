@@ -1,7 +1,7 @@
 {
   "name": "@works/desktop",
   "private": true,
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Works - agent AI pribadi (shell Electron)",
   "type": "module",
   "main": "src/main.mjs",
