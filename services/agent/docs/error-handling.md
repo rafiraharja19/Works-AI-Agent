@@ -338,3 +338,7 @@ Phase 303 (Side Chat): `400 side_chat_unsupported` menolak `side_chat_of` bersam
 # Fase 25.2 — server lokal
 
 `POST /api/providers/local/start` selalu 200 dengan `status` bila `preset_id` dikenal: `already_running`, `not_installed`, `started`, `timeout` (port tidak menjawab dalam 20 dtk; proses tetap berjalan terlepas), atau `failed` (proses tidak bisa dijalankan). `400 not_startable` untuk preset selain Ollama dan LM Studio, `404 not_found` untuk `preset_id` yang tidak ada di preset, `422` bila ada kolom lain di body, `500 presets_invalid` bila berkas preset rusak. Tidak ada percobaan ulang otomatis: UI yang mengulang probe atau giliran setelah `started`.
+
+# Fase 25.4 — katalog model
+
+`POST /api/providers/catalog/refresh` selalu 200 (tidak memblokir atau melempar 500 saat luring/gagal) dan mempertahankan salinan cache/snapshot terakhir; kode galat per sumber dan keseluruhan: `not_reachable` (DNS/jaringan/timeout 15 dtk), `key_rejected` (HTTP 401/403, mis. OpenRouter tanpa kunci: dilewati sementara models.dev tetap jalan), `rate_limited` (HTTP 429, berhenti tanpa retry), `invalid_catalog` (HTTP galat lain, redirect lintas host, ukuran > 16 MB, JSON rusak, atau skema tidak valid). `PUT /api/providers/catalog/price-source` mengembalikan `404 not_found` bila model tidak terdaftar pada provider itu, `400` bila sumber katalog tidak punya entri untuk model tersebut, dan `422` bila payload tidak sah.

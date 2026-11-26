@@ -219,6 +219,57 @@ class UpgradeFromMiddleVersionTests(unittest.TestCase):
                 copy.close()
 
 
+class Migration0079PriceSourceTests(unittest.TestCase):
+    """25.4: uji migrasi 0079_usage_call_price_source.sql pada salinan DB versi 0078."""
+
+    def test_upgrade_from_0078_backfills_manual_enforces_check_and_keeps_legacy_record_default(self):
+        import shutil
+        from store import usage_calls
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            subset = root / "migrations-sampai-0078"
+            subset.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 78:
+                    shutil.copy(path, subset / path.name)
+            path = root / "works.db"
+            conn = sqlite3.connect(str(path), isolation_level=None)
+            conn.execute("PRAGMA foreign_keys = ON")
+            self.assertEqual(migrate.migrate(conn, subset), 78)
+            conn.execute("INSERT INTO usage_calls (created_at, day, engine, cost_usd) VALUES ('2026-11-25T00:00:00Z', '2026-11-25', 'works', 0.05)")
+            conn.execute("INSERT INTO usage_calls (created_at, day, engine, cost_usd) VALUES ('2026-11-25T00:01:00Z', '2026-11-25', 'works', NULL)")
+            conn.execute("INSERT INTO usage_calls (created_at, day, engine, cost_usd) VALUES ('2026-11-25T00:02:00Z', '2026-11-25', 'claude_code', 0.12)")
+            conn.execute("INSERT INTO usage_calls (created_at, day, engine, cost_usd) VALUES ('2026-11-25T00:03:00Z', '2026-11-25', 'codex', NULL)")
+            conn.close()
+            self.addCleanup(db.close)
+
+            db.reset(str(path))
+            cols = [row[1] for row in db.connection().execute("PRAGMA table_info(usage_calls)")]
+            self.assertIn("price_source", cols)
+
+            # Tanpa indeks baru pada price_source (skema disetujui 25.3)
+            idx_sql = [row[0] or "" for row in db.connection().execute("SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='usage_calls'")]
+            self.assertFalse(any("price_source" in s for s in idx_sql))
+
+            rows = db.rows("SELECT engine, cost_usd, price_source FROM usage_calls ORDER BY id")
+            self.assertEqual([(r["engine"], r["cost_usd"], r["price_source"]) for r in rows], [
+                ("works", 0.05, "manual"),
+                ("works", None, "none"),
+                ("claude_code", 0.12, "none"),
+                ("codex", None, "none"),
+            ])
+
+            # CHECK menolak nilai di luar daftar
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("INSERT INTO usage_calls (created_at, day, price_source) VALUES ('2026-11-26T00:00:00Z', '2026-11-26', 'bogus')")
+
+            # Pemanggil record() lama tanpa price_source menghasilkan 'none'
+            usage_calls.record(day="2026-11-26", provider_id="p", model_id="m", input_tokens=10, output_tokens=5, cached=0, written=0, cost_usd=None)
+            latest = db.row("SELECT price_source FROM usage_calls ORDER BY id DESC LIMIT 1")
+            self.assertEqual(latest["price_source"], "none")
+
+
 class DatabaseNewerThanAppTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

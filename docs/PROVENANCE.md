@@ -25,6 +25,7 @@ per salinan memakai format berikut:
 | _(belum ada)_ | `nousresearch/hermes-agent` atau `openclaw/openclaw` | _hash_ | MIT; Nous Research (2025) atau OpenClaw Foundation (2026) |
 | Teks Coding rules (22.3-b): `services/agent/catalog/coding_rules.json`, level lite/full/ultra | `DietrichGebert/ponytail`, `skills/ponytail/SKILL.md` | `96608e078b2d` | MIT; Copyright (c) 2026 DietrichGebert (teks lengkap di `THIRD_PARTY_NOTICES.md`) |
 | Teks gaya Terse (22.3-c): `services/agent/catalog/terse_style.json` | `JuliusBrussee/caveman`, `skills/caveman/SKILL.md` | `9b243662ff98` (identik dengan `2e068f735253`, diperiksa 2026-11-20) | Apache-2.0; Copyright 2026 Julius Brussee (`NOTICE`, `docs/licenses/Apache-2.0-caveman.txt`); perubahan dicatat di `NOTICE` |
+| Snapshot katalog model (25.4): `services/agent/catalog/models_dev.json.gz` (dipangkas ke harga/kapabilitas dan dikompres gzip) | `sst/models.dev` (`https://models.dev/api.json`) | `c2b10ec21b6a` (`2026-11-25T18:44:52Z`; raw sha256 `0e9a324d88b3`) | MIT; Copyright (c) 2025 models.dev (teks lengkap di `THIRD_PARTY_NOTICES.md`) |
 
 Nama dan merek proyek tersebut tidak ikut berlisensi. Lisensi dependensi pihak ketiga mereka diperiksa terpisah.
 

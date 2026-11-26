@@ -122,6 +122,27 @@ describe("Ollama and Groq without typing an id, a URL or secret:", () => {
     expect(calls.find((call) => call.key === "POST /api/providers/quick-add")!.body).toMatchObject({ preset_id: "groq", api_key: "gsk_test_key" });
   });
 
+  it("shows catalog prices in step 3 without writing them as manual prices to quick-add", async () => {
+    const calls = setup({
+      "POST /api/providers/probe": {
+        ...OK,
+        catalog: {
+          "m-1": { input_usd_per_mtok: 0.59, output_usd_per_mtok: 0.79, price_source: "models_dev", capabilities: { vision: true, max_output_tokens: 8192 } },
+        },
+      },
+    });
+    await openSheet();
+    await pickPreset("Groq");
+    fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "gsk_test_key" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("$0.59 / $0.79")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add 3 models" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const add = calls.find((call) => call.key === "POST /api/providers/quick-add")!.body as { models: { model_id: string; input_usd_per_mtok?: number; capabilities?: Record<string, unknown> }[] };
+    expect(add.models[0].input_usd_per_mtok).toBeUndefined();
+    expect(add.models[0].capabilities).toEqual({ vision: true, max_output_tokens: 8192 });
+  });
+
   it("sends a changed local address as a custom provider", async () => {
     const calls = setup();
     await openSheet();

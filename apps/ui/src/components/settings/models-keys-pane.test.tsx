@@ -31,8 +31,33 @@ const model = (model_id: string, provider_id: string, input: number | null = 1, 
 /** `a` modelnya di Alpha (a-1…), `b` di Beta (b-1…). */
 const models = (a: number, b: number) => [...Array.from({ length: a }, (_, i) => model(`a-${i + 1}`, "alpha")), ...Array.from({ length: b }, (_, i) => model(`b-${i + 1}`, "beta"))];
 
-const backend = (list: ModelEntry[], roles: Record<string, string[]> = {}) =>
-  stubBackend({ "GET /api/providers": { providers: PROVIDERS }, "GET /api/models": { models: list }, "GET /api/roles": { roles }, "PUT /api/models/a-1": {}, "DELETE /api/models/a-1": {} });
+const CATALOG_FRESH = {
+  auto_refresh: true,
+  status: "fresh",
+  updated_at: new Date().toISOString(),
+  is_old: false,
+  is_stale: false,
+  last_attempt_at: new Date().toISOString(),
+  last_error: null,
+  sources: {
+    models_dev: { available: true, from_snapshot: false, fetched_at: new Date().toISOString(), count: 100, last_status: "ok", last_error: null },
+    openrouter: { available: true, from_snapshot: false, fetched_at: new Date().toISOString(), count: 50, last_status: "ok", last_error: null },
+  },
+};
+
+const backend = (list: ModelEntry[], roles: Record<string, string[]> = {}, extra: Record<string, unknown> = {}) =>
+  stubBackend({
+    "GET /api/providers": { providers: PROVIDERS },
+    "GET /api/models": { models: list },
+    "GET /api/roles": { roles },
+    "GET /api/providers/catalog": CATALOG_FRESH,
+    "POST /api/providers/catalog/refresh": CATALOG_FRESH,
+    "PUT /api/providers/catalog/settings": { ...CATALOG_FRESH, auto_refresh: false },
+    "PUT /api/providers/catalog/price-source": { model: list[0] ?? {} },
+    "PUT /api/models/a-1": {},
+    "DELETE /api/models/a-1": {},
+    ...extra,
+  });
 
 const group = (name: string) => screen.getByRole("group", { name });
 const header = (name: string) => within(group(name)).getAllByRole("button")[0] as HTMLElement;
@@ -194,12 +219,86 @@ describe("Providers card and catalog frame", () => {
     expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeTruthy();
   });
 
-  it("shows the Model catalog frame without live controls (logic arrives in 22.2-e)", async () => {
-    backend([]);
+  it("shows live Model catalog card: fresh, refresh, auto-refresh toggle, failed fallback, and Old badge", async () => {
+    const calls = backend([]);
     renderWithApp(<ProvidersSection />);
     expect(await screen.findByRole("heading", { name: "Model catalog" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("switch", { name: "Refresh automatically" }).hasAttribute("disabled")).toBe(true);
+    expect(await screen.findByText(/models\.dev and OpenRouter/)).toBeTruthy();
+    expect(screen.getByText(/OpenRouter prices are what OpenRouter charges/)).toBeTruthy();
+    const refreshBtn = screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement;
+    expect(refreshBtn.disabled).toBe(false);
+    fireEvent.click(refreshBtn);
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/providers/catalog/refresh")).toBe(true));
+
+    const toggle = screen.getByRole("switch", { name: "Refresh automatically" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/providers/catalog/settings")?.body).toEqual({ auto_refresh: false }));
+
+    cleanup();
+    const oldTime = "2026-09-01T00:00:00Z";
+    backend([], {}, {
+      "GET /api/providers/catalog": {
+        ...CATALOG_FRESH,
+        status: "failed",
+        updated_at: oldTime,
+        is_old: true,
+        last_error: "not_reachable",
+      },
+    });
+    renderWithApp(<ProvidersSection />);
+    expect(await screen.findByText(/Could not reach the catalog\. Works keeps using the last copy from/)).toBeTruthy();
+    expect(screen.getByText("Old")).toBeTruthy();
+  });
+
+  it("shows Price source selector in model details with only available catalog sources and updates choice", async () => {
+    const entry: ModelEntry = {
+      model_id: "a-1",
+      provider_id: "alpha",
+      remote_name: "a-1",
+      capabilities: {},
+      input_usd_per_mtok: null,
+      output_usd_per_mtok: null,
+      effective_input_usd_per_mtok: 0.15,
+      effective_output_usd_per_mtok: 0.6,
+      price_source: "openrouter",
+      price_source_choice: null,
+      catalog_prices: { models_dev: { input: 0.2, output: 0.8 }, openrouter: { input: 0.15, output: 0.6 } },
+    };
+    const noOrEntry: ModelEntry = {
+      model_id: "a-2",
+      provider_id: "alpha",
+      remote_name: "a-2",
+      capabilities: {},
+      input_usd_per_mtok: null,
+      output_usd_per_mtok: null,
+      effective_input_usd_per_mtok: 0.59,
+      effective_output_usd_per_mtok: 0.79,
+      price_source: "models_dev",
+      price_source_choice: null,
+      catalog_prices: { models_dev: { input: 0.59, output: 0.79 } },
+    };
+    const calls = backend([entry, noOrEntry]);
+    renderWithApp(<ProvidersSection />);
+    expect(await screen.findByText("$0.15 / $0.60")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^a-1/ }));
+    const groupEl = await screen.findByRole("radiogroup", { name: "Price source" });
+    expect(within(groupEl).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Manual", "models.dev", "OpenRouter"]);
+    expect(within(groupEl).getByRole("radio", { name: "OpenRouter" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("OpenRouter price, not direct. Buying from the provider can cost less.")).toBeTruthy();
+    fireEvent.click(within(groupEl).getByRole("radio", { name: "models.dev" }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === "PUT /api/providers/catalog/price-source")?.body).toEqual({
+        provider_id: "alpha",
+        model_id: "a-1",
+        source: "models_dev",
+      }),
+    );
+
+    // Model tanpa entri OpenRouter hanya menawarkan Manual dan models.dev
+    fireEvent.click(screen.getByRole("button", { name: /^a-2/ }));
+    const group2 = await screen.findByRole("radiogroup", { name: "Price source" });
+    expect(within(group2).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Manual", "models.dev"]);
   });
 });
 

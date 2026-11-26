@@ -8,6 +8,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 import local_runtime
+import model_catalog
 import provider_admin
 import provider_presets
 from store import audit
@@ -82,6 +83,20 @@ class RoleBody(BaseModel):
     models: list[str] = Field(max_length=provider_admin.MAX_ROLE_MODELS)
 
 
+class CatalogSettingsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    auto_refresh: bool
+
+
+class PriceSourceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider_id: str = Field(min_length=1, max_length=32)
+    model_id: str = Field(min_length=1, max_length=128)
+    source: Optional[Literal["manual", "models_dev", "openrouter"]] = None
+
+
 def _audit(summary: str, **detail: Any) -> None:
     audit.record("providers", "admin", "approved", summary=summary, detail=detail or None, actor="user")
 
@@ -145,6 +160,36 @@ async def start_local_runtime(body: LocalStartBody) -> dict:
         audit.record_quietly("providers", "admin", "approved" if ok else "failed", summary=f"nyalakan server lokal {body.preset_id}", detail={"preset": body.preset_id, "result": "spawned" if ok else "failed"}, actor="user")
 
     return await asyncio.to_thread(local_runtime.start, body.preset_id, on_spawn=record_spawn)
+
+
+@router.get("/api/providers/catalog")
+async def get_model_catalog() -> dict:
+    """Status katalog harga dan kapabilitas model (25.4). Tidak ada di daftar putih remote."""
+    return await asyncio.to_thread(model_catalog.status)
+
+
+@router.post("/api/providers/catalog/refresh")
+async def refresh_model_catalog() -> dict:
+    """Segarkan katalog dari models.dev dan OpenRouter tanpa kredensial (25.4). Gagal tetap memakai salinan terakhir. Tidak ada di daftar putih remote."""
+    result = await asyncio.to_thread(model_catalog.refresh)
+    await asyncio.to_thread(_audit, "segarkan katalog model", status=result["status"], last_error=result.get("last_error"))
+    return result
+
+
+@router.put("/api/providers/catalog/settings")
+async def put_model_catalog_settings(body: CatalogSettingsBody) -> dict:
+    """Ubah sakelar penyegaran otomatis harian katalog model (25.4). Tidak ada di daftar putih remote."""
+    await asyncio.to_thread(model_catalog.set_auto_refresh, body.auto_refresh)
+    await asyncio.to_thread(_audit, "atur penyegaran otomatis katalog model", auto_refresh=body.auto_refresh)
+    return await asyncio.to_thread(model_catalog.status)
+
+
+@router.put("/api/providers/catalog/price-source")
+async def put_model_price_source(body: PriceSourceBody) -> dict:
+    """Pilih sumber harga per model di app_settings (25.4, D-3/D-4). Harga katalog tidak ditulis ke provider_models. Tidak ada di daftar putih remote."""
+    model = await _run(provider_admin.set_model_price_source, body.provider_id, body.model_id, body.source)
+    await asyncio.to_thread(_audit, f"atur sumber harga model {body.model_id}", provider=body.provider_id, model=body.model_id, source=body.source)
+    return {"model": model}
 
 
 @router.post("/api/providers/quick-add")

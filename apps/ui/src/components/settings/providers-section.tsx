@@ -6,10 +6,12 @@ import { IconButton } from "@/components/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ReorderList } from "@/components/ui/reorder-list";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { providersApi, type KeyStrategy, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
+import { providersApi, type KeyStrategy, type ModelCatalogError, type ModelCatalogStatus, type ModelEntry, type PriceSource, type PriceSourceChoice, type Provider, type ProviderKind } from "@/lib/settings-api";
 import { Badge, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Spinner } from "@/components/ui/spinner";
 import { confirmAction } from "@/lib/confirm";
+import { formatWhen } from "@/lib/format-when";
 import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
@@ -249,12 +251,32 @@ function money(value: number): string {
   return `$${value.toFixed(Math.min(4, Math.max(2, decimals)))}`;
 }
 
+function effectivePrices(model: ModelEntry): { input: number | null; output: number | null } {
+  return {
+    input: model.effective_input_usd_per_mtok !== undefined ? model.effective_input_usd_per_mtok : model.input_usd_per_mtok,
+    output: model.effective_output_usd_per_mtok !== undefined ? model.effective_output_usd_per_mtok : model.output_usd_per_mtok,
+  };
+}
+
 function PriceText({ model }: { model: ModelEntry }) {
-  const { input_usd_per_mtok: input, output_usd_per_mtok: output } = model;
+  const { input, output } = effectivePrices(model);
   if (input === null && output === null) return <Badge tone="warn">No price</Badge>;
   if (input === 0 && output === 0) return <span>Free</span>;
   return <span>{`${input === null ? "?" : money(input)} / ${output === null ? "?" : money(output)}`}</span>;
 }
+
+const PRICE_SOURCE_LABEL: Record<PriceSourceChoice, string> = {
+  manual: "Manual",
+  models_dev: "models.dev",
+  openrouter: "OpenRouter",
+};
+
+const PRICE_SOURCE_HINT: Record<PriceSource, string> = {
+  manual: "Your own price. The catalog never replaces it.",
+  models_dev: "From models.dev: community data, can lag behind the provider.",
+  openrouter: "OpenRouter price, not direct. Buying from the provider can cost less.",
+  none: "No price yet. Type one, or refresh the catalog.",
+};
 
 /** Detail satu model di tempat (accordion), atau formulir model baru (tanpa `initial`). */
 function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provider[]; initial?: ModelEntry; usedBy: string[]; onDone: () => void }) {
@@ -279,6 +301,30 @@ function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provid
   const field = "flex min-w-0 flex-col gap-1";
   const labelClass = "text-footnote text-muted-foreground";
   const id = initial?.model_id ?? "new";
+
+  const hasManualSaved = initial?.input_usd_per_mtok !== null && initial?.input_usd_per_mtok !== undefined && initial?.output_usd_per_mtok !== null && initial?.output_usd_per_mtok !== undefined;
+  const catalogPrices = initial?.catalog_prices ?? {};
+  const sourceOptions: Array<{ value: PriceSourceChoice; label: string }> = editing
+    ? [
+        { value: "manual", label: PRICE_SOURCE_LABEL.manual },
+        ...(catalogPrices.models_dev ? [{ value: "models_dev" as const, label: PRICE_SOURCE_LABEL.models_dev }] : []),
+        ...(catalogPrices.openrouter ? [{ value: "openrouter" as const, label: PRICE_SOURCE_LABEL.openrouter }] : []),
+      ]
+    : [];
+  const effectiveSource: PriceSource = initial?.price_source ?? (hasManualSaved ? "manual" : "none");
+  const selectedSource: PriceSourceChoice =
+    effectiveSource === "models_dev" || effectiveSource === "openrouter"
+      ? effectiveSource
+      : initial?.price_source_choice && sourceOptions.some((option) => option.value === initial.price_source_choice)
+        ? initial.price_source_choice
+        : "manual";
+  const eff = initial ? effectivePrices(initial) : { input: null, output: null };
+  const inputPlaceholder = !hasManualSaved && eff.input !== null && effectiveSource !== "none" ? `${eff.input} (${PRICE_SOURCE_LABEL[effectiveSource as PriceSourceChoice]})` : undefined;
+  const outputPlaceholder = !hasManualSaved && eff.output !== null && effectiveSource !== "none" ? `${eff.output} (${PRICE_SOURCE_LABEL[effectiveSource as PriceSourceChoice]})` : undefined;
+  const sourceHint =
+    hasManualSaved && initial?.price_source_choice && initial.price_source_choice !== "manual"
+      ? `Manual price is set and always wins. Clear the price fields above to use ${PRICE_SOURCE_LABEL[initial.price_source_choice]}.`
+      : PRICE_SOURCE_HINT[effectiveSource];
 
   return (
     <form
@@ -323,12 +369,33 @@ function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provid
       </div>
       <div className={field}>
         <label htmlFor={`in-${id}`} className={labelClass}>Price in, USD per M tokens</label>
-        <input id={`in-${id}`} aria-label="Price in, USD per M tokens" className={inputClass} value={form.input} onChange={(e) => set("input", e.target.value)} inputMode="decimal" />
+        <input id={`in-${id}`} aria-label="Price in, USD per M tokens" className={inputClass} value={form.input} onChange={(e) => set("input", e.target.value)} inputMode="decimal" placeholder={inputPlaceholder} />
       </div>
       <div className={field}>
         <label htmlFor={`out-${id}`} className={labelClass}>Price out, USD per M tokens</label>
-        <input id={`out-${id}`} aria-label="Price out, USD per M tokens" className={inputClass} value={form.output} onChange={(e) => set("output", e.target.value)} inputMode="decimal" />
+        <input id={`out-${id}`} aria-label="Price out, USD per M tokens" className={inputClass} value={form.output} onChange={(e) => set("output", e.target.value)} inputMode="decimal" placeholder={outputPlaceholder} />
       </div>
+      {editing && initial ? (
+        <div className={`${field} sm:col-span-2`}>
+          <span className={labelClass}>Price source</span>
+          <SegmentedControl<PriceSourceChoice>
+            variant="pane"
+            label="Price source"
+            value={selectedSource}
+            options={sourceOptions}
+            className="self-start"
+            onChange={async (next) => {
+              if (busy || next === selectedSource) return;
+              const ok = await run(
+                () => providersApi.setModelPriceSource(initial.provider_id, initial.model_id, next),
+                "Price source updated",
+              );
+              if (ok) await queryClient.invalidateQueries({ queryKey: ["models"] });
+            }}
+          />
+          <p className="text-footnote text-muted-foreground">{sourceHint}</p>
+        </div>
+      ) : null}
       <div className={field}>
         <label htmlFor={`max-${id}`} className={labelClass}>Max output tokens</label>
         <input id={`max-${id}`} aria-label="Max output tokens" className={inputClass} value={form.max_output} onChange={(e) => set("max_output", e.target.value)} inputMode="numeric" pattern="[0-9]*" placeholder="Provider default" />
@@ -506,22 +573,96 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
   );
 }
 
-/**
- * Kerangka kartu Model catalog (22.2-r, mockup). Logika katalog (muat, Refresh, penyegaran otomatis, sumber harga) diisi 22.2-e,
- * jadi kontrolnya belum aktif dan kartu hanya menjelaskan.
- */
+const CATALOG_ERROR_LEAD: Record<ModelCatalogError, string> = {
+  not_reachable: "Could not reach the catalog.",
+  key_rejected: "The catalog rejected the request.",
+  rate_limited: "The catalog is rate limiting requests.",
+  invalid_catalog: "The catalog update was invalid.",
+};
+
+const OPENROUTER_SKIP_REASON: Record<ModelCatalogError, string> = {
+  not_reachable: "unreachable",
+  key_rejected: "requires a key",
+  rate_limited: "rate limited",
+  invalid_catalog: "invalid response",
+};
+
+function catalogDescription(data: ModelCatalogStatus | undefined, refreshing: boolean): string {
+  if (refreshing) return "Updating…";
+  if (!data) return "Loading catalog status…";
+  const when = data.updated_at ? formatWhen(data.updated_at) : "";
+  const md = data.sources.models_dev;
+  const or = data.sources.openrouter;
+  if (data.status === "failed") {
+    const lead = data.last_error ? CATALOG_ERROR_LEAD[data.last_error] : "Could not reach the catalog.";
+    return when ? `${lead} Works keeps using the last copy from ${when}.` : `${lead} Try again later.`;
+  }
+  if (data.status === "empty") return "Not loaded yet.";
+  const sourcesLabel =
+    md.available && or.available
+      ? "models.dev and OpenRouter"
+      : md.available
+        ? md.from_snapshot
+          ? "models.dev (built-in snapshot)"
+          : "models.dev"
+        : "OpenRouter";
+  const base = when ? `Updated ${when} · ${sourcesLabel}` : sourcesLabel;
+  if (data.status === "partial" && or.last_error) {
+    return `${base} · OpenRouter skipped (${OPENROUTER_SKIP_REASON[or.last_error]})`;
+  }
+  return base;
+}
+
+/** Kartu Model catalog (25.4, ADR §9 & mockup-fase-22): waktu pembaruan terakhir, Refresh manual, auto-refresh harian, keadaan gagal memakai salinan terakhir. */
 function CatalogCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["model-catalog"], queryFn: providersApi.catalog });
+  const { busy, run } = useAction();
+  const [refreshing, setRefreshing] = useState(false);
+  const data = query.data;
+  const description = query.isError ? "Could not read catalog status." : catalogDescription(data, refreshing);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      const next = await providersApi.refreshCatalog();
+      queryClient.setQueryData(["model-catalog"], next);
+      await queryClient.invalidateQueries({ queryKey: ["models"] });
+    } catch {
+      await queryClient.invalidateQueries({ queryKey: ["model-catalog"] });
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   return (
     <PaneCard title="Model catalog">
-      <Row label="Prices and capabilities" description="Catalog updates are not connected yet.">
-        <Button size="sm" variant="secondary" disabled>
-          Refresh
-        </Button>
+      <Row label="Prices and capabilities" description={description}>
+        <span className="flex items-center gap-2">
+          {data?.is_old && !refreshing ? <Badge tone="warn">Old</Badge> : null}
+          {refreshing ? (
+            <Spinner label="Updating" />
+          ) : (
+            <Button size="sm" variant="secondary" disabled={busy || query.isLoading} onClick={() => void handleRefresh()}>
+              Refresh
+            </Button>
+          )}
+        </span>
       </Row>
       <Row label="Refresh automatically" description="When Works opens and the copy is more than a day old.">
-        <Switch aria-label="Refresh automatically" checked={false} onCheckedChange={() => undefined} disabled />
+        <Switch
+          aria-label="Refresh automatically"
+          checked={data?.auto_refresh ?? true}
+          disabled={busy || refreshing || query.isLoading || !data}
+          onCheckedChange={async (checked) => {
+            const ok = await run(() => providersApi.saveCatalogSettings(checked), checked ? "Automatic refresh turned on" : "Automatic refresh turned off");
+            if (ok) await queryClient.invalidateQueries({ queryKey: ["model-catalog"] });
+          }}
+        />
       </Row>
-      <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.</p>
+      <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">
+        Pick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.
+      </p>
     </PaneCard>
   );
 }

@@ -6,6 +6,15 @@ import { vi } from "vitest";
 
 const PATHS = ["/chat", "/inbox", "/knowledge", "/settings", "/tasks"];
 
+// Radix RadioGroup/Switch di dalam <form> merender BubbleInput yang memakai ResizeObserver (tidak ada di jsdom).
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+}
+
 /** Merender komponen di dalam router memori + QueryClient (tanpa retry) supaya `Link` dan `useQuery` bekerja seperti di aplikasi. */
 export function renderWithApp(ui: ReactNode, route = "/") {
   const root = createRootRoute({ component: () => <>{ui}</> });
