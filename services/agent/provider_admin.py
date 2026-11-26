@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import time
 from typing import Any, Optional
 from urllib.parse import urlsplit
@@ -40,6 +41,14 @@ class InUse(RuntimeError):
 
 class Conflict(RuntimeError):
     """Id provider atau model sudah dipakai (tambah cepat tidak menimpa)."""
+
+
+class KeyLimit(AdminError):
+    """Impor kunci akan melewati ``key_pool.MAX_KEYS``; ``counts`` = ``{found, duplicates, invalid, total}`` untuk pratinjau klien."""
+
+    def __init__(self, counts: dict[str, int]) -> None:
+        super().__init__(f"A provider can have at most {key_pool.MAX_KEYS} keys: {counts['total'] - counts['found']} saved + {counts['found']} new = {counts['total']}. Nothing was imported.")
+        self.counts = counts
 
 
 def _public_provider(row: dict[str, Any]) -> dict[str, Any]:
@@ -132,6 +141,69 @@ def reset_keys(provider_id: str) -> dict[str, Any]:
     return get_provider(provider_id)  # type: ignore[return-value]
 
 
+# Pola kunci per kind (25.6). Gemini dan Anthropic punya awalan resmi (Anthropic dibatasi <= 4096 huruf sesuai secret_store.MAX_VALUE_CHARS).
+# openai_compat mencakup banyak vendor (sk-, gsk_, sk-or-v1-, hex polos, server lokal), jadi memakai bentuk longgar yang sama dengan `_PROBE_KEY`:
+# 8-4096 karakter ASCII tercetak tanpa spasi. Keputusan koordinator 2026-11-26; pemilik boleh memperketat.
+KEY_VALUE_PATTERNS = {
+    "gemini": re.compile(r"AIza[0-9A-Za-z_-]{35}"),
+    "anthropic": re.compile(r"sk-ant-[A-Za-z0-9_-]{20,4089}"),
+    "openai_compat": re.compile(r"[\x21-\x7e]{8,4096}"),
+}
+MAX_IMPORT_CHARS = 128 * 1024  # 50 kunci x 4096 sudah 200 KB di batas teratas; 128 KB cukup untuk kunci nyata (puluhan karakter) dan menahan teks raksasa
+
+
+def import_keys(provider_id: str, text: str) -> dict[str, Any]:
+    """Impor teks satu kunci per baris ke pool provider (25.6). Hitungan: ``found`` = kunci baru yang sah, ``duplicates`` (dengan pool tersimpan atau di dalam teks),
+    ``invalid`` (bukan kunci menurut pola ``kind``; baris kosong tidak dihitung), ``total`` = isi pool setelah impor. ``total`` > 50 menolak seluruh impor (``KeyLimit``, tidak ada
+    yang tersimpan). Nilai disimpan di ``secret_store`` sebagai ``secret:<provider>_k_<8hex>``; yang dikembalikan hanya hitungan dan ``provider`` (``keys`` dengan ``…abcd``), tidak pernah nilai atau baris asli."""
+    import secret_store
+
+    if len(text) > MAX_IMPORT_CHARS:
+        raise AdminError(f"The text can be at most {MAX_IMPORT_CHARS} characters.")
+    try:
+        with secret_store.atomic():
+            row = db.row("SELECT * FROM providers WHERE id = ?", (provider_id,))
+            if row is None:
+                raise NotFound(provider_id)
+            pattern = KEY_VALUE_PATTERNS[row["kind"]]
+            saved = key_pool.refs_for(row)
+            seen = {value for value in (provider_router.resolve_secret(ref) for ref in saved) if value}
+            fresh: list[str] = []
+            duplicates = invalid = 0
+            for line in text.lstrip("\ufeff").splitlines():
+                value = line.strip()
+                if not value:
+                    continue
+                if not pattern.fullmatch(value):
+                    invalid += 1
+                elif value in seen:
+                    duplicates += 1
+                else:
+                    seen.add(value)
+                    fresh.append(value)
+            counts = {"found": len(fresh), "duplicates": duplicates, "invalid": invalid, "total": len(saved) + len(fresh)}
+            if counts["total"] > key_pool.MAX_KEYS:
+                raise KeyLimit(counts)
+            if fresh:
+                prefix = provider_id.replace("-", "_")
+                refs: list[str] = []
+                for value in fresh:
+                    while True:
+                        name = f"{prefix}_k_{secrets.token_hex(4)}"
+                        if not db.row("SELECT name FROM secrets WHERE name = ?", (name,)):
+                            break
+                    secret_store.put(name, value)
+                    refs.append(f"secret:{name}")
+                if not row.get("api_key_ref"):  # pool tanpa kunci utama tidak dipakai (`has_pool` butuh >1 kunci dan adapter dasar membaca `api_key_ref`): kunci pertama jadi utama
+                    db.execute("UPDATE providers SET api_key_ref = ? WHERE id = ?", (refs[0], provider_id))
+                    refs = refs[1:]
+                provider_router.set_extra_keys(provider_id, _extra_refs(row) + refs)
+                provider_router.invalidate_role_cache()
+    except secret_store.SecretError as exc:
+        raise AdminError(str(exc)) from None
+    return {**counts, "provider": get_provider(provider_id)}
+
+
 def delete_provider(provider_id: str) -> None:
     if provider_id == BUILTIN_PROVIDER_ID:
         raise InUse("Provider bawaan tidak dapat dihapus (nonaktifkan saja).")
@@ -142,6 +214,7 @@ def delete_provider(provider_id: str) -> None:
     with db.transaction():
         db.execute("DELETE FROM providers WHERE id = ?", (provider_id,))  # model dan rute peran ikut terhapus (CASCADE)
         model_catalog.delete_price_sources_for_provider(provider_id)
+    key_pool.prune_memory(provider_id, set())
     provider_router.invalidate_role_cache()
 
 
