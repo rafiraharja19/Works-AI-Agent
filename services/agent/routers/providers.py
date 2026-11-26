@@ -4,9 +4,11 @@ import asyncio
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+import local_models
 import local_runtime
 import provider_admin
 import provider_presets
@@ -221,3 +223,64 @@ async def put_role(role: str, body: RoleBody) -> dict:
     models = await _run(provider_admin.put_role, role, body.models)
     await asyncio.to_thread(_audit, f"atur rute peran {role}", role=role, models=models)
     return {"role": role, "models": models}
+
+
+# --- Katalog dan unduh model Ollama (25.5) ----------------------------------------------------------------------------------------------
+# Blok terpisah di akhir berkas. Bukan tool agent dan tidak ada di daftar putih remote; satu-satunya nilai dari permintaan yang sampai ke Ollama
+# adalah nama katalog yang sudah divalidasi (`local_models.begin_pull`).
+
+_PULL_DECISION = {"started": "approved", "completed": "approved", "cancelled": "approved", "failed": "failed"}
+
+
+class LocalPullBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model: str = Field(max_length=100)
+
+
+def _audit_pull(event: str, job: local_models.Job) -> None:
+    """Dipanggil `local_models` untuk started/completed/cancelled/failed. Detail hanya nama katalog dan kode pendek (pesan Ollama dipotong 200 huruf)."""
+    detail: dict[str, Any] = {"model": job.ref, "result": event}
+    if event == "failed":
+        detail.update(code=job.code, ollama_message=job.error_text)
+    audit.record_quietly("providers", "admin", _PULL_DECISION[event], summary=f"unduh model {job.ref}: {event}", detail=detail, actor="user")
+
+
+@router.get("/api/providers/local/models")
+async def list_local_models() -> dict:
+    """Katalog model Ollama digabung dengan yang terpasang (25.5). Tanpa path. Tidak ada di daftar putih remote."""
+    try:
+        return await asyncio.to_thread(local_models.list_models)
+    except local_models.CatalogError:
+        raise api_error(500, "catalog_invalid", "The Ollama model catalog is invalid.") from None
+
+
+@router.post("/api/providers/local/pull")
+async def pull_local_model(body: LocalPullBody):
+    """Unduh satu model katalog lewat Ollama di loopback dan alirkan progresnya sebagai SSE (25.5). Satu unduhan sekaligus. Bukan tool agent. Tidak ada di daftar putih remote."""
+    try:
+        job = await asyncio.to_thread(local_models.begin_pull, body.model, _audit_pull)
+    except local_models.CatalogError:
+        raise api_error(500, "catalog_invalid", "The Ollama model catalog is invalid.") from None
+    except local_models.NotInCatalog:
+        raise api_error(404, "not_in_catalog", "That model is not in the Works catalog.") from None
+    except local_models.Busy:
+        raise api_error(409, "pull_in_progress", "Another model is already downloading.") from None
+    except local_models.SigninRequired:
+        raise api_error(409, "ollama_signin_required", "Sign in to Ollama to use cloud models.") from None
+    except local_models.InsufficientDisk as exc:
+        raise HTTPException(status_code=507, detail={"code": "insufficient_disk", "message": "Not enough free disk space for this model.", "required_bytes": exc.required, "free_bytes": exc.free}) from None
+    except local_models.PullError as exc:
+        if exc.code == "cancelled":
+            raise api_error(409, "pull_cancelled", "The download was cancelled before it started.") from None
+        if exc.code == "ollama_unreachable":
+            raise api_error(503, "ollama_unreachable", "Ollama is not running. Start it and try again.") from None
+        raise api_error(502, "ollama_error", "Ollama refused the download.") from None
+    return StreamingResponse(local_models.stream(job), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
+
+
+@router.delete("/api/providers/local/pull")
+async def cancel_local_pull() -> dict:
+    """Batalkan unduhan yang berjalan (25.5). `status`: `cancelled` (berhenti), `idle` (tidak ada unduhan), `running` (sinyal batal terkirim tapi belum berhenti dalam 5 dtk; periksa lagi), atau keadaan akhir bila unduhan selesai/gagal tepat saat itu. Tidak ada di daftar putih remote."""
+    job = await asyncio.to_thread(local_models.cancel)
+    return {"status": "idle"} if job is None else {"status": job.state, "model": job.ref}
