@@ -40,6 +40,12 @@ class ProbeBody(BaseModel):
     api_key: Optional[str] = None  # tanpa max_length: galat validasi FastAPI memantulkan nilai input; panjang diperiksa di provider_admin
 
 
+class KeysImportBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str  # tanpa max_length: panjang diperiksa di provider_admin.import_keys
+
+
 class LocalStartBody(BaseModel):
     model_config = ConfigDict(extra="forbid")  # hanya `preset_id`: tidak ada argumen, path, atau perintah dari permintaan
 
@@ -227,6 +233,34 @@ async def reset_provider_keys(provider_id: str) -> dict:
     provider = await _run(provider_admin.reset_keys, provider_id)
     await asyncio.to_thread(_audit, f"aktifkan ulang kunci {provider_id}", provider=provider_id)
     return {"provider": provider}
+
+
+@router.post("/api/providers/{provider_id}/keys/import")
+async def import_provider_keys(provider_id: str, request: Request) -> dict:
+    """Impor teks satu kunci per baris ke pool provider (25.6): `{text}`. Hasil `{found, duplicates, invalid, total, provider}`; `total` > 50 menolak seluruh impor (409 `key_limit`).
+    Badan dibatasi dan divalidasi manual: galat validasi FastAPI memantulkan `input` (berisi kunci). Nilai tidak masuk respons, log, atau audit."""
+    limit = provider_admin.MAX_IMPORT_CHARS * 4 + 1024  # batas byte kasar (UTF-8 maks 4 byte per huruf) sebelum JSON dibaca; panjang teks yang tepat diperiksa di provider_admin
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        raise api_error(413, "body_too_large", f"The request body can be at most {limit} bytes.")
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks.extend(chunk)
+        if len(chunks) > limit:
+            raise api_error(413, "body_too_large", f"The request body can be at most {limit} bytes.")
+    raw = bytes(chunks)
+    try:
+        body = KeysImportBody.model_validate_json(raw)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors(include_input=False, include_url=False, include_context=False)) from None
+    try:
+        result = await asyncio.to_thread(provider_admin.import_keys, provider_id, body.text)
+    except provider_admin.KeyLimit as exc:
+        raise HTTPException(status_code=409, detail={"code": "key_limit", "message": str(exc), **exc.counts}) from None
+    except (provider_admin.AdminError, provider_admin.NotFound) as exc:
+        raise _translate(exc) from None
+    await asyncio.to_thread(_audit, f"impor kunci {provider_id}", provider=provider_id, found=result["found"], duplicates=result["duplicates"], invalid=result["invalid"], total=result["total"])
+    return result
 
 
 @router.delete("/api/providers/{provider_id}")

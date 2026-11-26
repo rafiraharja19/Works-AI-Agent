@@ -132,6 +132,28 @@ class LogPrivacyTests(unittest.TestCase):
         self.assert_clean(str(db.rows("SELECT * FROM audit_log")) + str(db.rows("SELECT * FROM providers")) + str(db.rows("SELECT * FROM provider_models")))
         self.assertEqual(secret_store.get("groq_api_key"), SECRET)
 
+    def test_import_keys_never_leaks_to_response_log_audit_or_db_tables(self) -> None:  # 25.6
+        import provider_router
+        import secret_store
+        from fastapi.testclient import TestClient
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        previous_backend = secret_store._backend
+        secret_store.set_backend(secret_store.MemoryBackend())
+        self.addCleanup(secret_store.set_backend, previous_backend)
+        provider_router.upsert_provider("pool", "openai_compat", "Pool", base_url="https://pool.test/v1", api_key_ref=None)
+        client = TestClient(main.app)
+        with capture_everything() as logs:
+            ok = client.post("/api/providers/pool/keys/import", json={"text": SECRET})
+            over = client.post("/api/providers/pool/keys/import", json={"text": "\n".join(f"{SECRET}-{i}" for i in range(55))})
+            malformed = client.post("/api/providers/pool/keys/import", json={"text": [SECRET]})
+            text = logs()
+        self.assertEqual((ok.status_code, over.status_code, malformed.status_code), (200, 409, 422))
+        self.assert_clean(text + ok.text + over.text + malformed.text)
+        self.assert_clean(str(db.rows("SELECT * FROM audit_log")) + str(db.rows("SELECT * FROM providers")) + str(db.rows("SELECT * FROM provider_models")))
+
 
 if __name__ == "__main__":
     unittest.main()

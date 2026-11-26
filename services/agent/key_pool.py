@@ -14,8 +14,10 @@ Nilai kunci tidak pernah disimpan atau dicatat di sini; hanya referensi (``env:N
 from __future__ import annotations
 
 import json
+import math
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from store import db
@@ -23,12 +25,14 @@ from store import db
 COOLDOWN_DEFAULT_SECONDS = 60.0
 COOLDOWN_MAX_SECONDS = 3600.0
 DISABLE_STATUSES = (401, 402)
-MAX_EXTRA_KEYS = 7
+MAX_KEYS = 50  # per provider, termasuk kunci utama (25.6, KB-1)
+MAX_EXTRA_KEYS = MAX_KEYS - 1
 STRATEGIES = ("round_robin", "priority")
 DEFAULT_STRATEGY = "round_robin"
 
 _cooldowns: dict[tuple[str, str], float] = {}
 _rotation: dict[str, int] = {}
+_metrics: dict[tuple[str, str], dict[str, Any]] = {}  # 25.6: per kunci, hanya di memori proses (hilang saat restart, seperti cooldown)
 _lock = threading.RLock()  # cooldown dan rotasi diubah dari banyak thread (giliran paralel); satu kunci untuk semuanya (21.7-3, AB-04-05)
 
 
@@ -41,6 +45,7 @@ def reset_memory() -> None:
     with _lock:
         _cooldowns.clear()
         _rotation.clear()
+        _metrics.clear()
 
 
 def refs_for(row: dict[str, Any]) -> list[str]:
@@ -121,20 +126,62 @@ def cooldown_remaining(provider_id: str, ref: str) -> float:
         return remaining
 
 
+def record_call(provider_id: str, ref: str) -> None:
+    """Satu percobaan panggilan memakai kunci ini (termasuk yang ditolak dan berpindah ke kunci berikutnya)."""
+    with _lock:
+        _metrics.setdefault((provider_id, ref), {"calls": 0, "tokens": 0, "last_error_code": None})["calls"] += 1
+
+
+def record_tokens(provider_id: str, ref: str, tokens: int) -> None:
+    if isinstance(tokens, int) and not isinstance(tokens, bool) and tokens > 0:
+        with _lock:
+            _metrics.setdefault((provider_id, ref), {"calls": 0, "tokens": 0, "last_error_code": None})["tokens"] += tokens
+
+
+def record_error(provider_id: str, ref: str, code: int) -> None:
+    with _lock:
+        _metrics.setdefault((provider_id, ref), {"calls": 0, "tokens": 0, "last_error_code": None})["last_error_code"] = code
+
+
+def prune_memory(provider_id: str, keep: set[str]) -> None:
+    """Buang cooldown dan metrik di memori untuk referensi yang sudah tidak ada di pool provider ini."""
+    with _lock:
+        for store in (_cooldowns, _metrics):
+            for key in [key for key in store if key[0] == provider_id and key[1] not in keep]:
+                store.pop(key, None)
+        if not keep:
+            _rotation.pop(provider_id, None)
+
+
+def _metric(provider_id: str, ref: str) -> dict[str, Any]:
+    with _lock:
+        return dict(_metrics.get((provider_id, ref)) or {"calls": 0, "tokens": 0, "last_error_code": None})
+
+
+def key_hint(value: Any) -> Optional[str]:
+    """``…abcd`` (4 karakter terakhir) untuk daftar kunci; kunci pendek (<12) tidak diberi petunjuk. Satu-satunya bagian nilai yang boleh keluar."""
+    return f"…{value[-4:]}" if isinstance(value, str) and len(value) >= 12 else None
+
+
 def public_keys(row: dict[str, Any], has_value: Any) -> list[dict[str, Any]]:
-    """Daftar kunci untuk UI: referensi, status (active/cooldown/disabled), alasan, sisa cooldown, dan apakah nilainya ada. Tanpa nilai kunci."""
+    """Daftar kunci untuk UI: referensi, ``state`` (active/cooldown/disabled), alasan, sisa cooldown (``cooldown_seconds``, ``cooldown_until`` UTC), apakah nilainya
+    ada, ``hint`` (``…abcd``), serta metrik sejak backend mulai (``calls``, ``tokens``, ``last_error_code``; 25.6). Tanpa nilai kunci."""
     disabled = states(row["id"])
     result = []
     for ref in refs_for(row):
         remaining = cooldown_remaining(row["id"], ref)
+        value = has_value(ref)
         state = "disabled" if ref in disabled else ("cooldown" if remaining > 0 else "active")
         result.append({
             "ref": ref,
             "primary": ref == row.get("api_key_ref"),
             "state": state,
             "reason": disabled.get(ref, {}).get("reason"),
-            "cooldown_seconds": round(remaining) if state == "cooldown" else 0,
-            "has_key": bool(has_value(ref)),
+            "cooldown_seconds": math.ceil(remaining) if state == "cooldown" else 0,
+            "has_key": bool(value),
+            "hint": key_hint(value),
+            "cooldown_until": (datetime.now(timezone.utc) + timedelta(seconds=remaining)).isoformat(timespec="seconds") if state == "cooldown" else None,
+            **_metric(row["id"], ref),
         })
     return result
 
