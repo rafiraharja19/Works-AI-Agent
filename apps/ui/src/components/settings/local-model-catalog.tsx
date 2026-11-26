@@ -659,7 +659,7 @@ export function LocalModelCatalog({
                                 className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
                               >
                                 <div
-                                  className="h-full rounded-full bg-accent transition-[width] duration-150 motion-reduce:transition-none"
+                                  className="h-full rounded-full bg-accent transition-[width] duration-(--duration-fast) ease-(--ease-standard) motion-reduce:transition-none"
                                   style={{ width: `${prog.pct}%` }}
                                 />
                               </div>
