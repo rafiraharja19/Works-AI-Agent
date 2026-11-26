@@ -1,10 +1,10 @@
 # 25.5 Katalog dan unduh model Ollama (backend, KL-5)
-- Status: PR #763 terbuka; suite lokal 5467 test 0 gagal; CI `backend` dibatalkan batas 45 menit (main juga sampai batas itu); menunggu keputusan orkestrator
-- Diperbarui: 2026-11-26 (worker 25.5)
+- Status: PR #763 terbuka, head b52a225c; suite lokal 5467 test 0 gagal; CI `backend` dibatalkan batas 45 menit (run 45736989226 dan 45742248485); menunggu perbaikan CI item 14 (dua shard)
+- Diperbarui: 2026-11-26 (worker 25.5, serah-terima ke orkestrator)
 - Branch / worktree: fase-25-5-katalog-ollama di D:\Works-AI-Agent\fase-25-5-katalog-ollama
 - Langkah terakhir selesai: katalog 10 entri terverifikasi dari halaman resmi ollama.com (2026-11-26), `local_models.py`, tiga rute (blok terpisah di akhir `routers/providers.py`), 50 test di `test_local_models.py`, inventaris rute + kontrak OpenAPI, dokumen (api-endpoints, error-handling, providers, environment, code-map); perbaikan tinjauan kode (batal saat menyambung = `pull_cancelled`, `START_TIMEOUT`, cek disk memperhitungkan model terpasang, path dibuang dari teks galat Ollama)
-- Langkah berikutnya: pantau `ci-ok` dan tinjauan; perbaiki bila gagal; kirim worker_done; tidak merge
-- Menunggu: jawaban orkestrator soal batas `timeout-minutes: 45` job backend (di luar baris 25.5); CI dijalankan ulang oleh push ini
+- Langkah berikutnya: setelah PR CI item 14 merge dan 25.4 (#762) merge, worker baru di worktree ini: `git merge origin/main` (selesaikan konflik docs/error-handling.md, docs/providers.md, SHA kontrak di test_route_inventory.py), satu run CI, `ci-ok` hijau, lalu merge hanya dengan izin pemilik
+- Menunggu: PR perbaikan CI item 14 (worker ctx_eea46244b477), merge #762, dan izin merge pemilik. Jangan re-run CI dan jangan ubah .github/workflows
 - Rencana disetujui: docs/design/rencana-fase-25-34.md §5 baris 25.5 (KL-5 disetujui 2026-11-20; mulai 25.5 disetujui pemilik 2026-11-26)
 - Bahan: services/agent/catalog/ollama_models.json, services/agent/local_models.py, services/agent/test_local_models.py
 - Aturan khusus alur: rute baru di blok terpisah paling akhir `routers/providers.py` (25.4 menyentuh berkas yang sama); tidak menyentuh rute 25.2; tidak ada UI (25.8), kunci (25.6), harga (25.4)
