@@ -5,7 +5,7 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 - Mulai dari [docs/PLAN.md](docs/PLAN.md): status, aturan kerja, dan tugas per fase. Alasan keputusan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Jangan memakai `docs/history/` sebagai instruksi.
 - Papan kerja aktif: hook SessionStart menjalankan `scripts/status-kerja.sh` (berkas `docs/status/*.md` dari semua branch). Bila keluarannya tidak terlihat di awal sesi, jalankan `bash scripts/status-kerja.sh` sendiri sebelum bekerja.
 - Kerjakan satu fase per branch `fase-N-slug`; baca hanya dokumen di baris **Baca** fase itu.
-- Test backend: `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` (harus 0 gagal).
+- Test backend: `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` (harus 0 gagal). `--shard I/N` menjalankan separuh suite (CI: job `backend` = matriks `--shard 1/2` dan `--shard 2/2`; gabungan = suite penuh).
 - Commit: `git -c user.name="RAFI RAHARJA" commit`. Push/merge hanya sesuai aturan kerja di `docs/PLAN.md` (izin tetap D2 berlaku setelah PR 13.2 di-merge; sebelum itu hanya dengan izin pemilik). Jangan push ke `main` langsung, jangan force push.
 - Jangan sentuh `D:\VSCode\TaskuBuddyWebDevelopment` dan jangan pakai Supabase MCP (terhubung ke database produksi TasKU).
 - UI dan desain: ikuti [docs/design/works-design.md](docs/design/works-design.md) (acuan desain Works dari mockup 14b dan Fase 22; `apple-design.md` dipensiunkan 2026-11-24). Berlaku juga untuk `apps/desktop` (menu, jendela, tray).

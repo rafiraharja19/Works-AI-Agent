@@ -137,7 +137,11 @@ def delete_provider(provider_id: str) -> None:
         raise InUse("Provider bawaan tidak dapat dihapus (nonaktifkan saja).")
     if db.row("SELECT id FROM providers WHERE id = ?", (provider_id,)) is None:
         raise NotFound(provider_id)
-    db.execute("DELETE FROM providers WHERE id = ?", (provider_id,))  # model dan rute peran ikut terhapus (CASCADE)
+    import model_catalog
+
+    with db.transaction():
+        db.execute("DELETE FROM providers WHERE id = ?", (provider_id,))  # model dan rute peran ikut terhapus (CASCADE)
+        model_catalog.delete_price_sources_for_provider(provider_id)
     provider_router.invalidate_role_cache()
 
 
@@ -167,20 +171,41 @@ def cost_label(row: dict[str, Any]) -> str:
     return "cheap" if inp <= CHEAP_INPUT_USD_PER_MTOK else "paid"
 
 
-def _public_model(row: dict[str, Any]) -> dict[str, Any]:
+def _public_model(row: dict[str, Any], providers_by_id: Optional[dict[str, dict[str, Any]]] = None) -> dict[str, Any]:
+    import model_catalog
+
+    prov = providers_by_id.get(row["provider_id"]) if providers_by_id is not None else db.row("SELECT id, kind, base_url FROM providers WHERE id = ?", (row["provider_id"],))
+    resolved = model_catalog.resolve_model(
+        row["provider_id"],
+        row["model_id"],
+        remote_name=row["remote_name"],
+        manual_input=row.get("input_usd_per_mtok"),
+        manual_output=row.get("output_usd_per_mtok"),
+        provider_kind=prov["kind"] if prov else None,
+        provider_base_url=prov.get("base_url") if prov else None,
+    )
+    eff_in = resolved["effective_input_usd_per_mtok"]
+    eff_out = resolved["effective_output_usd_per_mtok"]
+    effective_row = {**row, "input_usd_per_mtok": eff_in, "output_usd_per_mtok": eff_out}
     return {
-        "cost_label": cost_label(row),
+        "cost_label": cost_label(effective_row),
         "model_id": row["model_id"],
         "provider_id": row["provider_id"],
         "remote_name": row["remote_name"],
         "capabilities": _capabilities(row["capabilities"]),
         "input_usd_per_mtok": row.get("input_usd_per_mtok"),
         "output_usd_per_mtok": row.get("output_usd_per_mtok"),
+        "effective_input_usd_per_mtok": eff_in,
+        "effective_output_usd_per_mtok": eff_out,
+        "price_source": resolved["price_source"],
+        "price_source_choice": resolved["price_source_choice"],
+        "catalog_prices": resolved["catalog_prices"],
     }
 
 
 def list_models() -> list[dict[str, Any]]:
-    return [_public_model(row) for row in db.rows("SELECT * FROM provider_models ORDER BY provider_id, model_id")]
+    providers_by_id = {p["id"]: p for p in db.rows("SELECT id, kind, base_url FROM providers")}
+    return [_public_model(row, providers_by_id) for row in db.rows("SELECT * FROM provider_models ORDER BY provider_id, model_id")]
 
 
 def get_model(model_id: str) -> Optional[dict[str, Any]]:
@@ -201,10 +226,41 @@ def put_model(model_id: str, *, provider_id: str, remote_name: Optional[str], ca
     return get_model(model_id)  # type: ignore[return-value]
 
 
-def delete_model(model_id: str) -> None:
-    if db.row("SELECT model_id FROM provider_models WHERE model_id = ?", (model_id,)) is None:
+def set_model_price_source(provider_id: str, model_id: str, source: Optional[str]) -> dict[str, Any]:
+    """Simpan pilihan sumber harga per model di ``app_settings`` (25.4, D-3/D-4). Harga katalog tidak ditulis ke ``provider_models``."""
+    import model_catalog
+
+    row = db.row("SELECT * FROM provider_models WHERE model_id = ? AND provider_id = ?", (model_id, provider_id))
+    if row is None:
         raise NotFound(model_id)
-    db.execute("DELETE FROM provider_models WHERE model_id = ?", (model_id,))  # rute peran ikut terhapus (CASCADE)
+    if source is not None and source not in model_catalog.PRICE_SOURCE_CHOICES:
+        raise AdminError(f"Price source must be one of: {', '.join(model_catalog.PRICE_SOURCE_CHOICES)}.")
+    if source in ("models_dev", "openrouter"):
+        prov = db.row("SELECT kind, base_url FROM providers WHERE id = ?", (provider_id,))
+        resolved = model_catalog.resolve_model(
+            provider_id,
+            model_id,
+            remote_name=row["remote_name"],
+            manual_input=row.get("input_usd_per_mtok"),
+            manual_output=row.get("output_usd_per_mtok"),
+            provider_kind=prov["kind"] if prov else None,
+            provider_base_url=prov.get("base_url") if prov else None,
+        )
+        if source not in resolved["catalog_prices"]:
+            raise AdminError(f"No catalog entry for this model in {source}.")
+    model_catalog.set_price_source_choice(provider_id, model_id, source)
+    return get_model(model_id)  # type: ignore[return-value]
+
+
+def delete_model(model_id: str) -> None:
+    row = db.row("SELECT model_id, provider_id FROM provider_models WHERE model_id = ?", (model_id,))
+    if row is None:
+        raise NotFound(model_id)
+    import model_catalog
+
+    with db.transaction():
+        db.execute("DELETE FROM provider_models WHERE model_id = ?", (model_id,))  # rute peran ikut terhapus (CASCADE)
+        model_catalog.delete_price_source_for_model(row["provider_id"], model_id)
     provider_router.invalidate_role_cache()
 
 
@@ -364,7 +420,9 @@ def probe(kind: str, base_url: Optional[str], *, secret_name: Optional[str] = No
     models = _model_ids(kind, body)
     if not models:
         return {**result, "ok": True, "status": "no_model_list", "detail": "The provider answered but listed no models; enter model names by hand."}
-    return {**result, "ok": True, "status": "ok", "models": models, "detail": "Connected."}
+    import model_catalog
+
+    return {**result, "ok": True, "status": "ok", "models": models, "catalog": model_catalog.lookup_for_probe(kind, base_url, models), "detail": "Connected."}
 
 
 # --- tambah cepat (22.2-c) -----------------------------------------------------------------------------------------

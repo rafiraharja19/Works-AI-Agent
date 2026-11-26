@@ -1,11 +1,14 @@
 name: CI
 
-# Runner GitHub-hosted (windows-latest). Dua job paralel: backend dan ui-desktop.
+# Runner GitHub-hosted (windows-latest). Job paralel: backend (matriks dua shard) dan ui-desktop.
+#  - backend: suite offline dibagi dua shard selang-seling atas modul terurut (run_offline_tests.py --shard I/N). Tiap shard
+#    punya batas 40 menit sendiri (matriks, fail-fast: false); suite penuh di runner lokal bersama pernah melewati 45 menit.
+#    Perubahan jumlah shard: ubah matrix.shard dan angka /2 di langkah tes (backend.result di ci-ok otomatis mencakup semua shard).
 #  - concurrency: push baru ke cabang/PR yang sama membatalkan run lamanya.
 #  - paths-ignore: perubahan yang hanya menyentuh docs/ atau *.md di akar tidak memicu CI. (services/agent/docs/ TIDAK diabaikan:
 #    test_docs_sync membaca code-map.md dan api-endpoints.md di sana.)
 #  - push ke main menjalankan tes penuh (backend + ui-desktop) dan tidak pernah dibatalkan; PR hanya menjalankan lapisan yang berubah.
-#  - job changes (path filter) menentukan lapisan; job ci-ok selalu melapor (lulus bila job tidak gagal/dibatalkan, termasuk yang dilewati).
+#  - job changes (path filter) menentukan lapisan; job ci-ok selalu melapor (lulus bila job tidak gagal/dibatalkan, termasuk yang dilewati; hasil backend = gabungan seluruh shard matriks).
 #    Berkas lintas lapisan memicu keduanya (lihat filter di job changes). changes dan ci-ok memakai runner yang sama (ubuntu-latest tidak tersedia: tagihan akun GitHub gagal); keduanya hanya beberapa detik.
 #  - GitHub-hosted: venv dan node_modules di-cache (actions/cache) dengan kunci hash requirements.lock / package-lock.json.
 #    ci_prepare.py membaca penanda .lock-hash dan melewati instalasi bila cocok.
@@ -56,10 +59,15 @@ jobs:
   # Pilih runner lewat variabel repo CI_RUNNER: "self" = runner lokal (label self-hosted), kosong = GitHub-hosted.
   # Runner lokal harus menyala saat variabel "self"; kalau mati, job menunggu sampai runner aktif.
   backend:
+    name: backend (shard ${{ matrix.shard }}/2)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
-    timeout-minutes: 45
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,8 +90,8 @@ jobs:
           key: venv-${{ runner.os }}-py3.14-${{ hashFiles('services/agent/requirements.lock') }}
       - name: Siapkan venv
         run: python scripts/ci_prepare.py venv
-      - name: "Tes backend (offline)"
-        run: node scripts/test-all.mjs backend
+      - name: "Tes backend (offline, shard ${{ matrix.shard }}/2)"
+        run: node scripts/test-all.mjs backend --shard ${{ matrix.shard }}/2
 
   ui-desktop:
     needs: changes

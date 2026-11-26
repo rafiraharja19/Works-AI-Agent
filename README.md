@@ -22,5 +22,6 @@ Main chat (Opus) merencanakan dan mengorkestrasi; audit dan implementasi dikerja
 cd services/agent
 uv venv --python 3.14 .venv
 uv pip install --python .venv -r requirements.lock
-.venv/Scripts/python.exe run_offline_tests.py
+.venv/Scripts/python.exe run_offline_tests.py            # suite penuh
+.venv/Scripts/python.exe run_offline_tests.py --shard 1/2  # separuh suite (CI menjalankan 1/2 dan 2/2)
 ```

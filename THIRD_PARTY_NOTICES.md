@@ -196,3 +196,31 @@ SOFTWARE.
 ## Teks gaya Caveman (22.3-c, disalin)
 
 Teks level Terse di `services/agent/catalog/terse_style.json` disalin dari Caveman (`skills/caveman/SKILL.md`, commit `9b243662ff98`, https://github.com/JuliusBrussee/caveman), Copyright 2026 Julius Brussee, lisensi Apache-2.0 (teks lengkap: [docs/licenses/Apache-2.0-caveman.txt](docs/licenses/Apache-2.0-caveman.txt); pemberitahuan: [NOTICE](NOTICE)). Perubahan: dibuang bagian khusus host (frontmatter, bagian Persistence, aturan 7 "Tool runs", butir 6 di "When to break the rules", frasa `/caveman-compress` exempt) dan ditambah satu paragraf cakupan Works. Teks SKILL.md identik (89 baris, sha1 `1b862c65fff4dfb762c7de969c7cceb07a296486`) di commit `2e068f735253` dan `9b243662ff98`; salinan plugin 4.0.1 (`2e068f7`) diperiksa 2026-11-20.
+
+## Snapshot katalog model models.dev (25.4, disalin dan dipangkas)
+
+Snapshot `services/agent/catalog/models_dev.json.gz` (diunduh dari `https://models.dev/api.json`, repo https://github.com/sst/models.dev, commit `c2b10ec21b6a`, 2026-11-25) dipangkas ke bidang harga dan kapabilitas yang dipakai Works lalu dikompres gzip. Lisensi MIT:
+
+```
+MIT License
+
+Copyright (c) 2025 models.dev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

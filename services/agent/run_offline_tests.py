@@ -156,16 +156,42 @@ class GuardedResult(unittest.TextTestResult):
         super().stopTest(test)
 
 
+def parse_shard(value: str) -> tuple[int, int]:
+    """Baca `I/N` (I berbasis 1, 1 <= I <= N) menjadi (I, N)."""
+    try:
+        index_text, count_text = value.split("/")
+        index, count = int(index_text), int(count_text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"format shard harus I/N (mis. 1/2), bukan {value!r}") from None
+    if not 1 <= index <= count:
+        raise argparse.ArgumentTypeError(f"shard {value!r} tidak valid: syarat 1 <= I <= N")
+    return index, count
+
+
+def select_shard(paths: list[Path], shard: tuple[int, int]) -> list[Path]:
+    """Ambil bagian shard dari daftar modul terurut: selang-seling, sehingga gabungan semua shard = daftar penuh."""
+    index, count = shard
+    return paths[index - 1 :: count]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reverse", action="store_true", help="Balik urutan modul test.")
     parser.add_argument("-k", default="", metavar="substring", help="Filter nama modul test.")
+    parser.add_argument(
+        "--shard",
+        type=parse_shard,
+        default=(1, 1),
+        metavar="I/N",
+        help="Jalankan shard ke-I dari N (selang-seling atas modul terurut); CI memakai 1/2 dan 2/2.",
+    )
     arguments: argparse.Namespace = parser.parse_args(argv)
     directory: Path = Path(__file__).resolve().parent
     paths: list[Path] = sorted(
         (path for path in directory.glob("test_*.py") if arguments.k in path.stem),
         reverse=arguments.reverse,
     )
+    paths = select_shard(paths, arguments.shard)
     if not paths:
         parser.error("Tidak ada modul test yang cocok dengan filter.")
 

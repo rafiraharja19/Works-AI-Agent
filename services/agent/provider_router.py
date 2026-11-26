@@ -300,11 +300,37 @@ def _count_model_request(provider_id: str, model_id: str) -> None:
     )
 
 
+def _resolve_model_price(provider_id: str, model_id: str) -> tuple[Optional[float], Optional[float], str]:
+    """Harga efektif per juta token ``(input, output, price_source)`` (25.4, ADR §9.4). Harga manual di ``provider_models`` selalu menang."""
+    import model_catalog
+
+    row = db.row(
+        "SELECT provider_id, remote_name, input_usd_per_mtok, output_usd_per_mtok FROM provider_models WHERE model_id = ?",
+        (model_id,),
+    )
+    manual_in = row["input_usd_per_mtok"] if row is not None else None
+    manual_out = row["output_usd_per_mtok"] if row is not None else None
+    if manual_in is not None and manual_out is not None:
+        return float(manual_in), float(manual_out), "manual"
+    effective_provider_id = row["provider_id"] if row is not None else provider_id
+    prov = db.row("SELECT kind, base_url FROM providers WHERE id = ?", (effective_provider_id,))
+    resolved = model_catalog.resolve_model(
+        effective_provider_id,
+        model_id,
+        remote_name=row["remote_name"] if row is not None else model_id,
+        manual_input=manual_in,
+        manual_output=manual_out,
+        provider_kind=prov["kind"] if prov is not None else None,
+        provider_base_url=prov["base_url"] if prov is not None else None,
+    )
+    return resolved["effective_input_usd_per_mtok"], resolved["effective_output_usd_per_mtok"], resolved["price_source"]
+
+
 def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, output_tokens: int, cached: int, written: int, tool: Optional[str] = None) -> None:
-    """Token + biaya per model. Biaya memakai harga saat ini; tanpa harga lengkap, token dicatat di ``unpriced_tokens`` (bukan biaya nol)."""
-    price = db.row("SELECT input_usd_per_mtok, output_usd_per_mtok FROM provider_models WHERE model_id = ?", (model_id,))
-    priced = price is not None and price["input_usd_per_mtok"] is not None and price["output_usd_per_mtok"] is not None
-    cost = (input_tokens * price["input_usd_per_mtok"] + output_tokens * price["output_usd_per_mtok"]) / 1_000_000 if priced else 0.0
+    """Token + biaya per model. Biaya memakai harga efektif saat ini (manual menang atas katalog); tanpa harga lengkap, token dicatat di ``unpriced_tokens`` (bukan biaya nol)."""
+    eff_in, eff_out, price_source = _resolve_model_price(provider_id, model_id)
+    priced = eff_in is not None and eff_out is not None
+    cost = (input_tokens * eff_in + output_tokens * eff_out) / 1_000_000 if priced else 0.0
     unpriced = 0 if priced else input_tokens + output_tokens
     db.execute(
         "INSERT INTO model_usage (day, provider_id, model_id, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd, unpriced_tokens) "
@@ -317,7 +343,7 @@ def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, out
     from store import usage_calls
 
     usage_calls.record(day=today(), provider_id=provider_id, model_id=model_id, input_tokens=input_tokens, output_tokens=output_tokens,
-                       cached=cached, written=written, cost_usd=cost if priced else None, tool=tool)
+                       cached=cached, written=written, cost_usd=cost if priced else None, tool=tool, price_source=price_source)
     import budget_guard
 
     budget_guard.check_thresholds()  # 22.6-d: notifikasi 80%/100%; tidak pernah melempar
