@@ -1,0 +1,139 @@
+{
+  "checks": {
+    "tema-terang": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "daftar-terbuka": {
+      "ok": true
+    },
+    "sheet-impor-terbuka": {
+      "ok": true
+    },
+    "pratinjau-langsung": {
+      "ok": true,
+      "detail": "Import Google Gemini keys\n\nPaste one key per line. Works checks the format; it does not call Google Gemini yet.\n\n10 keys found · 1 duplicate skipped · 1 line is not a key\n\n1 saved + 10 new = 11 of 50\n\nCancel\nImport 10 keys\nClose"
+    },
+    "impor-selesai-tutup-sheet": {
+      "ok": true
+    },
+    "paginasi-8-baris-dan-show-all": {
+      "ok": true
+    },
+    "tanpa-bocor-nilai-kunci": {
+      "ok": true
+    },
+    "hint-last4-tampil": {
+      "ok": true
+    },
+    "metrik-tampil": {
+      "ok": true
+    },
+    "show-all-buka-semua": {
+      "ok": true,
+      "detail": 11
+    },
+    "batas-50-ditolak": {
+      "ok": true,
+      "detail": {
+        "text": "Import Google Gemini keys\n\nPaste one key per line. Works checks the format; it does not call Google Gemini yet.\n\n45 keys found\n\n11 saved + 45 new = 56. The limit is 50 keys per provider. Remove 6 keys to import.\n\nCancel\nImport 45 keys\nClose",
+        "disabled": true
+      }
+    },
+    "esc-tutup-sheet": {
+      "ok": true
+    },
+    "konfirmasi-hapus-terbuka": {
+      "ok": true
+    },
+    "hapus-kunci-berhasil": {
+      "ok": true,
+      "detail": {
+        "before": 11,
+        "after": 10
+      }
+    },
+    "layout-light-720": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)",
+        "hscroll": false
+      }
+    },
+    "layout-light-1280": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)",
+        "hscroll": false
+      }
+    },
+    "layout-light-1920": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)",
+        "hscroll": false
+      }
+    },
+    "layout-dark-720": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)",
+        "hscroll": false
+      }
+    },
+    "layout-dark-1280": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)",
+        "hscroll": false
+      }
+    },
+    "layout-dark-1920": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)",
+        "hscroll": false
+      }
+    },
+    "tema-berbeda-latar": {
+      "ok": true,
+      "detail": {
+        "light": {
+          "theme": "light",
+          "bg": "rgb(255, 255, 255)"
+        },
+        "dark": {
+          "theme": "dark",
+          "bg": "rgb(28, 28, 30)",
+          "hscroll": false
+        }
+      }
+    },
+    "tanpa-galat-konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)",
+      "hscroll": false
+    }
+  },
+  "failures": [],
+  "passed": true
+}

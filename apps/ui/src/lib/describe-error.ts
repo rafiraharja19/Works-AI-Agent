@@ -77,6 +77,7 @@ const TEXT: Record<string, readonly [title: string, hint: string]> = {
   invalid_setting: ["Setting not valid", "Pick another value."],
   invalid_settings: ["Settings not valid", "Check the values."],
   invalid_side_chat: ["Side chat not valid", "Try again."],
+  key_limit: ["Key limit reached", "A provider can have at most 50 keys. Remove some keys and try again."],
   link_not_allowed: ["Link not allowed", "Use another link."],
   mcp_env_not_found: ["Variable not found", "Add the variable first."],
   mcp_not_approved: ["Server not approved", "Approve the server first."],
