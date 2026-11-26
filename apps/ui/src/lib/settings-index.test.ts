@@ -20,6 +20,7 @@ describe("settings-index", () => {
     const index = buildSettingsIndex(sources, panes);
     expect(index.some((e) => e.kind === "pane" && e.paneId === "chat")).toBe(true);
     expect(index).toContainEqual({ kind: "option", paneId: "chat", label: "Tool activity" });
+    expect(index).toContainEqual({ kind: "option", paneId: "chat", label: "Show style dashboard" });
     expect(index).toContainEqual({ kind: "card", paneId: "approvals", label: "Approval requests" });
     expect(index.filter((e) => e.kind === "card").length).toBeGreaterThan(10);
     expect(index.filter((e) => e.kind === "option").length).toBeGreaterThan(30);

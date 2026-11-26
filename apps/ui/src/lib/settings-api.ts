@@ -491,9 +491,30 @@ export type UsageSnapshot = {
 export type UsageToolRow = { tool: string | null; calls: number; input_tokens: number; output_tokens: number; cost_usd: number; unpriced: number };
 export type UsageCall = { call_no: number; tool: string | null; model_id: string | null; input_tokens: number | null; output_tokens: number | null; cached_tokens: number; cost_usd: number | null; engine: string; turns: number };
 
+/** 25.7 / 25.10: statistik gaya (Answer length dan Coding rules) dari `GET /api/usage/style`. Tanpa teks UI dari server. */
+export type AnswerLength = "terse" | "brief" | "standard" | "detailed";
+export type CodingRulesLevel = "off" | "lite" | "full" | "ultra";
+export type StyleLevelStat = {
+  level: string;
+  turns: number;
+  output_tokens: number;
+  avg_output_tokens_per_turn: number | null;
+  baseline_level: string | null;
+  estimated: boolean;
+  estimated_saved_tokens: number | null;
+  estimated_saved_usd: number | null;
+};
+export type StyleWindowStats = { answer: StyleLevelStat[]; coding_rules: StyleLevelStat[] };
+export type StyleUsageStats = {
+  terse_vs_brief_ratio: number | null;
+  conversation: StyleWindowStats | null;
+  week: StyleWindowStats;
+};
+
 export const usageApi = {
   tools: (days: number) => apiJson<{ days: number; rows: UsageToolRow[] }>(`/api/usage/tools?days=${days}`),
   calls: (conversationId: string, turnNo: number) => apiJson<{ calls: UsageCall[] }>(`/api/usage/calls?conversation_id=${encodeURIComponent(conversationId)}&turn_no=${turnNo}`),
+  style: (conversationId?: string | null) => apiJson<StyleUsageStats>(conversationId ? `/api/usage/style?conversation_id=${enc(conversationId)}` : "/api/usage/style"),
   get: (days: number) => apiJson<UsageSnapshot>(`/api/usage?days=${days}`),
   /** Hanya `off` atau `shadow`; `on` ditolak backend sampai pemilik memutuskan. */
   setCompression: (mode: "off" | "shadow") => apiJson<{ mode: CompressionMode }>("/api/usage/compression", { method: "PUT", json: { mode } }),

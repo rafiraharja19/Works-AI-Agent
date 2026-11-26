@@ -1,0 +1,42 @@
+OK    tema light aktif pada data-theme — rgb(255, 255, 255)
+OK    chip dashboard gaya tampil (light 720)
+OK    banner 22.6-d muat bersama chip (light 720)
+OK    0 horizontal scroll sebelum buka (light 720)
+OK    klik chip membuka kartu melayang (light 720)
+OK    kartu melayang muat di viewport (light 720) — {"x":198.58734130859375,"y":456.68016052246094,"w":365.1746826171875,"h":339.3241882324219,"left":16,"right":381.1746826171875,"top":287.01806640625,"bottom":626.3422546386719}
+OK    chip dashboard gaya tampil (light 1280)
+OK    banner 22.6-d muat bersama chip (light 1280)
+OK    0 horizontal scroll sebelum buka (light 1280)
+OK    klik chip membuka kartu melayang (light 1280)
+OK    kartu melayang muat di viewport (light 1280) — {"x":592.7783660888672,"y":483.8844757080078,"w":361.5567321777344,"h":335.9623718261719,"left":412,"right":773.5567321777344,"top":315.9032897949219,"bottom":651.8656616210938}
+OK    klik Terse di kartu mengubah label chip
+OK    klik Full di kartu mengubah label chip
+OK    Terse tampil No estimate yet (jujur) dan Coding rules tampil Estimated — {"hasNoEst":true,"hasEst":true,"hasTokens":true}
+OK    Esc menutup kartu melayang
+OK    Settings > Chat menampilkan Answer length = Terse (satu sumber kebenaran)
+OK    matikan Show style dashboard di Settings
+OK    menyembunyikan dashboard menghilangkan chip di chat
+OK    chip dashboard gaya tampil (light 1920)
+OK    banner 22.6-d muat bersama chip (light 1920)
+OK    0 horizontal scroll sebelum buka (light 1920)
+OK    klik chip membuka kartu melayang (light 1920)
+OK    kartu melayang muat di viewport (light 1920) — {"x":912.6409149169922,"y":446.9703063964844,"w":361.2818298339844,"h":409.7221374511719,"left":732,"right":1093.2818298339844,"top":242.10923767089844,"bottom":651.8313751220703}
+OK    tema dark aktif pada data-theme — rgb(28, 28, 30)
+OK    chip dashboard gaya tampil (dark 720)
+OK    banner 22.6-d muat bersama chip (dark 720)
+OK    0 horizontal scroll sebelum buka (dark 720)
+OK    klik chip membuka kartu melayang (dark 720)
+OK    kartu melayang muat di viewport (dark 720) — {"x":196.64524841308594,"y":588.431640625,"w":361.2904968261719,"h":409.73193359375,"left":16,"right":377.2904968261719,"top":383.565673828125,"bottom":793.297607421875}
+OK    chip dashboard gaya tampil (dark 1280)
+OK    banner 22.6-d muat bersama chip (dark 1280)
+OK    0 horizontal scroll sebelum buka (dark 1280)
+OK    klik chip membuka kartu melayang (dark 1280)
+OK    kartu melayang muat di viewport (dark 1280) — {"x":593.0617218017578,"y":446.1387481689453,"w":362.1234436035156,"h":410.676513671875,"left":412,"right":774.1234436035156,"top":240.8004913330078,"bottom":651.4770050048828}
+OK    chip dashboard gaya tampil (dark 1920)
+OK    banner 22.6-d muat bersama chip (dark 1920)
+OK    0 horizontal scroll sebelum buka (dark 1920)
+OK    klik chip membuka kartu melayang (dark 1920)
+OK    kartu melayang muat di viewport (dark 1920) — {"x":913.3055725097656,"y":445.6568298339844,"w":362.61114501953125,"h":411.2297058105469,"left":732,"right":1094.6111450195312,"top":240.04197692871094,"bottom":651.2716827392578}
+OK    warna latar light dan dark benar-benar berbeda — {"light":"rgb(255, 255, 255)","dark":"rgb(28, 28, 30)"}
+
+40/40 lulus
