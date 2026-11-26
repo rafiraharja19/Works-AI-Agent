@@ -1,0 +1,64 @@
+{
+  "checks": {
+    "seed-ollama-provider": 200,
+    "tema-terang-gelap-berubah": {
+      "light": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      },
+      "dark": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "ollama-mati-callout": true,
+    "tombol-start-ollama-muncul": true,
+    "klik-start-ollama": true,
+    "ollama-hidup-setelah-start": true,
+    "accordion-coding-tampil": true,
+    "accordion-spesifikasi-terbuka": true,
+    "cloud-callout-dan-lencana": true,
+    "no-hscroll-light-720": true,
+    "no-hscroll-light-1280": true,
+    "no-hscroll-light-1920": true,
+    "no-hscroll-dark-720": true,
+    "no-hscroll-dark-1280": true,
+    "no-hscroll-dark-1920": true,
+    "confirm-dialog-unduh": true,
+    "confirm-dialog-fokus-cancel": true,
+    "progress-bar-tampil": true,
+    "unduh-selesai-atau-tertangani": true,
+    "sheet-step3-get-more": true
+  },
+  "widths": {
+    "light_720x800": {
+      "horizontalScroll": false
+    },
+    "light_1280x800": {
+      "horizontalScroll": false
+    },
+    "light_1920x1080": {
+      "horizontalScroll": false
+    },
+    "dark_720x800": {
+      "horizontalScroll": false
+    },
+    "dark_1280x800": {
+      "horizontalScroll": false
+    },
+    "dark_1920x1080": {
+      "horizontalScroll": false
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    }
+  },
+  "failures": []
+}

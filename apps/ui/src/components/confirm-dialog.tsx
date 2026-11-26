@@ -22,8 +22,11 @@ type ConfirmDialogProps = {
   description: string;
   /** Perintah/jalur panjang: blok monospace yang bergulir mendatar, kartu tidak melebar. */
   code?: string;
+  /** Rincian tambahan di dalam dialog (mis. ukuran unduhan dan ruang disk tersisa, 25.8). */
+  children?: React.ReactNode;
   confirmLabel: string;
   cancelLabel: string;
+  confirmDisabled?: boolean;
   destructive?: boolean;
   onConfirm: () => Promise<void> | void;
 };
@@ -34,8 +37,10 @@ export function ConfirmDialog({
   title,
   description,
   code,
+  children,
   confirmLabel,
   cancelLabel,
+  confirmDisabled = false,
   destructive = false,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -93,6 +98,7 @@ export function ConfirmDialog({
             <CodeView code={code} variant="compact" label="Command" className="rounded-lg" />
           </div>
         ) : null}
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel ref={cancelRef} disabled={pending}>
             {cancelLabel}
@@ -103,7 +109,7 @@ export function ConfirmDialog({
           <AlertDialogPrimitive.Action asChild>
             <UnstyledButton
               type="button"
-              disabled={pending}
+              disabled={pending || confirmDisabled}
               onClick={(event) => {
                 event.preventDefault();
                 void confirm();

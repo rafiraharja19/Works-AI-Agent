@@ -142,6 +142,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 const TONES = {
   neutral: "bg-surface-2 text-secondary-foreground",
+  info: "bg-info-bg text-info",
   good: "bg-success-bg text-success",
   warn: "bg-warning-bg text-warning",
   bad: "bg-destructive/15 text-destructive-text",

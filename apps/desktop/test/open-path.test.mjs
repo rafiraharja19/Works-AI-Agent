@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import test from "node:test";
-import { openFileInRoots } from "../src/path-ipc.mjs";
+import { findLmStudioExe, openFileInRoots, openLmStudio } from "../src/path-ipc.mjs";
 
 const setup = () => {
   const root = mkdtempSync(join(tmpdir(), "works-open-"));
@@ -44,4 +44,35 @@ test("L5.7: symlink keluar root ditolak (bila OS mengizinkan membuat symlink)", 
     return; // tanpa hak symlink (Windows biasa): lewati
   }
   assert.throws(() => openFileInRoots(deps, join(root, "link.txt"), [root]), /di luar/);
+});
+
+test("25.8 (KL-4): openLmStudio membuka jalur yang dipin dan mengabaikan argumen tambahan", async () => {
+  const localAppData = mkdtempSync(join(tmpdir(), "works-lms-"));
+  const dir = join(localAppData, "Programs", "LM Studio");
+  mkdirSync(dir, { recursive: true });
+  const exe = join(dir, "LM Studio.exe");
+  writeFileSync(exe, "stub");
+
+  const calls = [];
+  const deps = {
+    platform: "win32",
+    env: { LOCALAPPDATA: localAppData },
+    shell: { openPath: async (p) => (calls.push(p), "") },
+  };
+  assert.equal(findLmStudioExe({ LOCALAPPDATA: localAppData }), exe);
+  // Simulasikan argumen asing dari renderer yang diteruskan; harus diabaikan sepenuhnya.
+  const res = await openLmStudio(deps, "C:\\Windows\\System32\\calc.exe");
+  assert.deepEqual(res, { ok: true });
+  assert.deepEqual(calls, [exe]);
+
+  // Bila tidak terpasang: tidak memanggil shell.openPath
+  const emptyLocal = mkdtempSync(join(tmpdir(), "works-lms-empty-"));
+  const resMissing = await openLmStudio({ ...deps, env: { LOCALAPPDATA: emptyLocal } });
+  assert.deepEqual(resMissing, { ok: false, code: "not_installed" });
+  assert.equal(calls.length, 1);
+
+  // LOCALAPPDATA UNC atau relatif ditolak
+  assert.equal(findLmStudioExe({ LOCALAPPDATA: "\\\\evil\\share" }), null);
+  assert.equal(findLmStudioExe({ LOCALAPPDATA: "relative\\dir" }), null);
+  assert.deepEqual(await openLmStudio({ ...deps, platform: "linux" }), { ok: false, code: "unsupported" });
 });

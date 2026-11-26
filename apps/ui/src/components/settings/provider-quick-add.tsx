@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -6,8 +6,10 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { Badge, inputClass } from "@/components/kit";
+import { LocalModelCatalog, useLocalPullState } from "@/components/settings/local-model-catalog";
 import { StartLocalButton } from "@/components/settings/start-local-button";
-import { providersApi, type ProbeCatalogEntry, type Provider, type ProviderPreset } from "@/lib/settings-api";
+import { isRemoteBrowser } from "@/lib/api";
+import { providersApi, type LocalCatalogModel, type ProbeCatalogEntry, type Provider, type ProviderPreset } from "@/lib/settings-api";
 
 type Step = 1 | 2 | 3 | "adv";
 const SUGGESTED = 3; // probe hanya mengembalikan id model, jadi tanpa data katalog (22.2-e) yang dicentang awal = tiga pertama
@@ -43,9 +45,58 @@ export function ProviderSheet({
   const [probedCatalog, setProbedCatalog] = useState<Record<string, ProbeCatalogEntry>>({});
   const [chosen, setChosen] = useState<string[]>([]);
   const [manual, setManual] = useState("");
+  const [refreshingLms, setRefreshingLms] = useState(false);
+  const { pull } = useLocalPullState();
 
   const all = presets.data ?? [];
   const pick = all.find((preset) => preset.id === pickId);
+  const localStatus = useQuery({
+    queryKey: ["local-runtime-status"],
+    queryFn: providersApi.localStatus,
+    enabled: step === 3 && pick?.id === "lmstudio",
+    retry: false,
+  });
+  const lmsInstalled = Boolean(localStatus.data?.find((item) => item.preset_id === "lmstudio")?.installed);
+  const canDesktopLmStudio = lmsInstalled && !isRemoteBrowser() && Boolean(window.works?.desktop?.openLmStudio);
+
+  const handleOllamaModelReady = useCallback((entry: LocalCatalogModel) => {
+    setModels((current) => (current.includes(entry.ref) ? current : [...current, entry.ref]));
+    setChosen((current) => (current.includes(entry.ref) ? current : [...current, entry.ref]));
+  }, []);
+
+  async function handleOpenLmStudio() {
+    const opener = window.works?.desktop?.openLmStudio;
+    if (!opener) return;
+    setError(null);
+    const result = await opener();
+    if (!result.ok) {
+      setError(result.code === "not_installed" ? "LM Studio is not installed in its usual place." : "Works could not open LM Studio.");
+    }
+  }
+
+  async function handleRefreshLmStudio(preset: ProviderPreset) {
+    if (refreshingLms) return;
+    setRefreshingLms(true);
+    setError(null);
+    try {
+      const result = await providersApi.probe({ kind: preset.kind, base_url: address.trim() || preset.base_url, api_key: null });
+      if (!result.ok) {
+        setError(result.status === "not_reachable" ? "Nothing is answering at this address. Start LM Studio and try again." : result.detail || "Could not refresh models.");
+        return;
+      }
+      setModels(result.models);
+      setProbedCatalog(result.catalog ?? {});
+      setChosen((current) => {
+        const kept = current.filter((id) => result.models.includes(id));
+        const added = result.models.filter((id) => !models.includes(id));
+        return kept.length || added.length ? [...new Set([...kept, ...added])] : result.models.slice(0, SUGGESTED);
+      });
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setRefreshingLms(false);
+    }
+  }
   const needle = q.trim().toLowerCase();
   const list = all.filter((preset) => preset.name.toLowerCase().includes(needle));
   const groups = [...new Set(list.map((preset) => preset.group))];
@@ -92,10 +143,11 @@ export function ProviderSheet({
 
   async function add(preset: ProviderPreset) {
     const ids = models.length ? chosen : manual.trim() ? [manual.trim()] : [];
-    const price = preset.local ? { input_usd_per_mtok: 0, output_usd_per_mtok: 0 } : {};
     // Harga katalog tidak ditulis ke provider_models (ADR §9.4 D-4); hanya kapabilitas yang diteruskan.
     const list = ids.map((model_id) => {
       const caps = probedCatalog[model_id]?.capabilities;
+      const isCloudTag = preset.id === "ollama" && model_id.endsWith("-cloud");
+      const price = preset.local && !isCloudTag ? { input_usd_per_mtok: 0, output_usd_per_mtok: 0 } : {};
       return { model_id, ...(caps && Object.keys(caps).length ? { capabilities: caps } : {}), ...price };
     });
     // Preset memaksa alamatnya sendiri; alamat lokal yang diubah pemilik dikirim sebagai isian kustom.
@@ -229,10 +281,14 @@ export function ProviderSheet({
       <>
         {models.length ? (
           <div role="group" aria-label="Models" className={LIST}>
+            {pick.id === "ollama" ? <h4 className="bg-surface px-2.5 py-1.5 text-caption text-muted-foreground">On this computer</h4> : null}
             {models.map((id) => {
               const on = chosen.includes(id);
               const cat = probedCatalog[id];
-              const priceEl = pick.local ? (
+              const isCloudTag = pick.id === "ollama" && id.endsWith("-cloud");
+              const priceEl = isCloudTag ? (
+                <Badge tone="info">Cloud</Badge>
+              ) : pick.local ? (
                 <span className={hint}>Free</span>
               ) : cat && cat.input_usd_per_mtok !== null && cat.output_usd_per_mtok !== null ? (
                 cat.input_usd_per_mtok === 0 && cat.output_usd_per_mtok === 0 ? (
@@ -267,6 +323,26 @@ export function ProviderSheet({
             <input id="manual-model" className={`${inputClass} mt-1`} value={manual} onChange={(event) => setManual(event.target.value)} placeholder="Name as the provider spells it" />
           </div>
         )}
+        {pick.id === "lmstudio" && canDesktopLmStudio ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <span className={`${hint} min-w-0 flex-1`}>Download models in LM Studio, then refresh this list.</span>
+            <Button size="sm" variant="secondary" onClick={() => void handleOpenLmStudio()}>
+              Open LM Studio
+            </Button>
+            <Button size="sm" variant="secondary" disabled={refreshingLms} onClick={() => void handleRefreshLmStudio(pick)}>
+              {refreshingLms ? "Refreshing…" : "Refresh models"}
+            </Button>
+          </div>
+        ) : null}
+        {pick.id === "ollama" ? (
+          <div className="mt-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-callout font-semibold">Get more</h4>
+              {pull?.state === "running" ? <span className={hint}>1 downloading</span> : null}
+            </div>
+            <LocalModelCatalog mode="sheet" registeredIds={new Set(models)} onModelReady={handleOllamaModelReady} />
+          </div>
+        ) : null}
         <p className={`${hint} mt-2`}>
           {`${
             pick.local

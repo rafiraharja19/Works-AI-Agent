@@ -1,6 +1,6 @@
 /** Klien tipis untuk endpoint pengaturan backend (provider, kunci API, izin folder, MCP, subagent, anggaran, backup). */
 
-import { apiJson } from "@/lib/api";
+import { ApiError, apiJson, apiUrl, authHeaders } from "@/lib/api";
 
 const enc = encodeURIComponent;
 
@@ -134,6 +134,141 @@ export type LocalRuntime = { preset_id: string; name: string; installed: boolean
 export type LocalStartStatus = "already_running" | "not_installed" | "started" | "timeout" | "failed";
 export type LocalStartResult = { status: LocalStartStatus; preset_id: string; name: string; spawned: boolean };
 
+/** Katalog dan unduh model Ollama (25.5 / 25.8, KL-5). */
+export type LocalCatalogGroup = "Coding" | "General" | "Small & fast" | "Vision" | "Embeddings" | "Cloud";
+export type LocalModelCapabilities = { tools: boolean; vision: boolean; thinking: boolean; embedding: boolean };
+export type LocalPullSnapshot = {
+  model: string;
+  state: "running" | "done" | "cancelled" | "failed";
+  status: string;
+  completed: number;
+  total: number;
+  code: string | null;
+};
+export type LocalCatalogModel = {
+  name: string;
+  tag: string;
+  ref: string;
+  family: string;
+  group: LocalCatalogGroup;
+  params: number;
+  quant: string | null;
+  size_bytes: number | null;
+  context_tokens: number;
+  capabilities: LocalModelCapabilities;
+  license: string;
+  min_ram_gb: number | null;
+  runs_on: "local" | "cloud";
+  source_url: string;
+  verified_at: string;
+  installed: boolean;
+  installed_size_bytes: number | null;
+};
+export type LocalModelsResponse = {
+  ollama_reachable: boolean;
+  models: LocalCatalogModel[];
+  other_installed: { name: string; size_bytes: number | null }[];
+  disk_free_bytes: number | null;
+  pull: LocalPullSnapshot | null;
+};
+
+export class LocalPullError extends ApiError {
+  constructor(
+    message: string,
+    status: number,
+    code: string,
+    readonly requiredBytes?: number,
+    readonly freeBytes?: number,
+  ) {
+    super("http", message, status, code);
+    this.name = "LocalPullError";
+  }
+}
+
+async function pullLocalModelStream(
+  model: string,
+  onEvent: (kind: "progress" | "done" | "cancelled" | "error", data: LocalPullSnapshot) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(apiUrl("/api/providers/local/pull"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...authHeaders() },
+      body: JSON.stringify({ model }),
+      signal,
+    });
+  } catch {
+    throw new ApiError("offline", "Works could not reach the local backend.");
+  }
+  if (!response.ok) {
+    let code = "ollama_error";
+    let message = `Request failed (${response.status})`;
+    let requiredBytes: number | undefined;
+    let freeBytes: number | undefined;
+    try {
+      const body = (await response.json()) as { detail?: { code?: string; message?: string; required_bytes?: number; free_bytes?: number } | string };
+      if (typeof body.detail === "string") {
+        message = body.detail;
+      } else if (body.detail && typeof body.detail === "object") {
+        if (typeof body.detail.code === "string") code = body.detail.code;
+        if (typeof body.detail.message === "string") message = body.detail.message;
+        if (typeof body.detail.required_bytes === "number") requiredBytes = body.detail.required_bytes;
+        if (typeof body.detail.free_bytes === "number") freeBytes = body.detail.free_bytes;
+      }
+    } catch {
+      // gunakan nilai bawaan
+    }
+    throw new LocalPullError(message, response.status, code, requiredBytes, freeBytes);
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let eventName = "progress";
+  let dataLines: string[] = [];
+  const flush = () => {
+    if (!dataLines.length) return;
+    const raw = dataLines.join("\n");
+    dataLines = [];
+    const kind = eventName;
+    eventName = "progress";
+    if (kind !== "progress" && kind !== "done" && kind !== "cancelled" && kind !== "error") return;
+    try {
+      const parsed = JSON.parse(raw) as LocalPullSnapshot;
+      onEvent(kind, parsed);
+    } catch {
+      // abaikan bingkai rusak
+    }
+  };
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (line === "") {
+          flush();
+        } else if (line.startsWith(":")) {
+          // keepalive
+        } else if (line.startsWith("event:")) {
+          eventName = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLines.push(line.slice(5).trimStart());
+        }
+      }
+    }
+    if (buffer.trim()) {
+      if (buffer.startsWith("data:")) dataLines.push(buffer.slice(5).trimStart());
+    }
+    flush();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export type QuickAddInput = {
   preset_id?: string;
   provider_id?: string;
@@ -150,6 +285,9 @@ export const providersApi = {
   probe: (input: { kind: ProviderKind; base_url: string | null; api_key?: string | null }) => apiJson<ProbeResult>("/api/providers/probe", { method: "POST", json: input }),
   localStatus: async () => (await apiJson<{ runtimes: LocalRuntime[] }>("/api/providers/local/status")).runtimes,
   localStart: (presetId: string) => apiJson<LocalStartResult>("/api/providers/local/start", { method: "POST", json: { preset_id: presetId } }),
+  localModels: () => apiJson<LocalModelsResponse>("/api/providers/local/models"),
+  pullLocalModel: pullLocalModelStream,
+  cancelLocalPull: () => apiJson<{ status: string; model?: string }>("/api/providers/local/pull", { method: "DELETE" }),
   catalog: () => apiJson<ModelCatalogStatus>("/api/providers/catalog"),
   refreshCatalog: () => apiJson<ModelCatalogStatus>("/api/providers/catalog/refresh", { method: "POST" }),
   saveCatalogSettings: (auto_refresh: boolean) => apiJson<ModelCatalogStatus>("/api/providers/catalog/settings", { method: "PUT", json: { auto_refresh } }),

@@ -20,7 +20,7 @@ import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotific
 import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
-import { openFileInRoots, openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
+import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { SPLASH_FADE_MS, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
@@ -786,6 +786,8 @@ function registerIpc() {
   ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
   ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));
   ipcMain.handle("desktop:pick-file", (event, filter, defaultPath) => (assertTrusted(event), pickFile(pathDeps(), filter, defaultPath)));
+  // KL-4 (25.8): buka LM Studio dari jalur yang dipin; semua argumen dari renderer diabaikan.
+  ipcMain.handle("local-app:open-lm-studio", (event) => (assertTrusted(event), openLmStudio({ shell, platform: process.platform, env: process.env })));
   ipcMain.handle("desktop:notify", (event, request) => {
     assertTrusted(event);
     const item = normalizeNotifyRequest(request);

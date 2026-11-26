@@ -1,7 +1,7 @@
 // IPC jalur (3.9 + A4): buka folder, buka terminal, pilih folder/berkas. Semua argumen dari renderer divalidasi DI SINI (proses utama);
 // jalur tidak pernah diinterpolasi ke string perintah. Dependensi (shell, spawn, dialog) diinjeksi agar bisa diuji tanpa Electron.
 import { realpathSync, statSync } from "node:fs";
-import { extname, isAbsolute, relative, resolve } from "node:path";
+import { extname, isAbsolute, join, relative, resolve } from "node:path";
 
 const MAX_PATH = 4096;
 
@@ -104,4 +104,35 @@ export async function pickFile(deps, filter = "all", defaultPath) {
   if (deps.testPick !== undefined) return deps.testPick || null;
   const result = await deps.dialog.showOpenDialog(deps.window ?? undefined, { properties: ["openFile"], filters: FILE_FILTERS[filter], defaultPath: safeDefault(defaultPath) });
   return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+}
+
+/**
+ * Lokasi pasang resmi LM Studio di Windows (25.8, KL-4). Jalur dipin di kode; tidak pernah menerima argumen dari renderer.
+ * Mengembalikan jalur berkas yang ada atau `null`.
+ */
+export function findLmStudioExe(env = process.env) {
+  const local = env?.LOCALAPPDATA;
+  if (typeof local !== "string" || !local.trim() || local.includes("\0") || /^[\\/]{2}/.test(local) || !isAbsolute(local)) return null;
+  const base = resolve(local);
+  const candidates = [
+    join(base, "Programs", "LM Studio", "LM Studio.exe"),
+    join(base, "LM-Studio", "LM Studio.exe"),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      // lanjut ke kandidat berikutnya
+    }
+  }
+  return null;
+}
+
+/** Buka aplikasi desktop LM Studio dari lokasi yang dipin (25.8, KL-4). Semua argumen renderer diabaikan. */
+export async function openLmStudio(deps) {
+  if (deps.platform !== "win32") return { ok: false, code: "unsupported" };
+  const exe = findLmStudioExe(deps.env ?? process.env);
+  if (!exe) return { ok: false, code: "not_installed" };
+  const error = await deps.shell.openPath(exe);
+  return error ? { ok: false, code: "open_failed" } : { ok: true };
 }
