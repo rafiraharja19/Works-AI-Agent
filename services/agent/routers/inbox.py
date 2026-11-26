@@ -8,6 +8,7 @@ import asyncio
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter
 
@@ -174,19 +175,45 @@ async def get_inbox() -> dict:
     return await asyncio.to_thread(collect)
 
 
+def _is_local_provider(item: dict[str, Any], local_hosts: tuple[str, ...]) -> bool:
+    """Provider lokal (tanpa wajib kunci): selain ``gemini`` bawaan (mengabaikan ``base_url``), ber-URL HTTP(S) loopback."""
+    if item.get("kind") == "gemini":
+        return False
+    url = item.get("base_url")
+    if not isinstance(url, str) or not url.strip():
+        return False
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return False
+    return parts.scheme in ("http", "https") and (parts.hostname or "").lower() in local_hosts
+
+
 def setup_status() -> dict[str, Any]:
     import provider_admin
 
     providers = provider_admin.list_providers()
-    usable = [item["id"] for item in providers if item["enabled"] and item["has_key"]]
+    with_key = [item["id"] for item in providers if item["enabled"] and item["has_key"]]
+    ready_providers = [
+        item["id"]
+        for item in providers
+        if item["enabled"] and (item["has_key"] or _is_local_provider(item, provider_admin.LOCAL_HOSTS))
+    ]
     folders = len(audit.list_folders())
     docker = executor.docker_available()
     steps = [
-        {"id": "provider", "done": bool(usable), "required": True},
+        {"id": "provider", "done": bool(ready_providers), "required": True},
         {"id": "folders", "done": folders > 0, "required": False},
         {"id": "docker", "done": docker, "required": False},
     ]
-    return {"ready": bool(usable), "providers_with_key": usable, "folders": folders, "docker": docker, "steps": steps}
+    return {
+        "ready": bool(ready_providers),
+        "providers_with_key": with_key,
+        "ready_providers": ready_providers,
+        "folders": folders,
+        "docker": docker,
+        "steps": steps,
+    }
 
 
 @router.get("/api/setup/status")

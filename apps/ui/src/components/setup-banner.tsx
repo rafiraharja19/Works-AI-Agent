@@ -3,7 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import { WarningCard } from "@/components/warning-card";
 import { useSetupStatus } from "@/lib/inbox-api";
 
-/** Di atas chat: pengingat bila belum ada provider berkunci (tanpa ini pengguna baru tahu setelah kirim pesan gagal). Tombol membuka Settings › Models & keys. */
+/** Di atas chat: pengingat bila belum ada provider siap (berkunci atau lokal); tanpa ini pengguna baru tahu setelah kirim pesan gagal. Tombol membuka Settings › Models & keys. */
 export function SetupBanner() {
   const status = useSetupStatus();
   const navigate = useNavigate();

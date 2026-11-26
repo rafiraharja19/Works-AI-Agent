@@ -14,8 +14,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const NOT_READY = { ready: false, providers_with_key: [], folders: 0, docker: false, steps: [{ id: "provider", done: false, required: true }] };
-const READY = { ...NOT_READY, ready: true, providers_with_key: ["gemini"], steps: [{ id: "provider", done: true, required: true }] };
+const NOT_READY = { ready: false, providers_with_key: [], ready_providers: [], folders: 0, docker: false, steps: [{ id: "provider", done: false, required: true }] };
+const READY = { ...NOT_READY, ready: true, providers_with_key: ["gemini"], ready_providers: ["gemini"], steps: [{ id: "provider", done: true, required: true }] };
+const LOCAL_READY = { ...NOT_READY, ready: true, providers_with_key: [], ready_providers: ["ollama"], steps: [{ id: "provider", done: true, required: true }] };
 
 describe("SetupBanner", () => {
   it("reminds the user to finish setup when no provider has a key", async () => {
@@ -29,6 +30,12 @@ describe("SetupBanner", () => {
 
   it("stays out of the way once a provider is connected", async () => {
     stubBackend({ "GET /api/setup/status": READY });
+    const { container } = renderWithApp(<SetupBanner />);
+    await waitFor(() => expect(container.querySelector("[role=status]")).toBeNull());
+  });
+
+  it("stays out of the way when only a local provider without a key is ready", async () => {
+    stubBackend({ "GET /api/setup/status": LOCAL_READY });
     const { container } = renderWithApp(<SetupBanner />);
     await waitFor(() => expect(container.querySelector("[role=status]")).toBeNull());
   });

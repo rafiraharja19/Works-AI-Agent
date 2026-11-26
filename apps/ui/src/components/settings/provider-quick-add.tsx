@@ -108,8 +108,11 @@ export function ProviderSheet({
           ? { provider_id: preset.id, kind: preset.kind, name: preset.name, base_url: address.trim(), models: list }
           : { preset_id: preset.id, api_key: preset.local ? null : key.trim(), models: list },
       );
-      await queryClient.invalidateQueries({ queryKey: ["providers"] });
-      await queryClient.invalidateQueries({ queryKey: ["models"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["models"] }),
+        queryClient.invalidateQueries({ queryKey: ["setup-status"] }),
+      ]);
       onClose();
     } catch (e) {
       setError(messageOf(e));

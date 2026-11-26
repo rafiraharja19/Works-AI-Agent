@@ -40,8 +40,8 @@ function setup(extra: Record<string, unknown> = {}) {
     "POST /api/providers/quick-add": { provider: {}, models: [] },
     ...extra,
   });
-  renderWithApp(<ProvidersSection />);
-  return calls;
+  const rendered = renderWithApp(<ProvidersSection />);
+  return Object.assign(calls, { client: rendered.client });
 }
 
 const openSheet = async () => {
@@ -84,6 +84,7 @@ describe("step 1: choose a provider", () => {
 describe("Ollama and Groq without typing an id, a URL or secret:", () => {
   it("adds Ollama: address prefilled, no key, local models priced free", async () => {
     const calls = setup();
+    const invalidate = vi.spyOn(calls.client, "invalidateQueries");
     await openSheet();
     await pickPreset("Ollama");
     const address = (await screen.findByLabelText("Address")) as HTMLInputElement;
@@ -98,6 +99,7 @@ describe("Ollama and Groq without typing an id, a URL or secret:", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const add = calls.find((call) => call.key === "POST /api/providers/quick-add")!.body as { preset_id: string; models: { model_id: string; input_usd_per_mtok: number }[] };
     expect(add.preset_id).toBe("ollama");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["setup-status"] });
     expect(add.models.map((m) => m.model_id)).toEqual(["m-1", "m-2", "m-3"]);
     expect(add.models[0].input_usd_per_mtok).toBe(0);
     expect(calls.find((call) => call.key === "POST /api/providers/probe")!.body).toMatchObject({ base_url: "http://localhost:11434/v1", api_key: null });

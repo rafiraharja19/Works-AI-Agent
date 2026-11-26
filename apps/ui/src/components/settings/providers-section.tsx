@@ -73,7 +73,10 @@ function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone:
           editing ? "Provider updated" : "Provider added",
         );
         if (ok) {
-          await queryClient.invalidateQueries({ queryKey: ["providers"] });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["providers"] }),
+            queryClient.invalidateQueries({ queryKey: ["setup-status"] }),
+          ]);
           onDone();
         }
       }}
@@ -218,9 +221,12 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
                             onSelect={async () => {
                               if (!(await confirmAction(`"${provider.name}" and its models are deleted.`, { title: "Delete provider?", confirmLabel: "Delete", destructive: true }))) return;
                               if (await run(() => providersApi.remove(provider.id), "Provider deleted")) {
-                                await queryClient.invalidateQueries({ queryKey: ["providers"] });
-                                await queryClient.invalidateQueries({ queryKey: ["models"] });
-                                await queryClient.invalidateQueries({ queryKey: ["roles"] });
+                                await Promise.all([
+                                  queryClient.invalidateQueries({ queryKey: ["providers"] }),
+                                  queryClient.invalidateQueries({ queryKey: ["models"] }),
+                                  queryClient.invalidateQueries({ queryKey: ["roles"] }),
+                                  queryClient.invalidateQueries({ queryKey: ["setup-status"] }),
+                                ]);
                               }
                             }}
                           >
