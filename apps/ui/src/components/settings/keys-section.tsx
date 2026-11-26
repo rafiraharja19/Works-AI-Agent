@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight, ChevronUp, KeyRound, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { confirmAction } from "@/lib/confirm";
-import { secretsApi, type SecretStatus } from "@/lib/settings-api";
-import { Badge, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
-import { ChevronDown, ChevronUp, KeyRound, MoreHorizontal } from "lucide-react";
-import { IconButton } from "@/components/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { IconButton } from "@/components/icon-button";
+import { Badge, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
+import { useDeveloperMode } from "@/components/settings/diagnostics-section";
+import { KeyImportDialog } from "@/components/settings/key-import-dialog";
+import { confirmAction } from "@/lib/confirm";
+import { providersApi, secretsApi, type Provider, type ProviderKey, type SecretStatus } from "@/lib/settings-api";
+
+const KEYS_PAGE_SIZE = 8;
 
 function statusBadge(secret: SecretStatus) {
   if (secret.source === "gui") return <Badge tone="good">Saved in the app</Badge>;
@@ -34,6 +38,350 @@ const KEY_TEXT: Record<string, { label: string; hint: string }> = {
   brave_api_key: { label: "Brave Search", hint: "Used when Tavily is out of quota or not answering" },
   claude_code_oauth_token: { label: "Claude Code token", hint: "For the reviewer and coding agents (claude setup-token)" },
 };
+
+function isLocalWithoutKeys(provider: Provider): boolean {
+  if (provider.keys.length > 0 || provider.api_key_ref) return false;
+  if (provider.id === "ollama" || provider.id === "lmstudio") return true;
+  if (provider.base_url && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(provider.base_url)) return true;
+  return false;
+}
+
+function ownedSecretNames(providers: Provider[]): Set<string> {
+  const names = new Set<string>();
+  for (const provider of providers) {
+    const refs = [provider.api_key_ref, ...(provider.extra_key_refs ?? []), ...provider.keys.map((k) => k.ref)];
+    for (const ref of refs) {
+      if (!ref) continue;
+      if (ref.startsWith("secret:")) names.add(ref.slice(7));
+      else if (ref.startsWith("env:")) names.add(ref.slice(4).toLowerCase());
+    }
+  }
+  return names;
+}
+
+export function formatCompactTokens(tokens: number): string {
+  if (!Number.isFinite(tokens) || tokens <= 0) return "0";
+  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(Math.round(tokens));
+}
+
+function disabledReasonText(reason: string | null, lastErrorCode?: number | null): string {
+  const code = reason ?? (lastErrorCode ? `http_${lastErrorCode}` : null);
+  if (code === "http_402") return "billing issue";
+  return "key rejected";
+}
+
+function remainingSeconds(key: ProviderKey, nowMs: number, fetchedAtMs: number): number {
+  if (key.state !== "cooldown") return 0;
+  if (key.cooldown_until) {
+    const target = Date.parse(key.cooldown_until);
+    if (Number.isFinite(target)) {
+      return Math.max(0, Math.ceil((target - nowMs) / 1000));
+    }
+  }
+  const elapsed = Math.max(0, Math.floor((nowMs - fetchedAtMs) / 1000));
+  return Math.max(0, key.cooldown_seconds - elapsed);
+}
+
+/** Ticker 1 detik hanya aktif bila ada kunci yang sedang cooldown. */
+function useCooldownClock(active: boolean): number {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  return nowMs;
+}
+
+/** Baris provider yang dapat dibuka menjadi daftar kunci pool (25.9, mockup-fase-25-34.html tab D1). */
+function ProviderKeysRow({
+  provider,
+  allProviders,
+  open,
+  onToggle,
+  onOpenImport,
+  fetchedAtMs,
+}: {
+  provider: Provider;
+  allProviders: Provider[];
+  open: boolean;
+  onToggle: () => void;
+  onOpenImport: (provider: Provider) => void;
+  fetchedAtMs: number;
+}) {
+  const dev = useDeveloperMode();
+  const queryClient = useQueryClient();
+  const panelId = useId();
+  const { busy, run } = useAction();
+  const [showAll, setShowAll] = useState(false);
+
+  const hasCoolingInData = provider.keys.some((key) => key.state === "cooldown");
+  const nowMs = useCooldownClock(hasCoolingInData);
+
+  const liveKeys = useMemo(
+    () =>
+      provider.keys.map((key) => {
+        const rem = remainingSeconds(key, nowMs, fetchedAtMs);
+        const effectiveState = key.state === "cooldown" && rem <= 0 ? "active" : key.state;
+        return { key, remaining: rem, effectiveState };
+      }),
+    [provider.keys, nowMs, fetchedAtMs],
+  );
+
+  // Bila hitung mundur baru saja selesai di sisi klien, segarkan daftar provider dari backend sekali.
+  const prevCoolingRef = useRef(hasCoolingInData);
+  const currentCooling = liveKeys.some((item) => item.effectiveState === "cooldown");
+  useEffect(() => {
+    if (prevCoolingRef.current && !currentCooling && hasCoolingInData) {
+      void queryClient.invalidateQueries({ queryKey: ["providers"] });
+    }
+    prevCoolingRef.current = currentCooling;
+  }, [currentCooling, hasCoolingInData, queryClient]);
+
+  const totalKeys = liveKeys.length;
+  const coolingItems = liveKeys.filter((item) => item.effectiveState === "cooldown");
+  const disabledItems = liveKeys.filter((item) => item.effectiveState === "disabled");
+  const readyItems = liveKeys.filter((item) => item.effectiveState === "active" && item.key.has_key);
+  const coolingCount = coolingItems.length;
+  const disabledCount = disabledItems.length;
+  const readyCount = readyItems.length;
+  const hasAnyKey = liveKeys.some((item) => item.key.has_key);
+  const allAtLimit = totalKeys > 0 && hasAnyKey && readyCount === 0 && coolingCount > 0;
+  const allDisabled = totalKeys > 0 && disabledCount === totalKeys;
+  const shortestCooldown = coolingItems.reduce((min, item) => (min === 0 || item.remaining < min ? item.remaining : min), 0);
+
+  const firstReadyRef = readyItems[0]?.key.ref ?? null;
+  const showInUse = provider.key_strategy === "priority" || readyCount === 1;
+
+  const strategyNote =
+    totalKeys > 1
+      ? provider.key_strategy === "priority"
+        ? "uses the first ready key, moves on at the limit"
+        : "takes turns across ready keys"
+      : null;
+
+  const subtitleParts: string[] = [];
+  if (totalKeys === 0) {
+    subtitleParts.push("No keys yet");
+  } else {
+    subtitleParts.push(`${totalKeys} ${totalKeys === 1 ? "key" : "keys"}`);
+    if (coolingCount > 0) subtitleParts.push(`${coolingCount} cooling down`);
+    if (disabledCount > 0) subtitleParts.push(`${disabledCount} disabled`);
+    if (strategyNote) subtitleParts.push(strategyNote);
+  }
+
+  const collapsedHint = !open && totalKeys === 1 ? liveKeys[0]?.key.hint : null;
+  const visibleKeys = showAll ? liveKeys : liveKeys.slice(0, KEYS_PAGE_SIZE);
+
+  async function handleResetCooldowns() {
+    if (await run(() => providersApi.resetKeys(provider.id), "Cooldowns reset")) {
+      await queryClient.invalidateQueries({ queryKey: ["providers"] });
+    }
+  }
+
+  async function handleReenableKeys() {
+    if (await run(() => providersApi.resetKeys(provider.id), "Keys re-enabled")) {
+      await queryClient.invalidateQueries({ queryKey: ["providers"] });
+    }
+  }
+
+  async function handleRemoveKey(key: ProviderKey, displayLabel: string) {
+    const ok = await confirmAction(`Remove ${displayLabel} from ${provider.name}? Works will stop using this key.`, {
+      title: "Remove API key?",
+      confirmLabel: "Remove",
+      destructive: true,
+    });
+    if (!ok) return;
+
+    const currentRefs = [provider.api_key_ref, ...(provider.extra_key_refs ?? [])].filter((ref): ref is string => Boolean(ref));
+    const remainingRefs = currentRefs.filter((ref) => ref !== key.ref);
+    const nextPrimary = remainingRefs[0] ?? null;
+    const nextExtras = remainingRefs.slice(1);
+
+    const saved = await run(async () => {
+      await providersApi.save(provider.id, {
+        kind: provider.kind,
+        name: provider.name,
+        base_url: provider.base_url,
+        api_key_ref: nextPrimary,
+        extra_key_refs: nextExtras,
+        key_strategy: provider.key_strategy,
+        enabled: provider.enabled,
+        daily_request_limit: provider.daily_request_limit,
+      });
+      if (key.ref.startsWith("secret:")) {
+        const usedElsewhere = allProviders.some(
+          (other) =>
+            other.id !== provider.id &&
+            (other.api_key_ref === key.ref || (other.extra_key_refs ?? []).includes(key.ref)),
+        );
+        if (!usedElsewhere) {
+          try {
+            await secretsApi.remove(key.ref.slice(7));
+          } catch {
+            // abaikan bila rahasia sudah tidak ada di penyimpanan
+          }
+        }
+      }
+    }, "Key removed");
+
+    if (saved) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["secrets"] }),
+        queryClient.invalidateQueries({ queryKey: ["setup-status"] }),
+      ]);
+    }
+  }
+
+  return (
+    <li className="border-t-[0.5px] border-border first:border-t-0">
+      <div className="flex flex-wrap items-center gap-2 px-3.5 py-[9px] text-callout">
+        <UnstyledButton
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-control py-0.5 text-left hover:text-foreground"
+        >
+          {open ? (
+            <ChevronDown className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
+          ) : (
+            <ChevronRight className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
+          )}
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-foreground">{provider.name}</span>
+            <span className="text-footnote text-muted-foreground">{subtitleParts.join(" · ")}</span>
+          </span>
+        </UnstyledButton>
+        {collapsedHint ? <span className="font-mono text-footnote text-muted-foreground">{collapsedHint}</span> : null}
+        {!hasAnyKey ? (
+          <Badge>Not set</Badge>
+        ) : allAtLimit ? (
+          <Badge tone="warn">All at limit</Badge>
+        ) : disabledCount > 0 ? (
+          <Badge tone="bad">{disabledCount} disabled</Badge>
+        ) : (
+          <Badge tone="good">Saved</Badge>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton size="sm" label={`More actions for ${provider.name}`}>
+              <MoreHorizontal />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onOpenImport(provider)}>Import keys…</DropdownMenuItem>
+            {coolingCount > 0 || disabledCount > 0 ? (
+              <DropdownMenuItem disabled={busy} onSelect={() => void handleReenableKeys()}>
+                Re-enable keys
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {open ? (
+        <div id={panelId} role="region" aria-label={`Keys for ${provider.name}`}>
+          {allAtLimit ? (
+            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">
+              All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} at their limit. Chat uses the fallback model from Roles until a key is ready
+              {shortestCooldown > 0 ? `, in about ${shortestCooldown} ${shortestCooldown === 1 ? "second" : "seconds"}` : ""}.
+            </p>
+          ) : allDisabled ? (
+            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+              All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} disabled. Chat uses the fallback model from Roles until you import new keys or re-enable them.
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border bg-surface py-2 pl-8 pr-3.5">
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => onOpenImport(provider)}>
+              Import keys
+            </Button>
+            <Button size="sm" variant="secondary" disabled={busy || coolingCount === 0} onClick={() => void handleResetCooldowns()}>
+              Reset cooldowns
+            </Button>
+            <span className="ml-auto text-footnote text-muted-foreground">Calls and tokens since Works started</span>
+          </div>
+
+          {visibleKeys.length > 0 ? (
+            <ul>
+              {visibleKeys.map(({ key, remaining, effectiveState }, index) => {
+                const isInUse = effectiveState === "active" && key.has_key && showInUse && key.ref === firstReadyRef;
+                const dotClass =
+                  effectiveState === "disabled"
+                    ? "bg-status-danger"
+                    : effectiveState === "cooldown" || !key.has_key
+                      ? "bg-warning"
+                      : "bg-success";
+                const statusLabel =
+                  effectiveState === "disabled"
+                    ? `Disabled · ${disabledReasonText(key.reason, key.last_error_code)}`
+                    : effectiveState === "cooldown"
+                      ? `Cooling down · ${remaining}s`
+                      : !key.has_key
+                        ? "No key"
+                        : isInUse
+                          ? "Ready · in use"
+                          : "Ready";
+                const hintLabel = key.hint ?? (dev ? key.ref : `Key ${index + 1}`);
+                const calls = key.calls ?? 0;
+                const tokens = key.tokens ?? 0;
+
+                return (
+                  <li
+                    key={key.ref}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t-[0.5px] border-border py-2 pl-8 pr-3.5 text-footnote"
+                  >
+                    <span className="inline-flex min-w-40 items-center gap-1.5 text-foreground">
+                      <span aria-hidden className={`size-2 shrink-0 rounded-full ${dotClass}`} />
+                      <span>{statusLabel}</span>
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground">{hintLabel}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      {calls} {calls === 1 ? "call" : "calls"}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompactTokens(tokens)} tokens</span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <IconButton size="sm" label={`More actions for key ${hintLabel}`}>
+                          <MoreHorizontal />
+                        </IconButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem disabled={busy} onSelect={() => void handleRemoveKey(key, hintLabel)}>
+                          Remove…
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="border-t-[0.5px] border-border py-2.5 pl-8 pr-3.5 text-footnote text-muted-foreground">
+              No keys yet. Click Import keys to paste one or more keys.
+            </p>
+          )}
+
+          {totalKeys > KEYS_PAGE_SIZE ? (
+            <UnstyledButton
+              type="button"
+              onClick={() => setShowAll((current) => !current)}
+              className="flex w-full items-center justify-between border-t-[0.5px] border-border py-2 pl-8 pr-3.5 text-left text-footnote text-muted-foreground hover:bg-surface hover:text-foreground"
+            >
+              <span>{showAll ? "Show fewer" : `Show all ${totalKeys} keys`}</span>
+              {showAll ? <ChevronUp className="icon-sm shrink-0" aria-hidden /> : <ChevronDown className="icon-sm shrink-0" aria-hidden />}
+            </UnstyledButton>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
 
 /** Satu baris kunci: nama + keterangan, "…abcd", lencana, lalu Add key (kolom tertutup sampai ditekan) atau menu ⋯ Replace/Test/Remove. Nilai tidak pernah ditampilkan; nama internal dan sumber .env hanya di Developer mode. */
 function SecretRow({ secret }: { secret: SecretStatus }) {
@@ -195,22 +543,54 @@ function AddSecretForm({ storage }: { storage?: string }) {
 export function KeysSection() {
   const dev = useDeveloperMode();
   const query = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
+  const providersQuery = useQuery({ queryKey: ["providers"], queryFn: providersApi.list, retry: false });
   const [advanced, setAdvanced] = useState(false);
+  const [openProviders, setOpenProviders] = useState<Record<string, boolean>>({});
+  const [importingId, setImportingId] = useState<string | null>(null);
+  const [mountedAtMs] = useState(() => Date.now());
+
+  const allProviders = useMemo(() => providersQuery.data ?? [], [providersQuery.data]);
+  const keyProviders = useMemo(() => allProviders.filter((provider) => !isLocalWithoutKeys(provider)), [allProviders]);
+  const owned = useMemo(() => ownedSecretNames(keyProviders), [keyProviders]);
   const secrets = (query.data?.secrets ?? []).filter((secret) => !HIDDEN.has(secret.name));
+  const importingProvider = importingId ? allProviders.find((provider) => provider.id === importingId) ?? null : null;
+  const hasAnyRows = keyProviders.length > 0 || secrets.length > 0;
+
   return (
     <div className="flex flex-col gap-3">
       <PaneCard title="API keys">
         <p className="px-3.5 pb-2 text-footnote leading-[1.45] text-muted-foreground">Keys are encrypted on this computer and never shown again. {dev ? "The key saved here wins over the .env file and applies immediately." : "A key saved here applies immediately."}</p>
         <QueryState query={query}>
-          {secrets.length > 0 ? (
+          {hasAnyRows ? (
             GROUPS.map((group) => {
-              const rows = secrets.filter((secret) => groupOf(secret.name) === group);
-              return rows.length > 0 ? (
+              const providerRows = group === "AI models" ? keyProviders : [];
+              const secretRows = secrets.filter((secret) => {
+                if (groupOf(secret.name) !== group) return false;
+                if (group === "AI models" && owned.has(secret.name)) return false;
+                return true;
+              });
+              if (providerRows.length === 0 && secretRows.length === 0) return null;
+              return (
                 <div key={group} role="group" aria-label={group}>
                   <h3 className="border-t-[0.5px] border-border px-3.5 pb-1 pt-2.5 text-caption font-medium text-muted-foreground">{group}</h3>
-                  <ul>{rows.map((secret) => <SecretRow key={secret.name} secret={secret} />)}</ul>
+                  <ul>
+                    {providerRows.map((provider) => (
+                      <ProviderKeysRow
+                        key={provider.id}
+                        provider={provider}
+                        allProviders={allProviders}
+                        open={Boolean(openProviders[provider.id])}
+                        onToggle={() => setOpenProviders((current) => ({ ...current, [provider.id]: !current[provider.id] }))}
+                        onOpenImport={(target) => setImportingId(target.id)}
+                        fetchedAtMs={providersQuery.dataUpdatedAt || mountedAtMs}
+                      />
+                    ))}
+                    {secretRows.map((secret) => (
+                      <SecretRow key={secret.name} secret={secret} />
+                    ))}
+                  </ul>
                 </div>
-              ) : null;
+              );
             })
           ) : (
             <div className="border-t-[0.5px] border-border px-3.5 py-3">
@@ -226,6 +606,11 @@ export function KeysSection() {
           {advanced ? <AddSecretForm storage={query.data?.storage} /> : null}
         </QueryState>
       </PaneCard>
+      <KeyImportDialog
+        provider={importingProvider}
+        onClose={() => setImportingId(null)}
+        onImported={(providerId) => setOpenProviders((current) => ({ ...current, [providerId]: true }))}
+      />
     </div>
   );
 }

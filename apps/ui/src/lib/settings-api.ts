@@ -15,7 +15,30 @@ export type ProviderKey = {
   reason: string | null;
   cooldown_seconds: number;
   has_key: boolean;
+  hint?: string | null;
+  cooldown_until?: string | null;
+  calls?: number;
+  tokens?: number;
+  last_error_code?: number | null;
 };
+
+export type KeyImportCounts = {
+  found: number;
+  duplicates: number;
+  invalid: number;
+  total: number;
+};
+
+export type KeyImportResult = KeyImportCounts & {
+  provider: Provider;
+};
+
+export class KeyLimitError extends ApiError {
+  constructor(message: string, readonly counts: KeyImportCounts) {
+    super("http", message, 409, "key_limit");
+    this.name = "KeyLimitError";
+  }
+}
 
 export type KeyStrategy = "round_robin" | "priority";
 
@@ -280,6 +303,62 @@ export type QuickAddInput = {
   models: { model_id: string; remote_name?: string | null; capabilities?: Record<string, unknown>; input_usd_per_mtok?: number | null; output_usd_per_mtok?: number | null }[];
 };
 
+async function importProviderKeys(id: string, text: string): Promise<KeyImportResult> {
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(`/api/providers/${enc(id)}/keys/import`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ text }),
+    });
+  } catch {
+    throw new ApiError("offline", "Works could not reach the local backend.");
+  }
+  if (response.status === 401) {
+    throw new ApiError("unauthorized", "Session token rejected.", 401, "session_rejected");
+  }
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+  if (!response.ok) {
+    const detail = payload && typeof payload === "object" && "detail" in payload ? (payload as { detail?: unknown }).detail : null;
+    if (response.status === 409 && detail && typeof detail === "object") {
+      const obj = detail as Record<string, unknown>;
+      if (
+        obj.code === "key_limit" &&
+        typeof obj.found === "number" &&
+        typeof obj.duplicates === "number" &&
+        typeof obj.invalid === "number" &&
+        typeof obj.total === "number"
+      ) {
+        throw new KeyLimitError(typeof obj.message === "string" ? obj.message : "Key limit reached.", {
+          found: obj.found,
+          duplicates: obj.duplicates,
+          invalid: obj.invalid,
+          total: obj.total,
+        });
+      }
+    }
+    const code = detail && typeof detail === "object" && typeof (detail as { code?: unknown }).code === "string"
+      ? (detail as { code: string }).code
+      : response.status === 413
+        ? "body_too_large"
+        : response.status === 422
+          ? "validation_error"
+          : `http_${response.status}`;
+    const message = typeof detail === "string"
+      ? detail
+      : detail && typeof detail === "object" && typeof (detail as { message?: unknown }).message === "string"
+        ? (detail as { message: string }).message
+        : `Request failed (${response.status})`;
+    throw new ApiError("http", message, response.status, code);
+  }
+  return payload as KeyImportResult;
+}
+
 export const providersApi = {
   presets: async () => (await apiJson<{ presets: ProviderPreset[] }>("/api/providers/presets")).presets,
   probe: (input: { kind: ProviderKind; base_url: string | null; api_key?: string | null }) => apiJson<ProbeResult>("/api/providers/probe", { method: "POST", json: input }),
@@ -298,6 +377,7 @@ export const providersApi = {
   save: (id: string, input: ProviderInput) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}`, { method: "PUT", json: input }),
   remove: (id: string) => apiJson(`/api/providers/${enc(id)}`, { method: "DELETE" }),
   resetKeys: (id: string) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}/keys/reset`, { method: "POST" }),
+  importKeys: importProviderKeys,
   models: async () => (await apiJson<{ models: ModelEntry[] }>("/api/models")).models,
   saveModel: (id: string, input: ModelInput) => apiJson(`/api/models/${id.split("/").map(enc).join("/")}`, { method: "PUT", json: input }),
   removeModel: (id: string) => apiJson(`/api/models/${id.split("/").map(enc).join("/")}`, { method: "DELETE" }),
