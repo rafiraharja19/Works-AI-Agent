@@ -75,7 +75,7 @@ def answer_error_code(exc: BaseException, configured: bool = True) -> str:
 
 
 def error_frame_code(exc: BaseException) -> str:
-    """`code` untuk frame galat stream (L1.4): 'belum ada penyedia berkunci' didahulukan (kunci placeholder membuat Google menolak dengan 400)."""
+    """`code` untuk frame galat stream (L1.4): 'belum ada penyedia siap' didahulukan (kunci placeholder membuat Google menolak dengan 400)."""
     try:
         from routers.inbox import setup_status
 

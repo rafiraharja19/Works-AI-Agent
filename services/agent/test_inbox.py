@@ -151,7 +151,7 @@ class SetupStatusTests(InboxCase):
         with mock.patch("provider_router.resolve_secret", return_value=None), mock.patch("routers.inbox.executor.docker_available", return_value=False):
             body = self.client.get("/api/setup/status").json()
         self.assertFalse(body["ready"])
-        self.assertEqual((body["providers_with_key"], body["folders"], body["docker"]), ([], 0, False))
+        self.assertEqual((body["providers_with_key"], body["ready_providers"], body["folders"], body["docker"]), ([], [], 0, False))
         self.assertEqual([(step["id"], step["done"], step["required"]) for step in body["steps"]], [("provider", False, True), ("folders", False, False), ("docker", False, False)])
 
     def test_ready_once_an_enabled_provider_has_a_key(self):
@@ -159,7 +159,76 @@ class SetupStatusTests(InboxCase):
             body = self.client.get("/api/setup/status").json()
         self.assertTrue(body["ready"])
         self.assertIn("gemini", body["providers_with_key"])
+        self.assertIn("gemini", body["ready_providers"])
         self.assertTrue(body["docker"])
+
+    def test_ready_with_local_providers_without_key_and_no_network(self):
+        import provider_router
+
+        provider_router.upsert_provider("ollama", "openai_compat", "Ollama", "http://localhost:11434/v1", None, True)
+        provider_router.upsert_provider("lmstudio", "openai_compat", "LM Studio", "http://127.0.0.1:1234/v1", None, True)
+        provider_router.upsert_provider("vllm", "openai_compat", "vLLM", "http://[::1]:8000/v1", None, True)
+        with (
+            mock.patch("provider_router.resolve_secret", return_value=None),
+            mock.patch("routers.inbox.executor.docker_available", return_value=False),
+            mock.patch("local_runtime.port_alive", side_effect=AssertionError("setup_status tidak boleh memanggil jaringan")),
+        ):
+            body = self.client.get("/api/setup/status").json()
+        self.assertTrue(body["ready"])
+        self.assertEqual(body["providers_with_key"], [])
+        self.assertCountEqual(body["ready_providers"], ["ollama", "lmstudio", "vllm"])
+        self.assertEqual(body["steps"][0], {"id": "provider", "done": True, "required": True})
+
+    def test_disabled_local_provider_is_not_ready(self):
+        import provider_router
+
+        provider_router.upsert_provider("ollama", "openai_compat", "Ollama", "http://localhost:11434/v1", None, False)
+        with mock.patch("provider_router.resolve_secret", return_value=None), mock.patch("routers.inbox.executor.docker_available", return_value=False):
+            body = self.client.get("/api/setup/status").json()
+        self.assertFalse(body["ready"])
+        self.assertEqual(body["providers_with_key"], [])
+        self.assertEqual(body["ready_providers"], [])
+        self.assertEqual(body["steps"][0], {"id": "provider", "done": False, "required": True})
+
+    def test_cloud_providers_without_key_stay_not_ready(self):
+        import provider_router
+
+        provider_router.upsert_provider("groq", "openai_compat", "Groq", "https://api.groq.com/openai/v1", "env:GROQ_API_KEY", True)
+        provider_router.upsert_provider("spoof", "openai_compat", "Spoof", "https://localhost.evil.com/v1", None, True)
+        provider_router.upsert_provider("gemini", "gemini", "Google Gemini", "http://localhost:11434/v1", "env:GEMINI_API_KEY", True)
+        with mock.patch("provider_router.resolve_secret", return_value=None), mock.patch("routers.inbox.executor.docker_available", return_value=False):
+            body = self.client.get("/api/setup/status").json()
+        self.assertFalse(body["ready"])
+        self.assertEqual(body["providers_with_key"], [])
+        self.assertEqual(body["ready_providers"], [])
+
+    def test_mixed_keyed_cloud_and_local_providers(self):
+        import provider_router
+
+        provider_router.upsert_provider("groq", "openai_compat", "Groq", "https://api.groq.com/openai/v1", "env:GROQ_API_KEY", True)
+        provider_router.upsert_provider("ollama", "openai_compat", "Ollama", "http://localhost:11434/v1", None, True)
+        provider_router.upsert_provider("localkeyed", "openai_compat", "Local Keyed", "http://127.0.0.1:9000/v1", "env:LOCAL_KEY", True)
+
+        def fake_secret(ref):
+            return "sk-ok" if ref in ("env:GEMINI_API_KEY", "env:LOCAL_KEY") else None
+
+        with mock.patch("provider_router.resolve_secret", side_effect=fake_secret), mock.patch("routers.inbox.executor.docker_available", return_value=False):
+            body = self.client.get("/api/setup/status").json()
+        self.assertTrue(body["ready"])
+        self.assertCountEqual(body["providers_with_key"], ["gemini", "localkeyed"])
+        self.assertCountEqual(body["ready_providers"], ["gemini", "ollama", "localkeyed"])
+
+    def test_error_frame_code_for_local_only_user_is_not_provider_unconfigured(self):
+        import provider_router
+        from providers.errors import ProviderError, error_frame_code
+
+        with mock.patch("provider_router.resolve_secret", return_value=None):
+            self.assertEqual(error_frame_code(ConnectionError("connection refused")), "provider_unconfigured")
+            provider_router.upsert_provider("ollama", "openai_compat", "Ollama", "http://localhost:11434/v1", None, True)
+            self.assertEqual(error_frame_code(ConnectionError("connection refused")), "network")
+            self.assertEqual(error_frame_code(ProviderError("server error", status=503)), "provider_unavailable")
+            provider_router.upsert_provider("ollama", "openai_compat", "Ollama", "http://localhost:11434/v1", None, False)
+            self.assertEqual(error_frame_code(ConnectionError("connection refused")), "provider_unconfigured")
 
 
 if __name__ == "__main__":

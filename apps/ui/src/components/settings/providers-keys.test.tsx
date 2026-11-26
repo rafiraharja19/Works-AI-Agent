@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProvidersSection } from "@/components/settings/providers-section";
+import { ConfirmHost } from "@/lib/confirm";
 import { renderWithApp, stubBackend } from "@/test/render";
 import { pickOption, selectedLabel } from "@/test/pick-option";
 
@@ -174,5 +175,36 @@ describe("Model details (L3.3, 22.2-r)", () => {
     expect(within(group).getByText("Used by: Chat")).toBeTruthy();
     expect(screen.queryByText("What this model can do.")).toBeNull();
     expect(group.textContent).not.toContain("{");
+  });
+});
+
+describe("Setup status invalidation on provider mutations", () => {
+  it("invalidates setup-status when saving or deleting a provider", async () => {
+    const calls = stubBackend({
+      "GET /api/providers": { providers: [SINGLE] },
+      "GET /api/models": { models: [] },
+      "GET /api/roles": { roles: {} },
+      "PUT /api/providers/solo": { provider: SINGLE },
+      "DELETE /api/providers/solo": { ok: true },
+    });
+    const { client } = renderWithApp(
+      <>
+        <ConfirmHost />
+        <ProvidersSection />
+      </>,
+    );
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const row = (await screen.findByText("Solo")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/providers/solo")).toBe(true));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["setup-status"] }));
+
+    invalidate.mockClear();
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions for Solo" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/providers/solo")).toBe(true));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["setup-status"] }));
   });
 });
