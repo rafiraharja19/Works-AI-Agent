@@ -4,6 +4,7 @@ import re
 import unittest
 
 import curated_catalog
+import local_models
 
 
 class ShippedManifestTests(unittest.TestCase):
@@ -66,6 +67,28 @@ class ShippedManifestTests(unittest.TestCase):
         ids = {entry["id"] for entry in self.entries}
         for expected in ("hermes-systematic-debugging", "hermes-test-driven-development", "hermes-arxiv", "hermes-humanizer", "hermes-meeting-action-items"):
             self.assertIn(expected, ids)
+
+
+class ShippedOllamaCatalogTests(unittest.TestCase):
+    """Isi nyata ``catalog/ollama_models.json`` (25.5): valid menurut loader dan hanya memuat spesifikasi dari halaman resmi ollama.com."""
+
+    def test_real_catalog_loads_with_local_and_cloud_entries(self):
+        entries = local_models.load()
+        self.assertGreaterEqual(len(entries), 5)
+        self.assertEqual({entry["runs_on"] for entry in entries}, {"local", "cloud"})
+        self.assertEqual(len({local_models.ref_of(entry) for entry in entries}), len(entries))
+
+    def test_every_entry_points_to_its_own_official_page_with_a_verification_date(self):
+        for entry in local_models.load():
+            ref = local_models.ref_of(entry)
+            self.assertEqual(entry["source_url"], f"https://ollama.com/library/{ref}", ref)
+            self.assertRegex(entry["verified_at"], r"^\d{4}-\d{2}-\d{2}$", ref)
+
+    def test_cloud_entries_have_no_download_size_or_ram_and_local_entries_have_both(self):
+        for entry in local_models.load():
+            cloud = entry["runs_on"] == "cloud"
+            self.assertEqual((entry["size_bytes"] is None, entry["min_ram_gb"] is None), (cloud, cloud), local_models.ref_of(entry))
+            self.assertEqual(entry["tag"].endswith("-cloud"), cloud)
 
 
 if __name__ == "__main__":
