@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld("works", {
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     openFile: (path, conversationId) => ipcRenderer.invoke("desktop:open-file", path, conversationId),
     openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),
+    openLmStudio: () => ipcRenderer.invoke("local-app:open-lm-studio"),
     pickFolder: (defaultPath) => ipcRenderer.invoke("desktop:pick-folder", defaultPath),
     pickFile: (filter, defaultPath) => ipcRenderer.invoke("desktop:pick-file", filter, defaultPath),
     restartBackend: () => ipcRenderer.invoke("desktop:restart-backend"),

@@ -6,7 +6,8 @@ import { IconButton } from "@/components/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ReorderList } from "@/components/ui/reorder-list";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { providersApi, type KeyStrategy, type ModelCatalogError, type ModelCatalogStatus, type ModelEntry, type PriceSource, type PriceSourceChoice, type Provider, type ProviderKind } from "@/lib/settings-api";
+import { providersApi, type KeyStrategy, type LocalCatalogModel, type ModelCatalogError, type ModelCatalogStatus, type ModelEntry, type PriceSource, type PriceSourceChoice, type Provider, type ProviderKind } from "@/lib/settings-api";
+import { isRemoteBrowser } from "@/lib/api";
 import { Badge, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,7 +19,9 @@ import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { KeysSection } from "@/components/settings/keys-section";
+import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
 import { ProviderSheet } from "@/components/settings/provider-quick-add";
+import { toast } from "sonner";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
@@ -145,14 +148,61 @@ function providerRejected(provider: Provider) {
   return provider.keys.length > 0 && provider.keys.every((key) => key.state === "disabled");
 }
 
-/** Kartu Providers (22.2-r): baris paling banyak dua tombol (Edit atau Replace key, lalu menu ⋯ berisi Re-enable keys dan Delete…). "Add provider" = satu-satunya primary pane. */
+/** Kartu Providers (22.2-r, 25.8): baris paling banyak dua tombol (Edit atau Replace key, lalu menu ⋯). "Add provider" = satu-satunya primary pane. */
 function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
   const dev = useDeveloperMode();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
+  const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
+  const hasLocalProvider = Boolean(query.data?.some((provider) => provider.id === "ollama" || provider.id === "lmstudio"));
+  const localStatus = useQuery({
+    queryKey: ["local-runtime-status"],
+    queryFn: providersApi.localStatus,
+    enabled: hasLocalProvider,
+    retry: false,
+  });
   const { busy, run } = useAction();
   const [editing, setEditing] = useState<Provider | "new" | null>(autoOpen ? "new" : null);
   const connected = query.data?.filter((provider) => provider.enabled && provider.has_key && !providerRejected(provider)).length ?? 0;
+  const runtimeOf = (id: string) => localStatus.data?.find((item) => item.preset_id === id);
+  const canDesktopLmStudio = !isRemoteBrowser() && Boolean(window.works?.desktop?.openLmStudio);
+  const allModels = modelsQuery.data ?? [];
+
+  async function openLmStudioApp() {
+    const opener = window.works?.desktop?.openLmStudio;
+    if (!opener) return;
+    const result = await opener();
+    if (!result.ok) {
+      toast.error(result.code === "not_installed" ? "LM Studio is not installed in its usual place." : "Works could not open LM Studio.");
+    }
+  }
+
+  async function refreshLmStudioModels(provider: Provider) {
+    const ok = await run(async () => {
+      const probe = await providersApi.probe({ kind: provider.kind, base_url: provider.base_url, api_key: null });
+      if (!probe.ok) {
+        throw new Error(probe.status === "not_reachable" ? "LM Studio is not running. Start it and try again." : probe.detail || "Could not refresh models.");
+      }
+      const existing = new Set(allModels.filter((item) => item.provider_id === provider.id).map((item) => item.model_id));
+      const added = probe.models.filter((id) => !existing.has(id));
+      for (const modelId of added) {
+        const caps = probe.catalog?.[modelId]?.capabilities ?? {};
+        await providersApi.saveModel(modelId, {
+          provider_id: provider.id,
+          remote_name: modelId,
+          capabilities: caps,
+          input_usd_per_mtok: 0,
+          output_usd_per_mtok: 0,
+        });
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["models"] }),
+        queryClient.invalidateQueries({ queryKey: ["local-runtime-status"] }),
+      ]);
+      toast.success(added.length ? `Added ${added.length} ${added.length === 1 ? "new model" : "new models"}` : "Models are up to date");
+    });
+    return ok;
+  }
 
   return (
     <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size="sm" variant="primary" onClick={() => setEditing("new")}>Add provider</Button>}>
@@ -161,17 +211,31 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
           {query.data?.map((provider) => {
             const rejected = providerRejected(provider);
             const count = provider.keys.length;
+            const isLocal = provider.id === "ollama" || provider.id === "lmstudio";
+            const runtime = isLocal ? runtimeOf(provider.id) : undefined;
+            const localOff = isLocal && runtime !== undefined && !runtime.running;
+            const ollamaHasCloud =
+              provider.id === "ollama" &&
+              allModels.some((item) => item.provider_id === "ollama" && (item.model_id.endsWith("-cloud") || item.remote_name.endsWith("-cloud")));
+            const lmsInstalled = provider.id === "lmstudio" && Boolean(runtime?.installed);
+            const showLmsActions = lmsInstalled && canDesktopLmStudio;
             const detail = rejected
               ? `Key rejected. Replace it to use ${provider.name} models.`
-              : !provider.has_key
-                ? "No key"
-                : provider.id === "gemini" && provider.builtin
-                  ? "Any Gemini model works, listed or not"
-                  : [`${count} ${count === 1 ? "key" : "keys"}`, count > 1 ? (provider.key_strategy === "priority" ? "main key first" : "rotates on limit") : null, provider.enabled ? null : "off"].filter(Boolean).join(" · ");
+              : isLocal
+                ? !provider.enabled
+                  ? "Off"
+                  : localOff
+                    ? "Not running"
+                    : "On this computer"
+                : !provider.has_key
+                  ? "No key"
+                  : provider.id === "gemini" && provider.builtin
+                    ? "Any Gemini model works, listed or not"
+                    : [`${count} ${count === 1 ? "key" : "keys"}`, count > 1 ? (provider.key_strategy === "priority" ? "main key first" : "rotates on limit") : null, provider.enabled ? null : "off"].filter(Boolean).join(" · ");
             const canReset = provider.keys.some((key) => key.state !== "active");
             return (
               <li key={provider.id} className={ROW}>
-                <span aria-hidden className={`size-2 shrink-0 rounded-full ${rejected ? "bg-status-danger" : provider.enabled && provider.has_key ? "bg-success" : "bg-warning"}`} />
+                <span aria-hidden className={`size-2 shrink-0 rounded-full ${rejected ? "bg-status-danger" : !localOff && provider.enabled && (provider.has_key || isLocal) ? "bg-success" : "bg-warning"}`} />
                 <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                   <span className="flex flex-wrap items-baseline gap-2">
                     <span className="font-medium">{provider.name}</span>
@@ -195,6 +259,8 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
                   ) : null}
                 </div>
                 <span className="ml-auto flex items-center gap-1.5">
+                  {isLocal ? <Badge tone="info">Local</Badge> : null}
+                  {ollamaHasCloud ? <Badge tone="neutral">Cloud</Badge> : null}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(provider)}>
                     {rejected ? "Replace key" : "Edit"}
                   </Button>
@@ -206,6 +272,25 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
                         </IconButton>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        {provider.id === "ollama" ? (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              document.getElementById("ollama-catalog-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                          >
+                            Get models
+                          </DropdownMenuItem>
+                        ) : null}
+                        {showLmsActions ? (
+                          <>
+                            <DropdownMenuItem disabled={busy} onSelect={() => void openLmStudioApp()}>
+                              Open LM Studio
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled={busy} onSelect={() => void refreshLmStudioModels(provider)}>
+                              Refresh models
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
                         {canReset ? (
                           <DropdownMenuItem
                             disabled={busy}
@@ -827,6 +912,12 @@ const SEGMENTS: Array<{ value: Segment; label: string }> = [
 
 /** Pane Models & keys (22.2-r): segmented control di puncak, satu segmen tampil sekaligus; bawaan Providers & models. `initialSegment` datang dari `?section=keys` atau hasil Search settings. */
 export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openAdd = false }: { initialSegment?: Segment; onSegmentChange?: (segment: Segment) => void; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean }) {
+  const queryClient = useQueryClient();
+  const providersQuery = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
+  const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
+  const hasOllama = Boolean(providersQuery.data?.some((provider) => provider.id === "ollama"));
+  const ollamaRegistered = new Set((modelsQuery.data ?? []).filter((model) => model.provider_id === "ollama").map((model) => model.model_id));
+
   const [segment, setSegmentState] = useState<Segment>(initialSegment);
   useEffect(() => setSegmentState(initialSegment), [initialSegment]);
   const setSegment = (next: Segment) => {
@@ -846,6 +937,25 @@ export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openA
     setOpen(entry.model_id);
     setSegment("pm");
   };
+
+  async function registerOllamaModel(entry: LocalCatalogModel) {
+    try {
+      await providersApi.saveModel(entry.ref, {
+        provider_id: "ollama",
+        remote_name: entry.ref,
+        capabilities: { vision: entry.capabilities.vision },
+        input_usd_per_mtok: entry.runs_on === "cloud" ? null : 0,
+        output_usd_per_mtok: entry.runs_on === "cloud" ? null : 0,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["models"] }),
+        queryClient.invalidateQueries({ queryKey: ["local-models"] }),
+      ]);
+    } catch {
+      // toast atau status tetap ditangani oleh penyegaran katalog
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <SegmentedControl<Segment> variant="pane" label="Models and keys" value={segment} onChange={setSegment} options={SEGMENTS} className="self-start" />
@@ -853,6 +963,13 @@ export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openA
         <>
           <ProvidersCard autoOpen={openAdd} />
           <ModelsCard ui={ui} />
+          {hasOllama ? (
+            <OllamaCatalogCard
+              registeredIds={ollamaRegistered}
+              onModelReady={registerOllamaModel}
+              onChooseRole={() => setSegment("roles")}
+            />
+          ) : null}
           <CatalogCard />
         </>
       ) : segment === "roles" ? (

@@ -18,6 +18,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "learning-card": "personal",
   "remembers-card": "personal",
   "providers-section": "models",
+  "local-model-catalog": "models",
   "keys-section": "models",
   "usage-section": "usage",
   "approvals-section": "approvals",
@@ -47,6 +48,7 @@ export const SOURCE_PANE: Record<string, string> = {
 /** Segmen pane Models & keys (22.2-r): kunci API ada di segmen `keys`, kartu Roles di `roles`, sisanya di `pm`. */
 function segmentOf(file: string, label: string): string | undefined {
   if (file === "keys-section") return "keys";
+  if (file === "local-model-catalog") return "pm";
   if (file === "providers-section") return label === "Roles" ? "roles" : "pm";
   return undefined;
 }
