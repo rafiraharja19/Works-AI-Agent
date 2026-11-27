@@ -37,7 +37,8 @@ import {
 import { CodeView } from "@/components/code-view";
 import { useCodeTheme, useShowLineNumbers } from "@/lib/use-code-theme";
 import { notify } from "@/lib/notify";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -454,7 +455,7 @@ function CodeBlockHeader({
   code,
   onExpand,
   onCopied,
-  reserveClose,
+  onClose,
   menu,
   toolbar,
   sublabel,
@@ -471,8 +472,8 @@ function CodeBlockHeader({
   onExpand?: (opener: HTMLElement) => void;
   /** Dipanggil setelah salin berhasil (pencatatan penggunaan visual, P2-2). */
   onCopied?: () => void;
-  /** Ruang untuk tombol tutup dialog di pojok kanan atas. */
-  reserveClose?: boolean;
+  /** Ada = tombol tutup modal dirender sebagai ToolbarButton di ujung kanan toolbar (25c.3, T4). */
+  onClose?: () => void;
   menu?: ReactNode;
   toolbar?: ReactNode;
 }) {
@@ -499,9 +500,7 @@ function CodeBlockHeader({
 
   return (
     <div
-      className={`flex min-h-9 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-[var(--code-fg)] ${
-        reserveClose ? "pr-12" : ""
-      }`}
+      className="flex min-h-9 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-[var(--code-fg)]"
       style={{ background: HEADER_BG }}
     >
       <span className="flex min-w-0 items-center gap-1.5 font-semibold">
@@ -536,8 +535,16 @@ function CodeBlockHeader({
           ) : (
             <Copy aria-hidden />
           )}
-          <span className={reserveClose ? "hidden sm:inline" : undefined}>{buttonText}</span>
+          <span className={onClose ? "hidden sm:inline" : undefined}>{buttonText}</span>
         </ToolbarButton>
+        {onClose && (
+          <>
+            <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+            <ToolbarButton type="button" onClick={onClose} label="Close">
+              <X aria-hidden />
+            </ToolbarButton>
+          </>
+        )}
       </span>
       <span role="status" className="sr-only">
         {status === "idle" ? "" : buttonText}
@@ -1151,46 +1158,48 @@ export function CodeBlock({
       </div>
       {(canExpand || menuOptions.showMenu) && (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent
-            data-chat-code-dialog=""
-            data-code-wrap={viewActiveWrap ? "true" : undefined}
-            data-code-line-numbers={viewActiveLineNumbers ? "true" : undefined}
-            aria-describedby={undefined}
-            onOpenAutoFocus={(event) => {
-              // Dibuka dari item "Cari": fokus langsung ke kotak pencarian.
-              if (focusSearchRef.current && searchInputRef.current) {
+          <DialogPortal>
+            <DialogOverlay />
+            <DialogPrimitive.Content
+              data-chat-code-dialog=""
+              data-code-wrap={viewActiveWrap ? "true" : undefined}
+              data-code-line-numbers={viewActiveLineNumbers ? "true" : undefined}
+              aria-describedby={undefined}
+              onOpenAutoFocus={(event) => {
+                // Dibuka dari item "Cari": fokus langsung ke kotak pencarian.
+                if (focusSearchRef.current && searchInputRef.current) {
+                  event.preventDefault();
+                  searchInputRef.current.focus();
+                }
+              }}
+              onEscapeKeyDown={(event) => {
+                // Sedang mengedit dengan perubahan: Escape tidak menutup (pakai Batal), supaya hasil edit tidak hilang.
+                if (editing && editText !== viewCode) {
+                  event.preventDefault();
+                  return;
+                }
+                // Escape pertama mengosongkan kueri; Escape berikutnya menutup dialog.
+                if (query) {
+                  event.preventDefault();
+                  setQuery("");
+                  setActiveMatch(0);
+                }
+              }}
+              onCloseAutoFocus={(event) => {
+                // Kembalikan fokus ke tombol pemicu (Dialog dikendalikan state, tanpa Trigger Radix).
                 event.preventDefault();
-                searchInputRef.current.focus();
-              }
-            }}
-            onEscapeKeyDown={(event) => {
-              // Sedang mengedit dengan perubahan: Escape tidak menutup (pakai Batal), supaya hasil edit tidak hilang.
-              if (editing && editText !== viewCode) {
-                event.preventDefault();
-                return;
-              }
-              // Escape pertama mengosongkan kueri; Escape berikutnya menutup dialog.
-              if (query) {
-                event.preventDefault();
-                setQuery("");
-                setActiveMatch(0);
-              }
-            }}
-            onCloseAutoFocus={(event) => {
-              // Kembalikan fokus ke tombol pemicu (Dialog dikendalikan state, tanpa Trigger Radix).
-              event.preventDefault();
-              openerRef.current?.focus();
-            }}
-            className="flex max-h-[90vh] w-[min(96vw,72rem)] max-w-none flex-col gap-0 overflow-hidden border-border bg-[var(--code-bg)] p-0 sm:rounded-lg"
-          >
-            <DialogTitle className="sr-only">{viewLabel}</DialogTitle>
-            <CodeBlockHeader
-              label={viewLabel}
-              sublabel={viewTitle ? viewBaseLabel : undefined}
-              meta={viewMeta}
-              code={viewCode}
-              reserveClose
-              toolbar={
+                openerRef.current?.focus();
+              }}
+              className="fixed left-1/2 top-[calc(50%+var(--window-controls-h)/2)] z-(--z-modal) flex max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-lg border-hairline-strong bg-[var(--code-bg)] p-0 shadow-popover duration-(--duration-base) ease-(--ease-standard) data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+            >
+              <DialogTitle className="sr-only">{viewLabel}</DialogTitle>
+              <CodeBlockHeader
+                label={viewLabel}
+                sublabel={viewTitle ? viewBaseLabel : undefined}
+                meta={viewMeta}
+                code={viewCode}
+                onClose={() => setOpen(false)}
+                toolbar={
                 editing ? (
                   <>
                     <ToolbarButton type="button" onClick={stopEditing}>
@@ -1311,7 +1320,8 @@ export function CodeBlock({
                 />
               )}
             </div>
-          </DialogContent>
+            </DialogPrimitive.Content>
+          </DialogPortal>
         </Dialog>
       )}
     </>
