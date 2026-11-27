@@ -377,6 +377,32 @@ class ImportKeysTests(PoolCase):
         for secret_val in (existing, fresh_one, fresh_two):
             self.assertNotIn(secret_val, json.dumps(entry))
 
+    def test_import_gemini_accepts_aiza_and_aq_and_rejects_other_patterns(self):
+        provider_router.upsert_provider("gem-aq", "gemini", "Gem AQ", api_key_ref=None)
+        aiza_key = _gemini_key("AIZA000001")
+        aq_key = "AQ.Ab8RN6Kq3sVxH2mPz0LwYc9TfEeJu4Gi7DnB1oQx2"
+        aq_min = "AQ." + ("a" * 20)
+        payload = "\n".join([
+            aiza_key,
+            aq_key,
+            aq_min,
+            "AQ." + ("b" * 19),  # terlalu pendek (< 20 setelah AQ.)
+            "AQ.invalid!char_1234567890123",
+            "GEMINI_API_KEY=" + aq_key,  # bukan fullmatch
+            "AIzaTooShort123",
+            "sk-ant-12345678901234567890",
+        ])
+        response = self.client.post("/api/providers/gem-aq/keys/import", json={"text": payload})
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual((body["found"], body["duplicates"], body["invalid"], body["total"]), (3, 0, 5, 3))
+        raw_response = json.dumps(body)
+        for secret_val in (aiza_key, aq_key, aq_min):
+            self.assertNotIn(secret_val, raw_response)
+        all_refs = [body["provider"]["api_key_ref"], *body["provider"]["extra_key_refs"]]
+        stored = {secret_store.get(ref.removeprefix("secret:")) for ref in all_refs}
+        self.assertEqual(stored, {aiza_key, aq_key, aq_min})
+
     def test_import_validates_patterns_per_kind_anthropic_and_openai_compat(self):
         provider_router.upsert_provider("claude", "anthropic", "Anthropic", api_key_ref=None)
         good_anth = _anthropic_key("good1")

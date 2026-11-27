@@ -145,7 +145,7 @@ def reset_keys(provider_id: str) -> dict[str, Any]:
 # openai_compat mencakup banyak vendor (sk-, gsk_, sk-or-v1-, hex polos, server lokal), jadi memakai bentuk longgar yang sama dengan `_PROBE_KEY`:
 # 8-4096 karakter ASCII tercetak tanpa spasi. Keputusan koordinator 2026-11-26; pemilik boleh memperketat.
 KEY_VALUE_PATTERNS = {
-    "gemini": re.compile(r"AIza[0-9A-Za-z_-]{35}"),
+    "gemini": re.compile(r"AIza[0-9A-Za-z_-]{35}|AQ\.[A-Za-z0-9_-]{20,}"),
     "anthropic": re.compile(r"sk-ant-[A-Za-z0-9_-]{20,4089}"),
     "openai_compat": re.compile(r"[\x21-\x7e]{8,4096}"),
 }

@@ -36,13 +36,16 @@ function setup(selected: string[] = []) {
 }
 
 describe("ToolList", () => {
-  it("grup pertama terbuka, lainnya terlipat; subgrup Read-only/Write tampil", () => {
+  it("semua grup mulai terlipat (KC-5); klik membuka grup dan subgrup Read-only/Write tampil", () => {
     setup();
-    expect(screen.getByRole("button", { name: /^Built-in/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: /^Built-in/ }).getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByRole("button", { name: /^GitHub/ }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Read-only tools")).toBeNull();
+    expect(screen.queryByText("search_repos")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Built-in/ }));
+    expect(screen.getByRole("button", { name: /^Built-in/ }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Read-only tools")).toBeTruthy();
     expect(screen.getByText("Write tools")).toBeTruthy();
-    expect(screen.queryByText("search_repos")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^GitHub/ }));
     expect(screen.getByText("search_repos")).toBeTruthy();
   });
@@ -56,6 +59,7 @@ describe("ToolList", () => {
 
   it("pilih satu tool dan Select all/Clear per grup dan subgrup", () => {
     const { onChange } = setup(["list_dir"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Built-in/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "read_file" }));
     expect(onChange).toHaveBeenLastCalledWith(["list_dir", "read_file"]);
     fireEvent.click(screen.getByRole("button", { name: "Select all in Built-in" }));
@@ -94,6 +98,7 @@ describe("ToolList", () => {
 
   it("sort Name: tool urut abjad", async () => {
     setup();
+    fireEvent.click(screen.getByRole("button", { name: /^Built-in/ }));
     fireEvent.keyDown(screen.getByRole("button", { name: "Sort" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Name" }));
     const names = screen.getAllByRole("checkbox").map((c) => c.getAttribute("aria-label"));
@@ -108,6 +113,7 @@ describe("ToolList", () => {
     expect(clipped).toHaveLength(120);
     expect(clipped.endsWith("…")).toBe(true);
     const { container } = setup();
+    fireEvent.click(screen.getByRole("button", { name: /^Built-in/ }));
     expect(container.querySelector(".max-h-\\[60vh\\]")).toBeTruthy();
     expect(screen.getByText(LONG).className).toContain("truncate");
   });
@@ -115,6 +121,7 @@ describe("ToolList", () => {
   it("aksesibilitas: grup berlabel, tombol lipat aria-expanded, tiap tool kotak centang bernama, hitungan status", () => {
     setup();
     expect(screen.getByRole("region", { name: "Built-in" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Built-in/ }));
     const read = screen.getByRole("group", { name: "Read-only tools in Built-in" });
     expect(within(read).getByRole("checkbox", { name: "read_file" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("0 of 6 selected");
@@ -122,8 +129,11 @@ describe("ToolList", () => {
 });
 
 describe("ToolList readOnly", () => {
-  it("shows groups and rows without checkboxes, Select all, filter or footer", () => {
+  it("shows groups collapsed initially and rows without checkboxes, Select all, filter or footer when expanded", () => {
     render(<ToolList readOnly groups={[{ id: "a", label: "Built-in", items: [{ name: "read_file", tier: "read" }, { name: "run_shell", tier: "write" }] }]} selected={[]} onChange={() => undefined} />);
+    expect(screen.getByRole("button", { name: /^Built-in/ }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("read_file")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Built-in/ }));
     expect(screen.getByText("read_file")).toBeTruthy();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByText("Select all")).toBeNull();
@@ -137,9 +147,13 @@ describe("ToolList disabled items", () => {
     { id: "a", label: "Built-in", items: [{ name: "read_file", tier: "read" }] },
     { id: "locked", label: "Not available to subagents", items: [{ name: "delegate", disabled: true, description: "Subagents cannot create more subagents." }, { name: "todo", disabled: true, description: "Only for the main model." }] },
   ];
-  it("shows locked rows greyed out, unselectable, with the reason read by assistive tech, and skips them in counts and Select all", () => {
+  it("starts locked group collapsed (KC-5), then shows locked rows greyed out, unselectable, with reason and skips them in counts", () => {
     const onChange = vi.fn();
     render(<ToolList groups={groups} selected={[]} onChange={onChange} />);
+    const lockedToggle = screen.getByRole("button", { name: /^Not available to subagents/ });
+    expect(lockedToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("checkbox", { name: "delegate" })).toBeNull();
+    fireEvent.click(lockedToggle);
     const box = screen.getByRole("checkbox", { name: "delegate" }) as HTMLInputElement;
     expect(box.disabled).toBe(true);
     expect(document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Subagents cannot create more subagents.");

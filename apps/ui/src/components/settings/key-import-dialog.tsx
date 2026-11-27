@@ -10,9 +10,9 @@ import { KeyLimitError, providersApi, type KeyImportCounts, type Provider, type 
 export const MAX_PROVIDER_KEYS = 50;
 export const MAX_IMPORT_CHARS = 128 * 1024;
 
-/** Pola validasi kunci per kind, sama persis dengan `provider_admin.KEY_VALUE_PATTERNS` (25.6). */
+/** Pola validasi kunci per kind, sama persis dengan `provider_admin.KEY_VALUE_PATTERNS` (25.6, 25c.1). */
 const KEY_VALUE_PATTERNS: Record<ProviderKind, RegExp> = {
-  gemini: /^AIza[0-9A-Za-z_-]{35}$/,
+  gemini: /^(?:AIza[0-9A-Za-z_-]{35}|AQ\.[A-Za-z0-9_-]{20,})$/,
   anthropic: /^sk-ant-[A-Za-z0-9_-]{20,4089}$/,
   openai_compat: /^[\x21-\x7e]{8,4096}$/,
 };

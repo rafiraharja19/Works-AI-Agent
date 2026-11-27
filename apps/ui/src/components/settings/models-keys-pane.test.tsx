@@ -106,25 +106,29 @@ describe("Models card: search, groups, Show all", () => {
     expect(screen.getByText("No models yet. Add a provider to get its models, or add one by hand.")).toBeTruthy();
   });
 
-  it("opens every group when the total is 8 or fewer", async () => {
+  it("starts every group collapsed even when the total is 8 or fewer (KC-5)", async () => {
     backend(models(5, 3));
     renderWithApp(<ProvidersSection />);
-    await screen.findByText("a-1");
-    expect(header("Alpha").getAttribute("aria-expanded")).toBe("true");
-    expect(header("Beta").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("8 models")).toBeTruthy();
+    await screen.findByText("8 models");
+    expect(header("Alpha").getAttribute("aria-expanded")).toBe("false");
+    expect(header("Beta").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("a-1")).toBeNull();
+    expect(screen.queryByText("b-1")).toBeNull();
   });
 
-  it("opens only the first group when there are more than 8 models, in Providers order", async () => {
+  it("starts all groups collapsed when there are more than 8 models and toggles on click", async () => {
     backend(models(5, 5));
     renderWithApp(<ProvidersSection />);
-    await screen.findByText("a-1");
-    expect(header("Alpha").getAttribute("aria-expanded")).toBe("true");
+    await screen.findByText("10 models");
+    expect(header("Alpha").getAttribute("aria-expanded")).toBe("false");
     expect(header("Beta").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("a-1")).toBeNull();
     expect(screen.queryByText("b-1")).toBeNull();
     expect(within(header("Beta")).getByText("5 models")).toBeTruthy();
     fireEvent.click(header("Beta"));
     expect(await screen.findByText("b-1")).toBeTruthy();
+    fireEvent.click(header("Alpha"));
+    expect(await screen.findByText("a-1")).toBeTruthy();
     fireEvent.click(header("Alpha"));
     await waitFor(() => expect(screen.queryByText("a-1")).toBeNull());
   });
@@ -132,6 +136,8 @@ describe("Models card: search, groups, Show all", () => {
   it("shows 8 rows then Show all N models, per group", async () => {
     backend(models(12, 3));
     renderWithApp(<ProvidersSection />);
+    await screen.findByText("15 models");
+    fireEvent.click(header("Alpha"));
     await screen.findByText("a-1");
     expect(within(group("Alpha")).getAllByRole("listitem")).toHaveLength(8);
     fireEvent.click(within(group("Alpha")).getByRole("button", { name: /Show all 12 models/ }));
@@ -143,7 +149,7 @@ describe("Models card: search, groups, Show all", () => {
   it("search crosses groups, opens the groups that match, and shows N of M", async () => {
     backend(models(5, 5));
     renderWithApp(<ProvidersSection />);
-    await screen.findByText("a-1");
+    await screen.findByText("10 models");
     fireEvent.change(screen.getByRole("searchbox", { name: "Search models" }), { target: { value: "b-3" } });
     expect(await screen.findByText("b-3")).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Alpha" })).toBeNull();
@@ -155,7 +161,7 @@ describe("Models card: search, groups, Show all", () => {
   it("search also matches the provider name, and an empty result offers Clear search", async () => {
     backend(models(5, 5));
     renderWithApp(<ProvidersSection />);
-    await screen.findByText("a-1");
+    await screen.findByText("10 models");
     const search = screen.getByRole("searchbox", { name: "Search models" });
     fireEvent.change(search, { target: { value: "beta" } });
     expect((await screen.findAllByText(/^b-\d$/)).length).toBe(5);
@@ -163,7 +169,8 @@ describe("Models card: search, groups, Show all", () => {
     expect(await screen.findByText("No model matches “zzz”.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect((search as HTMLInputElement).value).toBe("");
-    expect(await screen.findByText("a-1")).toBeTruthy();
+    expect(header("Alpha").getAttribute("aria-expanded")).toBe("false");
+    expect(header("Beta").getAttribute("aria-expanded")).toBe("false");
   });
 });
 
@@ -171,6 +178,8 @@ describe("Models card: accordion", () => {
   it("opens one model at a time, in place, with the used-by text", async () => {
     backend(models(3, 0), { agent_step: ["a-1"], light: ["a-1"] });
     renderWithApp(<ProvidersSection />);
+    await screen.findByRole("group", { name: "Alpha" });
+    fireEvent.click(header("Alpha"));
     const first = await screen.findByRole("button", { name: /a-1/ });
     expect(within(first).getByText("Chat · Fast tasks")).toBeTruthy();
     fireEvent.click(first);
@@ -187,6 +196,8 @@ describe("Models card: accordion", () => {
   it("saves changes and deletes from the ⋯ menu with a confirmation", async () => {
     const calls = backend(models(2, 0));
     renderWithApp(<ProvidersSection />);
+    await screen.findByRole("group", { name: "Alpha" });
+    fireEvent.click(header("Alpha"));
     fireEvent.click(await screen.findByRole("button", { name: /a-1/ }));
     fireEvent.change(screen.getByLabelText("Price in, USD per M tokens"), { target: { value: "0.5" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -199,7 +210,7 @@ describe("Models card: accordion", () => {
   it("Add model (secondary) opens a new-model form above the list and Cancel closes it", async () => {
     backend(models(2, 0));
     renderWithApp(<ProvidersSection />);
-    await screen.findByText("a-1");
+    await screen.findByRole("group", { name: "Alpha" });
     expect(screen.queryByRole("group", { name: "New model" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add model" }));
     const form = await screen.findByRole("group", { name: "New model" });
@@ -210,6 +221,19 @@ describe("Models card: accordion", () => {
 });
 
 describe("Providers card and catalog frame", () => {
+  it("puts Enabled switch at the top of Edit provider dialog and states up to 49 extra keys (25c.1)", async () => {
+    backend([]);
+    renderWithApp(<ProvidersSection />);
+    const row = (await screen.findByText("Alpha")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    const enabledSwitch = within(dialog).getByRole("switch", { name: "Enabled" });
+    const idInput = within(dialog).getByLabelText("ID");
+    expect((enabledSwitch.compareDocumentPosition(idInput) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    expect(within(dialog).getByText(/up to 49/)).toBeTruthy();
+    expect(within(dialog).queryByText(/up to 7/)).toBeNull();
+  });
+
   it("keeps provider rows to two buttons and Delete… in the ⋯ menu", async () => {
     backend([]);
     renderWithApp(<ProvidersSection />);
@@ -280,6 +304,8 @@ describe("Providers card and catalog frame", () => {
     };
     const calls = backend([entry, noOrEntry]);
     renderWithApp(<ProvidersSection />);
+    await screen.findByRole("group", { name: "Alpha" });
+    fireEvent.click(header("Alpha"));
     expect(await screen.findByText("$0.15 / $0.60")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^a-1/ }));
     const groupEl = await screen.findByRole("radiogroup", { name: "Price source" });
