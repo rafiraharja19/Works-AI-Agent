@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup Fase 25d composer, popover, Google Drive</title>
+<style>
+/* Token disalin dari apps/ui/src/styles.css (light / dark / tasku-light) */
+:root{--bg:#ffffff;--card:#f2f2f7;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
+--warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
+--term-bg:#1e1e1e;--term-fg:#e6e6e6;
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-composer:16px;--wc-h:48px;color-scheme:light}
+:root[data-theme=dark]{--bg:#1c1c1e;--card:#2c2c2e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#fff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-emphasis:#8e8e93;--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--danger:#ff453a;--danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
+--warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+:root[data-theme=tasku-light]{--bg:#f3ecdc;--card:#fffaee;--surface:#faf3e1;--surface-2:#ebe2cc;--fg:#1a1610;--muted:#6b6358;--tertiary:rgba(26,22,16,.3);
+--border:rgba(26,22,16,.12);--border-strong:rgba(26,22,16,.24);--border-emphasis:#857e71;--accent:#c2410c;--primary:#c2410c;--link:#9a3412;--bg-accent:rgba(194,65,12,.12);--switch-on:#c2410c}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+code,.mono{font-family:var(--mono);font-size:12px}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0 8px 0 0}
+.mk-row{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mk-tab,.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:12px}
+.mk-tab[aria-selected=true],.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{margin:0 auto;padding:16px}
+.mk-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.mk-note b{color:var(--fg);font-weight:600}
+.mk-flag{border-left:3px solid var(--warning);background:var(--bg-warning);padding:8px 12px;border-radius:var(--r-control);font-size:13px;margin:0 0 12px}
+.mk-states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mk-states>span{font-size:12px;color:var(--muted)}
+.mk-cap{font-size:11px;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.bare .mk-top,.bare .mk-note,.bare .mk-flag,.bare .mk-states{display:none}
+.spacer{flex:1}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;position:relative;margin:0 auto}
+.tbar{height:var(--wc-h);display:flex;align-items:center;gap:8px;padding:0 0 0 14px;border-bottom:.5px solid var(--border);font-size:13px;color:var(--muted);position:relative;z-index:6;background:var(--bg)}
+.wc{margin-left:auto;display:flex;height:100%}
+.wc span{width:46px;display:grid;place-items:center;font-size:13px;color:var(--fg)}
+.body{display:flex;height:640px;position:relative}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.scroll{flex:1;overflow:auto;padding:16px}
+.col{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.user{align-self:flex-end;background:var(--surface);border-radius:var(--r-composer);padding:8px 14px;max-width:80%}
+.answer{font:16px/1.65 var(--serif)}
+.act{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.composer{margin:8px 16px 14px;border:.5px solid var(--border-strong);border-radius:var(--r-composer);padding:12px 14px;color:var(--muted);background:var(--bg)}
+
+.btn{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:5px 12px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--surface)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.plain{border-color:transparent;background:none;color:var(--link)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.ib{width:28px;height:28px;border:0;background:none;border-radius:var(--r-control);display:inline-grid;place-items:center;color:var(--muted);font-size:14px;position:relative}
+.ib:hover{background:var(--surface-2);color:var(--fg)}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-2);white-space:nowrap}
+.badge.good{background:var(--bg-success);color:var(--success-text)}
+.badge.warn{background:var(--bg-warning);color:var(--warning-text)}
+.badge.info{background:var(--bg-accent);color:var(--link)}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw[aria-checked=true]{background:var(--switch-on)}
+.sw[aria-checked=true]::after{left:18px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-control);padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:6px;font-size:13px}
+.seg button[aria-checked=true]{background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
+.input{width:100%;border:.5px solid var(--border-emphasis);background:var(--bg);color:var(--fg);border-radius:var(--r-control);padding:6px 10px;font:inherit}
+.bar{height:4px;border-radius:999px;background:var(--surface-2);overflow:hidden;width:80px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.spin{width:12px;height:12px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex:none;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.hint{font-size:12px;color:var(--muted)}
+
+/* Settings */
+.settings{display:grid;grid-template-columns:200px 1fr;height:640px}
+.nav{background:var(--surface);border-right:.5px solid var(--border);padding:10px 8px}
+.nav div{padding:6px 10px;border-radius:var(--r-control);font-size:13px}
+.nav div.on{background:var(--bg-accent);color:var(--link)}
+.pane{overflow:auto;padding:16px 20px;background:var(--surface)}
+.pane h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.pane-in{max-width:620px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.card>header{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.card>header h3{font-size:15px;font-weight:600;margin:0}
+.row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px}
+.row .l{flex:1;min-width:0}
+.row .l small{display:block;font-size:12px;color:var(--muted)}
+.ghead{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:var(--surface);text-align:left;padding:7px 14px;font-size:13px}
+.ghead b{font-weight:600}
+.ghead small{color:var(--muted);font-size:12px}
+.ghead .chev{width:12px;color:var(--muted);font-size:10px}
+.item{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 34px;border-top:.5px solid var(--border);font-size:13px}
+.item .mono{flex:1}
+.srow{display:flex;gap:8px;padding:8px 14px;border-top:.5px solid var(--border)}
+.cb{width:16px;height:16px;border:1px solid var(--border-emphasis);border-radius:4px;flex:none;display:grid;place-items:center;font-size:11px;color:#fff}
+.cb.on{background:var(--primary);border-color:var(--primary)}
+
+/* Dialog */
+.scrim{position:absolute;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:4}
+.sheet{width:min(520px,92%);max-height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop);position:relative}
+.sheet>header{padding:14px 16px 8px;display:flex;gap:8px;align-items:flex-start}
+.sheet>header h3{margin:0;font-size:15px;font-weight:600}
+.sheet>header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.sheet .sb{padding:4px 16px 12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.sheet>footer{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 16px;border-top:.5px solid var(--border)}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.radx{position:absolute;right:10px;top:10px;width:24px;height:24px;display:grid;place-items:center;opacity:.7;color:var(--muted);font-size:14px}
+.callout{border-radius:var(--r-control);padding:8px 10px;font-size:12px}
+.callout.info{background:var(--bg-accent);color:var(--link)}
+.callout.warn{background:var(--bg-warning);color:var(--warning-text)}
+.callout.good{background:var(--bg-success);color:var(--success-text)}
+
+/* Modal besar (code block / pratinjau) */
+.big{position:absolute;left:50%;transform:translateX(-50%);width:min(860px,94%);background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);display:flex;flex-direction:column;z-index:7}
+.big.now{top:2.5%;height:95%}
+.big.new{top:calc(var(--wc-h) + 12px);bottom:12px}
+.big>header{display:flex;align-items:center;gap:4px;padding:0 6px 0 12px;min-height:36px;border-bottom:.5px solid var(--border);font-size:13px}
+.big>header .t{flex:1;min-width:0;display:flex;gap:8px;align-items:center;overflow:hidden;white-space:nowrap}
+.big .xnow{width:40px;height:40px;display:grid;place-items:center;opacity:.7;color:var(--muted);margin-top:-6px}
+.big pre{margin:0;flex:1;overflow:auto;padding:12px 14px;font:12px/1.6 var(--mono);background:var(--surface)}
+.big .pv{flex:1;overflow:auto;background:var(--surface);display:flex;justify-content:center;padding:18px}
+.page{background:#fff;color:#111;width:420px;min-height:540px;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:36px 40px;font:12px/1.6 Georgia,serif}
+.page h4{font-size:16px;margin:0 0 8px}
+.vsep{width:1px;height:18px;background:var(--border);margin:0 4px}
+
+/* Rail */
+.rail{width:300px;flex:none;border-left:.5px solid var(--border);background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.rcard{background:var(--bg);border-radius:var(--r-card)}
+.rcard.hair{border:.5px solid var(--border)}
+.rcard.firm{border:1px solid var(--border-strong)}
+.rcard>header{display:flex;align-items:center;gap:6px;padding:9px 12px;font-size:13px;font-weight:600}
+.rcard>header small{font-weight:400;color:var(--muted);margin-left:auto;font-size:12px}
+.rsub{font-size:11px;color:var(--muted);padding:6px 12px 2px}
+.rrow{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13px}
+.rrow:hover{background:var(--surface)}
+.rrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .m{font-size:11px;color:var(--muted)}
+.add{color:var(--success-text);font:11px var(--mono)}
+.del{color:var(--danger-text);font:11px var(--mono)}
+.fi{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.fi.pdf{background:#d93025}.fi.doc{background:#2b579a}.fi.xls{background:#217346}.fi.py{background:#3572a5}.fi.md{background:#6e6e73}.fi.img{background:#8e44ad}
+
+/* Side panel warisan */
+.legacy{width:380px;flex:none;border-left:.5px solid var(--border);background:var(--bg);display:flex;flex-direction:column}
+.legacy header{display:flex;align-items:center;padding:10px 12px;border-bottom:.5px solid var(--border);font-size:13px;font-weight:600}
+.legacy .em{flex:1;display:grid;place-items:center;color:var(--muted);font-size:13px}
+
+/* Chip berkas */
+.fchip{display:flex;align-items:center;gap:10px;border:.5px solid var(--border-strong);background:var(--card);border-radius:var(--r-card);padding:8px 10px;max-width:420px}
+.fchip .n{flex:1;min-width:0}
+.fchip .n b{display:block;font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchip .n small{font-size:12px;color:var(--muted)}
+
+/* Kartu aksi */
+.qcard{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+.qcard>header{padding:10px 14px}
+.qcard>header h4{margin:0;font-size:15px;font-weight:500}
+.qcard>header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.qcard pre{margin:0 14px 10px;padding:8px 10px;background:var(--surface-2);border-radius:var(--r-control);font:12px/1.5 var(--mono);white-space:pre-wrap}
+.qcard .opt{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px}
+.qcard .opt kbd{font:12px var(--sans);width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center}
+.qcard .acts{display:flex;gap:8px;justify-content:flex-end;padding:8px 14px 12px}
+
+/* Kartu (ukuran) */
+.blk{border:.5px solid var(--border-strong);border-radius:var(--r-card);background:var(--bg);overflow:hidden}
+.blk>header{display:flex;align-items:center;gap:8px;border-bottom:.5px solid var(--border)}
+.blk .kp{display:grid;grid-template-columns:repeat(3,1fr)}
+.blk .kp div{border-right:.5px solid var(--border)}
+.blk .kp div:last-child{border-right:0}
+.blk .kp small{display:block;color:var(--muted)}
+.blk .kp b{font-weight:600;display:block}
+.cs-s>header{padding:6px 10px;font-size:12px}.cs-s .kp div{padding:8px 10px}.cs-s .kp b{font-size:16px}.cs-s .kp small{font-size:11px}
+.cs-m>header{padding:9px 14px;font-size:13px}.cs-m .kp div{padding:12px 14px}.cs-m .kp b{font-size:20px}.cs-m .kp small{font-size:12px}
+.cs-l>header{padding:12px 18px;font-size:15px}.cs-l .kp div{padding:18px}.cs-l .kp b{font-size:28px}.cs-l .kp small{font-size:14px}
+
+/* Side chat + terminal */
+.side{width:380px;flex:none;border-left:.5px solid var(--border);background:var(--bg);display:flex;flex-direction:column;position:relative}
+.side .sh{display:flex;align-items:center;gap:2px;padding:4px 6px;border-bottom:.5px solid var(--border);position:relative}
+.stab{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-control);font-size:12px;color:var(--muted);white-space:nowrap}
+.stab.on{background:var(--surface-2);color:var(--fg)}
+.stab .x{font-size:10px;opacity:.6}
+.tip{position:absolute;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:9;pointer-events:none}
+.tip.up{bottom:calc(100% + 6px)}
+.tip.down{top:calc(100% + 6px)}
+.menu{position:absolute;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px;z-index:8;min-width:210px}
+.menu .mi{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:6px;font-size:13px}
+.menu .mi:hover,.menu .mi.hl{background:var(--surface)}
+.menu .mi small{margin-left:auto;color:var(--muted);font-size:11px}
+.lg{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;flex:none;font:700 9px/1 var(--mono);color:#fff}
+.lg.chat{background:var(--bg-accent);color:var(--link);font-size:11px}.lg.ps{background:#012456}.lg.cmd{background:#0c0c0c;border:.5px solid var(--border-strong)}.lg.git{background:#f05033;transform:rotate(45deg) scale(.8);border-radius:3px}.lg.git>i{transform:rotate(-45deg);font-style:normal}.lg.wsl{background:#e95420;border-radius:50%}.lg.br{background:#1a73e8}.lg.br svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:1.6}
+.menu hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.menu .gl{font-size:11px;color:var(--muted);padding:4px 10px 2px}
+.term{flex:1;background:var(--term-bg);color:var(--term-fg);font:12px/1.55 var(--mono);padding:10px 12px;overflow:auto;white-space:pre-wrap}
+.term .p{color:#6cc644}.term .d{color:#8a8a8a}.term .e{color:#ff7b72}
+.cur{display:inline-block;width:7px;height:14px;background:var(--term-fg);vertical-align:-2px}
+.addr{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:.5px solid var(--border)}
+.addr .input{padding:4px 10px;font-size:12px;border-radius:999px;background:var(--surface)}
+.web{flex:1;background:#fff;color:#111;padding:20px;overflow:auto;font:13px/1.5 system-ui}
+.bwrap{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
+.bwrap .menu{top:40px;right:6px;min-width:250px}
+.menu .mi .ic{width:16px;text-align:center;color:var(--muted);flex:none}
+.menu .mi.dis{color:var(--muted);opacity:.55}
+.menu .mi .tag{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--border-strong);color:var(--muted)}
+.menu .zoom{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted);font-size:12px}
+.ntp{flex:1;padding:22px 20px;overflow:auto}
+.ntp h5{margin:0 0 8px;font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
+.ntp .ws{font-size:13px;margin-bottom:18px}.ntp .ws small{color:var(--muted)}
+.ntp .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 10px;margin-bottom:22px}
+.ntp .tile{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;text-align:center;min-width:0}
+.ntp .tile i{width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-style:normal;font-size:15px;position:relative}
+.ntp .tile i b{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg)}
+.ntp .tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.findbar{position:absolute;top:44px;right:10px;display:flex;align-items:center;gap:4px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px 6px;z-index:7;font-size:12px}
+.findbar .input{width:130px;padding:3px 8px;font-size:12px}
+.findbar small{color:var(--muted);padding:0 4px}
+mark.f{background:#ffe08a;color:inherit;border-radius:2px}mark.f.cur{background:#ff9f43}
+.grab{outline:2px solid #1a73e8;outline-offset:2px;position:relative;border-radius:2px}
+.grab-tag{position:absolute;top:-22px;left:-2px;background:#1a73e8;color:#fff;font:600 10px/1 var(--mono);padding:4px 6px;border-radius:4px;white-space:nowrap}
+.btool{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:999px;box-shadow:var(--shadow-pop);padding:4px 6px;z-index:7;font-size:12px;white-space:nowrap}
+.btool .ib.on{background:var(--surface)}
+.btool .sep{width:1px;height:16px;background:var(--border)}
+
+/* Code block */
+.cblk{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden;background:var(--bg)}
+.cblk>header{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 12px;border-bottom:.5px solid var(--border);font-size:12px;color:var(--muted);min-height:34px}
+.cblk>header .l{flex:1}
+.cblk pre{margin:0;padding:10px 12px;font:12px/1.55 var(--mono);background:var(--surface);overflow:auto}
+.cblk .run{border-top:.5px solid var(--border)}
+.cblk .run header{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:12px;color:var(--muted)}
+.cblk .run .term{max-height:180px;min-height:120px}
+
+/* Fokus */
+.fdemo{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px;background:var(--surface);border-radius:var(--r-card)}
+.fdemo h5{margin:0 0 8px;font-size:12px;font-weight:400;color:var(--muted)}
+.ring{outline:2px solid var(--accent);outline-offset:2px}
+.ring-tw{box-shadow:0 0 0 3px var(--bg-accent);border-color:var(--accent)!important}
+.f-input{border-color:var(--fg)!important;border-width:1px!important}
+.f-btn{background:var(--surface-2)!important}
+
+/* Lebar 720 */
+.w720 .settings{grid-template-columns:1fr}
+.w720 .nav{display:none}
+.w720 .rail{width:260px}
+.w720 .side{width:300px}
+.w720 .legacy{width:300px}
+.w720 .fdemo{grid-template-columns:1fr}
+
+/* ===== Fase 25d ===== */
+:root{--pop:#f2f2f7;--pop-hl:#e5e5ea}
+:root[data-theme=dark]{--pop:#111113;--pop-hl:#26262a}
+:root[data-theme=tasku-light]{--pop:#e9dfc8;--pop-hl:#ddd1b6}
+.chatpane{height:520px}
+.dock{padding:0 16px 14px}
+.dock.side{padding:0 8px 8px}
+.ctl{height:32px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;color:var(--muted);white-space:nowrap}
+.ctl:hover,.ctl.on{background:var(--surface-2);color:var(--fg)}
+.ctl.icon{width:32px;padding:0;justify-content:center;font-size:16px}
+.ctl svg,.mi svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.send{width:32px;height:32px;border-radius:50%;border:0;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:15px;flex:none}
+.send.off{opacity:.3}
+.send.stop{background:var(--fg)}
+/* composer sekarang */
+.cnow{max-width:680px;margin:0 auto;border:.5px solid var(--border-strong);border-radius:24px;padding:10px 12px 8px;background:var(--bg)}
+.cnow.side{border-radius:16px}
+.cnow .tx{min-height:36px;padding:6px 4px;color:var(--muted)}
+.crow{display:flex;align-items:center;gap:4px}
+/* composer usulan */
+.cmp{max-width:680px;margin:0 auto;border:.5px solid var(--border-strong);border-radius:var(--r-composer);background:var(--bg);padding:4px 6px;transition:padding .18s ease-out,box-shadow .18s ease-out}
+.cmp.open{padding:8px 10px 6px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.cmp-body{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .18s ease-out,opacity .14s ease-out}
+.cmp.open .cmp-body{grid-template-rows:1fr;opacity:1}
+.cmp-body>div{overflow:hidden;min-height:0}
+.cmp-text{min-height:44px;padding:4px 4px 6px;color:var(--muted)}
+.cmp-text.typed{color:var(--fg)}
+.cmp-ph{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:14px;padding-left:4px;transition:opacity .12s ease-out}
+.cmp.open .cmp-ph{opacity:0}
+.caret{display:inline-block;width:1.5px;height:17px;background:var(--fg);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.cmp,.cmp-body,.cmp-ph{transition:none}.caret{animation:none}}
+.hmark{font:11px var(--mono);color:var(--muted);text-align:center;margin-top:6px}
+.chipf{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--border-strong);border-radius:10px;padding:4px 8px;font-size:12px;margin:2px 0 6px 2px;color:var(--fg)}
+/* popover */
+.anchor{position:relative;max-width:680px;margin:0 auto}
+.pop{position:absolute;bottom:calc(100% + 6px);z-index:8;border-radius:var(--r-card);box-shadow:var(--shadow-pop);border:.5px solid var(--border-strong)}
+.pop.now{background:var(--bg);padding:6px}
+.pop.now .mi{padding:10px 12px;font-size:15px;gap:12px;border-radius:8px}
+.pop.now .mi svg{width:20px;height:20px}
+.pop.now .mi .d{display:block;font-size:13px;color:var(--muted);white-space:normal}
+.pop.new{background:var(--pop);padding:3px}
+.pop.new .mi{padding:5px 8px;font-size:12px;gap:8px;border-radius:6px}
+.pop.new .mi:hover,.pop.new .mi.hl{background:var(--pop-hl)}
+.pop.new .mi .d{display:block;font-size:11px;color:var(--muted);white-space:normal;line-height:1.35}
+.pop.new .gl{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:6px 8px 2px}
+.pop.new hr{border:0;border-top:.5px solid var(--border);margin:3px 4px}
+.pop .mi{display:flex;align-items:center}
+.pop .mi .t{flex:1;min-width:0}
+.pop .mi .ck{margin-left:auto;color:var(--accent);font-size:12px}
+.pop .mi .tag{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--border-strong);color:var(--muted)}
+.pop .mi small{margin-left:auto;color:var(--muted);font-size:11px}
+.pop .scrollbox{max-height:300px;overflow:auto}
+.plg{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;flex:none;font:700 9px/1 var(--sans);color:#fff}
+.pop.now .plg{display:none}
+.plg.gemini{background:linear-gradient(135deg,#4285f4,#9b72cb,#d96570)}
+.plg.openai{background:#0d0d0d;border:.5px solid var(--border-strong)}
+.plg.anthropic{background:#d97757}
+.plg.ollama{background:#fff;color:#111;border:.5px solid var(--border-strong)}
+.plg.openrouter{background:#6467f2}
+.plg.groq{background:#f55036}
+.gdrive{width:16px;height:16px;flex:none}
+.pop.now .gdrive{width:20px;height:20px}
+.mid{font:11px var(--mono);color:var(--muted)}
+/* D5 */
+.d5grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:16px;align-items:start}
+.w720 .d5grid{grid-template-columns:1fr}
+.d5cell{position:relative;min-height:230px}
+.d5cell h5{margin:0 0 6px;font-size:12px;font-weight:600}
+.d5cell .pop{bottom:auto;top:40px;right:6px}
+.imgph{height:120px;background:linear-gradient(135deg,#7f8cff,#ffa3c4);border-radius:var(--r-card)}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow-pop);z-index:9;white-space:nowrap}
+.toast a{color:var(--bg);font-weight:600;text-decoration:underline}
+.toast.err{background:var(--danger);color:#fff}
+/* Picker Google */
+.gpick{width:min(640px,94%);height:420px;background:#fff;color:#202124;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;font:13px/1.4 Roboto,Arial,sans-serif}
+.gpick header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #dadce0;font-size:16px}
+.gpick .tabs{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid #dadce0;font-size:13px;color:#5f6368}
+.gpick .tabs span{padding:10px 0}.gpick .tabs .on{color:#1a73e8;border-bottom:3px solid #1a73e8}
+.gpick .files{flex:1;padding:12px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;overflow:auto}
+.gpick .f{border:1px solid #dadce0;border-radius:8px;padding:10px;font-size:12px;display:flex;flex-direction:column;gap:8px}
+.gpick .f.sel{border-color:#1a73e8;background:#e8f0fe}
+.gpick .f i{height:54px;border-radius:4px;background:#f1f3f4;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff}
+.gpick footer{display:flex;justify-content:flex-start;gap:8px;padding:12px 16px;border-top:1px solid #dadce0}
+.gbtn{border:0;border-radius:4px;padding:8px 18px;font-weight:500;background:#1a73e8;color:#fff}
+.gbtn.alt{background:none;color:#1a73e8;border:1px solid #dadce0}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Fase 25d · composer, popover, Google Drive</h1>
+  <div class="mk-row" id="tabs" role="tablist"></div>
+  <span class="spacer"></span>
+  <div class="mk-row" id="modes"></div>
+  <div class="mk-row" id="widths"></div>
+  <div class="mk-row" id="themes"></div>
+</div>
+<div class="mk-wrap" id="wrap">
+  <p class="mk-note" id="note"></p>
+  <div id="flag"></div>
+  <div class="mk-states" id="states"></div>
+  <div id="stage"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const S = { v: "d1", mode: "new", st: "", w: "1280", theme: "light", bare: false };
+const TB = (title) => `<div class="tbar">${title}<div class="wc"><span>—</span><span>☐</span><span>✕</span></div></div>`;
+const fi = (k, t) => `<span class="fi ${k}">${t}</span>`;
+const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+const IC = {
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  hand: svg('<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>'),
+  list: svg('<path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>'),
+  zap: svg('<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'),
+  mic: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>'),
+  up: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
+  upload: svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>'),
+  cam: svg('<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>'),
+  dl: svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'),
+  folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  chev: svg('<path d="m6 9 6 6 6-6"/>'),
+};
+const GD = `<svg class="gdrive" viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9 9 0 0 0 0 53h27.5z" fill="#00ac47"/><path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" fill="#ea4335"/><path d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>`;
+const MODES = [
+  ["manual", "Manual", IC.hand, "Every risky action asks you first."],
+  ["plan", "Plan", IC.list, "Works only researches and writes a plan. Nothing is changed until you approve it."],
+  ["auto", "Auto", IC.zap, "Works runs safe actions on its own. Anything risky still asks you."],
+];
+
+/* ---------- bingkai chat ---------- */
+function chatWin(composer, opts = {}) {
+  const msgs = opts.msgs || `<div class="user">Buatkan kalkulator Python</div><div class="answer">Selesai. Berkas <code>kalkulator.py</code> ada di folder kerja; jalankan dengan <code>python kalkulator.py</code>.</div>`;
+  return `<div class="win">${TB("Works")}<div class="body chatpane"><div class="main"><div class="scroll"><div class="col">${msgs}</div></div>${composer}</div>${opts.side || ""}</div></div>`;
+}
+const modeChip = (cls = "") => `<button class="ctl ${cls}">${IC.hand}Manual</button>`;
+const modelChip = (cls = "") => `<button class="ctl ${cls}">gemini-3-pro-preview ${IC.chev}</button>`;
+
+function composerNow(o = {}) {
+  const text = o.text ? `<span style="color:var(--fg)">${o.text}</span>` : (o.ph || "Reply to Works…");
+  return `<div class="cnow ${o.side ? "side" : ""}"><div class="tx">${text}</div>
+    <div class="crow"><button class="ctl icon ${o.attach ? "on" : ""}">${IC.plus}</button>${modeChip(o.modeOn ? "on" : "")}<span class="spacer"></span>${modelChip(o.modelOn ? "on" : "")}<button class="ctl icon">${IC.mic}</button><button class="send ${o.text ? "" : "off"}">${IC.up}</button></div></div>`;
+}
+function composerNew(o = {}) {
+  const open = o.open ? "open" : "";
+  const body = o.text ? `<div class="cmp-text typed">${o.chip || ""}${o.text}${o.caret ? `<span class="caret"></span>` : ""}</div>`
+    : `<div class="cmp-text">${o.chip || ""}${o.caret ? `<span class="caret"></span>` : ""}${o.ph || "Reply to Works…"}</div>`;
+  const send = o.stream ? `<button class="send stop" title="Stop">■</button>` : `<button class="send ${o.text ? "" : "off"}">${IC.up}</button>`;
+  const ph = o.stream ? "Queue a message for after this turn" : (o.ph || "Reply to Works…");
+  return `<div class="cmp ${open}" id="${o.id || ""}"><div class="cmp-body"><div>${body}</div></div>
+    <div class="crow"><button class="ctl icon ${o.attach ? "on" : ""}">${IC.plus}</button><span class="cmp-ph">${ph}</span>${modeChip(o.modeOn ? "on" : "")}${modelChip(o.modelOn ? "on" : "")}<button class="ctl icon">${IC.mic}</button>${send}</div></div>`;
+}
+
+/* ---------- D1 composer ---------- */
+function d1(mode, st) {
+  st = st || "idle";
+  const now = mode === "now";
+  const sent = st === "sent";
+  const msgs = sent ? `<div class="user">Buatkan kalkulator Python</div><div class="answer">Selesai. Berkas <code>kalkulator.py</code> ada di folder kerja.</div><div class="user">Tambahkan operasi pangkat</div><div class="act"><span class="spin"></span> Working…</div>` : undefined;
+  const o = {
+    idle: { open: false },
+    focus: { open: true, caret: true },
+    typing: { open: true, text: "Tambahkan operasi pangkat", caret: true },
+    sent: { open: false, stream: true },
+    draft: { open: true, text: "Tambahkan operasi pangkat dan" },
+    attach: { open: true, chip: `<span class="chipf">${fi("pdf", "PDF")} soal.pdf ✕</span><br>` },
+    side: { open: false, side: true, ph: "Ask a side question…" },
+    anim: { open: false, id: "animc" },
+  }[st];
+  let c = now ? composerNow({ text: o.text, side: o.side, ph: o.ph }) : composerNew(o);
+  const h = now ? "±96 px" : (o.open ? "±96 px" : "±42 px (tombol 32 px + 2 × 5 px)");
+  if (st === "anim" && !now) c += `<div style="text-align:center;margin-top:10px"><button class="btn" data-anim="animc">Putar transisi (buka ↔ tutup)</button></div>`;
+  if (o.side) {
+    const side = `<aside class="side"><div class="sh"><span class="stab on">💬 Side chat</span><span class="spacer"></span><button class="ib">＋</button><button class="ib">⧉</button></div><div class="scroll"><p class="hint">Side question. The main chat is not changed.</p></div><div class="dock side">${c}<div class="hmark">${h}</div></div></aside>`;
+    return chatWin(`<div class="dock">${now ? composerNow({}) : composerNew({})}</div>`, { side });
+  }
+  return chatWin(`<div class="dock">${c}<div class="hmark">tinggi composer ${h}</div></div>`, { msgs });
+}
+
+/* ---------- popover helper ---------- */
+function popWin(mode, menu, align) {
+  const pos = align === "end" ? "right:0" : "left:0";
+  const comp = mode === "now" ? composerNow({ attach: align === "start-a", modeOn: align === "start-m", modelOn: align === "end" }) : composerNew({ open: true, attach: align === "start-a", modeOn: align === "start-m", modelOn: align === "end" });
+  return chatWin(`<div class="dock"><div class="anchor"><div class="pop ${mode}" style="${pos}">${menu}</div>${comp}</div></div>`);
+}
+
+/* ---------- D2 attach ---------- */
+function d2(mode, st) {
+  st = st || "on";
+  const now = mode === "now";
+  const it = (ic, t, extra = "") => `<div class="mi">${ic}<span class="t">${t}</span>${extra}</div>`;
+  let m = it(IC.upload, "Upload files", now ? "" : "<small>Ctrl+U</small>") + it(IC.cam, "Camera");
+  if (!now) m += `<hr>` + it(GD, "Google Drive", st === "off" ? `<span class="tag">Connect</span>` : "");
+  return popWin(mode, `<div style="min-width:${now ? 256 : 200}px">${m}</div>`, "start-a");
+}
+
+/* ---------- D3 mode ---------- */
+function d3(mode) {
+  const now = mode === "now";
+  const m = MODES.map(([k, l, ic, h], i) => `<div class="mi ${i === 0 ? "hl" : ""}" style="align-items:flex-start">${now ? "" : `<span style="margin-top:1px">${ic}</span>`}<span class="t">${l}<span class="d">${h}</span></span>${i === 0 ? `<span class="ck">✓</span>` : ""}</div>`).join("");
+  return popWin(mode, `<div style="width:${now ? 288 : 236}px">${m}</div>`, "start-m");
+}
+
+/* ---------- D4 model ---------- */
+const MODELS = [
+  ["Google Gemini", "gemini", ["gemini-3-pro-preview", "gemini-3-flash", "gemini-2.5-flash-lite"]],
+  ["OpenAI", "openai", ["gpt-5.2", "gpt-5-mini"]],
+  ["Anthropic", "anthropic", ["claude-opus-5-5", "claude-sonnet-5-5"]],
+  ["Ollama (local)", "ollama", ["qwen3:8b", "llama3.2:3b"]],
+  ["OpenRouter", "openrouter", ["deepseek/deepseek-v3.2"]],
+  ["Groq", "groq", ["llama-3.3-70b-versatile"]],
+];
+const LG = { gemini: "✦", openai: "◎", anthropic: "A", ollama: "◕", openrouter: "⇄", groq: "g" };
+function d4(mode, st) {
+  st = st || "few";
+  const now = mode === "now";
+  const groups = st === "many" ? MODELS : MODELS.slice(0, 3);
+  let rows = `<div class="mi"><span class="t">Default <span class="mid">(gemini-3-pro-preview)</span></span></div>`;
+  if (now) {
+    rows += groups.flatMap(([, p, ids]) => ids.map((id, i) => `<div class="mi ${id === "gemini-3-pro-preview" ? "hl" : ""}"><span class="t">${id}<span class="d">${p}</span></span>${id === "gemini-3-pro-preview" ? `<span class="ck">✓</span>` : ""}</div>`)).join("");
+    rows += `<div class="mi" style="color:var(--link)">Manage models…</div>`;
+    return popWin(mode, `<div style="width:288px">${rows}</div>`, "end");
+  }
+  rows += groups.map(([g, p, ids]) => `<div class="gl">${g}</div>` + ids.map((id) => `<div class="mi ${id === "gemini-3-pro-preview" ? "hl" : ""}"><span class="plg ${p}">${LG[p]}</span><span class="t">${id}</span>${id === "gemini-3-pro-preview" ? `<span class="ck">✓</span>` : ""}</div>`).join("")).join("");
+  return popWin(mode, `<div style="width:256px"><div class="scrollbox">${rows}</div><hr><div class="mi" style="color:var(--link)">Manage models…</div></div>`, "end");
+}
+
+/* ---------- D5 Save to Google Drive ---------- */
+function saveMenu(fmt) {
+  const lbl = fmt ? ` ${fmt}` : "";
+  return `<div class="pop new" style="min-width:220px"><div class="mi">${IC.dl}<span class="t">Download${lbl}</span></div><div class="mi hl">${GD}<span class="t">Save${lbl} to Google Drive<span class="d">Works › Exports</span></span></div><hr><div class="mi">${IC.folder}<span class="t">Change destination folder…</span></div></div>`;
+}
+function d5(mode, st) {
+  st = st || "code";
+  const now = mode === "now";
+  const cells = {
+    code: ["Code block", `<div class="cblk"><header><span class="l">python · kalkulator.py</span><button class="ib">⎘</button><button class="ib ${now ? "" : "on"}">⤓</button><button class="ib">▶</button></header><pre>a = float(input("Angka pertama: "))\nb = float(input("Angka kedua: "))\nprint(a ** b)</pre></div>`, ""],
+    doc: ["Dokumen", `<div class="cblk"><header><span class="l">📄 Laporan_Kalkulator.docx</span><button class="ib">⎘</button><button class="ib">⤓</button></header><pre style="font-family:var(--serif);font-size:13px">Laporan uji kalkulator…</pre></div>`, ""],
+    diagram: ["Diagram (⋯ menu)", `<div class="cblk"><header><span class="l">Diagram · alur</span><button class="ib">⎘</button><button class="ib">⋯</button></header><pre>[Input] → [Hitung] → [Output]</pre></div>`, "SVG"],
+    table: ["Tabel", `<div class="cblk"><header><span class="l">Tabel · 12 baris</span><button class="ib">⎘</button><button class="ib">⤓</button></header><pre>Operasi | Hasil\n12 * 4  | 48</pre></div>`, "CSV"],
+    preview: ["Pratinjau berkas", `<div class="cblk"><header><span class="l">${fi("pdf", "PDF")} Kalkulator_Advance_Python.pdf</span><button class="ib">⤓</button><button class="ib">↗</button><button class="ib">✕</button></header><pre style="height:80px">halaman 1 / 3</pre></div>`, ""],
+    image: ["Gambar", `<div class="cblk"><header><span class="l">🖼 diagram.png</span><button class="ib">⤓</button></header><div class="imgph" style="margin:8px"></div></div>`, ""],
+  };
+  const [title, body, fmt] = cells[st];
+  const menu = now ? "" : (st === "diagram"
+    ? `<div class="pop new" style="min-width:230px"><div class="mi">${IC.dl}<span class="t">Save as SVG</span></div><div class="mi">${IC.dl}<span class="t">Save as PNG</span></div><hr><div class="mi hl">${GD}<span class="t">Save SVG to Google Drive</span></div><div class="mi">${GD}<span class="t">Save PNG to Google Drive</span></div><hr><div class="mi">View source</div></div>`
+    : saveMenu(fmt));
+  const note = now ? `<p class="hint">Sekarang: ⤓ langsung mengunduh ke komputer (tanpa pilihan).</p>` : "";
+  return `<div class="win">${TB("Works")}<div class="d5grid"><div class="d5cell"><h5>${title}</h5>${body}${menu}${note}</div></div></div>`;
+}
+
+/* ---------- D6 alur Drive ---------- */
+function d6(mode, st) {
+  st = st || "connect";
+  if (mode === "now") return chatWin(`<div class="dock"><p class="hint" style="text-align:center">Sekarang: tidak ada Google Drive di Works (dibuang 2026-10-21).</p>${composerNow({})}</div>`);
+  if (st === "connect") {
+    return `<div class="win">${TB("Works")}<div class="body" style="height:420px"><div class="scrim"><div class="sheet"><header><span>${GD}</span><div><h3>Connect Google Drive</h3><p>Works can only see files you pick and files it saves for you (scope drive.file).</p></div></header>
+      <div class="sb"><div class="callout info">A Google sign-in window opens. The access token stays in memory and is gone when Works closes.</div></div>
+      <footer><button class="btn">Cancel</button><button class="btn primary">Continue with Google</button></footer></div></div></div></div>`;
+  }
+  if (st === "picker") {
+    const f = [["Soal_Matematika.pdf", "#d93025", "PDF", 1], ["Data_Nilai.xlsx", "#217346", "XLS", 1], ["Catatan.gdoc", "#4285f4", "DOC", 0], ["Foto_Papan.jpg", "#8e44ad", "IMG", 0]];
+    return `<div class="win">${TB("Works")}<div class="body" style="height:520px"><div class="scrim"><div class="gpick"><header>${GD} Select files</header><div class="tabs"><span class="on">My Drive</span><span>Shared with me</span><span>Recent</span><span>Upload</span></div>
+      <div class="files">${f.map(([n, c, t, s]) => `<div class="f ${s ? "sel" : ""}"><i style="background:${c}">${t}</i>${n}</div>`).join("")}</div>
+      <footer><button class="gbtn">Select (2)</button><button class="gbtn alt">Cancel</button></footer></div></div></div></div>`;
+  }
+  if (st === "progress") {
+    return chatWin(`<div class="dock">${composerNew({ open: true, chip: `<span class="chipf"><span class="spin"></span> Downloading 1 of 2 files from Google Drive…</span><br>` })}</div>`);
+  }
+  if (st === "saved" || st === "error") {
+    const t = st === "saved" ? `<div class="toast">${GD} Saved to Google Drive › Works › Exports: kalkulator.py <a>Open</a></div>` : `<div class="toast err">Could not save the file. Please try again. <a style="color:#fff">Retry</a></div>`;
+    return `<div class="win" style="position:relative">${TB("Works")}<div class="body" style="height:360px"><div class="main"><div class="scroll"><div class="col"><div class="answer">Selesai.</div></div></div></div>${t}</div></div>`;
+  }
+}
+
+const VIEWS = {
+  d1: { label: "D1 Composer", r: d1, no: "PERTAMA 1–4", sl: "25d.1", states: [["idle", "Idle (kosong, tidak fokus)"], ["focus", "Diklik / fokus"], ["typing", "Mengetik"], ["sent", "Setelah kirim"], ["draft", "Ada draf, tidak fokus"], ["attach", "Ada lampiran"], ["side", "Side chat"], ["anim", "Transisi"]],
+    note: "Idle = satu strip setinggi tombol model dan attach: placeholder, +, Mode, Model, Mic, Send di satu baris. Klik, fokus keyboard, paste, atau drop berkas membuka ke ukuran sekarang. Setelah kirim kembali menjadi strip (fokus keyboard tetap di composer, ketik satu huruf langsung membuka lagi). Ada draf atau lampiran = tetap besar (KD-2). Transisi tinggi + opacity 180 ms ease-out, mati bila prefers-reduced-motion. Radius 16 px (KB-10)." },
+  d2: { label: "D2 Menu attach", r: d2, no: "KEDUA 1–3, 6", sl: "25d.2 · 25d.4", states: [["on", "Drive terhubung"], ["off", "Drive belum terhubung"]],
+    note: "Kartu lebih ringkas (lebar 200 px, padding 5 × 8 px), latar lebih gelap dari halaman (token baru <code>--pop</code> di 3 tema), teks 12 px, ikon 16 px. Tambah Google Drive (Picker Google, alur di D6). Belum terhubung = label Connect; klik membuka D6 Masuk." },
+  d3: { label: "D3 Menu mode", r: d3, no: "KEDUA 1–3, 5", sl: "25d.2", note: "Ikon Hand / ListOrdered / Zap (sama dengan tombol pemicu) di kiri tiap mode. Judul 12 px, penjelasan 11 px redup. Lebar 236 px (dari 288)." },
+  d4: { label: "D4 Menu model", r: d4, no: "KEDUA 1–4", sl: "25d.2 · 25d.3", states: [["few", "Sedikit model"], ["many", "Banyak model (gulir)"]],
+    note: "Logo provider 16 px di kiri nama model; model dikelompokkan per provider (judul grup kecil) sehingga <code>provider_id</code> mentah per baris hilang. Tinggi daftar maks 300 px lalu gulir; Manage models tetap terlihat di bawah. Logo di mockup = penanda warna; irisan 25d.3 memakai SVG resmi per provider, cadangan huruf awal. Nama ramah model tetap urusan 29.11." },
+  d5: { label: "D5 Save to Drive", r: d5, no: "KETIGA", sl: "25d.5", states: [["code", "Code block"], ["doc", "Dokumen"], ["diagram", "Diagram"], ["table", "Tabel"], ["preview", "Pratinjau berkas"], ["image", "Gambar"]],
+    note: "Setiap tombol download membuka menu kecil (perilaku SaveMenu TaskuBuddy): Download, Save to Google Drive (folder tujuan di bawahnya), Change destination folder…. Diagram punya format sendiri (SVG/PNG). Bila Drive belum dikonfigurasi, tombol tetap langsung mengunduh seperti sekarang. Teks diambil dari string i18n lama (<code>files.save.*</code>)." },
+  d6: { label: "D6 Alur Drive", r: d6, no: "KEDUA 6, KETIGA", sl: "25d.4 🔒", states: [["connect", "Masuk"], ["picker", "Picker (upload)"], ["progress", "Mengunduh ke chat"], ["saved", "Tersimpan"], ["error", "Galat"]],
+    note: "Masuk Google sekali per sesi (token hanya di memori, scope <code>drive.file</code>, seperti kode lama). Upload: Picker Google memilih berkas, berkas diunduh lalu masuk sebagai lampiran biasa (Google Docs diekspor ke DOCX/XLSX/PNG). Simpan: toast dengan Open. Galat: toast merah dengan Retry." },
+};
+const FLAGS = {
+  d6: "Perlu spike dulu di 25d.4: kode lama memakai Google Identity Services di browser dengan kunci VITE_* yang dibatasi origin web TaskuBuddy. Works berjalan di Electron (origin lokal), jadi cara masuk Google (popup GIS, atau OAuth loopback lewat backend seperti google_oauth.py untuk Gmail) harus dibuktikan dulu. Butuh OAuth client ID, API key Picker, dan App ID proyek Google Cloud dari pemilik.",
+  d2: "Google Drive hanya tampil bila konfigurasi Google ada (seperti isPickerConfigured() lama).",
+};
+
+function render() {
+  const v = VIEWS[S.v] || VIEWS.d1;
+  if (v.states && !v.states.some(([k]) => k === S.st)) S.st = v.states[0][0];
+  if (!v.states) S.st = "";
+  document.documentElement.dataset.theme = S.theme;
+  document.body.classList.toggle("bare", S.bare);
+  $("#tabs").innerHTML = Object.entries(VIEWS).map(([k, x]) => `<button class="mk-tab" role="tab" data-v="${k}" aria-selected="${k === S.v}">${x.label}</button>`).join("");
+  $("#modes").innerHTML = [["now", "Sekarang"], ["new", "Usulan"], ["both", "Banding"]].map(([k, l]) => `<button class="mk-chip" data-mode="${k}" aria-pressed="${S.mode === k}">${l}</button>`).join("");
+  $("#widths").innerHTML = ["720", "1280"].map((w) => `<button class="mk-chip" data-w="${w}" aria-pressed="${S.w === w}">${w}</button>`).join("");
+  $("#themes").innerHTML = [["light", "Terang"], ["dark", "Gelap"], ["tasku-light", "Tasku"]].map(([k, l]) => `<button class="mk-chip" data-theme-set="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join("");
+  $("#note").innerHTML = `<b>${v.no} · irisan ${v.sl}.</b> ${v.note}`;
+  $("#flag").innerHTML = FLAGS[S.v] ? `<div class="mk-flag">${FLAGS[S.v]}</div>` : "";
+  $("#states").innerHTML = v.states ? `<span>Keadaan:</span>` + v.states.map(([k, l]) => `<button class="mk-chip" data-st="${k}" aria-pressed="${S.st === k}">${l}</button>`).join("") : "";
+  const width = S.w === "720" ? 720 : 1280;
+  $("#wrap").style.maxWidth = (S.mode === "both" ? width * 2 + 64 : width + 32) + "px";
+  const one = (m) => `<div class="${S.w === "720" ? "w720" : ""}" style="width:${width}px;max-width:100%"><p class="mk-cap">${m === "now" ? "Sekarang" : "Usulan"}</p>${v.r(m, S.st)}</div>`;
+  $("#stage").innerHTML = S.mode === "both" ? `<div style="display:flex;gap:24px;align-items:flex-start;overflow:auto">${one("now")}${one("new")}</div>` : one(S.mode);
+  const h = `#v=${S.v}&mode=${S.mode}${S.st ? "&st=" + S.st : ""}&w=${S.w}&theme=${S.theme}${S.bare ? "&bare=1" : ""}`;
+  if (location.hash !== h) history.replaceState(null, "", h);
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-anim]");
+  if (a) { document.getElementById(a.dataset.anim)?.classList.toggle("open"); return; }
+  const b = e.target.closest("[data-v],[data-mode],[data-w],[data-theme-set],[data-st]");
+  if (!b) return;
+  if (b.dataset.v) { S.v = b.dataset.v; S.st = ""; }
+  if (b.dataset.mode) S.mode = b.dataset.mode;
+  if (b.dataset.w) S.w = b.dataset.w;
+  if (b.dataset.themeSet) S.theme = b.dataset.themeSet;
+  if (b.dataset.st) S.st = b.dataset.st;
+  render();
+});
+(() => {
+  const p = new URLSearchParams(location.hash.slice(1));
+  for (const k of ["v", "mode", "st", "w", "theme"]) if (p.get(k)) S[k] = p.get(k);
+  S.bare = p.get("bare") === "1";
+})();
+render();
+</script>
+</body>
+</html>
