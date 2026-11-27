@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SubagentAvatar } from "@/components/ui/subagent-avatar";
@@ -7,13 +8,13 @@ import { cn } from "@/lib/utils";
 import iconData from "@/lib/subagent-icons.json";
 
 const COLUMNS = 10; // mockup `.ig`: 10 kolom × 28 px
-// Label dari mockup L0.2 (`amber` tampil "Orange"); kelas = warna isi + cincin terpilih per tint.
+// Label dari mockup L0.2 (`amber` tampil "Orange"); kelas = warna isi per tint.
 const TINTS: Record<string, { label: string; swatch: string }> = {
-  neutral: { label: "Neutral", swatch: "bg-muted-foreground ring-muted-foreground" },
-  blue: { label: "Blue", swatch: "bg-accent ring-accent" },
-  green: { label: "Green", swatch: "bg-status-success ring-status-success" },
-  amber: { label: "Orange", swatch: "bg-status-warning ring-status-warning" },
-  violet: { label: "Violet", swatch: "bg-status-pro ring-status-pro" },
+  neutral: { label: "Neutral", swatch: "bg-muted-foreground" },
+  blue: { label: "Blue", swatch: "bg-accent" },
+  green: { label: "Green", swatch: "bg-status-success" },
+  amber: { label: "Orange", swatch: "bg-status-warning" },
+  violet: { label: "Violet", swatch: "bg-status-pro" },
 };
 
 type Props = { open: boolean; name: string; icon: string; tint: string; onCancel: () => void; onDone: (icon: string, tint: string) => void };
@@ -86,8 +87,10 @@ export function SubagentIconPicker({ open, name, icon, tint, onCancel, onDone }:
                 aria-checked={id === draftTint}
                 aria-label={TINTS[id]?.label ?? id}
                 onClick={() => setDraftTint(id)}
-                className={cn("size-6 cursor-pointer rounded-full ring-offset-2 ring-offset-background", TINTS[id]?.swatch, id === draftTint && "ring-2")}
-              />
+                className={cn("inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-primary-foreground", TINTS[id]?.swatch)}
+              >
+                {id === draftTint ? <Check aria-hidden="true" className="icon-sm" /> : null}
+              </UnstyledButton>
             ))}
           </div>
         </div>

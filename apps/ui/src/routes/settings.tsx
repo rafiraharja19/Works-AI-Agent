@@ -216,7 +216,7 @@ function SettingsPage() {
                     choose(results[cursor]);
                   }
                 }}
-                className="h-[30px] w-full rounded-control border-[0.5px] border-(--border-strong) bg-background pl-7 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground focus:border-accent [&::-webkit-search-cancel-button]:hidden"
+                className="h-[30px] w-full rounded-control border-[0.5px] border-(--border-strong) bg-background pl-7 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
             </div>
             {searching ? (

@@ -876,13 +876,10 @@ svg.lucide {
 .side-chat-strip::-webkit-scrollbar {
   display: none;
 }
-/* 4.1 / A1 (keputusan pemilik L1, mencabut O3 14b.10e-3): cincin fokus hanya untuk fokus keyboard; tekan = scale .98. */
-:focus:not(:focus-visible) {
-  outline: none;
-}
+/* 25c.2 / KC-1 (keputusan pemilik 2026-11-27, T7 pilihan B): tanpa cincin/outline fokus di semua elemen (penyimpangan WCAG 2.4.7 disengaja, tercatat di works-design.md §14 & Lampiran A §11); tekan = scale .98. */
+:focus,
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
 }
 button:not(:disabled):active {
   transform: scale(0.98);
@@ -1205,18 +1202,14 @@ button:not(:disabled):active {
 .msg-highlight {
   animation: msg-highlight var(--duration-highlight) var(--ease-standard);
   background-color: rgba(var(--accent-rgb), 0.1);
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
 }
 
 @keyframes msg-highlight {
   from {
     background-color: rgba(var(--accent-rgb), 0.2);
-    outline-color: var(--accent);
   }
   to {
     background-color: rgba(var(--accent-rgb), 0.1);
-    outline-color: var(--accent);
   }
 }
 
@@ -1345,12 +1338,6 @@ button:not(:disabled):active {
   overflow-x: auto;
   overflow-y: hidden;
   padding-block: 0.2em;
-}
-
-/* Fokus keyboard pada kotak centang Works (14b.17a): tanpa cincin (keputusan pemilik 2026-11-03), batas menebal dan berwarna aksen. */
-input:focus-visible + [data-checkbox-box] {
-  border-width: 2px;
-  border-color: var(--accent-link);
 }
 
 /* Teks aktivitas (7.1, mockup activity-stream): baris dan header 13px (callout), rincian dan keluaran 12px (footnote). */

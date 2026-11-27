@@ -1,0 +1,378 @@
+{
+  "checks": {
+    "light: data-theme cocok": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)",
+        "hscroll": false
+      }
+    },
+    "light: 1280 tanpa hscroll": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)",
+        "hscroll": false
+      }
+    },
+    "light: Search settings tanpa cincin fokus & border tidak berubah jadi aksen": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "tag": "input",
+          "active": true,
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "boxShadow": "none",
+          "borderColor": "rgba(60, 60, 67, 0.4)"
+        },
+        "after": {
+          "tag": "input",
+          "active": true,
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "boxShadow": "none",
+          "borderColor": "rgba(60, 60, 67, 0.4)"
+        }
+      }
+    },
+    "light: tombol Add provider tanpa cincin fokus": {
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "active": true,
+        "focusVisible": true,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "borderColor": "rgba(60, 60, 67, 0.29)"
+      }
+    },
+    "light: Select combobox tanpa cincin fokus": {
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "active": true,
+        "focusVisible": true,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(0, 0, 0)",
+        "boxShadow": "none",
+        "borderColor": "rgba(60, 60, 67, 0.29)"
+      }
+    },
+    "dark: data-theme cocok": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)",
+        "hscroll": false
+      }
+    },
+    "dark: 1280 tanpa hscroll": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)",
+        "hscroll": false
+      }
+    },
+    "dark: Search settings tanpa cincin fokus & border tidak berubah jadi aksen": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "tag": "input",
+          "active": true,
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "borderColor": "rgba(84, 84, 88, 0.9)"
+        },
+        "after": {
+          "tag": "input",
+          "active": true,
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "borderColor": "rgba(84, 84, 88, 0.9)"
+        }
+      }
+    },
+    "dark: tombol Add provider tanpa cincin fokus": {
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "active": true,
+        "focusVisible": true,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "borderColor": "rgba(84, 84, 88, 0.6)"
+      }
+    },
+    "dark: Select combobox tanpa cincin fokus": {
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "active": true,
+        "focusVisible": true,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "borderColor": "rgba(84, 84, 88, 0.6)"
+      }
+    },
+    "tasku-light: data-theme cocok": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)",
+        "hscroll": false
+      }
+    },
+    "tasku-light: 1280 tanpa hscroll": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)",
+        "hscroll": false
+      }
+    },
+    "tasku-light: Search settings tanpa cincin fokus & border tidak berubah jadi aksen": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "tag": "input",
+          "active": true,
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(26, 22, 16)",
+          "boxShadow": "none",
+          "borderColor": "rgba(26, 22, 16, 0.24)"
+        },
+        "after": {
+          "tag": "input",
+          "active": true,
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(26, 22, 16)",
+          "boxShadow": "none",
+          "borderColor": "rgba(26, 22, 16, 0.24)"
+        }
+      }
+    },
+    "tasku-light: tombol Add provider tanpa cincin fokus": {
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "active": true,
+        "focusVisible": true,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "borderColor": "rgba(26, 22, 16, 0.12)"
+      }
+    },
+    "tasku-light: Select combobox tanpa cincin fokus": {
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "active": true,
+        "focusVisible": true,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(26, 22, 16)",
+        "boxShadow": "none",
+        "borderColor": "rgba(26, 22, 16, 0.12)"
+      }
+    },
+    "tema light & dark punya warna latar berbeda": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(28, 28, 30)",
+        "tasku": "rgb(243, 236, 220)"
+      }
+    },
+    "checkbox fokus keyboard tanpa outline dan tanpa border-width 2px aksen": {
+      "ok": true,
+      "detail": {
+        "hasCb": true,
+        "before": {
+          "bw": "0.8px",
+          "bc": "rgb(0, 102, 214)"
+        },
+        "after": {
+          "active": true,
+          "out": "none",
+          "bw": "0.8px",
+          "bc": "rgb(0, 102, 214)"
+        }
+      }
+    },
+    "subagent icon picker swatch terpilih memakai ikon Check tanpa ring-offset / outline fokus": {
+      "ok": true,
+      "detail": {
+        "hasCheckSvg": true,
+        "className": "inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-primary-foreground bg-accent",
+        "outlineStyle": "none",
+        "boxShadow": "none"
+      }
+    },
+    "light 720x800: 0 hscroll dan Search settings tanpa cincin": {
+      "ok": true,
+      "detail": {
+        "hs": false,
+        "st": {
+          "tag": "input",
+          "active": false,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "boxShadow": "none",
+          "borderColor": "rgba(60, 60, 67, 0.4)"
+        }
+      }
+    },
+    "dark 720x800: 0 hscroll dan Search settings tanpa cincin": {
+      "ok": true,
+      "detail": {
+        "hs": false,
+        "st": {
+          "tag": "input",
+          "active": false,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "borderColor": "rgba(84, 84, 88, 0.9)"
+        }
+      }
+    },
+    "tasku-light 720x800: 0 hscroll dan Search settings tanpa cincin": {
+      "ok": true,
+      "detail": {
+        "hs": false,
+        "st": {
+          "tag": "input",
+          "active": false,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(26, 22, 16)",
+          "boxShadow": "none",
+          "borderColor": "rgba(26, 22, 16, 0.24)"
+        }
+      }
+    },
+    "dark 720x600: 0 hscroll dan Search settings tanpa cincin": {
+      "ok": true,
+      "detail": {
+        "hs": false,
+        "st": {
+          "tag": "input",
+          "active": false,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "2.4px",
+          "outlineColor": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "borderColor": "rgba(84, 84, 88, 0.9)"
+        }
+      }
+    },
+    "0 galat konsol/exception runtime": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)",
+      "hscroll": false
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)",
+      "hscroll": false
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)",
+      "hscroll": false
+    }
+  },
+  "widths": {
+    "light-720x800": {
+      "hscroll": false,
+      "focus": {
+        "tag": "input",
+        "active": false,
+        "focusVisible": false,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(0, 0, 0)",
+        "boxShadow": "none",
+        "borderColor": "rgba(60, 60, 67, 0.4)"
+      }
+    },
+    "dark-720x800": {
+      "hscroll": false,
+      "focus": {
+        "tag": "input",
+        "active": false,
+        "focusVisible": false,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "borderColor": "rgba(84, 84, 88, 0.9)"
+      }
+    },
+    "tasku-light-720x800": {
+      "hscroll": false,
+      "focus": {
+        "tag": "input",
+        "active": false,
+        "focusVisible": false,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(26, 22, 16)",
+        "boxShadow": "none",
+        "borderColor": "rgba(26, 22, 16, 0.24)"
+      }
+    },
+    "dark-720x600": {
+      "hscroll": false,
+      "focus": {
+        "tag": "input",
+        "active": false,
+        "focusVisible": false,
+        "outlineStyle": "none",
+        "outlineWidth": "2.4px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "borderColor": "rgba(84, 84, 88, 0.9)"
+      }
+    }
+  },
+  "failures": []
+}

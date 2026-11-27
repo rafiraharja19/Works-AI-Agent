@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * Kotak centang bergaya Works (docs/design/works-design.md §8 dan Lampiran A A4): kotak 16 px bersudut `rounded-sm`, centang berupa gambar vektor, warna dari token.
  * Tetap `<input type="checkbox">` sungguhan yang disembunyikan secara visual (`sr-only`), jadi form, papan ketik (Spasi), dan pembaca layar
- * berperilaku seperti kotak centang biasa. Tanpa cincin fokus (keputusan pemilik 2026-11-03): fokus keyboard terlihat dari batas kotak yang menebal dan berwarna aksen (aturan `input:focus-visible + [data-checkbox-box]` di styles.css).
+ * berperilaku seperti kotak centang biasa. Tanpa cincin atau penanda fokus (25c.2 / KC-1, keputusan pemilik 2026-11-27, T7 pilihan B).
  * `<label>` berposisi `relative` sebagai acuan input `sr-only` (absolute): tanpa itu acuannya akar aplikasi `h-dvh overflow-hidden` dan fokus saat klik menggulirnya (bug centang Notify, 2026-11-18).
  * Sejajar baris pertama label (`items-start`) supaya label berbaris banyak tidak menggeser kotaknya ke tengah.
  */
