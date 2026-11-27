@@ -431,7 +431,7 @@ function t11(mode, st) {
 function t12(mode) {
   const menu = mode === "new" ? `<div class="menu" style="top:calc(100% + 6px);right:-60px">
     <div class="mi hl"><span class="lg chat">💬</span>New side chat<small>Ctrl+T</small></div><hr><div class="gl">Terminal</div>
-    <div class="mi"><span class="lg ps">&gt;_</span>PowerShell</div><div class="mi"><span class="lg cmd">C:\</span>Command Prompt</div><div class="mi"><span class="lg git"><i>git</i></span>Git Bash</div><div class="mi"><span class="lg wsl">◎</span>WSL · Ubuntu</div><hr>
+    <div class="mi"><span class="lg ps">&gt;_</span>PowerShell</div><div class="mi"><span class="lg cmd">C:\\</span>Command Prompt</div><div class="mi"><span class="lg git"><i>git</i></span>Git Bash</div><div class="mi"><span class="lg wsl">◎</span>WSL · Ubuntu</div><hr>
     <div class="mi"><span class="lg web">🌐</span>Browser tab</div></div>` : "";
   return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Halo</div></div></div></div>
     <aside class="side">${sideHead("", menu)}<div class="scroll">${mode === "now" ? `<p class="hint">Klik + langsung membuat tab Side chat baru.</p>` : ""}</div><div class="composer">Ask…</div></aside></div></div>`;
