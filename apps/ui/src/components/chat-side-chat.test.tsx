@@ -250,3 +250,18 @@ describe("SideChatPanel isi 7.11", () => {
     setSideChatLayout({ ...DEFAULT_LAYOUT });
   });
 });
+
+describe("SideChatPanel tooltip header (25c.8)", () => {
+  it("tombol header side chat menampilkan tooltip di bawah (data-side=bottom)", async () => {
+    setSideChatLayout({ ...DEFAULT_LAYOUT });
+    seed([answered("a", "q", "jawaban")]);
+    renderWithApp(<SideChatPanel {...props()} />);
+    for (const name of ["New side chat", "Expand", "Close Side Chat panel"]) {
+      const btn = await screen.findByRole("button", { name });
+      fireEvent.focus(btn);
+      const tip = await screen.findByRole("tooltip", { name });
+      expect(tip.closest("[data-side]")?.getAttribute("data-side")).toBe("bottom");
+      fireEvent.blur(btn);
+    }
+  });
+});

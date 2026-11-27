@@ -14,6 +14,7 @@ type IconButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria
   destructive?: boolean;
   showTooltip?: boolean;
   tooltip?: string;
+  tooltipSide?: React.ComponentPropsWithoutRef<typeof TooltipContent>["side"];
 };
 
 // Mockup `.ib` (14b.4.2): md = toolbar 30 px (bawaan, ikon 16), sm = row 28 px (ikon 15); target klik tidak pernah di bawah 24 px
@@ -35,6 +36,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       destructive = false,
       showTooltip = false,
       tooltip,
+      tooltipSide,
       className,
       type = "button",
       children,
@@ -68,7 +70,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>{button}</TooltipTrigger>
-          <TooltipContent>{tooltip ?? label}</TooltipContent>
+          <TooltipContent side={tooltipSide}>{tooltip ?? label}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
     );

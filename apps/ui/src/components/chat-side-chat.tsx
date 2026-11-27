@@ -93,6 +93,7 @@ export function SideChatPanel({
           label={canAddTab(state) ? "New side chat" : `Up to ${MAX_SIDE_CHAT_TABS} side chats per conversation`}
           size="sm"
           showTooltip
+          tooltipSide="bottom"
           disabled={!canAddTab(state)}
           onClick={onNewTab}
         >
@@ -100,7 +101,7 @@ export function SideChatPanel({
         </IconButton>
         <SideChatExpandButton />
         {actions}
-        <IconButton label="Close Side Chat panel" size="sm" showTooltip onClick={() => setSideChatPanelOpen(false)}>
+        <IconButton label="Close Side Chat panel" size="sm" showTooltip tooltipSide="bottom" onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -398,6 +399,7 @@ function SideChatExpandButton() {
       label={expanded ? "Collapse" : "Expand"}
       size="sm"
       showTooltip
+      tooltipSide="bottom"
       aria-pressed={expanded}
       onClick={() => setSideChatLayout({ width: expanded ? DEFAULT_LAYOUT.width : EXPANDED_WIDTH })}
     >
