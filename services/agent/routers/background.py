@@ -1,12 +1,14 @@
 """Tugas latar (Fase 15.5-f): mulai (`/bg`), daftar, batalkan, dan tandai dibaca."""
 
 import asyncio
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 import background
+import process_manager
+from secret_redaction import redact_secrets, redact_values
 
 router = APIRouter()
 
@@ -27,8 +29,38 @@ class AdoptBody(BaseModel):
     conversation_id: str = Field(min_length=1, max_length=100)
 
 
+class StopProcessBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: str = Field(min_length=1, max_length=100)
+
+
 def _public(row: dict) -> dict:
     return {key: row.get(key) for key in _PUBLIC}
+
+
+def _process_public(info: process_manager.ProcInfo) -> dict[str, Any]:
+    view = info.view()
+    safe_command = redact_values(redact_secrets(str(view["command"])), info.secret_values)
+    return {
+        "id": view["id"],
+        "command": safe_command,
+        "label": info.label,
+        "status": view["status"],
+        "exit_code": view["exit_code"],
+        "started_at": view["started_at"],
+        "finished_at": view["finished_at"],
+    }
+
+
+def _list_shell_processes(conversation_id: str) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    for view in process_manager.list_processes(conversation_id, scoped=True):
+        info = process_manager.get(view["id"])
+        if info is None or info.kind != "shell" or info.conversation_id != conversation_id:
+            continue
+        found.append(_process_public(info))
+    return found
 
 
 def _raise(exc: background.BackgroundError) -> HTTPException:
@@ -75,3 +107,18 @@ async def seen_background(run_id: str) -> dict:
         return _public(await asyncio.to_thread(background.mark_seen, run_id))
     except background.BackgroundError as exc:
         raise _raise(exc) from None
+
+
+@router.get("/api/background/processes")
+async def list_background_processes(conversation_id: str = Query(min_length=1, max_length=100)) -> dict:
+    rows = await asyncio.to_thread(_list_shell_processes, conversation_id)
+    return {"processes": rows}
+
+
+@router.post("/api/background/processes/{process_id}/stop")
+async def stop_background_process(process_id: str, body: StopProcessBody) -> dict:
+    info = process_manager.get(process_id)
+    if info is None or info.kind != "shell" or info.conversation_id != body.conversation_id:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Background process not found."})
+    await asyncio.to_thread(process_manager.stop, info)
+    return _process_public(info)

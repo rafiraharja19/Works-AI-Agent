@@ -1,18 +1,29 @@
-import { Check, Play } from "lucide-react";
+import { Check, Loader2, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { InspectorCard } from "@/components/inspector/session-rail";
+import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { backgroundApi, type BackgroundRun } from "@/lib/bg-command";
+import { backgroundApi, type BackgroundProcess, type BackgroundRun } from "@/lib/bg-command";
+
+function formatSeconds(seconds: number): string {
+  const clamped = Math.max(0, Math.floor(seconds));
+  if (clamped < 60) return `${clamped}s`;
+  const minutes = Math.floor(clamped / 60);
+  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
 
 /** Durasi sejak dibuat; berhenti di `finished_at` bila sudah selesai. 9m, 45s, 1h 5m. */
 export function formatDuration(run: BackgroundRun, now: number): string {
   const end = run.finished_at ? Date.parse(run.finished_at) : now;
-  const seconds = Math.max(0, Math.floor((end - Date.parse(run.created_at)) / 1000));
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return formatSeconds((end - Date.parse(run.created_at)) / 1000);
+}
+
+/** Durasi proses shell latar (`started_at` / `finished_at` dalam detik epoch). */
+export function formatProcessDuration(proc: Pick<BackgroundProcess, "started_at" | "finished_at">, now: number): string {
+  const endMs = proc.finished_at !== null ? proc.finished_at * 1000 : now;
+  return formatSeconds((endMs - proc.started_at * 1000) / 1000);
 }
 
 const STATUS_LABEL: Record<BackgroundRun["status"], string> = {
@@ -23,8 +34,8 @@ const STATUS_LABEL: Record<BackgroundRun["status"], string> = {
   cancelled: "Stopped",
 };
 
-/** Kartu Background tasks: tugas `/bg` dan delegasi latar yang dimulai dari percakapan ini; tugas yang berjalan bisa dihentikan. Disembunyikan bila tidak ada. */
-export function BackgroundTasksCard({ conversationId }: { conversationId: string | null }) {
+/** Kartu Background tasks (14b.5e, 25c.6): tugas `/bg`, delegasi latar, dan proses `run_shell` latar (`process_manager`) milik percakapan ini. Disembunyikan bila tidak ada. */
+export function BackgroundTasksCard({ conversationId, pending = false }: { conversationId: string | null; pending?: boolean }) {
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["background", conversationId],
@@ -32,14 +43,36 @@ export function BackgroundTasksCard({ conversationId }: { conversationId: string
     enabled: Boolean(conversationId),
     refetchInterval: (state) => (state.state.data?.some((run) => run.status === "running") ? 4000 : false),
   });
+  const processesQuery = useQuery({
+    queryKey: ["background-processes", conversationId],
+    queryFn: () => backgroundApi.listProcesses(conversationId as string),
+    enabled: Boolean(conversationId),
+    refetchInterval: (state) => {
+      if (state.state.data?.some((proc) => proc.status === "running")) return 2000;
+      return pending ? 3000 : false;
+    },
+  });
+  const { refetch: refetchProcesses } = processesQuery;
+  useEffect(() => {
+    if (!pending && conversationId) void refetchProcesses();
+  }, [pending, conversationId, refetchProcesses]);
+
   const stop = useMutation({
     mutationFn: (id: string) => backgroundApi.cancel(id),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["background"] }),
     onError: () => notify.error("Could not stop the task."),
   });
+  const stopProcess = useMutation({
+    mutationFn: (processId: string) => backgroundApi.stopProcess(processId, conversationId as string),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["background-processes", conversationId] }),
+    onError: () => notify.error("Could not stop the process."),
+  });
+
   const all = (query.data ?? []).filter((run) => run.source_conversation_id === conversationId);
-  const running = all.filter((run) => run.status === "running").length;
-  // waktu berjalan diperbarui tiap detik hanya selama ada tugas yang berjalan
+  const runningRuns = all.filter((run) => run.status === "running").length;
+  const runningProcesses = (processesQuery.data ?? []).filter((proc) => proc.status === "running");
+  const running = runningRuns + runningProcesses.length;
+  // waktu berjalan diperbarui tiap detik hanya selama ada tugas atau proses yang berjalan
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (running === 0) return;
@@ -48,10 +81,29 @@ export function BackgroundTasksCard({ conversationId }: { conversationId: string
   }, [running]);
   const finished = all.filter((run) => run.status === "completed").length;
   const rows = all.filter((run) => run.status !== "completed").slice(0, 5);
-  if (!conversationId || all.length === 0) return null;
+  if (!conversationId || (all.length === 0 && runningProcesses.length === 0)) return null;
   return (
     <InspectorCard title="Background tasks" icon={Play} summary={running > 0 ? `${running} running` : undefined}>
       <ul className="space-y-2">
+        {runningProcesses.map((proc) => (
+          <li key={`proc-${proc.id}`} className="flex items-center gap-2 text-footnote">
+            <Loader2 className="icon-sm shrink-0 text-muted-foreground motion-safe:animate-spin" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate font-mono text-foreground" title={proc.command}>
+              {proc.command}
+            </span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">{formatProcessDuration(proc, now)}</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={`Stop ${proc.command}`}
+              onClick={() => stopProcess.mutate(proc.id)}
+              disabled={stopProcess.isPending}
+              className="shrink-0"
+            >
+              Stop
+            </Button>
+          </li>
+        ))}
         {rows.map((run) => (
           <li key={run.id} className="flex items-center gap-2 text-footnote">
             <span className="min-w-0 flex-1">

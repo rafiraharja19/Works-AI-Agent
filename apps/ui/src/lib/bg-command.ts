@@ -21,6 +21,16 @@ export type BackgroundRun = {
   seen_at: string | null;
 };
 
+export type BackgroundProcess = {
+  id: string;
+  command: string;
+  label: string;
+  status: "running" | "exited" | "stopped";
+  exit_code: number | null;
+  started_at: number;
+  finished_at: number | null;
+};
+
 export const backgroundApi = {
   list: async (limit = 30) => (await apiJson<{ runs: BackgroundRun[]; max_active: number }>(`/api/background?limit=${limit}`)).runs,
   cancel: (id: string) => apiJson<BackgroundRun>(`/api/background/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
@@ -30,4 +40,11 @@ export const backgroundApi = {
   adopt: (taskId: string, conversationId: string) =>
     apiJson<BackgroundRun>("/api/background/adopt", { method: "POST", json: { task_id: taskId, conversation_id: conversationId } }),
   seen: (id: string) => apiJson<BackgroundRun>(`/api/background/${encodeURIComponent(id)}/seen`, { method: "POST" }),
+  listProcesses: async (conversationId: string) =>
+    (await apiJson<{ processes: BackgroundProcess[] }>(`/api/background/processes?conversation_id=${encodeURIComponent(conversationId)}`)).processes,
+  stopProcess: (processId: string, conversationId: string) =>
+    apiJson<BackgroundProcess>(`/api/background/processes/${encodeURIComponent(processId)}/stop`, {
+      method: "POST",
+      json: { conversation_id: conversationId },
+    }),
 };
