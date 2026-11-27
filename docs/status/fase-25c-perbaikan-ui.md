@@ -1,9 +1,9 @@
 # Status: fase-25c-perbaikan-ui
 
 ## Posisi (2026-11-27)
-- Tahap A: mockup `docs/design/mockup-fase-25c.html` (T1 sampai T14) dibuat, menunggu persetujuan pemilik per tab lewat item Orca "Perbaikan UI 25c: mockup".
-- Tahap B (plan utama, `docs/PLAN.md`, `rencana-fase-25c.md`) belum disentuh; menunggu semua tab disetujui.
-- Keputusan pemilik: KC-1 sampai KC-5 (lihat draf di bawah).
+- Tahap A selesai: mockup `docs/design/mockup-fase-25c.html` T1 sampai T14 disetujui pemilik (item Orca 22).
+- Tahap B selesai di cabang ini: Fase 25c ditulis di `docs/design/rencana-fase-25-34.md` (salinan `docs/design/rencana-fase-25c.md`), 25b.0 ditambah no. 7 dan 10 (25b bergeser ke rilis 1.12.2), Fase 28 ditambah 28.5 sampai 28.8 (audit jadi 28.9), `docs/PLAN.md` baris 25c, 25b, 28 diperbarui.
+- Berikutnya: PR dokumen menunggu merge pemilik; setelah merge, 25c.1 ∥ 25c.3 ∥ 25c.7 bisa dipra-siapkan.
 
 ## Persetujuan tab
 | Tab | Status | Catatan |
@@ -19,7 +19,7 @@
 | T9 | disetujui 2026-11-27 | |
 | T10 | disetujui 2026-11-27 | |
 | T11 | disetujui 2026-11-27 | |
-| T12 | revisi 1 dikirim | Logo di kiri tiap kategori menu + |
+| T12 | disetujui 2026-11-27 setelah revisi 1 | Logo di kiri tiap pilihan menu + |
 | T13 | disetujui 2026-11-27 | |
 | T14 | disetujui 2026-11-27 | |
 
