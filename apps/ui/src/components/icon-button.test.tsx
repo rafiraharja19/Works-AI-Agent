@@ -100,6 +100,78 @@ describe("IconButton", () => {
     );
     expect(screen.getByRole("button", { name: "Download" })).toBeTruthy();
   });
+
+  it("defaults tooltip side to top when tooltipSide is omitted and there is room above", async () => {
+    const origH = Object.getOwnPropertyDescriptor(document.documentElement, "clientHeight");
+    const origW = Object.getOwnPropertyDescriptor(document.documentElement, "clientWidth");
+    Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 800 });
+    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 1280 });
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.tagName === "BUTTON") {
+        return { top: 200, bottom: 230, left: 200, right: 230, width: 30, height: 30, x: 200, y: 200, toJSON: () => ({}) } as DOMRect;
+      }
+      return { top: 0, bottom: 28, left: 0, right: 80, width: 80, height: 28, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      render(
+        <IconButton label="Download" showTooltip>
+          i
+        </IconButton>,
+      );
+      fireEvent.focus(screen.getByRole("button", { name: "Download" }));
+      const tooltip = await screen.findByRole("tooltip", { name: "Download" });
+      const content = tooltip.closest("[data-side]");
+      expect(content?.getAttribute("data-side")).toBe("top");
+    } finally {
+      rectSpy.mockRestore();
+      if (origH) Object.defineProperty(document.documentElement, "clientHeight", origH);
+      else delete (document.documentElement as unknown as Record<string, unknown>).clientHeight;
+      if (origW) Object.defineProperty(document.documentElement, "clientWidth", origW);
+      else delete (document.documentElement as unknown as Record<string, unknown>).clientWidth;
+    }
+  });
+
+  it("forwards tooltipSide to TooltipContent even when there is room above", async () => {
+    const origH = Object.getOwnPropertyDescriptor(document.documentElement, "clientHeight");
+    const origW = Object.getOwnPropertyDescriptor(document.documentElement, "clientWidth");
+    Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 800 });
+    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 1280 });
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.tagName === "BUTTON") {
+        return { top: 200, bottom: 230, left: 200, right: 230, width: 30, height: 30, x: 200, y: 200, toJSON: () => ({}) } as DOMRect;
+      }
+      return { top: 0, bottom: 28, left: 0, right: 80, width: 80, height: 28, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      render(
+        <IconButton label="New side chat" showTooltip tooltipSide="bottom">
+          i
+        </IconButton>,
+      );
+      fireEvent.focus(screen.getByRole("button", { name: "New side chat" }));
+      const tooltip = await screen.findByRole("tooltip", { name: "New side chat" });
+      const content = tooltip.closest("[data-side]");
+      expect(content?.getAttribute("data-side")).toBe("bottom");
+    } finally {
+      rectSpy.mockRestore();
+      if (origH) Object.defineProperty(document.documentElement, "clientHeight", origH);
+      else delete (document.documentElement as unknown as Record<string, unknown>).clientHeight;
+      if (origW) Object.defineProperty(document.documentElement, "clientWidth", origW);
+      else delete (document.documentElement as unknown as Record<string, unknown>).clientWidth;
+    }
+  });
+
+  it("flips a default top tooltip to bottom when button is near the window controls strip", async () => {
+    render(
+      <IconButton label="Top bar action" showTooltip>
+        i
+      </IconButton>,
+    );
+    fireEvent.focus(screen.getByRole("button", { name: "Top bar action" }));
+    const tooltip = await screen.findByRole("tooltip", { name: "Top bar action" });
+    const content = tooltip.closest("[data-side]");
+    expect(content?.getAttribute("data-side")).toBe("bottom");
+  });
 });
 
 describe("design rules", () => {

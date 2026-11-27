@@ -1,0 +1,1147 @@
+{
+  "checks": {
+    "panel Side Chat terbuka via Ctrl+;": {
+      "ok": true
+    },
+    "tema light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "light/1280/New side chat: hover tombol": {
+      "ok": true
+    },
+    "light/1280/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1113,
+        "tipRight": 1218,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/1280/Expand: hover tombol": {
+      "ok": true
+    },
+    "light/1280/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1164,
+        "tipRight": 1230,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/1280/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "light/1280/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1156,
+        "tipRight": 1272,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/1280/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "light/1280/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1123,
+        "tipRight": 1272,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720/New side chat: hover tombol": {
+      "ok": true
+    },
+    "light/720/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 552,
+        "tipRight": 657,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720/Expand: hover tombol": {
+      "ok": true
+    },
+    "light/720/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 604,
+        "tipRight": 670,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "light/720/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 596,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "light/720/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 563,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720x600/New side chat: hover tombol": {
+      "ok": true
+    },
+    "light/720x600/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 552,
+        "tipRight": 657,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720x600/Expand: hover tombol": {
+      "ok": true
+    },
+    "light/720x600/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 604,
+        "tipRight": 670,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720x600/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "light/720x600/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 596,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "light/720x600/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "light/720x600/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 563,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tema dark aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark/1280/New side chat: hover tombol": {
+      "ok": true
+    },
+    "dark/1280/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1113,
+        "tipRight": 1218,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/1280/Expand: hover tombol": {
+      "ok": true
+    },
+    "dark/1280/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1164,
+        "tipRight": 1230,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/1280/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "dark/1280/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1156,
+        "tipRight": 1272,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/1280/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "dark/1280/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1123,
+        "tipRight": 1272,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720/New side chat: hover tombol": {
+      "ok": true
+    },
+    "dark/720/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 552,
+        "tipRight": 657,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720/Expand: hover tombol": {
+      "ok": true
+    },
+    "dark/720/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 604,
+        "tipRight": 670,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "dark/720/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 596,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "dark/720/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 563,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720x600/New side chat: hover tombol": {
+      "ok": true
+    },
+    "dark/720x600/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 552,
+        "tipRight": 657,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720x600/Expand: hover tombol": {
+      "ok": true
+    },
+    "dark/720x600/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 604,
+        "tipRight": 670,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720x600/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "dark/720x600/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 596,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "dark/720x600/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "dark/720x600/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 563,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tema tasku-light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light/1280/New side chat: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/1280/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1113,
+        "tipRight": 1218,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/1280/Expand: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/1280/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1164,
+        "tipRight": 1230,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/1280/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/1280/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1156,
+        "tipRight": 1272,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/1280/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/1280/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 1123,
+        "tipRight": 1272,
+        "innerWidth": 1280,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720/New side chat: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 552,
+        "tipRight": 657,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720/Expand: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 604,
+        "tipRight": 670,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 596,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 563,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720x600/New side chat: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720x600/New side chat: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 552,
+        "tipRight": 657,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720x600/Expand: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720x600/Expand: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 604,
+        "tipRight": 670,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720x600/Side Chat layout: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720x600/Side Chat layout: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 596,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720x600/Close Side Chat panel: hover tombol": {
+      "ok": true
+    },
+    "tasku-light/720x600/Close Side Chat panel: tooltip di bawah tombol & bebas strip 48px": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnTop": 113,
+        "btnBottom": 141,
+        "tipTop": 145,
+        "tipBottom": 174,
+        "tipLeft": 563,
+        "tipRight": 712,
+        "innerWidth": 720,
+        "wcH": 48,
+        "hScroll": false
+      }
+    },
+    "tiga tema punya latar berbeda": {
+      "ok": true,
+      "detail": {
+        "light": {
+          "theme": "light",
+          "bg": "rgb(255, 255, 255)"
+        },
+        "dark": {
+          "theme": "dark",
+          "bg": "rgb(28, 28, 30)"
+        },
+        "tasku-light": {
+          "theme": "tasku-light",
+          "bg": "rgb(243, 236, 220)"
+        }
+      }
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "geometry": {
+    "light-1280-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1113,
+      "tipRight": 1218,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-1280-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1164,
+      "tipRight": 1230,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-1280-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1156,
+      "tipRight": 1272,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-1280-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1123,
+      "tipRight": 1272,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 552,
+      "tipRight": 657,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 604,
+      "tipRight": 670,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 596,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 563,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720x600-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 552,
+      "tipRight": 657,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720x600-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 604,
+      "tipRight": 670,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720x600-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 596,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "light-720x600-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 563,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-1280-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1113,
+      "tipRight": 1218,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-1280-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1164,
+      "tipRight": 1230,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-1280-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1156,
+      "tipRight": 1272,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-1280-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1123,
+      "tipRight": 1272,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 552,
+      "tipRight": 657,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 604,
+      "tipRight": 670,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 596,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 563,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720x600-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 552,
+      "tipRight": 657,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720x600-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 604,
+      "tipRight": 670,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720x600-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 596,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "dark-720x600-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 563,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-1280-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1113,
+      "tipRight": 1218,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-1280-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1164,
+      "tipRight": 1230,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-1280-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1156,
+      "tipRight": 1272,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-1280-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 1123,
+      "tipRight": 1272,
+      "innerWidth": 1280,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 552,
+      "tipRight": 657,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 604,
+      "tipRight": 670,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 596,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 563,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720x600-New side chat": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 552,
+      "tipRight": 657,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720x600-Expand": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 604,
+      "tipRight": 670,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720x600-Side Chat layout": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 596,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    },
+    "tasku-light-720x600-Close Side Chat panel": {
+      "side": "bottom",
+      "btnTop": 113,
+      "btnBottom": 141,
+      "tipTop": 145,
+      "tipBottom": 174,
+      "tipLeft": 563,
+      "tipRight": 712,
+      "innerWidth": 720,
+      "wcH": 48,
+      "hScroll": false
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}

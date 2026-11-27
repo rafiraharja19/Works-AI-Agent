@@ -41,7 +41,7 @@ export function SideChatLayoutMenu() {
   return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton label="Side Chat layout" size="sm" showTooltip>
+          <IconButton label="Side Chat layout" size="sm" showTooltip tooltipSide="bottom">
             {layout.fill ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
           </IconButton>
         </DropdownMenuTrigger>
