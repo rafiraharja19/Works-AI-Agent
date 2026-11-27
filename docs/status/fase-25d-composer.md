@@ -20,7 +20,11 @@ Permintaan pemilik 2026-11-27 (4 foto: composer main + side, menu attach, menu m
 
 ## Tahap A: mockup
 - `docs/design/mockup-fase-25d.html`, tab D1–D6. Artifact: https://share.onorca.dev/a/0VV0w3S7c6Q5
-- Menunggu persetujuan pemilik per tab.
+- Disetujui pemilik 2026-11-27: D1, D2, D3, D4, D5 + D6 semua "Setuju" (item Orca 39).
 
 ## Tahap B
-Belum dimulai. Irisan rancangan: 25d.1 composer lipat/buka, 25d.2 kepadatan popover + ikon mode, 25d.3 logo provider, 25d.4 🔒 pulihkan Drive (spike Electron dulu), 25d.5 Save to Google Drive di semua download, 25d.6 audit + rilis.
+- Fase 25d ditulis ke `docs/design/rencana-fase-25-34.md` (bagian Fase 25d + baris gelombang §4), salinan `docs/design/rencana-fase-25d.md`, baris 25d di `docs/PLAN.md`, catatan pembatalan sebagian keputusan 2026-10-21.
+- Nomor final: 25d.1 kepadatan popover + ikon mode, 25d.2 composer lipat/buka, 25d.3 logo provider, 25d.4 ⏸ spike masuk Google di Electron, 25d.5 🔒 pulihkan Drive, 25d.6 Save to Google Drive di semua download, 25d.7 audit + rilis 1.12.2.
+- Beda dari draf: popover dikerjakan sebelum composer karena keduanya mengubah `styles.css`; Drive dipecah jadi spike ⏸ dan pemulihan 🔒.
+- 25b bergeser ke rilis 1.12.3; 29.11 dan 30.2 dicatat setelah 25d.
+- Berikutnya: PR dokumen, menunggu merge oleh pemilik.

@@ -529,16 +529,16 @@ function d6(mode, st) {
 }
 
 const VIEWS = {
-  d1: { label: "D1 Composer", r: d1, no: "PERTAMA 1–4", sl: "25d.1", states: [["idle", "Idle (kosong, tidak fokus)"], ["focus", "Diklik / fokus"], ["typing", "Mengetik"], ["sent", "Setelah kirim"], ["draft", "Ada draf, tidak fokus"], ["attach", "Ada lampiran"], ["side", "Side chat"], ["anim", "Transisi"]],
+  d1: { label: "D1 Composer", r: d1, no: "PERTAMA 1–4", sl: "25d.2", states: [["idle", "Idle (kosong, tidak fokus)"], ["focus", "Diklik / fokus"], ["typing", "Mengetik"], ["sent", "Setelah kirim"], ["draft", "Ada draf, tidak fokus"], ["attach", "Ada lampiran"], ["side", "Side chat"], ["anim", "Transisi"]],
     note: "Idle = satu strip setinggi tombol model dan attach: placeholder, +, Mode, Model, Mic, Send di satu baris. Klik, fokus keyboard, paste, atau drop berkas membuka ke ukuran sekarang. Setelah kirim kembali menjadi strip (fokus keyboard tetap di composer, ketik satu huruf langsung membuka lagi). Ada draf atau lampiran = tetap besar (KD-2). Transisi tinggi + opacity 180 ms ease-out, mati bila prefers-reduced-motion. Radius 16 px (KB-10)." },
-  d2: { label: "D2 Menu attach", r: d2, no: "KEDUA 1–3, 6", sl: "25d.2 · 25d.4", states: [["on", "Drive terhubung"], ["off", "Drive belum terhubung"]],
+  d2: { label: "D2 Menu attach", r: d2, no: "KEDUA 1–3, 6", sl: "25d.1 · 25d.5", states: [["on", "Drive terhubung"], ["off", "Drive belum terhubung"]],
     note: "Kartu lebih ringkas (lebar 200 px, padding 5 × 8 px), latar lebih gelap dari halaman (token baru <code>--pop</code> di 3 tema), teks 12 px, ikon 16 px. Tambah Google Drive (Picker Google, alur di D6). Belum terhubung = label Connect; klik membuka D6 Masuk." },
-  d3: { label: "D3 Menu mode", r: d3, no: "KEDUA 1–3, 5", sl: "25d.2", note: "Ikon Hand / ListOrdered / Zap (sama dengan tombol pemicu) di kiri tiap mode. Judul 12 px, penjelasan 11 px redup. Lebar 236 px (dari 288)." },
-  d4: { label: "D4 Menu model", r: d4, no: "KEDUA 1–4", sl: "25d.2 · 25d.3", states: [["few", "Sedikit model"], ["many", "Banyak model (gulir)"]],
+  d3: { label: "D3 Menu mode", r: d3, no: "KEDUA 1–3, 5", sl: "25d.1", note: "Ikon Hand / ListOrdered / Zap (sama dengan tombol pemicu) di kiri tiap mode. Judul 12 px, penjelasan 11 px redup. Lebar 236 px (dari 288)." },
+  d4: { label: "D4 Menu model", r: d4, no: "KEDUA 1–4", sl: "25d.3", states: [["few", "Sedikit model"], ["many", "Banyak model (gulir)"]],
     note: "Logo provider 16 px di kiri nama model; model dikelompokkan per provider (judul grup kecil) sehingga <code>provider_id</code> mentah per baris hilang. Tinggi daftar maks 300 px lalu gulir; Manage models tetap terlihat di bawah. Logo di mockup = penanda warna; irisan 25d.3 memakai SVG resmi per provider, cadangan huruf awal. Nama ramah model tetap urusan 29.11." },
-  d5: { label: "D5 Save to Drive", r: d5, no: "KETIGA", sl: "25d.5", states: [["code", "Code block"], ["doc", "Dokumen"], ["diagram", "Diagram"], ["table", "Tabel"], ["preview", "Pratinjau berkas"], ["image", "Gambar"]],
+  d5: { label: "D5 Save to Drive", r: d5, no: "KETIGA", sl: "25d.6", states: [["code", "Code block"], ["doc", "Dokumen"], ["diagram", "Diagram"], ["table", "Tabel"], ["preview", "Pratinjau berkas"], ["image", "Gambar"]],
     note: "Setiap tombol download membuka menu kecil (perilaku SaveMenu TaskuBuddy): Download, Save to Google Drive (folder tujuan di bawahnya), Change destination folder…. Diagram punya format sendiri (SVG/PNG). Bila Drive belum dikonfigurasi, tombol tetap langsung mengunduh seperti sekarang. Teks diambil dari string i18n lama (<code>files.save.*</code>)." },
-  d6: { label: "D6 Alur Drive", r: d6, no: "KEDUA 6, KETIGA", sl: "25d.4 🔒", states: [["connect", "Masuk"], ["picker", "Picker (upload)"], ["progress", "Mengunduh ke chat"], ["saved", "Tersimpan"], ["error", "Galat"]],
+  d6: { label: "D6 Alur Drive", r: d6, no: "KEDUA 6, KETIGA", sl: "25d.4 ⏸ · 25d.5 🔒", states: [["connect", "Masuk"], ["picker", "Picker (upload)"], ["progress", "Mengunduh ke chat"], ["saved", "Tersimpan"], ["error", "Galat"]],
     note: "Masuk Google sekali per sesi (token hanya di memori, scope <code>drive.file</code>, seperti kode lama). Upload: Picker Google memilih berkas, berkas diunduh lalu masuk sebagai lampiran biasa (Google Docs diekspor ke DOCX/XLSX/PNG). Simpan: toast dengan Open. Galat: toast merah dengan Retry." },
 };
 const FLAGS = {
