@@ -1,0 +1,697 @@
+{
+  "checks": {
+    "rail_and_cards_visible": {
+      "ok": true
+    },
+    "theme_light_applied": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)",
+        "borderStrong": "#3c3c4366"
+      }
+    },
+    "border_1px_light_1280": {
+      "ok": true,
+      "detail": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        }
+      ]
+    },
+    "hscroll_0_light_1280": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280
+      }
+    },
+    "files_created_by_ai_from_checkpoints": {
+      "ok": true,
+      "detail": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B"
+    },
+    "changes_inline_rows_and_stats": {
+      "ok": true,
+      "detail": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all"
+    },
+    "changes_no_view_changes_button": {
+      "ok": true
+    },
+    "changes_has_undo_all_button": {
+      "ok": true
+    },
+    "theme_dark_applied": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)",
+        "borderStrong": "#545458e6"
+      }
+    },
+    "border_1px_dark_1280": {
+      "ok": true,
+      "detail": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        }
+      ]
+    },
+    "hscroll_0_dark_1280": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280
+      }
+    },
+    "theme_tasku-light_applied": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)",
+        "borderStrong": "#1a16103d"
+      }
+    },
+    "border_1px_tasku-light_1280": {
+      "ok": true,
+      "detail": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        }
+      ]
+    },
+    "hscroll_0_tasku-light_1280": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280
+      }
+    },
+    "themes_distinct_bg": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(28, 28, 30)",
+        "tasku-light": "rgb(243, 236, 220)"
+      }
+    },
+    "changes_click_opens_25c4_modal": {
+      "ok": true,
+      "detail": {
+        "title": "README.mdArtifact · DocumentCopyExportDownloadCopyRequest revisionD:\\Works-AI-Agent\\fase-25c-5-session-rail\\.tmp-works-d",
+        "hasOldDialog": false
+      }
+    },
+    "files_created_by_ai_click_opens_25c4_modal": {
+      "ok": true,
+      "detail": {
+        "title": "PDFKalkulator_Advance_Python.pdfPDF · 329 BPage 1DownloadOpenLoading file…"
+      }
+    },
+    "border_1px_light_720x800": {
+      "ok": true,
+      "detail": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        }
+      ]
+    },
+    "hscroll_0_light_720x800": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    "border_1px_dark_720x800": {
+      "ok": true,
+      "detail": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        }
+      ]
+    },
+    "hscroll_0_dark_720x800": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    "border_1px_tasku-light_720x800": {
+      "ok": true,
+      "detail": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        }
+      ]
+    },
+    "hscroll_0_tasku-light_720x800": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    "hscroll_0_light_720x600": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)",
+      "borderStrong": "#3c3c4366"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)",
+      "borderStrong": "#545458e6"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)",
+      "borderStrong": "#1a16103d"
+    }
+  },
+  "geometry": {
+    "light_1280": {
+      "cards": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        }
+      ],
+      "hScroll": false,
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "changesText": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all",
+      "filesText": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B",
+      "hasViewChangesBtn": false,
+      "hasUndoAllBtn": true
+    },
+    "dark_1280": {
+      "cards": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        }
+      ],
+      "hScroll": false,
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "changesText": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all",
+      "filesText": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B",
+      "hasViewChangesBtn": false,
+      "hasUndoAllBtn": true
+    },
+    "tasku-light_1280": {
+      "cards": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        }
+      ],
+      "hScroll": false,
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "changesText": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all",
+      "filesText": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B",
+      "hasViewChangesBtn": false,
+      "hasUndoAllBtn": true
+    },
+    "light_720x800": {
+      "cards": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        }
+      ],
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "changesText": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all",
+      "filesText": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B",
+      "hasViewChangesBtn": false,
+      "hasUndoAllBtn": true
+    },
+    "dark_720x800": {
+      "cards": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(84, 84, 88, 0.9)",
+          "hasBorderRailClass": true
+        }
+      ],
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "changesText": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all",
+      "filesText": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B",
+      "hasViewChangesBtn": false,
+      "hasUndoAllBtn": true
+    },
+    "tasku-light_720x800": {
+      "cards": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(26, 22, 16, 0.24)",
+          "hasBorderRailClass": true
+        }
+      ],
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "changesText": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all",
+      "filesText": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B",
+      "hasViewChangesBtn": false,
+      "hasUndoAllBtn": true
+    },
+    "light_720x600": {
+      "cards": [
+        {
+          "label": "Environment",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Context",
+          "state": "closed",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Changes",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Files",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        },
+        {
+          "label": "Sources",
+          "state": "open",
+          "borderTopWidth": "0.8px",
+          "borderTopColor": "rgba(60, 60, 67, 0.4)",
+          "hasBorderRailClass": true
+        }
+      ],
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "changesText": "Changes3 files·+22−1MDREADME.md+3−1PYkalkulator.pyNew+5PDFKalkulator_Advance_Python.pdfNew+14Undo all",
+      "filesText": "Files2Created by AI (2)PYkalkulator.py92 BPDFKalkulator_Advance_Python.pdf329 B",
+      "hasViewChangesBtn": false,
+      "hasUndoAllBtn": true
+    }
+  },
+  "consoleErrors": []
+}

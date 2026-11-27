@@ -891,6 +891,10 @@ button:not(:disabled):active {
 .border-hairline-strong {
   border: 0.5px solid var(--border-strong);
 }
+/* Border kartu Session rail 1 px (25c.5, mockup T6): terlihat jelas di light, dark, dan tasku-light. */
+.border-rail {
+  border: 1px solid var(--border-strong);
+}
 
 /* Windows Contrast themes mengganti warna penulis. State dipertegas dengan
  * garis sehingga tidak bergantung pada background, termasuk switch, ask,

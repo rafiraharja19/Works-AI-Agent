@@ -935,9 +935,11 @@ function BotPage() {
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ConnectorsCard />
-                <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
+                <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />
                 <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
                 <FilesCard
+                  conversationId={incognito ? null : conversationId}
+                  pending={pending}
                   messages={messages}
                   entries={artifactEntries}
                   onOpenArtifact={(id) => {

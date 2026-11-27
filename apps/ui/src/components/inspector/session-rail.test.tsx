@@ -121,6 +121,17 @@ describe("Session rail (14b.5c)", () => {
     expect(header.lastElementChild?.getAttribute("class")).toContain("rotate-90");
   });
 
+  it("kartu: memakai border-rail 1 px (--border-strong) di Session rail (25c.5)", () => {
+    render(
+      <InspectorCard title="Context" summary="12%" defaultOpen>
+        x
+      </InspectorCard>,
+    );
+    const card = screen.getByRole("region", { name: "Context" });
+    expect(card.className).toContain("border-rail");
+    expect(card.className).not.toContain("border-hairline");
+  });
+
   it("RailRow: 24px dengan ikon 14px", () => {
     render(<RailRow icon={Gauge}>baris</RailRow>);
     expect(screen.getByText("baris").className).toContain("h-6");

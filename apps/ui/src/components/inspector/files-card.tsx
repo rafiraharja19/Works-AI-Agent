@@ -1,7 +1,11 @@
-import { useState } from "react";
-import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileCode, FileText, ImageIcon, ListChecks, Loader2, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileText, ImageIcon, ListChecks, Loader2, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
+import { FileTypeIcon } from "@/components/file-type-icon";
 import { InspectorCard } from "@/components/inspector/session-rail";
+import { checkpointBaseName, findMatchingFileArtifact, openCheckpointInPreview } from "@/lib/checkpoint-preview";
+import { checkpointsApi, type CheckpointFile } from "@/lib/checkpoints-api";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -47,17 +51,12 @@ export function isOutputFile(entry: ArtifactEntry): boolean {
   return typeof path === "string" && path.startsWith("ai-generated/");
 }
 
-const CODE_EXT = /\.(py|js|jsx|ts|tsx|json|html|css|md|yml|yaml|sh|sql|xml|csv)$/i;
-function uploadedIcon(name: string, mimeType?: string | null): LucideIcon {
-  if (mimeType?.startsWith("image/")) return ImageIcon;
-  return CODE_EXT.test(name) ? FileCode : FileText;
-}
-
 type RowAction = { label: string; icon: LucideIcon; run: () => void | Promise<void> };
 
 /** Baris `.li` 24px (6.4): klik = aksi utama; ⋯ saat hover/fokus, klik kanan, dan Shift+F10 membuka menu yang sama (6.4a varian C). */
 function FileRow({
   icon: Icon,
+  iconNode,
   name,
   meta,
   active,
@@ -65,7 +64,8 @@ function FileRow({
   actions,
   menuLabel,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  iconNode?: ReactNode;
   name: string;
   meta?: string;
   active?: boolean;
@@ -76,7 +76,7 @@ function FileRow({
   const [open, setOpen] = useState(false);
   const body = (
     <>
-      <Icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />
+      {iconNode ?? (Icon ? <Icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" /> : null)}
       <span className="min-w-0 flex-1 truncate text-footnote text-foreground">{name}</span>
     </>
   );
@@ -134,17 +134,44 @@ function FileRow({
 }
 
 export function FilesCard({
+  conversationId = null,
+  pending = false,
   messages,
   entries,
   onOpenArtifact,
   onJumpToMessage,
 }: {
+  conversationId?: string | null;
+  pending?: boolean;
   messages: ChatMessage[];
   entries: ArtifactEntry[];
   onOpenArtifact: (entryId: string) => void;
   onJumpToMessage?: (messageId: string) => void;
 }) {
   const activePreview = useFilePreview();
+  const checkpointsQuery = useQuery({
+    queryKey: ["checkpoints", conversationId],
+    queryFn: () => checkpointsApi.list(conversationId as string),
+    enabled: Boolean(conversationId),
+    refetchInterval: pending ? 5000 : false,
+  });
+  const { refetch } = checkpointsQuery;
+  useEffect(() => {
+    if (!pending && conversationId) void refetch();
+  }, [pending, conversationId, refetch]);
+
+  // 25c.5 (no. 6, mockup T6): berkas buatan AI dari checkpoints (`existed=false`), deduplikasi terbaru per path.
+  const createdFiles: CheckpointFile[] = [];
+  const seenCreatedPaths = new Set<string>();
+  for (const turn of checkpointsQuery.data ?? []) {
+    for (const file of turn.files) {
+      if (file.existed || file.status === "unchanged") continue;
+      if (seenCreatedPaths.has(file.path)) continue;
+      seenCreatedPaths.add(file.path);
+      createdFiles.push(file);
+    }
+  }
+
   const uploaded = messages.flatMap((message): UploadedItem[] => {
     if (message.role !== "user") return [];
     if (message.attachments?.length) {
@@ -205,12 +232,13 @@ export function FilesCard({
       )}
     </UnstyledButton>
   );
-  const hasItems = inProgress.length > 0 || uploaded.length > 0 || generated.length > 0;
+  const createdCount = createdFiles.length + generated.length;
+  const hasItems = inProgress.length > 0 || uploaded.length > 0 || createdCount > 0;
   // C-05: kartu kosong disembunyikan.
   if (!hasItems) return null;
 
   return (
-    <InspectorCard title="Files" icon={Files} summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
+    <InspectorCard title="Files" icon={Files} summary={uploaded.length + createdCount > 0 ? String(uploaded.length + createdCount) : undefined}>
       <div className="space-y-2">
         {inProgress.length > 0 && (
           <section>
@@ -232,41 +260,34 @@ export function FilesCard({
           </section>
         )}
 
-        {uploaded.length > 0 && (
+        {createdCount > 0 && (
           <section>
-            {sectionHeader("Uploaded", uploaded.length, "uploaded")}
-            {!collapsed.uploaded && (
+            {sectionHeader("Created by AI", createdCount, "generated")}
+            {!collapsed.generated && (
               <div>
-                {uploaded.map((item) => {
-                  const actions: RowAction[] = [];
-                  if (item.fileId) {
-                    const fileId = item.fileId;
-                    actions.push({ label: "Download file", icon: Download, run: () => void save(chatFileBlob(fileId), item.name, "local") });
-                  }
-                  actions.push({ label: "Jump to message", icon: MapPin, run: () => onJumpToMessage?.(item.messageId) });
+                {createdFiles.map((file) => {
+                  const name = checkpointBaseName(file.path);
+                  const match = findMatchingFileArtifact(entries, file.path);
+                  const sizeValue = match?.sizeBytes ?? (file.size > 0 ? file.size : null);
+                  const active = Boolean(
+                    activePreview &&
+                      (match?.storagePath
+                        ? !isArtifactPreview(activePreview) && activePreview.storagePath === match.storagePath
+                        : isArtifactPreview(activePreview) && activePreview.artifact.title === name),
+                  );
                   return (
                     <FileRow
-                      key={item.key}
-                      icon={uploadedIcon(item.name, item.mimeType)}
-                      name={item.name}
-                      meta={item.size ? formatBytes(item.size) : undefined}
-                      active={Boolean(item.fileId && activePreview && !isArtifactPreview(activePreview) && activePreview.fileId === item.fileId)}
-                      onPrimary={item.fileId ? () => preview(item) : undefined}
-                      actions={actions}
-                      menuLabel="File actions"
+                      key={`cp-${file.id}`}
+                      iconNode={<FileTypeIcon name={name} mimeType={match?.mimeType} className="size-4 shrink-0" />}
+                      name={name}
+                      meta={sizeValue ? formatBytes(sizeValue) : undefined}
+                      active={active}
+                      onPrimary={() => void openCheckpointInPreview(file, { entries })}
+                      actions={[]}
+                      menuLabel=""
                     />
                   );
                 })}
-              </div>
-            )}
-          </section>
-        )}
-
-        {generated.length > 0 && (
-          <section>
-            {sectionHeader("Created by AI", generated.length, "generated")}
-            {!collapsed.generated && (
-              <div>
                 {generated.map((entry) => {
                   const type = typeof entry.artifact.type === "string" ? entry.artifact.type : "";
                   const label = artifactTypeLabel(type);
@@ -284,6 +305,36 @@ export function FilesCard({
                       meta={label}
                       onPrimary={() => onOpenArtifact(entry.id)}
                       actions={[{ label: "Jump to message", icon: MapPin, run: () => onJumpToMessage?.(entry.messageId) }]}
+                      menuLabel="File actions"
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {uploaded.length > 0 && (
+          <section>
+            {sectionHeader("Uploaded", uploaded.length, "uploaded")}
+            {!collapsed.uploaded && (
+              <div>
+                {uploaded.map((item) => {
+                  const actions: RowAction[] = [];
+                  if (item.fileId) {
+                    const fileId = item.fileId;
+                    actions.push({ label: "Download file", icon: Download, run: () => void save(chatFileBlob(fileId), item.name, "local") });
+                  }
+                  actions.push({ label: "Jump to message", icon: MapPin, run: () => onJumpToMessage?.(item.messageId) });
+                  return (
+                    <FileRow
+                      key={item.key}
+                      iconNode={<FileTypeIcon name={item.name} mimeType={item.mimeType} className="size-4 shrink-0" />}
+                      name={item.name}
+                      meta={item.size ? formatBytes(item.size) : undefined}
+                      active={Boolean(item.fileId && activePreview && !isArtifactPreview(activePreview) && activePreview.fileId === item.fileId)}
+                      onPrimary={item.fileId ? () => preview(item) : undefined}
+                      actions={actions}
                       menuLabel="File actions"
                     />
                   );
