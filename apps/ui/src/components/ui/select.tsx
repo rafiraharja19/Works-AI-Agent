@@ -87,8 +87,8 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
             }}
             placeholder={searchPlaceholder}
             className={cn(
-              "w-full text-callout text-foreground placeholder:text-muted-foreground",
-              searchIcon ? "h-[30px] rounded-lg border-0 bg-surface pl-8 pr-2" : "mb-1 h-8 rounded-md border-hairline bg-background px-2",
+              "w-full text-footnote text-foreground placeholder:text-muted-foreground",
+              searchIcon ? "h-[30px] rounded-item border-0 bg-surface pl-8 pr-2" : "mb-1 h-8 rounded-item border-hairline bg-background px-2",
             )}
           />
         </div>
@@ -98,9 +98,9 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
         role="listbox"
         tabIndex={searchable ? -1 : 0}
         ref={listRef}
-        className="max-h-64 overflow-y-auto rounded-md "
+        className="max-h-64 overflow-y-auto rounded-item"
       >
-        {shown.length === 0 ? <p className="px-2 py-1.5 text-callout text-muted-foreground">No matches</p> : null}
+        {shown.length === 0 ? <p className="px-2 py-[5px] text-footnote text-muted-foreground">No matches</p> : null}
         {shown.map((option, index) => (
           <div
             key={option.value}
@@ -111,11 +111,11 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
             data-active={index === active}
             onMouseEnter={() => !option.disabled && setActive(index)}
             onClick={() => !option.disabled && onPick(option.value)}
-            className={cn("flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-callout", index === active && "bg-surface-2", option.disabled && "cursor-not-allowed opacity-40")}
+            className={cn("flex cursor-pointer items-start gap-2 rounded-item px-2 py-[5px] text-footnote", index === active && "bg-pop-hl", option.disabled && "cursor-not-allowed opacity-40")}
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-foreground" style={option.fontFamily ? { fontFamily: option.fontFamily } : undefined}>{option.label}</span>
-              {option.description ? <span className="block truncate text-footnote text-muted-foreground">{option.description}</span> : null}
+              {option.description ? <span className="block truncate text-caption leading-[1.35] text-muted-foreground">{option.description}</span> : null}
             </span>
             {option.value === value ? <Check aria-hidden="true" className="mt-0.5 icon-sm shrink-0 text-accent-link" /> : null}
           </div>
@@ -160,7 +160,7 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
           {selectorIcon ? <ChevronsUpDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" /> : <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-48 p-1">
+      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-48 rounded-lg border-hairline-strong bg-pop p-[3px] text-foreground shadow-popover">
         <Listbox
           options={options}
           value={value}

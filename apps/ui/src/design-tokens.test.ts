@@ -62,7 +62,7 @@ function contrast(vars: Record<string, string>, fg: string, bg: string): number 
 }
 
 const REQUIRED = [
-  "--bg", "--bg-elev", "--bg-elev-2", "--card", "--fg", "--muted", "--tertiary", "--border", "--border-strong", "--border-emphasis",
+  "--bg", "--bg-elev", "--bg-elev-2", "--card", "--pop", "--pop-hl", "--fg", "--muted", "--tertiary", "--border", "--border-strong", "--border-emphasis",
   "--accent", "--accent-link", "--accent-foreground", "--primary", "--primary-foreground",
   "--destructive", "--destructive-foreground", "--destructive-text",
   "--status-success", "--status-success-text", "--status-warning", "--status-warning-text",
@@ -106,6 +106,8 @@ const TEXT_PAIRS: Array<[string, string, string]> = [
   ["foreground", "--fg", "--bg"],
   ["foreground di atas surface", "--fg", "--bg-elev"],
   ["foreground di atas surface-2", "--fg", "--bg-elev-2"],
+  ["foreground di atas pop", "--fg", "--pop"],
+  ["foreground di atas pop-hl", "--fg", "--pop-hl"],
   ["label sekunder di atas background", "--muted", "--bg"],
   ["label sekunder di atas surface", "--muted", "--bg-elev"],
   ["label sekunder di atas surface-2 (segmen tidak terpilih)", "--muted", "--bg-elev-2"],

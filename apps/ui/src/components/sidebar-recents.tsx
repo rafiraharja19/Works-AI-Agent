@@ -297,7 +297,6 @@ export function SidebarRecents() {
               <DropdownMenuContent
                 data-chat-history-menu=""
                 align="end"
-                className="min-w-[11rem] rounded-xl p-1.5 shadow-popover"
                 onCloseAutoFocus={(event) => {
                   if (!menuOpensDialogRef.current) return;
                   menuOpensDialogRef.current = false;
@@ -311,34 +310,30 @@ export function SidebarRecents() {
                       !conversation.pinned,
                     )
                   }
-                  className="gap-2 rounded-lg"
                 >
                   {conversation.pinned ? (
-                    <PinOff className="size-4" aria-hidden="true" />
+                    <PinOff aria-hidden="true" />
                   ) : (
-                    <Pin className="size-4" aria-hidden="true" />
+                    <Pin aria-hidden="true" />
                   )}
                   {conversation.pinned ? "Unstar" : "Star"}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => startEdit(conversation)}
-                  className="gap-2 rounded-lg"
                 >
-                  <Pencil className="size-4" aria-hidden="true" />
+                  <Pencil aria-hidden="true" />
                   Rename conversation
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => openExport(conversation)}
-                  className="gap-2 rounded-lg"
                 >
-                  <Download className="size-4" aria-hidden="true" />
+                  <Download aria-hidden="true" />
                   Export conversation
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => void archiveConversation(conversation, true)}
-                  className="gap-2 rounded-lg"
                 >
-                  <Archive className="size-4" aria-hidden="true" />
+                  <Archive aria-hidden="true" />
                   Archive
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -347,9 +342,9 @@ export function SidebarRecents() {
                     menuOpensDialogRef.current = true;
                     setDeleteTarget(conversation);
                   }}
-                  className="gap-2 rounded-lg text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
+                  className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
                 >
-                  <Trash2 className="size-4" aria-hidden="true" />
+                  <Trash2 aria-hidden="true" />
                   Delete conversation
                 </DropdownMenuItem>
               </DropdownMenuContent>

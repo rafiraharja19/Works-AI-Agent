@@ -136,7 +136,7 @@ export const ChatArtifactDocument = memo(function ChatArtifactDocument({
                 <ChevronDown aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-40">
+            <DropdownMenuContent align="start">
               <DropdownMenuItem onSelect={handleDownloadMarkdown}>Markdown</DropdownMenuItem>
               {/* Menu tetap terbuka selama ekspor berjalan (spinner di barisnya); handleExport menutupnya setelah selesai. */}
               <DropdownMenuItem

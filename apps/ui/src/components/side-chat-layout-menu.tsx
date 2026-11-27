@@ -14,7 +14,7 @@ import { openActiveSideChatInWindow } from "@/lib/side-chat/window-bridge";
 import { setSideChatLayout, useSideChatLayout, type SideChatPosition } from "@/lib/side-chat/layout";
 
 // Gaya v3 (L0.6): ikon di kiri, centang di kanan; titik radio bawaan disembunyikan.
-const ITEM = "group gap-2.5 pl-2 [&>span:first-child]:hidden";
+const ITEM = "group pl-2 [&>span:first-child]:hidden";
 
 type Arrange = "fill" | "split" | "float";
 
@@ -46,40 +46,40 @@ export function SideChatLayoutMenu() {
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" wide>
-          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">Move</DropdownMenuLabel>
+          <DropdownMenuLabel>Move</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={move} onValueChange={(value) => setSideChatLayout({ position: value as SideChatPosition, fill: false })}>
             {MOVES.map(({ value, icon: Icon, label }) => (
               <DropdownMenuRadioItem key={value} value={value} className={ITEM}>
-                <Icon className="icon-md text-muted-foreground" aria-hidden="true" />
+                <Icon aria-hidden="true" />
                 {label}
-              <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
+              <Check className="ml-auto invisible group-data-[state=checked]:visible text-accent-link" aria-hidden="true" />
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground">Fill and arrange</DropdownMenuLabel>
+          <DropdownMenuLabel>Fill and arrange</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={arrange} onValueChange={setArrange}>
             <DropdownMenuRadioItem value="fill" className={ITEM}>
-              <Maximize2 className="icon-md text-muted-foreground" aria-hidden="true" />
+              <Maximize2 aria-hidden="true" />
               Fill
-            <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
+            <Check className="ml-auto invisible group-data-[state=checked]:visible text-accent-link" aria-hidden="true" />
               </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="split" className={ITEM}>
-              <Columns2 className="icon-md text-muted-foreground" aria-hidden="true" />
+              <Columns2 aria-hidden="true" />
               Split
-            <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
+            <Check className="ml-auto invisible group-data-[state=checked]:visible text-accent-link" aria-hidden="true" />
               </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="float" className={ITEM}>
-              <PictureInPicture2 className="icon-md text-muted-foreground" aria-hidden="true" />
+              <PictureInPicture2 aria-hidden="true" />
               Float
-            <Check className="ml-auto icon-md invisible group-data-[state=checked]:visible" aria-hidden="true" />
+            <Check className="ml-auto invisible group-data-[state=checked]:visible text-accent-link" aria-hidden="true" />
               </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           {canOpenWindow && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="gap-2.5 pl-2" onSelect={() => void openActiveSideChatInWindow()}>
-                <AppWindow className="icon-md text-muted-foreground" aria-hidden="true" />
+              <DropdownMenuItem onSelect={() => void openActiveSideChatInWindow()}>
+                <AppWindow aria-hidden="true" />
                 Open in window
               </DropdownMenuItem>
             </>

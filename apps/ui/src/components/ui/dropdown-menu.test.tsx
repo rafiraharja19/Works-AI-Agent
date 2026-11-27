@@ -7,6 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuItemText,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
@@ -28,6 +29,7 @@ function Demo({ wide }: { wide?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger>More</DropdownMenuTrigger>
       <DropdownMenuContent wide={wide}>
+        <DropdownMenuLabel>Actions</DropdownMenuLabel>
         <DropdownMenuItem>
           <DropdownMenuItemText description="Hidden from history">New incognito chat</DropdownMenuItemText>
           <DropdownMenuShortcut>Ctrl+N</DropdownMenuShortcut>
@@ -61,21 +63,45 @@ describe("DropdownMenu", () => {
     });
   }
 
-  it("renders mockup style: hairline-strong, 12px container, shortcut and subtitle slots", async () => {
+  it("renders D7 default dropdown card style: bg-pop, compact row, wide 210px, label, separator, shortcut and subtitle slots", async () => {
     render(<Demo wide />);
     fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
     const menu = await screen.findByRole("menu");
     expect(menu.className).toContain("border-hairline-strong");
     expect(menu.className).toContain("rounded-lg");
-    expect(menu.className).toContain("w-[250px]");
+    expect(menu.className).toContain("bg-pop");
+    expect(menu.className).toContain("p-[3px]");
+    expect(menu.className).toContain("w-[210px]");
     expect(menu.className).toContain("z-(--z-menu)");
+
+    const items = screen.getAllByRole("menuitem");
+    expect(items[0]!.className).toContain("py-[5px]");
+    expect(items[0]!.className).toContain("px-2");
+    expect(items[0]!.className).toContain("text-footnote");
+    expect(items[0]!.className).toContain("gap-2");
+    expect(items[0]!.className).toContain("rounded-item");
+    expect(items[0]!.className).toContain("focus:bg-pop-hl");
+    expect(items[0]!.className).toContain("[&>svg]:icon-sm");
+
+    const label = screen.getByText("Actions");
+    expect(label.className).toContain("text-micro");
+    expect(label.className).toContain("uppercase");
+    expect(label.className).toContain("text-muted-foreground");
+
+    const sep = screen.getByRole("separator");
+    expect(sep.className).toContain("mx-1");
+    expect(sep.className).toContain("my-[3px]");
+
+    expect(screen.getByText("Ctrl+N").className).toContain("text-caption");
     expect(screen.getByText("Ctrl+N").className).toContain("text-muted-foreground");
-    expect(screen.getByText("Hidden from history").tagName).toBe("SMALL");
+    const desc = screen.getByText("Hidden from history");
+    expect(desc.tagName).toBe("SMALL");
+    expect(desc.className).toContain("text-caption");
   });
 
   it("keeps default width without wide", async () => {
     render(<Demo />);
     fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
-    expect((await screen.findByRole("menu")).className).not.toContain("w-[250px]");
+    expect((await screen.findByRole("menu")).className).not.toContain("w-[210px]");
   });
 });

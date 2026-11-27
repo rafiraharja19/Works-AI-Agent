@@ -37,13 +37,30 @@ describe("parseModeCommand", () => {
 });
 
 describe("Chat mode picker (14b.10a-R)", () => {
-  it("shows the conversation mode on the trigger and the hints in the menu", async () => {
+  it("shows the conversation mode on the trigger, icons per mode, 236px width, and checkmark on the active option", async () => {
     stubBackend({ "GET /api/conversations/c1/mode": MODE("plan") });
     renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
     const trigger = await screen.findByRole("button", { name: "Work mode: Plan" });
     fireEvent.keyDown(trigger, { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    expect(menu.className).toContain("w-[236px]");
+    expect(menu.className).toContain("bg-pop");
     expect(await screen.findByText(/only researches and writes a plan/)).toBeTruthy();
-    expect(screen.getByRole("menuitemradio", { name: /^Plan/ }).getAttribute("aria-checked")).toBe("true");
+
+    const manual = screen.getByRole("menuitemradio", { name: /^Manual/ });
+    const plan = screen.getByRole("menuitemradio", { name: /^Plan/ });
+    const auto = screen.getByRole("menuitemradio", { name: /^Auto/ });
+    expect(plan.getAttribute("aria-checked")).toBe("true");
+    expect(manual.getAttribute("aria-checked")).toBe("false");
+    expect(auto.getAttribute("aria-checked")).toBe("false");
+
+    // Ikon di kiri tiap mode + ikon centang hanya di mode terpilih.
+    expect(manual.querySelector('[data-mode-icon="manual"]')).not.toBeNull();
+    expect(plan.querySelector('[data-mode-icon="plan"]')).not.toBeNull();
+    expect(auto.querySelector('[data-mode-icon="auto"]')).not.toBeNull();
+    expect(manual.querySelector("[data-mode-check]")).toBeNull();
+    expect(plan.querySelector("[data-mode-check]")).not.toBeNull();
+    expect(auto.querySelector("[data-mode-check]")).toBeNull();
   });
 
   it("changes the mode of a saved conversation and updates the shared work-mode query", async () => {

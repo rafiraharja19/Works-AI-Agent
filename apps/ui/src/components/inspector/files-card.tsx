@@ -122,7 +122,7 @@ function FileRow({
           <DropdownMenuContent align="end">
             {actions.map(({ label, icon: ActionIcon, run }) => (
               <DropdownMenuItem key={label} onSelect={() => void run()}>
-                <ActionIcon className="icon-md" aria-hidden="true" />
+                <ActionIcon aria-hidden="true" />
                 {label}
               </DropdownMenuItem>
             ))}

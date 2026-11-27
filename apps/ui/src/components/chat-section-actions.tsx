@@ -44,13 +44,12 @@ export function ChatSectionHeading({
             <Ellipsis className="size-4" aria-hidden="true" />
           </UnstyledButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-[min(20rem,calc(100vw-1rem))]">
-          <DropdownMenuItem className="min-h-11" onSelect={() => void copy()}>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => void copy()}>
             <Copy aria-hidden="true" />
             Copy section
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="min-h-11"
             disabled={!context.canSend || !section.body}
             onSelect={() => send("simple")}
           >
@@ -58,7 +57,6 @@ export function ChatSectionHeading({
             Explain more simply
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="min-h-11"
             disabled={!context.canSend || !section.body}
             onSelect={() => send("deeper")}
           >
@@ -66,7 +64,6 @@ export function ChatSectionHeading({
             Explore this section further
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="min-h-11"
             disabled={!context.canSend || !section.body}
             onSelect={() => send("diagram")}
           >
