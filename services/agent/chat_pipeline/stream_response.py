@@ -671,6 +671,9 @@ async def _stream_chat_response(
                                 yield _sse(segment_event)
                         for event in finalizer.close_diagram():
                             yield _sse(event)
+                        earlier_artifacts = finalizer.serialized_artifacts()
+                        if earlier_artifacts:
+                            resumable_state["earlier_artifacts"] = earlier_artifacts
                         pending_id = await asyncio.to_thread(save_pending_tool_call,
                             # Stage diagram live is closed before the pause card is emitted.
                             conversation_id=conversation["id"],

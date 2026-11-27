@@ -9,15 +9,19 @@ Efek shell yang tidak tercatat (berkas tidak disebut dalam perintah, atau di lua
 from __future__ import annotations
 
 import difflib
+import errno
 import hashlib
 import logging
 import os
+import stat
 import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, Optional
 
+import permissions as permissions_module
 import tools_local
+import upload_limits
 from permissions import OutsideFolder, PermissionDenied, grant_once, resolve_path
 from store import audit, checkpoints, db
 
@@ -25,6 +29,130 @@ logger = logging.getLogger(__name__)
 
 _HASH_CHUNK = 1024 * 1024
 DEFAULT_TURNS = 20
+_BINARY_SAMPLE_BYTES = 8192
+_BINARY_EXTENSIONS = frozenset({
+    ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico",
+    ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".odp",
+    ".zip", ".gz", ".tar", ".7z", ".rar",
+    ".mp3", ".wav", ".m4a", ".ogg", ".mp4", ".webm", ".mov",
+    ".exe", ".dll", ".pyd", ".woff", ".woff2", ".ttf", ".otf",
+    ".sqlite", ".db", ".bin",
+})
+_BINARY_MAGIC = (
+    b"%PDF-",
+    b"\x89PNG\r\n\x1a\n",
+    b"\xff\xd8\xff",
+    b"PK\x03\x04",
+    b"GIF87a",
+    b"GIF89a",
+    b"RIFF",
+    b"\x1f\x8b",
+    b"SQLite format 3\x00",
+)
+# Allowlist ekstensi aman untuk pratinjau konten checkpoint (selaras dengan tools_local._SHELL_ARTIFACT_EXTENSIONS).
+_CHECKPOINT_CONTENT_MIMES: dict[str, str] = {
+    "pdf": "application/pdf",
+    "doc": "application/msword",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xls": "application/vnd.ms-excel",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "ppt": "application/vnd.ms-powerpoint",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "odt": "application/vnd.oasis.opendocument.text",
+    "ods": "application/vnd.oasis.opendocument.spreadsheet",
+    "odp": "application/vnd.oasis.opendocument.presentation",
+    "rtf": "application/rtf",
+    "csv": "text/csv; charset=utf-8",
+    "tsv": "text/tab-separated-values; charset=utf-8",
+    "txt": "text/plain; charset=utf-8",
+    "md": "text/markdown; charset=utf-8",
+    "json": "application/json",
+    "xml": "application/xml",
+    "yaml": "text/yaml; charset=utf-8",
+    "yml": "text/yaml; charset=utf-8",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "gif": "image/gif",
+    "webp": "image/webp",
+    "bmp": "image/bmp",
+    "mp3": "audio/mpeg",
+    "wav": "audio/wav",
+    "m4a": "audio/mp4",
+    "ogg": "audio/ogg",
+    "mp4": "video/mp4",
+    "webm": "video/webm",
+    "mov": "video/quicktime",
+    "zip": "application/zip",
+}
+
+
+class CheckpointContentError(Exception):
+    """Galat terstruktur saat membaca isi berkas checkpoint untuk pratinjau."""
+
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
+def _trim_utf8_boundary(sample: bytes) -> bytes:
+    """Potong 1-3 byte ekor yang mungkin terbelah di tengah urutan multibyte UTF-8 pada batas sampel."""
+    if not sample:
+        return sample
+    cut = len(sample)
+    limit = max(0, cut - 3)
+    idx = cut - 1
+    while idx >= limit and (sample[idx] & 0xC0) == 0x80:
+        idx -= 1
+    if idx >= limit:
+        lead = sample[idx]
+        if (lead & 0xE0) == 0xC0:
+            expected = 2
+        elif (lead & 0xF0) == 0xE0:
+            expected = 3
+        elif (lead & 0xF8) == 0xF0:
+            expected = 4
+        else:
+            expected = 1
+        if cut - idx < expected:
+            return sample[:idx]
+    return sample
+
+
+def _buffer_is_binary(buf: bytes) -> bool:
+    if not buf:
+        return False
+    if buf.startswith(_BINARY_MAGIC):
+        return True
+    head = buf[:_BINARY_SAMPLE_BYTES]
+    if b"\x00" in head:
+        return True
+    sample = _trim_utf8_boundary(head) if len(buf) > _BINARY_SAMPLE_BYTES else head
+    try:
+        sample.decode("utf-8")
+    except UnicodeDecodeError:
+        return True
+    return False
+
+
+def _is_binary(path: str, *buffers: bytes) -> bool:
+    if Path(path).suffix.lower() in _BINARY_EXTENSIONS:
+        return True
+    return any(_buffer_is_binary(buf) for buf in buffers)
+
+
+def _has_link_component(path: Path) -> bool:
+    """True bila ``path`` atau salah satu direktori induknya adalah symlink atau junction."""
+    current = Path(os.path.abspath(path))
+    while True:
+        if permissions_module.is_link_like(current):
+            return True
+        parent = current.parent
+        if parent == current:
+            return False
+        current = parent
 
 
 def _file_sha256(path: str) -> str:
@@ -109,13 +237,15 @@ def diff_for(checkpoint_id: int) -> dict[str, Any]:
         restored = checkpoints.read_blob(row["blob_hash"]) if row["existed"] else b""
     except (OSError, ValueError):
         return {"diff": None, "binary": False, "truncated": False, "reason": "blob_missing"}
+    if Path(path).suffix.lower() in _BINARY_EXTENSIONS:
+        return {"diff": None, "binary": True, "truncated": False}
     current = b""
     if os.path.isfile(path):
         if os.path.getsize(path) > tools_local.MAX_READ_BYTES:
             return {"diff": None, "binary": False, "truncated": True, "reason": "too_large"}
         with open(path, "rb") as handle:
             current = handle.read()
-    if b"\x00" in current[:8192] or b"\x00" in restored[:8192]:
+    if _is_binary(path, current, restored):
         return {"diff": None, "binary": True, "truncated": False}
     name = tools_local._display_path(Path(path))
     lines = difflib.unified_diff(
@@ -128,6 +258,67 @@ def diff_for(checkpoint_id: int) -> dict[str, Any]:
     text = "".join(line if line.endswith("\n") else line + "\n" for line in lines)
     truncated = len(text) > tools_local.MAX_READ_CHARS
     return {"diff": text[: tools_local.MAX_READ_CHARS] + ("\n… (diff dipotong)\n" if truncated else ""), "binary": False, "truncated": truncated}
+
+
+def read_content(checkpoint_id: int, conversation_id: str) -> tuple[bytes, str]:
+    """Baca isi berkas checkpoint di disk (baca-saja) untuk pratinjau dengan penjagaan TOCTOU penuh (pola 25c.7)."""
+    row = _row(checkpoint_id)
+    if not row.get("conversation_id") or row["conversation_id"] != conversation_id:
+        raise LookupError(f"checkpoint {checkpoint_id} tidak ada")
+    raw_path = Path(row["path"])
+    if _has_link_component(raw_path):
+        logger.warning("pratinjau checkpoint %s ditolak: jalur tautan", checkpoint_id)
+        raise CheckpointContentError(403, "unsafe_path", "Symlinks and junctions are not allowed.")
+    try:
+        resolved = _resolve(str(raw_path))
+    except PermissionDenied:
+        raise CheckpointContentError(403, "folder_not_allowed", "This folder is not allowed.") from None
+    if _has_link_component(resolved):
+        logger.warning("pratinjau checkpoint %s ditolak: jalur hasil resolusi bertautan", checkpoint_id)
+        raise CheckpointContentError(403, "unsafe_path", "Symlinks and junctions are not allowed.")
+    if permissions_module.is_secret_filename(raw_path.name) or tools_local._SENSITIVE_NAME.search(raw_path.name):
+        raise CheckpointContentError(403, "unsafe_path", "This file cannot be previewed.")
+    extension = raw_path.suffix.lstrip(".").lower()
+    media_type = _CHECKPOINT_CONTENT_MIMES.get(extension)
+    if media_type is None:
+        raise CheckpointContentError(415, "unsupported_file_type", "This file type cannot be previewed.")
+    limit = upload_limits.MAX_UPLOAD_FILE_BYTES
+    open_kwargs: dict[str, Any] = {"opener": tools_local._nofollow_opener} if hasattr(os, "O_NOFOLLOW") else {}
+    try:
+        before_stat = os.lstat(raw_path)
+        if not tools_local._same_regular_file(before_stat, raw_path):
+            logger.warning("pratinjau checkpoint %s ditolak: bukan berkas biasa sebelum dibuka", checkpoint_id)
+            raise CheckpointContentError(403, "unsafe_path", "The checkpoint target is not a regular file.")
+        with open(raw_path, "rb", **open_kwargs) as handle:
+            opened = os.fstat(handle.fileno())
+            if not stat.S_ISREG(opened.st_mode):
+                logger.warning("pratinjau checkpoint %s ditolak: pegangan bukan berkas biasa", checkpoint_id)
+                raise CheckpointContentError(403, "unsafe_path", "The checkpoint target is not a regular file.")
+            if (
+                not os.path.samestat(opened, before_stat)
+                or _has_link_component(raw_path)
+                or not tools_local._same_regular_file(opened, raw_path)
+            ):
+                logger.warning("pratinjau checkpoint %s ditolak: berkas berubah saat dibuka", checkpoint_id)
+                raise CheckpointContentError(403, "unsafe_path", "The file changed while being opened.")
+            try:
+                _resolve(os.path.realpath(raw_path))
+            except PermissionDenied:
+                raise CheckpointContentError(403, "folder_not_allowed", "This folder is not allowed.") from None
+            data = handle.read(limit + 1)
+    except CheckpointContentError:
+        raise
+    except FileNotFoundError:
+        raise CheckpointContentError(404, "file_not_found", "File not found.") from None
+    except OSError as exc:
+        if getattr(exc, "errno", None) == errno.ELOOP:
+            logger.warning("pratinjau checkpoint %s ditolak: ELOOP", checkpoint_id)
+            raise CheckpointContentError(403, "unsafe_path", "Symlinks and junctions are not allowed.") from None
+        logger.warning("pratinjau checkpoint %s gagal dibaca: %s", checkpoint_id, type(exc).__name__)
+        raise CheckpointContentError(403, "unsafe_path", "The file could not be read safely.") from None
+    if len(data) > limit:
+        raise CheckpointContentError(413, "file_too_large", "This file is too large to preview.")
+    return data, media_type
 
 
 def restore(checkpoint_ids: list[int]) -> dict[str, Any]:
