@@ -12,7 +12,7 @@ import logging
 from types import SimpleNamespace
 from typing import Any, Optional
 from app_logging import _log_exception_frames
-from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
+from artifact_tools import build_tool_artifacts, enabled as artifact_tools_enabled, tool_for as render_tool_for
 from capability_repair import report as capability_repair_report
 from chat_file_memory import OPEN_FILE_TOOL, list_conversation_files
 from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_agentic_dispatcher
@@ -229,7 +229,10 @@ async def _stream_ask_user_response(
 
         retry_pending = False
         local_result = await asyncio.to_thread(_local_approval_result, saved_approval, answers, pending_id)
-        local_source = (lambda: iter([("__tool_result__", saved_approval.get("tool"), local_result, saved_approval.get("call_id"), None)])) if local_result is not None else None
+        local_artifacts = build_tool_artifacts(local_result.get("__artifact__")) if isinstance(local_result, dict) else []  # kartu berkas run_shell/write_file (25c.7)
+        if isinstance(local_result, dict):
+            local_result = {key: value for key, value in local_result.items() if key != "__artifact__"}  # bukan bagian hasil tool
+        local_source = (lambda: iter([("__tool_result__", saved_approval.get("tool"), local_result, saved_approval.get("call_id"), None), *(("__artifact__", built) for built in local_artifacts)])) if local_result is not None else None
         async with aclosing(aiter_in_thread(local_source or (lambda: gated_agentic_stream(
             start=lambda: resume_agentic_stream(
                 resumable_state=resumable_state,

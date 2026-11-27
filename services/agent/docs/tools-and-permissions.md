@@ -115,6 +115,11 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 * Nilai disensor (`secret_redaction.redact_values`: mentah, URL-encoded, base64, JSON-escaped) dari stdout, stderr, dan keluaran proses latar; berlaku walau redaksi heuristik dimatikan.
 * Penggunaan `secrets` selalu lewat kartu: aturan izinkan, izin sesi (tidak diingat), dan smart approval dilewati; blocklist dan aturan tolak tetap menang. Docker menerima nilai lewat `--env-file` sementara.
 
+### Kartu berkas setelah `run_shell` (25c.7)
+* Berkas baru yang dibuat perintah foreground di folder kerja (hasil pindai yang sama dengan pencatat Roll back: kedalaman <= 2, tanpa folder dependensi dan tautan) disalin ke `ai-generated/` dan dikirim sebagai artifact `file`, satu per berkas, seperti `write_file`. Hasil tool membawa kunci internal `__artifact__` (satu dict atau daftar dict) yang dibuang loop agent sebelum ke model.
+* Syarat per berkas: perintah selesai bersih (`exit_code` 0, tanpa timeout), tanpa `secrets`, jalur nyata (setelah symlink/junction diselesaikan) tetap di dalam folder kerja, bukan tautan, lolos izin `read`, <= `MAX_UPLOAD_FILE_MB` (10), ekstensi bukan berkas yang langsung dieksekusi OS (`exe`, `dll`, `bat`, `cmd`, `com`, `msi`, `scr`, `ps1`, `vbs`, `lnk`). Maks `MAX_FILES_PER_MESSAGE` (5) kartu per panggilan. Berkas yang dilewati tidak menggagalkan `run_shell`.
+* Kegagalan pembuatan kartu (`write_file` dan `run_shell`) dicatat di log tingkat warning hanya dengan jenis galat; tanpa nama atau isi berkas.
+
 ### Proses latar (15.1-h, `process_manager.py`)
 * `run_shell` menerima `background: true`: lewat kartu persetujuan dan kebijakan yang sama (blocklist, aturan, izin sesi, smart approval), lalu proses dimulai di latar dan hasilnya langsung `{process_id, status: "running"}`. Hanya executor `host` (Docker -> `background_unsupported`).
 * Tool `process_manage` (tingkat baca, hanya untuk proses yang dimulai aplikasi ini): `list`, `status`, `output` (ekor buffer 1 MB; byte lama yang dibuang dihitung di `dropped_bytes`), `wait` (maks 60 dtk), `stop` (dicatat di audit). Keluarannya data tidak tepercaya.
