@@ -1,0 +1,703 @@
+{
+  "checks": {
+    "tema light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "light/1280: klik Expand": {
+      "ok": true
+    },
+    "light/1280: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/1280: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/1280: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/1280: modal tertutup": {
+      "ok": true
+    },
+    "light/720: klik Expand": {
+      "ok": true
+    },
+    "light/720: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/720: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/720: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/720: modal tertutup": {
+      "ok": true
+    },
+    "light/720x600: klik Expand": {
+      "ok": true
+    },
+    "light/720x600: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/720x600: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/720x600: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "light/720x600: modal tertutup": {
+      "ok": true
+    },
+    "tema dark aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark/1280: klik Expand": {
+      "ok": true
+    },
+    "dark/1280: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/1280: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/1280: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/1280: modal tertutup": {
+      "ok": true
+    },
+    "dark/720: klik Expand": {
+      "ok": true
+    },
+    "dark/720: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/720: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/720: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/720: modal tertutup": {
+      "ok": true
+    },
+    "dark/720x600: klik Expand": {
+      "ok": true
+    },
+    "dark/720x600: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/720x600: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/720x600: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "dark/720x600: modal tertutup": {
+      "ok": true
+    },
+    "tema tasku-light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light/1280: klik Expand": {
+      "ok": true
+    },
+    "tasku-light/1280: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/1280: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/1280: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/1280: modal tertutup": {
+      "ok": true
+    },
+    "tasku-light/720: klik Expand": {
+      "ok": true
+    },
+    "tasku-light/720: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "height": 736,
+        "innerHeight": 800,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720: modal tertutup": {
+      "ok": true
+    },
+    "tasku-light/720x600: klik Expand": {
+      "ok": true
+    },
+    "tasku-light/720x600: tepi atas modal di bawah strip 48px": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720x600: modal muat di viewport tanpa scroll horizontal": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720x600: tanpa X Radix + X ToolbarButton sejajar & sewarna": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 592,
+        "height": 536,
+        "innerHeight": 600,
+        "wcH": 48,
+        "directBtns": 0,
+        "closeCount": 1,
+        "sameRowParent": true,
+        "yDelta": 0,
+        "hDelta": 0,
+        "sameColor": true,
+        "hScroll": false
+      }
+    },
+    "tasku-light/720x600: modal tertutup": {
+      "ok": true
+    },
+    "tiga tema punya latar berbeda": {
+      "ok": true,
+      "detail": {
+        "light": {
+          "theme": "light",
+          "bg": "rgb(255, 255, 255)"
+        },
+        "dark": {
+          "theme": "dark",
+          "bg": "rgb(28, 28, 30)"
+        },
+        "tasku-light": {
+          "theme": "tasku-light",
+          "bg": "rgb(243, 236, 220)"
+        }
+      }
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "geometry": {
+    "light-1280": {
+      "top": 56,
+      "bottom": 792,
+      "height": 736,
+      "innerHeight": 800,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "light-720": {
+      "top": 56,
+      "bottom": 792,
+      "height": 736,
+      "innerHeight": 800,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "light-720x600": {
+      "top": 56,
+      "bottom": 592,
+      "height": 536,
+      "innerHeight": 600,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "dark-1280": {
+      "top": 56,
+      "bottom": 792,
+      "height": 736,
+      "innerHeight": 800,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "dark-720": {
+      "top": 56,
+      "bottom": 792,
+      "height": 736,
+      "innerHeight": 800,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "dark-720x600": {
+      "top": 56,
+      "bottom": 592,
+      "height": 536,
+      "innerHeight": 600,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "tasku-light-1280": {
+      "top": 56,
+      "bottom": 792,
+      "height": 736,
+      "innerHeight": 800,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "tasku-light-720": {
+      "top": 56,
+      "bottom": 792,
+      "height": 736,
+      "innerHeight": 800,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    },
+    "tasku-light-720x600": {
+      "top": 56,
+      "bottom": 592,
+      "height": 536,
+      "innerHeight": 600,
+      "wcH": 48,
+      "directBtns": 0,
+      "closeCount": 1,
+      "sameRowParent": true,
+      "yDelta": 0,
+      "hDelta": 0,
+      "sameColor": true,
+      "hScroll": false
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}
