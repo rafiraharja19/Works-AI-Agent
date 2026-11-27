@@ -48,7 +48,7 @@ describe("CodeThemePicker", () => {
     const input = screen.getByRole("textbox", { name: "Filter options" }) as HTMLInputElement;
     expect(input.placeholder).toBe("Search themes");
     expect(input.className).toContain("bg-surface");
-    expect(input.style.outline).toBe("none");
+    expect(input.className).toContain("border-0");
     expect(input.parentElement?.querySelector("svg")).not.toBeNull();
   });
 

@@ -86,8 +86,6 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
               setActive(0);
             }}
             placeholder={searchPlaceholder}
-            // Inline: stilus `:focus-visible` global di luar layer Tailwind mengalahkan kelas utilitas.
-            style={searchIcon ? { outline: "none" } : undefined}
             className={cn(
               "w-full text-callout text-foreground placeholder:text-muted-foreground",
               searchIcon ? "h-[30px] rounded-lg border-0 bg-surface pl-8 pr-2" : "mb-1 h-8 rounded-md border-hairline bg-background px-2",

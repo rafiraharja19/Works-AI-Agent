@@ -55,20 +55,21 @@ describe("14.5-a: kontrol punya nama aksesibel", () => {
   }
 });
 
-describe("4.1/A1: cincin fokus hanya untuk keyboard (menggantikan 14b.10e-3, O3 dicabut)", () => {
-  it("CSS tidak punya --accent-glow atau cincin composer; :focus-visible = 2px --accent offset 2", () => {
+describe("25c.2/KC-1: fokus tanpa cincin atau penanda pengganti (keputusan pemilik 2026-11-27, T7 pilihan B)", () => {
+  it("CSS menghapus cincin :focus-visible aksen, --accent-glow, dan batas fokus checkbox; :focus/:focus-visible = outline none", () => {
     const css = read("styles.css");
     expect(css).not.toContain("--accent-glow");
     expect(css).not.toMatch(/\.composer-shell:has\(/);
-    expect(css).toMatch(/:focus-visible\s*\{\s*outline:\s*2px solid var\(--accent\);\s*outline-offset:\s*2px;/);
-    expect(css).toMatch(/:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
+    expect(css).not.toMatch(/outline:\s*2px solid var\(--accent\)/);
+    expect(css).not.toMatch(/input:focus-visible\s*\+\s*\[data-checkbox-box\]/);
+    expect(css).toMatch(/:focus,\s*:focus-visible\s*\{\s*outline:\s*none;/);
   });
 
-  it("tidak ada kelas fokus ring/outline/shadow atau focus-quiet di komponen", () => {
+  it("tidak ada kelas fokus ring/outline/shadow, ring-offset, atau focus-quiet di komponen", () => {
     const bad: string[] = [];
     for (const file of sourceFiles()) {
       const source = readFileSync(file, "utf8");
-      for (const hit of source.match(/focus(?:-visible|-within)?:(?:ring|shadow)\S*|focus(?:-visible)?:outline\S*|focus-quiet/g) ?? []) bad.push(`${file.slice(SRC.length + 1)}: ${hit}`);
+      for (const hit of source.match(/focus(?:-visible|-within)?:(?:ring|shadow)\S*|focus(?:-visible)?:outline\S*|ring-offset-\S*|focus-quiet/g) ?? []) bad.push(`${file.slice(SRC.length + 1)}: ${hit}`);
     }
     expect(bad).toEqual([]);
   });
