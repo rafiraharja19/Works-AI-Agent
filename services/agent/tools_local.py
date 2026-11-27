@@ -17,6 +17,7 @@ import mimetypes
 import os
 import re
 import shutil
+import stat
 import time
 import unicodedata
 from pathlib import Path
@@ -1073,10 +1074,28 @@ _SENSITIVE_NAME = re.compile(r"credential|secret|passw|token|private|\.env", re.
 MAX_SHELL_ARTIFACTS = upload_limits.MAX_FILES_PER_MESSAGE  # kartu per panggilan run_shell: batas jumlah berkas per pesan yang sudah ada
 
 
+def _nofollow_opener(target: str, flags: int) -> int:
+    """Opener ``open()`` dengan ``O_NOFOLLOW`` pada platform POSIX yang mendukungnya."""
+    return os.open(target, flags | os.O_NOFOLLOW)
+
+
+def _same_regular_file(opened: os.stat_result, path: Path) -> bool:
+    """Verifikasi ``path`` dan hasil ``realpath``-nya merujuk ke berkas biasa yang sama dengan pegangan ``opened``."""
+    link_stat = os.lstat(path)
+    resolved_stat = os.stat(os.path.realpath(path))
+    return (
+        stat.S_ISREG(link_stat.st_mode)
+        and stat.S_ISREG(resolved_stat.st_mode)
+        and os.path.samestat(opened, link_stat)
+        and os.path.samestat(opened, resolved_stat)
+    )
+
+
 def _file_artifact(path: Path, root: Optional[Path] = None) -> Optional[dict]:
     """Kartu berkas (7.8): salin berkas yang baru ditulis ke ai-generated/ supaya preview yang ada bisa membukanya. Gagal = tanpa kartu, bukan galat tool.
 
     ``root`` (run_shell, 25c.7): berkas harus berada di dalam ``root`` setelah symlink/junction diselesaikan, berekstensi aman, dan tidak bernama sensitif.
+    Setelah ``open``, pegangan yang sudah terbuka diverifikasi ulang (``os.fstat`` + ``samestat`` + ``realpath`` di dalam ``root``; ``O_NOFOLLOW`` bila tersedia) untuk menutup TOCTOU.
     Ukuran dibatasi saat membaca (satu ``open``), bukan hanya lewat ``stat``. Kegagalan dicatat tanpa isi dan tanpa nama berkas."""
     extension = path.suffix.lstrip(".")
     if not re.fullmatch(r"[A-Za-z0-9]{1,16}", extension):
@@ -1085,10 +1104,30 @@ def _file_artifact(path: Path, root: Optional[Path] = None) -> Optional[dict]:
         return None
     limit = upload_limits.MAX_UPLOAD_FILE_BYTES
     try:
-        if root is not None and (permissions_module.is_link_like(path) or not permissions_module.stays_inside(path, root)):
-            logger.warning("kartu berkas dilewati: berkas di luar folder kerja atau tautan")
-            return None
-        with open(path, "rb") as handle:
+        before_stat: Optional[os.stat_result] = None
+        if root is not None:
+            if permissions_module.is_link_like(path) or not permissions_module.stays_inside(path, root):
+                logger.warning("kartu berkas dilewati: berkas di luar folder kerja atau tautan")
+                return None
+            before_stat = os.lstat(path)
+            if not _same_regular_file(before_stat, path):
+                logger.warning("kartu berkas dilewati: berkas bukan berkas biasa atau berubah sebelum dibuka")
+                return None
+        open_kwargs: dict[str, Any] = {"opener": _nofollow_opener} if (root is not None and hasattr(os, "O_NOFOLLOW")) else {}
+        with open(path, "rb", **open_kwargs) as handle:
+            opened = os.fstat(handle.fileno())
+            if not stat.S_ISREG(opened.st_mode):
+                logger.warning("kartu berkas dilewati: pegangan bukan berkas biasa")
+                return None
+            if root is not None and (
+                before_stat is None
+                or not os.path.samestat(opened, before_stat)
+                or permissions_module.is_link_like(path)
+                or not permissions_module.stays_inside(path, root)
+                or not _same_regular_file(opened, path)
+            ):
+                logger.warning("kartu berkas dilewati: berkas berubah saat dibuka atau di luar folder kerja")
+                return None
             data = handle.read(limit + 1)
         if len(data) > limit:
             logger.warning("kartu berkas dilewati: berkas lebih besar dari %d byte", limit)

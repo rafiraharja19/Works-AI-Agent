@@ -1,6 +1,7 @@
 """25c.7: run_shell memancarkan kartu berkas (``__artifact__``) untuk berkas baru di folder kerja; kegagalan dicatat; batas keamanan."""
 
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -188,6 +189,129 @@ class SafetyTests(ShellArtifactCase):
                 result = self.run_shell(lambda cwd: ((cwd / "a.txt").write_text("x"), (cwd / "b.txt").write_text("y")))
         self.assertEqual(result["exit_code"], 0)
         self.assertEqual([c["name"] for c in self.cards(result)], ["b.txt"])
+
+    @unittest.skipUnless(os.name == "nt", "junction hanya di Windows")
+    def test_toctou_parent_swapped_to_outside_junction_before_open_gives_no_card(self):
+        sub = self.work / "sub"
+        sub.mkdir()
+        target = sub / "laporan.pdf"
+        target.write_bytes(b"%PDF-asli")
+        outside = self.root / "luar"
+        outside.mkdir()
+        (outside / "laporan.pdf").write_bytes(b"RAHASIA-LUAR")
+        original_open = open
+        swapped = False
+
+        def swap_before_open(file, *args, **kwargs):
+            nonlocal swapped
+            mode = args[0] if args else kwargs.get("mode", "r")
+            if not swapped and Path(file) == target and "r" in mode and "b" in mode:
+                swapped = True
+                target.unlink()
+                os.rmdir(sub)
+                subprocess.run(["cmd", "/c", "mklink", "/J", str(sub), str(outside)], check=True, capture_output=True)
+            return original_open(file, *args, **kwargs)
+
+        try:
+            with mock.patch("builtins.open", swap_before_open):
+                with self.assertLogs("tools_local", "WARNING") as logs:
+                    card = tl._file_artifact(target, self.work)
+            self.assertTrue(swapped)
+            self.assertIsNone(card)
+            self.assertFalse((self.root / "files").exists())
+            log_text = "\n".join(logs.output)
+            self.assertNotIn("RAHASIA-LUAR", log_text)
+            self.assertNotIn("laporan.pdf", log_text)
+        finally:
+            if swapped and os.path.isjunction(sub):
+                os.rmdir(sub)
+
+    def test_toctou_file_replaced_between_check_and_open_gives_no_card(self):
+        target = self.work / "laporan.txt"
+        target.write_text("asli")
+        replacement = self.work / "pengganti.txt"
+        replacement.write_text("RAHASIA-PENGGANTI")
+        original_open = open
+        swapped = False
+
+        def replace_before_open(file, *args, **kwargs):
+            nonlocal swapped
+            mode = args[0] if args else kwargs.get("mode", "r")
+            if not swapped and Path(file) == target and "r" in mode and "b" in mode:
+                swapped = True
+                os.replace(replacement, target)
+            return original_open(file, *args, **kwargs)
+
+        with mock.patch("builtins.open", replace_before_open):
+            with self.assertLogs("tools_local", "WARNING") as logs:
+                card = tl._file_artifact(target, self.work)
+        self.assertTrue(swapped)
+        self.assertIsNone(card)
+        self.assertFalse((self.root / "files").exists())
+        self.assertNotIn("RAHASIA-PENGGANTI", "\n".join(logs.output))
+
+    def test_toctou_handle_redirected_outside_with_intact_path_gives_no_card(self):
+        target = self.work / "laporan.txt"
+        target.write_text("asli")
+        outside = self.root / "rahasia.txt"
+        outside.write_text("RAHASIA-LUAR")
+        original_open = open
+
+        def redirect_open(file, *args, **kwargs):
+            mode = args[0] if args else kwargs.get("mode", "r")
+            if Path(file) == target and "r" in mode and "b" in mode:
+                return original_open(outside, *args, **kwargs)
+            return original_open(file, *args, **kwargs)
+
+        with mock.patch("builtins.open", redirect_open):
+            with self.assertLogs("tools_local", "WARNING"):
+                card = tl._file_artifact(target, self.work)
+        self.assertIsNone(card)
+        self.assertFalse((self.root / "files").exists())
+
+    def test_toctou_symlink_swapped_before_open_gives_no_card(self):
+        secret = self.root / "luar.txt"
+        secret.write_text("RAHASIA-SYMLINK")
+        probe = self.work / "probe.txt"
+        self.make_link(probe, secret)
+        probe.unlink()
+        target = self.work / "laporan.txt"
+        target.write_text("asli")
+        original_open = open
+        swapped = False
+
+        def swap_to_symlink(file, *args, **kwargs):
+            nonlocal swapped
+            mode = args[0] if args else kwargs.get("mode", "r")
+            if not swapped and Path(file) == target and "r" in mode and "b" in mode:
+                swapped = True
+                target.unlink()
+                os.symlink(secret, target)
+            return original_open(file, *args, **kwargs)
+
+        with mock.patch("builtins.open", swap_to_symlink):
+            with self.assertLogs("tools_local", "WARNING"):
+                card = tl._file_artifact(target, self.work)
+        self.assertTrue(swapped)
+        self.assertIsNone(card)
+        self.assertFalse((self.root / "files").exists())
+
+    def test_non_regular_open_handle_gives_no_card(self):
+        target = self.work / "laporan.txt"
+        target.write_text("asli")
+        real_fstat = os.fstat
+
+        def fake_fstat(fd):
+            st = real_fstat(fd)
+            fields = list(st)
+            fields[0] = stat.S_IFIFO | 0o600
+            return os.stat_result(fields)
+
+        with mock.patch("os.fstat", fake_fstat):
+            with self.assertLogs("tools_local", "WARNING"):
+                card = tl._file_artifact(target, self.work)
+        self.assertIsNone(card)
+        self.assertFalse((self.root / "files").exists())
 
 
 class LoggingTests(ShellArtifactCase):
