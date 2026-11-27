@@ -10,7 +10,7 @@ import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useSaveFile } from "@/lib/files/use-save-file";
-import { isArtifactPreview, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
+import { isArtifactPreview, isDiffPreview, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -248,8 +248,10 @@ export function FilesCard({
                   const active = Boolean(
                     activePreview &&
                       (match?.storagePath
-                        ? !isArtifactPreview(activePreview) && activePreview.storagePath === match.storagePath
-                        : isArtifactPreview(activePreview) && activePreview.artifact.title === name),
+                        ? !isArtifactPreview(activePreview) && !isDiffPreview(activePreview) && activePreview.storagePath === match.storagePath
+                        : isDiffPreview(activePreview)
+                          ? activePreview.checkpointId === file.id
+                          : !isArtifactPreview(activePreview) && activePreview.checkpointId === file.id),
                   );
                   return (
                     <FileRow
@@ -258,7 +260,7 @@ export function FilesCard({
                       name={name}
                       meta={sizeValue ? formatBytes(sizeValue) : undefined}
                       active={active}
-                      onPrimary={() => void openCheckpointInPreview(file, { entries })}
+                      onPrimary={() => void openCheckpointInPreview(file, { entries, conversationId })}
                       actions={[]}
                       menuLabel=""
                     />
@@ -308,7 +310,7 @@ export function FilesCard({
                       iconNode={<FileTypeIcon name={item.name} mimeType={item.mimeType} className="size-4 shrink-0" />}
                       name={item.name}
                       meta={item.size ? formatBytes(item.size) : undefined}
-                      active={Boolean(item.fileId && activePreview && !isArtifactPreview(activePreview) && activePreview.fileId === item.fileId)}
+                      active={Boolean(item.fileId && activePreview && !isArtifactPreview(activePreview) && !isDiffPreview(activePreview) && activePreview.fileId === item.fileId)}
                       onPrimary={item.fileId ? () => preview(item) : undefined}
                       actions={actions}
                       menuLabel="File actions"

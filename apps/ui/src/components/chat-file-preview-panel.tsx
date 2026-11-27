@@ -20,6 +20,7 @@ import { ChatArtifactRecommendationCarousel } from "@/components/chat-artifact-r
 import { ChatArtifactStatus } from "@/components/chat-artifact-status";
 import { ChatArtifactTable } from "@/components/chat-artifact-table";
 import { ChatArtifactWebApp } from "@/components/chat-artifact-webapp";
+import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { CodeView } from "@/components/code-view";
 import { FeatureBoundary } from "@/components/feature-boundary";
@@ -32,13 +33,15 @@ import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { artifactFallbackText } from "@/lib/chat-segments";
 import { useChatStore } from "@/lib/chat-store";
 import { normalizeCodeLanguage } from "@/lib/code-block-meta";
-import { downloadChatFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
+import { downloadChatFile, downloadCheckpointFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
 import {
   fileKindLabel,
   isArtifactPreview,
+  isDiffPreview,
   officeAppName,
   previewKind,
   type ArtifactPreviewTarget,
+  type DiffPreviewTarget,
   type FilePreviewTarget,
   type PreviewTarget,
 } from "@/lib/file-preview";
@@ -313,6 +316,77 @@ const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
   );
 });
 
+const DiffPreviewModal = memo(function DiffPreviewModal({
+  target,
+  onClose,
+}: {
+  target: DiffPreviewTarget;
+  onClose: () => void;
+}) {
+  const panelRef = useRef<HTMLElement>(null);
+  const headingId = useId();
+  const { conversationId } = useChatStore();
+  const { copied, trigger } = useCopiedFlag();
+  const effectiveConversationId = target.conversationId ?? conversationId;
+  const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
+  const canOpen = Boolean(bridge?.openFile && target.filePath);
+
+  const handleCopy = () => {
+    if (!target.diff) return;
+    void copyText(target.diff).then(trigger);
+  };
+
+  const handleOpenExternal = () => {
+    if (!bridge?.openFile || !target.filePath) return;
+    void bridge.openFile(target.filePath, effectiveConversationId).then(
+      (error) => error && notify.error("Could not open the file."),
+      () => notify.error("Could not open the file."),
+    );
+  };
+
+  const actions = (
+    <>
+      {target.diff && (
+        <Button variant="secondary" size="sm" onClick={handleCopy}>
+          {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      )}
+      {canOpen && (
+        <Button variant="secondary" size="sm" onClick={handleOpenExternal}>
+          <ExternalLink className="icon-sm" aria-hidden="true" />
+          Open
+        </Button>
+      )}
+    </>
+  );
+
+  return (
+    <ModalFrame
+      headingId={headingId}
+      panelRef={panelRef}
+      title={target.title}
+      subtitle="Changes"
+      icon={<FileTypeIcon name={target.title} className="h-5 w-auto shrink-0" />}
+      actions={actions}
+      onClose={onClose}
+    >
+      <div className="mx-auto w-full max-w-(--chat-column-width) space-y-3">
+        <p className="truncate font-mono text-footnote text-muted-foreground" title={target.filePath}>
+          {target.filePath}
+        </p>
+        {target.diff ? (
+          <ChatDiffView diff={target.diff} maxHeight="none" />
+        ) : (
+          <div className="rounded-lg border-hairline bg-background p-4 text-body text-muted-foreground">
+            {target.message ?? "No preview available."}
+          </div>
+        )}
+      </div>
+    </ModalFrame>
+  );
+});
+
 function FilePreviewModal({
   file,
   onClose,
@@ -327,6 +401,7 @@ function FilePreviewModal({
   const panelRef = useRef<HTMLElement>(null);
   const headingId = useId();
   const { conversationId } = useChatStore();
+  const effectiveConversationId = file.conversationId ?? conversationId;
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [pdfPage, setPdfPage] = useState(1);
@@ -344,7 +419,7 @@ function FilePreviewModal({
     setZoomIndex(ZOOM_STEPS.indexOf(100));
     setImageDims(null);
     setOfficeText("");
-  }, [file.fileId, file.storagePath]);
+  }, [file.checkpointId, file.fileId, file.storagePath]);
 
   useEffect(() => {
     let cancelled = false;
@@ -354,7 +429,11 @@ function FilePreviewModal({
       try {
         const downloaded = await (file.storagePath
           ? downloadStoredFile(file.storagePath)
-          : loader(file.fileId));
+          : file.checkpointId != null
+            ? effectiveConversationId
+              ? downloadCheckpointFile(file.checkpointId, effectiveConversationId)
+              : Promise.resolve<ChatFileDownloadResult>({ error: "expired" })
+            : loader(file.fileId));
         if (cancelled) return;
         if ("error" in downloaded) {
           setState({ status: "error", error: downloaded.error });
@@ -380,7 +459,7 @@ function FilePreviewModal({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [attempt, file.fileId, file.storagePath, kind, loader]);
+  }, [attempt, effectiveConversationId, file.checkpointId, file.fileId, file.storagePath, kind, loader]);
 
   const ready = state.status === "ready" ? state : null;
   const handleDownload = useCallback(() => {
@@ -390,8 +469,9 @@ function FilePreviewModal({
 
   const handleOpenExternal = useCallback(() => {
     const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
-    if (file.storagePath && bridge?.openFile) {
-      void bridge.openFile(file.storagePath, conversationId).then(
+    const openTarget = file.storagePath ?? file.filePath;
+    if (openTarget && bridge?.openFile) {
+      void bridge.openFile(openTarget, effectiveConversationId).then(
         (error) => error && notify.error("Could not open the file."),
         () => notify.error("Could not open the file."),
       );
@@ -400,7 +480,7 @@ function FilePreviewModal({
     if (ready?.url) {
       window.open(ready.url, "_blank", "noopener,noreferrer");
     }
-  }, [conversationId, file.storagePath, ready]);
+  }, [effectiveConversationId, file.filePath, file.storagePath, ready]);
 
   const sizeValue = file.sizeBytes ?? ready?.blob.size ?? null;
   const subtitleParts: string[] = [fileKindLabel(kind, file.name)];
@@ -560,9 +640,13 @@ function FilePreviewModal({
     state.status !== "error"
       ? null
       : {
-          expired: "This file has expired or was deleted. Upload it again to continue.",
+          expired: file.checkpointId != null
+            ? "This file is no longer available on disk."
+            : "This file has expired or was deleted. Upload it again to continue.",
           forbidden: "You do not have permission to open this file.",
           network: "The connection failed while loading this file. Check it and try again.",
+          too_large: "This file is too large to preview.",
+          unsupported: "This file type cannot be shown here yet.",
           unknown: "This file could not be loaded because of an unknown error.",
         }[state.error];
 
@@ -597,12 +681,15 @@ function FilePreviewModal({
               Try again
             </Button>
           )}
-          {state.error === "expired" && (
+          {state.error === "expired" && file.checkpointId == null && onReupload && (
             <Button variant="secondary" size="sm" onClick={onReupload}>
               Upload again
             </Button>
           )}
-          {state.error === "forbidden" && (
+          {(state.error === "forbidden" ||
+            state.error === "too_large" ||
+            state.error === "unsupported" ||
+            (state.error === "expired" && file.checkpointId != null)) && (
             <Button variant="secondary" size="sm" onClick={onClose}>
               Close
             </Button>
@@ -730,6 +817,9 @@ export function ChatFilePreviewPanel({
 }) {
   if (isArtifactPreview(file)) {
     return <ArtifactPreviewModal target={file} onClose={onClose} onSend={onSend} />;
+  }
+  if (isDiffPreview(file)) {
+    return <DiffPreviewModal target={file} onClose={onClose} />;
   }
   return <FilePreviewModal file={file} onClose={onClose} onReupload={onReupload} loader={loader} />;
 }

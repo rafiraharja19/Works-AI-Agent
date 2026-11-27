@@ -33,6 +33,11 @@ export type FilePreviewTarget = {
   name: string;
   mimeType?: string | null;
   storagePath?: string;
+  /** Berkas checkpoint di disk, dibaca baca-saja lewat `GET /api/checkpoints/{id}/content?conversation_id=`. */
+  checkpointId?: number;
+  conversationId?: string | null;
+  /** Jalur berkas di disk (untuk tombol Open di desktop saat pratinjau dari checkpoint). */
+  filePath?: string;
   sizeBytes?: number | null;
 };
 
@@ -43,12 +48,28 @@ export type ArtifactPreviewTarget = {
   messageId?: string;
 };
 
-export type PreviewTarget = FilePreviewTarget | ArtifactPreviewTarget;
+export type DiffPreviewTarget = {
+  kind: "diff";
+  title: string;
+  filePath: string;
+  checkpointId?: number;
+  conversationId?: string | null;
+  diff?: string | null;
+  message?: string;
+};
+
+export type PreviewTarget = FilePreviewTarget | ArtifactPreviewTarget | DiffPreviewTarget;
 
 export function isArtifactPreview(
   target: PreviewTarget | null | undefined,
 ): target is ArtifactPreviewTarget {
   return Boolean(target && target.kind === "artifact");
+}
+
+export function isDiffPreview(
+  target: PreviewTarget | null | undefined,
+): target is DiffPreviewTarget {
+  return Boolean(target && target.kind === "diff");
 }
 
 export function officeAppName(kind: Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">): string {

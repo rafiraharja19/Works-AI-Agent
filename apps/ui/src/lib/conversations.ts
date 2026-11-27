@@ -165,14 +165,16 @@ export async function setAllConversationsArchived(archived: boolean): Promise<nu
   return body.updated;
 }
 
-export type ChatFileDownloadError = "expired" | "forbidden" | "network" | "unknown";
+export type ChatFileDownloadError = "expired" | "forbidden" | "network" | "too_large" | "unsupported" | "unknown";
 export type ChatFileDownloadResult = { blob: Blob } | { error: ChatFileDownloadError };
 
 function chatFileDownloadError(error: unknown): ChatFileDownloadError {
   if (error instanceof ApiError) {
     if (error.kind === "offline") return "network";
-    if (error.kind === "unauthorized") return "forbidden";
+    if (error.kind === "unauthorized" || error.status === 403) return "forbidden";
     if (error.status === 404 || error.status === 410) return "expired";
+    if (error.status === 413) return "too_large";
+    if (error.status === 415) return "unsupported";
   }
   return "unknown";
 }
@@ -191,6 +193,21 @@ export async function downloadChatFile(fileId: string): Promise<ChatFileDownload
 export async function downloadStoredFile(storagePath: string): Promise<ChatFileDownloadResult> {
   try {
     const response = await apiFetch(`/api/files/${storagePath.split("/").map(encodeURIComponent).join("/")}`);
+    return { blob: await response.blob() };
+  } catch (error) {
+    return { error: chatFileDownloadError(error) };
+  }
+}
+
+/** Isi berkas checkpoint di disk (baca-saja, A1), disajikan `routers/checkpoints.py`. */
+export async function downloadCheckpointFile(
+  checkpointId: number,
+  conversationId: string,
+): Promise<ChatFileDownloadResult> {
+  try {
+    const response = await apiFetch(
+      `/api/checkpoints/${checkpointId}/content?conversation_id=${enc(conversationId)}`,
+    );
     return { blob: await response.blob() };
   } catch (error) {
     return { error: chatFileDownloadError(error) };

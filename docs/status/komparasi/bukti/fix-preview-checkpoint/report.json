@@ -1,0 +1,270 @@
+{
+  "checks": {
+    "tema light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "light: klik PDF chip chat": {
+      "ok": true
+    },
+    "light: PDF chip tampil iframe + Page N/M + Download + Open tanpa Diff/Request revision": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/06a57d92-3c51-4de5-9af8-e58ff7373633#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "light: tutup modal chip": {
+      "ok": true
+    },
+    "light: klik PDF checkpoint-only dari rail Files": {
+      "ok": true
+    },
+    "light: PDF rail Files (A1) tampil iframe + Page N/M + Download + Open tanpa Diff/Request revision": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/10ef6d98-13dc-4dbc-be77-43a765a187d1#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "light: PDF modal stabil >10 detik tanpa kedipan/remount iframe": {
+      "ok": true,
+      "detail": {
+        "sameIframeNode": true,
+        "iframeConnected": true,
+        "remounts": 0
+      }
+    },
+    "light/720x800: PDF modal tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/10ef6d98-13dc-4dbc-be77-43a765a187d1#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "light: tutup modal PDF rail Files": {
+      "ok": true
+    },
+    "light: klik PDF checkpoint-only dari rail Changes": {
+      "ok": true
+    },
+    "light: PDF rail Changes (A1) tampil iframe + Page N/M + Download + Open tanpa Diff/Request revision": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/0b11bf48-0994-4726-b56c-e2626b57f624#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "light: tutup modal PDF rail Changes": {
+      "ok": true
+    },
+    "light: klik kalkulator.py dari rail Changes": {
+      "ok": true
+    },
+    "light: diff teks tampil di DiffPreviewModal (B1) dengan hunk terbalik & tanpa toolbar dokumen": {
+      "ok": true,
+      "detail": {
+        "hasDiffView": true,
+        "hasAddedCode": true,
+        "hasCopy": true,
+        "hasOpen": true,
+        "hasDownload": false,
+        "hasExport": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "light/720x800: diff modal tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "hasDiffView": true,
+        "hScroll": false
+      }
+    },
+    "light: tutup modal diff": {
+      "ok": true
+    },
+    "tema dark aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark: klik PDF chip chat": {
+      "ok": true
+    },
+    "dark: PDF chip tampil iframe + Page N/M + Download + Open tanpa Diff/Request revision": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/165be33e-9aea-43db-aaf3-7e6b7be79e34#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "dark: tutup modal chip": {
+      "ok": true
+    },
+    "dark: klik PDF checkpoint-only dari rail Files": {
+      "ok": true
+    },
+    "dark: PDF rail Files (A1) tampil iframe + Page N/M + Download + Open tanpa Diff/Request revision": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/a9816e70-d64a-4713-afb8-71b3d27a4946#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "dark: tutup modal PDF rail Files": {
+      "ok": true
+    },
+    "dark: klik kalkulator.py dari rail Changes": {
+      "ok": true
+    },
+    "dark: diff teks tampil di DiffPreviewModal (B1) dengan hunk terbalik & tanpa toolbar dokumen": {
+      "ok": true,
+      "detail": {
+        "hasDiffView": true,
+        "hasAddedCode": true,
+        "hasCopy": true,
+        "hasOpen": true,
+        "hasDownload": false,
+        "hasExport": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "dark: tutup modal diff": {
+      "ok": true
+    },
+    "tema tasku-light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light: klik PDF chip chat": {
+      "ok": true
+    },
+    "tasku-light: PDF chip tampil iframe + Page N/M + Download + Open tanpa Diff/Request revision": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/a3d267c1-3224-4b91-897a-753b128f941c#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "tasku-light: tutup modal chip": {
+      "ok": true
+    },
+    "tasku-light: klik PDF checkpoint-only dari rail Files": {
+      "ok": true
+    },
+    "tasku-light: PDF rail Files (A1) tampil iframe + Page N/M + Download + Open tanpa Diff/Request revision": {
+      "ok": true,
+      "detail": {
+        "hasIframe": true,
+        "iframeSrc": "blob:app://works/9fe50814-7039-4aad-9e41-7e82158af0df#page=1",
+        "hasPageIndicator": true,
+        "hasDownload": true,
+        "hasOpen": true,
+        "hasDiff": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "tasku-light: tutup modal PDF rail Files": {
+      "ok": true
+    },
+    "tasku-light: klik kalkulator.py dari rail Changes": {
+      "ok": true
+    },
+    "tasku-light: diff teks tampil di DiffPreviewModal (B1) dengan hunk terbalik & tanpa toolbar dokumen": {
+      "ok": true,
+      "detail": {
+        "hasDiffView": true,
+        "hasAddedCode": true,
+        "hasCopy": true,
+        "hasOpen": true,
+        "hasDownload": false,
+        "hasExport": false,
+        "hasRequestRevision": false,
+        "hScroll": false
+      }
+    },
+    "tasku-light: tutup modal diff": {
+      "ok": true
+    },
+    "0 console/page error": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "stability": {
+    "pdf": {
+      "sameIframeNode": true,
+      "iframeConnected": true,
+      "remounts": 0
+    }
+  },
+  "consoleErrors": [],
+  "failures": []
+}
