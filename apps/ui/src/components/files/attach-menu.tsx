@@ -132,22 +132,21 @@ export function AttachMenu({
         <DropdownMenuTrigger asChild disabled={disabled || busy}>
           {trigger()}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side="top" className="min-w-64 rounded-xl p-1.5">
+        <DropdownMenuContent align="start" side="top" className="min-w-[200px]">
           {sources.map((source) => (
             <DropdownMenuItem
               key={source.id}
               onSelect={() => run(source)}
               disabled={source.disabled?.({ accept, maxFiles })}
-              className="gap-3 px-3 py-3 text-body"
             >
-              <source.icon aria-hidden className="size-5 shrink-0" />
+              <source.icon aria-hidden />
               {source.label}
-              <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <ChevronRight className="ml-auto" aria-hidden />
             </DropdownMenuItem>
           ))}
           {modeCount > 0 && sources.length > 0 && <DropdownMenuSeparator />}
           {modeCount > 0 && (
-            <DropdownMenuLabel className="px-3 py-2 text-footnote text-muted-foreground">
+            <DropdownMenuLabel>
               {modeSectionLabel}
             </DropdownMenuLabel>
           )}
@@ -160,9 +159,9 @@ export function AttachMenu({
                 disabled={mode.disabled}
                 onCheckedChange={(next) => mode.onToggle(Boolean(next))}
                 title={mode.hint}
-                className="gap-3 px-3 py-3 text-body !pl-3 !pr-10 [&>span:first-child]:left-auto [&>span:first-child]:right-3"
+                className="!pl-2 !pr-7 [&>span:first-child]:left-auto [&>span:first-child]:right-2"
               >
-                <Icon aria-hidden className="size-4 shrink-0" />
+                <Icon aria-hidden />
                 {mode.label}
               </DropdownMenuCheckboxItem>
             );

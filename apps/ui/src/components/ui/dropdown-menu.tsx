@@ -27,8 +27,8 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "flex cursor-default select-none items-center gap-2.5 rounded-control px-2 py-[7px] text-callout outline-none focus:bg-surface data-[state=open]:bg-surface [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&>svg:not(:last-child)]:text-muted-foreground",
-      inset && "pl-8",
+      "flex cursor-default select-none items-center gap-2 rounded-item px-2 py-[5px] text-footnote outline-none focus:bg-pop-hl data-[state=open]:bg-pop-hl [&_svg]:pointer-events-none [&_svg]:icon-sm [&_svg]:shrink-0 [&>svg:not(:last-child)]:text-muted-foreground",
+      inset && "pl-7",
       className,
     )}
     {...props}
@@ -46,7 +46,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "z-(--z-menu) min-w-[8rem] overflow-hidden rounded-lg border-hairline-strong bg-background p-1.5 text-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
+      "z-(--z-menu) min-w-[8rem] overflow-hidden rounded-lg border-hairline-strong bg-pop p-[3px] text-foreground shadow-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
       className,
     )}
     {...props}
@@ -57,7 +57,7 @@ DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayNam
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & {
-    /** Lebar 250px sesuai mockup menu ⋯; bawaan tetap min-w 8rem. */
+    /** Lebar 210px sesuai mockup menu ⋯ (D7); bawaan tetap min-w 8rem. */
     wide?: boolean;
   }
 >(({ className, sideOffset = 4, wide, ...props }, ref) => (
@@ -66,8 +66,8 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-(--z-menu) max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-lg border-hairline-strong bg-background p-1.5 text-foreground",
-        wide && "w-[250px]",
+        "z-(--z-menu) max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-lg border-hairline-strong bg-pop p-[3px] text-foreground shadow-popover",
+        wide && "w-[210px]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
         className,
       )}
@@ -86,8 +86,8 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center gap-2.5 rounded-control px-2 py-[7px] text-callout outline-none transition-colors focus:bg-surface data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
-      inset && "pl-8",
+      "relative flex cursor-default select-none items-center gap-2 rounded-item px-2 py-[5px] text-footnote outline-none transition-colors focus:bg-pop-hl data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:icon-sm [&>svg]:shrink-0 [&>svg:not(.text-accent-link)]:text-muted-foreground",
+      inset && "pl-7",
       className,
     )}
     {...props}
@@ -102,7 +102,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-control py-[7px] pl-8 pr-2 text-callout outline-none transition-colors focus:bg-surface data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-default select-none items-center gap-2 rounded-item py-[5px] pl-7 pr-2 text-footnote outline-none transition-colors focus:bg-pop-hl data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:icon-sm [&>svg]:shrink-0 [&>svg:not(.text-accent-link)]:text-muted-foreground",
       className,
     )}
     checked={checked}
@@ -110,7 +110,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
+        <Check className="icon-sm text-accent-link" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -125,7 +125,7 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-control py-[7px] pl-8 pr-2 text-callout outline-none transition-colors focus:bg-surface data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-default select-none items-center gap-2 rounded-item py-[5px] pl-7 pr-2 text-footnote outline-none transition-colors focus:bg-pop-hl data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:icon-sm [&>svg]:shrink-0 [&>svg:not(.text-accent-link)]:text-muted-foreground",
       className,
     )}
     {...props}
@@ -148,7 +148,7 @@ const DropdownMenuLabel = React.forwardRef<
 >(({ className, inset, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn("px-2 py-[7px] text-callout font-semibold", inset && "pl-8", className)}
+    className={cn("px-2 pb-0.5 pt-1.5 text-micro font-normal uppercase tracking-[0.04em] text-muted-foreground", inset && "pl-7", className)}
     {...props}
   />
 ));
@@ -160,7 +160,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn("mx-0.5 my-1 h-[0.5px] bg-border", className)}
+    className={cn("mx-1 my-[3px] h-[0.5px] bg-border", className)}
     {...props}
   />
 ));

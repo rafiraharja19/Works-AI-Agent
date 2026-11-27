@@ -63,25 +63,25 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
             editor.focus();
           }
         }}>
-        <DropdownMenuItem className="gap-2" onSelect={() => void choose(null)}>
+        <DropdownMenuItem onSelect={() => void choose(null)}>
           <span className="min-w-0 flex-1">
-            <span className="block text-body">{auto}</span>
-            <span className="block text-footnote text-muted-foreground">Works picks the model for each task</span>
+            <span className="block">{auto}</span>
+            <span className="block text-caption leading-[1.35] text-muted-foreground">Works picks the model for each task</span>
           </span>
-          {current === null ? <Check className="icon-md shrink-0" aria-hidden /> : null}
+          {current === null ? <Check className="text-accent-link" aria-hidden /> : null}
         </DropdownMenuItem>
         {available.map((item) => (
-          <DropdownMenuItem key={item.id} className="gap-2" onSelect={() => void choose(item.id)}>
+          <DropdownMenuItem key={item.id} onSelect={() => void choose(item.id)}>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-body">{item.id}</span>
-              <span className="block truncate text-footnote text-muted-foreground">{item.provider_id}</span>
+              <span className="block truncate">{item.id}</span>
+              <span className="block truncate text-caption leading-[1.35] text-muted-foreground">{item.provider_id}</span>
             </span>
-            {current === item.id ? <Check className="icon-md shrink-0" aria-hidden /> : null}
+            {current === item.id ? <Check className="text-accent-link" aria-hidden /> : null}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/settings" search={{ section: "models" }} className="text-body">
+          <Link to="/settings" search={{ section: "models" }}>
             More models…
           </Link>
         </DropdownMenuItem>

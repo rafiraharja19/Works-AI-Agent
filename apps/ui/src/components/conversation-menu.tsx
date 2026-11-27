@@ -80,26 +80,26 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
         <DropdownMenuContent align="end" wide>
           {/* KT-5, C-03: 12 butir tetap di menu utama; kelompok dipisah garis. */}
           <DropdownMenuItem disabled={!onSideChat} onSelect={() => onSideChat?.()}>
-            <MessageSquare className="icon-md" aria-hidden="true" />
+            <MessageSquare aria-hidden="true" />
             Side chat
             <DropdownMenuShortcut>Ctrl+;</DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onBackgroundTasks}>
-            <Play className="icon-md" aria-hidden="true" />
+            <Play aria-hidden="true" />
             Background tasks
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onPlan}>
-            <ListChecks className="icon-md" aria-hidden="true" />
+            <ListChecks aria-hidden="true" />
             Plan
           </DropdownMenuItem>
           {onChapters ? (
             <DropdownMenuItem disabled={!hasChapters} onSelect={onChapters}>
-              <Bookmark className="icon-md" aria-hidden="true" />
+              <Bookmark aria-hidden="true" />
               Chapters
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("goal")}>
-            <Target className="icon-md" aria-hidden="true" />
+            <Target aria-hidden="true" />
             Set goal
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -107,7 +107,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <TooltipTrigger asChild>
               <span>
                 <DropdownMenuItem disabled={!onRunInBackground} onSelect={() => onRunInBackground?.()}>
-                  <ArrowDownToLine className="icon-md" aria-hidden="true" />
+                  <ArrowDownToLine aria-hidden="true" />
                   Run in background
                 </DropdownMenuItem>
               </span>
@@ -115,38 +115,38 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <TooltipContent side="left">Only available while a reply is running in this chat.</TooltipContent>
           </Tooltip>
           <DropdownMenuItem disabled={!onCompact} onSelect={() => onCompact?.()}>
-            <Minimize2 className="icon-md" aria-hidden="true" />
+            <Minimize2 aria-hidden="true" />
             Shorten history
           </DropdownMenuItem>
           {keepAwake ? (
             // Baris = menuitemcheckbox; Switch hanya penanda visual (klik baris yang mengubahnya, menu tetap terbuka).
             <DropdownMenuItem role="menuitemcheckbox" aria-checked={keepAwake.value} onSelect={(event) => { event.preventDefault(); keepAwake.toggle(!keepAwake.value); }}>
-              <Coffee className="icon-md" aria-hidden="true" />
+              <Coffee aria-hidden="true" />
               <DropdownMenuItemText description="Only while this chat runs">Keep computer awake</DropdownMenuItemText>
               <Switch size="sm" checked={keepAwake.value} onCheckedChange={() => {}} tabIndex={-1} aria-hidden="true" className="pointer-events-none" />
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!onExport} onSelect={() => setDialog("export")}>
-            <Download className="icon-md" aria-hidden="true" />
+            <Download aria-hidden="true" />
             Export
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("rename")}>
-            <Pencil className="icon-md" aria-hidden="true" />
+            <Pencil aria-hidden="true" />
             Rename
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!onFork} onSelect={() => onFork?.()}>
-            <GitFork className="icon-md" aria-hidden="true" />
+            <GitFork aria-hidden="true" />
             Branch from here
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive}>
-            <Archive className="icon-md" aria-hidden="true" />
+            <Archive aria-hidden="true" />
             Archive
           </DropdownMenuItem>
           {onIncognito ? <DropdownMenuSeparator /> : null}
           {onIncognito ? (
             <DropdownMenuItem onSelect={onIncognito}>
-              <VenetianMask className="icon-md" aria-hidden="true" />
+              <VenetianMask aria-hidden="true" />
               {incognito ? "Leave incognito chat" : "New incognito chat"}
             </DropdownMenuItem>
           ) : null}

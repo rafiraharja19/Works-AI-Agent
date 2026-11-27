@@ -235,7 +235,6 @@ function CodeBlockMenu({
         }}
       >
         <DropdownMenuItem
-          className="gap-2"
           onSelect={() => {
             if (trigger.current) {
               expanding.current = true;
@@ -243,18 +242,17 @@ function CodeBlockMenu({
             }
           }}
         >
-          <Maximize2 className="size-4" aria-hidden />
+          <Maximize2 aria-hidden />
           Expand
         </DropdownMenuItem>
         {onRun && (
-          <DropdownMenuItem className="gap-2" onSelect={() => onRun()}>
-            <Play className="size-4" aria-hidden />
+          <DropdownMenuItem onSelect={() => onRun()}>
+            <Play aria-hidden />
             Run
           </DropdownMenuItem>
         )}
         {options.canSearch && (
           <DropdownMenuItem
-            className="gap-2"
             onSelect={() => {
               if (trigger.current) {
                 expanding.current = true;
@@ -262,57 +260,53 @@ function CodeBlockMenu({
               }
             }}
           >
-            <Search className="size-4" aria-hidden />
+            <Search aria-hidden />
             Search in block
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
           disabled={busy}
-          className="gap-2"
           onSelect={() => void save(getBlob, name, "local")}
         >
-          <Download className="size-4" aria-hidden />
+          <Download aria-hidden />
           Download
         </DropdownMenuItem>
         {files && files.length >= 2 && (
           <DropdownMenuItem
             disabled={busy}
-            className="gap-2"
             onSelect={() => void save(() => zipFilesBlob(files), "kode.zip", "local")}
           >
-            <FileArchive className="size-4" aria-hidden />
+            <FileArchive aria-hidden />
             {`Download all (${String(files.length)} files, .zip)`}
           </DropdownMenuItem>
         )}
         {meta.language === "diff" && (
           <DropdownMenuItem
-            className="gap-2"
             onSelect={() => {
               void copyToClipboard(newVersionFromDiff(code)).then((ok) => {
                 if (!ok) notify.error("Could not copy the text.");
               });
             }}
           >
-            <Copy className="size-4" aria-hidden />
+            <Copy aria-hidden />
             Copy new version
           </DropdownMenuItem>
         )}
         {(meta.kind === "diagram" || meta.role === "tree") && hasAsciiFallback(code) && (
           <DropdownMenuItem
-            className="gap-2"
             onSelect={() => {
               void copyToClipboard(toAsciiDiagram(code)).then((ok) => {
                 if (!ok) notify.error("Could not copy the text.");
               });
             }}
           >
-            <Copy className="size-4" aria-hidden />
+            <Copy aria-hidden />
             Copy as plain ASCII
           </DropdownMenuItem>
         )}
         {options.canWrap && (overflowed || wrap) && (
-          <DropdownMenuCheckboxItem checked={wrap} onCheckedChange={onWrap} className="gap-2">
-            <WrapText className="size-4" aria-hidden />
+          <DropdownMenuCheckboxItem checked={wrap} onCheckedChange={onWrap}>
+            <WrapText aria-hidden />
             Wrap long lines
           </DropdownMenuCheckboxItem>
         )}
@@ -320,9 +314,8 @@ function CodeBlockMenu({
           <DropdownMenuCheckboxItem
             checked={lineNumbers}
             onCheckedChange={onLineNumbers}
-            className="gap-2"
           >
-            <ListOrdered className="size-4" aria-hidden />
+            <ListOrdered aria-hidden />
             Line numbers
           </DropdownMenuCheckboxItem>
         )}

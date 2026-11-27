@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { describeError } from "@/lib/describe-error";
-import { ChevronDown, Hand, ListOrdered, Zap } from "lucide-react";
+import { Check, ChevronDown, Hand, ListOrdered, Zap } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,8 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
 
   if (query.isError) return null;
   const modes: WorkMode[] = ["manual", "plan", "auto"];
-  const ModeIcon = mode === "plan" ? ListOrdered : mode === "auto" ? Zap : Hand;
+  const MODE_ICON = { manual: Hand, plan: ListOrdered, auto: Zap } as const;
+  const ModeIcon = MODE_ICON[mode];
   return (
     <>
       <DropdownMenu>
@@ -68,7 +69,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
             <ChevronDown className="icon-sm shrink-0" aria-hidden />
           </UnstyledButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="w-72 max-w-[90vw]" onCloseAutoFocus={(event) => {
+        <DropdownMenuContent align="end" side="top" className="w-[236px] max-w-[90vw]" onCloseAutoFocus={(event) => {
           // Setelah memilih, kembali mengetik: fokus ke area tulis, bukan ke tombol pemilih.
           const editor = document.querySelector<HTMLElement>("[data-composer-input]");
           if (editor) {
@@ -77,14 +78,23 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
           }
         }}>
           <DropdownMenuRadioGroup value={mode} onValueChange={(value) => void choose(value as WorkMode)}>
-            {modes.map((item) => (
-              <DropdownMenuRadioItem key={item} value={item} className="items-start gap-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-body">{MODE_LABEL[item]}</span>
-                  <span className="block text-footnote text-muted-foreground">{MODE_HINT[item]}</span>
-                </span>
-              </DropdownMenuRadioItem>
-            ))}
+            {modes.map((item) => {
+              const Icon = MODE_ICON[item];
+              return (
+                <DropdownMenuRadioItem
+                  key={item}
+                  value={item}
+                  className="items-start pl-2 [&>span:first-child]:hidden"
+                >
+                  <Icon className="mt-0.5" aria-hidden data-mode-icon={item} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block">{MODE_LABEL[item]}</span>
+                    <span className="block text-caption leading-[1.35] text-muted-foreground">{MODE_HINT[item]}</span>
+                  </span>
+                  {item === mode ? <Check className="mt-0.5 ml-auto text-accent-link" aria-hidden data-mode-check="" /> : null}
+                </DropdownMenuRadioItem>
+              );
+            })}
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>

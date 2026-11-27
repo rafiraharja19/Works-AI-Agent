@@ -20,7 +20,6 @@ const CI_DOT = { success: "bg-success", pending: "bg-accent animate-pulse motion
 const CI_LABEL = { success: "CI passed", pending: "CI running", failure: "CI failed" } as const;
 const DIRTY_TEXT = "Can’t switch branch: uncommitted changes. Commit or stash them first.";
 const norm = (path: string) => path.replace(/[\\/]+$/, "").replaceAll("\\", "/").toLowerCase();
-const CAPTION = "px-2 pb-0.5 pt-1.5 text-caption font-normal text-muted-foreground";
 
 /**
  * Baris Git kartu Environment (6.2, mockup 0.3 `.git`): cabang + pill worktree + "#123" dengan titik CI, baris repo atau
@@ -87,7 +86,7 @@ export function GitRow({ conversationId, pending, folder }: { conversationId: st
               </UnstyledButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" wide>
-              <DropdownMenuLabel className={CAPTION}>Branches</DropdownMenuLabel>
+              <DropdownMenuLabel>Branches</DropdownMenuLabel>
               {info.branches.map((name) => (
                 <DropdownMenuItem
                   key={name}
@@ -99,7 +98,7 @@ export function GitRow({ conversationId, pending, folder }: { conversationId: st
                     switchBranch.mutate(name);
                   }}
                 >
-                  <Check className={cn("icon-sm", name !== info.branch && "invisible")} aria-hidden="true" />
+                  <Check className={cn(name !== info.branch && "invisible")} aria-hidden="true" />
                   <DropdownMenuItemText className="truncate">{name}</DropdownMenuItemText>
                 </DropdownMenuItem>
               ))}
@@ -111,10 +110,10 @@ export function GitRow({ conversationId, pending, folder }: { conversationId: st
               {info.worktrees.length > 1 ? (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel className={CAPTION}>Worktrees</DropdownMenuLabel>
+                  <DropdownMenuLabel>Worktrees</DropdownMenuLabel>
                   {info.worktrees.map((tree) => (
                     <DropdownMenuItem key={tree.path} disabled={switchWorktree.isPending} onSelect={() => (folder && norm(folder) === norm(tree.path) ? undefined : switchWorktree.mutate(tree.path))}>
-                      <Folders className="icon-sm" aria-hidden="true" />
+                      <Folders aria-hidden="true" />
                       <DropdownMenuItemText description={tree.path}>{tree.branch || tree.head}</DropdownMenuItemText>
                     </DropdownMenuItem>
                   ))}

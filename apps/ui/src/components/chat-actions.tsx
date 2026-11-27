@@ -195,7 +195,7 @@ export function ChatActionBar({
           <DropdownMenuContent align="start">
             {onFork && (
               <DropdownMenuItem disabled={forkDisabled} onSelect={() => onFork()}>
-                <GitFork className="icon-md" aria-hidden />
+                <GitFork aria-hidden />
                 Continue in a new conversation
               </DropdownMenuItem>
             )}
