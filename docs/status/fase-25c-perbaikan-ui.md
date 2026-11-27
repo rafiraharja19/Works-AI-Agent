@@ -8,20 +8,20 @@
 ## Persetujuan tab
 | Tab | Status | Catatan |
 |---|---|---|
-| T1 | menunggu | |
-| T2 | menunggu | |
-| T3 | menunggu | |
-| T4 | menunggu | |
-| T5 | menunggu | |
-| T6 | menunggu | |
-| T7 | menunggu | |
-| T8 | menunggu | |
-| T9 | menunggu | |
-| T10 | menunggu | |
-| T11 | menunggu | |
-| T12 | menunggu | |
-| T13 | menunggu | |
-| T14 | menunggu | |
+| T1 | disetujui 2026-11-27 | |
+| T2 | disetujui 2026-11-27 | |
+| T3 | disetujui 2026-11-27 | |
+| T4 | disetujui 2026-11-27 | |
+| T5 | disetujui 2026-11-27 | |
+| T6 | disetujui 2026-11-27 | |
+| T7 | disetujui 2026-11-27 | Pilihan B: tanpa penanda fokus sama sekali (pemilik memilih setelah diberi tahu risiko WCAG 2.4.7) |
+| T8 | disetujui 2026-11-27 | |
+| T9 | disetujui 2026-11-27 | |
+| T10 | disetujui 2026-11-27 | |
+| T11 | disetujui 2026-11-27 | |
+| T12 | revisi 1 dikirim | Logo di kiri tiap kategori menu + |
+| T13 | disetujui 2026-11-27 | |
+| T14 | disetujui 2026-11-27 | |
 
 ## Draf rencana yang disetujui (2026-11-27)
 
