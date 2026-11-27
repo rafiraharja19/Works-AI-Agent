@@ -732,6 +732,30 @@ export async function initChat() {
   }
 }
 
+function sameConversationRow(a: ConversationRow | null, b: ConversationRow | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.title === b.title &&
+    a.updated_at === b.updated_at &&
+    a.ai_status === b.ai_status &&
+    a.unread === b.unread &&
+    a.pinned === b.pinned &&
+    a.archived === b.archived &&
+    a.active_leaf_id === b.active_leaf_id
+  );
+}
+
+function sameConversationList(a: ConversationRow[], b: ConversationRow[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (!sameConversationRow(a[i]!, b[i]!)) return false;
+  }
+  return true;
+}
+
 export async function refreshConversationList() {
   const requestId = ++conversationListRequestId;
   const startSeq = rowChangeSeq;
@@ -744,11 +768,14 @@ export async function refreshConversationList() {
     // aktif) tidak dipakai di sini; kalau dipakai, initChat yang memilih percakapan terakhir saat daftar masih dimuat
     // membuang hasilnya dan sidebar tetap kosong sampai polling berikutnya (S2-7).
     if (requestId !== conversationListRequestId) return;
-    setState({
-      ...state,
-      conversations: rows.filter((conversation) => !deletedConversationIds.has(conversation.id)),
-      conversationsLoaded: true,
-    });
+    const nextConversations = rows.filter((conversation) => !deletedConversationIds.has(conversation.id));
+    if (!state.conversationsLoaded || !sameConversationList(state.conversations, nextConversations)) {
+      setState({
+        ...state,
+        conversations: nextConversations,
+        conversationsLoaded: true,
+      });
+    }
     const activeId = state.conversationId;
     if (activeId) {
       const metadata = await getConversation(activeId);
@@ -758,7 +785,9 @@ export async function refreshConversationList() {
         state.conversationId !== activeId
       )
         return;
-      setState({ ...state, activeConversation: metadata });
+      if (!sameConversationRow(state.activeConversation, metadata)) {
+        setState({ ...state, activeConversation: metadata });
+      }
     }
   } catch {
     // Sidebar riwayat boleh kosong jika metadata tidak dapat dimuat.

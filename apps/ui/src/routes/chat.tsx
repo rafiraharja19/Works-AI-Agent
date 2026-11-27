@@ -161,6 +161,9 @@ function BotPage() {
   } = useWorksChat();
   // 14c-6: baris pesan user bertanda steer tampil lewat item aktivitas di tengah giliran, bukan sebagai gelembung sendiri.
   const messages = useMemo(() => allMessages.filter((m) => !(m.role === "user" && m.stages?.includes("steer"))), [allMessages]);
+  const handlePreviewSend = useCallback((text: string) => {
+    void send(text);
+  }, [send]);
   const sideChat = useOpenSideChat(conversationId, incognito);
   const sideChatState = useSideChat();
   useSideChatLifecycle(incognito ? null : conversationId);
@@ -981,7 +984,7 @@ function BotPage() {
               file={previewFile}
               onClose={closeFilePreview}
               onReupload={reuploadFile}
-              onSend={(text) => void send(text)}
+              onSend={handlePreviewSend}
             />
           )}
         </div>

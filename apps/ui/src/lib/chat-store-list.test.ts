@@ -86,4 +86,54 @@ describe("daftar riwayat (S2-7)", () => {
     });
     expect(result.current.conversations.map((item) => item.id)).not.toContain("c1");
   });
+
+  it("tidak memicu re-render saat refreshConversationList mengembalikan daftar dan activeConversation identik", async () => {
+    const { initChat, refreshConversationList, useChatStore } = await import("@/lib/chat-store");
+    const fullRow = (overrides: Record<string, unknown> = {}) => ({
+      ...row("c1"),
+      ai_status: "idle",
+      unread: false,
+      active_leaf_id: "m1",
+      ...overrides,
+    });
+    api.getLatestConversation.mockResolvedValue(fullRow());
+    api.readConversationChat.mockResolvedValue({ messages: [], tree: null });
+    api.listConversations.mockImplementation(async () => [fullRow()]);
+    api.getConversation.mockImplementation(async () => fullRow());
+
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders += 1;
+      return useChatStore();
+    });
+
+    await act(async () => {
+      await initChat();
+    });
+    await waitFor(() => expect(result.current.conversationId).toBe("c1"));
+
+    // Panggilan pertama tetap setState karena !conversationsLoaded
+    await act(async () => {
+      await refreshConversationList();
+    });
+    expect(result.current.conversationsLoaded).toBe(true);
+
+    const rendersAfterFirst = renders;
+    // Panggilan kedua & ketiga dengan data ekuivalen (objek baru tiap fetch) -> 0 re-render
+    await act(async () => {
+      await refreshConversationList();
+      await refreshConversationList();
+    });
+    expect(renders).toBe(rendersAfterFirst);
+
+    // Perubahan field (mis. ai_status / title) tetap memicu setState
+    api.listConversations.mockResolvedValueOnce([fullRow({ title: "Judul Baru", ai_status: "running" })]);
+    api.getConversation.mockResolvedValueOnce(fullRow({ title: "Judul Baru", ai_status: "running" }));
+    await act(async () => {
+      await refreshConversationList();
+    });
+    expect(renders).toBeGreaterThan(rendersAfterFirst);
+    expect(result.current.conversations[0]?.title).toBe("Judul Baru");
+    expect(result.current.activeConversation?.ai_status).toBe("running");
+  });
 });

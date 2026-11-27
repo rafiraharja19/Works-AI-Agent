@@ -1,0 +1,172 @@
+{
+  "checks": {
+    "tema light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "light: klik buka modal Patch Pratinjau": {
+      "ok": true
+    },
+    "light: <pre data-code-view> tampil di modal": {
+      "ok": true
+    },
+    "light: kontainer modal dapat digulir": {
+      "ok": true,
+      "detail": {
+        "initialScrollTop": 240,
+        "scrollHeight": 2184,
+        "clientHeight": 694,
+        "hScroll": false
+      }
+    },
+    "light: >10 dtk tanpa remount <pre data-code-view> & gulir utuh": {
+      "ok": true,
+      "detail": {
+        "samePreNode": true,
+        "preConnected": true,
+        "remounts": 0,
+        "initialScrollTop": 240,
+        "finalScrollTop": 240,
+        "hScroll": false
+      }
+    },
+    "light/720x800: tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "hScroll": false,
+        "hasPre": true
+      }
+    },
+    "light/720x600: tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "hScroll": false,
+        "hasPre": true
+      }
+    },
+    "light: tutup modal": {
+      "ok": true
+    },
+    "tema dark aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark: klik buka modal Patch Pratinjau": {
+      "ok": true
+    },
+    "dark: <pre data-code-view> tampil di modal": {
+      "ok": true
+    },
+    "dark: kontainer modal dapat digulir": {
+      "ok": true,
+      "detail": {
+        "initialScrollTop": 240,
+        "scrollHeight": 2184,
+        "clientHeight": 694,
+        "hScroll": false
+      }
+    },
+    "dark: >10 dtk tanpa remount <pre data-code-view> & gulir utuh": {
+      "ok": true,
+      "detail": {
+        "samePreNode": true,
+        "preConnected": true,
+        "remounts": 0,
+        "initialScrollTop": 240,
+        "finalScrollTop": 240,
+        "hScroll": false
+      }
+    },
+    "dark: tutup modal": {
+      "ok": true
+    },
+    "tema tasku-light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light: klik buka modal Patch Pratinjau": {
+      "ok": true
+    },
+    "tasku-light: <pre data-code-view> tampil di modal": {
+      "ok": true
+    },
+    "tasku-light: kontainer modal dapat digulir": {
+      "ok": true,
+      "detail": {
+        "initialScrollTop": 240,
+        "scrollHeight": 2184,
+        "clientHeight": 694,
+        "hScroll": false
+      }
+    },
+    "tasku-light: >10 dtk tanpa remount <pre data-code-view> & gulir utuh": {
+      "ok": true,
+      "detail": {
+        "samePreNode": true,
+        "preConnected": true,
+        "remounts": 0,
+        "initialScrollTop": 240,
+        "finalScrollTop": 240,
+        "hScroll": false
+      }
+    },
+    "tasku-light: tutup modal": {
+      "ok": true
+    },
+    "0 console/page error": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "stability": {
+    "light": {
+      "samePreNode": true,
+      "preConnected": true,
+      "remounts": 0,
+      "initialScrollTop": 240,
+      "finalScrollTop": 240,
+      "hScroll": false
+    },
+    "dark": {
+      "samePreNode": true,
+      "preConnected": true,
+      "remounts": 0,
+      "initialScrollTop": 240,
+      "finalScrollTop": 240,
+      "hScroll": false
+    },
+    "tasku-light": {
+      "samePreNode": true,
+      "preConnected": true,
+      "remounts": 0,
+      "initialScrollTop": 240,
+      "finalScrollTop": 240,
+      "hScroll": false
+    }
+  },
+  "consoleErrors": [],
+  "failures": []
+}
