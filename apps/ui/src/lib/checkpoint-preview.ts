@@ -4,7 +4,20 @@
  * dan membuka berkas checkpoint di modal tengah 25c.4 lewat `openFilePreview`.
  */
 import { checkpointsApi, type CheckpointDiff, type CheckpointFile } from "@/lib/checkpoints-api";
-import { openFilePreview, type ArtifactEntry } from "@/lib/file-preview";
+import { openFilePreview, previewKind, type ArtifactEntry, type PreviewKind } from "@/lib/file-preview";
+
+const VISUAL_PREVIEW_KINDS = new Set<PreviewKind>([
+  "pdf",
+  "image",
+  "docx",
+  "xlsx",
+  "csv",
+  "pptx",
+  "audio",
+  "video",
+]);
+
+const HUNK_HEADER_RE = /^@@ -(\d+(?:,\d+)?) \+(\d+(?:,\d+)?) @@(.*)$/;
 
 export function checkpointBaseName(path: string): string {
   return path.split(/[\\/]/).at(-1) || path;
@@ -34,13 +47,18 @@ export function countDiffLines(diff: string | null | undefined): { added: number
   return { added, removed };
 }
 
-/** Balik tanda diff `current -> restored` menjadi `before -> after` agar `+` = ditambah agent, `-` = dihapus agent. */
+/** Balik tanda diff `current -> restored` menjadi `before -> after` agar `+` = ditambah agent, `-` = dihapus agent, selaras dengan header hunk `@@ -old +new @@`. */
 export function invertRestoreDiff(diff: string): string {
   return diff
     .replace(/\r\n/g, "\n")
     .split("\n")
     .map((line) => {
-      if (line.startsWith("--- ") || line.startsWith("+++ ") || line.startsWith("@@")) return line;
+      if (line.startsWith("--- ") || line.startsWith("+++ ")) return line;
+      if (line.startsWith("@@")) {
+        const match = HUNK_HEADER_RE.exec(line);
+        if (!match) return line;
+        return `@@ -${match[2]} +${match[1]} @@${match[3]}`;
+      }
       if (line.startsWith("-")) return `+${line.slice(1)}`;
       if (line.startsWith("+")) return `-${line.slice(1)}`;
       return line;
@@ -83,11 +101,12 @@ export function findMatchingFileArtifact(
 /**
  * Buka berkas checkpoint di modal tengah 25c.4 lewat `openFilePreview`:
  * - Jika berkas punya salinan `ai-generated/` di artifact pesan (mis. `write_file`/`run_shell`), buka pratinjau berkas penuh.
- * - Jika tidak, tampilkan diff perubahannya di modal pratinjau sebagai dokumen agar tidak membuka dialog/halaman terpisah.
+ * - Jika tidak punya salinan tetapi berjenis pratinjau visual (PDF/gambar/Office/audio/video), buka `FilePreviewModal` memakai `GET /api/checkpoints/{id}/content` (A1).
+ * - Berkas biner non-visual tidak masuk jalur diff; berkas teks dibuka di modal diff khusus `ChatDiffView` (B1) tanpa toolbar dokumen AI.
  */
 export async function openCheckpointInPreview(
   file: CheckpointFile,
-  options?: { entries?: ArtifactEntry[]; diffData?: CheckpointDiff | null },
+  options?: { entries?: ArtifactEntry[]; diffData?: CheckpointDiff | null; conversationId?: string | null },
 ): Promise<void> {
   const match = findMatchingFileArtifact(options?.entries, file.path);
   if (match) {
@@ -96,44 +115,87 @@ export async function openCheckpointInPreview(
       name: match.name,
       mimeType: match.mimeType,
       storagePath: match.storagePath,
+      filePath: file.path,
+      conversationId: options?.conversationId ?? null,
       sizeBytes: match.sizeBytes,
     });
     return;
   }
 
   const name = checkpointBaseName(file.path);
+  const kind = previewKind(name);
+  if (VISUAL_PREVIEW_KINDS.has(kind)) {
+    openFilePreview({
+      kind: "file",
+      fileId: `checkpoint:${file.id}`,
+      name,
+      checkpointId: file.id,
+      conversationId: options?.conversationId ?? null,
+      filePath: file.path,
+      sizeBytes: file.size > 0 ? file.size : null,
+    });
+    return;
+  }
+
+  if (kind === "unsupported") {
+    openFilePreview({
+      kind: "diff",
+      title: name,
+      filePath: file.path,
+      checkpointId: file.id,
+      conversationId: options?.conversationId ?? null,
+      message: "No preview for binary files.",
+    });
+    return;
+  }
+
   let diffData = options?.diffData ?? null;
   if (!diffData) {
     try {
       diffData = await checkpointsApi.diff(file.id);
     } catch {
       openFilePreview({
-        kind: "artifact",
-        artifact: {
-          type: "document",
-          title: name,
-          content: `\`${file.path}\`\n\nCouldn't load the diff preview for this file.`,
-        },
+        kind: "diff",
+        title: name,
+        filePath: file.path,
+        checkpointId: file.id,
+        conversationId: options?.conversationId ?? null,
+        message: "Couldn't load the diff preview for this file.",
       });
       return;
     }
   }
 
-  let body: string;
   if (diffData.binary) {
-    body = `\`${file.path}\`\n\nNo preview for binary files.`;
-  } else if (!diffData.diff) {
-    body = `\`${file.path}\`\n\n${diffData.truncated ? "This file is too large to preview." : "No preview available."}`;
-  } else {
-    body = `\`${file.path}\`\n\n\`\`\`diff\n${invertRestoreDiff(diffData.diff).trimEnd()}\n\`\`\``;
+    openFilePreview({
+      kind: "diff",
+      title: name,
+      filePath: file.path,
+      checkpointId: file.id,
+      conversationId: options?.conversationId ?? null,
+      message: "No preview for binary files.",
+    });
+    return;
+  }
+
+  if (!diffData.diff) {
+    openFilePreview({
+      kind: "diff",
+      title: name,
+      filePath: file.path,
+      checkpointId: file.id,
+      conversationId: options?.conversationId ?? null,
+      message: diffData.truncated ? "This file is too large to preview." : "No preview available.",
+    });
+    return;
   }
 
   openFilePreview({
-    kind: "artifact",
-    artifact: {
-      type: "document",
-      title: name,
-      content: body,
-    },
+    kind: "diff",
+    title: name,
+    filePath: file.path,
+    checkpointId: file.id,
+    conversationId: options?.conversationId ?? null,
+    diff: invertRestoreDiff(diffData.diff).trimEnd(),
   });
 }

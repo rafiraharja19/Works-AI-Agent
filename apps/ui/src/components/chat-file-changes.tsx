@@ -228,7 +228,7 @@ export function ChatFileChanges({
                   <UnstyledButton
                     type="button"
                     title={file.path}
-                    onClick={() => void openCheckpointInPreview(file, { entries, diffData: diffById.get(file.id) })}
+                    onClick={() => void openCheckpointInPreview(file, { entries, diffData: diffById.get(file.id), conversationId })}
                     className="-mx-1 flex h-6 w-[calc(100%+0.5rem)] items-center gap-2 rounded-md px-1 text-left transition-colors hover:bg-surface"
                   >
                     <FileTypeIcon name={name} className="size-4 shrink-0" />
