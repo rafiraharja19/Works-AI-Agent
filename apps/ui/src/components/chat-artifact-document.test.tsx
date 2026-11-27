@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatArtifactDocument } from "@/components/chat-artifact-document";
@@ -68,6 +69,49 @@ describe("document download menu", () => {
     fireEvent.click(markdown!);
     expect(downloadTextFile).toHaveBeenCalledWith("Notes.md", artifact.content, "text/markdown;charset=utf-8;");
     await waitFor(() => expect(screen.queryAllByRole("menuitem")).toHaveLength(0));
+  });
+});
+
+describe("code block stability on parent re-render", () => {
+  it("keeps the same <pre data-code-view> DOM node connected across parent re-renders", () => {
+    const docArtifact = {
+      type: "document",
+      title: "Patch",
+      content: "# Changes\n\n```diff\n-old line\n+new line\n```",
+    };
+    function Host() {
+      const [tick, setTick] = useState(0);
+      const [clone, setClone] = useState(false);
+      const passed = clone ? { ...docArtifact } : docArtifact;
+      return (
+        <div>
+          <button type="button" onClick={() => setTick((n) => n + 1)}>
+            rerender-{tick}
+          </button>
+          <button type="button" onClick={() => setClone((v) => !v)}>
+            clone
+          </button>
+          <ChatArtifactDocument artifact={passed} />
+        </div>
+      );
+    }
+
+    render(<Host />);
+    const preBefore = document.querySelector("pre[data-code-view]");
+    expect(preBefore).not.toBeNull();
+    expect(preBefore!.isConnected).toBe(true);
+
+    // Re-render parent dengan referensi artifact identik
+    fireEvent.click(screen.getByRole("button", { name: "rerender-0" }));
+    const preAfterSameRef = document.querySelector("pre[data-code-view]");
+    expect(preBefore!.isConnected).toBe(true);
+    expect(preAfterSameRef).toBe(preBefore);
+
+    // Re-render parent dengan objek artifact baru tetapi content identik
+    fireEvent.click(screen.getByRole("button", { name: "clone" }));
+    const preAfterClone = document.querySelector("pre[data-code-view]");
+    expect(preBefore!.isConnected).toBe(true);
+    expect(preAfterClone).toBe(preBefore);
   });
 });
 

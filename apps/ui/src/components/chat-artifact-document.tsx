@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import { memo, useMemo, useRef, useState } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { MathCode } from "@/components/math-code";
@@ -20,24 +20,58 @@ import { CodeBlock } from "@/components/chat-code-block";
 import { setChatPrefill } from "@/lib/chat-store";
 import "katex/dist/katex.min.css";
 
+const DOCUMENT_MARKDOWN_PLUGINS = [remarkGfm, remarkMath];
+
 type DocumentArtifactData = { title?: string; content: string };
 
 function isDocumentArtifact(artifact: Record<string, unknown>): artifact is DocumentArtifactData {
   return typeof artifact.content === "string";
 }
 
-export function ChatArtifactDocument({ artifact }: { artifact: Record<string, unknown> }) {
+export const ChatArtifactDocument = memo(function ChatArtifactDocument({
+  artifact,
+}: {
+  artifact: Record<string, unknown>;
+}) {
   const [exportingFormat, setExportingFormat] = useState<"pdf" | "docx" | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  if (!isDocumentArtifact(artifact)) {
+  const valid = isDocumentArtifact(artifact);
+  const content = valid ? artifact.content : "";
+
+  // Phase 202: file bertitle dalam dokumen untuk navigasi antarfile di dialog code block.
+  const files = useMemo(() => (valid ? collectTitledFiles(content) : []), [valid, content]);
+  const normalizedContent = useMemo(() => (valid ? normalizeMathDelimiters(content) : ""), [valid, content]);
+  const components = useMemo<Components>(
+    () => ({
+      h1({ children }) {
+        return <h2>{children}</h2>;
+      },
+      code({ node, className, children, ...props }) {
+        const mathKind = mathKindOf(className);
+        if (mathKind) return <MathCode source={String(children ?? "")} display={mathKind === "display"} />;
+        const language = parseFenceLanguage(className);
+        const info = (node?.data as { meta?: string | null } | undefined)?.meta ?? undefined;
+        const original = String(children ?? "");
+        const raw = original.replace(/\n$/, "");
+        if (isBlockCode(language, original)) {
+          return <CodeBlock language={language ?? "text"} code={raw} info={info} files={files} />;
+        }
+        return <code {...props}>{children}</code>;
+      },
+      pre({ children }) {
+        return <>{children}</>;
+      },
+    }),
+    [files],
+  );
+
+  if (!valid) {
     return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
-  // Phase 202: file bertitle dalam dokumen untuk navigasi antarfile di dialog code block.
-  const files = collectTitledFiles(artifact.content);
   const name =
     artifact.title && typeof artifact.title === "string"
       ? artifact.title
@@ -135,34 +169,10 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
         </div>
       </div>
       <div ref={contentRef} className="prose prose-sm max-w-none text-foreground dark:prose-invert">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkMath]}
-          components={{
-            h1({ children }) {
-              return <h2>{children}</h2>;
-            },
-            code({ node, className, children, ...props }) {
-              const mathKind = mathKindOf(className);
-              if (mathKind) return <MathCode source={String(children ?? "")} display={mathKind === "display"} />;
-              const language = parseFenceLanguage(className);
-              const info = (node?.data as { meta?: string | null } | undefined)?.meta ?? undefined;
-              const original = String(children ?? "");
-              const raw = original.replace(/\n$/, "");
-              if (isBlockCode(language, original)) {
-                return (
-                  <CodeBlock language={language ?? "text"} code={raw} info={info} files={files} />
-                );
-              }
-              return <code {...props}>{children}</code>;
-            },
-            pre({ children }) {
-              return <>{children}</>;
-            },
-          }}
-        >
-          {normalizeMathDelimiters(artifact.content)}
+        <ReactMarkdown remarkPlugins={DOCUMENT_MARKDOWN_PLUGINS} components={components}>
+          {normalizedContent}
         </ReactMarkdown>
       </div>
     </div>
   );
-}
+});

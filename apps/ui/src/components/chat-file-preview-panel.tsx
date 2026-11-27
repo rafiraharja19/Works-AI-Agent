@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Download, ExternalLink, Loader2, Minus, Plus, X } from "lucide-react";
 import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
@@ -257,7 +257,7 @@ function ModalFrame({
   return createPortal(modal, document.body);
 }
 
-function ArtifactPreviewModal({
+const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
   target,
   onClose,
   onSend,
@@ -311,7 +311,7 @@ function ArtifactPreviewModal({
       </div>
     </ModalFrame>
   );
-}
+});
 
 function FilePreviewModal({
   file,
