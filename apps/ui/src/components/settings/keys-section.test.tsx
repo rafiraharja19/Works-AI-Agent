@@ -293,7 +293,11 @@ describe("Import keys sheet (25.9)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Google Gemini/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Import keys" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Keys, one per line"), { target: { value: aqKey } });
+    const box = within(dialog).getByLabelText("Keys, one per line") as HTMLTextAreaElement;
+    expect(box.placeholder).toContain("AIza…");
+    expect(box.placeholder).toContain("AQ.…");
+    expect(dialog.textContent).toContain("Works accepts both Gemini key forms: AIza… and AQ.…");
+    fireEvent.change(box, { target: { value: aqKey } });
     expect(within(dialog).getByText("1 key found")).toBeTruthy();
     const submit = within(dialog).getByRole("button", { name: "Import 1 key" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(false);
@@ -338,6 +342,20 @@ describe("Import keys sheet (25.9)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // Pastikan nilai kunci mentah tidak tertinggal di DOM
     expect(document.body.textContent).not.toContain(k1);
+  });
+
+  it("hides Gemini key-form hint and keeps provider-specific placeholder for non-Gemini providers (L-25c-3)", async () => {
+    const provider = makeGeminiProvider([makeKey(0)], { id: "anthropic", name: "Anthropic", kind: "anthropic" });
+    stubBackend({ "GET /api/secrets": SECRETS, "GET /api/providers": { providers: [provider] } });
+
+    renderWithApp(<KeysSection />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Anthropic/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import keys" }));
+
+    const dialog = await screen.findByRole("dialog");
+    const box = within(dialog).getByLabelText("Keys, one per line") as HTMLTextAreaElement;
+    expect(box.placeholder).toBe("sk-ant-…");
+    expect(dialog.textContent).not.toContain("Works accepts both Gemini key forms");
   });
 
   it("displays server 409 key_limit error cleanly without leaking key values", async () => {

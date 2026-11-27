@@ -175,13 +175,18 @@ export function KeyImportDialog({
               autoComplete="off"
               spellCheck={false}
               disabled={busy}
-              placeholder={provider.kind === "gemini" ? "AIza…" : provider.kind === "anthropic" ? "sk-ant-…" : "Paste one API key per line"}
+              placeholder={provider.kind === "gemini" ? "AIza… or AQ.…" : provider.kind === "anthropic" ? "sk-ant-…" : "Paste one API key per line"}
               value={text}
               onChange={(event) => {
                 setText(event.target.value);
                 if (serverError) setServerError(null);
               }}
             />
+            {provider.kind === "gemini" ? (
+              <p className="mt-1.5 text-footnote text-muted-foreground">
+                Works accepts both Gemini key forms: <code className="font-mono">AIza…</code> and <code className="font-mono">AQ.…</code>.
+              </p>
+            ) : null}
             {preview.nonEmptyLines > 0 ? (
               <p className="mt-2 text-footnote text-muted-foreground">{summaryLine(preview)}</p>
             ) : null}
