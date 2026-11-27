@@ -55,7 +55,7 @@ async function key(keyName, { code = keyName, vk = 0, text, ctrl = false, shift 
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key: keyName, code, windowsVirtualKeyCode: vk });
 }
 async function click(selectorExpr) {
-  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; el.scrollIntoView?.({ block: "nearest" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; el.scrollIntoView?.({ block: "nearest" }); const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return null; return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   if (!rect) return false;
   for (const [type, buttons] of [["mouseMoved", 0], ["mousePressed", 1], ["mouseReleased", 0]]) await page.send("Input.dispatchMouseEvent", { type, x: rect.x, y: rect.y, button: type === "mouseMoved" ? "none" : "left", buttons, clickCount: 1 });
   return true;
@@ -90,12 +90,33 @@ const push = async (frame) => {
   return ev(`window.__push(${JSON.stringify(frame)})`);
 };
 
-/** #/chat memulihkan percakapan terakhir (seed punya kartu tanya terbuka yang mengunci composer): mulai percakapan baru (Ctrl+Shift+O). */
+/** #/chat memulihkan percakapan terakhir (seed punya kartu tanya terbuka yang mengunci composer): mulai percakapan baru (Ctrl+N / tombol New chat) dan tunggu sampai bersih. */
 async function newChat() {
-  for (let i = 0; i < 3; i++) {
-    await key("n", { ctrl: true, code: "KeyN", vk: 78 });
-    await sleep(700);
-    if (await ev(`!document.querySelector("[data-chat-column] [id^=msg-]")`)) return;
+  for (let i = 0; i < 5; i++) {
+    if (i % 2 === 0) await key("n", { ctrl: true, code: "KeyN", vk: 78 });
+    else await click(`[...document.querySelectorAll('nav[aria-label="Main"] button')].find((b) => /New chat/i.test(b.textContent || ""))`);
+    const clean = await waitFor(
+      () => ev(`!document.querySelector("[data-chat-column] [id^=msg-]") && !document.querySelector("[data-question-card]") && !!document.querySelector("[data-composer-input]")`),
+      5000,
+    );
+    if (clean) return true;
+  }
+  return false;
+}
+
+/** Fokuskan composer (ukuran non-nol) dan pastikan teks benar-benar masuk ke editor sebelum Enter. */
+async function fillComposer(text) {
+  await waitFor(
+    () => ev(`(() => { const el = document.querySelector("[data-composer-input]"); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`),
+    20_000,
+  );
+  await click(`document.querySelector("[data-composer-input]")`);
+  await ev(`document.querySelector("[data-composer-input]")?.focus()`);
+  await waitFor(() => ev(`document.activeElement === document.querySelector("[data-composer-input]")`), 2000);
+  const alreadyFilled = await ev(`(document.querySelector("[data-composer-input]")?.innerText || "").includes(${JSON.stringify(text)})`);
+  if (!alreadyFilled) {
+    await page.send("Input.insertText", { text });
+    await waitFor(() => ev(`(document.querySelector("[data-composer-input]")?.innerText || "").includes(${JSON.stringify(text)})`), 3000);
   }
 }
 
@@ -104,22 +125,28 @@ async function suite(theme) {
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  if (!(await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`), 40_000))) throw new Error(`composer tidak muncul (hash=${await ev("location.hash")})`);
-  await sleep(900);
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => undefined);
+  if (!(await waitFor(() => ev(`(() => { const el = document.querySelector("[data-composer-input]"); if (!el || document.readyState !== "complete") return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`), 40_000))) throw new Error(`composer tidak muncul (hash=${await ev("location.hash")})`);
+  // Tunggu initChat() selesai memuat percakapan seed agar newChat() benar-benar membatalkan/mengosongkannya dan tidak tertimpa belakangan saat runner terbeban.
+  await waitFor(() => ev(`!!document.querySelector("[data-chat-column] [id^=msg-]")`), 15_000);
   await newChat();
   await installMock();
 
-  // Kirim pesan; stream tetap terbuka. Enter bisa hilang bila editor belum siap: ulangi hanya selama belum ada permintaan terkirim (jangan kirim ganda).
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 20_000);
-  await click(`document.querySelector("[data-composer-input]")`);
-  await page.send("Input.insertText", { text: "buat rencana" });
+  // Kirim pesan; stream tetap terbuka. Pastikan editor terfokus & terisi sebelum Enter; ulangi hanya selama belum ada permintaan terkirim (jangan kirim ganda).
   for (let tries = 0; tries < 5 && (await ev(`window.__sent`)) === 0; tries++) {
+    if (await ev(`!!document.querySelector("[data-question-card]")`)) await newChat();
+    await fillComposer("buat rencana");
     await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
     if (await waitFor(() => ev(`window.__sent >= 1`), 5000)) break;
     await shot(`${theme}-0-kirim`); // tangkapan layar memaksa satu frame render (jendela bisa di latar)
-    await click(`document.querySelector("[data-composer-input]")`);
   }
-  check("pesan terkirim (stream terkendali terbuka)", Boolean(await waitFor(() => ev(`window.__sent === 1 && !!window.__ctl`), 20_000)));
+  const sentOk = Boolean(await waitFor(() => ev(`window.__sent === 1 && !!window.__ctl`), 20_000));
+  const sentDetail = sentOk
+    ? ""
+    : JSON.stringify(
+        await ev(`(() => { const ed = document.querySelector("[data-composer-input]"); return { sent: window.__sent, ctl: !!window.__ctl, text: (ed?.innerText || "").slice(0, 40), question: !!document.querySelector("[data-question-card]"), msgs: document.querySelectorAll("[data-chat-column] [id^=msg-]").length, active: document.activeElement?.getAttribute?.("data-composer-input") !== null ? "composer" : (document.activeElement?.tagName || "") }; })()`),
+      );
+  check("pesan terkirim (stream terkendali terbuka)", sentOk, sentDetail);
 
   // N14b-30: todo dari frame, tanpa polling.
   await push({ type: "todo_update", items: [{ content: "Baca tema", status: "completed" }, { content: "Jalankan tes", status: "in_progress" }, { content: "Rangkum", status: "pending" }] });
