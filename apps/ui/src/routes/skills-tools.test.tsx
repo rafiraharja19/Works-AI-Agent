@@ -52,6 +52,9 @@ describe("Skills & tools page", () => {
     await renderAt("/knowledge?tab=skills");
     for (const name of [/^Installed/, "Catalog", /^Waiting/, "Sources"]) expect(await screen.findByRole("radio", { name })).toBeTruthy();
     expect(await screen.findByText("pdf")).toBeTruthy();
+    const builtinToggle = await screen.findByRole("button", { name: /^Built-in, 1 tools/ });
+    expect(builtinToggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(builtinToggle);
     expect(await screen.findByText("Web fetch")).toBeTruthy();
     expect(await screen.findByText("github-plugin")).toBeTruthy();
   });

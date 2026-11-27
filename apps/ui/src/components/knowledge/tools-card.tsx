@@ -120,7 +120,7 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
       <PaneQuery query={query}>
         {items.length > 0 ? (
           <PaneBlock>
-            <ToolList groups={friendlyGroups(items)} selected={[]} onChange={() => undefined} readOnly searchLabel="Search tools" />
+            <ToolList groups={friendlyGroups(items)} selected={[]} onChange={() => undefined} readOnly expandAll={Boolean(search.trim())} searchLabel="Search tools" />
           </PaneBlock>
         ) : (
           <PaneBlock>

@@ -39,6 +39,7 @@ export function ToolList({
   onChange,
   searchLabel = "Search tools",
   readOnly = false,
+  expandAll = false,
   className,
 }: {
   groups: readonly ToolListGroup[];
@@ -47,6 +48,8 @@ export function ToolList({
   searchLabel?: string;
   /** Hanya daftar: tanpa kotak centang, "Select all"/"Clear", filter "Show", dan footer hitungan (mis. Skills & tools › Installed). */
   readOnly?: boolean;
+  /** Buka semua grup yang cocok saat pencarian eksternal aktif (mis. pencarian halaman Knowledge). */
+  expandAll?: boolean;
   className?: string;
 }) {
   const [query, setQuery] = useState("");
@@ -127,8 +130,9 @@ export function ToolList({
           {view.map(({ group, items }) => {
             const names = items.filter((i) => !i.disabled).map((i) => i.name);
             const count = names.filter((n) => chosen.has(n)).length;
-            // Saat mencari/menyaring, grup berisi hasil dibuka otomatis.
-            const expanded = filtering || open.has(group.id);
+            // Saat mencari/menyaring (internal atau eksternal), grup berisi hasil dibuka otomatis.
+            const autoOpen = filtering || expandAll;
+            const expanded = autoOpen || open.has(group.id);
             return (
               <section key={group.id} aria-label={group.label} className="border-t-[0.5px] border-border first:border-t-0">
                 <div className="flex h-[34px] items-center gap-2 bg-surface px-2.5 text-callout font-medium">
@@ -136,7 +140,7 @@ export function ToolList({
                     type="button"
                     aria-expanded={expanded}
                     aria-label={`${group.label}, ${items.length} tools`}
-                    disabled={filtering}
+                    disabled={autoOpen}
                     onClick={() => toggleOpen(group.id)}
                     className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   >
