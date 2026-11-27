@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BackgroundTasksCard, formatDuration } from "@/components/inspector/background-tasks-card";
+import { BackgroundTasksCard, formatDuration, formatProcessDuration } from "@/components/inspector/background-tasks-card";
 import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { ConfirmHost } from "@/lib/confirm";
@@ -37,10 +37,21 @@ describe("formatDuration", () => {
   });
 });
 
+describe("formatProcessDuration", () => {
+  it("memformat detik epoch ke detik, menit, dan jam; berhenti di finished_at", () => {
+    const startSec = 1_762_041_600;
+    expect(formatProcessDuration({ started_at: startSec, finished_at: null }, (startSec + 42) * 1000)).toBe("42s");
+    expect(formatProcessDuration({ started_at: startSec, finished_at: null }, (startSec + 5 * 60 + 12) * 1000)).toBe("5m");
+    expect(formatProcessDuration({ started_at: startSec, finished_at: null }, (startSec + 70 * 60) * 1000)).toBe("1h 10m");
+    expect(formatProcessDuration({ started_at: startSec, finished_at: startSec + 90 }, (startSec + 600) * 1000)).toBe("1m");
+  });
+});
+
 describe("BackgroundTasksCard", () => {
   it("menampilkan hanya tugas dari percakapan ini dan Stop memanggil cancel", async () => {
     const calls = stubBackend({
       "GET /api/background": { runs: [run("a"), run("b", { source_conversation_id: "lain" }), run("c", { status: "completed" })], max_active: 3 },
+      "GET /api/background/processes": { processes: [] },
       "POST /api/background/a/cancel": run("a", { status: "cancelled" }),
     });
     renderWithApp(<BackgroundTasksCard conversationId="c1" />, "/chat");
@@ -51,15 +62,69 @@ describe("BackgroundTasksCard", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/background/a/cancel")).toBe(true));
   });
 
+  it("menampilkan proses run_shell latar (perintah, waktu jalan, Stop) dan menghilang saat selesai (25c.6)", async () => {
+    let running = true;
+    const calls = stubBackend({
+      "GET /api/background": { runs: [], max_active: 3 },
+      "GET /api/background/processes": () => ({
+        processes: [
+          {
+            id: "p7",
+            command: "python -m http.server 8000",
+            label: "python",
+            status: running ? "running" : "stopped",
+            exit_code: running ? null : 0,
+            started_at: Date.now() / 1000 - 15,
+            finished_at: running ? null : Date.now() / 1000,
+          },
+        ],
+      }),
+      "POST /api/background/processes/p7/stop": () => {
+        running = false;
+        return {
+          id: "p7",
+          command: "python -m http.server 8000",
+          label: "python",
+          status: "stopped",
+          exit_code: 0,
+          started_at: Date.now() / 1000 - 15,
+          finished_at: Date.now() / 1000,
+        };
+      },
+    });
+    renderWithApp(<BackgroundTasksCard conversationId="c1" />, "/chat");
+    expect(await screen.findByRole("region", { name: "Background tasks" })).toBeTruthy();
+    expect(screen.getByText("1 running")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Background tasks/ }));
+    expect(await screen.findByText("python -m http.server 8000")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Stop python -m http.server 8000" }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) =>
+            call.key === "POST /api/background/processes/p7/stop" &&
+            (call.body as { conversation_id?: string })?.conversation_id === "c1",
+        ),
+      ).toBe(true),
+    );
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Background tasks" })).toBeNull());
+  });
+
   it("giliran terpindah (conversation_id = source) berlabel Moved turn; /bg biasa tidak", async () => {
-    stubBackend({ "GET /api/background": { runs: [run("m", { conversation_id: "c1" }), run("n", { conversation_id: "lain" })], max_active: 3 } });
+    stubBackend({
+      "GET /api/background": { runs: [run("m", { conversation_id: "c1" }), run("n", { conversation_id: "lain" })], max_active: 3 },
+      "GET /api/background/processes": { processes: [] },
+    });
     renderWithApp(<BackgroundTasksCard conversationId="c1" />, "/chat");
     expect(await screen.findByText("Moved turn · Running")).toBeTruthy();
     expect(screen.getAllByText("Running")).toHaveLength(1);
   });
 
   it("disembunyikan tanpa tugas untuk percakapan ini", async () => {
-    stubBackend({ "GET /api/background": { runs: [run("b", { source_conversation_id: "lain" })], max_active: 3 } });
+    stubBackend({
+      "GET /api/background": { runs: [run("b", { source_conversation_id: "lain" })], max_active: 3 },
+      "GET /api/background/processes": { processes: [] },
+    });
     renderWithApp(<BackgroundTasksCard conversationId="c1" />, "/chat");
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole("region", { name: "Background tasks" })).toBeNull();
@@ -120,6 +185,23 @@ describe("FilesCard", () => {
   it("kartu bernama Files dengan hitungan dan judul grup sentence case", async () => {
     renderWithApp(<FilesCard messages={messages} entries={[]} onOpenArtifact={() => undefined} />, "/chat");
     expect(await screen.findByRole("region", { name: "Files" })).toBeTruthy();
+    expect(screen.getByText("a.pdf")).toBeTruthy();
+  });
+
+  it("pesan bot yang sedang streaming tidak lagi tampil sebagai Processing di Files (25c.6)", async () => {
+    const streamingOnly = [{ id: "b1", role: "bot", text: "Menjalankan server...", streaming: true }] as unknown as ChatMessage[];
+    renderWithApp(<FilesCard messages={streamingOnly} entries={[]} onOpenArtifact={() => undefined} />, "/chat");
+    expect(screen.queryByRole("region", { name: "Files" })).toBeNull();
+    expect(screen.queryByText(/Processing/i)).toBeNull();
+
+    cleanup();
+    const mixed = [
+      { id: "m1", role: "user", text: "hai", fileNames: ["a.pdf"] },
+      { id: "b1", role: "bot", text: "Menjalankan server...", streaming: true },
+    ] as unknown as ChatMessage[];
+    renderWithApp(<FilesCard messages={mixed} entries={[]} onOpenArtifact={() => undefined} />, "/chat");
+    expect(await screen.findByRole("region", { name: "Files" })).toBeTruthy();
+    expect(screen.queryByText(/Processing/i)).toBeNull();
     expect(screen.getByText("a.pdf")).toBeTruthy();
   });
 

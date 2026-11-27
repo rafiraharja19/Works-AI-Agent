@@ -1,0 +1,221 @@
+{
+  "checks": {
+    "backend_live_processes_route_ok": {
+      "ok": true,
+      "detail": {
+        "listStatus": 200,
+        "processes": [],
+        "stopStatus": 404
+      }
+    },
+    "rail_background_tasks_and_files_visible": {
+      "ok": true
+    },
+    "theme_light_applied": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "hscroll_0_light_1280": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280
+      }
+    },
+    "bg_card_shows_command_running_duration_stop": {
+      "ok": true,
+      "detail": {
+        "hScroll": false,
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "hasBgCard": true,
+        "bgState": "open",
+        "bgText": "Background tasks1 runningpython -m http.server 800024sStop",
+        "hasStopBtn": true,
+        "filesText": "Files1Created by AI (1)PYkalkulator.py",
+        "filesHasProcessing": false
+      }
+    },
+    "files_card_clean_of_processing": {
+      "ok": true,
+      "detail": "Files1Created by AI (1)PYkalkulator.py"
+    },
+    "theme_dark_applied": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "hscroll_0_dark_1280": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280
+      }
+    },
+    "theme_tasku-light_applied": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "hscroll_0_tasku-light_1280": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280
+      }
+    },
+    "themes_distinct_bg": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(28, 28, 30)",
+        "tasku-light": "rgb(243, 236, 220)"
+      }
+    },
+    "hscroll_0_light_720x800": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    "hscroll_0_dark_720x800": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    "hscroll_0_tasku-light_720x800": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    "hscroll_0_light_720x600": {
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    "stop_button_clicked": {
+      "ok": true
+    },
+    "bg_card_hidden_after_stop": {
+      "ok": true,
+      "detail": {
+        "gone": true,
+        "stopCalls": [
+          "{\"conversation_id\":\"9773e3c4-2e53-4cb3-934b-e8a50a100e5d\"}"
+        ]
+      }
+    },
+    "no_console_errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "geometry": {
+    "light_1280": {
+      "hScroll": false,
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "hasBgCard": true,
+      "bgState": "open",
+      "bgText": "Background tasks1 runningpython -m http.server 800024sStop",
+      "hasStopBtn": true,
+      "filesText": "Files1Created by AI (1)PYkalkulator.py",
+      "filesHasProcessing": false
+    },
+    "dark_1280": {
+      "hScroll": false,
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "hasBgCard": true,
+      "bgState": "open",
+      "bgText": "Background tasks1 runningpython -m http.server 800025sStop",
+      "hasStopBtn": true,
+      "filesText": "Files1Created by AI (1)PYkalkulator.py",
+      "filesHasProcessing": false
+    },
+    "tasku-light_1280": {
+      "hScroll": false,
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "hasBgCard": true,
+      "bgState": "open",
+      "bgText": "Background tasks1 runningpython -m http.server 800026sStop",
+      "hasStopBtn": true,
+      "filesText": "Files1Created by AI (1)PYkalkulator.py",
+      "filesHasProcessing": false
+    },
+    "light_720x800": {
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "hasBgCard": true,
+      "bgState": "open",
+      "bgText": "Background tasks1 runningpython -m http.server 800027sStop",
+      "hasStopBtn": true,
+      "filesText": "Files1Created by AI (1)PYkalkulator.py",
+      "filesHasProcessing": false
+    },
+    "dark_720x800": {
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "hasBgCard": true,
+      "bgState": "open",
+      "bgText": "Background tasks1 runningpython -m http.server 800028sStop",
+      "hasStopBtn": true,
+      "filesText": "Files1Created by AI (1)PYkalkulator.py",
+      "filesHasProcessing": false
+    },
+    "tasku-light_720x800": {
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "hasBgCard": true,
+      "bgState": "open",
+      "bgText": "Background tasks1 runningpython -m http.server 800028sStop",
+      "hasStopBtn": true,
+      "filesText": "Files1Created by AI (1)PYkalkulator.py",
+      "filesHasProcessing": false
+    },
+    "light_720x600": {
+      "hScroll": false,
+      "innerWidth": 720,
+      "scrollWidth": 720,
+      "hasBgCard": true,
+      "bgState": "open",
+      "bgText": "Background tasks1 runningpython -m http.server 800029sStop",
+      "hasStopBtn": true,
+      "filesText": "Files1Created by AI (1)PYkalkulator.py",
+      "filesHasProcessing": false
+    }
+  },
+  "consoleErrors": []
+}

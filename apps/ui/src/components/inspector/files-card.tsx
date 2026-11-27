@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileText, ImageIcon, ListChecks, Loader2, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileText, ImageIcon, ListChecks, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { InspectorCard } from "@/components/inspector/session-rail";
@@ -44,7 +44,7 @@ const ARTIFACT_ICONS = {
   status: Activity,
 } as const;
 
-/** Kartu Files di Session rail (14b.5e): berkas yang diunggah, hasil agent, dan pesan yang sedang berjalan. Pratinjau berkas dibuka sebagai sheet kanan lewat `openFilePreview`. */
+/** Kartu Files di Session rail (14b.5e, 25c.5, 25c.6): berkas yang diunggah dan hasil agent. Pratinjau berkas dibuka di modal tengah lewat `openFilePreview`. */
 /** Gambar/audio buatan agen (`ai-generated/`) tampil inline di chat, bukan di kartu Files (6.1: kartu Output dihapus). */
 export function isOutputFile(entry: ArtifactEntry): boolean {
   const path = entry.artifact.storage_path;
@@ -191,11 +191,7 @@ export function FilesCard({
     }));
   });
   const generated = entries.filter((entry) => entry.artifact.type !== "action" && !isOutputFile(entry));
-  const inProgress = messages.filter(
-    (message) => message.role === "bot" && message.streaming === true,
-  );
   const [collapsed, setCollapsed] = useState({
-    progress: false,
     uploaded: false,
     generated: false,
   });
@@ -233,33 +229,13 @@ export function FilesCard({
     </UnstyledButton>
   );
   const createdCount = createdFiles.length + generated.length;
-  const hasItems = inProgress.length > 0 || uploaded.length > 0 || createdCount > 0;
+  const hasItems = uploaded.length > 0 || createdCount > 0;
   // C-05: kartu kosong disembunyikan.
   if (!hasItems) return null;
 
   return (
     <InspectorCard title="Files" icon={Files} summary={uploaded.length + createdCount > 0 ? String(uploaded.length + createdCount) : undefined}>
       <div className="space-y-2">
-        {inProgress.length > 0 && (
-          <section>
-            {sectionHeader("Processing", inProgress.length, "progress")}
-            {!collapsed.progress && (
-              <div>
-                {inProgress.map((message, index) => (
-                  <FileRow
-                    key={message.id}
-                    icon={Loader2}
-                    name={`Message ${index + 1}: ${message.text || "Message without text"}`}
-                    onPrimary={() => onJumpToMessage?.(message.id)}
-                    actions={[]}
-                    menuLabel=""
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
         {createdCount > 0 && (
           <section>
             {sectionHeader("Created by AI", createdCount, "generated")}

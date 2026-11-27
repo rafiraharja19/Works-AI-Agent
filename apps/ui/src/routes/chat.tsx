@@ -936,7 +936,7 @@ function BotPage() {
                 <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ConnectorsCard />
                 <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />
-                <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
+                <BackgroundTasksCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <FilesCard
                   conversationId={incognito ? null : conversationId}
                   pending={pending}
