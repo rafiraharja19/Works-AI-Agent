@@ -1,0 +1,462 @@
+{
+  "checks": {
+    "live_bg_processes_route": {
+      "ok": true,
+      "detail": {
+        "list": 200,
+        "stop": 404
+      }
+    },
+    "theme_light": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)",
+        "hScroll": false
+      }
+    },
+    "t1_light": {
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "allFalse": true
+      }
+    },
+    "t7_light": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "bc": "rgba(60, 60, 67, 0.4)"
+        },
+        "after": {
+          "active": true,
+          "out": "none",
+          "ow": "2.4px",
+          "bs": "none",
+          "bc": "rgba(60, 60, 67, 0.4)"
+        }
+      }
+    },
+    "t2_light": {
+      "ok": true,
+      "detail": {
+        "enabledFirst": true,
+        "has49": true,
+        "has7": false
+      }
+    },
+    "t3_light": {
+      "ok": true,
+      "detail": "Import Google Gemini keys\n\nPaste one key per line. Works checks the format; it does not call Google Gemini yet.\n\n1 key found\n\n1 saved + 1 new = 2 of 50\n\nCancel\n"
+    },
+    "theme_dark": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)",
+        "hScroll": false
+      }
+    },
+    "t1_dark": {
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "allFalse": true
+      }
+    },
+    "t7_dark": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "bc": "rgba(84, 84, 88, 0.9)"
+        },
+        "after": {
+          "active": true,
+          "out": "none",
+          "ow": "2.4px",
+          "bs": "none",
+          "bc": "rgba(84, 84, 88, 0.9)"
+        }
+      }
+    },
+    "t2_dark": {
+      "ok": true,
+      "detail": {
+        "enabledFirst": true,
+        "has49": true,
+        "has7": false
+      }
+    },
+    "t3_dark": {
+      "ok": true,
+      "detail": "Import Google Gemini keys\n\nPaste one key per line. Works checks the format; it does not call Google Gemini yet.\n\n1 key found\n\n1 saved + 1 new = 2 of 50\n\nCancel\n"
+    },
+    "theme_tasku-light": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)",
+        "hScroll": false
+      }
+    },
+    "t1_tasku-light": {
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "allFalse": true
+      }
+    },
+    "t7_tasku-light": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "bc": "rgba(26, 22, 16, 0.24)"
+        },
+        "after": {
+          "active": true,
+          "out": "none",
+          "ow": "2.4px",
+          "bs": "none",
+          "bc": "rgba(26, 22, 16, 0.24)"
+        }
+      }
+    },
+    "t2_tasku-light": {
+      "ok": true,
+      "detail": {
+        "enabledFirst": true,
+        "has49": true,
+        "has7": false
+      }
+    },
+    "t3_tasku-light": {
+      "ok": true,
+      "detail": "Import Google Gemini keys\n\nPaste one key per line. Works checks the format; it does not call Google Gemini yet.\n\n1 key found\n\n1 saved + 1 new = 2 of 50\n\nCancel\n"
+    },
+    "t4_light": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "innerHeight": 800,
+        "directBtns": 0,
+        "sameParent": true,
+        "hScroll": false
+      }
+    },
+    "t5_light": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "hasSheet": false,
+        "legacyText": false,
+        "hScroll": false
+      }
+    },
+    "t6_light": {
+      "ok": true,
+      "detail": {
+        "hasBorderRail": true,
+        "borderWidth": 0.8,
+        "filesHasCreatedByAi": true,
+        "filesHasProcessing": false,
+        "bgHasProc": true,
+        "changesInline": true,
+        "hScroll": false
+      }
+    },
+    "t9_light": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnBottom": 141,
+        "tipTop": 144,
+        "hScroll": false
+      }
+    },
+    "t4_dark": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "innerHeight": 800,
+        "directBtns": 0,
+        "sameParent": true,
+        "hScroll": false
+      }
+    },
+    "t5_dark": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "hasSheet": false,
+        "legacyText": false,
+        "hScroll": false
+      }
+    },
+    "t6_dark": {
+      "ok": true,
+      "detail": {
+        "hasBorderRail": true,
+        "borderWidth": 0.8,
+        "filesHasCreatedByAi": true,
+        "filesHasProcessing": false,
+        "bgHasProc": true,
+        "changesInline": true,
+        "hScroll": false
+      }
+    },
+    "t9_dark": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnBottom": 141,
+        "tipTop": 143,
+        "hScroll": false
+      }
+    },
+    "t4_tasku-light": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 792,
+        "innerHeight": 800,
+        "directBtns": 0,
+        "sameParent": true,
+        "hScroll": false
+      }
+    },
+    "t5_tasku-light": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "hasSheet": false,
+        "legacyText": false,
+        "hScroll": false
+      }
+    },
+    "t6_tasku-light": {
+      "ok": true,
+      "detail": {
+        "hasBorderRail": true,
+        "borderWidth": 0.8,
+        "filesHasCreatedByAi": true,
+        "filesHasProcessing": false,
+        "bgHasProc": true,
+        "changesInline": true,
+        "hScroll": false
+      }
+    },
+    "t9_tasku-light": {
+      "ok": true,
+      "detail": {
+        "side": "bottom",
+        "btnBottom": 141,
+        "tipTop": 143,
+        "hScroll": false
+      }
+    },
+    "t8_light": {
+      "ok": true,
+      "detail": {
+        "text": "Kalkulator_Advance_Python.pdfPDF · 41.4 KBOpenPreview",
+        "hasName": true,
+        "hasPdf": true,
+        "hasPreview": true,
+        "hScroll": false
+      }
+    },
+    "t8_dark": {
+      "ok": true,
+      "detail": {
+        "text": "Kalkulator_Advance_Python.pdfPDF · 41.4 KBOpenPreview",
+        "hasName": true,
+        "hasPdf": true,
+        "hasPreview": true,
+        "hScroll": false
+      }
+    },
+    "t8_tasku-light": {
+      "ok": true,
+      "detail": {
+        "text": "Kalkulator_Advance_Python.pdfPDF · 41.4 KBOpenPreview",
+        "hasName": true,
+        "hasPdf": true,
+        "hasPreview": true,
+        "hScroll": false
+      }
+    },
+    "hscroll_0_chat_720": {
+      "ok": true
+    },
+    "hscroll_0_settings_720": {
+      "ok": true
+    },
+    "three_distinct_theme_bgs": {
+      "ok": true,
+      "detail": {
+        "light": {
+          "theme": "light",
+          "bg": "rgb(255, 255, 255)",
+          "hScroll": false
+        },
+        "dark": {
+          "theme": "dark",
+          "bg": "rgb(28, 28, 30)",
+          "hScroll": false
+        },
+        "tasku-light": {
+          "theme": "tasku-light",
+          "bg": "rgb(243, 236, 220)",
+          "hScroll": false
+        }
+      }
+    },
+    "no_console_errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)",
+      "hScroll": false
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)",
+      "hScroll": false
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)",
+      "hScroll": false
+    }
+  },
+  "t8ShellCard": {
+    "type": "file",
+    "name": "Kalkulator_Advance_Python.pdf",
+    "size": 42427,
+    "mime_type": "application/pdf",
+    "storage_path": "ai-generated/eeee8a1e-2cc4-4ece-8487-3cf925137b93/29b9650e-f63a-4180-b2f4-c590e2bb37ad.pdf"
+  },
+  "geometry": {
+    "t4_light": {
+      "top": 56,
+      "bottom": 792,
+      "innerHeight": 800,
+      "directBtns": 0,
+      "sameParent": true,
+      "hScroll": false
+    },
+    "t5_light": {
+      "top": 56,
+      "bottom": 788,
+      "hasSheet": false,
+      "legacyText": false,
+      "hScroll": false
+    },
+    "t6_light": {
+      "hasBorderRail": true,
+      "borderWidth": 0.8,
+      "filesHasCreatedByAi": true,
+      "filesHasProcessing": false,
+      "bgHasProc": true,
+      "changesInline": true,
+      "hScroll": false
+    },
+    "t9_light": {
+      "side": "bottom",
+      "btnBottom": 141,
+      "tipTop": 144,
+      "hScroll": false
+    },
+    "t4_dark": {
+      "top": 56,
+      "bottom": 792,
+      "innerHeight": 800,
+      "directBtns": 0,
+      "sameParent": true,
+      "hScroll": false
+    },
+    "t5_dark": {
+      "top": 56,
+      "bottom": 788,
+      "hasSheet": false,
+      "legacyText": false,
+      "hScroll": false
+    },
+    "t6_dark": {
+      "hasBorderRail": true,
+      "borderWidth": 0.8,
+      "filesHasCreatedByAi": true,
+      "filesHasProcessing": false,
+      "bgHasProc": true,
+      "changesInline": true,
+      "hScroll": false
+    },
+    "t9_dark": {
+      "side": "bottom",
+      "btnBottom": 141,
+      "tipTop": 143,
+      "hScroll": false
+    },
+    "t4_tasku-light": {
+      "top": 56,
+      "bottom": 792,
+      "innerHeight": 800,
+      "directBtns": 0,
+      "sameParent": true,
+      "hScroll": false
+    },
+    "t5_tasku-light": {
+      "top": 56,
+      "bottom": 788,
+      "hasSheet": false,
+      "legacyText": false,
+      "hScroll": false
+    },
+    "t6_tasku-light": {
+      "hasBorderRail": true,
+      "borderWidth": 0.8,
+      "filesHasCreatedByAi": true,
+      "filesHasProcessing": false,
+      "bgHasProc": true,
+      "changesInline": true,
+      "hScroll": false
+    },
+    "t9_tasku-light": {
+      "side": "bottom",
+      "btnBottom": 141,
+      "tipTop": 143,
+      "hScroll": false
+    },
+    "t8_light": {
+      "text": "Kalkulator_Advance_Python.pdfPDF · 41.4 KBOpenPreview",
+      "hasName": true,
+      "hasPdf": true,
+      "hasPreview": true,
+      "hScroll": false
+    },
+    "t8_dark": {
+      "text": "Kalkulator_Advance_Python.pdfPDF · 41.4 KBOpenPreview",
+      "hasName": true,
+      "hasPdf": true,
+      "hasPreview": true,
+      "hScroll": false
+    },
+    "t8_tasku-light": {
+      "text": "Kalkulator_Advance_Python.pdfPDF · 41.4 KBOpenPreview",
+      "hasName": true,
+      "hasPdf": true,
+      "hasPreview": true,
+      "hScroll": false
+    }
+  },
+  "consoleErrors": [],
+  "failures": []
+}
