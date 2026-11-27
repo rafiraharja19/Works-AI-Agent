@@ -20,7 +20,7 @@ describe("ChatFileResult (7.8)", () => {
     expect(screen.getByText("Markdown · 4.0 KB")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(open).toHaveBeenCalledOnce();
-    expect(open).toHaveBeenCalledWith({ fileId: PATH, name: "ci-report.md", mimeType: "text/markdown", storagePath: PATH });
+    expect(open).toHaveBeenCalledWith({ fileId: PATH, name: "ci-report.md", mimeType: "text/markdown", storagePath: PATH, sizeBytes: 4096 });
   });
 
   it("clicking the card itself opens the preview", async () => {

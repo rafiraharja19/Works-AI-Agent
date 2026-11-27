@@ -52,25 +52,20 @@ import { getConversationModel, resolveModelArg, setConversationModel } from "@/l
 import { AppToolbar } from "@/components/app-toolbar";
 import { ChatRunStatus } from "@/components/activity/chat-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
-import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { prefersReducedMotion } from "@/lib/appearance";
 import { ChatLandingState, LandingGreetingGhost, landingSnapshot } from "@/components/chat-landing-state";
 import { SetupBanner } from "@/components/setup-banner";
 import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-dialog";
 import { ChatForkOrigin } from "@/components/chat-fork-origin";
-import { ChatArtifactPanel } from "@/components/chat-artifact-panel";
-import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFilePreviewPanel } from "@/components/chat-file-preview-panel";
-import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
+import { closeFilePreview, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
 import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { cardKind } from "@/components/question-card/card-utils";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
-import { PanelResizeHandle } from "@/components/panel-resize-handle";
-import { usePanelWidth } from "@/hooks/use-panel-width";
 import { highlightMessage } from "@/lib/highlight-message";
 import {
   abortDetachedRuns,
@@ -90,16 +85,14 @@ import {
 import { useAppCommandEvent } from "@/lib/desktop-commands";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
-import { NO_MOTION, TWEEN_BASE, TWEEN_FAST } from "@/lib/motion";
+import { animate, useReducedMotion } from "framer-motion";
+import { TWEEN_BASE } from "@/lib/motion";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
 import { ChatSteerStrip } from "@/components/chat-steer-strip";
 import { SteerNote } from "@/components/activity/steer-note";
 import { clearSteer, markSteerStopped, onSteerUnused, removeSteer, sendSteer, useSteerNotes } from "@/lib/steer-store";
 
-// Lebar sheet artifact (px). Sheet dan Session rail melayang di kanan; kolom chat tidak digeser lewat transform.
-const ARTIFACT_WIDTH = { key: "works-bot-artifact-width", initial: 480, min: 384, max: 704 };
 const CHAT_CONTENT_WIDTH = "48rem";
 
 type ViewportMode = "mobile" | "medium" | "wide";
@@ -109,7 +102,6 @@ type ViewportMode = "mobile" | "medium" | "wide";
  * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 900 px sidebar berupa overlay dan chat memakai seluruh lebar.
  */
 const APP_SIDEBAR_PX = 280;
-const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
 const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
@@ -336,34 +328,15 @@ function BotPage() {
   const prevMessageCountRef = useRef(0);
   const prevFirstMessageIdRef = useRef<string | null>(null);
   const lastUserMessageIdRef = useRef<string | null>(null);
-  const { mode: appSidebarMode, docked: appSidebarDocked } = useAppShell();
-  const appSidebarPx = appSidebarMode === "hidden" || !appSidebarDocked ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
-  const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
   const [railDocked, setRailDocked] = useState(() => window.matchMedia(RAIL_DOCK_QUERY).matches);
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
   useEffect(() => {
-    setActiveArtifact(null);
     closeFilePreview();
     setCompletedQuestions(null);
     setCancelledQuestion(null);
   }, [branchScope]);
-  const [artifactWidth, setArtifactWidth] = usePanelWidth(
-    ARTIFACT_WIDTH.key,
-    ARTIFACT_WIDTH.initial,
-    ARTIFACT_WIDTH.min,
-    ARTIFACT_WIDTH.max,
-  );
-  // Dilacak via REFERENSI OBJEK artifact, BUKAN id pesan -- chat-store.ts
-  // mengganti id pesan bot dari id sementara (client) ke id asli (backend)
-  // begitu stream selesai (`frame.message_id` di done handler), tapi TIDAK
-  // menyentuh field `artifact`-nya (referensinya tetap sama). Kalau dilacak
-  // via id, id yg tersimpan jadi basi persis saat auto-buka terjadi di
-  // pesan yg BARU dikirim (masih id sementara) -- panel jadi terbuka tapi
-  // kosong (activeId tidak match pesan mana pun). `activeArtifactId` di
-  // bawah SELALU diturunkan ulang tiap render dari referensi ini.
-  const [activeArtifact, setActiveArtifact] = useState<Record<string, unknown> | null>(null);
   const [railOpen, setRailOpen] = useState(readRailOpen);
   const [railAutoClosed, setRailAutoClosed] = useState(false);
   const [areaWidth, setAreaWidth] = useState(0);
@@ -389,10 +362,6 @@ function BotPage() {
     writeRailOpen(true);
   }, [citeSeq]);
   const previewFile = useFilePreview();
-  const closeRightPanel = () => {
-    setActiveArtifact(null);
-    closeFilePreview();
-  };
   // Stream percakapan yang ditinggalkan hanya dilanjutkan selama pengguna masih di /bot.
   useEffect(() => abortDetachedRuns, []);
   const artifactEntries: ArtifactEntry[] = messages.flatMap((m) =>
@@ -402,30 +371,15 @@ function BotPage() {
       return [{ id: `${m.id}:${artifactIndex}`, messageId: m.id, artifact }];
     }),
   );
-  const activeArtifactEntry = activeArtifact
-    ? artifactEntries.find((entry) => entry.artifact === activeArtifact)
-    : undefined;
-  const activeArtifactId = activeArtifactEntry?.id ?? null;
   const seenArtifactIdsRef = useRef<Set<string>>(new Set());
   const lastConversationIdRef = useRef<string | null | undefined>(undefined);
   const lastFirstMessageIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    // Artifact yang isInlineArtifact()-nya true (table/chart/diagram/dll,
-    // atau web-app dengan display_hint "inline") sudah langsung terlihat
-    // penuh di kolom chat -- tidak perlu auto-buka panel. Sisanya
-    // (image/tipe baru yang belum dikenal, atau web-app dengan display_hint
-    // "panel") cuma tampil sebagai card kecil di chat, jadi begitu selesai
-    // dibuat kita auto-buka panel supaya user tidak perlu klik ekstra.
+    // Artifact yang isInlineArtifact()-nya true sudah tampil penuh di kolom chat.
+    // Sisanya (web-app display_hint "panel" / tipe non-inline) otomatis dibuka di modal tengah (25c.4, T5).
     const qualifying = artifactEntries.filter((entry) => !isInlineArtifact(entry.artifact));
     const firstMessageId = messages[0]?.id;
     const idChanged = lastConversationIdRef.current !== conversationId;
-    // conversationId percakapan BARU berubah dari null -> id asli SETELAH
-    // backend menyimpannya (di frame SSE "done", MENYUSUL frame "artifact"
-    // yg memicu auto-buka) -- messages TIDAK diganti, pesan pertama masih
-    // sama. Itu BUKAN pergantian percakapan sungguhan (user pindah/mulai
-    // baru SELALU mengganti seluruh array messages), jadi jangan reset
-    // panel yang baru saja auto-terbuka -- deteksi via identitas pesan
-    // pertama, bukan cuma conversationId, supaya tidak salah tutup.
     const isSettlingNewConversationId =
       idChanged &&
       lastConversationIdRef.current === null &&
@@ -434,22 +388,23 @@ function BotPage() {
     lastConversationIdRef.current = conversationId;
     lastFirstMessageIdRef.current = firstMessageId;
     if (idChanged && !isSettlingNewConversationId) {
-      // Percakapan baru dimuat/diganti -- tandai artifact yang SUDAH ADA
-      // sebagai "sudah dilihat" supaya TIDAK memicu auto-buka, dan tutup
-      // panel Files/Artifact yang mungkin masih terbuka dari percakapan
-      // sebelumnya (mencegah panel "menyangkut" kosong di percakapan baru).
       seenArtifactIdsRef.current = new Set(qualifying.map((entry) => entry.id));
-      setActiveArtifact(null);
+      closeFilePreview();
       return;
     }
     const newOnes = qualifying.filter((entry) => !seenArtifactIdsRef.current.has(entry.id));
     if (newOnes.length === 0) return;
     newOnes.forEach((entry) => seenArtifactIdsRef.current.add(entry.id));
-    if (!activeArtifact) {
-      // Langsung buka file yang baru dibuat, bukan sekadar daftar sidebar.
-      setActiveArtifact(newOnes[newOnes.length - 1].artifact);
+    if (!previewFile) {
+      const latest = newOnes[newOnes.length - 1]!;
+      openFilePreview({
+        kind: "artifact",
+        artifact: latest.artifact,
+        id: latest.id,
+        messageId: latest.messageId,
+      });
     }
-  }, [messages, artifactEntries, conversationId, activeArtifact]);
+  }, [messages, artifactEntries, conversationId, previewFile]);
   const isLanding = messages.length === 0 && !chatStreaming ;
   // Landing -> percakapan (L4.1): composer turun dari posisi tengah, sapaan memudar; reduced motion tanpa animasi.
   const wasLandingRef = useRef(isLanding);
@@ -591,18 +546,6 @@ function BotPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat kebutuhan menutup berubah; toggle pengguna menimpa
   }, [railNeedsClose]);
   useEffect(() => {
-    const mediumList = window.matchMedia(mediumQuery(appSidebarPx));
-    const wideList = window.matchMedia(wideQuery(appSidebarPx));
-    const updateViewportMode = () => setViewportMode(getViewportMode(appSidebarPx));
-    updateViewportMode();
-    mediumList.addEventListener("change", updateViewportMode);
-    wideList.addEventListener("change", updateViewportMode);
-    return () => {
-      mediumList.removeEventListener("change", updateViewportMode);
-      wideList.removeEventListener("change", updateViewportMode);
-    };
-  }, [appSidebarPx]);
-  useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ messageId: string }>).detail;
       if (!detail?.messageId) return;
@@ -644,7 +587,6 @@ function BotPage() {
       if (m && shouldDropTurnSpacer(m)) setTurnMinHeight(undefined);
     }
   };
-  const sheetOpen = Boolean(activeArtifactId || previewFile);
   // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.
   const submitAnswers = async (answers: AskUserQuestionAnswerInput[]): Promise<boolean> => {
     const asked = activeQuestion;
@@ -733,7 +675,7 @@ function BotPage() {
   // `--insw` (mockup side-chat v3): ruang yang diminta rail melayang; kolom gulir dan dock mengikutinya.
   const railInset = railShown && railDocked ? SESSION_RAIL_INSET_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
-    if (viewportMode !== "wide") setActiveArtifact(null);
+    closeFilePreview();
     window.requestAnimationFrame(() => highlightMessage(messageId));
   };
   const chaptersApi = useChaptersState(
@@ -760,7 +702,7 @@ function BotPage() {
     description: "Focus the message field",
   });
   const reuploadFile = () => {
-    closeRightPanel();
+    closeFilePreview();
     focusComposer();
   };
   const centerColumn = (
@@ -850,7 +792,7 @@ function BotPage() {
                         turnStartedAt={messages[index - 1]?.role === "user" ? messages[index - 1]!.createdAt : undefined}
                         onRepairDiagram={repairDiagram}
                         onSend={(text) => void send(text)}
-                        onOpenPanel={setActiveArtifact}
+                        onOpenPanel={(artifact) => openFilePreview({ kind: "artifact", artifact })}
                         onRespondToAction={(messageId, decisions) =>
                           respondToAction({ messageId, decisions })
                         }
@@ -1000,7 +942,14 @@ function BotPage() {
                   entries={artifactEntries}
                   onOpenArtifact={(id) => {
                     const entry = artifactEntries.find((e) => e.id === id);
-                    if (entry) setActiveArtifact(entry.artifact);
+                    if (entry) {
+                      openFilePreview({
+                        kind: "artifact",
+                        artifact: entry.artifact,
+                        id: entry.id,
+                        messageId: entry.messageId,
+                      });
+                    }
                   }}
                   onJumpToMessage={jumpToArtifactMessage}
                 />
@@ -1025,53 +974,14 @@ function BotPage() {
               }
             />
           </div>
-          <AnimatePresence>
-            {sheetOpen && viewportMode !== "wide" && (
-              <motion.div
-                key="sheet-backdrop"
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={shouldReduceMotion ? NO_MOTION : TWEEN_FAST}
-                className="absolute inset-0 z-(--z-rail) bg-(--overlay)"
-                onClick={closeRightPanel}
-              />
-            )}
-          </AnimatePresence>
-          <AnimatePresence>
-            {sheetOpen && (
-              <motion.div
-                key={previewFile ? "file-preview-sheet" : "artifact-sheet"}
-                initial={shouldReduceMotion ? false : { opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 24 }}
-                transition={shouldReduceMotion ? NO_MOTION : TWEEN_BASE}
-                data-sheet=""
-                style={{ width: viewportMode === "wide" ? artifactWidth : undefined }}
-                className="absolute inset-y-0 right-0 z-(--z-modal) w-full max-w-full border-l border-border bg-background p-2 shadow-popover sm:max-w-[44rem]"
-              >
-                {previewFile ? (
-                  <ChatFilePreviewPanel modal={viewportMode !== "wide"} file={previewFile} onClose={closeFilePreview} onReupload={reuploadFile} />
-                ) : activeArtifactId ? (
-                  <ChatArtifactPanel
-                    modal={viewportMode !== "wide"}
-                    entries={artifactEntries}
-                    activeId={activeArtifactId}
-                    onClose={() => setActiveArtifact(null)}
-                    onNavigate={(id) => {
-                      const entry = artifactEntries.find((e) => e.id === id);
-                      if (entry) setActiveArtifact(entry.artifact);
-                    }}
-                    onSend={(text) => void send(text)}
-                    onJumpToMessage={jumpToArtifactMessage}
-                  />
-                ) : null}
-                {viewportMode === "wide" && (
-                  <PanelResizeHandle side="left" width={artifactWidth} onChange={setArtifactWidth} label="Close artifact panel" />
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {previewFile && (
+            <ChatFilePreviewPanel
+              file={previewFile}
+              onClose={closeFilePreview}
+              onReupload={reuploadFile}
+              onSend={(text) => void send(text)}
+            />
+          )}
         </div>
       </ChatDropZone>
       </div>

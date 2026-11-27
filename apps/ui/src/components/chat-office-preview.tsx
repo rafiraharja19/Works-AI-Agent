@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import {
   MAX_OFFICE_ROWS,
+  officePreviewText,
   parseOfficePreview,
   type OfficePreview,
   type OfficeSheet,
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
+import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
@@ -112,11 +114,13 @@ export function ChatOfficePreview({
   kind,
   name,
   onDownload,
+  onTextReady,
 }: {
   blob: Blob;
   kind: OfficeKind;
   name: string;
   onDownload: () => void;
+  onTextReady?: (text: string) => void;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [themeVersion, setThemeVersion] = useState(0);
@@ -124,12 +128,16 @@ export function ChatOfficePreview({
     let cancelled = false;
     setState({ status: "loading" });
     void parseOfficePreview(kind, blob)
-      .then((preview) => !cancelled && setState({ status: "ready", preview }))
+      .then((preview) => {
+        if (cancelled) return;
+        setState({ status: "ready", preview });
+        onTextReady?.(officePreviewText(preview));
+      })
       .catch(() => !cancelled && setState({ status: "error" }));
     return () => {
       cancelled = true;
     };
-  }, [blob, kind]);
+  }, [blob, kind, onTextReady]);
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeVersion((version) => version + 1));
     observer.observe(document.documentElement, {
@@ -160,14 +168,10 @@ export function ChatOfficePreview({
         <p className="max-w-sm text-body text-muted-foreground">
           This Office file could not be previewed. Download it to open it in a compatible app.
         </p>
-        <UnstyledButton
-          type="button"
-          onClick={onDownload}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground hover:border-accent hover:bg-accent/10"
-        >
-          <Download className="icon-sm" aria-hidden />
-          Download file
-        </UnstyledButton>
+        <Button type="button" variant="secondary" size="sm" onClick={onDownload}>
+          <Download className="icon-sm" aria-hidden="true" />
+          Download
+        </Button>
       </div>
     );
   }

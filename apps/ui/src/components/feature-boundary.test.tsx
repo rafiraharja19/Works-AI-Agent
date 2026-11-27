@@ -48,7 +48,7 @@ describe("FeatureBoundary", () => {
   it("wraps artifacts, the artifact panel and Explain markers, and the root route has error and not-found pages", () => {
     const read = (path: string) => readFileSync(new NodeURL(path, import.meta.url), "utf8");
     expect(read("./chat-artifact-block.tsx")).toContain("<FeatureBoundary");
-    expect(read("./chat-artifact-panel.tsx")).toContain("<FeatureBoundary");
+    expect(read("./chat-file-preview-panel.tsx")).toContain("<FeatureBoundary");
     expect(read("../routes/chat.tsx")).toContain("<FeatureBoundary");
     const root = read("../routes/__root.tsx");
     expect(root).toContain("errorComponent");

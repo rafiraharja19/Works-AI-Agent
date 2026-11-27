@@ -281,7 +281,7 @@ function injectBridgeScripts(html: string, themeCss: string): string {
  * PERSIS contentWindow iframe ini), BUKAN lewat `event.origin`.
  *
  * variant="panel" (default): iframe mengisi tinggi container (dipakai di
- * ChatArtifactPanel, yang sudah setinggi layar).
+ * ChatFilePreviewPanel, yang sudah setinggi layar).
  * variant="inline": dipakai langsung di kolom chat -- tinggi menyesuaikan
  * konten sungguhan lewat REPORT_HEIGHT_BRIDGE_SCRIPT (dibatasi
  * INLINE_MIN_HEIGHT..INLINE_MAX_HEIGHT), dan iframe baru di-mount saat

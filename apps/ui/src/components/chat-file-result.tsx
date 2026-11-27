@@ -29,7 +29,7 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
       () => notify.error("Could not open the file."),
     );
   };
-  const open = () => openFilePreview({ fileId: storagePath, name, mimeType, storagePath });
+  const open = () => openFilePreview({ fileId: storagePath, name, mimeType, storagePath, sizeBytes });
   return (
     <div
       data-file-result
