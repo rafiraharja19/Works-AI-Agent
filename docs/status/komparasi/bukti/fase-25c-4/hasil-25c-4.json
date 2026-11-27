@@ -1,0 +1,547 @@
+{
+  "checks": {
+    "tema light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "light/1280: klik Preview PDF": {
+      "ok": true
+    },
+    "light/1280: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 64,
+        "right": 1216,
+        "width": 1152,
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "light/1280: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "light/1280: tutup PDF modal": {
+      "ok": true
+    },
+    "light/1280: klik Preview Markdown": {
+      "ok": true
+    },
+    "light/1280: Markdown toggle Source": {
+      "ok": true
+    },
+    "light/1280: tutup Markdown modal": {
+      "ok": true
+    },
+    "light/1280: klik Preview Image": {
+      "ok": true
+    },
+    "light/1280: Image Zoom in -> 125%": {
+      "ok": true
+    },
+    "light/1280: tutup Image modal": {
+      "ok": true
+    },
+    "light/1280: klik Approach Options di rail Files": {
+      "ok": true
+    },
+    "light/1280: Artifact dirender penuh tanpa 'This visual can't be shown.'": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 64,
+        "right": 1216,
+        "width": 1152,
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "Approach OptionsArtifact · Approach OptionsCopyExportRefactor bertahapRisiko rendah · 3 hariPecah per modulTetap kompatibelTulis ulang modulRisiko tinggi · 8 hariArsitektur bersihButuh uji penuhBungkus API lamaRisiko sedang · 5 hariAdapter "
+      }
+    },
+    "light/1280: tutup Artifact modal": {
+      "ok": true
+    },
+    "light/720: klik Preview PDF": {
+      "ok": true
+    },
+    "light/720: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 16,
+        "right": 704,
+        "width": 688,
+        "innerWidth": 720,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "light/720: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "light/720: tutup PDF modal": {
+      "ok": true
+    },
+    "light/720x600: klik Preview PDF": {
+      "ok": true
+    },
+    "light/720x600: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 588,
+        "left": 16,
+        "right": 704,
+        "width": 688,
+        "innerWidth": 720,
+        "innerHeight": 600,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "light/720x600: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "light/720x600: tutup PDF modal": {
+      "ok": true
+    },
+    "tema dark aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark/1280: klik Preview PDF": {
+      "ok": true
+    },
+    "dark/1280: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 64,
+        "right": 1216,
+        "width": 1152,
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "dark/1280: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "dark/1280: tutup PDF modal": {
+      "ok": true
+    },
+    "dark/1280: klik Preview Markdown": {
+      "ok": true
+    },
+    "dark/1280: Markdown toggle Source": {
+      "ok": true
+    },
+    "dark/1280: tutup Markdown modal": {
+      "ok": true
+    },
+    "dark/1280: klik Preview Image": {
+      "ok": true
+    },
+    "dark/1280: Image Zoom in -> 125%": {
+      "ok": true
+    },
+    "dark/1280: tutup Image modal": {
+      "ok": true
+    },
+    "dark/1280: klik Approach Options di rail Files": {
+      "ok": true
+    },
+    "dark/1280: Artifact dirender penuh tanpa 'This visual can't be shown.'": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 64,
+        "right": 1216,
+        "width": 1152,
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "Approach OptionsArtifact · Approach OptionsCopyExportRefactor bertahapRisiko rendah · 3 hariPecah per modulTetap kompatibelTulis ulang modulRisiko tinggi · 8 hariArsitektur bersihButuh uji penuhBungkus API lamaRisiko sedang · 5 hariAdapter "
+      }
+    },
+    "dark/1280: tutup Artifact modal": {
+      "ok": true
+    },
+    "dark/720: klik Preview PDF": {
+      "ok": true
+    },
+    "dark/720: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 16,
+        "right": 704,
+        "width": 688,
+        "innerWidth": 720,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "dark/720: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "dark/720: tutup PDF modal": {
+      "ok": true
+    },
+    "dark/720x600: klik Preview PDF": {
+      "ok": true
+    },
+    "dark/720x600: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 588,
+        "left": 16,
+        "right": 704,
+        "width": 688,
+        "innerWidth": 720,
+        "innerHeight": 600,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "dark/720x600: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "dark/720x600: tutup PDF modal": {
+      "ok": true
+    },
+    "tema tasku-light aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light/1280: klik Preview PDF": {
+      "ok": true
+    },
+    "tasku-light/1280: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 64,
+        "right": 1216,
+        "width": 1152,
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "tasku-light/1280: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "tasku-light/1280: tutup PDF modal": {
+      "ok": true
+    },
+    "tasku-light/1280: klik Preview Markdown": {
+      "ok": true
+    },
+    "tasku-light/1280: Markdown toggle Source": {
+      "ok": true
+    },
+    "tasku-light/1280: tutup Markdown modal": {
+      "ok": true
+    },
+    "tasku-light/1280: klik Preview Image": {
+      "ok": true
+    },
+    "tasku-light/1280: Image Zoom in -> 125%": {
+      "ok": true
+    },
+    "tasku-light/1280: tutup Image modal": {
+      "ok": true
+    },
+    "tasku-light/1280: klik Approach Options di rail Files": {
+      "ok": true
+    },
+    "tasku-light/1280: Artifact dirender penuh tanpa 'This visual can't be shown.'": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 64,
+        "right": 1216,
+        "width": 1152,
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "Approach OptionsArtifact · Approach OptionsCopyExportRefactor bertahapRisiko rendah · 3 hariPecah per modulTetap kompatibelTulis ulang modulRisiko tinggi · 8 hariArsitektur bersihButuh uji penuhBungkus API lamaRisiko sedang · 5 hariAdapter "
+      }
+    },
+    "tasku-light/1280: tutup Artifact modal": {
+      "ok": true
+    },
+    "tasku-light/720: klik Preview PDF": {
+      "ok": true
+    },
+    "tasku-light/720: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 788,
+        "left": 16,
+        "right": 704,
+        "width": 688,
+        "innerWidth": 720,
+        "innerHeight": 800,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "tasku-light/720: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "tasku-light/720: tutup PDF modal": {
+      "ok": true
+    },
+    "tasku-light/720x600: klik Preview PDF": {
+      "ok": true
+    },
+    "tasku-light/720x600: PDF modal tengah di bawah 48px tanpa panel kanan": {
+      "ok": true,
+      "detail": {
+        "top": 56,
+        "bottom": 588,
+        "left": 16,
+        "right": 704,
+        "width": 688,
+        "innerWidth": 720,
+        "innerHeight": 600,
+        "wcH": 48,
+        "hScroll": false,
+        "hasLegacySheet": false,
+        "legacyText": false,
+        "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+      }
+    },
+    "tasku-light/720x600: PDF Next page -> Page 2 / 2": {
+      "ok": true
+    },
+    "tasku-light/720x600: tutup PDF modal": {
+      "ok": true
+    },
+    "tiga tema punya latar berbeda": {
+      "ok": true,
+      "detail": {
+        "light": {
+          "theme": "light",
+          "bg": "rgb(255, 255, 255)"
+        },
+        "dark": {
+          "theme": "dark",
+          "bg": "rgb(28, 28, 30)"
+        },
+        "tasku-light": {
+          "theme": "tasku-light",
+          "bg": "rgb(243, 236, 220)"
+        }
+      }
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "geometry": {
+    "light-1280-pdf": {
+      "top": 56,
+      "bottom": 788,
+      "left": 64,
+      "right": 1216,
+      "width": 1152,
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "light-720-pdf": {
+      "top": 56,
+      "bottom": 788,
+      "left": 16,
+      "right": 704,
+      "width": 688,
+      "innerWidth": 720,
+      "innerHeight": 800,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "light-720x600-pdf": {
+      "top": 56,
+      "bottom": 588,
+      "left": 16,
+      "right": 704,
+      "width": 688,
+      "innerWidth": 720,
+      "innerHeight": 600,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "dark-1280-pdf": {
+      "top": 56,
+      "bottom": 788,
+      "left": 64,
+      "right": 1216,
+      "width": 1152,
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "dark-720-pdf": {
+      "top": 56,
+      "bottom": 788,
+      "left": 16,
+      "right": 704,
+      "width": 688,
+      "innerWidth": 720,
+      "innerHeight": 800,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "dark-720x600-pdf": {
+      "top": 56,
+      "bottom": 588,
+      "left": 16,
+      "right": 704,
+      "width": 688,
+      "innerWidth": 720,
+      "innerHeight": 600,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "tasku-light-1280-pdf": {
+      "top": 56,
+      "bottom": 788,
+      "left": 64,
+      "right": 1216,
+      "width": 1152,
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "tasku-light-720-pdf": {
+      "top": 56,
+      "bottom": 788,
+      "left": 16,
+      "right": 704,
+      "width": 688,
+      "innerWidth": 720,
+      "innerHeight": 800,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    },
+    "tasku-light-720x600-pdf": {
+      "top": 56,
+      "bottom": 588,
+      "left": 16,
+      "right": 704,
+      "width": 688,
+      "innerWidth": 720,
+      "innerHeight": 600,
+      "wcH": 48,
+      "hScroll": false,
+      "hasLegacySheet": false,
+      "legacyText": false,
+      "text": "PDFLaporan_Q4.pdfPDF · 2 pages · 426 BPage 1 / 2DownloadOpen"
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}

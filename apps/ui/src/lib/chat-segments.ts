@@ -191,17 +191,16 @@ function mdTable(columns: unknown[], rows: unknown[][]): string {
 }
 
 /**
- * Teks Markdown yang membawa informasi inti sebuah artifact bila renderer visualnya gagal (exception/skema tak cocok).
- * Tidak pernah melempar; tanpa data yang bisa dibaca hanya judul + catatan.
+ * Teks Markdown yang membawa informasi inti sebuah artifact bila renderer visualnya gagal (exception/skema tak cocok)
+ * atau saat disalin/diekspor dari modal pratinjau. Tidak pernah melempar.
  */
 export function artifactFallbackText(artifact: Record<string, unknown>): string {
   try {
     const title = typeof artifact.title === "string" && artifact.title ? `**${artifact.title}**\n\n` : "";
-    const note = "_This visual can't be shown; here is its content._\n\n";
     const columns = artifact.columns;
     const rows = artifact.rows;
     if (Array.isArray(columns) && Array.isArray(rows)) {
-      return title + note + mdTable(columns, rows.filter(Array.isArray) as unknown[][]);
+      return title + mdTable(columns, rows.filter(Array.isArray) as unknown[][]);
     }
     const categories = artifact.categories;
     const series = artifact.series;
@@ -209,16 +208,36 @@ export function artifactFallbackText(artifact: Record<string, unknown>): string 
       const lines = series.flatMap((entry) => {
         const values = (entry as { values?: unknown }).values;
         if (!Array.isArray(values)) return [];
-        const label = (entry as { name?: unknown }).name ?? "Nilai";
+        const label = (entry as { name?: unknown }).name ?? "Value";
         return [`- **${String(label)}** — ${categories.map((c, i) => `${String(c)}: ${String(values[i])}`).join(", ")}`];
       });
-      if (lines.length > 0) return title + note + lines.join("\n");
+      if (lines.length > 0) return title + lines.join("\n");
+    }
+    const options = artifact.options;
+    if (Array.isArray(options) && options.length > 0) {
+      const lines = options.flatMap((entry, index) => {
+        if (!entry || typeof entry !== "object") return [];
+        const opt = entry as Record<string, unknown>;
+        const heading = typeof opt.title === "string" ? `${index + 1}. **${opt.title}**` : `${index + 1}.`;
+        const desc = typeof opt.description === "string" && opt.description ? `\n   ${opt.description}` : "";
+        const bullets = Array.isArray(opt.bullets)
+          ? opt.bullets.filter((b): b is string => typeof b === "string").map((b) => `\n   - ${b}`).join("")
+          : "";
+        return [`${heading}${desc}${bullets}`];
+      });
+      if (lines.length > 0) return title + lines.join("\n\n");
     }
     if (typeof artifact.content === "string" && artifact.content.trim()) {
       return title + (artifact.type === "document" ? artifact.content : "```text\n" + artifact.content + "\n```");
     }
-    return title + "_This visual can't be shown._";
+    if (typeof artifact.summary === "string" && artifact.summary.trim()) {
+      return title + artifact.summary;
+    }
+    if (typeof artifact.description === "string" && artifact.description.trim()) {
+      return title + artifact.description;
+    }
+    return title ? title.trim() : "Preview unavailable.";
   } catch {
-    return "_This visual can't be shown._";
+    return "Preview unavailable.";
   }
 }

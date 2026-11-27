@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileCode, FileText, ImageIcon, ListChecks, Loader2, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
-import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useSaveFile } from "@/lib/files/use-save-file";
-import { openFilePreview, useFilePreview } from "@/lib/file-preview";
+import { isArtifactPreview, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -179,7 +178,12 @@ export function FilesCard({
   const { save } = useSaveFile();
   const preview = (item: UploadedItem) => {
     if (!item.fileId) return;
-    openFilePreview({ fileId: item.fileId, name: item.name, mimeType: item.mimeType });
+    openFilePreview({
+      fileId: item.fileId,
+      name: item.name,
+      mimeType: item.mimeType,
+      sizeBytes: item.size,
+    });
   };
   const chatFileBlob = (fileId: string) => async () => {
     const result = await downloadChatFile(fileId);
@@ -246,7 +250,7 @@ export function FilesCard({
                       icon={uploadedIcon(item.name, item.mimeType)}
                       name={item.name}
                       meta={item.size ? formatBytes(item.size) : undefined}
-                      active={Boolean(item.fileId && activePreview?.fileId === item.fileId)}
+                      active={Boolean(item.fileId && activePreview && !isArtifactPreview(activePreview) && activePreview.fileId === item.fileId)}
                       onPrimary={item.fileId ? () => preview(item) : undefined}
                       actions={actions}
                       menuLabel="File actions"

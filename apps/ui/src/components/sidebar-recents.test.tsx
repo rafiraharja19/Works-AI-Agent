@@ -46,7 +46,7 @@ describe("chat page next to the app sidebar", () => {
 
   it("chooses its layout from the chat area width (window minus the app sidebar)", () => {
     expect(source).toContain("APP_SIDEBAR_PX");
-    expect(source).toContain("useAppShell");
+    expect(source).not.toContain("ChatArtifactPanel");
     expect(source).not.toMatch(/\(min-width: (1280|768)px\)/);
   });
 

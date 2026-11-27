@@ -129,3 +129,27 @@ export async function parseOfficePreview(
     return { kind: "csv", sheets: [{ name: "CSV", rows: parseCsv(await blob.text()) }] };
   return parsePptx(blob);
 }
+
+/** Teks polos dari dokumen Office yang sudah diurai untuk aksi "Copy text" (25c.4, T5). */
+export function officePreviewText(preview: OfficePreview): string {
+  if (preview.kind === "docx") {
+    if (typeof DOMParser !== "undefined") {
+      const doc = new DOMParser().parseFromString(preview.html, "text/html");
+      return (doc.body.textContent ?? "").trim();
+    }
+    return preview.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }
+  if (preview.kind === "xlsx" || preview.kind === "csv") {
+    return preview.sheets
+      .map((sheet) => {
+        const body = sheet.rows.map((row) => row.join("\t")).join("\n");
+        return preview.sheets.length > 1 ? `${sheet.name}\n${body}` : body;
+      })
+      .join("\n\n")
+      .trim();
+  }
+  return preview.slides
+    .map((paragraphs, index) => `Slide ${index + 1}\n${paragraphs.join("\n")}`)
+    .join("\n\n")
+    .trim();
+}

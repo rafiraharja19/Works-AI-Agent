@@ -19,8 +19,64 @@ export type PreviewKind =
   | "pptx"
   | "unsupported";
 
+/** Satu artifact yang sudah "diratakan" dari message.artifacts[]. */
+export type ArtifactEntry = {
+  id: string;
+  messageId: string;
+  artifact: Record<string, unknown>;
+};
+
 /** `storagePath`: berkas buatan agen di `ai-generated/` (diambil lewat `/api/files/`), bukan baris `chat_files`. */
-export type PreviewTarget = { fileId: string; name: string; mimeType?: string | null; storagePath?: string };
+export type FilePreviewTarget = {
+  kind?: "file";
+  fileId: string;
+  name: string;
+  mimeType?: string | null;
+  storagePath?: string;
+  sizeBytes?: number | null;
+};
+
+export type ArtifactPreviewTarget = {
+  kind: "artifact";
+  artifact: Record<string, unknown>;
+  id?: string;
+  messageId?: string;
+};
+
+export type PreviewTarget = FilePreviewTarget | ArtifactPreviewTarget;
+
+export function isArtifactPreview(
+  target: PreviewTarget | null | undefined,
+): target is ArtifactPreviewTarget {
+  return Boolean(target && target.kind === "artifact");
+}
+
+export function officeAppName(kind: Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">): string {
+  if (kind === "docx") return "Word";
+  if (kind === "pptx") return "PowerPoint";
+  return "Excel";
+}
+
+export function fileKindLabel(kind: PreviewKind, name: string): string {
+  switch (kind) {
+    case "pdf":
+      return "PDF";
+    case "docx":
+      return "Word";
+    case "xlsx":
+      return "Excel";
+    case "csv":
+      return "CSV";
+    case "pptx":
+      return "PowerPoint";
+    case "markdown":
+      return "Markdown";
+    default: {
+      const dot = name.lastIndexOf(".");
+      return dot > 0 ? name.slice(dot + 1).toUpperCase().slice(0, 5) : "FILE";
+    }
+  }
+}
 
 const TEXT_EXTENSIONS = new Set([
   "txt",

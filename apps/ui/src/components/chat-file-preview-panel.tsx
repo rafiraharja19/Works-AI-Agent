@@ -1,82 +1,350 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Loader2, Maximize2, Minimize2 } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Loader2, Minus, Plus, X } from "lucide-react";
+import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
+import { artifactTypeLabel } from "@/components/chat-artifact-card";
+import { ChatArtifactCarousel } from "@/components/chat-artifact-carousel";
+import { ChatArtifactChart } from "@/components/chat-artifact-chart";
+import { ChatArtifactComparisonCard } from "@/components/chat-artifact-comparison-card";
+import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
+import { ChatArtifactDocument } from "@/components/chat-artifact-document";
+import { ChatArtifactFeaturedCard } from "@/components/chat-artifact-featured-card";
+import { ChatArtifactImage } from "@/components/chat-artifact-image";
+import { ChatArtifactKpiCard } from "@/components/chat-artifact-kpi-card";
+import { ChatArtifactOptionsCard } from "@/components/chat-artifact-options-card";
+import { ChatArtifactParametricChart } from "@/components/chat-artifact-parametric-chart";
+import { ChatArtifactProgress } from "@/components/chat-artifact-progress";
+import { ChatArtifactQuiz } from "@/components/chat-artifact-quiz";
+import { ChatArtifactRecipe } from "@/components/chat-artifact-recipe";
+import { ChatArtifactRecommendationCarousel } from "@/components/chat-artifact-recommendation-carousel";
+import { ChatArtifactStatus } from "@/components/chat-artifact-status";
+import { ChatArtifactTable } from "@/components/chat-artifact-table";
+import { ChatArtifactWebApp } from "@/components/chat-artifact-webapp";
 import { ChatMarkdown } from "@/components/chat-markdown";
-import { FileTypeIcon } from "@/components/file-type-icon";
-import { IconButton } from "@/components/icon-button";
-import { PanelHeader } from "@/components/panel-header";
-import { downloadChatFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
-import { previewKind, type PreviewTarget } from "@/lib/file-preview";
-import { SaveMenu } from "@/components/files/save-menu";
-import { downloadBlob } from "@/lib/files/save-file";
-import { useDimLayer } from "@/lib/title-bar-dim";
 import { CodeView } from "@/components/code-view";
-import { normalizeCodeLanguage } from "@/lib/code-block-meta";
-import { useShowLineNumbers } from "@/lib/use-code-theme";
+import { FeatureBoundary } from "@/components/feature-boundary";
+import { FileTypeIcon } from "@/components/file-type-icon";
+import { SaveMenu } from "@/components/files/save-menu";
+import { IconButton } from "@/components/icon-button";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { artifactFallbackText } from "@/lib/chat-segments";
+import { useChatStore } from "@/lib/chat-store";
+import { normalizeCodeLanguage } from "@/lib/code-block-meta";
+import { downloadChatFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
+import {
+  fileKindLabel,
+  isArtifactPreview,
+  officeAppName,
+  previewKind,
+  type ArtifactPreviewTarget,
+  type FilePreviewTarget,
+  type PreviewTarget,
+} from "@/lib/file-preview";
+import { downloadBlob, downloadTextFile } from "@/lib/files/save-file";
+import { notify } from "@/lib/notify";
+import { useDimLayer } from "@/lib/title-bar-dim";
+import { formatSize } from "@/lib/upload-limits";
+import { useShowLineNumbers } from "@/lib/use-code-theme";
 
 const MAX_TEXT_CHARS = 200_000;
+const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300] as const;
+const MARKDOWN_MODES = [
+  { value: "preview", label: "Preview" },
+  { value: "source", label: "Source" },
+] as const;
+
 const ChatOfficePreview = lazy(() =>
   import("@/components/chat-office-preview").then((module) => ({
     default: module.ChatOfficePreview,
   })),
 );
 
-type Loaded = { blob: Blob; url: string; text?: string };
+type Loaded = { blob: Blob; url: string; text?: string; pdfPages?: number | null };
 type LoadError = Extract<ChatFileDownloadResult, { error: string }>["error"];
 type State =
-  { status: "loading" } | { status: "error"; error: LoadError } | ({ status: "ready" } & Loaded);
+  | { status: "loading" }
+  | { status: "error"; error: LoadError }
+  | ({ status: "ready" } & Loaded);
 
-const CARD =
-  "flex h-full w-full flex-col overflow-hidden rounded-xl border-hairline bg-surface";
-const EXPANDED_CARD =
-  "flex h-full w-full flex-col overflow-hidden rounded-xl border-hairline-strong bg-surface shadow-popover";
-
-function extensionLabel(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0
-    ? name
-        .slice(dot + 1)
-        .toUpperCase()
-        .slice(0, 5)
-    : "FILE";
+async function copyText(text: string): Promise<boolean> {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback ke textarea sementara
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
-/**
- * File disalin ke Blob URL lokal untuk preview; URL Storage tidak pernah dirender atau dibuka.
- * Kegagalan unduhan diteruskan sebagai alasan yang bisa ditindaklanjuti oleh pengguna.
- */
-export function ChatFilePreviewPanel({
+async function copyImage(blob: Blob, fallbackName: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
+      return true;
+    }
+  } catch {
+    // browser/jsdom tidak mendukung ClipboardItem
+  }
+  return copyText(fallbackName);
+}
+
+async function countPdfPages(blob: Blob): Promise<number | null> {
+  try {
+    const buffer = await blob.arrayBuffer();
+    const raw = new TextDecoder("latin1").decode(buffer);
+    const matches = raw.match(/\/Type\s*\/Page\b(?!s)/g);
+    return matches && matches.length > 0 ? matches.length : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeFilename(title: string, ext: string): string {
+  const base = title
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  return `${base || "artifact"}.${ext}`;
+}
+
+function ArtifactBody({
+  artifact,
+  onSend,
+}: {
+  artifact: Record<string, unknown>;
+  onSend?: (text: string) => void;
+}) {
+  const type = typeof artifact.type === "string" ? artifact.type : "";
+  switch (type) {
+    case "table":
+      return <ChatArtifactTable artifact={artifact} />;
+    case "diagram":
+      return <ChatArtifactDiagram artifact={artifact} />;
+    case "document":
+      return <ChatArtifactDocument artifact={artifact} />;
+    case "carousel":
+      return <ChatArtifactCarousel artifact={artifact} />;
+    case "chart":
+      return <ChatArtifactChart artifact={artifact} />;
+    case "parametric-chart":
+      return <ChatArtifactParametricChart artifact={artifact} />;
+    case "web-app":
+      return <ChatArtifactWebApp artifact={artifact} onSend={onSend} />;
+    case "image":
+      return <ChatArtifactImage artifact={artifact} />;
+    case "featured-card":
+      return <ChatArtifactFeaturedCard artifact={artifact} />;
+    case "comparison-card":
+      return <ChatArtifactComparisonCard artifact={artifact} />;
+    case "options-card":
+      return <ChatArtifactOptionsCard artifact={artifact} />;
+    case "recipe":
+      return <ChatArtifactRecipe artifact={artifact} />;
+    case "recommendation-carousel":
+      return <ChatArtifactRecommendationCarousel artifact={artifact} />;
+    case "quiz":
+      return <ChatArtifactQuiz artifact={artifact} />;
+    case "kpi-card":
+      return <ChatArtifactKpiCard artifact={artifact} />;
+    case "progress":
+      return <ChatArtifactProgress artifact={artifact} />;
+    case "status":
+      return <ChatArtifactStatus artifact={artifact} />;
+    case "audio":
+      return <ChatArtifactAudio artifact={artifact} />;
+    default:
+      return <ChatMarkdown text={artifactFallbackText(artifact)} />;
+  }
+}
+
+function useCopiedFlag() {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const trigger = useCallback((ok: boolean) => {
+    if (!ok) return;
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1500);
+  }, []);
+  return { copied, trigger };
+}
+
+function ModalFrame({
+  headingId,
+  panelRef,
+  title,
+  subtitle,
+  icon,
+  actions,
+  onClose,
+  children,
+}: {
+  headingId: string;
+  panelRef: React.RefObject<HTMLElement | null>;
+  title: string;
+  subtitle?: string;
+  icon?: React.ReactNode;
+  actions?: React.ReactNode;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  useDimLayer(true);
+  useModalPanelFocus({
+    active: true,
+    modal: true,
+    containerRef: panelRef,
+    initialFocusRef: panelRef,
+    onClose,
+  });
+
+  const modal = (
+    <div
+      className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-(--overlay) px-3 pb-3 pt-[calc(var(--window-controls-h)+8px)] backdrop-blur-[2px] sm:px-4"
+      onClick={onClose}
+    >
+      <section
+        ref={panelRef}
+        data-file-preview-dialog=""
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className="flex h-full max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none flex-col overflow-hidden rounded-xl border-hairline-strong bg-background shadow-popover"
+      >
+        <header className="flex min-h-9 shrink-0 flex-wrap items-center gap-1.5 border-b border-border bg-background py-1 pl-3 pr-1.5 text-footnote">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+            {icon}
+            <h2 id={headingId} className="truncate text-callout font-semibold text-foreground">
+              {title}
+            </h2>
+            {subtitle && (
+              <span className="shrink-0 truncate text-footnote text-muted-foreground">{subtitle}</span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {actions}
+            <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+            <IconButton label="Close" size="sm" variant="plain" onClick={onClose}>
+              <X aria-hidden="true" />
+            </IconButton>
+          </div>
+        </header>
+        <div className="min-h-0 flex-1 overflow-auto bg-surface p-4">{children}</div>
+      </section>
+    </div>
+  );
+
+  if (typeof document === "undefined") return modal;
+  return createPortal(modal, document.body);
+}
+
+function ArtifactPreviewModal({
+  target,
+  onClose,
+  onSend,
+}: {
+  target: ArtifactPreviewTarget;
+  onClose: () => void;
+  onSend?: (text: string) => void;
+}) {
+  const panelRef = useRef<HTMLElement>(null);
+  const headingId = useId();
+  const { copied, trigger } = useCopiedFlag();
+  const artifact = target.artifact;
+  const type = typeof artifact.type === "string" ? artifact.type : "";
+  const typeLabel = artifactTypeLabel(type);
+  const title =
+    typeof artifact.title === "string" && artifact.title ? artifact.title : typeLabel;
+  const subtitle = `Artifact · ${typeLabel}`;
+
+  const handleCopy = () => {
+    void copyText(artifactFallbackText(artifact)).then(trigger);
+  };
+  const handleExport = () => {
+    const text = artifactFallbackText(artifact);
+    downloadTextFile(safeFilename(title, "md"), text, "text/markdown;charset=utf-8");
+  };
+
+  return (
+    <ModalFrame
+      headingId={headingId}
+      panelRef={panelRef}
+      title={title}
+      subtitle={subtitle}
+      onClose={onClose}
+      actions={
+        <>
+          <Button variant="secondary" size="sm" onClick={handleCopy}>
+            {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
+            {copied ? "Copied" : "Copy"}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={handleExport}>
+            <Download className="icon-sm" aria-hidden="true" />
+            Export
+          </Button>
+        </>
+      }
+    >
+      <div className="mx-auto w-full max-w-(--chat-column-width)">
+        <FeatureBoundary label={type || "artifact"} resetKey={artifact}>
+          <ArtifactBody artifact={artifact} onSend={onSend} />
+        </FeatureBoundary>
+      </div>
+    </ModalFrame>
+  );
+}
+
+function FilePreviewModal({
   file,
-  modal,
   onClose,
   onReupload,
   loader = downloadChatFile,
 }: {
-  file: PreviewTarget;
-  modal: boolean;
+  file: FilePreviewTarget;
   onClose: () => void;
   onReupload?: () => void;
-  /** Injeksi loader untuk fixture dev; produksi tetap memakai unduhan Storage. */
   loader?: (fileId: string) => Promise<ChatFileDownloadResult>;
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const headingId = useId();
+  const { conversationId } = useChatStore();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState(false);
-  useDimLayer(expanded);
+  const [pdfPage, setPdfPage] = useState(1);
+  const [mdMode, setMdMode] = useState<"preview" | "source">("preview");
+  const [zoomIndex, setZoomIndex] = useState(() => ZOOM_STEPS.indexOf(100));
+  const [imageDims, setImageDims] = useState<{ w: number; h: number } | null>(null);
+  const [officeText, setOfficeText] = useState("");
+  const { copied, trigger } = useCopiedFlag();
   const showLineNumbers = useShowLineNumbers();
   const kind = previewKind(file.name, file.mimeType);
 
-  useModalPanelFocus({
-    active: true,
-    modal: modal || expanded,
-    containerRef: panelRef,
-    initialFocusRef: panelRef,
-    onClose: expanded ? () => setExpanded(false) : onClose,
-  });
+  useEffect(() => {
+    setPdfPage(1);
+    setMdMode("preview");
+    setZoomIndex(ZOOM_STEPS.indexOf(100));
+    setImageDims(null);
+    setOfficeText("");
+  }, [file.fileId, file.storagePath]);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,7 +352,9 @@ export function ChatFilePreviewPanel({
     setState({ status: "loading" });
     void (async () => {
       try {
-        const downloaded = await (file.storagePath ? downloadStoredFile(file.storagePath) : loader(file.fileId));
+        const downloaded = await (file.storagePath
+          ? downloadStoredFile(file.storagePath)
+          : loader(file.fileId));
         if (cancelled) return;
         if ("error" in downloaded) {
           setState({ status: "error", error: downloaded.error });
@@ -98,9 +368,10 @@ export function ChatFilePreviewPanel({
           kind === "text" || kind === "markdown"
             ? (await typed.text()).slice(0, MAX_TEXT_CHARS)
             : undefined;
+        const pdfPages = kind === "pdf" ? await countPdfPages(typed) : undefined;
         if (cancelled) return;
         objectUrl = URL.createObjectURL(typed);
-        setState({ status: "ready", blob: typed, url: objectUrl, text });
+        setState({ status: "ready", blob: typed, url: objectUrl, text, pdfPages });
       } catch {
         if (!cancelled) setState({ status: "error", error: "unknown" });
       }
@@ -111,14 +382,180 @@ export function ChatFilePreviewPanel({
     };
   }, [attempt, file.fileId, file.storagePath, kind, loader]);
 
-  useEffect(() => setExpanded(false), [file.fileId]);
-
-  const handleDownload = useCallback(() => {
-    if (state.status !== "ready") return;
-    downloadBlob(file.name, state.blob);
-  }, [file.name, state]);
-
   const ready = state.status === "ready" ? state : null;
+  const handleDownload = useCallback(() => {
+    if (!ready) return;
+    downloadBlob(file.name, ready.blob);
+  }, [file.name, ready]);
+
+  const handleOpenExternal = useCallback(() => {
+    const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
+    if (file.storagePath && bridge?.openFile) {
+      void bridge.openFile(file.storagePath, conversationId).then(
+        (error) => error && notify.error("Could not open the file."),
+        () => notify.error("Could not open the file."),
+      );
+      return;
+    }
+    if (ready?.url) {
+      window.open(ready.url, "_blank", "noopener,noreferrer");
+    }
+  }, [conversationId, file.storagePath, ready]);
+
+  const sizeValue = file.sizeBytes ?? ready?.blob.size ?? null;
+  const subtitleParts: string[] = [fileKindLabel(kind, file.name)];
+  if (kind === "pdf" && ready?.pdfPages) {
+    subtitleParts.push(`${ready.pdfPages} ${ready.pdfPages === 1 ? "page" : "pages"}`);
+  }
+  if (kind === "image" && imageDims) {
+    subtitleParts.push(`${imageDims.w}×${imageDims.h}`);
+  } else if (typeof sizeValue === "number" && sizeValue > 0) {
+    subtitleParts.push(formatSize(sizeValue));
+  }
+  const subtitle = subtitleParts.join(" · ");
+
+  const zoom = ZOOM_STEPS[zoomIndex] ?? 100;
+  const isOffice = kind === "docx" || kind === "xlsx" || kind === "csv" || kind === "pptx";
+
+  const downloadButton = (
+    <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
+      {() => (
+        <Button variant="secondary" size="sm" disabled={!ready}>
+          <Download className="icon-sm" aria-hidden="true" />
+          Download
+        </Button>
+      )}
+    </SaveMenu>
+  );
+
+  let actions: React.ReactNode = downloadButton;
+  if (kind === "pdf") {
+    const total = ready?.pdfPages ?? null;
+    actions = (
+      <>
+        <span className="px-1 text-footnote tabular-nums text-muted-foreground">
+          {total ? `Page ${pdfPage} / ${total}` : `Page ${pdfPage}`}
+        </span>
+        <IconButton
+          label="Previous page"
+          size="sm"
+          variant="plain"
+          disabled={!ready || pdfPage <= 1}
+          onClick={() => setPdfPage((p) => Math.max(1, p - 1))}
+        >
+          <Minus aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label="Next page"
+          size="sm"
+          variant="plain"
+          disabled={!ready || (total !== null && pdfPage >= total)}
+          onClick={() => setPdfPage((p) => (total ? Math.min(total, p + 1) : p + 1))}
+        >
+          <Plus aria-hidden="true" />
+        </IconButton>
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+        {downloadButton}
+        <Button variant="secondary" size="sm" disabled={!ready} onClick={handleOpenExternal}>
+          <ExternalLink className="icon-sm" aria-hidden="true" />
+          Open
+        </Button>
+      </>
+    );
+  } else if (isOffice) {
+    const appLabel = `Open in ${officeAppName(kind)}`;
+    actions = (
+      <>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!ready || !officeText}
+          onClick={() => void copyText(officeText).then(trigger)}
+        >
+          {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
+          {copied ? "Copied" : "Copy text"}
+        </Button>
+        {downloadButton}
+        <Button variant="secondary" size="sm" disabled={!ready} onClick={handleOpenExternal}>
+          <ExternalLink className="icon-sm" aria-hidden="true" />
+          {appLabel}
+        </Button>
+      </>
+    );
+  } else if (kind === "markdown") {
+    actions = (
+      <>
+        <SegmentedControl
+          label="Markdown view"
+          value={mdMode}
+          options={MARKDOWN_MODES}
+          onChange={setMdMode}
+        />
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!ready}
+          onClick={() => void copyText(ready?.text ?? "").then(trigger)}
+        >
+          {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+        {downloadButton}
+      </>
+    );
+  } else if (kind === "text") {
+    actions = (
+      <>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!ready}
+          onClick={() => void copyText(ready?.text ?? "").then(trigger)}
+        >
+          {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+        {downloadButton}
+      </>
+    );
+  } else if (kind === "image") {
+    actions = (
+      <>
+        <span className="px-1 text-footnote tabular-nums text-muted-foreground">{zoom}%</span>
+        <IconButton
+          label="Zoom out"
+          size="sm"
+          variant="plain"
+          disabled={!ready || zoomIndex <= 0}
+          onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
+        >
+          <Minus aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label="Zoom in"
+          size="sm"
+          variant="plain"
+          disabled={!ready || zoomIndex >= ZOOM_STEPS.length - 1}
+          onClick={() => setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
+        >
+          <Plus aria-hidden="true" />
+        </IconButton>
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!ready}
+          onClick={() => ready && void copyImage(ready.blob, file.name).then(trigger)}
+        >
+          {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+        {downloadButton}
+      </>
+    );
+  }
+
   const errorMessage =
     state.status !== "error"
       ? null
@@ -129,191 +566,170 @@ export function ChatFilePreviewPanel({
           unknown: "This file could not be loaded because of an unknown error.",
         }[state.error];
 
-  const card = (
-    <aside
-      ref={panelRef}
-      role={modal || expanded ? "dialog" : undefined}
-      aria-modal={modal || expanded ? "true" : undefined}
-      aria-labelledby={headingId}
-      tabIndex={-1}
-      className={expanded ? EXPANDED_CARD : CARD}
+  return (
+    <ModalFrame
+      headingId={headingId}
+      panelRef={panelRef}
+      title={file.name}
+      subtitle={subtitle}
+      icon={<FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-5 w-auto shrink-0" />}
+      actions={actions}
+      onClose={onClose}
     >
-      <PanelHeader
-        title={file.name}
-        subtitle={extensionLabel(file.name)}
-        headingId={headingId}
-        onClose={onClose}
-        closeLabel="Close file preview"
-        closeVariant="close"
-        actions={
-          <>
-            <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
-              {() => (
-                <IconButton label="Download file" size="sm" variant="secondary" showTooltip>
-                  <Download aria-hidden="true" />
-                </IconButton>
-              )}
-            </SaveMenu>
-            <IconButton
-              label={expanded ? "Collapse preview" : "Expand preview"}
-              size="sm"
-              variant="secondary"
-              showTooltip
-              onClick={() => setExpanded((value) => !value)}
-              aria-pressed={expanded}
-            >
-              {expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
-            </IconButton>
-          </>
-        }
-      />
+      {state.status === "loading" && (
+        <div
+          role="status"
+          className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground"
+        >
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          Loading file…
+        </div>
+      )}
 
-      <div className="min-h-0 flex-1 overflow-auto bg-surface-2/40 p-3">
-        {state.status === "loading" && (
-          <div
-            role="status"
-            className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground"
-          >
-            <Loader2 className="size-4 animate-spin" aria-hidden />
-            Loading file…
-          </div>
-        )}
+      {state.status === "error" && (
+        <div
+          role="alert"
+          className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
+        >
+          <p className="text-body text-muted-foreground">{errorMessage}</p>
+          {(state.error === "network" || state.error === "unknown") && (
+            <Button variant="secondary" size="sm" onClick={() => setAttempt((count) => count + 1)}>
+              Try again
+            </Button>
+          )}
+          {state.error === "expired" && (
+            <Button variant="secondary" size="sm" onClick={onReupload}>
+              Upload again
+            </Button>
+          )}
+          {state.error === "forbidden" && (
+            <Button variant="secondary" size="sm" onClick={onClose}>
+              Close
+            </Button>
+          )}
+        </div>
+      )}
 
-        {state.status === "error" && (
-          <div
-            role="alert"
-            className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
-          >
-            <p className="text-body text-muted-foreground">{errorMessage}</p>
-            {state.error === "network" && (
-              <UnstyledButton
-                type="button"
-                onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
-              >
-                Try again
-              </UnstyledButton>
-            )}
-            {state.error === "expired" && (
-              <UnstyledButton
-                type="button"
-                onClick={onReupload}
-                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
-              >
-                Upload again
-              </UnstyledButton>
-            )}
-            {state.error === "forbidden" && (
-              <UnstyledButton
-                type="button"
-                onClick={onClose}
-                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
-              >
-                Close
-              </UnstyledButton>
-            )}
-            {state.error === "unknown" && (
-              <UnstyledButton
-                type="button"
-                onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
-              >
-                Try again
-              </UnstyledButton>
-            )}
-          </div>
-        )}
-
-        {ready && kind === "image" && (
-          <div className="flex min-h-full items-center justify-center rounded-lg border-hairline bg-background p-3">
-            <img
-              src={ready.url}
-              alt={file.name}
-              className="max-h-full max-w-full rounded object-contain"
-            />
-          </div>
-        )}
-        {ready && kind === "pdf" && (
-          <iframe
+      {ready && kind === "image" && (
+        <div className="flex min-h-full items-center justify-center rounded-lg border-hairline bg-background p-4">
+          <img
             src={ready.url}
-            title={file.name}
-            className="h-full min-h-[24rem] w-full rounded-lg border-hairline bg-paper"
+            alt={file.name}
+            onLoad={(event) => {
+              const img = event.currentTarget;
+              if (img.naturalWidth && img.naturalHeight) {
+                setImageDims({ w: img.naturalWidth, h: img.naturalHeight });
+              }
+            }}
+            style={zoom === 100 ? undefined : { width: `${zoom}%`, maxWidth: "none" }}
+            className={zoom === 100 ? "max-h-full max-w-full rounded object-contain" : "h-auto rounded object-contain"}
           />
-        )}
-        {ready && kind === "markdown" && (
-          <article className="mx-auto w-full max-w-3xl rounded-lg border-hairline bg-background p-5">
+        </div>
+      )}
+
+      {ready && kind === "pdf" && (
+        <iframe
+          key={`${ready.url}#page=${pdfPage}`}
+          src={`${ready.url}#page=${pdfPage}`}
+          title={file.name}
+          className="h-full min-h-[24rem] w-full rounded-lg border-hairline bg-paper"
+        />
+      )}
+
+      {ready && kind === "markdown" &&
+        (mdMode === "preview" ? (
+          <article className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline bg-background p-5">
             <ChatMarkdown text={ready.text ?? ""} />
           </article>
-        )}
-        {ready && kind === "text" && (
+        ) : (
           <CodeView
             code={(ready.text ?? "").replace(/\n$/, "")}
-            language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
+            language="markdown"
             lineNumbers={showLineNumbers}
             wrap
             label={file.name}
-            className="mx-auto w-full max-w-3xl rounded-lg border-hairline"
+            className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
           />
-        )}
-        {ready && (kind === "docx" || kind === "xlsx" || kind === "csv" || kind === "pptx") && (
-          <Suspense
-            fallback={
-              <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-                Preparing Office preview…
-              </div>
-            }
-          >
-            <ChatOfficePreview
-              blob={ready.blob}
-              kind={kind}
-              name={file.name}
-              onDownload={handleDownload}
-            />
-          </Suspense>
-        )}
-        {ready && kind === "audio" && (
-          <div className="flex h-full items-center justify-center rounded-lg border-hairline bg-background p-4">
-            <audio src={ready.url} controls className="w-full" />
-          </div>
-        )}
-        {ready && kind === "video" && (
-          <div className="flex h-full items-center justify-center rounded-lg border-hairline bg-background p-3">
-            <video src={ready.url} controls className="max-h-full max-w-full rounded" />
-          </div>
-        )}
-        {ready && kind === "unsupported" && (
-          <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border-hairline bg-background p-6 text-center">
-            <FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-16 w-auto" />
-            <p className="max-w-xs text-body text-muted-foreground">This file type cannot be shown here yet. Download it to open it on your device.</p>
-            <UnstyledButton
-              type="button"
-              onClick={handleDownload}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
-            >
-              <Download className="icon-sm" aria-hidden />
-              Download file
-            </UnstyledButton>
-          </div>
-        )}
-      </div>
-    </aside>
-  );
+        ))}
 
-  if (!expanded || typeof document === "undefined") return card;
-  return createPortal(
-    <div
-      className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-[var(--overlay)] px-3 pb-2 pt-[calc(var(--window-controls-h)+8px)] backdrop-blur-[2px] sm:px-4"
-      onClick={() => setExpanded(false)}
-    >
-      <div
-        data-file-preview-dialog=""
-        className="h-full max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {card}
-      </div>
-    </div>,
-    document.body,
+      {ready && kind === "text" && (
+        <CodeView
+          code={(ready.text ?? "").replace(/\n$/, "")}
+          language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
+          lineNumbers={showLineNumbers}
+          wrap
+          label={file.name}
+          className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
+        />
+      )}
+
+      {ready && isOffice && (
+        <Suspense
+          fallback={
+            <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
+              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              Preparing Office preview…
+            </div>
+          }
+        >
+          <ChatOfficePreview
+            blob={ready.blob}
+            kind={kind}
+            name={file.name}
+            onDownload={handleDownload}
+            onTextReady={setOfficeText}
+          />
+        </Suspense>
+      )}
+
+      {ready && kind === "audio" && (
+        <div className="flex h-full items-center justify-center rounded-lg border-hairline bg-background p-4">
+          <audio src={ready.url} controls className="w-full" />
+        </div>
+      )}
+
+      {ready && kind === "video" && (
+        <div className="flex h-full items-center justify-center rounded-lg border-hairline bg-background p-3">
+          <video src={ready.url} controls className="max-h-full max-w-full rounded" />
+        </div>
+      )}
+
+      {ready && kind === "unsupported" && (
+        <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border-hairline bg-background p-6 text-center">
+          <FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-16 w-auto" />
+          <p className="max-w-xs text-body text-muted-foreground">
+            This file type cannot be shown here yet. Download it to open it on your device.
+          </p>
+          <Button variant="secondary" size="sm" onClick={handleDownload}>
+            <Download className="icon-sm" aria-hidden="true" />
+            Download
+          </Button>
+        </div>
+      )}
+    </ModalFrame>
   );
+}
+
+/**
+ * Modal pratinjau berkas dan artefak di tengah layar (25c.4, tab T5; bingkai T4).
+ * Menggantikan panel geser kanan warisan: semua pembuka (rail Files, artefak non-inline, kartu berkas) memakai modal ini.
+ */
+export function ChatFilePreviewPanel({
+  file,
+  onClose,
+  onReupload,
+  onSend,
+  loader = downloadChatFile,
+}: {
+  file: PreviewTarget;
+  onClose: () => void;
+  onReupload?: () => void;
+  onSend?: (text: string) => void;
+  /** Injeksi loader untuk fixture dev/test; produksi tetap memakai unduhan Storage. */
+  loader?: (fileId: string) => Promise<ChatFileDownloadResult>;
+}) {
+  if (isArtifactPreview(file)) {
+    return <ArtifactPreviewModal target={file} onClose={onClose} onSend={onSend} />;
+  }
+  return <FilePreviewModal file={file} onClose={onClose} onReupload={onReupload} loader={loader} />;
 }
