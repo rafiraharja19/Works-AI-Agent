@@ -1,5 +1,6 @@
 """Tes rute proses shell latar per percakapan (25c.6): GET /api/background/processes & POST .../stop."""
 
+import json
 import os
 import sys
 import tempfile
@@ -23,7 +24,7 @@ with (
     import main
     import process_manager
     import run_context
-    from store import db
+    from store import audit, db
 
 
 class BackgroundProcessesApiTests(unittest.TestCase):
@@ -130,6 +131,54 @@ class BackgroundProcessesApiTests(unittest.TestCase):
             json={"conversation_id": "conv-a", "extra": True},
         )
         self.assertEqual(res_post.status_code, 422)
+
+    def test_stop_success_writes_one_audit_log_row_without_command_or_secrets(self) -> None:
+        prefix = f'& "{sys.executable}"' if sys.platform == "win32" else f'"{sys.executable}"'
+        p1 = self._start_sleep_process(
+            "conv-a",
+            command=f'{prefix} -c "import time; time.sleep(30)" # supersecretval123',
+            env={"MY_TOKEN": "supersecretval123"},
+        )
+        self.assertEqual(audit.recent(10, "process_manage"), [])
+
+        res = self.client.post(f"/api/background/processes/{p1.id}/stop", json={"conversation_id": "conv-a"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["status"], "stopped")
+
+        rows = audit.recent(10, "process_manage")
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["tool"], "process_manage")
+        self.assertEqual(row["tier"], "read")
+        self.assertEqual(row["decision"], "executed")
+        self.assertEqual(row["actor"], "user")
+        self.assertEqual(row["channel"], "desktop")
+        self.assertEqual(row["conversation_id"], "conv-a")
+        self.assertEqual(row["summary"], f"stop {p1.id}")
+        self.assertEqual(json.loads(row["detail"]), {"process_id": p1.id})
+        self.assertNotIn("supersecretval123", row["summary"])
+        self.assertNotIn("supersecretval123", row["detail"])
+        self.assertNotIn("time.sleep", row["summary"])
+        self.assertNotIn("time.sleep", row["detail"])
+
+    def test_rejected_stop_writes_no_audit_log(self) -> None:
+        p_shell = self._start_sleep_process("conv-a")
+        p_ownerless = self._start_sleep_process(None)
+        p_agent = self._start_sleep_process("conv-a", kind="agent")
+
+        for pid, conv in (
+            (p_shell.id, "conv-b"),
+            (p_ownerless.id, "conv-a"),
+            (p_agent.id, "conv-a"),
+            ("p999999", "conv-a"),
+        ):
+            res = self.client.post(f"/api/background/processes/{pid}/stop", json={"conversation_id": conv})
+            self.assertEqual(res.status_code, 404)
+
+        self.assertEqual(p_shell.status, "running")
+        self.assertEqual(p_ownerless.status, "running")
+        self.assertEqual(p_agent.status, "running")
+        self.assertEqual(audit.recent(10), [])
 
 
 if __name__ == "__main__":

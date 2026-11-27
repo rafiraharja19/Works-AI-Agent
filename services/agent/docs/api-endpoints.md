@@ -194,7 +194,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/background/{run_id}/cancel` | Bearer | Batalkan tugas yang masih berjalan | 404, 409 |
 | `POST /api/background/{run_id}/seen` | Bearer | Tandai dibaca (hilang dari hitungan Inbox) | 404 |
 | `GET /api/background/processes` | Bearer | Daftar proses shell latar (`process_manager`, `kind="shell"`) milik `conversation_id` tertentu (`?conversation_id=`, 25c.6): `{processes[{id, command, label, status, exit_code, started_at, finished_at}]}`; teks `command` disensor rahasia; tidak menampilkan proses percakapan lain atau tanpa pemilik | 422 |
-| `POST /api/background/processes/{process_id}/stop` | Bearer | Hentikan satu proses shell latar milik `conversation_id` (25c.6): body `{conversation_id}`; menolak 404 bila id tidak ada, bukan `kind="shell"`, atau milik percakapan lain | 404, 422 |
+| `POST /api/background/processes/{process_id}/stop` | Bearer | Hentikan satu proses shell latar milik `conversation_id` (25c.6): body `{conversation_id}`; menolak 404 bila id tidak ada, bukan `kind="shell"`, atau milik percakapan lain; dicatat di audit | 404, 422 |
 | `GET /api/workflows` | Bearer | Workflow (15.5-g): definisi `{id, name, steps}` + `max_steps` (20) | 401 |
 | `POST /api/workflows` | Bearer | Body `{name (1-80), steps (1-20)}`; langkah `{id, type: agent+instruction \| approval+message}`; `{{input}}` dan `{{steps.<id>.output}}` hanya ke langkah sebelumnya; maks 50 workflow | 409, 422 |
 | `PUT /api/workflows/{workflow_id}` | Bearer | Body `{name?, steps?}` (run yang sudah jalan memakai salinannya sendiri) | 404, 422 |

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import background
 import process_manager
 from secret_redaction import redact_secrets, redact_values
+from store import audit
 
 router = APIRouter()
 
@@ -121,4 +122,14 @@ async def stop_background_process(process_id: str, body: StopProcessBody) -> dic
     if info is None or info.kind != "shell" or info.conversation_id != body.conversation_id:
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Background process not found."})
     await asyncio.to_thread(process_manager.stop, info)
+    await asyncio.to_thread(
+        audit.record_quietly,
+        "process_manage",
+        "read",
+        "executed",
+        summary=f"stop {info.id}",
+        detail={"process_id": info.id},
+        conversation_id=body.conversation_id,
+        actor="user",
+    )
     return _process_public(info)
