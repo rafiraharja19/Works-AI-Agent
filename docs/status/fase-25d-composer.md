@@ -28,3 +28,15 @@ Permintaan pemilik 2026-11-27 (4 foto: composer main + side, menu attach, menu m
 - Beda dari draf: popover dikerjakan sebelum composer karena keduanya mengubah `styles.css`; Drive dipecah jadi spike ⏸ dan pemulihan 🔒.
 - 25b bergeser ke rilis 1.12.3; 29.11 dan 30.2 dicatat setelah 25d.
 - Berikutnya: PR dokumen, menunggu merge oleh pemilik.
+
+## Revisi 2026-11-27: semua kartu dropdown
+Permintaan pemilik (foto 1 menu ⋯ percakapan, foto 2 menu ⋯ code block; foto 3 sama dengan foto 2): semua kartu dropdown Works memakai gaya kartu D2, lebih kecil, lebih ramping, teks lebih kecil, latar kontras dengan halaman. Disimpan sebagai acuan di `works-design.md` Lampiran A §11, memory Planner, dan `docs/PLAN.md` (baris 25d). Mockup tab D7.
+
+Audit (`apps/ui/src`, 2026-11-27):
+- Primitive `components/ui/dropdown-menu.tsx`: content `rounded-lg bg-background p-1.5`, item `px-2 py-[7px] text-callout gap-2.5`, ikon `size-4`, `wide` = 250 px. `components/ui/select.tsx`: daftar di Popover `p-1`, baris `px-2 py-1.5 text-callout`.
+- 24 `DropdownMenuContent` di 18 berkas: `chat-actions.tsx:195`, `chat-artifact-document.tsx:105` (`min-w-40`), `chat-code-block.tsx:229`, `chat-mode-picker.tsx:71` (`w-72`), `chat-section-actions.tsx:47` (lebar 20rem, item `min-h-11`), `conversation-menu.tsx:80` (`wide`), `files/attach-menu.tsx:135` (`min-w-64 rounded-xl p-1.5`), `inspector/files-card.tsx:122`, `inspector/git-row.tsx:89` (`wide`), `knowledge/waiting-tab.tsx:30`, `model-picker.tsx:58` (`w-72`), `settings/keys-section.tsx:276,354,427`, `settings/providers-section.tsx:274,509,835`, `settings/subagents-section.tsx:305,404,520`, `side-chat-layout-menu.tsx:48` (`wide`), `sidebar-recents.tsx:297` (`rounded-xl p-1.5 shadow-popover`), `tasks/jobs-tab.tsx:365`, `ui/list-toolbar.tsx:101`.
+- Menu buatan sendiri: menu `/` di `chat-composer.tsx:146` (`rounded-xl bg-surface p-1.5`, baris `min-h-10 text-body`), dirombak di 30.2.
+- Bukan menu pilihan (tidak termasuk): `chat-explain-markers.tsx:83`, `style-dashboard.tsx:309`, `ui/date-time-field.tsx:198,263`.
+- SaveMenu (25d.6) akan memakai `DropdownMenu`, jadi ikut gaya ini otomatis.
+
+Rencana: 25d.1 diperluas dari "varian compact untuk 3 menu" menjadi "gaya baru bawaan primitive untuk semua dropdown". Menunggu persetujuan D7 dan merge PR.

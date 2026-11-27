@@ -307,6 +307,20 @@ mark.f{background:#ffe08a;color:inherit;border-radius:2px}mark.f.cur{background:
 .pop .mi .tag{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--border-strong);color:var(--muted)}
 .pop .mi small{margin-left:auto;color:var(--muted);font-size:11px}
 .pop .scrollbox{max-height:300px;overflow:auto}
+.pop.cur{background:var(--bg);padding:6px}
+.pop.cur .mi{padding:7px 8px;font-size:13px;gap:10px;border-radius:8px}
+.pop.cur .mi svg{width:16px;height:16px;color:var(--muted)}
+.pop.cur .mi .d{display:block;font-size:11px;color:var(--muted)}
+.pop.cur .gl{font-size:12px;color:var(--muted);padding:6px 8px 2px}
+.pop.cur hr{border:0;border-top:.5px solid var(--border);margin:4px 2px}
+.pop.new .mi svg{color:var(--muted)}
+.pop .mi.dis{opacity:.45}
+.pop .sw{margin-left:auto;width:30px;height:18px;border-radius:999px;background:var(--border-strong);position:relative;flex:none}
+.pop .sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.pop.new .sw{width:24px;height:14px}.pop.new .sw::after{width:10px;height:10px}
+.d7cell{position:relative;min-height:470px}
+.d7cell .pop{bottom:auto;top:36px;right:6px}
+.d7cell .pop.left{right:auto;left:6px}
 .plg{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;flex:none;font:700 9px/1 var(--sans);color:#fff}
 .pop.now .plg{display:none}
 .plg.gemini{background:linear-gradient(135deg,#4285f4,#9b72cb,#d96570)}
@@ -375,6 +389,21 @@ const IC = {
   dl: svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'),
   folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   chev: svg('<path d="m6 9 6 6 6-6"/>'),
+  msg: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+  play: svg('<path d="m6 4 14 8-14 8z"/>'),
+  check: svg('<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11"/>'),
+  mark: svg('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'),
+  goal: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
+  shrink: svg('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>'),
+  cup: svg('<path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/>'),
+  pen: svg('<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'),
+  branch: svg('<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6 8v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8M12 12v4"/>'),
+  box: svg('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>'),
+  mask: svg('<path d="M2 12c0-4 4-6 10-6s10 2 10 6-3 6-6 6c-2 0-3-2-4-2s-2 2-4 2c-3 0-6-2-6-6z"/>'),
+  expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  copy: svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  trash: svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
 };
 const GD = `<svg class="gdrive" viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9 9 0 0 0 0 53h27.5z" fill="#00ac47"/><path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" fill="#ea4335"/><path d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>`;
 const MODES = [
@@ -528,11 +557,38 @@ function d6(mode, st) {
   }
 }
 
+/* ---------- D7 semua dropdown ---------- */
+function d7(mode, st) {
+  st = st || "chat";
+  const now = mode === "now";
+  const cls = now ? "cur" : "new";
+  const it = (ic, t, extra = "", c = "") => `<div class="mi ${c}">${ic}<span class="t">${t}</span>${extra}</div>`;
+  const W = (w) => now ? Math.round(w * 1.25) : w;
+  const cells = {
+    chat: ["Menu ⋯ percakapan (foto 1)", "", W(210), "",
+      it(IC.msg, "Side chat", "<small>Ctrl+;</small>") + it(IC.play, "Background tasks") + it(IC.check, "Plan") + it(IC.mark, "Chapters", "", "dis") + it(IC.goal, "Set goal") + "<hr>" +
+      it(IC.dl, "Run in background", "", "dis") + it(IC.shrink, "Shorten history") + it(IC.cup, `Keep computer awake<span class="d">Only while this chat runs</span>`, `<span class="sw"></span>`) + "<hr>" +
+      it(IC.up, "Export") + it(IC.pen, "Rename") + it(IC.branch, "Branch from here") + it(IC.box, "Archive") + "<hr>" + it(IC.mask, "New incognito chat")],
+    code: ["Menu ⋯ code block (foto 2)", `<div class="cblk"><header><span class="l">python · kalkulator.py</span><button class="ib">⤢ Expand</button><button class="ib on">⋯</button><button class="ib">⎘ Copy code</button></header><pre>a = float(input("Angka pertama: "))\nb = float(input("Angka kedua: "))\nprint(a ** b)</pre></div>`, W(170), "",
+      it(IC.expand, "Expand") + it(IC.play, "Run") + it(IC.search, "Search in block") + it(IC.dl, "Download") + it(IC.list, "Line numbers", `<span class="ck">✓</span>`)],
+    row: ["Menu ⋯ baris Settings (provider, kunci, subagent, jobs)", "", W(170), "",
+      it(IC.pen, "Edit") + it(IC.copy, "Duplicate") + it(IC.play, "Test connection") + "<hr>" + it(IC.trash, "Delete", "", "") ],
+    select: ["Select (Settings: font, bahasa, zona waktu)", `<div class="cblk" style="width:230px"><header><span class="l">Font</span><button class="ib on">Inter ⌄</button></header></div>`, 230, "left",
+      `<div class="mi hl"><span class="t">Inter<span class="d">Bawaan</span></span><span class="ck">✓</span></div><div class="mi"><span class="t">SF Pro</span></div><div class="mi"><span class="t">Plus Jakarta Sans</span></div><div class="mi"><span class="t">JetBrains Mono<span class="d">Monospace</span></span></div>`],
+    slash: ["Menu / di composer", "", W(320), "left",
+      ["summarize", "Ringkas percakapan"], ["plan", "Buat rencana"], ["goal", "Tetapkan tujuan"], ["clear", "Bersihkan composer"]],
+  };
+  let [title, body, w, side, menu] = cells[st];
+  if (st === "slash") menu = menu.map(([c, d], i) => `<div class="mi ${i === 0 ? "hl" : ""}"><span style="color:var(--link);font-family:var(--mono)">/</span><span class="t">${c}<span class="d">${d}</span></span></div>`).join("");
+  const pop = `<div class="pop ${cls} ${side}" style="width:${w}px">${menu}</div>`;
+  return `<div class="win">${TB("Works")}<div class="d5grid"><div class="d7cell"><h5>${title}</h5>${body}${pop}</div></div></div>`;
+}
+
 const VIEWS = {
   d1: { label: "D1 Composer", r: d1, no: "PERTAMA 1–4", sl: "25d.2", states: [["idle", "Idle (kosong, tidak fokus)"], ["focus", "Diklik / fokus"], ["typing", "Mengetik"], ["sent", "Setelah kirim"], ["draft", "Ada draf, tidak fokus"], ["attach", "Ada lampiran"], ["side", "Side chat"], ["anim", "Transisi"]],
     note: "Idle = satu strip setinggi tombol model dan attach: placeholder, +, Mode, Model, Mic, Send di satu baris. Klik, fokus keyboard, paste, atau drop berkas membuka ke ukuran sekarang. Setelah kirim kembali menjadi strip (fokus keyboard tetap di composer, ketik satu huruf langsung membuka lagi). Ada draf atau lampiran = tetap besar (KD-2). Transisi tinggi + opacity 180 ms ease-out, mati bila prefers-reduced-motion. Radius 16 px (KB-10)." },
   d2: { label: "D2 Menu attach", r: d2, no: "KEDUA 1–3, 6", sl: "25d.1 · 25d.5", states: [["on", "Drive terhubung"], ["off", "Drive belum terhubung"]],
-    note: "Kartu lebih ringkas (lebar 200 px, padding 5 × 8 px), latar lebih gelap dari halaman (token baru <code>--pop</code> di 3 tema), teks 12 px, ikon 16 px. Tambah Google Drive (Picker Google, alur di D6). Belum terhubung = label Connect; klik membuka D6 Masuk." },
+    note: "Kartu lebih ringkas (lebar 200 px, padding 5 × 8 px), latar lebih gelap dari halaman (token baru <code>--pop</code> di 3 tema), teks 12 px, ikon 14 px. Tambah Google Drive (Picker Google, alur di D6). Belum terhubung = label Connect; klik membuka D6 Masuk." },
   d3: { label: "D3 Menu mode", r: d3, no: "KEDUA 1–3, 5", sl: "25d.1", note: "Ikon Hand / ListOrdered / Zap (sama dengan tombol pemicu) di kiri tiap mode. Judul 12 px, penjelasan 11 px redup. Lebar 236 px (dari 288)." },
   d4: { label: "D4 Menu model", r: d4, no: "KEDUA 1–4", sl: "25d.3", states: [["few", "Sedikit model"], ["many", "Banyak model (gulir)"]],
     note: "Logo provider 16 px di kiri nama model; model dikelompokkan per provider (judul grup kecil) sehingga <code>provider_id</code> mentah per baris hilang. Tinggi daftar maks 300 px lalu gulir; Manage models tetap terlihat di bawah. Logo di mockup = penanda warna; irisan 25d.3 memakai SVG resmi per provider, cadangan huruf awal. Nama ramah model tetap urusan 29.11." },
@@ -540,6 +596,8 @@ const VIEWS = {
     note: "Setiap tombol download membuka menu kecil (perilaku SaveMenu TaskuBuddy): Download, Save to Google Drive (folder tujuan di bawahnya), Change destination folder…. Diagram punya format sendiri (SVG/PNG). Bila Drive belum dikonfigurasi, tombol tetap langsung mengunduh seperti sekarang. Teks diambil dari string i18n lama (<code>files.save.*</code>)." },
   d6: { label: "D6 Alur Drive", r: d6, no: "KEDUA 6, KETIGA", sl: "25d.4 ⏸ · 25d.5 🔒", states: [["connect", "Masuk"], ["picker", "Picker (upload)"], ["progress", "Mengunduh ke chat"], ["saved", "Tersimpan"], ["error", "Galat"]],
     note: "Masuk Google sekali per sesi (token hanya di memori, scope <code>drive.file</code>, seperti kode lama). Upload: Picker Google memilih berkas, berkas diunduh lalu masuk sebagai lampiran biasa (Google Docs diekspor ke DOCX/XLSX/PNG). Simpan: toast dengan Open. Galat: toast merah dengan Retry." },
+  d7: { label: "D7 Semua dropdown", r: d7, no: "Revisi 2026-11-27 (foto 1–2)", sl: "25d.1", states: [["chat", "Menu ⋯ percakapan"], ["code", "Menu ⋯ code block"], ["row", "Menu ⋯ baris Settings"], ["select", "Select"], ["slash", "Menu /"]],
+    note: "Gaya kartu D2 menjadi bawaan semua dropdown Works: latar <code>--pop</code> (lebih gelap dari halaman di tema terang dan Tasku, lebih gelap dari kartu di tema gelap), padding kartu 3 px, baris 5 × 8 px, teks 12 px, penjelasan 11 px, ikon 14 px redup, radius baris 6 px, sorot <code>--pop-hl</code>, garis pemisah 0,5 px. Diubah sekali di primitive <code>DropdownMenu</code> dan <code>Select</code>; override ukuran per pemanggil dihapus. Menu / composer memakai gaya ini saat dirombak di 30.2. Kartu isi (penjelasan istilah, Style dashboard, kalender) tidak termasuk." },
 };
 const FLAGS = {
   d6: "Perlu spike dulu di 25d.4: kode lama memakai Google Identity Services di browser dengan kunci VITE_* yang dibatasi origin web TaskuBuddy. Works berjalan di Electron (origin lokal), jadi cara masuk Google (popup GIS, atau OAuth loopback lewat backend seperti google_oauth.py untuk Gmail) harus dibuktikan dulu. Butuh OAuth client ID, API key Picker, dan App ID proyek Google Cloud dari pemilik.",
