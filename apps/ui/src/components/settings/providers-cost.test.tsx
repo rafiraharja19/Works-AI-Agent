@@ -51,6 +51,8 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
   it("shows the price on every model row: Free, in / out, or No price", async () => {
     stub(["big"]);
     renderWithApp(<ProvidersSection />);
+    const groqGroup = await screen.findByRole("group", { name: "groq" });
+    fireEvent.click(within(groqGroup).getAllByRole("button")[0]);
     expect(await screen.findByText("Free")).toBeTruthy();
     expect(screen.getByText("$3 / $15")).toBeTruthy();
     expect(screen.getByText("$0.15 / $0.60")).toBeTruthy();

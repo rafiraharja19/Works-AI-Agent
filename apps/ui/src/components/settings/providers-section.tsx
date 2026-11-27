@@ -84,6 +84,9 @@ function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone:
         }
       }}
     >
+      <Row label="Enabled">
+        <Switch aria-label="Enabled" checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} />
+      </Row>
       <FormRow label="ID" description="Lowercase letters, digits, - and _.">
         <input aria-label="ID" className={inputClass} value={form.id} disabled={editing} onChange={(e) => set("id", e.target.value.toLowerCase())} required pattern="[a-z][a-z0-9_-]{0,31}" placeholder="groq" />
       </FormRow>
@@ -105,7 +108,7 @@ function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone:
       <FormRow label="Key reference" description={dev ? "env:NAME reads the saved key (or .env); secret:name reads only the saved key. See the API keys tab." : "secret:name reads a key saved under API keys."}>
         <input aria-label="Key reference" className={inputClass} value={form.api_key_ref} onChange={(e) => set("api_key_ref", e.target.value)} placeholder={dev ? "env:GROQ_API_KEY" : "secret:groq_api_key"} />
       </FormRow>
-      <FormRow label="Extra keys (rotation)" description="Optional, one reference per line (up to 7). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it.">
+      <FormRow label="Extra keys (rotation)" description="Optional, one reference per line (up to 49). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it.">
         <textarea aria-label="Extra keys (rotation)" className={textareaClass} rows={3} value={form.extra_keys} onChange={(e) => set("extra_keys", e.target.value)} spellCheck={false} placeholder={"env:GROQ_API_KEY_2\nsecret:groq_key_3"} />
       </FormRow>
       <FormRow label="Key order" description="Take turns spreads calls over all keys. Main key first uses the first key until it rests or is turned off, then falls back to the next, and returns once the first is ready again.">
@@ -122,9 +125,6 @@ function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone:
       <FormRow label="Daily request limit" description="Empty = unlimited.">
         <input aria-label="Daily request limit" className={inputClass} value={form.daily_request_limit} onChange={(e) => set("daily_request_limit", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
       </FormRow>
-      <Row label="Enabled">
-        <Switch aria-label="Enabled" checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} />
-      </Row>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
         {onBack ? (
           <Button size="sm" type="button" variant="secondary" onClick={onBack} className="mr-auto">
@@ -583,9 +583,9 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
   const groups = [...new Set(order)]
     .map((id) => ({ id, name: nameOf(id), total: all.filter((model) => model.provider_id === id).length, rows: hits.filter((model) => model.provider_id === id) }))
     .filter((group) => group.rows.length > 0);
-  // Terbuka: saat mencari semua grup yang berhasil; selain itu pilihan pemilik, lalu bawaan (semua bila total <= 8, selain itu grup pertama dan grup yang memuat baris terbuka).
-  const isOpen = (group: (typeof groups)[number], index: number) =>
-    needle ? true : ui.groupOpen[group.id] ?? (all.length <= GROUP_LIMIT || index === 0 || group.rows.some((model) => model.model_id === open));
+  // Terbuka: saat mencari semua grup yang cocok; selain itu pilihan pemilik, atau grup yang memuat model yang sedang dibuka (KC-5, 25c.1).
+  const isOpen = (group: (typeof groups)[number]) =>
+    needle ? true : (ui.groupOpen[group.id] ?? group.rows.some((model) => model.model_id === open));
 
   return (
     <PaneCard
@@ -615,8 +615,8 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
             </Button>
           </div>
         ) : (
-          groups.map((group, index) => {
-            const expanded = isOpen(group, index);
+          groups.map((group) => {
+            const expanded = isOpen(group);
             const more = !needle && group.rows.length > GROUP_LIMIT;
             const showAll = ui.groupAll[group.id] ?? false;
             const shown = expanded ? (more && !showAll ? group.rows.slice(0, GROUP_LIMIT) : group.rows) : [];

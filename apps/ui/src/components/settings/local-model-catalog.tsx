@@ -426,14 +426,10 @@ export function LocalModelCatalog({
     rows: hits.filter((entry) => entry.group === group),
   })).filter((group) => group.rows.length > 0);
 
-  const firstGroup = groups[0]?.name;
   const isGroupOpen = (name: LocalCatalogGroup, rows: LocalCatalogModel[]) => {
     if (needle) return true;
     if (groupOpen[name] !== undefined) return groupOpen[name];
-    return (
-      name === firstGroup ||
-      rows.some((entry) => entry.ref === openRef || (pull && pull.model === entry.ref && pull.state !== "cancelled"))
-    );
+    return rows.some((entry) => entry.ref === openRef);
   };
 
   const isInstalled = (entry: LocalCatalogModel) =>
@@ -493,6 +489,8 @@ export function LocalModelCatalog({
           groups.map((group) => {
             const expanded = isGroupOpen(group.name, group.rows);
             const installedCount = group.rows.filter((entry) => (entry.runs_on === "cloud" ? isCloudAdded(entry) : isInstalled(entry))).length;
+            const activePullEntry = pull?.state === "running" ? group.rows.find((entry) => entry.ref === pull.model) : undefined;
+            const groupProg = activePullEntry && pull ? progressCaption(pull) : null;
             return (
               <div key={group.name} role="group" aria-label={group.name} className="border-t-[0.5px] border-border first:border-t-0">
                 <UnstyledButton
@@ -507,6 +505,26 @@ export function LocalModelCatalog({
                   <small className="text-footnote text-muted-foreground">
                     {`${group.rows.length} ${group.rows.length === 1 ? "model" : "models"}${installedCount ? ` · ${installedCount} ${group.name === "Cloud" ? "added" : "installed"}` : ""}`}
                   </small>
+                  {!expanded && activePullEntry && groupProg ? (
+                    <span className="ml-auto flex min-w-0 items-center gap-2 text-footnote text-muted-foreground">
+                      <Spinner className="shrink-0" />
+                      <span className="truncate font-mono">{`${activePullEntry.ref} · ${groupProg.pct}%`}</span>
+                      <span
+                        role="progressbar"
+                        aria-label={`Downloading ${activePullEntry.ref}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={groupProg.pct}
+                        aria-valuetext={groupProg.valueText}
+                        className="h-1 w-20 shrink-0 overflow-hidden rounded-full bg-surface-2"
+                      >
+                        <span
+                          className="block h-full rounded-full bg-accent transition-[width] duration-(--duration-fast) ease-(--ease-standard) motion-reduce:transition-none"
+                          style={{ width: `${groupProg.pct}%` }}
+                        />
+                      </span>
+                    </span>
+                  ) : null}
                 </UnstyledButton>
 
                 {group.name === "Cloud" && expanded ? (

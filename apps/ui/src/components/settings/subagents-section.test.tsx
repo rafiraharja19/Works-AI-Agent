@@ -59,6 +59,12 @@ describe("Subagents: tool picker (ToolList)", () => {
     renderWithApp(<SubagentsSection />);
     await openRow("Researcher");
     expect(await screen.findByRole("region", { name: "Built-in" })).toBeTruthy();
+    const builtinToggle = screen.getByRole("button", { name: /^Built-in/ });
+    const lockedToggle = screen.getByRole("button", { name: /^Not available to subagents/ });
+    expect(builtinToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(lockedToggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(builtinToggle);
+    fireEvent.click(lockedToggle);
     expect((screen.getByRole("checkbox", { name: "web_search" }) as HTMLInputElement).checked).toBe(true);
     const locked = screen.getByRole("checkbox", { name: "delegate" }) as HTMLInputElement;
     expect(locked.disabled).toBe(true);

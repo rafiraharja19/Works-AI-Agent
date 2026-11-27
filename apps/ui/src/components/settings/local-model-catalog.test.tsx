@@ -169,11 +169,21 @@ function setupPane(options: {
 }
 
 describe("Get Ollama models accordion and specs", () => {
-  it("shows grouped accordion with aria-expanded, expands specs, and filters by search", async () => {
+  it("starts all groups collapsed, expands on click, expands specs, and filters by search (KC-5)", async () => {
     setupPane();
     renderWithApp(<ProvidersSection />);
 
     expect(await screen.findByRole("heading", { name: "Get Ollama models" })).toBeTruthy();
+    const codingBtn = await screen.findByRole("button", { name: /^Coding/ });
+    const smallBtn = screen.getByRole("button", { name: /^Small & fast/ });
+    const cloudBtn = screen.getByRole("button", { name: /^Cloud/ });
+    expect(codingBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(smallBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(cloudBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("qwen2.5-coder:7b")).toBeNull();
+
+    fireEvent.click(codingBtn);
+    expect(codingBtn.getAttribute("aria-expanded")).toBe("true");
     const rowButton = await screen.findByRole("button", { name: /qwen2\.5-coder:7b.*needs 8 GB RAM/ });
     expect(rowButton.getAttribute("aria-expanded")).toBe("false");
 
@@ -202,6 +212,7 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
     });
     renderWithApp(<ProvidersSection />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Download qwen2.5-coder:7b" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("Download qwen2.5-coder:7b?")).toBeTruthy();
@@ -219,6 +230,14 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
     expect(screen.getByText(/50% · 2\.4 GB of 4\.7 GB/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel download of qwen2.5-coder:7b" })).toBeTruthy();
 
+    // Lipat grup saat unduhan berjalan: progres tetap tampil di judul grup (KC-5, T1)
+    const codingHeader = screen.getByRole("button", { name: /^Coding/ });
+    fireEvent.click(codingHeader);
+    expect(codingHeader.getAttribute("aria-expanded")).toBe("false");
+    expect(within(codingHeader).getByText("qwen2.5-coder:7b · 50%")).toBeTruthy();
+    expect(within(codingHeader).getByRole("progressbar", { name: "Downloading qwen2.5-coder:7b" }).getAttribute("aria-valuenow")).toBe("50");
+
+    fireEvent.click(codingHeader);
     await act(async () => {
       stream.push("done", { model: "qwen2.5-coder:7b", state: "done", status: "success", completed: 4_700_000_000, total: 4_700_000_000, code: null });
       stream.close();
@@ -242,6 +261,7 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
     });
     renderWithApp(<ProvidersSection />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Download qwen2.5-coder:7b" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Download" }));
 
@@ -260,6 +280,7 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
     });
     renderWithApp(<ProvidersSection />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
     expect(await screen.findByText("Not enough space")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Download qwen2.5-coder:7b" }));
     const dialog = await screen.findByRole("alertdialog");
@@ -279,6 +300,7 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
     });
     renderWithApp(<ProvidersSection />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Download qwen2.5-coder:7b" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Download" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
@@ -287,7 +309,7 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
 });
 
 describe("Sheet close/reopen keeps progress and Cloud models (KL-5)", () => {
-  it("keeps progress visible after closing and reopening the Add provider sheet", async () => {
+  it("keeps progress visible in the collapsed group header after closing and reopening the Add provider sheet", async () => {
     const stream = sseStream();
     setupPane({
       providers: [],
@@ -308,6 +330,7 @@ describe("Sheet close/reopen keeps progress and Cloud models (KL-5)", () => {
     };
 
     await openOllamaStep3();
+    fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Download qwen2.5-coder:7b" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Download" }));
     await act(async () => {
@@ -315,12 +338,15 @@ describe("Sheet close/reopen keeps progress and Cloud models (KL-5)", () => {
     });
     expect(await screen.findByRole("progressbar", { name: "Downloading qwen2.5-coder:7b" })).toBeTruthy();
 
-    // Close sheet and reopen
+    // Close sheet and reopen: grup tetap terlipat dengan progres tampil di judul grup
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     await openOllamaStep3();
-    const bar = await screen.findByRole("progressbar", { name: "Downloading qwen2.5-coder:7b" });
+    const reopenedHeader = await screen.findByRole("button", { name: /^Coding/ });
+    expect(reopenedHeader.getAttribute("aria-expanded")).toBe("false");
+    expect(within(reopenedHeader).getByText("qwen2.5-coder:7b · 40%")).toBeTruthy();
+    const bar = within(reopenedHeader).getByRole("progressbar", { name: "Downloading qwen2.5-coder:7b" });
     expect(bar.getAttribute("aria-valuenow")).toBe("40");
 
     await act(async () => {

@@ -142,6 +142,8 @@ describe("Models & keys pane (8.2b)", () => {
   it("turns off Reads images in the model details and keeps other capabilities when saving", async () => {
     const calls = stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: {} }, "PUT /api/models/alpha/one": {} });
     renderWithApp(<ProvidersSection />);
+    const soloGroup = await screen.findByRole("group", { name: "Solo" });
+    fireEvent.click(within(soloGroup).getAllByRole("button")[0]);
     fireEvent.click(await screen.findByRole("button", { name: /alpha\/one/ }));
     const toggle = await screen.findByRole("switch", { name: "Reads images" });
     expect(toggle.getAttribute("aria-checked")).toBe("true");
@@ -169,6 +171,8 @@ describe("Model details (L3.3, 22.2-r)", () => {
   it("shows labelled fields and who uses the model, not raw JSON or filler text", async () => {
     stubBackend({ "GET /api/providers": { providers: [SINGLE] }, "GET /api/models": { models: [MODEL] }, "GET /api/roles": { roles: { agent_step: ["alpha/one"] } } });
     renderWithApp(<ProvidersSection />);
+    const soloGroup = await screen.findByRole("group", { name: "Solo" });
+    fireEvent.click(within(soloGroup).getAllByRole("button")[0]);
     fireEvent.click(await screen.findByRole("button", { name: /alpha\/one/ }));
     const group = await screen.findByRole("group", { name: "Details of alpha/one" });
     expect((within(group).getByLabelText("Max output tokens") as HTMLInputElement).value).toBe("8192");

@@ -263,19 +263,44 @@ describe("Provider key pool list (25.9)", () => {
 });
 
 describe("Import keys sheet (25.9)", () => {
-  it("computes live preview counts matching backend patterns for gemini, anthropic, and openai_compat", () => {
+  it("computes live preview counts matching backend patterns for gemini (AIza and AQ.), anthropic, and openai_compat", () => {
     const k1 = fakeGeminiKey("1111");
     const k2 = fakeGeminiKey("2222");
-    expect(previewKeyImport(`\ufeff  ${k1}\n${k2}\n${k1}\nnot a key\n\n`, "gemini", 12)).toEqual({
-      found: 2,
+    const aq1 = "AQ.Ab8RN6Kq3sVxH2mPz0LwYc9TfEeJu4Gi7DnB1oQx2";
+    expect(previewKeyImport(`\ufeff  ${k1}\n${k2}\n${aq1}\n${k1}\nAQ.short123\nAQ.bad!char_1234567890123\nnot a key\n\n`, "gemini", 12)).toEqual({
+      found: 3,
       duplicates: 1,
-      invalid: 1,
-      total: 14,
+      invalid: 3,
+      total: 15,
       tooLarge: false,
-      nonEmptyLines: 4,
+      nonEmptyLines: 7,
     });
+    expect(previewKeyImport(aq1, "gemini", 0)).toMatchObject({ found: 1, duplicates: 0, invalid: 0, total: 1 });
     expect(previewKeyImport("sk-ant-12345678901234567890\nbad", "anthropic", 0)).toMatchObject({ found: 1, invalid: 1, total: 1 });
     expect(previewKeyImport("gsk_12345678\nshort\nhas space here", "openai_compat", 3)).toMatchObject({ found: 1, invalid: 2, total: 4 });
+  });
+
+  it("detects AQ. Gemini key as 1 key found in Import keys dialog (25c.1)", async () => {
+    const aqKey = "AQ.Ab8RN6Kq3sVxH2mPz0LwYc9TfEeJu4Gi7DnB1oQx2";
+    const provider = makeGeminiProvider([makeKey(0)]);
+    const calls = stubBackend({
+      "GET /api/secrets": SECRETS,
+      "GET /api/providers": { providers: [provider] },
+      "POST /api/providers/gemini/keys/import": { found: 1, duplicates: 0, invalid: 0, total: 2, provider: makeGeminiProvider([makeKey(0), makeKey(1, { hint: "…oQx2" })]) },
+    });
+
+    renderWithApp(<KeysSection />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Google Gemini/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import keys" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Keys, one per line"), { target: { value: aqKey } });
+    expect(within(dialog).getByText("1 key found")).toBeTruthy();
+    const submit = within(dialog).getByRole("button", { name: "Import 1 key" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/providers/gemini/keys/import")).toBe(true));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.body.textContent).not.toContain(aqKey);
   });
 
   it("shows live preview, blocks when total exceeds 50, and imports valid keys clearing the textarea", async () => {

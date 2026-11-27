@@ -52,7 +52,7 @@ export function ToolList({
   const [query, setQuery] = useState("");
   const [show, setShow] = useState<Show>("all");
   const [sort, setSort] = useState<SortKey>("source");
-  const [open, setOpen] = useState<Set<string>>(() => new Set(groups.filter((g, i) => i === 0 || g.items.every((x) => x.disabled)).map((g) => g.id)));
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
   const chosen = useMemo(() => new Set(selected), [selected]);
   const total = groups.reduce((n, g) => n + g.items.filter((i) => !i.disabled).length, 0);
   const needle = query.trim().toLowerCase();

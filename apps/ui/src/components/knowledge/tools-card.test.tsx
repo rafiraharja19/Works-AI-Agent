@@ -26,7 +26,9 @@ describe("Tools card", () => {
     expect(await screen.findByRole("region", { name: "Built-in" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "gh" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Created" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Built-in, 2 tools/ }).getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /^Built-in, 2 tools/ }));
     expect(await screen.findByText("Run a command")).toBeTruthy(); // friendly name; the id is in the detail
     expect(screen.getByText("Write tools")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^gh, 1 tools/ }));

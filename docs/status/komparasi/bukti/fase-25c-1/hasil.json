@@ -1,0 +1,117 @@
+{
+  "checks": {
+    "tema-terang": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "t1-models-terlipat": {
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "allFalse": true
+      }
+    },
+    "hscroll-light-1280": {
+      "ok": true
+    },
+    "t1-models-cari-membuka": {
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "allTrue": true
+      }
+    },
+    "t2-edit-diklik": {
+      "ok": true
+    },
+    "t2-enabled-di-atas-dan-49": {
+      "ok": true,
+      "detail": {
+        "enabledFirst": true,
+        "has49": true,
+        "has7": false
+      }
+    },
+    "t3-aq-terdeteksi-1-key-found": {
+      "ok": true,
+      "detail": "Import Google Gemini keys\n\nPaste one key per line. Works checks the format; it does not call Google Gemini yet.\n\n1 key found\n\n1 saved + 1 new = 2 of 50\n\nCancel\nImport 1 key\nClose"
+    },
+    "t3-aq-diterima-backend": {
+      "ok": true
+    },
+    "t3-hint-tampil-dan-tidak-bocor": {
+      "ok": true
+    },
+    "t1-subagents-tools-terlipat": {
+      "ok": true,
+      "detail": {
+        "count": 2,
+        "allFalse": true
+      }
+    },
+    "t1-knowledge-tools-terlipat": {
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "allFalse": true
+      }
+    },
+    "tema-gelap-berubah": {
+      "ok": true,
+      "detail": {
+        "light": {
+          "theme": "light",
+          "bg": "rgb(255, 255, 255)"
+        },
+        "dark": {
+          "theme": "dark",
+          "bg": "rgb(28, 28, 30)"
+        }
+      }
+    },
+    "hscroll-dark-1280": {
+      "ok": true
+    },
+    "tema-tasku-light-berubah": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "hscroll-tasku-1280": {
+      "ok": true
+    },
+    "hscroll-light-720": {
+      "ok": true
+    },
+    "hscroll-dark-720": {
+      "ok": true
+    },
+    "hscroll-tasku-720": {
+      "ok": true
+    },
+    "tanpa-runtime-exception": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "taskuLight": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "failures": []
+}
