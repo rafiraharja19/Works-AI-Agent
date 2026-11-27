@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
+import { useState } from "react";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BackgroundTasksCard, formatDuration } from "@/components/inspector/background-tasks-card";
 import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFileChanges } from "@/components/chat-file-changes";
+import { ConfirmHost } from "@/lib/confirm";
+import * as filePreview from "@/lib/file-preview";
 import type { ChatMessage } from "@/lib/chat-store";
 import { renderWithApp, stubBackend } from "@/test/render";
 
@@ -64,17 +67,50 @@ describe("BackgroundTasksCard", () => {
 });
 
 describe("kartu Changes", () => {
-  it("varian card menampilkan ringkasan dan tombol View changes yang membuka dialog", async () => {
-    stubBackend({
-      "GET /api/checkpoints": {
-        turns: [{ id: "t1", created_at: "2026-11-02T00:00:00.000000+00:00", tools: ["edit"], files: [{ id: 1, path: "d:\\k\\a.txt", existed: true, tool: "edit", size: 4, status: "changed" }] }],
-      },
-    });
-    renderWithApp(<ChatFileChanges variant="card" conversationId="c1" pending={false} />, "/chat");
-    expect(await screen.findByRole("region", { name: "Changes" })).toBeTruthy();
-    expect(screen.getByText("1 file")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "View changes" }));
-    expect(await screen.findByRole("dialog", { name: /File changes/ })).toBeTruthy();
+  it("varian card menampilkan daftar berkas inline +/−, Undo all, dan klik berkas membuka modal 25c.4 tanpa dialog lama", async () => {
+    const openSpy = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
+    try {
+      stubBackend({
+        "GET /api/checkpoints": {
+          turns: [
+            {
+              id: "t1",
+              created_at: "2026-11-02T00:00:00.000000+00:00",
+              tools: ["write_file", "edit"],
+              files: [
+                { id: 1, path: "d:\\k\\kalkulator.py", existed: false, tool: "write_file", size: 6144, status: "changed" },
+                { id: 2, path: "d:\\k\\README.md", existed: true, tool: "edit", size: 1024, status: "changed" },
+              ],
+            },
+          ],
+        },
+        "GET /api/checkpoints/1/diff": { diff: "--- a/kalkulator.py\n+++ b/kalkulator.py\n@@ -1,2 +0,0 @@\n-line1\n-line2\n", binary: false, truncated: false },
+        "GET /api/checkpoints/2/diff": { diff: "--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-baru\n+lama\n", binary: false, truncated: false },
+      });
+      renderWithApp(
+        <>
+          <ChatFileChanges variant="card" conversationId="c1" pending={false} />
+          <ConfirmHost />
+        </>,
+        "/chat",
+      );
+      expect(await screen.findByRole("region", { name: "Changes" })).toBeTruthy();
+      expect(screen.getByText("2 files")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "View changes" })).toBeNull();
+      // Buka kartu Changes untuk melihat daftar berkas inline
+      fireEvent.click(screen.getByRole("button", { name: /Changes/ }));
+      expect(await screen.findByText("kalkulator.py")).toBeTruthy();
+      expect(screen.getByText("README.md")).toBeTruthy();
+      expect(screen.getByText("New")).toBeTruthy();
+      expect(await screen.findByText("+3")).toBeTruthy();
+      expect(screen.getAllByText("−1").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByRole("button", { name: "Undo all" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /README\.md/ }));
+      await waitFor(() => expect(openSpy).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("dialog", { name: /File changes/ })).toBeNull();
+    } finally {
+      openSpy.mockRestore();
+    }
   });
 });
 
@@ -97,5 +133,71 @@ describe("FilesCard", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Jump to message" }));
     expect(jump).toHaveBeenCalledWith("m1");
     expect(screen.queryByRole("button", { name: /b\.txt/ })).toBeNull();
+  });
+
+  it("Created by AI menampilkan berkas existed=false dari checkpointsApi.list, menyegarkan saat giliran selesai, dan membuka modal 25c.4", async () => {
+    const openSpy = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
+    try {
+      let turnDone = false;
+      stubBackend({
+        "GET /api/checkpoints": () =>
+          turnDone
+            ? {
+                turns: [
+                  {
+                    id: "t1",
+                    created_at: "2026-11-27T09:00:00Z",
+                    tools: ["write_file"],
+                    files: [
+                      { id: 10, path: "d:\\kerja\\kalkulator.py", existed: false, tool: "write_file", size: 6144, status: "changed" },
+                      { id: 11, path: "d:\\kerja\\lama.txt", existed: true, tool: "edit", size: 120, status: "changed" },
+                    ],
+                  },
+                ],
+              }
+            : { turns: [] },
+      });
+      const entries = [
+        {
+          id: "m2-0",
+          messageId: "m2",
+          artifact: { type: "file", name: "kalkulator.py", size: 6144, mime_type: "text/x-python", storage_path: "ai-generated/c1/kalkulator.py" },
+        },
+      ];
+      function Harness() {
+        const [pending, setPending] = useState(true);
+        return (
+          <>
+            <button type="button" onClick={() => setPending(false)}>
+              Finish turn
+            </button>
+            <FilesCard conversationId="c1" pending={pending} messages={[]} entries={entries} onOpenArtifact={() => undefined} />
+          </>
+        );
+      }
+      renderWithApp(<Harness />, "/chat");
+      const finishBtn = await screen.findByRole("button", { name: "Finish turn" });
+      expect(screen.queryByRole("region", { name: "Files" })).toBeNull();
+      // Giliran selesai: pending true -> false memicu refetch otomatis tanpa muat ulang
+      turnDone = true;
+      fireEvent.click(finishBtn);
+      expect(await screen.findByRole("region", { name: "Files" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /Files/ }));
+      expect(await screen.findByText("Created by AI (1)")).toBeTruthy();
+      expect(screen.getByText("kalkulator.py")).toBeTruthy();
+      expect(screen.queryByText("lama.txt")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /kalkulator\.py/ }));
+      await waitFor(() =>
+        expect(openSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            fileId: "ai-generated/c1/kalkulator.py",
+            storagePath: "ai-generated/c1/kalkulator.py",
+            name: "kalkulator.py",
+          }),
+        ),
+      );
+    } finally {
+      openSpy.mockRestore();
+    }
   });
 });

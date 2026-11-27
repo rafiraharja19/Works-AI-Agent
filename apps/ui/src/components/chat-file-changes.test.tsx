@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { ConfirmHost } from "@/lib/confirm";
+import * as filePreview from "@/lib/file-preview";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 beforeAll(() => {
@@ -149,5 +150,41 @@ describe("ChatFileChanges", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Restore a.txt" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Restore" }));
     await waitFor(() => expect(calls.filter((call) => call.key === "GET /api/checkpoints").length).toBeGreaterThanOrEqual(2));
+  });
+
+  it("card variant renders inline file rows with +/−, opens modal 25c.4 via openFilePreview, and Undo all restores", async () => {
+    const openSpy = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
+    try {
+      const calls = stubBackend({
+        "GET /api/checkpoints": TURNS,
+        "GET /api/checkpoints/7/diff": { diff: "--- a/c.txt\n+++ b/c.txt\n@@ -1,2 +1 @@\n-baris1\n-baris2\n+lama\n", binary: false, truncated: false },
+        "GET /api/checkpoints/1/diff": { diff: DIFF, binary: false, truncated: false },
+        "GET /api/checkpoints/2/diff": { diff: null, binary: true, truncated: false },
+        "POST /api/checkpoints/restore": { restored: [{ id: 7, path: "d:\\kerja\\c.txt", action: "restored" }], skipped: [] },
+      });
+      renderWithApp(
+        <>
+          <ChatFileChanges variant="card" conversationId="c1" pending={false} />
+          <ConfirmHost />
+        </>,
+        "/chat",
+      );
+      const card = await screen.findByRole("region", { name: "Changes" });
+      fireEvent.click(within(card).getByRole("button", { name: /Changes/ }));
+      expect(await within(card).findByText("c.txt")).toBeTruthy();
+      expect(within(card).getByText("b.txt")).toBeTruthy();
+      expect(within(card).getByText("New")).toBeTruthy();
+      expect(await within(card).findByText("+3")).toBeTruthy();
+      expect(within(card).getByText("−2")).toBeTruthy();
+      fireEvent.click(within(card).getByRole("button", { name: /c\.txt/ }));
+      await waitFor(() => expect(openSpy).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("dialog", { name: /File changes/ })).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: "Undo all" }));
+      const confirm = await screen.findByRole("alertdialog");
+      fireEvent.click(within(confirm).getByRole("button", { name: "Roll back" }));
+      await waitFor(() => expect(calls.find((call) => call.key === "POST /api/checkpoints/restore")?.body).toEqual({ checkpoint_ids: [7, 1, 2] }));
+    } finally {
+      openSpy.mockRestore();
+    }
   });
 });
