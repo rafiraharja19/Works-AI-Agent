@@ -41,7 +41,7 @@ import steer_inbox
 import tool_output
 from request_context import record_provider_call
 from compaction import prune_tool_results
-from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifact, validate_call as validate_render_call
+from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifacts, validate_call as validate_render_call
 from config import GEMINI_API_KEY
 from response_telemetry import ResponseTelemetry, ResponseTerminationCause
 
@@ -1050,7 +1050,7 @@ def _run_agentic_loop(
                 image_parts.extend(function_response.pop("__images__", None) or [])
                 tool_artifact = function_response.pop("__artifact__", None)  # mis. text_to_speech -> pemutar audio di chat
             yield ("__tool_result__", name, function_response, call_id, int((time.monotonic() - call_started) * 1000))
-            if tool_artifact is not None and (built := build_tool_artifact(tool_artifact)) is not None:
+            for built in build_tool_artifacts(tool_artifact):
                 yield ("__artifact__", built)
             if telemetry:
                 telemetry.record_tool_result()
@@ -1226,7 +1226,7 @@ def resume_agentic_stream(
         prune_tool_results(messages)
         if approval.get("call_id"):
             yield ("__tool_result__", approval["tool"], approved_result, approval["call_id"], None)  # G4c: panggilan yang menunggu izin mendapat hasilnya
-        if resumed_artifact is not None and (built := build_tool_artifact(resumed_artifact)) is not None:
+        for built in build_tool_artifacts(resumed_artifact):
             yield ("__artifact__", built)
         if action_done:
             yield ("__action_done__", approval["tool"])  # untuk gerbang kualitas: tool aksi benar-benar dijalankan (T16-16)

@@ -152,6 +152,13 @@ def build_tool_artifact(data: Any) -> Optional[Any]:
         return None
 
 
+def build_tool_artifacts(data: Any) -> list[Any]:
+    """``build_tool_artifact`` untuk satu dict atau daftar dict (run_shell bisa membuat beberapa berkas); entri tidak valid dibuang."""
+
+    items = data if isinstance(data, list) else [data]
+    return [built for item in items if (built := build_tool_artifact(item)) is not None]
+
+
 def short_module_text(kind: str) -> str:
     """Pengganti spesifikasi tag di prompt dinamis untuk tipe yang ditoolkan."""
 

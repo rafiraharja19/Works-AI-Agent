@@ -205,6 +205,29 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .addr{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:.5px solid var(--border)}
 .addr .input{padding:4px 10px;font-size:12px;border-radius:999px;background:var(--surface)}
 .web{flex:1;background:#fff;color:#111;padding:20px;overflow:auto;font:13px/1.5 system-ui}
+.bwrap{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
+.bwrap .menu{top:40px;right:6px;min-width:250px}
+.menu .mi .ic{width:16px;text-align:center;color:var(--muted);flex:none}
+.menu .mi.dis{color:var(--muted);opacity:.55}
+.menu .mi .tag{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--border-strong);color:var(--muted)}
+.menu .zoom{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted);font-size:12px}
+.ntp{flex:1;padding:22px 20px;overflow:auto}
+.ntp h5{margin:0 0 8px;font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
+.ntp .ws{font-size:13px;margin-bottom:18px}.ntp .ws small{color:var(--muted)}
+.ntp .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 10px;margin-bottom:22px}
+.ntp .tile{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;text-align:center;min-width:0}
+.ntp .tile i{width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-style:normal;font-size:15px;position:relative}
+.ntp .tile i b{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg)}
+.ntp .tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.findbar{position:absolute;top:44px;right:10px;display:flex;align-items:center;gap:4px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px 6px;z-index:7;font-size:12px}
+.findbar .input{width:130px;padding:3px 8px;font-size:12px}
+.findbar small{color:var(--muted);padding:0 4px}
+mark.f{background:#ffe08a;color:inherit;border-radius:2px}mark.f.cur{background:#ff9f43}
+.grab{outline:2px solid #1a73e8;outline-offset:2px;position:relative;border-radius:2px}
+.grab-tag{position:absolute;top:-22px;left:-2px;background:#1a73e8;color:#fff;font:600 10px/1 var(--mono);padding:4px 6px;border-radius:4px;white-space:nowrap}
+.btool{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:999px;box-shadow:var(--shadow-pop);padding:4px 6px;z-index:7;font-size:12px;white-space:nowrap}
+.btool .ib.on{background:var(--surface)}
+.btool .sep{width:1px;height:16px;background:var(--border)}
 
 /* Code block */
 .cblk{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden;background:var(--bg)}
@@ -439,13 +462,46 @@ function t12(mode) {
 
 /* ---------- T13 tab terminal + browser ---------- */
 function t13(mode, st) {
-  const br = st === "browser";
-  const tabs = `<div class="sh"><span class="stab">💬 Side chat</span><span class="stab ${br ? "" : "on"}">▸ PowerShell <span class="x">✕</span></span><span class="stab ${br ? "on" : ""}">🌐 Python docs <span class="x">✕</span></span><span class="spacer"></span><button class="ib">＋</button><button class="ib">⧉</button></div>`;
-  const body = br
-    ? `<div class="addr"><button class="ib">‹</button><button class="ib">›</button><button class="ib">↻</button><input class="input" value="https://docs.python.org/3/"><button class="ib" title="Open in browser">↗</button></div><div class="web"><h3 style="margin:0 0 8px">Python 3 documentation</h3><p>Welcome! This is the official documentation for Python 3.</p></div>`
-    : `<div class="term"><span class="d">Windows PowerShell · D:\\Proyek\\kalkulator</span>\n<span class="p">PS D:\\Proyek\\kalkulator&gt;</span> python kalkulator.py\nAngka pertama: 12\nAngka kedua: 4\nOperasi (+ - * /): *\nHasil: 48\n<span class="p">PS D:\\Proyek\\kalkulator&gt;</span> <span class="cur"></span></div>`;
+  st = st || "term";
+  const term = st === "term";
+  const ntp = st === "newtab";
+  const tabName = ntp ? "New tab" : "Python docs";
+  const tabs = `<div class="sh"><span class="stab">💬 Side chat</span><span class="stab ${term ? "on" : ""}">▸ PowerShell <span class="x">✕</span></span><span class="stab ${term ? "" : "on"}">🌐 ${tabName} <span class="x">✕</span></span><span class="spacer"></span><button class="ib">＋</button><button class="ib">⧉</button></div>`;
+  if (term) {
+    return wrap13(tabs + `<div class="term"><span class="d">Windows PowerShell · D:\\Proyek\\kalkulator</span>\n<span class="p">PS D:\\Proyek\\kalkulator&gt;</span> python kalkulator.py\nAngka pertama: 12\nAngka kedua: 4\nOperasi (+ - * /): *\nHasil: 48\n<span class="p">PS D:\\Proyek\\kalkulator&gt;</span> <span class="cur"></span></div>`);
+  }
+  const extra = mode === "new";
+  const url = ntp ? "" : "https://docs.python.org/3/";
+  const addr = `<div class="addr"><button class="ib">‹</button><button class="ib">›</button><button class="ib">↻</button><input class="input" placeholder="Search or enter URL" value="${url}">${extra ? `<button class="ib" title="Grab page element">⌖</button><button class="ib${st === "menu" ? " on" : ""}" title="More">⋯</button>` : `<button class="ib" title="Open in browser">↗</button>`}</div>`;
+  if (!extra && (ntp || st !== "browser")) {
+    return wrap13(tabs + `<div class="bwrap">${addr}<div class="web"><p class="hint">Sekarang (28.7): hanya bilah alamat Back, Forward, Reload, URL. Tidak ada halaman tab baru, menu ⋯, Find, Zoom, Grab, atau Draw.</p></div></div>`);
+  }
+  const hl = (t) => st === "find" ? t.replace(/(Python)/g, (m, x, i) => `<mark class="f${i === 0 ? " cur" : ""}">${x}</mark>`) : t;
+  let page = ntp
+    ? `<div class="ntp"><h5>This workspace</h5><div class="ws">D:\\Proyek\\kalkulator <small>· 1 terminal, 1 side chat</small></div>
+       <h5>Suggested</h5><div class="tiles">${[["🐙", "Pull requests · Works", ""], ["🐙", "All workflows", ""], ["🐍", "Python docs", ""], ["🐙", "Merge pull request #771", "#2da44e"], ["🐙", "25c.7: chip berkas", "#d4a72c"], ["📄", "localhost:5173", ""]].map(([i, t, c]) => `<div class="tile"><i>${i}${c ? `<b style="background:${c}"></b>` : ""}</i><span>${t}</span></div>`).join("")}</div>
+       <div style="text-align:center"><button class="btn">⇩ Import browser data</button></div></div>`
+    : `<div class="web"><h3 style="margin:0 0 8px">${hl("Python 3.13 documentation")}</h3><p>${hl("Welcome! This is the official documentation for Python 3.13.")}</p>
+       <p ${st === "grab" ? `class="grab"` : ""}>${st === "grab" ? `<span class="grab-tag">p.intro · 412 × 38</span>` : ""}${hl("The Python Tutorial: start here. Library Reference: keep this under your pillow.")}</p>
+       ${st === "draw" ? `<svg viewBox="0 0 300 80" style="width:100%;height:80px"><ellipse cx="120" cy="30" rx="90" ry="22" fill="none" stroke="#e5484d" stroke-width="3"/><path d="M220 60 L265 40 M255 38 L265 40 L260 50" fill="none" stroke="#e5484d" stroke-width="3"/></svg>` : ""}</div>`;
+  let over = "";
+  if (st === "menu") {
+    const it = (ic, t, k, cls) => `<div class="mi${cls ? " " + cls : ""}"><span class="ic">${ic}</span>${t}${k ? `<small>${k}</small>` : ""}</div>`;
+    const adr = (ic, t) => `<div class="mi dis"><span class="ic">${ic}</span>${t}<span class="tag">ADR 28.0</span></div>`;
+    over = `<div class="menu">${adr("⇩", "Import cookies…")}${adr("👤", "Profile")}<hr>
+      ${it("⌖", "Grab page element", "Ctrl+Shift+C")}${it("✎", "Draw on screenshot", "")}<hr>
+      ${it("⌕", "Find on page", "Ctrl+F")}<div class="mi"><span class="ic">⊕</span>Zoom<span class="zoom">− 100% +</span></div>${it("▭", "Viewport size", "›")}${it("◐", "Appearance", "›")}<hr>
+      ${it("↻", "Hard reload", "Ctrl+Shift+R")}${it("‹›", "Open DevTools", "F12")}${it("↗", "Open in default browser", "")}<hr>
+      ${adr("🧩", "Extensions")}${it("🕘", "History", "Ctrl+H")}${adr("⚙", "Browser settings…")}</div>`;
+  }
+  if (st === "find") over = `<div class="findbar"><input class="input" value="Python"><small>1/3</small><button class="ib">⌃</button><button class="ib">⌄</button><button class="ib">✕</button></div>`;
+  if (st === "grab") over = `<div class="btool"><span>⌖ Click an element</span><span class="sep"></span><button class="btn sm primary">Send to chat</button><button class="ib">✕</button></div>`;
+  if (st === "draw") over = `<div class="btool"><button class="ib on" title="Pen">✎</button><button class="ib" title="Arrow">↗</button><button class="ib" title="Box">▭</button><button class="ib" title="Text">T</button><span class="sep"></span><button class="ib" title="Undo">↶</button><button class="btn sm primary">Send to chat</button><button class="ib">✕</button></div>`;
+  return wrap13(tabs + `<div class="bwrap">${addr}${page}${over}</div>`);
+}
+function wrap13(side) {
   return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Buatkan kalkulator Python</div><div class="answer">Selesai, jalankan di terminal samping.</div></div></div></div>
-    <aside class="side" style="width:${S.w === "720" ? 320 : 460}px">${tabs}${body}</aside></div></div>`;
+    <aside class="side" style="width:${S.w === "720" ? 340 : 480}px">${side}</aside></div></div>`;
 }
 
 /* ---------- T14 Run = terminal ---------- */
@@ -480,8 +536,8 @@ const VIEWS = {
   t11: { label: "T11 Ukuran kartu", r: t11, no: "No. 10", sl: "25b.0", states: [["small", "Small"], ["default", "Default"], ["large", "Large"]],
     note: "Settings › Appearance › Card size (Small / Default / Large) mengatur bingkai, padding, dan teks kartu chat. Code block tetap ikut Code font size. Sekarang = kartu besar tanpa setelan." },
   t12: { label: "T12 Side chat +", r: t12, no: "No. 15", sl: "28.6", note: "Tombol + membuka menu: New side chat, terminal (PowerShell, Command Prompt, Git Bash, WSL; hanya yang terpasang), Browser tab." },
-  t13: { label: "T13 Tab terminal + web", r: t13, no: "No. 15", sl: "28.6 · 28.7", states: [["term", "Terminal"], ["browser", "Browser tab"]],
-    note: "Tab terminal nyata (xterm) di side chat, cwd = folder kerja. Tab web Chromium dengan bilah alamat; sesi terpisah dari Works." },
+  t13: { label: "T13 Tab terminal + web", r: t13, no: "No. 15", sl: "28.6 · 28.7 · 28.7b · 28.7c", states: [["term", "Terminal"], ["newtab", "Tab baru"], ["browser", "Halaman web"], ["menu", "Menu ⋯"], ["find", "Find on page"], ["grab", "Grab element"], ["draw", "Draw on screenshot"]],
+    note: "Tab terminal nyata (xterm) di side chat, cwd = folder kerja. Tab web Chromium dengan bilah alamat, sesi terpisah dari Works (28.7). Tambahan: halaman tab baru (folder kerja ini, tautan Suggested, Import browser data) dan menu ⋯. Alat halaman dan developer (Find, Zoom, Viewport size, Appearance, Hard reload, DevTools, Open in default browser, History) = 28.7b. Grab page element dan Draw on screenshot, hasilnya dikirim ke chat, = 28.7c 🔒. Import cookies, Profile, Extensions, Browser settings nonaktif sampai ADR 28.0 memutuskan (menyangkut cookie login)." },
   t14: { label: "T14 Run = terminal", r: t14, no: "No. 5", sl: "28.8", states: [["ask", "Kartu izin"], ["run", "Berjalan (input)"], ["done", "Selesai"]],
     note: "Run tidak lagi pakai Pyodide. Klik Run = kartu izin seperti run_shell, lalu terminal nyata di dalam kartu code block; input() bisa diketik, ada Stop dan Open in side terminal." },
 };

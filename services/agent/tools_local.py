@@ -38,6 +38,7 @@ import smart_approval
 import executor as executor_module
 import run_context
 import untrusted
+import upload_limits
 from permissions import (
     ACTION_ASK,
     ACTION_DENY,
@@ -1023,8 +1024,10 @@ def snapshot_dir(cwd: Path, *, allow_truncated: bool = False) -> Optional[dict[s
     return seen
 
 
-def record_new_files(tool: str, cwd: Path, before: Optional[dict[str, int]]) -> int:
-    """Catat berkas yang muncul di ``cwd`` sejak ``before`` (maks 50) sebagai ``existed`` = 0. Tidak mencatat apa pun bila ``before`` tidak lengkap. Tidak pernah melempar."""
+def record_new_files(tool: str, cwd: Path, before: Optional[dict[str, int]], created: Optional[list[Path]] = None) -> int:
+    """Catat berkas yang muncul di ``cwd`` sejak ``before`` (maks 50) sebagai ``existed`` = 0. Tidak mencatat apa pun bila ``before`` tidak lengkap. Tidak pernah melempar.
+
+    ``created`` (opsional) diisi jalur berkas baru yang sama, untuk kartu berkas (25c.7); terisi juga bila pencatatan checkpoint gagal."""
     if before is None:
         return 0
     try:
@@ -1035,6 +1038,8 @@ def record_new_files(tool: str, cwd: Path, before: Optional[dict[str, int]]) -> 
         new = [p for p in new if not permissions_module.is_protected(p) and permissions_module.stays_inside(p, cwd)][:SCAN_MAX_NEW]
         if not new:
             return 0
+        if created is not None:
+            created.extend(new)
         context = run_context.current()
         return checkpoints.record_created(new, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id, channel=context.channel)
     except Exception as exc:  # noqa: BLE001 - mencatat tidak boleh menggagalkan alat
@@ -1059,17 +1064,56 @@ def _do_write(args: dict) -> dict:
     return result
 
 
-def _file_artifact(path: Path) -> Optional[dict]:
-    """Kartu berkas (7.8): salin berkas yang baru ditulis ke ai-generated/ supaya preview yang ada bisa membukanya. Gagal = tanpa kartu, bukan galat tool."""
+# Kartu berkas punya aksi Open (asosiasi berkas OS): run_shell hanya menawarkan dokumen, data, gambar, audio, video, dan arsip. Skrip, pintasan, HTML/SVG (berisi skrip), basis data, kunci, dan log tidak.
+_SHELL_ARTIFACT_EXTENSIONS = frozenset({
+    "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "csv", "tsv", "txt", "md", "json", "xml", "yaml", "yml",
+    "png", "jpg", "jpeg", "gif", "webp", "bmp", "mp3", "wav", "m4a", "ogg", "mp4", "webm", "mov", "zip",
+})
+_SENSITIVE_NAME = re.compile(r"credential|secret|passw|token|private|\.env", re.IGNORECASE)
+MAX_SHELL_ARTIFACTS = upload_limits.MAX_FILES_PER_MESSAGE  # kartu per panggilan run_shell: batas jumlah berkas per pesan yang sudah ada
+
+
+def _file_artifact(path: Path, root: Optional[Path] = None) -> Optional[dict]:
+    """Kartu berkas (7.8): salin berkas yang baru ditulis ke ai-generated/ supaya preview yang ada bisa membukanya. Gagal = tanpa kartu, bukan galat tool.
+
+    ``root`` (run_shell, 25c.7): berkas harus berada di dalam ``root`` setelah symlink/junction diselesaikan, berekstensi aman, dan tidak bernama sensitif.
+    Ukuran dibatasi saat membaca (satu ``open``), bukan hanya lewat ``stat``. Kegagalan dicatat tanpa isi dan tanpa nama berkas."""
     extension = path.suffix.lstrip(".")
     if not re.fullmatch(r"[A-Za-z0-9]{1,16}", extension):
         return None
+    if root is not None and (extension.lower() not in _SHELL_ARTIFACT_EXTENSIONS or _SENSITIVE_NAME.search(path.name)):
+        return None
+    limit = upload_limits.MAX_UPLOAD_FILE_BYTES
     try:
-        data = path.read_bytes()
+        if root is not None and (permissions_module.is_link_like(path) or not permissions_module.stays_inside(path, root)):
+            logger.warning("kartu berkas dilewati: berkas di luar folder kerja atau tautan")
+            return None
+        with open(path, "rb") as handle:
+            data = handle.read(limit + 1)
+        if len(data) > limit:
+            logger.warning("kartu berkas dilewati: berkas lebih besar dari %d byte", limit)
+            return None
         stored = storage_utils.upload_ai_generated_file(run_context.current().conversation_id, data, extension.lower())
-    except Exception:  # noqa: BLE001 - HTTPException 502 / OSError: berkas tetap tertulis, hanya kartunya yang tidak ada
+    except Exception as exc:  # noqa: BLE001 - HTTPException 502 / OSError: berkas tetap tertulis, hanya kartunya yang tidak ada
+        logger.warning("kartu berkas gagal dibuat: %s", type(exc).__name__)
         return None
     return {"type": "file", "name": path.name[:255], "size": len(data), "mime_type": mimetypes.guess_type(path.name)[0], "storage_path": stored}
+
+
+def _shell_artifacts(created: list[Path], cwd: Path) -> list[dict]:
+    """Kartu berkas untuk berkas baru buatan run_shell (maks ``MAX_SHELL_ARTIFACTS``). Berkas yang tidak boleh dibaca (izin ``read``) dilewati, tidak pernah melempar."""
+    cards: list[dict] = []
+    for path in sorted(created):
+        if len(cards) >= MAX_SHELL_ARTIFACTS:
+            logger.info("kartu berkas dibatasi %d per panggilan run_shell", MAX_SHELL_ARTIFACTS)
+            break
+        try:
+            resolve_path(str(path), "read")
+        except Exception:  # noqa: BLE001 - dilarang/terlindungi/di luar folder izin: tanpa kartu, run_shell tetap sukses
+            continue
+        if (card := _file_artifact(path, cwd)) is not None:
+            cards.append(card)
+    return cards
 
 
 # --- move_files: rencana pemindahan massal, satu kartu (Fase 16b) -----------------------------------------------------
@@ -1450,7 +1494,8 @@ def _do_shell(args: dict) -> dict:
     except executor_module.ExecutorError as exc:
         audit_event("run_shell", "failed", "executor not available", {"reason": str(exc)[:200]})
         return _error("executor_unavailable", f"The executor is not available: {exc}")
-    record_new_files("run_shell", Path(cwd), before)
+    created: list[Path] = []
+    record_new_files("run_shell", Path(cwd), before, created)
     secret_list = list(env.values())
     stdout, stderr = redact_values(result.stdout, secret_list), redact_values(result.stderr, secret_list)
     condensed = shell_output.condense(stdout, stderr, run_context.current().conversation_id)  # disensor lebih dulu: salinan utuh dan ringkasan tidak memuat rahasia
@@ -1460,6 +1505,9 @@ def _do_shell(args: dict) -> dict:
         body.update({"summarized": True, **condensed, "note": "Output was long, so this is a summary. Open the full text with read_shell_output."})
     else:
         body.update({"stdout": stdout, "stderr": stderr})
+    # Kartu hanya untuk proses yang selesai bersih (berkas setengah jadi bukan hasil) dan tanpa rahasia (isi berkas bisa memuatnya dan salinannya disimpan di chat).
+    if created and result.ok and not env and (cards := _shell_artifacts(created, Path(cwd))):
+        body["__artifact__"] = cards
     return untrusted.mark(body, f"shell:{cwd}")
 
 

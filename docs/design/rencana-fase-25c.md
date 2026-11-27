@@ -52,7 +52,7 @@ Titik berhenti: tidak ada titik desain baru (mockup disetujui 2026-11-27); tinja
 ## Tambahan di fase lain
 
 - **25b.0** (rilis 1.12.2): no. 7 (T10) kartu aksi `bg-card`; no. 10 (T11) setelan Appearance Card size. Lihat [rencana-fase-25-34.md](rencana-fase-25-34.md) baris 25b.0.
-- **Fase 28** (rilis 1.13.1): 28.0 diperluas (ADR terminal tertanam + tab browser), 28.5 🔒 mesin terminal desktop, 28.6 menu + dan tab terminal (logo di kiri tiap pilihan), 28.7 🔒 tab browser Chromium, 28.8 🔒 Run code block = terminal di kartu, 28.9 audit (dulu 28.5).
+- **Fase 28** (rilis 1.13.1): 28.0 diperluas (ADR terminal tertanam + tab browser), 28.5 🔒 mesin terminal desktop, 28.6 menu + dan tab terminal (logo di kiri tiap pilihan), 28.7 🔒 tab browser Chromium, 28.7b halaman tab baru dan alat halaman, 28.7c 🔒 Grab page element dan Draw on screenshot (keduanya ditambah 2026-11-27 setelah T13 diperluas), 28.8 🔒 Run code block = terminal di kartu, 28.9 audit (dulu 28.5).
 
 ## Gelombang
 

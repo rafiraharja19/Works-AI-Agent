@@ -30,6 +30,8 @@ type State =
 
 const CARD =
   "flex h-full w-full flex-col overflow-hidden rounded-xl border-hairline bg-surface";
+const EXPANDED_CARD =
+  "flex h-full w-full flex-col overflow-hidden rounded-xl border-hairline-strong bg-surface shadow-popover";
 
 function extensionLabel(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -134,7 +136,7 @@ export function ChatFilePreviewPanel({
       aria-modal={modal || expanded ? "true" : undefined}
       aria-labelledby={headingId}
       tabIndex={-1}
-      className={CARD}
+      className={expanded ? EXPANDED_CARD : CARD}
     >
       <PanelHeader
         title={file.name}
@@ -301,10 +303,14 @@ export function ChatFilePreviewPanel({
   if (!expanded || typeof document === "undefined") return card;
   return createPortal(
     <div
-      className="fixed inset-0 z-(--z-modal) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
+      className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-[var(--overlay)] px-3 pb-2 pt-[calc(var(--window-controls-h)+8px)] backdrop-blur-[2px] sm:px-4"
       onClick={() => setExpanded(false)}
     >
-      <div className="mx-auto h-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
+      <div
+        data-file-preview-dialog=""
+        className="h-full max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none"
+        onClick={(event) => event.stopPropagation()}
+      >
         {card}
       </div>
     </div>,
