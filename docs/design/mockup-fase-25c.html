@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup Fase 25c perbaikan UI</title>
+<style>
+/* Token disalin dari apps/ui/src/styles.css (light / dark / tasku-light) */
+:root{--bg:#ffffff;--card:#f2f2f7;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
+--warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
+--term-bg:#1e1e1e;--term-fg:#e6e6e6;
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-composer:16px;--wc-h:48px;color-scheme:light}
+:root[data-theme=dark]{--bg:#1c1c1e;--card:#2c2c2e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#fff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-emphasis:#8e8e93;--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--danger:#ff453a;--danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
+--warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+:root[data-theme=tasku-light]{--bg:#f3ecdc;--card:#fffaee;--surface:#faf3e1;--surface-2:#ebe2cc;--fg:#1a1610;--muted:#6b6358;--tertiary:rgba(26,22,16,.3);
+--border:rgba(26,22,16,.12);--border-strong:rgba(26,22,16,.24);--border-emphasis:#857e71;--accent:#c2410c;--primary:#c2410c;--link:#9a3412;--bg-accent:rgba(194,65,12,.12);--switch-on:#c2410c}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+code,.mono{font-family:var(--mono);font-size:12px}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0 8px 0 0}
+.mk-row{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mk-tab,.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:12px}
+.mk-tab[aria-selected=true],.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{margin:0 auto;padding:16px}
+.mk-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.mk-note b{color:var(--fg);font-weight:600}
+.mk-flag{border-left:3px solid var(--warning);background:var(--bg-warning);padding:8px 12px;border-radius:var(--r-control);font-size:13px;margin:0 0 12px}
+.mk-states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mk-states>span{font-size:12px;color:var(--muted)}
+.mk-cap{font-size:11px;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.bare .mk-top,.bare .mk-note,.bare .mk-flag,.bare .mk-states{display:none}
+.spacer{flex:1}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;position:relative;margin:0 auto}
+.tbar{height:var(--wc-h);display:flex;align-items:center;gap:8px;padding:0 0 0 14px;border-bottom:.5px solid var(--border);font-size:13px;color:var(--muted);position:relative;z-index:6;background:var(--bg)}
+.wc{margin-left:auto;display:flex;height:100%}
+.wc span{width:46px;display:grid;place-items:center;font-size:13px;color:var(--fg)}
+.body{display:flex;height:640px;position:relative}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.scroll{flex:1;overflow:auto;padding:16px}
+.col{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.user{align-self:flex-end;background:var(--surface);border-radius:var(--r-composer);padding:8px 14px;max-width:80%}
+.answer{font:16px/1.65 var(--serif)}
+.act{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.composer{margin:8px 16px 14px;border:.5px solid var(--border-strong);border-radius:var(--r-composer);padding:12px 14px;color:var(--muted);background:var(--bg)}
+
+.btn{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:5px 12px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--surface)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.plain{border-color:transparent;background:none;color:var(--link)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.ib{width:28px;height:28px;border:0;background:none;border-radius:var(--r-control);display:inline-grid;place-items:center;color:var(--muted);font-size:14px;position:relative}
+.ib:hover{background:var(--surface-2);color:var(--fg)}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-2);white-space:nowrap}
+.badge.good{background:var(--bg-success);color:var(--success-text)}
+.badge.warn{background:var(--bg-warning);color:var(--warning-text)}
+.badge.info{background:var(--bg-accent);color:var(--link)}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--switch-off);flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw[aria-checked=true]{background:var(--switch-on)}
+.sw[aria-checked=true]::after{left:18px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-control);padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:6px;font-size:13px}
+.seg button[aria-checked=true]{background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
+.input{width:100%;border:.5px solid var(--border-emphasis);background:var(--bg);color:var(--fg);border-radius:var(--r-control);padding:6px 10px;font:inherit}
+.bar{height:4px;border-radius:999px;background:var(--surface-2);overflow:hidden;width:80px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.spin{width:12px;height:12px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex:none;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.hint{font-size:12px;color:var(--muted)}
+
+/* Settings */
+.settings{display:grid;grid-template-columns:200px 1fr;height:640px}
+.nav{background:var(--surface);border-right:.5px solid var(--border);padding:10px 8px}
+.nav div{padding:6px 10px;border-radius:var(--r-control);font-size:13px}
+.nav div.on{background:var(--bg-accent);color:var(--link)}
+.pane{overflow:auto;padding:16px 20px;background:var(--surface)}
+.pane h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.pane-in{max-width:620px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.card>header{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.card>header h3{font-size:15px;font-weight:600;margin:0}
+.row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:.5px solid var(--border);min-height:44px}
+.row .l{flex:1;min-width:0}
+.row .l small{display:block;font-size:12px;color:var(--muted)}
+.ghead{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--border);background:var(--surface);text-align:left;padding:7px 14px;font-size:13px}
+.ghead b{font-weight:600}
+.ghead small{color:var(--muted);font-size:12px}
+.ghead .chev{width:12px;color:var(--muted);font-size:10px}
+.item{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 34px;border-top:.5px solid var(--border);font-size:13px}
+.item .mono{flex:1}
+.srow{display:flex;gap:8px;padding:8px 14px;border-top:.5px solid var(--border)}
+.cb{width:16px;height:16px;border:1px solid var(--border-emphasis);border-radius:4px;flex:none;display:grid;place-items:center;font-size:11px;color:#fff}
+.cb.on{background:var(--primary);border-color:var(--primary)}
+
+/* Dialog */
+.scrim{position:absolute;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:4}
+.sheet{width:min(520px,92%);max-height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r-card);box-shadow:var(--shadow-pop);position:relative}
+.sheet>header{padding:14px 16px 8px;display:flex;gap:8px;align-items:flex-start}
+.sheet>header h3{margin:0;font-size:15px;font-weight:600}
+.sheet>header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.sheet .sb{padding:4px 16px 12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.sheet>footer{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 16px;border-top:.5px solid var(--border)}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.radx{position:absolute;right:10px;top:10px;width:24px;height:24px;display:grid;place-items:center;opacity:.7;color:var(--muted);font-size:14px}
+.callout{border-radius:var(--r-control);padding:8px 10px;font-size:12px}
+.callout.info{background:var(--bg-accent);color:var(--link)}
+.callout.warn{background:var(--bg-warning);color:var(--warning-text)}
+.callout.good{background:var(--bg-success);color:var(--success-text)}
+
+/* Modal besar (code block / pratinjau) */
+.big{position:absolute;left:50%;transform:translateX(-50%);width:min(860px,94%);background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);display:flex;flex-direction:column;z-index:7}
+.big.now{top:2.5%;height:95%}
+.big.new{top:calc(var(--wc-h) + 12px);bottom:12px}
+.big>header{display:flex;align-items:center;gap:4px;padding:0 6px 0 12px;min-height:36px;border-bottom:.5px solid var(--border);font-size:13px}
+.big>header .t{flex:1;min-width:0;display:flex;gap:8px;align-items:center;overflow:hidden;white-space:nowrap}
+.big .xnow{width:40px;height:40px;display:grid;place-items:center;opacity:.7;color:var(--muted);margin-top:-6px}
+.big pre{margin:0;flex:1;overflow:auto;padding:12px 14px;font:12px/1.6 var(--mono);background:var(--surface)}
+.big .pv{flex:1;overflow:auto;background:var(--surface);display:flex;justify-content:center;padding:18px}
+.page{background:#fff;color:#111;width:420px;min-height:540px;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:36px 40px;font:12px/1.6 Georgia,serif}
+.page h4{font-size:16px;margin:0 0 8px}
+.vsep{width:1px;height:18px;background:var(--border);margin:0 4px}
+
+/* Rail */
+.rail{width:300px;flex:none;border-left:.5px solid var(--border);background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.rcard{background:var(--bg);border-radius:var(--r-card)}
+.rcard.hair{border:.5px solid var(--border)}
+.rcard.firm{border:1px solid var(--border-strong)}
+.rcard>header{display:flex;align-items:center;gap:6px;padding:9px 12px;font-size:13px;font-weight:600}
+.rcard>header small{font-weight:400;color:var(--muted);margin-left:auto;font-size:12px}
+.rsub{font-size:11px;color:var(--muted);padding:6px 12px 2px}
+.rrow{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13px}
+.rrow:hover{background:var(--surface)}
+.rrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .m{font-size:11px;color:var(--muted)}
+.add{color:var(--success-text);font:11px var(--mono)}
+.del{color:var(--danger-text);font:11px var(--mono)}
+.fi{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.fi.pdf{background:#d93025}.fi.doc{background:#2b579a}.fi.xls{background:#217346}.fi.py{background:#3572a5}.fi.md{background:#6e6e73}.fi.img{background:#8e44ad}
+
+/* Side panel warisan */
+.legacy{width:380px;flex:none;border-left:.5px solid var(--border);background:var(--bg);display:flex;flex-direction:column}
+.legacy header{display:flex;align-items:center;padding:10px 12px;border-bottom:.5px solid var(--border);font-size:13px;font-weight:600}
+.legacy .em{flex:1;display:grid;place-items:center;color:var(--muted);font-size:13px}
+
+/* Chip berkas */
+.fchip{display:flex;align-items:center;gap:10px;border:.5px solid var(--border-strong);background:var(--card);border-radius:var(--r-card);padding:8px 10px;max-width:420px}
+.fchip .n{flex:1;min-width:0}
+.fchip .n b{display:block;font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchip .n small{font-size:12px;color:var(--muted)}
+
+/* Kartu aksi */
+.qcard{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+.qcard>header{padding:10px 14px}
+.qcard>header h4{margin:0;font-size:15px;font-weight:500}
+.qcard>header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.qcard pre{margin:0 14px 10px;padding:8px 10px;background:var(--surface-2);border-radius:var(--r-control);font:12px/1.5 var(--mono);white-space:pre-wrap}
+.qcard .opt{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:.5px solid var(--border);background:none;text-align:left;padding:9px 14px}
+.qcard .opt kbd{font:12px var(--sans);width:20px;height:20px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center}
+.qcard .acts{display:flex;gap:8px;justify-content:flex-end;padding:8px 14px 12px}
+
+/* Kartu (ukuran) */
+.blk{border:.5px solid var(--border-strong);border-radius:var(--r-card);background:var(--bg);overflow:hidden}
+.blk>header{display:flex;align-items:center;gap:8px;border-bottom:.5px solid var(--border)}
+.blk .kp{display:grid;grid-template-columns:repeat(3,1fr)}
+.blk .kp div{border-right:.5px solid var(--border)}
+.blk .kp div:last-child{border-right:0}
+.blk .kp small{display:block;color:var(--muted)}
+.blk .kp b{font-weight:600;display:block}
+.cs-s>header{padding:6px 10px;font-size:12px}.cs-s .kp div{padding:8px 10px}.cs-s .kp b{font-size:16px}.cs-s .kp small{font-size:11px}
+.cs-m>header{padding:9px 14px;font-size:13px}.cs-m .kp div{padding:12px 14px}.cs-m .kp b{font-size:20px}.cs-m .kp small{font-size:12px}
+.cs-l>header{padding:12px 18px;font-size:15px}.cs-l .kp div{padding:18px}.cs-l .kp b{font-size:28px}.cs-l .kp small{font-size:14px}
+
+/* Side chat + terminal */
+.side{width:380px;flex:none;border-left:.5px solid var(--border);background:var(--bg);display:flex;flex-direction:column;position:relative}
+.side .sh{display:flex;align-items:center;gap:2px;padding:4px 6px;border-bottom:.5px solid var(--border);position:relative}
+.stab{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-control);font-size:12px;color:var(--muted);white-space:nowrap}
+.stab.on{background:var(--surface-2);color:var(--fg)}
+.stab .x{font-size:10px;opacity:.6}
+.tip{position:absolute;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:9;pointer-events:none}
+.tip.up{bottom:calc(100% + 6px)}
+.tip.down{top:calc(100% + 6px)}
+.menu{position:absolute;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px;z-index:8;min-width:210px}
+.menu .mi{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:6px;font-size:13px}
+.menu .mi:hover,.menu .mi.hl{background:var(--surface)}
+.menu .mi small{margin-left:auto;color:var(--muted);font-size:11px}
+.lg{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;flex:none;font:700 9px/1 var(--mono);color:#fff}
+.lg.chat{background:var(--bg-accent);color:var(--link);font-size:11px}.lg.ps{background:#012456}.lg.cmd{background:#0c0c0c;border:.5px solid var(--border-strong)}.lg.git{background:#f05033;transform:rotate(45deg) scale(.8);border-radius:3px}.lg.git>i{transform:rotate(-45deg);font-style:normal}.lg.wsl{background:#e95420;border-radius:50%}.lg.web{background:var(--surface-2);color:var(--fg);font-size:11px}
+.menu hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.menu .gl{font-size:11px;color:var(--muted);padding:4px 10px 2px}
+.term{flex:1;background:var(--term-bg);color:var(--term-fg);font:12px/1.55 var(--mono);padding:10px 12px;overflow:auto;white-space:pre-wrap}
+.term .p{color:#6cc644}.term .d{color:#8a8a8a}.term .e{color:#ff7b72}
+.cur{display:inline-block;width:7px;height:14px;background:var(--term-fg);vertical-align:-2px}
+.addr{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:.5px solid var(--border)}
+.addr .input{padding:4px 10px;font-size:12px;border-radius:999px;background:var(--surface)}
+.web{flex:1;background:#fff;color:#111;padding:20px;overflow:auto;font:13px/1.5 system-ui}
+
+/* Code block */
+.cblk{border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden;background:var(--bg)}
+.cblk>header{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 12px;border-bottom:.5px solid var(--border);font-size:12px;color:var(--muted);min-height:34px}
+.cblk>header .l{flex:1}
+.cblk pre{margin:0;padding:10px 12px;font:12px/1.55 var(--mono);background:var(--surface);overflow:auto}
+.cblk .run{border-top:.5px solid var(--border)}
+.cblk .run header{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:12px;color:var(--muted)}
+.cblk .run .term{max-height:180px;min-height:120px}
+
+/* Fokus */
+.fdemo{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px;background:var(--surface);border-radius:var(--r-card)}
+.fdemo h5{margin:0 0 8px;font-size:12px;font-weight:400;color:var(--muted)}
+.ring{outline:2px solid var(--accent);outline-offset:2px}
+.ring-tw{box-shadow:0 0 0 3px var(--bg-accent);border-color:var(--accent)!important}
+.f-input{border-color:var(--fg)!important;border-width:1px!important}
+.f-btn{background:var(--surface-2)!important}
+
+/* Lebar 720 */
+.w720 .settings{grid-template-columns:1fr}
+.w720 .nav{display:none}
+.w720 .rail{width:260px}
+.w720 .side{width:300px}
+.w720 .legacy{width:300px}
+.w720 .fdemo{grid-template-columns:1fr}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Fase 25c · perbaikan UI</h1>
+  <div class="mk-row" id="tabs" role="tablist"></div>
+  <span class="spacer"></span>
+  <div class="mk-row" id="modes"></div>
+  <div class="mk-row" id="widths"></div>
+  <div class="mk-row" id="themes"></div>
+</div>
+<div class="mk-wrap" id="wrap">
+  <p class="mk-note" id="note"></p>
+  <div id="flag"></div>
+  <div class="mk-states" id="states"></div>
+  <div id="stage"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const S = { v: "t1", mode: "new", st: "", w: "1280", theme: "light", bare: false };
+const TB = (title) => `<div class="tbar">${title}<div class="wc"><span>—</span><span>☐</span><span>✕</span></div></div>`;
+const fi = (k, t) => `<span class="fi ${k}">${t}</span>`;
+
+/* ---------- T1 Accordion ---------- */
+function t1(mode, st) {
+  const groups = {
+    models: { h: "Models", g: [["Anthropic", ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]], ["Google", ["gemini-4-pro", "gemini-4-flash"]], ["OpenAI", ["gpt-6", "gpt-6-mini", "o5"]]] },
+    ollama: { h: "Get Ollama models", g: [["Qwen", ["qwen3:8b", "qwen3:32b"]], ["Llama", ["llama4:8b", "llama4:70b"]], ["Gemma", ["gemma4:4b", "gemma4:27b"]]] },
+    tools: { h: "Subagents › New profile › Tools", g: [["Files", ["read_file", "write_file", "list_dir"]], ["Shell", ["run_shell", "kill_process"]], ["Web", ["web_search", "fetch_url"]], ["Tasks", ["create_task", "update_task"]]] },
+  };
+  const card = (key) => {
+    const c = groups[key];
+    const isOpen = (gi, name, items) => {
+      if (mode === "now") return gi === 0 || (key === "models" && c.g.length <= 3 && false);
+      if (st === "user") return key === "models" && gi === 1;
+      if (st === "search") return items.some((x) => x.includes("4"));
+      return false;
+    };
+    const search = st === "search" ? "4" : "";
+    return `<section class="card"><header><h3>${c.h}</h3><span class="spacer"></span>${key === "tools" ? `<span class="hint">9 of 11 on</span>` : ""}</header>
+      <div class="srow"><input class="input" placeholder="Search ${key === "tools" ? "tools" : "models"}" value="${search}"></div>
+      ${c.g.map(([name, items], gi) => {
+        const open = isOpen(gi, name, items);
+        const shown = search ? items.filter((x) => x.includes(search)) : items;
+        if (search && !shown.length) return "";
+        const dl = st === "download" && key === "ollama" && name === "Qwen";
+        return `<button class="ghead"><span class="chev">${open ? "▼" : "▶"}</span><b>${name}</b><small>${shown.length}</small>${dl ? `<span class="spacer"></span><span class="spin"></span><small>qwen3:32b · 41%</small><span class="bar"><i style="width:41%"></i></span>` : ""}</button>
+        ${open ? shown.map((m) => `<div class="item">${key === "tools" ? `<span class="cb on">✓</span>` : ""}<span class="mono">${m}</span>${key === "ollama" ? `<button class="btn sm">${dl && m === "qwen3:32b" ? "Downloading…" : "Get"}</button>` : key === "models" ? `<span class="hint">Chat</span>` : ""}</div>`).join("") : ""}`;
+      }).join("")}</section>`;
+  };
+  return `<div class="win">${TB("Settings")}<div class="settings"><nav class="nav"><div>General</div><div class="on">Models &amp; keys</div><div>Subagents</div><div>Appearance</div><div>Knowledge</div></nav>
+    <div class="pane"><div class="pane-in"><h2>Models &amp; keys</h2>${card("models")}${card("ollama")}${card("tools")}</div></div></div></div>`;
+}
+
+/* ---------- T2 Edit provider ---------- */
+function t2(mode) {
+  const en = `<div class="row" style="border:.5px solid var(--border);border-radius:var(--r-control)"><div class="l"><b>Enabled</b><small>Works uses this provider in chat and tasks.</small></div><button class="sw" aria-checked="true"></button></div>`;
+  const fields = `<div class="fld"><label>Name</label><input class="input" value="Google Gemini"></div>
+    <div class="fld"><label>Base URL</label><input class="input mono" value="https://generativelanguage.googleapis.com"></div>
+    <div class="fld"><label>API keys</label><input class="input mono" value="AIza••••••••••••••••Qx2"><small class="hint">Add up to ${mode === "now" ? "7" : "49"} more keys. Works rotates them when one hits a limit.</small></div>
+    <div class="fld"><label>Default model</label><input class="input mono" value="gemini-4-flash"></div>`;
+  return `<div class="win">${TB("Settings")}<div class="body" style="background:var(--surface)"><div class="scrim"><div class="sheet">
+    <header><div><h3>Edit provider</h3><p>Google Gemini</p></div></header>
+    <div class="sb">${mode === "now" ? fields + en : en + fields}</div>
+    <footer><button class="btn">Cancel</button><button class="btn primary">Save</button></footer></div></div></div></div>`;
+}
+
+/* ---------- T3 Import keys ---------- */
+function t3(mode) {
+  const found = mode === "new";
+  return `<div class="win">${TB("Settings")}<div class="body" style="background:var(--surface)"><div class="scrim"><div class="sheet">
+    <header><div><h3>Import keys</h3><p>Paste text with one or more API keys. Works finds them for you.</p></div></header>
+    <div class="sb"><textarea class="input mono" rows="5">GEMINI_API_KEY=AQ.Ab8RN6Kq3sVxH2mPz0LwYc9TfEeJu4Gi7DnB1oQx2</textarea>
+    ${found ? `<div class="callout good">1 key found</div>
+      <div class="row" style="border:.5px solid var(--border);border-radius:var(--r-control)"><span class="cb on">✓</span><div class="l"><b>Google Gemini</b><small class="mono">AQ.Ab8R…oQx2</small></div><span class="badge info">New</span></div>
+      <small class="hint">Works accepts both Gemini key forms: <code>AIza…</code> and <code>AQ.…</code>.</small>`
+      : `<div class="callout warn">No keys found. Check that you pasted the whole key.</div>`}</div>
+    <footer><button class="btn">Cancel</button><button class="btn primary" ${found ? "" : "disabled style='opacity:.4'"}>Import ${found ? "1 key" : ""}</button></footer></div></div></div></div>`;
+}
+
+/* ---------- T4 Code block diperluas ---------- */
+const longCode = Array.from({ length: 60 }, (_, i) => i === 0 ? "def hitung(a, b, op):" : i % 6 === 1 ? `    if op == "${"+-*/%^"[i % 6]}":` : i % 6 === 2 ? `        return a ${"+-*/%"[i % 5]} b` : `    # langkah ${i}`).join("\n");
+function bigHead(mode, title, actions) {
+  const x = mode === "now" ? `<span class="xnow">✕</span>` : `<span class="vsep"></span><button class="ib" title="Close">✕</button>`;
+  return `<header><span class="t">${title}</span>${actions}${x}</header>`;
+}
+function t4(mode) {
+  const acts = `<button class="ib" title="Wrap">↩</button><button class="ib" title="Copy">⧉</button><button class="ib" title="Download">⤓</button><button class="ib" title="Run">▶</button>`;
+  return `<div class="win">${TB("Works · Kalkulator Python")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Buatkan kalkulator Python lengkap</div><div class="answer">Berikut kodenya…</div></div></div></div>
+    <div class="scrim" style="${mode === "now" ? "top:0" : ""}"></div>
+    <div class="big ${mode}">${bigHead(mode, `<b style="font-weight:600">kalkulator.py</b><span class="hint">Python · 60 lines</span>`, acts)}<pre>${longCode}</pre></div></div>
+    ${mode === "now" ? "" : ""}</div>`;
+}
+
+/* ---------- T5 Pratinjau berkas tengah ---------- */
+function t5(mode, st) {
+  if (mode === "now") {
+    return `<div class="win">${TB("Works · Laporan")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Ringkas laporan ini</div><div class="answer">Ringkasan ada di berkas terlampir.</div></div></div></div>
+      <aside class="legacy"><header>Approach Options<span class="spacer"></span><button class="ib">⤢</button><button class="ib">✕</button></header><div class="em">This visual can't be shown.</div></aside>
+      <aside class="rail" style="width:240px">${railFiles(false)}</aside></div></div>`;
+  }
+  const types = {
+    pdf: { t: `${fi("pdf", "PDF")}<b style="font-weight:600">Laporan_Q4.pdf</b><span class="hint">PDF · 12 pages · 1.4 MB</span>`, a: `<span class="hint">Page 1 / 12</span><button class="ib">−</button><button class="ib">+</button><span class="vsep"></span><button class="btn sm">⤓ Download</button><button class="btn sm">↗ Open</button>`, b: `<div class="page"><h4>Laporan Kuartal 4</h4><p>Pendapatan naik 18% dibanding kuartal lalu…</p></div>` },
+    office: { t: `${fi("doc", "W")}<b style="font-weight:600">Proposal.docx</b><span class="hint">Word · 640 KB</span>`, a: `<button class="btn sm">⧉ Copy text</button><button class="btn sm">⤓ Download</button><button class="btn sm">↗ Open in Word</button>`, b: `<div class="page"><h4>Proposal Proyek</h4><p>Latar belakang. Tim kami mengusulkan…</p></div>` },
+    md: { t: `${fi("md", "MD")}<b style="font-weight:600">README.md</b><span class="hint">Markdown · 4 KB</span>`, a: `<span class="seg"><button aria-checked="true">Preview</button><button>Source</button></span><span class="vsep"></span><button class="btn sm">⧉ Copy</button><button class="btn sm">⤓ Download</button>`, b: `<div class="page" style="font-family:var(--sans)"><h4># Kalkulator</h4><p>Jalankan <code>python kalkulator.py</code>.</p></div>` },
+    img: { t: `${fi("img", "IMG")}<b style="font-weight:600">grafik.png</b><span class="hint">PNG · 1280×720</span>`, a: `<span class="hint">100%</span><button class="ib">−</button><button class="ib">+</button><span class="vsep"></span><button class="btn sm">⧉ Copy</button><button class="btn sm">⤓ Download</button>`, b: `<div style="width:520px;height:300px;border-radius:8px;background:linear-gradient(135deg,#4f8ef7,#9b59b6)"></div>` },
+    art: { t: `<b style="font-weight:600">Approach Options</b><span class="hint">Artifact · Options</span>`, a: `<button class="btn sm">⧉ Copy</button><button class="btn sm">⤓ Export</button>`, b: `<div style="width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px">${["Refactor bertahap", "Tulis ulang modul", "Bungkus API lama"].map((o, i) => `<div class="card" style="padding:12px 14px"><b style="font-weight:600">${i + 1}. ${o}</b><div class="hint">Risiko ${["rendah", "tinggi", "sedang"][i]} · ${[3, 8, 5][i]} hari</div></div>`).join("")}</div>` },
+  };
+  const k = types[st] ? st : "pdf";
+  return `<div class="win">${TB("Works · Laporan")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Ringkas laporan ini</div></div></div></div>
+    <aside class="rail" style="width:240px">${railFiles(true)}</aside>
+    <div class="scrim"></div><div class="big new">${bigHead("new", types[k].t, types[k].a)}<div class="pv">${types[k].b}</div></div></div></div>`;
+}
+
+/* ---------- T6 Session rail ---------- */
+function railFiles(newer, processing) {
+  const cls = newer ? "firm" : "hair";
+  const created = newer
+    ? `<div class="rsub">Created by AI</div>${[["pdf", "PDF", "Kalkulator_Advance_Python.pdf", "42 KB"], ["py", "PY", "kalkulator.py", "6 KB"], ["md", "MD", "README.md", "1 KB"]].map(([k, t, n, m]) => `<div class="rrow">${fi(k, t)}<span class="n">${n}</span><span class="m">${m}</span></div>`).join("")}`
+    : `<div class="rsub">Created by AI</div>${processing ? `<div class="rrow"><span class="spin"></span><span class="n">Processing</span></div>` : `<div class="rrow"><span class="n hint">No files yet</span></div>`}`;
+  return `<section class="rcard ${cls}"><header>Files<small>${newer ? "4" : "1"}</small></header>${created}<div class="rsub">Attached</div><div class="rrow">${fi("pdf", "PDF")}<span class="n">Laporan_Q4.pdf</span><span class="m">1.4 MB</span></div><div style="height:6px"></div></section>`;
+}
+function t6(mode, st) {
+  const n = mode === "new";
+  const bg = n ? `<section class="rcard firm"><header>Background tasks<small>1 running</small></header>
+      <div class="rrow"><span class="spin"></span><span class="n mono">python -m http.server 8000</span><button class="btn sm">Stop</button></div>
+      ${st === "done" ? `<div class="rrow"><span style="color:var(--success-text)">✓</span><span class="n mono">pip install reportlab</span><span class="m">exit 0</span></div>` : ""}<div style="height:6px"></div></section>` : "";
+  const changes = n
+    ? `<section class="rcard firm"><header>Changes<small>3 files · <span class="add">+142</span> <span class="del">−8</span></small></header>
+      ${[["py", "PY", "kalkulator.py", "+120", "", "New"], ["md", "MD", "README.md", "+18", "−2", ""], ["py", "PY", "utils/io.py", "+4", "−6", ""]].map(([k, t, f, a, d, b]) => `<div class="rrow">${fi(k, t)}<span class="n">${f}</span>${b ? `<span class="badge good">${b}</span>` : ""}<span class="add">${a}</span><span class="del">${d}</span></div>`).join("")}
+      <div class="rrow" style="justify-content:flex-end"><button class="btn sm">Undo all</button></div></section>`
+    : `<section class="rcard hair"><header>Changes</header><div class="rrow"><span class="n">3 files changed</span></div><div class="rrow"><button class="btn sm">View changes</button></div></section>`;
+  return `<div class="win">${TB("Works · Kalkulator Python")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Buatkan kalkulator Python lalu jalankan server lokal</div>
+    <div class="act">${n ? "✓" : `<span class="spin"></span>`} run_shell · python -m http.server 8000</div><div class="answer">Server berjalan di latar.</div></div></div><div class="composer">Reply…</div></div>
+    <aside class="rail">${railFiles(n, !n)}${bg}${changes}<section class="rcard ${n ? "firm" : "hair"}"><header>Context<small>12% used</small></header><div style="height:6px"></div></section></aside></div></div>`;
+}
+
+/* ---------- T7 Fokus ---------- */
+function t7(mode, st) {
+  const none = mode === "new" && st === "none";
+  const inCls = mode === "now" ? "ring" : none ? "" : "f-input";
+  const btCls = mode === "now" ? "ring" : none ? "" : "f-btn";
+  const selCls = mode === "now" ? "ring-tw" : none ? "" : "f-input";
+  return `<div class="fdemo">
+    <div><h5>Search settings (Tab ke kolom)</h5><input class="input ${inCls}" placeholder="Search settings"></div>
+    <div><h5>Tombol (Tab ke tombol)</h5><button class="btn ${btCls}">Add provider</button> <button class="btn">Cancel</button></div>
+    <div><h5>Select / checkbox</h5><div class="input ${selCls}" style="display:flex;justify-content:space-between">Default <span>⌄</span></div></div>
+  </div>`;
+}
+
+/* ---------- T8 Chip berkas ---------- */
+function t8(mode) {
+  const chip = `<div class="fchip">${fi("pdf", "PDF")}<div class="n"><b>Kalkulator_Advance_Python.pdf</b><small>PDF · 42 KB</small></div><button class="btn sm">Preview</button><button class="ib" title="Download">⤓</button></div>`;
+  return `<div class="win">${TB("Works · Kalkulator Python")}<div class="body"><div class="main"><div class="scroll"><div class="col">
+    <div class="user">Buat dokumentasi kalkulator dalam PDF</div>
+    <div class="act">✓ run_shell · python make_pdf.py</div>
+    <div class="answer">PDF sudah dibuat: <code>Kalkulator_Advance_Python.pdf</code> di folder kerja.</div>
+    ${mode === "new" ? chip : ""}</div></div><div class="composer">Reply…</div></div></div></div>`;
+}
+
+/* ---------- T9 Tooltip ---------- */
+function sideHead(tipDir, extra = "") {
+  return `<div class="sh"><span class="stab on">Side chat <span class="x">✕</span></span><span class="spacer"></span>
+    <span style="position:relative"><button class="ib" style="background:var(--surface-2);color:var(--fg)">＋</button>${tipDir ? `<span class="tip ${tipDir}">New tab</span>` : ""}${extra}</span>
+    <button class="ib">◷</button><button class="ib">⧉</button><button class="ib">✕</button></div>`;
+}
+function t9(mode) {
+  const up = mode === "now";
+  return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Halo</div></div></div></div>
+    <aside class="side" style="${up ? "z-index:1" : ""}">${sideHead(up ? "up" : "down")}<div class="scroll"><div class="answer" style="font-size:14px">Tanya apa saja di sini…</div></div><div class="composer">Ask…</div></aside></div></div>
+    ${up ? `<p class="mk-cap" style="margin-top:6px">Tooltip ke atas tertutup strip jendela 48 px</p>` : ""}`;
+}
+
+/* ---------- T10 Kartu aksi ---------- */
+function t10(mode) {
+  const bg = mode === "new" ? "background:var(--card)" : "background:var(--bg)";
+  return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col">
+    <div class="user">Rapikan folder Downloads</div>
+    <section class="qcard" style="${bg}"><header><h4>Bagaimana berkas dikelompokkan?</h4><p>Pilih satu.</p></header>
+      ${["Per jenis berkas", "Per bulan", "Per proyek"].map((o, i) => `<button class="opt"><kbd>${i + 1}</kbd>${o}</button>`).join("")}</section>
+    <section class="qcard" style="${bg}"><header><h4>Run this command?</h4><p>run_shell · Downloads</p></header><pre>mkdir PDF; move *.pdf PDF\\</pre>
+      <div class="acts"><button class="btn">Deny</button><button class="btn">Always allow</button><button class="btn primary">Allow once</button></div></section>
+    </div></div><div class="composer">Reply…</div></div></div></div>`;
+}
+
+/* ---------- T11 Ukuran kartu ---------- */
+function t11(mode, st) {
+  const size = mode === "now" ? "m" : ({ small: "s", default: "m", large: "l" })[st] || "m";
+  const card = `<section class="blk cs-${mode === "now" ? "l" : size}"><header>▦ Penjualan November</header><div class="kp"><div><small>Orders</small><b>396</b></div><div><small>Revenue</small><b>$34.2K</b></div><div><small>Growth</small><b>+18%</b></div></div></section>`;
+  const rowCard = mode === "new" ? `<div class="row"><div class="l"><b>Card size</b><small>Size of cards in chat. Code blocks follow Code font size.</small></div><span class="seg">${["Small", "Default", "Large"].map((x) => `<button aria-checked="${x.toLowerCase() === (st || "default")}">${x}</button>`).join("")}</span></div>` : "";
+  return `<div class="win">${TB("Settings")}<div class="settings"><nav class="nav"><div>General</div><div>Models &amp; keys</div><div class="on">Appearance</div></nav>
+    <div class="pane"><div class="pane-in"><h2>Appearance</h2><section class="card"><header><h3>Chat</h3></header>
+    <div class="row"><div class="l"><b>Text size</b></div><span class="seg"><button>Small</button><button aria-checked="true">Default</button><button>Large</button></span></div>
+    <div class="row"><div class="l"><b>Code font size</b></div><span class="seg"><button aria-checked="true">12</button><button>13</button><button>14</button></span></div>${rowCard}</section>
+    <p class="mk-cap">Pratinjau kartu</p>${card}</div></div></div></div>`;
+}
+
+/* ---------- T12 menu + ---------- */
+function t12(mode) {
+  const menu = mode === "new" ? `<div class="menu" style="top:calc(100% + 6px);right:-60px">
+    <div class="mi hl"><span class="lg chat">💬</span>New side chat<small>Ctrl+T</small></div><hr><div class="gl">Terminal</div>
+    <div class="mi"><span class="lg ps">&gt;_</span>PowerShell</div><div class="mi"><span class="lg cmd">C:\\</span>Command Prompt</div><div class="mi"><span class="lg git"><i>git</i></span>Git Bash</div><div class="mi"><span class="lg wsl">◎</span>WSL · Ubuntu</div><hr>
+    <div class="mi"><span class="lg web">🌐</span>Browser tab</div></div>` : "";
+  return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Halo</div></div></div></div>
+    <aside class="side">${sideHead("", menu)}<div class="scroll">${mode === "now" ? `<p class="hint">Klik + langsung membuat tab Side chat baru.</p>` : ""}</div><div class="composer">Ask…</div></aside></div></div>`;
+}
+
+/* ---------- T13 tab terminal + browser ---------- */
+function t13(mode, st) {
+  const br = st === "browser";
+  const tabs = `<div class="sh"><span class="stab">💬 Side chat</span><span class="stab ${br ? "" : "on"}">▸ PowerShell <span class="x">✕</span></span><span class="stab ${br ? "on" : ""}">🌐 Python docs <span class="x">✕</span></span><span class="spacer"></span><button class="ib">＋</button><button class="ib">⧉</button></div>`;
+  const body = br
+    ? `<div class="addr"><button class="ib">‹</button><button class="ib">›</button><button class="ib">↻</button><input class="input" value="https://docs.python.org/3/"><button class="ib" title="Open in browser">↗</button></div><div class="web"><h3 style="margin:0 0 8px">Python 3 documentation</h3><p>Welcome! This is the official documentation for Python 3.</p></div>`
+    : `<div class="term"><span class="d">Windows PowerShell · D:\\Proyek\\kalkulator</span>\n<span class="p">PS D:\\Proyek\\kalkulator&gt;</span> python kalkulator.py\nAngka pertama: 12\nAngka kedua: 4\nOperasi (+ - * /): *\nHasil: 48\n<span class="p">PS D:\\Proyek\\kalkulator&gt;</span> <span class="cur"></span></div>`;
+  return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Buatkan kalkulator Python</div><div class="answer">Selesai, jalankan di terminal samping.</div></div></div></div>
+    <aside class="side" style="width:${S.w === "720" ? 320 : 460}px">${tabs}${body}</aside></div></div>`;
+}
+
+/* ---------- T14 Run = terminal ---------- */
+function t14(mode, st) {
+  const code = `<pre>a = float(input("Angka pertama: "))\nb = float(input("Angka kedua: "))\nprint("Hasil:", a * b)</pre>`;
+  const head = `<header><span class="l">python · kalkulator.py</span><button class="ib">⧉</button><button class="ib">⤢</button><button class="btn sm">${st === "run" ? "■ Stop" : "▶ Run"}</button></header>`;
+  if (mode === "now") {
+    return `<div class="col"><section class="cblk">${head}${code}<div class="run"><header>Output · Pyodide</header><div class="term"><span class="e">OSError: [Errno 29] I/O error\n  input() is not supported here</span></div></div></section></div>`;
+  }
+  const perm = `<section class="qcard" style="background:var(--card)"><header><h4>Run kalkulator.py with Python?</h4><p>Works runs it in a terminal on this computer, in D:\\Proyek\\kalkulator.</p></header><pre>python kalkulator.py</pre><div class="acts"><button class="btn">Cancel</button><button class="btn">Always allow Python</button><button class="btn primary">Run</button></div></section>`;
+  const term = st === "run"
+    ? `<span class="d">PowerShell · python 3.13</span>\nAngka pertama: 12\nAngka kedua: <span class="cur"></span>`
+    : `<span class="d">PowerShell · python 3.13</span>\nAngka pertama: 12\nAngka kedua: 4\nHasil: 48.0\n<span class="d">Exited with code 0 · 6.2 s</span>`;
+  return `<div class="col"><section class="cblk">${head}${code}${st === "ask" || !st ? "" : `<div class="run"><header>${st === "run" ? `<span class="spin"></span> Running` : `<span style="color:var(--success-text)">✓</span> Done`}<span class="spacer"></span><button class="btn sm plain">Open in side terminal</button>${st === "done" ? `<button class="btn sm plain">Clear</button>` : ""}</header><div class="term">${term}</div></div>`}</section>${st === "ask" || !st ? perm : ""}</div>`;
+}
+
+const VIEWS = {
+  t1: { label: "T1 Accordion", r: t1, no: "No. 1", sl: "25c.1", states: [["open", "Baru dibuka"], ["user", "Grup dibuka pengguna"], ["search", "Mencari \"4\""], ["download", "Mengunduh"]],
+    note: "Semua accordion di Settings mulai terlipat (Models, Get Ollama models, Subagents › New profile › Tools; juga Knowledge › Tools). Hanya klik pengguna atau pencarian yang membuka grup. Saat mengunduh, grup tetap terlipat dan progres tampil di judulnya." },
+  t2: { label: "T2 Edit provider", r: t2, no: "No. 11", sl: "25c.1", note: "Switch Enabled pindah ke baris paling atas dialog. Teks batas kunci dibetulkan jadi 49 (pool 50 kunci)." },
+  t3: { label: "T3 Import keys", r: t3, no: "No. 16", sl: "25c.1", note: "Kunci Gemini bentuk baru <code>AQ.…</code> dikenali di UI dan backend, selain <code>AIza…</code>." },
+  t4: { label: "T4 Code block diperluas", r: t4, no: "No. 2", sl: "25c.3", note: "Modal berhenti 12 px di bawah strip tombol jendela 48 px (tidak menutup — ☐ ✕). Tombol tutup jadi tombol toolbar biasa: ukuran, warna, dan baris sama dengan Wrap/Copy/Download/Run, dipisah garis tipis." },
+  t5: { label: "T5 Pratinjau berkas", r: t5, no: "No. 3", sl: "25c.4", states: [["pdf", "PDF"], ["office", "DOCX/XLSX/PPTX"], ["md", "Markdown/teks"], ["img", "Gambar"], ["art", "Artefak"]],
+    note: "Panel geser kanan warisan TaskuBuddy dibuang beserta kodenya. Semua pratinjau (rail Files, artefak, chip) buka modal tengah berbingkai sama dengan T4; aksi menyesuaikan jenis berkas." },
+  t6: { label: "T6 Session rail", r: t6, no: "No. 4, 6, 8, 17", sl: "25c.5 · 25c.6", states: [["run", "Proses latar berjalan"], ["done", "Satu proses selesai"]],
+    note: "Garis kartu rail 1 px <code>--border-strong</code> di semua tema (coba tombol tema). Files › Created by AI berisi berkas yang dibuat giliran ini (dari checkpoint). Proses latar pindah ke kartu Background tasks. Changes menampilkan daftar berkas langsung; klik berkas = pratinjau T5." },
+  t7: { label: "T7 Fokus tanpa cahaya", r: t7, no: "No. 13", sl: "25c.2", states: [["neutral", "A: border/latar netral (rekomendasi)"], ["none", "B: tanpa penanda sama sekali"]],
+    note: "Cincin biru <code>:focus-visible</code> dan <code>ring-*</code> aksen dihapus di semua elemen. A: kolom fokus = border jadi warna teks 1 px; tombol fokus keyboard = latar abu sedikit lebih gelap. Tanpa warna aksen, tanpa cahaya." },
+  t8: { label: "T8 Chip berkas", r: t8, no: "No. 9", sl: "25c.7", note: "Berkas baru dari run_shell (bukan hanya write_file) memunculkan chip di chat: ikon jenis, nama, jenis · ukuran, Preview (buka T5), Download." },
+  t9: { label: "T9 Tooltip side chat", r: t9, no: "No. 14", sl: "25c.8", note: "Tooltip tombol header side chat muncul di bawah tombol, tidak tertutup strip jendela." },
+  t10: { label: "T10 Kartu aksi", r: t10, no: "No. 7", sl: "25b.0", note: "Kartu pertanyaan dan izin memakai latar <code>--card</code>: lebih gelap dari halaman di tema terang, lebih terang di gelap dan tasku-light. Coba ketiga tema." },
+  t11: { label: "T11 Ukuran kartu", r: t11, no: "No. 10", sl: "25b.0", states: [["small", "Small"], ["default", "Default"], ["large", "Large"]],
+    note: "Settings › Appearance › Card size (Small / Default / Large) mengatur bingkai, padding, dan teks kartu chat. Code block tetap ikut Code font size. Sekarang = kartu besar tanpa setelan." },
+  t12: { label: "T12 Side chat +", r: t12, no: "No. 15", sl: "28.6", note: "Tombol + membuka menu: New side chat, terminal (PowerShell, Command Prompt, Git Bash, WSL; hanya yang terpasang), Browser tab." },
+  t13: { label: "T13 Tab terminal + web", r: t13, no: "No. 15", sl: "28.6 · 28.7", states: [["term", "Terminal"], ["browser", "Browser tab"]],
+    note: "Tab terminal nyata (xterm) di side chat, cwd = folder kerja. Tab web Chromium dengan bilah alamat; sesi terpisah dari Works." },
+  t14: { label: "T14 Run = terminal", r: t14, no: "No. 5", sl: "28.8", states: [["ask", "Kartu izin"], ["run", "Berjalan (input)"], ["done", "Selesai"]],
+    note: "Run tidak lagi pakai Pyodide. Klik Run = kartu izin seperti run_shell, lalu terminal nyata di dalam kartu code block; input() bisa diketik, ada Stop dan Open in side terminal." },
+};
+const FLAGS = {
+  t7: "Catatan aksesibilitas: pilihan B membuat pengguna keyboard tidak tahu elemen mana yang aktif (WCAG 2.4.7). Rekomendasi A: tetap tanpa cahaya biru, tapi ada penanda netral.",
+  t14: "Butuh ADR 28.0 (node-pty + xterm). Pyodide dibuang hanya bila ADR setuju.",
+};
+
+function render() {
+  const v = VIEWS[S.v] || VIEWS.t1;
+  if (v.states && !v.states.some(([k]) => k === S.st)) S.st = v.states[0][0];
+  if (!v.states) S.st = "";
+  document.documentElement.dataset.theme = S.theme;
+  document.body.classList.toggle("bare", S.bare);
+  $("#tabs").innerHTML = Object.entries(VIEWS).map(([k, x]) => `<button class="mk-tab" role="tab" data-v="${k}" aria-selected="${k === S.v}">${x.label}</button>`).join("");
+  $("#modes").innerHTML = [["now", "Sekarang"], ["new", "Usulan"], ["both", "Banding"]].map(([k, l]) => `<button class="mk-chip" data-mode="${k}" aria-pressed="${S.mode === k}">${l}</button>`).join("");
+  $("#widths").innerHTML = ["720", "1280"].map((w) => `<button class="mk-chip" data-w="${w}" aria-pressed="${S.w === w}">${w}</button>`).join("");
+  $("#themes").innerHTML = [["light", "Terang"], ["dark", "Gelap"], ["tasku-light", "Tasku"]].map(([k, l]) => `<button class="mk-chip" data-theme-set="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join("");
+  $("#note").innerHTML = `<b>${v.no} · irisan ${v.sl}.</b> ${v.note}`;
+  $("#flag").innerHTML = FLAGS[S.v] ? `<div class="mk-flag">${FLAGS[S.v]}</div>` : "";
+  $("#states").innerHTML = v.states ? `<span>Keadaan:</span>` + v.states.map(([k, l]) => `<button class="mk-chip" data-st="${k}" aria-pressed="${S.st === k}">${l}</button>`).join("") : "";
+  const width = S.w === "720" ? 720 : 1280;
+  $("#wrap").style.maxWidth = (S.mode === "both" ? width * 2 + 64 : width + 32) + "px";
+  const one = (m) => `<div class="${S.w === "720" ? "w720" : ""}" style="width:${width}px;max-width:100%"><p class="mk-cap">${m === "now" ? "Sekarang" : "Usulan"}</p>${v.r(m, S.st)}</div>`;
+  $("#stage").innerHTML = S.mode === "both" ? `<div style="display:flex;gap:24px;align-items:flex-start;overflow:auto">${one("now")}${one("new")}</div>` : one(S.mode);
+  const h = `#v=${S.v}&mode=${S.mode}${S.st ? "&st=" + S.st : ""}&w=${S.w}&theme=${S.theme}${S.bare ? "&bare=1" : ""}`;
+  if (location.hash !== h) history.replaceState(null, "", h);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-v],[data-mode],[data-w],[data-theme-set],[data-st]");
+  if (!b) return;
+  if (b.dataset.v) { S.v = b.dataset.v; S.st = ""; }
+  if (b.dataset.mode) S.mode = b.dataset.mode;
+  if (b.dataset.w) S.w = b.dataset.w;
+  if (b.dataset.themeSet) S.theme = b.dataset.themeSet;
+  if (b.dataset.st) S.st = b.dataset.st;
+  render();
+});
+(() => {
+  const p = new URLSearchParams(location.hash.slice(1));
+  for (const k of ["v", "mode", "st", "w", "theme"]) if (p.get(k)) S[k] = p.get(k);
+  S.bare = p.get("bare") === "1";
+})();
+render();
+</script>
+</body>
+</html>
