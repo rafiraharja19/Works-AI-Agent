@@ -196,7 +196,7 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .menu .mi:hover,.menu .mi.hl{background:var(--surface)}
 .menu .mi small{margin-left:auto;color:var(--muted);font-size:11px}
 .lg{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;flex:none;font:700 9px/1 var(--mono);color:#fff}
-.lg.chat{background:var(--bg-accent);color:var(--link);font-size:11px}.lg.ps{background:#012456}.lg.cmd{background:#0c0c0c;border:.5px solid var(--border-strong)}.lg.git{background:#f05033;transform:rotate(45deg) scale(.8);border-radius:3px}.lg.git>i{transform:rotate(-45deg);font-style:normal}.lg.wsl{background:#e95420;border-radius:50%}.lg.web{background:var(--surface-2);color:var(--fg);font-size:11px}
+.lg.chat{background:var(--bg-accent);color:var(--link);font-size:11px}.lg.ps{background:#012456}.lg.cmd{background:#0c0c0c;border:.5px solid var(--border-strong)}.lg.git{background:#f05033;transform:rotate(45deg) scale(.8);border-radius:3px}.lg.git>i{transform:rotate(-45deg);font-style:normal}.lg.wsl{background:#e95420;border-radius:50%}.lg.br{background:#1a73e8}.lg.br svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:1.6}
 .menu hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
 .menu .gl{font-size:11px;color:var(--muted);padding:4px 10px 2px}
 .term{flex:1;background:var(--term-bg);color:var(--term-fg);font:12px/1.55 var(--mono);padding:10px 12px;overflow:auto;white-space:pre-wrap}
@@ -432,7 +432,7 @@ function t12(mode) {
   const menu = mode === "new" ? `<div class="menu" style="top:calc(100% + 6px);right:-60px">
     <div class="mi hl"><span class="lg chat">💬</span>New side chat<small>Ctrl+T</small></div><hr><div class="gl">Terminal</div>
     <div class="mi"><span class="lg ps">&gt;_</span>PowerShell</div><div class="mi"><span class="lg cmd">C:\\</span>Command Prompt</div><div class="mi"><span class="lg git"><i>git</i></span>Git Bash</div><div class="mi"><span class="lg wsl">◎</span>WSL · Ubuntu</div><hr>
-    <div class="mi"><span class="lg web">🌐</span>Browser tab</div></div>` : "";
+    <div class="mi"><span class="lg br"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.8" ry="6.5"/><path d="M1.5 8h13M2.6 4.5h10.8M2.6 11.5h10.8"/></svg></span>Browser tab</div></div>` : "";
   return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Halo</div></div></div></div>
     <aside class="side">${sideHead("", menu)}<div class="scroll">${mode === "now" ? `<p class="hint">Klik + langsung membuat tab Side chat baru.</p>` : ""}</div><div class="composer">Ask…</div></aside></div></div>`;
 }
