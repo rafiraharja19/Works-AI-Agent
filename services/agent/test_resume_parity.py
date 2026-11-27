@@ -17,7 +17,8 @@ from test_stream_offload import (
     _stream_patches,
 )
 from chat_pipeline import resume_response
-from schemas import TableArtifact
+from schemas import FileArtifact, TableArtifact
+import resume_guard
 
 # `_stream_patches` dari baseline menggunakan `patch_main`; impor eksplisit ini menjaga
 # aturan patching suite terlihat pada test Phase 289 dan menghindari patch modul langsung.
@@ -188,3 +189,164 @@ class ResumeParityTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("__artifact__", raw_local_result)
         self.assertNotIn("__artifact__", str(saved[0].get("tool_activity") or ""))
         self.assertNotIn("__artifact__", str([f for f in frames if f.get("type") == "tool_result"]))
+
+    async def test_multi_pause_preserves_file_artifacts_from_stream_to_finalize_v2(self) -> None:
+        pdf_a = FileArtifact(
+            name="pertama.pdf",
+            size=100,
+            mime_type="application/pdf",
+            storage_path="ai-generated/conversation-1/0a0b0c0d-0000-4000-8000-000000000001.pdf",
+        )
+        pdf_b = FileArtifact(
+            name="kedua.pdf",
+            size=200,
+            mime_type="application/pdf",
+            storage_path="ai-generated/conversation-1/0a0b0c0d-0000-4000-8000-000000000002.pdf",
+        )
+        table_c = TableArtifact(title="Ringkas", columns=["A"], rows=[["1"]])
+        saved_states: list[dict[str, Any]] = []
+
+        def save_pending(**kwargs: Any) -> str:
+            saved_states.append(kwargs["state"])
+            return f"pending-{len(saved_states)}"
+
+        # 1. Stream awal menghasilkan pdf_a lalu jeda pertama (__paused__).
+        def first_stream(**kwargs: Any) -> Iterator[Any]:
+            yield ("__artifact__", pdf_a)
+            yield (
+                "__paused__",
+                "ask_user_question",
+                {"questions": []},
+                {
+                    "tool_name": "ask_user_question",
+                    "model": _MODEL,
+                    "fallback_model": None,
+                    "system_instruction": "Lanjutkan.",
+                    "contents": [{"role": "user", "parts": [{"text": "Buat PDF."}]}],
+                    "max_output_tokens": 1024,
+                },
+            )
+
+        with _stream_patches({"generate_agentic_stream": first_stream, "save_pending_tool_call": save_pending, "tree_mode_enabled": mock.Mock(return_value=False)}):
+            import main
+
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://uji.local", trust_env=False) as client:
+                resp1 = await client.post(
+                    "/api/chat/stream",
+                    data={"message": "Buat PDF", "conversation_id": "conversation-1"},
+                    headers={"X-Response-Protocol": "2"},
+                )
+        self.assertEqual(resp1.status_code, 200)
+        self.assertEqual(_frames(resp1)[-1]["type"], "ask_user_question")
+        self.assertEqual([a["name"] for a in saved_states[0]["earlier_artifacts"]], ["pertama.pdf"])
+
+        # 2. Resume 1 menghasilkan pdf_b lalu jeda kedua (__paused__).
+        pending1 = {
+            "id": "pending-1",
+            "conversation_id": "conversation-1",
+            "tool_name": "ask_user_question",
+            "state": saved_states[0],
+        }
+
+        def resume_pause_again(**kwargs: Any) -> Iterator[Any]:
+            yield ("__artifact__", pdf_b)
+            yield (
+                "__paused__",
+                "ask_user_question",
+                {"questions": []},
+                {
+                    "tool_name": "ask_user_question",
+                    "model": _MODEL,
+                    "fallback_model": None,
+                    "system_instruction": "Lanjutkan lagi.",
+                    "contents": [{"role": "user", "parts": [{"text": "Buat PDF."}]}],
+                    "max_output_tokens": 1024,
+                },
+            )
+
+        frames2 = await self._post(
+            {
+                "load_pending_tool_call": mock.Mock(return_value=pending1),
+                "claim_pending_tool_call": mock.Mock(return_value={**pending1, "attempt_id": "a1"}),
+                "resume_agentic_stream": resume_pause_again,
+                "save_pending_tool_call": save_pending,
+            },
+            "2",
+        )
+        self.assertEqual(frames2[-1]["type"], "ask_user_question")
+        self.assertEqual([a["name"] for a in saved_states[1]["earlier_artifacts"]], ["pertama.pdf", "kedua.pdf"])
+
+        # 3. Resume 2 selesai dengan teks + table_c: ketiga artifact harus tergabung & indeks segmen cocok.
+        pending2 = {
+            "id": "pending-2",
+            "conversation_id": "conversation-1",
+            "tool_name": "ask_user_question",
+            "state": saved_states[1],
+        }
+        persisted: list[dict[str, Any]] = []
+
+        def insert(**kwargs: Any) -> dict[str, str]:
+            persisted.append(kwargs)
+            return {"id": "assistant-final", "created_at": "2026-10-09T00:00:00Z"}
+
+        def final_resume(**kwargs: Any) -> Iterator[Any]:
+            yield "Semua berkas siap."
+            yield ("__artifact__", table_c)
+
+        frames3 = await self._post(
+            {
+                "load_pending_tool_call": mock.Mock(return_value=pending2),
+                "claim_pending_tool_call": mock.Mock(return_value={**pending2, "attempt_id": "a2"}),
+                "resume_agentic_stream": final_resume,
+                "insert_message": insert,
+            },
+            "2",
+        )
+        done = frames3[-1]
+        self.assertEqual(done["type"], "response_done")
+        self.assertEqual([(a["type"], a.get("name") or a.get("title")) for a in done["artifacts"]], [
+            ("file", "pertama.pdf"),
+            ("file", "kedua.pdf"),
+            ("table", "Ringkas"),
+        ])
+        self.assertEqual([(a["type"], a.get("name") or a.get("title")) for a in persisted[0]["artifacts"]], [
+            ("file", "pertama.pdf"),
+            ("file", "kedua.pdf"),
+            ("table", "Ringkas"),
+        ])
+        self.assertEqual(persisted[0]["segments"], done["segments"])
+        indexed = [(seg["type"], seg["artifact_index"]) for seg in done["segments"] if "artifact_index" in seg]
+        self.assertEqual(indexed, [("artifact_ref", 0), ("artifact_ref", 1), ("table", 2)])
+
+    async def test_resume_v1_merges_earlier_artifacts_and_guard_rejects_invalid_shape(self) -> None:
+        pdf = FileArtifact(
+            name="v1.pdf",
+            size=42,
+            mime_type="application/pdf",
+            storage_path="ai-generated/conversation-1/0a0b0c0d-0000-4000-8000-000000000009.pdf",
+        )
+        pending = _pending()
+        pending["state"]["earlier_artifacts"] = [pdf.model_dump(mode="json")]
+        persisted: list[dict[str, Any]] = []
+
+        def insert(**kwargs: Any) -> dict[str, str]:
+            persisted.append(kwargs)
+            return {"id": "assistant-v1", "created_at": "2026-10-09T00:00:00Z"}
+
+        frames = await self._post(
+            {
+                "load_pending_tool_call": mock.Mock(return_value=pending),
+                "claim_pending_tool_call": mock.Mock(return_value={**pending, "attempt_id": "a1"}),
+                "resume_agentic_stream": _text_stream,
+                "insert_message": insert,
+            },
+            protocol=None,
+        )
+        art_frames = [f for f in frames if f.get("type") == "artifacts"]
+        self.assertEqual(len(art_frames), 1)
+        self.assertEqual([a["name"] for a in art_frames[0]["artifacts"]], ["v1.pdf"])
+        self.assertEqual([a["name"] for a in persisted[0]["artifacts"]], ["v1.pdf"])
+
+        bad_state = {**_pending()["state"], "earlier_artifacts": "bukan-list"}
+        with self.assertRaises(ValueError):
+            resume_guard.validate_resumable_state(bad_state)

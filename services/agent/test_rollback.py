@@ -1,6 +1,9 @@
 """Rollback giliran dari checkpoint (15.1-e): daftar giliran, diff, pemulihan satu atau semua berkas, dan API-nya."""
 
+import io
 import os
+import stat
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,9 +12,11 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 import main
+import remote_access
 import rollback
 import run_context
 import tools_local as tl
+import upload_limits
 from store import app_settings, audit, checkpoints, db
 
 
@@ -185,6 +190,263 @@ class DiffTests(RollbackCase):
     def test_unknown_checkpoint_raises_lookup_error(self):
         with self.assertRaises(LookupError):
             rollback.diff_for(12345)
+
+    def test_reportlab_pdf_without_nul_is_detected_as_binary(self):
+        from reportlab.pdfgen import canvas
+
+        buf = io.BytesIO()
+        pdf = canvas.Canvas(buf)
+        pdf.drawString(72, 720, "Kalkulator Advance Python")
+        pdf.showPage()
+        pdf.save()
+        pdf_bytes = buf.getvalue()
+        self.assertNotIn(b"\x00", pdf_bytes)
+        path = self.work / "Kalkulator_Advance_Python.pdf"
+        path.write_bytes(pdf_bytes)
+        checkpoints.record_created([path], tool="run_shell", conversation_id="c1", task_id="t1")
+        row = db.rows("SELECT id FROM checkpoints")[0]
+        self.assertEqual(rollback.diff_for(row["id"]), {"diff": None, "binary": True, "truncated": False})
+
+    def test_magic_bytes_without_known_extension_are_detected_as_binary(self):
+        samples = [
+            ("pdf_magic.dat", b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"),
+            ("png_magic.dat", b"\x89PNG\r\n\x1a\nIHDR"),
+            ("jpg_magic.dat", b"\xff\xd8\xff\xe0JFIF"),
+            ("zip_magic.dat", b"PK\x03\x04minimal"),
+            ("gif_magic.dat", b"GIF89a12345"),
+            ("riff_magic.dat", b"RIFF1234WAVE"),
+            ("gz_magic.dat", b"\x1f\x8b\x08\x00gzip"),
+            ("sqlite_magic.dat", b"SQLite format 3\x00header"),
+        ]
+        for filename, payload in samples:
+            path = self.work / filename
+            path.write_bytes(payload)
+            checkpoints.record_created([path], tool="run_shell", conversation_id="c1", task_id="t1")
+            row = db.row("SELECT id FROM checkpoints WHERE path = ?", (str(path),))
+            self.assertEqual(rollback.diff_for(row["id"]), {"diff": None, "binary": True, "truncated": False}, filename)
+
+    def test_invalid_utf8_without_nul_is_detected_as_binary(self):
+        path = self.work / "raw.txt"
+        path.write_bytes(b"header \x80\xfe\xff tail")
+        checkpoints.record_created([path], tool="run_shell", conversation_id="c1", task_id="t1")
+        row = db.rows("SELECT id FROM checkpoints")[0]
+        self.assertEqual(rollback.diff_for(row["id"]), {"diff": None, "binary": True, "truncated": False})
+
+    def test_utf8_text_with_emoji_and_non_ascii_across_sample_boundary_diffs_normally(self):
+        # Uji 3 posisi potongan tepat di tengah emoji 4-byte pada batas sampel 8192 byte.
+        for pad in (8189, 8190, 8191):
+            path = self.work / f"catatan_{pad}.md"
+            text = ("a" * pad) + "😀 Halo dunia — ringkasan café 日本語\nbaris baru\n"
+            path.write_text(text, encoding="utf-8")
+            checkpoints.record_created([path], tool="write_file", conversation_id="c1", task_id="t1")
+            row = db.row("SELECT id FROM checkpoints WHERE path = ?", (str(path),))
+            result = rollback.diff_for(row["id"])
+            self.assertFalse(result["binary"], f"false positive binary pada pad={pad}")
+            self.assertIsNotNone(result["diff"])
+            self.assertIn("😀 Halo dunia", result["diff"])
+
+    def test_large_known_binary_extension_returns_binary_instead_of_too_large(self):
+        path = self.work / "besar.pdf"
+        path.write_bytes(b"%PDF-1.4\n" + (b"x" * 64))
+        checkpoints.record_created([path], tool="run_shell", conversation_id="c1", task_id="t1")
+        row = db.rows("SELECT id FROM checkpoints")[0]
+        with mock.patch.object(tl, "MAX_READ_BYTES", 16):
+            self.assertEqual(rollback.diff_for(row["id"]), {"diff": None, "binary": True, "truncated": False})
+
+
+class ContentEndpointTests(RollbackCase):
+    def setUp(self):
+        super().setUp()
+        app_settings.set_outside_access(False)
+        self.client = TestClient(main.app)
+
+    def _record(self, path: Path, conversation_id: str = "c1") -> int:
+        checkpoints.record_created([path], tool="run_shell", conversation_id=conversation_id, task_id="t1")
+        row = db.row("SELECT id FROM checkpoints WHERE path = ? ORDER BY id DESC LIMIT 1", (str(path),))
+        return int(row["id"])
+
+    def _make_symlink(self, link: Path, target: Path) -> None:
+        try:
+            os.symlink(target, link)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlink tidak diizinkan di mesin ini")
+
+    def test_content_returns_pdf_with_security_headers_and_allowlist_mime(self):
+        target = self.work / "laporan.pdf"
+        target.write_bytes(b"%PDF-1.4 isi")
+        cp_id = self._record(target, "c1")
+        resp = self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.content, b"%PDF-1.4 isi")
+        self.assertEqual(resp.headers["content-type"], "application/pdf")
+        self.assertEqual(resp.headers["x-content-type-options"], "nosniff")
+        self.assertEqual(resp.headers["content-security-policy"], "sandbox")
+        self.assertEqual(resp.headers["cache-control"], "no-store")
+
+    def test_content_rejects_other_conversation_and_missing_checkpoint(self):
+        target = self.work / "milik_c1.pdf"
+        target.write_bytes(b"%PDF-1.4 rahasia")
+        cp_id = self._record(target, "c1")
+        self.assertEqual(self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c2"}).status_code, 404)
+        self.assertEqual(self.client.get(f"/api/checkpoints/99999/content", params={"conversation_id": "c1"}).status_code, 404)
+        self.assertEqual(self.client.get(f"/api/checkpoints/{cp_id}/content").status_code, 422)
+        db.execute("UPDATE checkpoints SET conversation_id = NULL WHERE id = ?", (cp_id,))
+        self.assertEqual(self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"}).status_code, 404)
+
+    def test_content_rejects_disallowed_folder_sensitive_name_disallowed_extension_and_missing_file(self):
+        pdf = self.work / "ok.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+        cp_pdf = self._record(pdf, "c1")
+
+        html = self.work / "page.html"
+        html.write_text("<script>alert(1)</script>", encoding="utf-8")
+        cp_html = self._record(html, "c1")
+        self.assertEqual(self.client.get(f"/api/checkpoints/{cp_html}/content", params={"conversation_id": "c1"}).status_code, 415)
+
+        svg = self.work / "icon.svg"
+        svg.write_text("<svg></svg>", encoding="utf-8")
+        cp_svg = self._record(svg, "c1")
+        self.assertEqual(self.client.get(f"/api/checkpoints/{cp_svg}/content", params={"conversation_id": "c1"}).status_code, 415)
+
+        secret = self.work / "credentials.json"
+        secret.write_text('{"k":"v"}', encoding="utf-8")
+        cp_secret = self._record(secret, "c1")
+        self.assertEqual(self.client.get(f"/api/checkpoints/{cp_secret}/content", params={"conversation_id": "c1"}).status_code, 403)
+
+        missing = self.work / "hilang.pdf"
+        cp_missing = self._record(missing, "c1")
+        self.assertEqual(self.client.get(f"/api/checkpoints/{cp_missing}/content", params={"conversation_id": "c1"}).status_code, 404)
+
+        audit.remove_folder(str(self.work))
+        resp = self.client.get(f"/api/checkpoints/{cp_pdf}/content", params={"conversation_id": "c1"})
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.json()["detail"]["code"], "folder_not_allowed")
+
+    def test_content_enforces_max_upload_file_bytes(self):
+        small = self.work / "pas.pdf"
+        small.write_bytes(b"a" * 16)
+        cp_small = self._record(small, "c1")
+        big = self.work / "besar.pdf"
+        big.write_bytes(b"a" * 17)
+        cp_big = self._record(big, "c1")
+        with mock.patch.object(upload_limits, "MAX_UPLOAD_FILE_BYTES", 16):
+            self.assertEqual(self.client.get(f"/api/checkpoints/{cp_small}/content", params={"conversation_id": "c1"}).status_code, 200)
+            resp = self.client.get(f"/api/checkpoints/{cp_big}/content", params={"conversation_id": "c1"})
+            self.assertEqual(resp.status_code, 413)
+            self.assertEqual(resp.json()["detail"]["code"], "file_too_large")
+
+    def test_content_rejects_symlink_to_outside(self):
+        outside = self.root / "luar.pdf"
+        outside.write_bytes(b"RAHASIA-LUAR")
+        link = self.work / "tautan.pdf"
+        self._make_symlink(link, outside)
+        cp_id = self._record(link, "c1")
+        resp = self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"})
+        self.assertEqual(resp.status_code, 403)
+        self.assertNotIn(b"RAHASIA-LUAR", resp.content)
+
+    @unittest.skipUnless(os.name == "nt", "junction hanya di Windows")
+    def test_content_rejects_windows_junction_parent(self):
+        outside = self.root / "luar"
+        outside.mkdir()
+        (outside / "rahasia.pdf").write_bytes(b"RAHASIA-JUNCTION")
+        junction = self.work / "sambungan"
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(junction), str(outside)], check=True, capture_output=True)
+        self.addCleanup(os.rmdir, junction)
+        cp_id = self._record(junction / "rahasia.pdf", "c1")
+        resp = self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"})
+        self.assertEqual(resp.status_code, 403)
+        self.assertNotIn(b"RAHASIA-JUNCTION", resp.content)
+
+    @unittest.skipUnless(os.name == "nt", "junction hanya di Windows")
+    def test_content_toctou_parent_swapped_to_outside_junction_before_open(self):
+        sub = self.work / "sub"
+        sub.mkdir()
+        target = sub / "laporan.pdf"
+        target.write_bytes(b"%PDF-asli")
+        outside = self.root / "luar"
+        outside.mkdir()
+        (outside / "laporan.pdf").write_bytes(b"RAHASIA-TOCTOU")
+        cp_id = self._record(target, "c1")
+        original_open = open
+        swapped = False
+
+        def swap_before_open(file, *args, **kwargs):
+            nonlocal swapped
+            mode = args[0] if args else kwargs.get("mode", "r")
+            if not swapped and Path(file) == target and "r" in mode and "b" in mode:
+                swapped = True
+                target.unlink()
+                os.rmdir(sub)
+                subprocess.run(["cmd", "/c", "mklink", "/J", str(sub), str(outside)], check=True, capture_output=True)
+            return original_open(file, *args, **kwargs)
+
+        try:
+            with mock.patch("builtins.open", swap_before_open):
+                resp = self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"})
+            self.assertTrue(swapped)
+            self.assertEqual(resp.status_code, 403)
+            self.assertNotIn(b"RAHASIA-TOCTOU", resp.content)
+        finally:
+            if swapped and os.path.isjunction(sub):
+                os.rmdir(sub)
+
+    def test_content_toctou_file_replaced_between_stat_and_open(self):
+        target = self.work / "laporan.pdf"
+        target.write_bytes(b"%PDF-asli")
+        replacement = self.work / "pengganti.pdf"
+        replacement.write_bytes(b"RAHASIA-PENGGANTI")
+        cp_id = self._record(target, "c1")
+        original_open = open
+        swapped = False
+
+        def replace_before_open(file, *args, **kwargs):
+            nonlocal swapped
+            mode = args[0] if args else kwargs.get("mode", "r")
+            if not swapped and Path(file) == target and "r" in mode and "b" in mode:
+                swapped = True
+                os.replace(replacement, target)
+            return original_open(file, *args, **kwargs)
+
+        with mock.patch("builtins.open", replace_before_open):
+            resp = self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"})
+        self.assertTrue(swapped)
+        self.assertEqual(resp.status_code, 403)
+        self.assertNotIn(b"RAHASIA-PENGGANTI", resp.content)
+
+    def test_content_toctou_handle_redirected_outside_and_non_regular_handle(self):
+        target = self.work / "laporan.pdf"
+        target.write_bytes(b"%PDF-asli")
+        outside = self.root / "rahasia.pdf"
+        outside.write_bytes(b"RAHASIA-LUAR")
+        cp_id = self._record(target, "c1")
+        original_open = open
+
+        def redirect_open(file, *args, **kwargs):
+            mode = args[0] if args else kwargs.get("mode", "r")
+            if Path(file) == target and "r" in mode and "b" in mode:
+                return original_open(outside, *args, **kwargs)
+            return original_open(file, *args, **kwargs)
+
+        with mock.patch("builtins.open", redirect_open):
+            resp = self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"})
+        self.assertEqual(resp.status_code, 403)
+        self.assertNotIn(b"RAHASIA-LUAR", resp.content)
+
+        real_fstat = os.fstat
+
+        def fake_fstat(fd):
+            st = real_fstat(fd)
+            fields = list(st)
+            fields[0] = stat.S_IFIFO | 0o600
+            return os.stat_result(fields)
+
+        with mock.patch("os.fstat", fake_fstat):
+            resp = self.client.get(f"/api/checkpoints/{cp_id}/content", params={"conversation_id": "c1"})
+        self.assertEqual(resp.status_code, 403)
+
+    def test_content_endpoint_is_not_exposed_on_remote_access(self):
+        self.assertFalse(remote_access.is_allowed("GET", "/api/checkpoints/1/content"))
 
 
 class ApiTests(RollbackCase):

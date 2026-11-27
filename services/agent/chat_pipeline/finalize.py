@@ -16,8 +16,9 @@ from typing import Any, Callable, Iterable, Iterator
 
 import ascii_repair
 import run_context
-from artifacts import parse_artifacts
-from schemas import ActionArtifact, TERMINAL_ARTIFACT_TYPES
+from pydantic import ValidationError
+from artifacts import JSON_MODEL_BY_TYPE, RAW_ARTIFACT_TYPES, parse_artifacts
+from schemas import ActionArtifact, ImageArtifact, RawArtifact, TERMINAL_ARTIFACT_TYPES
 from response_segments import SegmentStreamer, validate_persistable
 from stream_filter import ArtifactStreamFilter
 from tool_activity import ActivityTracker
@@ -318,6 +319,11 @@ class ResponseFinalizer:
         if own_diagram:
             yield from self._diagram_progress(False)
 
+    def serialized_artifacts(self) -> list[dict[str, Any]]:
+        """Artifact yang sudah terakumulasi sebelum jeda (bentuk JSON untuk ``resumable_state``)."""
+        items = self.streamer.result().artifacts if self.v2 else [*self.tool_artifacts, *self.seed_artifacts]
+        return [item.model_dump(mode="json") for item in items[:50]]
+
     def conformance_gaps(self, plan: Any) -> list[Any]:
         """Cek Phase 288 tanpa menjalankan repair; resume boleh hanya mengobservasi."""
 
@@ -394,6 +400,51 @@ class ResponseFinalizer:
 
 def _action_artifact(operations: list[dict[str, Any]]) -> ActionArtifact:
     return ActionArtifact(operations=[{**operation, "id": f"op-{index + 1}"} for index, operation in enumerate(operations)])
+
+
+def deserialize_earlier_artifacts(raw: Any) -> list[Any]:
+    """Rekonstruksi artifact tersimpan dari ``resumable_state["earlier_artifacts"]`` menjadi model Pydantic valid."""
+    if not isinstance(raw, list):
+        return []
+    models: list[Any] = []
+    for item in raw[:50]:
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("type") or "")
+        model = JSON_MODEL_BY_TYPE.get(kind)
+        if model is None:
+            if kind == "image":
+                model = ImageArtifact
+            elif kind in RAW_ARTIFACT_TYPES:
+                model = RawArtifact
+            else:
+                continue
+        try:
+            models.append(model.model_validate(item))
+        except ValidationError:
+            continue
+    return models
+
+
+def merge_earlier_segments(earlier_models: list[Any], persist_segments: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Sisipkan segmen artifact sebelum jeda di depan dan geser ``artifact_index`` segmen sesudahnya agar konsisten dengan ``artifacts``."""
+    if not earlier_models:
+        return list(persist_segments or [])
+    offset = len(earlier_models)
+    shifted = [
+        {**seg, "artifact_index": seg["artifact_index"] + offset} if isinstance(seg.get("artifact_index"), int) else seg
+        for seg in (persist_segments or [])
+    ]
+    earlier_segments: list[dict[str, Any]] = []
+    for index, model in enumerate(earlier_models):
+        dumped = model.model_dump(mode="json")
+        a_type = str(dumped.get("type") or "")
+        base = {"id": f"ea{index}", "status": "complete", "warnings": [], "artifact_index": index}
+        if a_type in {"table", "diagram", "chart", "parametric-chart"}:
+            earlier_segments.append({**base, "type": "chart" if a_type == "parametric-chart" else a_type, "payload": dumped})
+        elif a_type:
+            earlier_segments.append({**base, "type": "artifact_ref", "artifact_type": a_type, "title": dumped.get("title")})
+    return validate_persistable(earlier_segments) + shifted
 
 
 async def persist_response(write_message: Callable[..., dict[str, Any]], **kwargs: Any) -> dict[str, Any]:

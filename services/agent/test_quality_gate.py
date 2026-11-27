@@ -376,6 +376,36 @@ class GatedStreamTests(unittest.TestCase):
         self.assertNotIn("120.000.000", payload)
         self.assertEqual(telemetry.to_payload()["quality_gate"]["outcome"], qg.OUTCOME_REPAIRED)
 
+    def test_side_effect_artifacts_survive_repair_pass_while_render_artifacts_do_not(self):
+        file_art = {"type": "file", "name": "Kalkulator.pdf", "size": 100, "storage_path": "ai-generated/c1/a.pdf"}
+        audio_art = {"type": "audio", "storage_path": "ai-generated/c1/b.wav"}
+        image_art = {"type": "image", "url": "/api/files/ai-generated/c1/c.png"}
+        render_art = {"type": "table", "title": "Draft", "columns": ["A"], "rows": [["1"]]}
+        tools = [
+            ("__artifact__", file_art),
+            ("__artifact__", audio_art),
+            ("__artifact__", image_art),
+            ("__artifact__", render_art),
+        ]
+        streams = FakeStreams([BAD_CALC], second=[GOOD_CALC], tools_first=tools)
+        text, meta = self.run_gate(streams, GATE_VERIFY)
+        self.assertEqual(text, GOOD_CALC)
+        self.assertEqual(gate_report(meta)["outcome"], qg.OUTCOME_REPAIRED)
+        emitted = [m[1] for m in meta if m[0] == "__artifact__"]
+        self.assertEqual(emitted, [file_art, audio_art, image_art])
+
+    def test_side_effect_artifact_is_flushed_before_paused_in_verify_gate(self):
+        file_art = {"type": "file", "name": "laporan.pdf", "size": 10, "storage_path": "ai-generated/c1/a.pdf"}
+
+        class PausedWithFile(FakeStreams):
+            def start(self):
+                yield ("__artifact__", file_art)
+                yield ("__paused__", "ask_user_question", {}, {"x": 1})
+
+        _text, meta = self.run_gate(PausedWithFile([]), GATE_VERIFY)
+        self.assertEqual([m[0] for m in meta], ["__artifact__", "__paused__"])
+        self.assertEqual(meta[0][1], file_art)
+
 
 class RepairInstructionTests(unittest.TestCase):
     def test_lists_failure_codes(self):

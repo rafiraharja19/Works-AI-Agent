@@ -74,6 +74,12 @@ def validate_resumable_state(state: Any) -> dict:
     if approval is not None and not _valid_approval(approval):
         raise ValueError(invalid_message)
 
+    earlier_artifacts = state.get("earlier_artifacts")
+    if earlier_artifacts is not None and not (
+        isinstance(earlier_artifacts, list) and len(earlier_artifacts) <= 50 and all(isinstance(item, dict) for item in earlier_artifacts)
+    ):
+        raise ValueError(invalid_message)
+
     validated_state = deepcopy(state)
     validated_state["ask_round"] = ask_round
     return validated_state

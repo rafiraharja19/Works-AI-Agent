@@ -1089,6 +1089,16 @@ def _absorb(item: Any, evidence: ToolEvidence) -> None:
         evidence.staged_operations = bool(item[1])
 
 
+_SIDE_EFFECT_ARTIFACT_TYPES = frozenset({"file", "audio", "image"})
+
+
+def _is_side_effect_artifact(item: tuple) -> bool:
+    """Artifact hasil efek samping tool (berkas/audio/gambar) yang sudah tercipta di pass sebelumnya tidak boleh terbuang saat repair."""
+    payload = item[1] if len(item) > 1 else None
+    kind = payload.get("type") if isinstance(payload, dict) else getattr(payload, "type", None)
+    return kind in _SIDE_EFFECT_ARTIFACT_TYPES
+
+
 def gated_agentic_stream(
     start: Callable[[], Iterator[Any]],
     repair: Optional[Callable[[str], Iterator[Any]]],
@@ -1138,19 +1148,27 @@ def gated_agentic_stream(
     staged_item: Optional[tuple] = None
 
     artifact_sets: list[list[tuple]] = []
+    side_effect_artifacts: list[tuple] = []
 
     def run_pass(source: Iterator[Any], sink: list[str]) -> Iterator[Any]:
         nonlocal staged_item
         # Phase 287: artifact dari tool render ditahan per pass dan dikirim setelah teks final pass yang dipakai.
+        # Artifact efek samping tool (file/audio/image) dipertahankan lintas pass repair.
         arts: list[tuple] = []
         artifact_sets.append(arts)
         for item in source:
             if isinstance(item, tuple) and item:
                 if item[0] == "__paused__":
+                    for side_item in side_effect_artifacts:
+                        yield side_item
+                    side_effect_artifacts.clear()
                     yield item
                     return
                 if item[0] == "__artifact__":
-                    arts.append(item)
+                    if _is_side_effect_artifact(item):
+                        side_effect_artifacts.append(item)
+                    else:
+                        arts.append(item)
                     continue
                 _absorb(item, evidence)
                 if item[0] == "__action_done__":
@@ -1264,6 +1282,8 @@ def gated_agentic_stream(
         yield chunk
     if report.outcome == OUTCOME_BLOCKED:  # AB-03-09: jawaban diganti templat "diblokir"; artifact dan operasi bertahap dari jawaban itu ikut dibuang
         return
+    for artifact_item in side_effect_artifacts:
+        yield artifact_item
     for artifact_item in (artifact_sets[-1] if artifact_sets else []):
         yield artifact_item
     if staged_item is not None:

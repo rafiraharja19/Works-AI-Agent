@@ -16,7 +16,7 @@ from artifact_tools import build_tool_artifacts, enabled as artifact_tools_enabl
 from capability_repair import report as capability_repair_report
 from chat_file_memory import OPEN_FILE_TOOL, list_conversation_files
 from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_agentic_dispatcher
-from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
+from chat_pipeline.finalize import ResponseFinalizer, deserialize_earlier_artifacts, merge_earlier_segments, persist_response, terminal_frame
 from response_segments import validate_persistable
 from chat_pipeline.sse import _sse
 from providers.errors import error_frame_code, with_reason
@@ -292,6 +292,11 @@ async def _stream_ask_user_response(
                             yield _sse(segment_event)
                     for event in finalizer.close_diagram():
                         yield _sse(event)
+                    carried_artifacts = [
+                        entry for entry in (resumable_state.get("earlier_artifacts") or []) if isinstance(entry, dict)
+                    ] + finalizer.serialized_artifacts()
+                    if carried_artifacts:
+                        new_resumable_state["earlier_artifacts"] = carried_artifacts[:50]
                     # RPC mengunci conversation→checkpoint, merotasi id, lalu
                     # menjadikan checkpoint baru pending dalam satu transaksi.
                     new_pending_id = await asyncio.to_thread(save_pending_tool_call,
@@ -336,11 +341,15 @@ async def _stream_ask_user_response(
         for event in finalizer.iter_empty_notice() if local_result is None else ():  # tolak lokal: tanpa teks model memang disengaja
             yield _sse(event)
         final_events, finalized = finalizer.finalize()
+        earlier_models = deserialize_earlier_artifacts(resumable_state.get("earlier_artifacts"))
+        clean_message = finalized.content
+        artifacts_list = [*earlier_models, *list(finalized.artifacts or [])] if earlier_models else finalized.artifacts
+        persist_segments = merge_earlier_segments(earlier_models, finalized.segments) if (v2 and earlier_models) else finalized.segments
+        if not v2 and earlier_models:
+            final_events = [event for event in final_events if event.get("type") != "artifacts"]
+            final_events.append({"type": "artifacts", "artifacts": [item.model_dump() for item in artifacts_list]})
         for event in final_events:
             yield _sse(event)
-        clean_message = finalized.content
-        artifacts_list = finalized.artifacts
-        persist_segments = finalized.segments
         earlier_text = resumable_state.get("partial_text")
         if isinstance(earlier_text, str) and earlier_text.strip():  # 14b.B4e: teks sebelum jeda digabung ke pesan akhir
             clean_message = "\n\n".join(part for part in (earlier_text.strip(), clean_message) if part)
