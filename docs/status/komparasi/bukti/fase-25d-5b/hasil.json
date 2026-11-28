@@ -1,0 +1,99 @@
+{
+  "results": [
+    {
+      "name": "light: modal anak dan modal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "light: webPreferences terkunci",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "light: tanpa menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "klik tautan accounts.google.com tidak berpindah halaman",
+      "ok": true,
+      "detail": "http://127.0.0.1:59775/picker?n=uji-nonce-1"
+    },
+    {
+      "name": "location.href ke domain asing ditolak",
+      "ok": true,
+      "detail": "http://127.0.0.1:59775/picker?n=uji-nonce-1"
+    },
+    {
+      "name": "tautan https luar ke browser sistem (shell.openExternal)",
+      "ok": true,
+      "detail": "[\"https://example.com/help\"]"
+    },
+    {
+      "name": "tutup manual membatalkan sesi (POST /result cancel + nonce)",
+      "ok": true,
+      "detail": "[{\"url\":\"/result\",\"nonce\":\"uji-nonce-1\",\"origin\":\"http://127.0.0.1:59775\",\"body\":\"{\\\"action\\\":\\\"cancel\\\"}\"}]"
+    },
+    {
+      "name": "dark: modal anak dan modal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dark: webPreferences terkunci",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dark: tanpa menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dark: menutup sendiri setelah /result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dark: tidak ada pembatalan susulan",
+      "ok": true,
+      "detail": "[{\"url\":\"/result\",\"nonce\":\"uji-nonce-1\",\"origin\":\"http://127.0.0.1:59775\",\"body\":\"{\\\"action\\\":\\\"picked\\\"}\"}]"
+    },
+    {
+      "name": "tasku-light: modal anak dan modal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tasku-light: webPreferences terkunci",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tasku-light: tanpa menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tasku-light: menutup sendiri setelah /result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tasku-light: tidak ada pembatalan susulan",
+      "ok": true,
+      "detail": "[{\"url\":\"/result\",\"nonce\":\"uji-nonce-1\",\"origin\":\"http://127.0.0.1:59775\",\"body\":\"{\\\"action\\\":\\\"picked\\\"}\"}]"
+    },
+    {
+      "name": "satu jendela sekaligus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "URL non-Picker ditolak",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

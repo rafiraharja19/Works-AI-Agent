@@ -28,6 +28,7 @@ import { trayMenuTemplate } from "./tray-menu.mjs";
 import { inboxCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
+import { createDrivePickerWindows, isDrivePickerUrl } from "./drive-picker.mjs";
 
 const SCHEME = "app";
 const HOST = "works";
@@ -117,8 +118,8 @@ async function fadeOutSplash(window) {
   }
 }
 
-/** Halaman Picker Google Drive yang dilayani backend di loopback (25d.5): satu-satunya URL http yang boleh dibuka di browser sistem. */
-const isDrivePickerUrl = (url) => /^http:\/\/127\.0\.0\.1:\d{2,5}\/picker\?n=[\w-]+$/.test(url);
+/** Picker Google Drive (25d.5b): jendela modal anak di dalam Works; login Google tetap di browser sistem. */
+const drivePicker = createDrivePickerWindows({ BrowserWindow, session, shell, iconPath, backgroundColor: () => windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors) });
 
 function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
@@ -155,7 +156,8 @@ function createWindow() {
     webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
   });
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//i.test(url) || isDrivePickerUrl(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
+    if (isDrivePickerUrl(url)) drivePicker.open(window, url);
+    else if (/^https:\/\//i.test(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
     return { action: "deny" };
   });
   window.webContents.on("did-start-navigation", (_event, _url, inPlace, isMainFrame) => {

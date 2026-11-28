@@ -1,0 +1,19 @@
+OK   light: modal anak dan modal 
+OK   light: webPreferences terkunci 
+OK   light: tanpa menu 
+OK   klik tautan accounts.google.com tidak berpindah halaman http://127.0.0.1:59775/picker?n=uji-nonce-1
+OK   location.href ke domain asing ditolak http://127.0.0.1:59775/picker?n=uji-nonce-1
+OK   tautan https luar ke browser sistem (shell.openExternal) ["https://example.com/help"]
+OK   tutup manual membatalkan sesi (POST /result cancel + nonce) [{"url":"/result","nonce":"uji-nonce-1","origin":"http://127.0.0.1:59775","body":"{\"action\":\"cancel\"}"}]
+OK   dark: modal anak dan modal 
+OK   dark: webPreferences terkunci 
+OK   dark: tanpa menu 
+OK   dark: menutup sendiri setelah /result 
+OK   dark: tidak ada pembatalan susulan [{"url":"/result","nonce":"uji-nonce-1","origin":"http://127.0.0.1:59775","body":"{\"action\":\"picked\"}"}]
+OK   tasku-light: modal anak dan modal 
+OK   tasku-light: webPreferences terkunci 
+OK   tasku-light: tanpa menu 
+OK   tasku-light: menutup sendiri setelah /result 
+OK   tasku-light: tidak ada pembatalan susulan [{"url":"/result","nonce":"uji-nonce-1","origin":"http://127.0.0.1:59775","body":"{\"action\":\"picked\"}"}]
+OK   satu jendela sekaligus 
+OK   URL non-Picker ditolak 
