@@ -42,7 +42,7 @@ Audit (`apps/ui/src`, 2026-11-27):
 Rencana: 25d.1 diperluas dari "varian compact untuk 3 menu" menjadi "gaya baru bawaan primitive untuk semua dropdown". Menunggu persetujuan D7 dan merge PR.
 
 ## Draf 2026-11-28: irisan 25d.5a Settings › Models & keys › Google
-Permintaan pemilik: tempat memasukkan kunci Google di Settings › Models & keys, halaman Google. Mockup tab D8 (`docs/design/mockup-fase-25d.html#v=d8`). Belum masuk rencana; menunggu persetujuan.
+Permintaan pemilik: tempat memasukkan kunci Google di Settings › Models & keys, halaman Google. Mockup tab D8 (`docs/design/mockup-fase-25d.html#v=d8`). Disetujui pemilik 2026-11-28 (item Orca 49) dan ditulis ke `rencana-fase-25-34.md`, `rencana-fase-25d.md`, dan `docs/PLAN.md`.
 
 | Irisan | Isi | Berkas utama | Selesai bila | Tes | Ukuran |
 |---|---|---|---|---|---|
