@@ -1,0 +1,224 @@
+{
+  "timestamp": "2026-11-28T00:03:29.743Z",
+  "versions": {
+    "electron": "44.9.2",
+    "chrome": "152.0.7977.167",
+    "node": "24.22.0"
+  },
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.167 Electron/44.9.2 Safari/537.36",
+  "experiments": {
+    "A1_works_strict_csp": {
+      "origin": "app://works",
+      "cspHeader": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:18999 https://cdn.jsdelivr.net/pyodide/; worker-src 'self' blob: data:; frame-src 'self' blob: data: about:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'",
+      "referrerPolicyHeader": "no-referrer",
+      "gisLoad": {
+        "ok": false,
+        "src": "https://accounts.google.com/gsi/client"
+      },
+      "gapiLoad": {
+        "ok": false,
+        "src": "https://apis.google.com/js/api.js"
+      },
+      "driveFetch": {
+        "ok": false,
+        "error": "TypeError: Failed to fetch"
+      },
+      "consoleMessages": [
+        {
+          "level": 3,
+          "msg": "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval''. Either the 'unsafe-inline' keyword, a hash ('sha256-kC5eywVNNvOILC/jebqy+SZZ5zSgQc4+Dt2SWA8n9fM='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+        },
+        {
+          "level": 3,
+          "msg": "Loading the script 'https://accounts.google.com/gsi/client' violates the following Content Security Policy directive: \"script-src 'self' 'wasm-unsafe-eval'\". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked."
+        },
+        {
+          "level": 3,
+          "msg": "Loading the script 'https://apis.google.com/js/api.js' violates the following Content Security Policy directive: \"script-src 'self' 'wasm-unsafe-eval'\". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked."
+        },
+        {
+          "level": 3,
+          "msg": "Connecting to 'https://www.googleapis.com/drive/v3/about?fields=user' violates the following Content Security Policy directive: \"connect-src 'self' http://127.0.0.1:18999 https://cdn.jsdelivr.net/pyodide/\". The action has been blocked."
+        },
+        {
+          "level": 3,
+          "msg": "Fetch API cannot load https://www.googleapis.com/drive/v3/about?fields=user. Refused to connect because it violates the document's Content Security Policy."
+        }
+      ]
+    },
+    "A2a_gis_app_origin_deny_handler": {
+      "origin": "app://works",
+      "gisLoad": {
+        "ok": true,
+        "src": "https://accounts.google.com/gsi/client"
+      },
+      "gisResult": {
+        "event": "error_callback",
+        "err": {
+          "message": "Failed to open popup window",
+          "stack": "Error: Failed to open popup window\n    at new _.xd (https://accounts.google.com/gsi/client:108:28)\n    at Pw.requestAccessToken (https://accounts.google.com/gsi/client:430:41)\n    at <anonymous>:11:18\n    at new Promise (<anonymous>)\n    at <anonymous>:2:7\n    at node:electron/js2c/sandbox_bundle:2:98605\n    at IpcRendererInternal.<anonymous> (node:electron/js2c/sandbox_bundle:2:93432)\n    at IpcRendererInternal.emit (node:electron/js2c/sandbox_bundle:2:35958)\n    at Object.onMessage (node:electron/js2c/sandbox_bundle:2:92646)",
+          "type": "popup_failed_to_open"
+        }
+      },
+      "interceptedPopups": [
+        {
+          "origin": "https://accounts.google.com",
+          "pathname": "/o/oauth2/v2/auth",
+          "params": {
+            "gsiwebsdk": "gis_attributes",
+            "client_id": "123456789012-spiketestclientid.apps.googleusercontent.com",
+            "scope": "https://www.googleapis.com/auth/drive.file",
+            "redirect_uri": "gis_transform",
+            "response_type": "token",
+            "include_granted_scopes": "true",
+            "enable_granular_consent": "true",
+            "gis_params": "GBMqKytpQWlvRHNBRlgyRkw1SFNRTEdWc1FQdld5bVhmakJHUFJkRUZJTndpdW84AUIJYXV0aDgwNTEzaAE",
+            "origin": "app://works",
+            "ss_domain": "app://works",
+            "display": "popup",
+            "response_mode": "form_post",
+            "gislp": "1",
+            "upstream_experiment_id": "117788636"
+          }
+        }
+      ]
+    },
+    "A2b_gis_popup_allowed_in_electron": {
+      "popupResults": [
+        {
+          "urls": [
+            "redirect:https://accounts.google.com/signin/oauth/error?authError=Cg9pbnZhbGlkX3JlcXVlc3QS3gEKWW91IGNhbid0IHNpZ24gaW4gdG8gdGhpcyBhcHAgYmVjYXVzZSBpdCBkb2Vzbid0IGNvbXBseSB3aXRoIEdvb2dsZSdzIE9BdXRoIDIuMCBwb2xpY3kgZm9yIGtlZXBpbmcgYXBwcyBzZWN1cmUuCgpZb3UgY2FuIGxldCB0aGUgYXBwIGRldmVsb3BlciBrbm93IHRoYXQgdGhpcyBhcHAgZG9lc24ndCBjb21wbHkgd2l0aCBvbmUgb3IgbW9yZSBHb29nbGUgdmFsaWRhdGlvbiBydWxlcy4KICAaWWh0dHBzOi8vZGV2ZWxvcGVycy5nb29nbGUuY29tL2lkZW50aXR5L3Byb3RvY29scy9vYXV0aDIvcG9saWNpZXMjc2VjdXJlLXJlc3BvbnNlLWhhbmRsaW5nIJADKhUKBm9yaWdpbhILYXBwOi8vd29ya3M&flowName=GeneralOAuthFlow&client_id=123456789012-spiketestclientid.apps.googleusercontent.com&as=S573075373%3A1795824211752495&aes=AYsA2T1fKi4U7PBW7nMepUn_YYo5",
+            "redirect:https://accounts.google.com/signin/oauth/error?authError=Cg9pbnZhbGlkX3JlcXVlc3QS3gEKWW91IGNhbid0IHNpZ24gaW4gdG8gdGhpcyBhcHAgYmVjYXVzZSBpdCBkb2Vzbid0IGNvbXBseSB3aXRoIEdvb2dsZSdzIE9BdXRoIDIuMCBwb2xpY3kgZm9yIGtlZXBpbmcgYXBwcyBzZWN1cmUuCgpZb3UgY2FuIGxldCB0aGUgYXBwIGRldmVsb3BlciBrbm93IHRoYXQgdGhpcyBhcHAgZG9lc24ndCBjb21wbHkgd2l0aCBvbmUgb3IgbW9yZSBHb29nbGUgdmFsaWRhdGlvbiBydWxlcy4KICAaWWh0dHBzOi8vZGV2ZWxvcGVycy5nb29nbGUuY29tL2lkZW50aXR5L3Byb3RvY29scy9vYXV0aDIvcG9saWNpZXMjc2VjdXJlLXJlc3BvbnNlLWhhbmRsaW5nIJADKhUKBm9yaWdpbhILYXBwOi8vd29ya3M&flowName=GeneralOAuthLite&client_id=123456789012-spiketestclientid.apps.googleusercontent.com&as=S573075373:1795824211752495&aes=AYsA2T1fKi4U7PBW7nMepUn_YYo5",
+            "https://accounts.google.com/signin/oauth/error?authError=Cg9pbnZhbGlkX3JlcXVlc3QS3gEKWW91IGNhbid0IHNpZ24gaW4gdG8gdGhpcyBhcHAgYmVjYXVzZSBpdCBkb2Vzbid0IGNvbXBseSB3aXRoIEdvb2dsZSdzIE9BdXRoIDIuMCBwb2xpY3kgZm9yIGtlZXBpbmcgYXBwcyBzZWN1cmUuCgpZb3UgY2FuIGxldCB0aGUgYXBwIGRldmVsb3BlciBrbm93IHRoYXQgdGhpcyBhcHAgZG9lc24ndCBjb21wbHkgd2l0aCBvbmUgb3IgbW9yZSBHb29nbGUgdmFsaWRhdGlvbiBydWxlcy4KICAaWWh0dHBzOi8vZGV2ZWxvcGVycy5nb29nbGUuY29tL2lkZW50aXR5L3Byb3RvY29scy9vYXV0aDIvcG9saWNpZXMjc2VjdXJlLXJlc3BvbnNlLWhhbmRsaW5nIJADKhUKBm9yaWdpbhILYXBwOi8vd29ya3M&flowName=GeneralOAuthLite&client_id=123456789012-spiketestclientid.apps.googleusercontent.com&as=S573075373:1795824211752495&aes=AYsA2T1fKi4U7PBW7nMepUn_YYo5"
+          ],
+          "finalUrl": "https://accounts.google.com/signin/oauth/error?authError=Cg9pbnZhbGlkX3JlcXVlc3QS3gEKWW91IGNhbid0IHNpZ24gaW4gdG8gdGhpcyBhcHAgYmVjYXVzZSBpdCBkb2Vzbid0IGNvbXBseSB3aXRoIEdvb2dsZSdzIE9BdXRoIDIuMCBwb2xpY3kgZm9yIGtlZXBpbmcgYXBwcyBzZWN1cmUuCgpZb3UgY2FuIGxldCB0aGUgYXBwIGRldmVsb3BlciBrbm93IHRoYXQgdGhpcyBhcHAgZG9lc24ndCBjb21wbHkgd2l0aCBvbmUgb3IgbW9yZSBHb29nbGUgdmFsaWRhdGlvbiBydWxlcy4KICAaWWh0dHBzOi8vZGV2ZWxvcGVycy5nb29nbGUuY29tL2lkZW50aXR5L3Byb3RvY29scy9vYXV0aDIvcG9saWNpZXMjc2VjdXJlLXJlc3BvbnNlLWhhbmRsaW5nIJADKhUKBm9yaWdpbhILYXBwOi8vd29ya3M&flowName=GeneralOAuthLite&client_id=123456789012-spiketestclientid.apps.googleusercontent.com&as=S573075373:1795824211752495&aes=AYsA2T1fKi4U7PBW7nMepUn_YYo5",
+          "title": "Error 404 (Not Found)!!1",
+          "bodySnippet": "404. That’s an error.\n\nThe requested URL was not found on this server. That’s all we know.",
+          "decodedAuthErrorPrintable": "invalid_request You can't sign in to this app because it doesn't comply with Google's OAuth 2.0 policy for keeping apps secure. You can let the app developer know that this app doesn't comply with one or more Google validation rules. Yhttps://developers.google.com/identity/protocols/oauth2/policies#secure-response-handling * origin app://works"
+        }
+      ],
+      "directOauthInElectronWindow": {
+        "finalUrl": "https://accounts.google.com/signin/oauth/error?authError=Cg5pbnZhbGlkX2NsaWVudBIfVGhlIE9BdXRoIGNsaWVudCB3YXMgbm90IGZvdW5kLiCRAw&flowName=GeneralOAuthLite&client_id=123456789012-spiketestclientid.apps.googleusercontent.com&as=S-1727220088:1795824218098351&aes=AYsA2T141wYToMPr0T0JILRfV32l",
+        "title": "Sign in - Google Accounts",
+        "bodySnippet": "Sign in with Google\nAccess blocked: Authorization Error\n\nThe OAuth client was not found.\n\nIf you are a developer of this app, see error details.\n\nError 401: invalid_client\n\nAfrikaans\nazərbaycan\nbosanski\ncatalà\nČeština\nCymraeg\nDansk\nDeutsch\neesti\nEnglish (United Kingdom)\nEnglish (United States)\nEspañol (España)\nEspañol (Latinoamérica)\neuskara\nFilipino\nFrançais (Canada)\nFrançais (France)\nGaeilge\ngalego\nHrvatski\nIndonesia\nisiZulu\níslenska\nItaliano\nKiswahili\nlatviešu\nlietuvių\nmagyar\nMelayu\nNederlands\nnorsk\no‘zbek\npolski\nPortuguês (Brasil)\nPortuguês (Portugal)\nromână\nshqip\nSlovenčina\nslovenščina\nsrpski (latinica)\nSuomi\nSvenska\nTiếng Việt\nTürkçe\nΕλληνικά\nбеларуская\nбългарски\nкыргызча\nқазақ тілі\nмакедонски\nмонгол\nРусский\nсрпски (ћирилица)\nУкраїнська\nქართული\nհայերեն\n‫עברית‬‎\n‫اردو‬‎\n‫العربية‬‎\n‫فا"
+      }
+    },
+    "A3a_picker_on_app_origin": {
+      "origin": "app://works",
+      "gapiLoad": {
+        "ok": true,
+        "src": "https://apis.google.com/js/api.js"
+      },
+      "pickerResult": {
+        "ok": true,
+        "iframes": [
+          {
+            "src": "about:blank",
+            "width": 946,
+            "height": 638
+          },
+          {
+            "src": "https://docs.google.com/picker?protocol=gadgets&origin=app%3A%2F%2Fworks&oauth_token=ya29.spike-dummy-token&developerKey=AIzaSySpikeDummyKey000000000000000000000&hostId=works&appId=123456789012&parent=app%3A%2F%2Fworks%2Ffavicon.ico&ifls=1795824223549&nav=((%22all%22))&rpcService=nfiuy3a9ij9m&rpctoken=fxli9yjxx7f0&thirdParty=true&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#rpctoken=fxli9yjxx7f0&id=nfiuy3a9ij9m&_gfid=nfiuy3a9ij9m&parent=app%3A%2F%2Fworks&pfname=",
+            "width": 804,
+            "height": 497
+          }
+        ],
+        "events": []
+      },
+      "subframes": [
+        {
+          "url": "about:blank",
+          "origin": "app://works",
+          "text": ""
+        },
+        {
+          "url": "https://docs.google.com/picker?protocol=gadgets&origin=app%3A%2F%2Fworks&oauth_token=ya29.spike-dummy-token&developerKey=AIzaSySpikeDummyKey000000000000000000000&hostId=works&appId=123456789012&parent=app%3A%2F%2Fworks%2Ffavicon.ico&ifls=1795824223549&nav=((%22all%22))&rpcService=nfiuy3a9ij9m&rpctoken=fxli9yjxx7f0&thirdParty=true&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#rpctoken=fxli9yjxx7f0&id=nfiuy3a9ij9m&_gfid=nfiuy3a9ij9m&parent=app%3A%2F%2Fworks&pfname=",
+          "origin": "https://docs.google.com",
+          "text": "403. That’s an error.\n\nWe're sorry, but you do not have access to this page. That’s all we know."
+        }
+      ],
+      "network": [
+        {
+          "url": "https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=picker/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs,fedcm_migration_mod",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/exm=picker/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_1?le=scs,fedcm_migration_mod",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://docs.google.com/picker?protocol=gadgets&origin=app%3A%2F%2Fworks&oauth_token=ya29.spike-dummy-token&developerKey=AIzaSySpikeDummyKey000000000000000000000&hostId=works&appId=123456789012&parent=app%3A%2F%2Fworks%2Ffavicon.ico&ifls=1795824223549&nav=((%2",
+          "status": 403,
+          "type": "subFrame"
+        }
+      ],
+      "console": [
+        {
+          "level": 2,
+          "msg": "%cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security\n  Policy set or a policy with \"unsafe-eval\" enabled. This exposes users of\n  this app to unnecessary security risks.\n\nFor more information and help, consult\nhttps://electronjs.org/docs/tutorial/security.\nThis warning will not show up\nonce the app is packaged."
+        }
+      ]
+    },
+    "A3b_picker_on_loopback_origin": {
+      "origin": "http://127.0.0.1:61396",
+      "gapiLoad": {
+        "ok": true,
+        "src": "https://apis.google.com/js/api.js"
+      },
+      "pickerResult": {
+        "ok": true,
+        "origin": "http://127.0.0.1:61396",
+        "iframes": [
+          {
+            "src": "about:blank",
+            "width": 946,
+            "height": 638
+          },
+          {
+            "src": "https://docs.google.com/picker?protocol=gadgets&origin=http%3A%2F%2F127.0.0.1%3A61396&oauth_token=ya29.spike-dummy-token&developerKey=AIzaSySpikeDummyKey000000000000000000000&hostId=127.0.0.1&appId=123456789012&parent=http%3A%2F%2F127.0.0.1%3A61396%2Ffavicon.ico&ifls=1795824228399&nav=((%22all%22))&rpcService=gyfc1nfay76z&rpctoken=lioeoadfl88j&thirdParty=true&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#rpctoken=lioeoadfl88j&id=gyfc1nfay76z&_gfid=gyfc1nfay76z&parent=http%3A%2F%2F127.0.0.1%3A61396&pfname=",
+            "width": 804,
+            "height": 497
+          }
+        ],
+        "events": []
+      },
+      "subframes": [
+        {
+          "url": "about:blank",
+          "origin": "http://127.0.0.1:61396",
+          "text": ""
+        },
+        {
+          "url": "https://docs.google.com/picker?protocol=gadgets&origin=http%3A%2F%2F127.0.0.1%3A61396&oauth_token=ya29.spike-dummy-token&developerKey=AIzaSySpikeDummyKey000000000000000000000&hostId=127.0.0.1&appId=123456789012&parent=http%3A%2F%2F127.0.0.1%3A61396%2Ffavicon.ico&ifls=1795824228399&nav=((%22all%22))&rpcService=gyfc1nfay76z&rpctoken=lioeoadfl88j&thirdParty=true&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#rpctoken=lioeoadfl88j&id=gyfc1nfay76z&_gfid=gyfc1nfay76z&parent=http%3A%2F%2F127.0.0.1%3A61396&pfname=",
+          "origin": "https://docs.google.com",
+          "text": "403. That’s an error.\n\nWe're sorry, but you do not have access to this page. That’s all we know."
+        }
+      ],
+      "network": [
+        {
+          "url": "https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=picker/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs,fedcm_migration_mod",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/exm=picker/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_1?le=scs,fedcm_migration_mod",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://docs.google.com/picker?protocol=gadgets&origin=http%3A%2F%2F127.0.0.1%3A61396&oauth_token=ya29.spike-dummy-token&developerKey=AIzaSySpikeDummyKey000000000000000000000&hostId=127.0.0.1&appId=123456789012&parent=http%3A%2F%2F127.0.0.1%3A61396%2Ffavicon.i",
+          "status": 403,
+          "type": "subFrame"
+        }
+      ],
+      "console": [
+        {
+          "level": 2,
+          "msg": "%cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security\n  Policy set or a policy with \"unsafe-eval\" enabled. This exposes users of\n  this app to unnecessary security risks.\n\nFor more information and help, consult\nhttps://electronjs.org/docs/tutorial/security.\nThis warning will not show up\nonce the app is packaged."
+        }
+      ]
+    }
+  }
+}
