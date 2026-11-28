@@ -319,6 +319,30 @@ mark.f{background:#ffe08a;color:inherit;border-radius:2px}mark.f.cur{background:
 .pop .sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff}
 .pop.new .sw{width:24px;height:14px}.pop.new .sw::after{width:10px;height:10px}
 .d7cell{position:relative;min-height:470px}
+.set{display:grid;grid-template-columns:200px 1fr;height:600px}
+.w720 .set{grid-template-columns:150px 1fr}
+.set nav{border-right:.5px solid var(--border);padding:10px 8px;font-size:13px;background:var(--surface)}
+.set nav .g{font-size:11px;color:var(--muted);padding:8px 8px 2px}
+.set nav .n{padding:5px 8px;border-radius:6px}.set nav .n.on{background:var(--bg-accent);color:var(--link)}
+.set .pane{padding:18px 22px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.set h2{margin:0;font-size:17px}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--surface);align-self:flex-start;font-size:12px}
+.seg span{padding:4px 10px;border-radius:6px}.seg .on{background:var(--bg);box-shadow:0 0 0 .5px var(--border-strong)}
+.seg .nw{outline:1.5px dashed var(--link);outline-offset:1px}
+.pc{border:.5px solid var(--border-strong);border-radius:var(--r-card);background:var(--bg)}
+.pc>h4{margin:0;padding:10px 14px 4px;font-size:13px}
+.pc>.pn{padding:0 14px 8px;font-size:12px;color:var(--muted);line-height:1.45}
+.pc .rw{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:.5px solid var(--border);font-size:13px}
+.pc .rw .t{flex:1;min-width:0}.pc .rw .t small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.pc .fr{padding:8px 14px;border-top:.5px solid var(--border);font-size:13px}
+.pc .fr label{display:block;font-weight:500}.pc .fr small{display:block;color:var(--muted);font-size:11px;margin:1px 0 5px}
+.pc .fr .in{border:.5px solid var(--border-strong);border-radius:var(--r-control);padding:5px 8px;font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--bg)}
+.pc .fr .in.err{border-color:var(--danger,#d70015)}
+.pc .ft{display:flex;justify-content:flex-end;gap:8px;padding:8px 14px;border-top:.5px solid var(--border)}
+.bdg{font-size:11px;padding:1px 8px;border-radius:999px;border:.5px solid var(--border-strong);color:var(--muted);white-space:nowrap}
+.bdg.good{background:var(--bg-success);color:var(--success-text);border-color:transparent}
+.bdg.warn{background:var(--bg-warning);color:var(--warning-text);border-color:transparent}
+.chk{display:flex;gap:8px;align-items:center;font-size:12px;padding:3px 0}.chk i{font-style:normal;width:14px;text-align:center}
 .d7cell .pop{bottom:auto;top:36px;right:6px}
 .d7cell .pop.left{right:auto;left:6px}
 .plg{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;flex:none;font:700 9px/1 var(--sans);color:#fff}
@@ -584,6 +608,50 @@ function d7(mode, st) {
   return `<div class="win">${TB("Works")}<div class="d5grid"><div class="d7cell"><h5>${title}</h5>${body}${pop}</div></div></div>`;
 }
 
+/* ---------- D8 Settings > Models & keys > Google ---------- */
+function d8(mode, st) {
+  st = st || "empty";
+  const now = mode === "now";
+  const nav = `<nav><div class="g">General</div><div class="n">Personal</div><div class="n">Appearance</div><div class="n">Chat</div><div class="g">Models</div><div class="n on">Models &amp; keys</div><div class="n">External agents</div><div class="g">Connections</div><div class="n">Remote</div><div class="n">Browser</div><div class="n">Access</div></nav>`;
+  const seg = (on) => `<div class="seg"><span class="${on === "pm" ? "on" : ""}">Providers &amp; models</span><span>Roles</span><span>API keys</span>${now ? "" : `<span class="nw ${on === "g" ? "on" : ""}">Google</span>`}</div>`;
+  if (now) {
+    const body = `<div class="pc"><h4>Providers</h4><div class="pn">Connect the AI services Works uses.</div><div class="rw"><span class="t">Google Gemini<small>gemini-3-pro-preview</small></span><span class="bdg good">Ready</span></div><div class="rw"><span class="t">OpenAI<small>gpt-5.2</small></span><span class="bdg good">Ready</span></div></div><p class="hint">Sekarang: tidak ada tempat kunci Google Drive. Client Google (Desktop app) hanya ada di Settings › Remote › Email untuk Gmail.</p>`;
+    return `<div class="win">${TB("Settings")}<div class="set">${nav}<div class="pane"><h2>Models &amp; keys</h2>${seg("pm")}${body}</div></div></div>`;
+  }
+  const clientSet = st !== "empty";
+  const keySet = ["ready", "connected"].includes(st);
+  const client = clientSet
+    ? `<div class="pc"><h4>Google sign-in</h4><div class="pn">One OAuth client for every Google feature in Works. Gmail (Remote › Email) and Google Drive both sign in with it.</div>
+       <div class="rw"><span class="t">OAuth client<small>Desktop app · 1234…apps.googleusercontent.com</small></span><span class="bdg good">Saved</span><button class="btn sm">Remove</button></div>
+       <div class="rw"><span class="t">Used by<small>${st === "connected" ? "Gmail · Google Drive" : "Gmail"}</small></span></div></div>`
+    : `<div class="pc"><h4>Google sign-in</h4><div class="pn">One OAuth client for every Google feature in Works. Create it in your own Google Cloud project as type <b>Desktop app</b> and publish the consent screen so the sign-in does not expire after 7 days.</div>
+       <div class="fr"><label>Google client ID</label><small>Ends with .apps.googleusercontent.com</small><div class="in">&nbsp;</div></div>
+       <div class="fr"><label>Google client secret</label><small>Stored encrypted and never shown again.</small><div class="in">&nbsp;</div></div>
+       <div class="ft"><button class="btn sm plain">How to create it</button><button class="btn sm" style="opacity:.5">Save client</button></div></div>`;
+  let drive;
+  if (!keySet) {
+    const err = st === "error";
+    drive = `<div class="pc"><h4>Google Drive</h4><div class="pn">Pick files from Drive in the attach menu and save downloads to Drive. Works only sees files you pick or files it saves (scope drive.file).</div>
+      <div class="fr"><label>Picker API key</label><small>An API key restricted to the Google Picker API.</small><div class="in ${err ? "err" : ""}">${err ? "AIzaSy…wrong" : "&nbsp;"}</div>${err ? `<small style="color:var(--danger,#d70015);margin-top:4px">Google rejected this key. Check that the Picker API is enabled for it.</small>` : ""}</div>
+      <div class="fr"><label>App ID</label><small>Your Google Cloud project number.</small><div class="in">${err ? "123456789012" : "&nbsp;"}</div></div>
+      ${clientSet ? "" : `<div class="fr"><div class="callout info">Save the Google sign-in client first.</div></div>`}
+      <div class="ft"><button class="btn sm" style="${clientSet ? "" : "opacity:.5"}">Save</button></div></div>`;
+  } else {
+    const con = st === "connected";
+    drive = `<div class="pc"><h4>Google Drive</h4><div class="pn">Pick files from Drive in the attach menu and save downloads to Drive. Works only sees files you pick or files it saves (scope drive.file).</div>
+      <div class="rw"><span class="t">Status<small>${con ? "you@gmail.com · signed in for this session" : "Keys saved. You sign in the first time you use Drive."}</small></span><span class="bdg ${con ? "good" : ""}">${con ? "Connected" : "Ready"}</span>${con ? `<button class="btn sm">Sign out</button>` : `<button class="btn sm">Connect now</button>`}</div>
+      <div class="rw"><span class="t">Picker API key<small>AIzaSy…k3Qw · stored encrypted</small></span><button class="btn sm">Replace</button></div>
+      <div class="rw"><span class="t">App ID<small>123456789012</small></span><button class="btn sm">Edit</button></div>
+      <div class="rw"><span class="t">Save destination<small>Works › Exports</small></span><button class="btn sm">Change…</button></div>
+      <div class="ft"><button class="btn sm plain" style="color:var(--danger,#d70015)">Remove Drive keys</button></div></div>`;
+  }
+  const check = `<div class="pc"><h4>Checklist</h4><div class="fr">
+    <div class="chk"><i>${clientSet ? "✓" : "○"}</i>OAuth client (Desktop app) saved</div>
+    <div class="chk"><i>${keySet ? "✓" : st === "error" ? "!" : "○"}</i>Picker API key and App ID saved</div>
+    <div class="chk"><i>${st === "connected" ? "✓" : "○"}</i>Signed in to Google Drive</div></div></div>`;
+  return `<div class="win">${TB("Settings")}<div class="set">${nav}<div class="pane"><h2>Models &amp; keys</h2>${seg("g")}${client}${drive}${check}</div></div></div>`;
+}
+
 const VIEWS = {
   d1: { label: "D1 Composer", r: d1, no: "PERTAMA 1–4", sl: "25d.2", states: [["idle", "Idle (kosong, tidak fokus)"], ["focus", "Diklik / fokus"], ["typing", "Mengetik"], ["sent", "Setelah kirim"], ["draft", "Ada draf, tidak fokus"], ["attach", "Ada lampiran"], ["side", "Side chat"], ["anim", "Transisi"]],
     note: "Idle = satu strip setinggi tombol model dan attach: placeholder, +, Mode, Model, Mic, Send di satu baris. Klik, fokus keyboard, paste, atau drop berkas membuka ke ukuran sekarang. Setelah kirim kembali menjadi strip (fokus keyboard tetap di composer, ketik satu huruf langsung membuka lagi). Ada draf atau lampiran = tetap besar (KD-2). Transisi tinggi + opacity 180 ms ease-out, mati bila prefers-reduced-motion. Radius 16 px (KB-10)." },
@@ -598,8 +666,11 @@ const VIEWS = {
     note: "Masuk Google sekali per sesi (token hanya di memori, scope <code>drive.file</code>, seperti kode lama). Upload: Picker Google memilih berkas, berkas diunduh lalu masuk sebagai lampiran biasa (Google Docs diekspor ke DOCX/XLSX/PNG). Simpan: toast dengan Open. Galat: toast merah dengan Retry." },
   d7: { label: "D7 Semua dropdown", r: d7, no: "Revisi 2026-11-27 (foto 1–2)", sl: "25d.1", states: [["chat", "Menu ⋯ percakapan"], ["code", "Menu ⋯ code block"], ["row", "Menu ⋯ baris Settings"], ["select", "Select"], ["slash", "Menu /"]],
     note: "Gaya kartu D2 menjadi bawaan semua dropdown Works: latar <code>--pop</code> (lebih gelap dari halaman di tema terang dan Tasku, lebih gelap dari kartu di tema gelap), padding kartu 3 px, baris 5 × 8 px, teks 12 px, penjelasan 11 px, ikon 14 px redup, radius baris 6 px, sorot <code>--pop-hl</code>, garis pemisah 0,5 px. Diubah sekali di primitive <code>DropdownMenu</code> dan <code>Select</code>; override ukuran per pemanggil dihapus. Menu / composer memakai gaya ini saat dirombak di 30.2. Kartu isi (penjelasan istilah, Style dashboard, kalender) tidak termasuk." },
+  d8: { label: "D8 Settings Google", r: d8, no: "Revisi 2026-11-28", sl: "25d.5a", states: [["empty", "Kosong"], ["client", "Client ada (dari Gmail), kunci Drive belum"], ["error", "Kunci ditolak"], ["ready", "Siap, belum masuk"], ["connected", "Terhubung"]],
+    note: "Segmen baru <b>Google</b> di Settings › Models &amp; keys (sesudah API keys). Kartu <b>Google sign-in</b>: satu OAuth client (Desktop app) untuk semua fitur Google; dipakai bersama Gmail, jadi form client di Remote › Email diganti tautan ke sini. Kartu <b>Google Drive</b>: Picker API key, App ID (nomor proyek), status masuk, folder simpan, hapus kunci. Kartu <b>Checklist</b> tiga langkah. Kunci disimpan terenkripsi di backend, tidak di repo, localStorage, atau log." },
 };
 const FLAGS = {
+  d8: "Tata letak ini mengikuti pilihan (b) di spike 25d.4 (masuk lewat backend dengan client Desktop app yang sama dengan Gmail). Bila spike memilih (a) (GIS di renderer), kartu Google sign-in butuh client tipe Web terpisah dan D8 direvisi.",
   d6: "Perlu spike dulu di 25d.4: kode lama memakai Google Identity Services di browser dengan kunci VITE_* yang dibatasi origin web TaskuBuddy. Works berjalan di Electron (origin lokal), jadi cara masuk Google (popup GIS, atau OAuth loopback lewat backend seperti google_oauth.py untuk Gmail) harus dibuktikan dulu. Butuh OAuth client ID, API key Picker, dan App ID proyek Google Cloud dari pemilik.",
   d2: "Google Drive hanya tampil bila konfigurasi Google ada (seperti isPickerConfigured() lama).",
 };

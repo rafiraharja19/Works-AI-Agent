@@ -40,3 +40,12 @@ Audit (`apps/ui/src`, 2026-11-27):
 - SaveMenu (25d.6) akan memakai `DropdownMenu`, jadi ikut gaya ini otomatis.
 
 Rencana: 25d.1 diperluas dari "varian compact untuk 3 menu" menjadi "gaya baru bawaan primitive untuk semua dropdown". Menunggu persetujuan D7 dan merge PR.
+
+## Draf 2026-11-28: irisan 25d.5a Settings › Models & keys › Google
+Permintaan pemilik: tempat memasukkan kunci Google di Settings › Models & keys, halaman Google. Mockup tab D8 (`docs/design/mockup-fase-25d.html#v=d8`). Belum masuk rencana; menunggu persetujuan.
+
+| Irisan | Isi | Berkas utama | Selesai bila | Tes | Ukuran |
+|---|---|---|---|---|---|
+| 25d.5a | **Settings › Models & keys › Google.** Tab D8. Segmen keempat `google` di pane Models & keys (`?section=models&seg=google`, ikut Search settings). Kartu Google sign-in: satu OAuth client Desktop app untuk semua fitur Google, endpoint umum `/api/google/oauth-client` (alias lama `/api/email/oauth-client` tetap); form client di Remote › Email diganti tautan ke segmen ini. Kartu Google Drive: Picker API key dan App ID, disimpan terenkripsi di backend seperti kunci API lain, dikirim ke renderer hanya saat Picker dibuka; status Ready/Connected, Connect now, Sign out, folder simpan, Remove Drive keys; kunci ditolak = pesan galat di field. Kartu Checklist tiga langkah | `components/settings/providers-section.tsx` (segmen), `components/settings/google-section.tsx` *(baru)*, `components/settings/email-card.tsx`, `lib/settings-index.ts`, `routes/settings.tsx`, router backend konfigurasi Google, `google_oauth.py`, `docs/security-model.md` | Semua keadaan D8 ada; Gmail tetap jalan dengan client yang sama; kunci tidak muncul di localStorage, log, atau respons API selain saat Picker dibuka | Vitest segmen dan form (simpan, ganti, hapus, galat); test backend simpan terenkripsi dan alias endpoint lama; test log tanpa kunci; uji Electron oleh worker | S-h 🔒 |
+
+Urutan: 25d.4 ⏸ → 25d.5a → 25d.5 → 25d.6. Bila spike 25d.4 memilih (a) GIS di renderer, kartu sign-in butuh client tipe Web terpisah dan D8 direvisi.
