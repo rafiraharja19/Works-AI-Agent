@@ -215,6 +215,7 @@ def delete_provider(provider_id: str) -> None:
         db.execute("DELETE FROM providers WHERE id = ?", (provider_id,))  # model dan rute peran ikut terhapus (CASCADE)
         model_catalog.delete_price_sources_for_provider(provider_id)
     key_pool.prune_memory(provider_id, set())
+    provider_router.prune_gemini_clients()
     provider_router.invalidate_role_cache()
 
 
