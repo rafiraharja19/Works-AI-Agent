@@ -12,8 +12,8 @@ beforeEach(() => {
 });
 
 describe("notify (14b.10e-2)", () => {
-  it("tidak menyediakan toast sukses/info/loading", () => {
-    expect(Object.keys(notify).sort()).toEqual(["error", "undo"]);
+  it("tidak menyediakan toast sukses/info/loading umum; hanya action (hasil simpan ke Drive, 25d.6)", () => {
+    expect(Object.keys(notify).sort()).toEqual(["action", "error", "undo"]);
   });
 
   it("galat API menampilkan kode: code backend, lalu status HTTP, lalu jenis", () => {

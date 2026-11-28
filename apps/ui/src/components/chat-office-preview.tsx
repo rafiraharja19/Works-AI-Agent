@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Loader2 } from "lucide-react";
 import {
   MAX_OFFICE_ROWS,
   officePreviewText,
@@ -8,7 +8,6 @@ import {
   type OfficeSheet,
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
-import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
@@ -113,13 +112,14 @@ export function ChatOfficePreview({
   blob,
   kind,
   name,
-  onDownload,
+  downloadAction,
   onTextReady,
 }: {
   blob: Blob;
   kind: OfficeKind;
   name: string;
-  onDownload: () => void;
+  /** Tombol simpan bersama (SaveMenu) untuk keadaan galat. */
+  downloadAction: ReactNode;
   onTextReady?: (text: string) => void;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -168,10 +168,7 @@ export function ChatOfficePreview({
         <p className="max-w-sm text-body text-muted-foreground">
           This Office file could not be previewed. Download it to open it in a compatible app.
         </p>
-        <Button type="button" variant="secondary" size="sm" onClick={onDownload}>
-          <Download className="icon-sm" aria-hidden="true" />
-          Download
-        </Button>
+        {downloadAction}
       </div>
     );
   }

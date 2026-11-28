@@ -1,28 +1,98 @@
-import { cloneElement, type ReactElement } from "react";
+import { cloneElement, type ReactElement, type ReactNode } from "react";
+import { Download, FolderOpen } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuItemText,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useSaveFile } from "@/lib/files/use-save-file";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { GoogleDriveIcon } from "./google-drive-icon";
 
 type TriggerProps = { onClick?: () => void; disabled?: boolean };
 
+type SaveSource = {
+  /** Malas: export baru jalan saat dipilih. */
+  getBlob: () => Promise<Blob>;
+  name: string;
+};
+
 /**
- * Pembungkus tombol "simpan": klik mengunduh berkas ke komputer. `children` menerima status `busy` dan harus
- * mengembalikan SATU elemen tombol (IconButton atau <UnstyledButton>); tampilan tombol tetap milik pemanggil.
- * `getBlob` malas: export baru jalan saat dipilih.
+ * Item menu "simpan" bersama: Download (lokal), Save to Google Drive (subteks folder tujuan), Change
+ * destination folder…. Tanpa Drive terkonfigurasi hanya satu item Download. `label` (mis. "PDF") membuat
+ * satu varian format: tanpa Drive item biasa, dengan Drive submenu berisi tiga item itu.
+ * Dipakai di dalam `DropdownMenuContent` mana pun; `SaveMenu` memakainya untuk tombol sendiri.
+ */
+export function SaveMenuItems({ getBlob, name, label }: SaveSource & { label?: string }) {
+  const { busy, save, folder, driveReady, changeFolder } = useSaveFile();
+  const download = () => void save(getBlob, name, "local");
+
+  if (!driveReady) {
+    return (
+      <DropdownMenuItem disabled={busy} onSelect={download}>
+        <Download aria-hidden />
+        {label ?? "Download"}
+      </DropdownMenuItem>
+    );
+  }
+  const entries: ReactNode = (
+    <>
+      <DropdownMenuItem disabled={busy} onSelect={download}>
+        <Download aria-hidden />
+        Download
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled={busy} onSelect={() => void save(getBlob, name, "drive")}>
+        <GoogleDriveIcon className="icon-sm" aria-hidden />
+        <DropdownMenuItemText description={folder?.name ?? "My Drive"}>Save to Google Drive</DropdownMenuItemText>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={() => void changeFolder()}>
+        <FolderOpen aria-hidden />
+        Change destination folder…
+      </DropdownMenuItem>
+    </>
+  );
+  if (!label) return entries;
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>{label}</DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>{entries}</DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+/**
+ * Pembungkus tombol "simpan". Tanpa Drive terkonfigurasi klik langsung mengunduh; dengan Drive klik membuka
+ * menu (Download, Save to Google Drive, Change destination folder…). `children` menerima status `busy` dan
+ * harus mengembalikan SATU elemen tombol (IconButton atau <UnstyledButton>); tampilan tombol milik pemanggil.
  */
 export function SaveMenu({
   getBlob,
   name,
   disabled,
   children,
-}: {
-  getBlob: () => Promise<Blob>;
-  name: string;
+}: SaveSource & {
   disabled?: boolean;
   children: (state: { busy: boolean }) => ReactElement<TriggerProps>;
 }) {
-  const { busy, save } = useSaveFile();
-  return cloneElement(children({ busy }), {
-    onClick: () => void save(getBlob, name, "local"),
-    disabled: disabled || busy,
-  });
+  const { busy, save, driveReady } = useSaveFile();
+  if (!driveReady) {
+    return cloneElement(children({ busy }), {
+      onClick: () => void save(getBlob, name, "local"),
+      disabled: disabled || busy,
+    });
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{cloneElement(children({ busy }), { disabled: disabled || busy })}</DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <SaveMenuItems getBlob={getBlob} name={name} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

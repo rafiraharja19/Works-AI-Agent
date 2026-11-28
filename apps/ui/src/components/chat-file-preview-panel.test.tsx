@@ -2,8 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatFilePreviewPanel } from "@/components/chat-file-preview-panel";
+import type { GoogleSettingsStatus } from "@/components/settings/google-section";
+import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
+import { driveSink } from "@/lib/files/sinks/drive";
 import * as officePreview from "@/lib/office-preview";
-import * as saveFile from "@/lib/files/save-file";
+import { localSink } from "@/lib/files/sinks/local";
 
 const writeTextMock = vi.fn().mockResolvedValue(undefined);
 
@@ -189,7 +192,7 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
   });
 
   it("renders Artifact (options-card / Approach Options) in full with Copy and Export, never 'This visual can't be shown.'", async () => {
-    const dlSpy = vi.spyOn(saveFile, "downloadTextFile").mockImplementation(() => undefined);
+    const saveSpy = vi.spyOn(localSink, "save").mockResolvedValue({ ok: true });
     render(
       <ChatFilePreviewPanel
         file={{
@@ -220,10 +223,34 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
     expect(writeTextMock.mock.calls[0]?.[0]).toContain("Refactor bertahap");
 
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    expect(dlSpy).toHaveBeenCalledWith(
-      "Approach-Options.md",
-      expect.stringContaining("Refactor bertahap"),
-      "text/markdown;charset=utf-8",
+    await waitFor(() => expect(saveSpy).toHaveBeenCalled());
+    expect(saveSpy.mock.calls[0]?.[1]).toBe("Approach-Options.md");
+    expect(await (saveSpy.mock.calls[0]![0] as Blob).text()).toContain("Refactor bertahap");
+  });
+});
+
+const driveStatus = () =>
+  setGoogleStatus({ drive: { configured: true, connected: true, save_folder: { id: "f", name: "Reports" } } } as unknown as GoogleSettingsStatus);
+
+describe("preview panel Save to Google Drive (25d.6)", () => {
+  it("Export opens the save menu and uploads to Drive", async () => {
+    driveStatus();
+    vi.spyOn(driveSink, "available").mockReturnValue(true);
+    vi.spyOn(driveSink, "preload").mockImplementation(() => undefined);
+    const save = vi.spyOn(driveSink, "save").mockResolvedValue({ ok: true, url: "https://example.test/f", folderName: "Reports" });
+    render(
+      <ChatFilePreviewPanel
+        file={{
+          kind: "artifact",
+          artifact: { type: "options-card", title: "Approach Options", options: [{ title: "Refactor bertahap", description: "x", bullets: ["y"] }] },
+        }}
+        onClose={() => undefined}
+      />,
     );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Export" }), { key: "Enter" });
+    fireEvent.click(await screen.findByText("Save to Google Drive"));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0]?.[1]).toBe("Approach-Options.md");
+    resetGoogleStatusForTests();
   });
 });

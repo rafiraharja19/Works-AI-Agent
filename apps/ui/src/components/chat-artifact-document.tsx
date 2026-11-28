@@ -4,11 +4,12 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { MathCode } from "@/components/math-code";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { mathKindOf } from "@/lib/math-render";
-import { Check, ChevronDown, Copy, Download, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Download } from "lucide-react";
 import { notify } from "@/lib/notify";
-import { downloadBlob, downloadTextFile } from "@/lib/download-file";
+import { SaveMenuItems } from "@/components/files/save-menu";
+import { FileSourceError } from "@/lib/files/types";
 import { ExportRequestError, fetchDocumentExport } from "@/lib/chat-sse";
 import { collectTitledFiles } from "@/lib/code-block-meta";
 import {
@@ -33,8 +34,6 @@ export const ChatArtifactDocument = memo(function ChatArtifactDocument({
 }: {
   artifact: Record<string, unknown>;
 }) {
-  const [exportingFormat, setExportingFormat] = useState<"pdf" | "docx" | null>(null);
-  const [exportOpen, setExportOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -77,25 +76,16 @@ export const ChatArtifactDocument = memo(function ChatArtifactDocument({
       ? artifact.title
       : "document";
 
-  const handleDownloadMarkdown = () => {
-    downloadTextFile(`${name}.md`, artifact.content, "text/markdown;charset=utf-8;");
-    setExportOpen(false);
-  };
-
-  const handleExport = async (format: "pdf" | "docx") => {
-    if (exportingFormat) return;
-    setExportingFormat(format);
+  const markdownBlob = async () => new Blob([artifact.content], { type: "text/markdown;charset=utf-8;" });
+  const exportBlob = (format: "pdf" | "docx") => async () => {
     try {
-      const blob = await fetchDocumentExport({ title: name, content: artifact.content, format });
-      downloadBlob(`${name}.${format}`, blob);
+      return await fetchDocumentExport({ title: name, content: artifact.content, format });
     } catch (error) {
       // Pesan ramah dari backend (mis. PDF terlalu panjang -> sarankan Word) lebih berguna daripada galat generik.
       notify.error(
         error instanceof ExportRequestError && error.detail ? error.detail : "Failed to export document. Please try again.",
       );
-    } finally {
-      setExportingFormat(null);
-      setExportOpen(false);
+      throw new FileSourceError("cancelled"); // sudah dilaporkan; jalur simpan tidak menampilkan toast lagi
     }
   };
 
@@ -128,7 +118,7 @@ export const ChatArtifactDocument = memo(function ChatArtifactDocument({
     <div className="space-y-2">
       <div role="toolbar" aria-label="Export document" className="border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}>
+          <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="sm" className="gap-1.5 text-muted-foreground">
                 <Download aria-hidden="true" />
@@ -137,26 +127,9 @@ export const ChatArtifactDocument = memo(function ChatArtifactDocument({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem onSelect={handleDownloadMarkdown}>Markdown</DropdownMenuItem>
-              {/* Menu tetap terbuka selama ekspor berjalan (spinner di barisnya); handleExport menutupnya setelah selesai. */}
-              <DropdownMenuItem
-                disabled={exportingFormat !== null}
-                onSelect={(event) => {
-                  event.preventDefault();
-                  void handleExport("pdf");
-                }}
-              >
-                {exportingFormat === "pdf" && <Loader2 className="animate-spin" aria-hidden="true" />}PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={exportingFormat !== null}
-                onSelect={(event) => {
-                  event.preventDefault();
-                  void handleExport("docx");
-                }}
-              >
-                {exportingFormat === "docx" && <Loader2 className="animate-spin" aria-hidden="true" />}Word
-              </DropdownMenuItem>
+              <SaveMenuItems getBlob={markdownBlob} name={`${name}.md`} label="Markdown" />
+              <SaveMenuItems getBlob={exportBlob("pdf")} name={`${name}.pdf`} label="PDF" />
+              <SaveMenuItems getBlob={exportBlob("docx")} name={`${name}.docx`} label="Word" />
             </DropdownMenuContent>
           </DropdownMenu>
           <Button variant="secondary" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => void handleCopy()}>

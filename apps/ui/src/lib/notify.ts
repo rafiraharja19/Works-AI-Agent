@@ -5,7 +5,7 @@ import { describeError } from "@/lib/describe-error";
 /**
  * Satu-satunya pintu notifikasi toast di luar Settings (14b.10e-2, keputusan pemilik 2026-11-03):
  * tidak ada toast sukses/info/loading (umpan balik berupa keadaan yang sudah terlihat), galat tetap tampil dan memuat kode,
- * dan Undo tetap ada. ESLint melarang impor `sonner` langsung di luar berkas ini dan `components/settings/*`.
+ * dan Undo tetap ada. Satu pengecualian (25d.6, spesifikasi): `action` untuk hasil simpan ke Drive dengan aksi Open. ESLint melarang impor `sonner` langsung di luar berkas ini dan `components/settings/*`.
  */
 
 /** Kode galat untuk ditampilkan: `code` backend, kalau tidak ada status HTTP, kalau tidak ada jenis galatnya. */
@@ -28,6 +28,13 @@ export const notify = {
       ...(options?.retry ? { action: { label: "Retry", onClick: options.retry } } : {}),
     };
     return toast.error(code ? `${message} (${code})` : message, Object.keys(extra).length ? extra : undefined);
+  },
+  /** Toast informasi dengan satu aksi opsional (mis. Open setelah menyimpan ke Drive). */
+  action(message: string, options?: { label?: string; onClick?: () => void }) {
+    return toast(message, {
+      duration: TOAST_DURATION.undo,
+      ...(options?.label && options.onClick ? { action: { label: options.label, onClick: options.onClick } } : {}),
+    });
   },
   /** Toast dengan tombol Undo. */
   undo(message: string, options: { label: string; onClick: () => void; description?: string; duration?: number; id?: string | number }) {

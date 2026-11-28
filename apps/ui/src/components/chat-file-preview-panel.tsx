@@ -45,7 +45,6 @@ import {
   type FilePreviewTarget,
   type PreviewTarget,
 } from "@/lib/file-preview";
-import { downloadBlob, downloadTextFile } from "@/lib/files/save-file";
 import { notify } from "@/lib/notify";
 import { useDimLayer } from "@/lib/title-bar-dim";
 import { formatSize } from "@/lib/upload-limits";
@@ -282,10 +281,8 @@ const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
   const handleCopy = () => {
     void copyText(artifactFallbackText(artifact)).then(trigger);
   };
-  const handleExport = () => {
-    const text = artifactFallbackText(artifact);
-    downloadTextFile(safeFilename(title, "md"), text, "text/markdown;charset=utf-8");
-  };
+  const exportBlob = async () =>
+    new Blob([artifactFallbackText(artifact)], { type: "text/markdown;charset=utf-8" });
 
   return (
     <ModalFrame
@@ -300,10 +297,14 @@ const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
             {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
             {copied ? "Copied" : "Copy"}
           </Button>
-          <Button variant="secondary" size="sm" onClick={handleExport}>
-            <Download className="icon-sm" aria-hidden="true" />
-            Export
-          </Button>
+          <SaveMenu getBlob={exportBlob} name={safeFilename(title, "md")}>
+            {() => (
+              <Button variant="secondary" size="sm">
+                <Download className="icon-sm" aria-hidden="true" />
+                Export
+              </Button>
+            )}
+          </SaveMenu>
         </>
       }
     >
@@ -462,11 +463,6 @@ function FilePreviewModal({
   }, [attempt, effectiveConversationId, file.checkpointId, file.fileId, file.storagePath, kind, loader]);
 
   const ready = state.status === "ready" ? state : null;
-  const handleDownload = useCallback(() => {
-    if (!ready) return;
-    downloadBlob(file.name, ready.blob);
-  }, [file.name, ready]);
-
   const handleOpenExternal = useCallback(() => {
     const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
     const openTarget = file.storagePath ?? file.filePath;
@@ -763,7 +759,7 @@ function FilePreviewModal({
             blob={ready.blob}
             kind={kind}
             name={file.name}
-            onDownload={handleDownload}
+            downloadAction={downloadButton}
             onTextReady={setOfficeText}
           />
         </Suspense>
@@ -787,10 +783,7 @@ function FilePreviewModal({
           <p className="max-w-xs text-body text-muted-foreground">
             This file type cannot be shown here yet. Download it to open it on your device.
           </p>
-          <Button variant="secondary" size="sm" onClick={handleDownload}>
-            <Download className="icon-sm" aria-hidden="true" />
-            Download
-          </Button>
+          {downloadButton}
         </div>
       )}
     </ModalFrame>
