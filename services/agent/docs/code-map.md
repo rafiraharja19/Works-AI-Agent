@@ -130,6 +130,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/telegram.py` | `/api/telegram*`: aktif/nonaktif kanal Telegram, daftar ID yang diizinkan, kode pairing `/pair` | [remote.md](remote.md) |
 | `routers/email.py` | `/api/email*`: aktif/nonaktif kanal Email, klien OAuth Google (alias lama), sambung/putus Gmail, daftar pengirim, kode pairing | [remote.md](remote.md) |
 | `routers/google.py` | `/api/google*`: konfigurasi klien OAuth Desktop bersama Gmail/Drive, Picker API key terenkripsi, App ID, folder simpan, sambung/putus Google Drive (`drive.file`) | [remote.md](remote.md) |
+| `routers/google_drive.py` | `/api/google/drive/*`: sesi Picker loopback dan proxy Drive REST (daftar, metadata, unduh, unggah, buat folder); token hanya di backend | [remote.md](remote.md) |
 | `routers/whatsapp.py` | `/api/whatsapp*`: pengaturan, pasang/hapus komponen, putuskan tautan | [remote.md](remote.md) |
 | `store/app_settings.py` | Pengaturan aplikasi umum (tabel `app_settings`) | [database.md](database.md) |
 | `store/remote.py` | Perangkat berpasangan (token ter-hash), kode pairing sekali pakai, pengaturan remote/Telegram, percakapan per chat Telegram | [remote.md](remote.md), [database.md](database.md) |
@@ -188,6 +189,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `whatsapp_sidecar/` | `sidecar.py` (satu-satunya tempat neonize dimuat; protokol JSON-lines di stdout, tanpa port) dan `lock.json` (21 wheel Windows x64 Python 3.14 dengan sha256) | [remote.md](remote.md) |
 | `store/whatsapp.py` | Pengaturan WhatsApp di `app_settings`: sakelar, pengakuan risiko, nomor E.164, percakapan per nomor | [remote.md](remote.md) |
 | `google_oauth.py` | Grant Google sempit untuk Email (19.8): OAuth desktop PKCE + pendengar loopback, refresh token hanya di `secret_store` (`gmail_refresh_token`) | [remote.md](remote.md) |
+| `google_drive.py` | Klien Drive REST (25d.5): token akses dari `google_oauth`, ekspor berkas native, batas ukuran, catatan audit tanpa token | [remote.md](remote.md) |
+| `drive_picker.py` | Halaman Picker loopback sekali pakai di 127.0.0.1 (port acak atau `WORKS_PICKER_PORT`), nonce di header, cek Host/Origin | [remote.md](remote.md) |
 | `gmail_client.py` | Klien Gmail API tipis (httpx): profil, riwayat masuk, baca surat, kirim balasan, tandai dibaca | [remote.md](remote.md) |
 | `routers/schedule.py` | API tugas terjadwal, riwayat, pratinjau, dan notifikasi (+ stream desktop) | [api-endpoints.md](api-endpoints.md) |
 | `store/jobs.py` | Tabel `scheduled_jobs`, `job_runs`, `notifications` | [scheduler.md](scheduler.md) |

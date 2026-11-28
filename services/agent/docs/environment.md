@@ -64,6 +64,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_PARENT_PID` | — | PID proses induk (diisi aplikasi desktop). Bila ada, backend memantaunya (`parent_watch.py`) dan keluar sendiri dalam ±2 detik setelah induk mati mendadak, supaya tidak jadi proses yatim. Kosong/bukan angka = tidak dipantau |
 | `WORKS_REMOTE_PORT` | `8765` | Port tetap listener remote di `127.0.0.1` (dipublikasikan `tailscale serve`; tidak pernah bind selain loopback). Di luar 1024-65535 dianggap bawaan |
 | `WORKS_UI_DIR` | — | Folder UI statis yang dilayani listener remote (aplikasi desktop mengisinya dengan `resources/ui`); kosong = build repo `apps/ui/dist` bila ada |
+| `WORKS_PICKER_PORT` | acak | Port tetap (1024–65535) untuk halaman Picker Google Drive di 127.0.0.1; kosong/bukan angka = port acak. Dipakai bila Google menolak port acak |
 | `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |
 | `OLLAMA_MODELS` | `%USERPROFILE%\.ollama\models` | Variabel milik Ollama. Works hanya membacanya (path absolut) untuk menghitung ruang disk sebelum mengunduh model katalog (25.5); nilai relatif diabaikan. Tidak pernah dikembalikan oleh API |
 | `UVICORN_RELOAD` | `0` | `1` mengaktifkan reload (pengembangan saja) |

@@ -253,6 +253,14 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/google/oauth-client` | Bearer (desktop) | Putuskan Gmail dan Google Drive lalu hapus klien OAuth bersama | 401 |
 | `PUT /api/google/drive` | Bearer (desktop) | Simpan atau perbarui Picker API key (terenkripsi di `secret_store`) dan App ID (nomor proyek Google Cloud di `app_settings`); menolak kunci tidak valid tanpa memantulkan nilai | 400 (`picker_key_rejected`, `invalid_app_id`, `drive_config_incomplete`), 401, 409 (`client_missing`), 422 |
 | `DELETE /api/google/drive` | Bearer (desktop) | Putuskan Google Drive dan hapus Picker API key, App ID, serta preferensi folder tanpa memengaruhi klien OAuth atau Gmail | 401 |
+| `POST /api/google/drive/picker` | Bearer (desktop) | Mulai sesi Picker: pendengar loopback 127.0.0.1 satu sesi (port acak), mengembalikan `session_id`, `url` halaman Picker berisi nonce, dan `expires_in`. Tanpa token dalam respons |
+| `GET /api/google/drive/picker/{session_id}` | Bearer (desktop) | Status sesi Picker (`pending`, `opened`, `picked`, `cancelled`, `expired`, `error`) dan metadata berkas terpilih; tanpa token |
+| `DELETE /api/google/drive/picker/{session_id}` | Bearer (desktop) | Tutup sesi Picker dan hentikan pendengar loopback |
+| `GET /api/google/drive/files` | Bearer (desktop) | Proxy Drive (`drive.file`): daftar berkas/folder yang dibuat atau dibuka lewat Works |
+| `GET /api/google/drive/files/{file_id}` | Bearer (desktop) | Proxy Drive: metadata satu berkas, termasuk format ekspor bila berkas native Google |
+| `GET /api/google/drive/files/{file_id}/content` | Bearer (desktop) | Proxy Drive: unduh isi (berkas native diekspor ke OOXML/PNG), batas ukuran unduh |
+| `POST /api/google/drive/files` | Bearer (desktop) | Proxy Drive: unggah isi mentah ke folder tujuan atau My Drive (`name`, `folder_id`), batas ukuran unggah |
+| `POST /api/google/drive/folders` | Bearer (desktop) | Proxy Drive: buat folder |
 | `PUT /api/google/drive/folder` | Bearer (desktop) | Simpan atau reset preferensi folder tujuan simpan Google Drive (hanya metadata non-rahasia) | 400 (`invalid_folder`), 401, 422 |
 | `POST /api/google/drive/connect` | Bearer (desktop) | Mulai masuk Google Drive (PKCE loopback `127.0.0.1`, scope `drive.file` saja, terpisah dari Gmail); mengembalikan `auth_url` untuk dibuka di browser | 401, 409 (`client_missing`) |
 | `POST /api/google/drive/disconnect` | Bearer (desktop) | Cabut token Drive di Google (sebisanya) dan hapus refresh token Drive lokal tanpa memengaruhi Gmail | 401 |
