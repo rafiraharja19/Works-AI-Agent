@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, paneInput } from "@/components/settings/pane-form";
 import { ApiError, apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
+import { setGoogleStatus } from "@/lib/files/google/status";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -59,6 +60,10 @@ export function GoogleSection() {
     refetchInterval: (state) => (state.state.data?.drive.login_in_progress ? 3_000 : false),
   });
   const { busy, run } = useAction();
+  // Bagikan status ke sumber/sink Drive (lampiran dan simpan) agar muncul/hilang tanpa muat ulang.
+  useEffect(() => {
+    if (query.data) setGoogleStatus(query.data);
+  }, [query.data]);
 
   // OAuth client form
   const [clientId, setClientId] = useState("");

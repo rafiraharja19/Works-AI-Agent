@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { notify } from "@/lib/notify";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CameraCaptureHost } from "@/components/files/camera-capture-dialog";
 import { attachTriggerKind } from "@/lib/files/attach-modes";
+import { ensureGoogleStatus, getGoogleStatusVersion, subscribeGoogleStatus } from "@/lib/files/google/status";
 import { availableSources } from "@/lib/files/sources";
 import { FILE_ERROR_TEXT, FileSourceError, type FileSource, type SourceId } from "@/lib/files/types";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -61,6 +62,11 @@ export function AttachMenu({
   children: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
+  // Drive muncul hanya bila Google/Drive dikonfigurasi: muat status sekali dan render ulang saat berubah.
+  useSyncExternalStore(subscribeGoogleStatus, getGoogleStatusVersion);
+  useEffect(() => {
+    ensureGoogleStatus();
+  }, []);
   const sources = availableSources(only);
 
   const run = (source: FileSource) => {

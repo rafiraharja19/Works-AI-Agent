@@ -1,4 +1,5 @@
 import { cameraSource } from "./sources/camera";
+import { driveSource } from "./sources/drive";
 import { localSource } from "./sources/local";
 import type { FileSource, SourceId } from "./types";
 
@@ -6,7 +7,7 @@ import type { FileSource, SourceId } from "./types";
  * Registry sumber file. Urutan = urutan di menu. Sumber baru (mis. kamera) cukup
  * ditambahkan ke daftar ini; komponen tidak perlu percabangan per sumber.
  */
-const registry: FileSource[] = [localSource, cameraSource];
+const registry: FileSource[] = [localSource, cameraSource, driveSource];
 
 export function registerSource(source: FileSource, index = registry.length): void {
   const existing = registry.findIndex((item) => item.id === source.id);

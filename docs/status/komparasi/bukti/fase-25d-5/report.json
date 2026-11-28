@@ -1,0 +1,80 @@
+{
+  "checks": {
+    "settings-connected-light": {
+      "ok": true,
+      "detail": true
+    },
+    "settings-no-secret-text-light": {
+      "ok": true,
+      "detail": true
+    },
+    "settings-connected-dark": {
+      "ok": true,
+      "detail": true
+    },
+    "settings-no-secret-text-dark": {
+      "ok": true,
+      "detail": true
+    },
+    "settings-connected-tasku-light": {
+      "ok": true,
+      "detail": true
+    },
+    "settings-no-secret-text-tasku-light": {
+      "ok": true,
+      "detail": true
+    },
+    "attach-drive-item-light": {
+      "ok": true,
+      "detail": true
+    },
+    "attach-drive-item-dark": {
+      "ok": true,
+      "detail": true
+    },
+    "attach-drive-item-tasku-light": {
+      "ok": true,
+      "detail": true
+    },
+    "localStorage-no-tokens": {
+      "ok": true,
+      "detail": {
+        "length": 29
+      }
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)",
+      "cardBg": null
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)",
+      "cardBg": null
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)",
+      "cardBg": null
+    }
+  },
+  "sizes": {
+    "1280x800": {
+      "width": 1280,
+      "height": 800,
+      "docOverflow": false,
+      "dlgOverflow": false
+    }
+  },
+  "screenshots": [
+    "settings-google-connected-light-1280.png",
+    "settings-google-connected-dark-1280.png",
+    "settings-google-connected-tasku-light-1280.png",
+    "attach-google-drive-light-1280.png",
+    "attach-google-drive-dark-1280.png",
+    "attach-google-drive-tasku-light-1280.png"
+  ],
+  "failures": []
+}

@@ -610,6 +610,12 @@ def drive_access_token(transport: Optional[httpx.BaseTransport] = None) -> str:
     return token
 
 
+def drive_forget_access() -> None:
+    """Buang access token Drive di memori (mis. Google menjawab 401); refresh token tetap, token baru diminta pada panggilan berikutnya."""
+    with _drive_lock:
+        _drive_access.update({"token": "", "expires": 0.0})
+
+
 def _drive_cancel_locked() -> None:
     _drive_pending.clear()
     _drive_generation[0] += 1
