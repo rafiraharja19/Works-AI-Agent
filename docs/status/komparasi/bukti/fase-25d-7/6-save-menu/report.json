@@ -1,0 +1,79 @@
+{
+  "checks": {
+    "light: tema aktif": {
+      "ok": true,
+      "detail": null
+    },
+    "light: menu ⋮ memuat Save to Google Drive": {
+      "ok": true,
+      "detail": null
+    },
+    "light: subteks folder dan Change destination folder tampil": {
+      "ok": true,
+      "detail": null
+    },
+    "light: toast sukses dengan aksi Open": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: tema aktif": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: menu ⋮ memuat Save to Google Drive": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: subteks folder dan Change destination folder tampil": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: toast sukses dengan aksi Open": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: tema aktif": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: menu ⋮ memuat Save to Google Drive": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: subteks folder dan Change destination folder tampil": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: toast sukses dengan aksi Open": {
+      "ok": true,
+      "detail": null
+    },
+    "tanpa kunci atau token di UI maupun localStorage": {
+      "ok": true,
+      "detail": null
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "screenshots": [
+    "save-menu-kebab-light-1280.png",
+    "save-menu-toast-light-1280.png",
+    "save-menu-kebab-dark-1280.png",
+    "save-menu-toast-dark-1280.png",
+    "save-menu-kebab-tasku-light-1280.png",
+    "save-menu-toast-tasku-light-1280.png"
+  ],
+  "failures": []
+}

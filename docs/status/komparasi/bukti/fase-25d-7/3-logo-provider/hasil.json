@@ -1,0 +1,336 @@
+{
+  "themes": {
+    "light": {
+      "attr": "light",
+      "bodyBg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "attr": "dark",
+      "bodyBg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "attr": "tasku-light",
+      "bodyBg": "rgb(243, 236, 220)"
+    }
+  },
+  "menus": {
+    "light": {
+      "bg": "rgb(242, 242, 247)",
+      "padding": "3px",
+      "groups": [
+        "acme-proxy",
+        "anthropic",
+        "groq",
+        "ollama",
+        "openai",
+        "openrouter",
+        "gemini"
+      ],
+      "svgLogoCount": 10,
+      "svgSize": [
+        16,
+        16
+      ],
+      "fallbackText": "A",
+      "fallbackHasSvg": false,
+      "fallbackSize": [
+        16,
+        16
+      ],
+      "fallbackBg": "rgb(43, 138, 62)",
+      "listHeight": 300,
+      "listScrollHeight": 483,
+      "listClientHeight": 300,
+      "listScrollable": true,
+      "manageOutsideList": true,
+      "manageVisible": true,
+      "gptRowClean": true
+    },
+    "dark": {
+      "bg": "rgb(17, 17, 19)",
+      "padding": "3px",
+      "groups": [
+        "acme-proxy",
+        "anthropic",
+        "groq",
+        "ollama",
+        "openai",
+        "openrouter",
+        "gemini"
+      ],
+      "svgLogoCount": 10,
+      "svgSize": [
+        16,
+        16
+      ],
+      "fallbackText": "A",
+      "fallbackHasSvg": false,
+      "fallbackSize": [
+        16,
+        16
+      ],
+      "fallbackBg": "rgb(43, 138, 62)",
+      "listHeight": 300,
+      "listScrollHeight": 483,
+      "listClientHeight": 300,
+      "listScrollable": true,
+      "manageOutsideList": true,
+      "manageVisible": true,
+      "gptRowClean": true
+    },
+    "tasku-light": {
+      "bg": "rgb(233, 223, 200)",
+      "padding": "3px",
+      "groups": [
+        "acme-proxy",
+        "anthropic",
+        "groq",
+        "ollama",
+        "openai",
+        "openrouter",
+        "gemini"
+      ],
+      "svgLogoCount": 10,
+      "svgSize": [
+        16,
+        16
+      ],
+      "fallbackText": "A",
+      "fallbackHasSvg": false,
+      "fallbackSize": [
+        16,
+        16
+      ],
+      "fallbackBg": "rgb(43, 138, 62)",
+      "listHeight": 300,
+      "listScrollHeight": 483,
+      "listClientHeight": 300,
+      "listScrollable": true,
+      "manageOutsideList": true,
+      "manageVisible": true,
+      "gptRowClean": true
+    }
+  },
+  "checks": {
+    "light: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "light",
+        "bodyBg": "rgb(255, 255, 255)"
+      }
+    },
+    "light: kartu dropdown (--pop, pad 3px) & grup provider": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(242, 242, 247)",
+        "padding": "3px",
+        "groups": [
+          "acme-proxy",
+          "anthropic",
+          "groq",
+          "ollama",
+          "openai",
+          "openrouter",
+          "gemini"
+        ],
+        "svgLogoCount": 10,
+        "svgSize": [
+          16,
+          16
+        ],
+        "fallbackText": "A",
+        "fallbackHasSvg": false,
+        "fallbackSize": [
+          16,
+          16
+        ],
+        "fallbackBg": "rgb(43, 138, 62)",
+        "listHeight": 300,
+        "listScrollHeight": 483,
+        "listClientHeight": 300,
+        "listScrollable": true,
+        "manageOutsideList": true,
+        "manageVisible": true,
+        "gptRowClean": true
+      }
+    },
+    "light: logo SVG lokal (16x16) & cadangan huruf awal 'A' untuk provider tanpa SVG": {
+      "ok": true,
+      "detail": {
+        "svgLogoCount": 10,
+        "svgSize": [
+          16,
+          16
+        ],
+        "fallbackText": "A",
+        "fallbackSize": [
+          16,
+          16
+        ],
+        "fallbackBg": "rgb(43, 138, 62)"
+      }
+    },
+    "light: daftar maks. 300px lalu gulir & Manage models tetap terlihat": {
+      "ok": true,
+      "detail": {
+        "listHeight": 300,
+        "listScrollHeight": 483,
+        "listClientHeight": 300,
+        "manageOutsideList": true,
+        "manageVisible": true
+      }
+    },
+    "light: memilih acme-chat-1 memperbarui model percakapan": {
+      "ok": true
+    },
+    "dark: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "dark",
+        "bodyBg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark: kartu dropdown (--pop, pad 3px) & grup provider": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(17, 17, 19)",
+        "padding": "3px",
+        "groups": [
+          "acme-proxy",
+          "anthropic",
+          "groq",
+          "ollama",
+          "openai",
+          "openrouter",
+          "gemini"
+        ],
+        "svgLogoCount": 10,
+        "svgSize": [
+          16,
+          16
+        ],
+        "fallbackText": "A",
+        "fallbackHasSvg": false,
+        "fallbackSize": [
+          16,
+          16
+        ],
+        "fallbackBg": "rgb(43, 138, 62)",
+        "listHeight": 300,
+        "listScrollHeight": 483,
+        "listClientHeight": 300,
+        "listScrollable": true,
+        "manageOutsideList": true,
+        "manageVisible": true,
+        "gptRowClean": true
+      }
+    },
+    "dark: logo SVG lokal (16x16) & cadangan huruf awal 'A' untuk provider tanpa SVG": {
+      "ok": true,
+      "detail": {
+        "svgLogoCount": 10,
+        "svgSize": [
+          16,
+          16
+        ],
+        "fallbackText": "A",
+        "fallbackSize": [
+          16,
+          16
+        ],
+        "fallbackBg": "rgb(43, 138, 62)"
+      }
+    },
+    "dark: daftar maks. 300px lalu gulir & Manage models tetap terlihat": {
+      "ok": true,
+      "detail": {
+        "listHeight": 300,
+        "listScrollHeight": 483,
+        "listClientHeight": 300,
+        "manageOutsideList": true,
+        "manageVisible": true
+      }
+    },
+    "tasku-light: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "tasku-light",
+        "bodyBg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light: kartu dropdown (--pop, pad 3px) & grup provider": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(233, 223, 200)",
+        "padding": "3px",
+        "groups": [
+          "acme-proxy",
+          "anthropic",
+          "groq",
+          "ollama",
+          "openai",
+          "openrouter",
+          "gemini"
+        ],
+        "svgLogoCount": 10,
+        "svgSize": [
+          16,
+          16
+        ],
+        "fallbackText": "A",
+        "fallbackHasSvg": false,
+        "fallbackSize": [
+          16,
+          16
+        ],
+        "fallbackBg": "rgb(43, 138, 62)",
+        "listHeight": 300,
+        "listScrollHeight": 483,
+        "listClientHeight": 300,
+        "listScrollable": true,
+        "manageOutsideList": true,
+        "manageVisible": true,
+        "gptRowClean": true
+      }
+    },
+    "tasku-light: logo SVG lokal (16x16) & cadangan huruf awal 'A' untuk provider tanpa SVG": {
+      "ok": true,
+      "detail": {
+        "svgLogoCount": 10,
+        "svgSize": [
+          16,
+          16
+        ],
+        "fallbackText": "A",
+        "fallbackSize": [
+          16,
+          16
+        ],
+        "fallbackBg": "rgb(43, 138, 62)"
+      }
+    },
+    "tasku-light: daftar maks. 300px lalu gulir & Manage models tetap terlihat": {
+      "ok": true,
+      "detail": {
+        "listHeight": 300,
+        "listScrollHeight": 483,
+        "listClientHeight": 300,
+        "manageOutsideList": true,
+        "manageVisible": true
+      }
+    },
+    "viewport 720x800: tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "overflow": false
+      }
+    },
+    "viewport 720x600: tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "overflow": false
+      }
+    }
+  },
+  "consoleErrors": []
+}

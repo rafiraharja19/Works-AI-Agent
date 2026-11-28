@@ -1,4 +1,4 @@
-# Fase 25d Composer ringkas, popover padat, Google Drive (rilis 1.12.2)
+# Fase 25d Composer ringkas, popover padat, Google Drive (rilis 1.12.3)
 
 Salinan bagian Fase 25d dari [rencana-fase-25-34.md](rencana-fase-25-34.md) (sumber utama; urutan gelombang di §4 sana).
 
@@ -10,7 +10,7 @@ Keputusan pemilik (2026-11-27):
 |---|---|
 | KD-1 | Google Drive dipulihkan dari riwayat git Works (`git show 39a0ba67^:<path>`, kode asal TaskuBuddy). Membatalkan keputusan 2026-10-21 "Google Drive/Picker dibuang" (`docs/PLAN.md`). Folder `TaskuBuddyWebDevelopment` tidak disentuh |
 | KD-2 | Composer mengecil hanya bila kosong, tanpa lampiran, dan (tidak fokus atau baru saja mengirim). Draf atau lampiran = tetap besar |
-| KD-3 | Fase 25d baru setelah 25c, sebelum 25b; 25b bergeser ke rilis 1.12.3. Composer dan popover dulu; Drive di irisan terpisah dengan tinjauan keamanan |
+| KD-3 | Fase 25d baru setelah 25c, sebelum 25b; 25b bergeser ke rilis 1.12.4 (1.12.3 dipakai 25d). Composer dan popover dulu; Drive di irisan terpisah dengan tinjauan keamanan |
 
 Hasil audit (`apps/ui/src/…`):
 
@@ -40,7 +40,7 @@ Hasil audit (`apps/ui/src/…`):
 | 25d.5 🔒 | **Pulihkan Google Drive (KEDUA 6).** Tab D2 dan D6. Pulihkan dari `39a0ba67^` sesuai pilihan 25d.4: `lib/files/google/*`, `lib/files/sources/drive.ts`, `lib/files/sinks/drive.ts`, `components/files/google-drive-icon.tsx`, string i18n `files.source.drive` dan `files.save.*`; `SinkId` ditambah `"drive"`; `driveSource` didaftarkan di `sources.ts` hanya bila konfigurasi Google ada (`isPickerConfigured()`); belum masuk = label Connect. Berkas Drive diunduh lalu masuk jalur lampiran biasa (batas `MAX_RAW_FILE_BYTES`, Google Docs diekspor ke DOCX/XLSX/PNG). Token tidak pernah ke localStorage, log, atau database; scope `drive.file` saja | `apps/ui/src/lib/files/**`, `components/files/google-drive-icon.tsx`, i18n, konfigurasi Google dari 25d.5a, `services/agent/google_oauth.py` (bila 25d.4 memilih b), `docs/security-model.md` | Upload dari Drive masuk sebagai lampiran; tanpa konfigurasi tidak ada pilihan Drive | Test unit source dan sink Drive dengan `fetch` palsu (ekspor native, batas ukuran, token kedaluwarsa, izin ditolak); test log tidak memuat token; audit `securitymaxxing:diff` | S-h |
 | 25d.5b | **Picker Drive di dalam Works.** Keputusan pemilik 2026-11-28 (opsi A). Picker loopback tampil sebagai jendela modal Electron (`drive-picker.mjs`, `main.mjs`), bukan browser sistem; Connect OAuth tetap di browser sistem; navigasi terkunci; menutup jendela membatalkan sesi. ADR §10 D-1 direvisi. Status: [fase-25d-5b.md](../status/fase-25d-5b.md). |
 | 25d.6 | **Save to Google Drive di semua download (KETIGA).** Tab D5. SaveMenu kembali seperti sebelum 2026-10-21: Download, Save to Google Drive (subteks folder tujuan), Change destination folder…; toast "Saved to Google Drive › {folder}: {name}" dengan Open, galat dengan Retry. Tanpa konfigurasi Drive tombol langsung mengunduh seperti sekarang. Pemanggil `downloadBlob` langsung (dokumen, code block, pratinjau berkas), `useSaveFile` (rail Files), gambar (`<a download>`), dan `chat-actions` dipindah ke SaveMenu / `saveLazy` | `components/files/save-menu.tsx`, `lib/files/save-file.ts`, `lib/files/use-save-file.ts`, `chat-artifact-document.tsx`, `chat-code-block.tsx`, `chat-file-preview-panel.tsx`, `chat-artifact-diagram.tsx`, `chat-artifact-table.tsx`, `chat-artifact-image.tsx`, `chat-actions.tsx`, `inspector/files-card.tsx` | Setiap tombol download di tabel audit menawarkan Drive bila terkonfigurasi | Vitest SaveMenu (dengan dan tanpa Drive, ganti folder) dan tiap pemanggil (satu test per tempat) | S-m |
-| 25d.7 | **Audit fase + rilis 1.12.2.** Checklist works-design §13 untuk semua berkas 25d; tangkapan layar tiga tema tiap tab D1–D6 dibanding Electron nyata (oleh worker atau Works Auditor); uji live pemilik: upload dari Drive dan simpan ke Drive | dokumen, `docs/releases/1.12.2.md` | Rilis 1.12.2 terbit; uji live Drive lulus | — | S-m |
+| 25d.7 | **Audit fase + rilis 1.12.3.** Checklist works-design §13 untuk semua berkas 25d; tangkapan layar tiga tema tiap tab D1–D6 dibanding Electron nyata (oleh worker atau Works Auditor); uji live pemilik: upload dari Drive dan simpan ke Drive | dokumen, `docs/releases/1.12.3.md` | Rilis 1.12.3 terbit; uji live Drive lulus | — | S-m |
 
 Asal butir: PERTAMA 1–4 → 25d.2; KEDUA 1–3 → 25d.1 (dan 25d.3 untuk menu model); KEDUA 4 → 25d.3; KEDUA 5 → 25d.1; revisi 2026-11-27 (semua kartu dropdown, foto 1–2) → 25d.1; KEDUA 6 → 25d.4, 25d.5; KETIGA → 25d.6; revisi 2026-11-28 (halaman kunci Google di Settings) → 25d.5a.
 

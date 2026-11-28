@@ -83,8 +83,8 @@ Gelombang berikutnya dibuka setelah semua PR gelombang sebelumnya merge dan pemi
 |---|---|
 | 25 · 1.12.0 | 25.0 ∥ 25.1 ∥ 25.7 → 25.2 🔒 → 25.3 ⏸ → 25.4 → 25.5 🔒 → 25.6 → 25.8 → 25.9 ∥ 25.10 → 25.11 |
 | 25c · 1.12.1 | 25c.1 ∥ 25c.3 ∥ 25c.7 🔒 → 25c.2 ∥ 25c.8 → 25c.4 (setelah 25c.3, `chat-file-preview-panel.tsx`) → 25c.5 (setelah 25c.2 dan 25c.4: `styles.css`, modal pratinjau) → 25c.6 (setelah 25c.5, `files-card.tsx`) → 25c.9 |
-| 25d · 1.12.2 | 25d.1 ∥ 25d.4 ⏸ → 25d.2 (setelah 25d.1, `styles.css`) ∥ 25d.3 (setelah 25d.1, menu model) ∥ 25d.5a 🔒 (setelah 25d.4) → 25d.5 🔒 (setelah 25d.5a) → 25d.6 (setelah 25d.5) → 25d.7 |
-| 25b · 1.12.3 | 25b.0 (setelah 25d.7) → 25b.1 ∥ 25b.2 ∥ 25b.3 ∥ 25b.4 ∥ 25b.5 ∥ 25b.6 ∥ 25b.7 ∥ 25b.8 ∥ 25b.9 ∥ 25b.10 ∥ 25b.11 ∥ 25b.12 (berkas terpisah; maks 3 serentak) → 25b.13 |
+| 25d · 1.12.3 | 25d.1 ∥ 25d.4 ⏸ → 25d.2 (setelah 25d.1, `styles.css`) ∥ 25d.3 (setelah 25d.1, menu model) ∥ 25d.5a 🔒 (setelah 25d.4) → 25d.5 🔒 (setelah 25d.5a) → 25d.6 (setelah 25d.5) → 25d.7 |
+| 25b · 1.12.4 | 25b.0 (setelah 25d.7) → 25b.1 ∥ 25b.2 ∥ 25b.3 ∥ 25b.4 ∥ 25b.5 ∥ 25b.6 ∥ 25b.7 ∥ 25b.8 ∥ 25b.9 ∥ 25b.10 ∥ 25b.11 ∥ 25b.12 (berkas terpisah; maks 3 serentak) → 25b.13 |
 | 26 · 1.13.0 (1) | 26.1 🔒 → 26.2 🔒 ∥ 26.3 🔒 → 26.4 ∥ 26.5 → 26.6 |
 | 27 · 1.13.0 (2) | 27.0 ⏸ ∥ 27.4 ∥ 27.5 ∥ 27.6 → 27.1 🔒 → 27.2 🔒 → 27.3 → 27.7 (sendirian) → 27.8 |
 | 28 · 1.13.1 | 28.0 ⏸ → 28.1 🔒 → 28.2 🔒 ∥ 28.3 → 28.4 → 28.5 🔒 → 28.6 → 28.7 🔒 (28.6 dan 28.7 sama-sama `chat-side-chat.tsx`) → 28.7b ∥ 28.8 🔒 → 28.7c 🔒 (setelah 28.7b, `side-chat-browser.tsx`) → 28.9 |
@@ -185,7 +185,7 @@ Keputusan pemilik (2026-11-27):
 |---|---|
 | KD-1 | Google Drive dipulihkan dari riwayat git Works (`git show 39a0ba67^:<path>`, kode asal TaskuBuddy). Membatalkan keputusan 2026-10-21 "Google Drive/Picker dibuang" (`docs/PLAN.md`). Folder `TaskuBuddyWebDevelopment` tidak disentuh |
 | KD-2 | Composer mengecil hanya bila kosong, tanpa lampiran, dan (tidak fokus atau baru saja mengirim). Draf atau lampiran = tetap besar |
-| KD-3 | Fase 25d baru setelah 25c, sebelum 25b; 25b bergeser ke rilis 1.12.3. Composer dan popover dulu; Drive di irisan terpisah dengan tinjauan keamanan |
+| KD-3 | Fase 25d baru setelah 25c, sebelum 25b; 25b bergeser ke rilis 1.12.4 (1.12.3 dipakai 25d). Composer dan popover dulu; Drive di irisan terpisah dengan tinjauan keamanan |
 
 Hasil audit (`apps/ui/src/…`):
 
