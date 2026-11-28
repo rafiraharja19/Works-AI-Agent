@@ -66,7 +66,7 @@ async function mouse(type, x, y, buttons = 1) {
   await page.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, clickCount: 1 });
 }
 async function click(selectorExpr) {
-  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; el.scrollIntoView?.({ block: "nearest" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; el.scrollIntoView?.({ block: "nearest" }); const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return null; return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   if (!rect) return false;
   await mouse("mouseMoved", rect.x, rect.y, 0);
   await mouse("mousePressed", rect.x, rect.y);
@@ -110,6 +110,8 @@ const NL = String.fromCharCode(10);
 async function installActivityStream() {
   await ev(`(() => {
     window.__sent = [];
+    window.__push = null;
+    window.__close = null;
     const realFetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input.url;
@@ -166,6 +168,8 @@ async function installApprovalStream() {
   await ev(`(() => {
     window.__sent = [];
     window.__answered = 0;
+    window.__push = null;
+    window.__close = null;
     const realFetch = window.fetch.bind(window);
     const enc = new TextEncoder();
     const json = (data) => Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
@@ -199,36 +203,70 @@ const headerText = () => ev(`document.querySelector("[data-activity-group] > but
 const rows = () => ev(`[...document.querySelectorAll("[data-activity-row]")].map((r) => r.getAttribute("data-activity-row") + ":" + r.getAttribute("data-status"))`);
 const expanded = () => ev(`document.querySelector("[data-activity-group] > button")?.getAttribute("aria-expanded")`);
 
-/** Kirim pesan dan tunggu stream tiruan terpasang. Enter bisa hilang bila editor belum siap: ulangi hanya selama belum ada permintaan terkirim (teks tetap di editor). */
-async function sendMessage(text, { waitPush = true } = {}) {
-  await waitFor(() => ev(`!!${editorBox}`), 20_000);
+/** Fokuskan composer (ukuran non-nol) dan pastikan teks benar-benar masuk ke editor sebelum Enter. */
+async function fillComposer(text) {
+  await waitFor(
+    () => ev(`(() => { const el = ${editorBox}; if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`),
+    20_000,
+  );
   await click(editorBox);
-  await page.send("Input.insertText", { text });
-  for (let attempt = 0; attempt < 5 && !(await ev(`window.__sent.length >= 1`)); attempt++) {
-    await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
-    if (await waitFor(() => ev(`window.__sent.length >= 1`), 4000)) break;
-    await click(editorBox);
+  await ev(`${editorBox}?.focus()`);
+  await waitFor(() => ev(`document.activeElement === ${editorBox}`), 2000);
+  const alreadyFilled = await ev(`(${editorBox}?.innerText || "").includes(${JSON.stringify(text)})`);
+  if (!alreadyFilled) {
+    await page.send("Input.insertText", { text });
+    await waitFor(() => ev(`(${editorBox}?.innerText || "").includes(${JSON.stringify(text)})`), 3000);
   }
-  if (waitPush) await waitFor(() => ev(`typeof window.__push === "function"`), 20_000);
 }
 
-/** #/chat memulihkan percakapan terakhir: mulai percakapan baru (Ctrl+Shift+O) supaya pesan uji tidak menimpa riwayat. */
-async function newChat() {
-  for (let i = 0; i < 3; i++) {
-    await key("n", { ctrl: true, code: "KeyN", vk: 78 });
-    await sleep(700);
-    if (await ev(`!document.querySelector("[data-chat-column] [id^=msg-]")`)) return;
+/** Kirim pesan dan tunggu stream tiruan terpasang. Fokus/isi diverifikasi dan kartu tanya dibersihkan bila initChat() menimpa belakangan; ulangi hanya selama belum ada permintaan terkirim. */
+async function sendMessage(text, { waitPush = true } = {}) {
+  for (let attempt = 0; attempt < 5 && !(await ev(`window.__sent.length >= 1`)); attempt++) {
+    if (await ev(`!!document.querySelector("[data-question-card]")`)) await newChat();
+    await fillComposer(text);
+    await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+    if (await waitFor(() => ev(`window.__sent.length >= 1`), 4000)) break;
   }
+  const sentOk = Boolean(await ev(`window.__sent.length >= 1`));
+  const pushOk = !waitPush || Boolean(await waitFor(() => ev(`typeof window.__push === "function"`), 20_000));
+  if (!sentOk || !pushOk) {
+    const diag = await ev(`(() => { const ed = ${editorBox}; return JSON.stringify({ sent: window.__sent?.length ?? 0, hasPush: typeof window.__push === "function", text: (ed?.innerText || "").slice(0, 40), question: !!document.querySelector("[data-question-card]"), msgs: document.querySelectorAll("[data-chat-column] [id^=msg-]").length, active: document.activeElement?.getAttribute?.("data-composer-input") !== null ? "composer" : (document.activeElement?.tagName || ""), hash: location.hash }); })()`).catch(() => "?");
+    throw new Error(`pesan "${text}" tidak membuka stream tiruan: ${diag}`);
+  }
+}
+
+/** #/chat memulihkan percakapan terakhir (seed punya kartu tanya terbuka yang mengunci composer): mulai percakapan baru (Ctrl+N / tombol New chat) dan tunggu sampai bersih. */
+async function newChat() {
+  for (let i = 0; i < 5; i++) {
+    if (i % 2 === 0) await key("n", { ctrl: true, code: "KeyN", vk: 78 });
+    else await click(`[...document.querySelectorAll('nav[aria-label="Main"] button')].find((b) => /New chat/i.test(b.textContent || ""))`);
+    const clean = await waitFor(
+      () => ev(`!document.querySelector("[data-chat-column] [id^=msg-]") && !document.querySelector("[data-question-card]") && !!document.querySelector("[data-composer-input]")`),
+      5000,
+    );
+    if (clean) return true;
+  }
+  return false;
+}
+
+/** Muat ulang ke #/chat, tunggu initChat() selesai memuat percakapan seed (menggantikan jeda tetap sleep(800)), lalu mulai percakapan baru yang bersih. */
+async function resetToNewChat() {
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+  const ready = await waitFor(
+    () => ev(`(() => { const el = document.querySelector("[data-composer-input]"); if (!el || document.readyState !== "complete") return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`),
+    30_000,
+  );
+  if (!ready) throw new Error(`composer tidak muncul setelah reload (hash=${await ev("location.hash").catch(() => "?")})`);
+  await waitFor(() => ev(`!!document.querySelector("[data-chat-column] [id^=msg-]")`), 15_000);
+  await newChat();
 }
 
 async function suite(theme) {
   console.log(`\n== tema ${theme} ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installActivityStream();
   await sendMessage("uji aktivitas");
 
@@ -283,11 +321,7 @@ async function suite(theme) {
   await shot(`${theme}-3c-usage-tooltip`);
 
   // Stop: kartu berjalan menjadi cancelled
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installActivityStream();
   await sendMessage("uji stop");
   await push({ type: "tool_activity", id: "s1", name: "run_shell", kind: "shell", summary: "Run command sleep", target: "sleep 99", status: "running" });
@@ -298,11 +332,7 @@ async function suite(theme) {
   await shot(`${theme}-4-stop`);
 
   // Delegasi dan tugas latar (9c)
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installActivityStream();
   await sendMessage("uji delegasi");
   await push({ type: "subagent_activity", run_id: "r1", profile: "researcher", status: "completed", tokens: 1200 });
@@ -315,11 +345,7 @@ async function suite(theme) {
   await ev(`window.__close()`);
 
   // Baris khas Works (9f)
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installActivityStream();
   await sendMessage("uji baris khas");
   await push({ type: "goal_update", phase: "continue", step: 3, max_steps: 30, reason: "tes belum lulus" });
@@ -344,11 +370,7 @@ async function suite(theme) {
 
   // Jawaban izin tersimpan per tool call (G4c): stream, muat ulang, dan perintah sama di giliran lain tanpa izin
   await ev(`localStorage.removeItem("g4c.history")`);
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installApprovalStream();
   await sendMessage("push cabang");
   await push({ type: "status", stage: "generating", conversation_id: "conv-izin" });
@@ -409,11 +431,7 @@ async function suite(theme) {
   await ev(`localStorage.removeItem("g4c.history")`);
 
   // Narasi memutus grup, accordion per aksi, dan galat foldable (R4b, N14b-80/83)
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installActivityStream();
   await sendMessage("uji narasi");
   await push({ type: "token", text: "Saya mulai dari sini. " });
@@ -448,11 +466,7 @@ async function suite(theme) {
   check("setelah selesai urutan narasi dan grup tetap", /^TG/.test(String(await order())), String(await order()));
 
   // Thinking…, baris reasoning, dan kursor (R4c, N14b-44/81)
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installActivityStream();
   await sendMessage("uji berpikir");
   await waitFor(() => ev(`!!document.querySelector("[data-thinking]")`), 5000);
@@ -489,11 +503,7 @@ async function suite(theme) {
   check("kursor hilang setelah selesai; baris reasoning tetap", await ev(`!document.querySelector("[data-streaming]") && document.querySelector("[data-reasoning-label]")?.innerText === "Thought for 4s"`));
 
   // Sambung ulang (9a): stream putus -> "Reconnecting…" -> pulih dari id terakhir -> hilang
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await sleep(800);
-  await newChat();
+  await resetToNewChat();
   await installReconnectStream();
   await sendMessage("uji sambung ulang", { waitPush: false });
   const sawReconnecting = await waitFor(() => ev(`/Reconnecting…/.test(document.querySelector("[data-reconnecting]")?.innerText ?? "")`), 8000);
