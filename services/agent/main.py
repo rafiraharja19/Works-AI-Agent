@@ -103,6 +103,7 @@ from routers.reminders import router as reminders_router
 from routers.remote import router as remote_router
 from routers.telegram import router as telegram_router
 from routers.email import router as email_router
+from routers.google import router as google_router
 from routers.whatsapp import router as whatsapp_router
 from routers.side_chat import router as side_chat_router
 from routers.ui_settings import router as ui_settings_router
@@ -497,6 +498,7 @@ app.include_router(favicon_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
 app.include_router(email_router)
+app.include_router(google_router)
 app.include_router(whatsapp_router)
 
 # Listener remote (Fase 10): menyala/mati mengikuti pengaturan; bind hanya 127.0.0.1 (lihat remote_access.py).

@@ -20,18 +20,14 @@ afterEach(() => {
 const BASE: EmailStatus = { enabled: false, allowed_senders: [], running: false, error: null, address: "", google: { client_configured: false, connected: false, login_in_progress: false, error: null } };
 
 describe("Email channel card", () => {
-  it("asks for the owner's Google client first and never shows the saved secret", async () => {
-    const calls = stubBackend({ "GET /api/email": BASE, "PUT /api/email/oauth-client": { ...BASE, google: { ...BASE.google, client_configured: true } } });
+  it("links to Models & keys > Google when no Google client is configured", async () => {
+    stubBackend({ "GET /api/email": BASE });
     renderWithApp(<EmailCard />);
-    const id = (await screen.findByLabelText(/^Google client ID/)) as HTMLInputElement;
-    const secret = screen.getByLabelText(/^Google client secret/) as HTMLInputElement;
-    expect(secret.type).toBe("password");
-    const save = screen.getByRole("button", { name: "Save client" }) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
-    fireEvent.change(id, { target: { value: "1234567890-abc.apps.googleusercontent.com" } });
-    fireEvent.change(secret, { target: { value: "GOCSPX-secret" } });
-    fireEvent.click(save);
-    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/email/oauth-client")?.body).toEqual({ client_id: "1234567890-abc.apps.googleusercontent.com", client_secret: "GOCSPX-secret" }));
+    const link = (await screen.findByRole("link", { name: /Set up in Models & keys › Google/ })) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toContain("/settings");
+    expect(link.getAttribute("href")).toContain("section=models");
+    expect(link.getAttribute("href")).toContain("seg=google");
+    expect(screen.queryByLabelText(/^Google client secret/)).toBeNull();
   });
 
   it("cannot be enabled before Gmail is connected", async () => {

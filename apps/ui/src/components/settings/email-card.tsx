@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
+import { Badge, PaneCard, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
@@ -27,8 +28,6 @@ export function EmailCard() {
     refetchInterval: (state) => (state.state.data?.google.login_in_progress ? 3_000 : 10_000),
   });
   const { busy, run } = useAction();
-  const [clientId, setClientId] = useState("");
-  const [clientSecret, setClientSecret] = useState("");
   const [code, setCode] = useState<{ code: string; expires_at: string; address: string } | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["email"] });
   const data = query.data;
@@ -41,28 +40,17 @@ export function EmailCard() {
         {data ? (
           <>
             {!data.google.client_configured ? (
-              <form
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  if (await run(() => apiJson("/api/email/oauth-client", { method: "PUT", json: { client_id: clientId.trim(), client_secret: clientSecret.trim() } }), "Google client saved")) {
-                    setClientId("");
-                    setClientSecret("");
-                    await refresh();
-                  }
-                }}
+              <Row
+                label="Google sign-in client"
+                description="Save one OAuth client (Desktop app) in Models & keys › Google to connect Gmail and Google Drive."
               >
-                <FormRow label="Google client ID" description="From your own Google Cloud project: an OAuth client of type Desktop app, with the consent screen published so the sign-in does not expire after 7 days." htmlFor="email-client-id">
-                  <input id="email-client-id" className={paneInput} value={clientId} onChange={(event) => setClientId(event.target.value)} autoComplete="off" spellCheck={false} />
-                </FormRow>
-                <FormRow label="Google client secret" description="Stored encrypted and never shown again." htmlFor="email-client-secret">
-                  <input id="email-client-secret" className={paneInput} type="password" value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} autoComplete="off" />
-                </FormRow>
-                <PaneBlock className="flex justify-end">
-                  <Button size="sm" type="submit" variant="secondary" disabled={busy || clientId.trim().length < 10 || clientSecret.trim().length < 6}>
-                    Save client
-                  </Button>
-                </PaneBlock>
-              </form>
+                <Badge tone="neutral">Not set</Badge>
+                <Button size="sm" variant="secondary" asChild>
+                  <Link to="/settings" search={{ section: "models", seg: "google" }} replace>
+                    Set up in Models &amp; keys › Google
+                  </Link>
+                </Button>
+              </Row>
             ) : (
               <Row label={data.google.connected ? "Gmail connected" : "Gmail not connected"} description={data.address || undefined}>
                 {data.google.connected ? <Badge tone="good">Connected</Badge> : <Badge tone="neutral">Not connected</Badge>}
@@ -95,17 +83,10 @@ export function EmailCard() {
                     Disconnect
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (await confirmAction("The saved Google client and the Gmail sign-in are deleted.", { title: "Remove the Google client?", confirmLabel: "Remove", destructive: true })) {
-                      if (await run(() => apiJson("/api/email/oauth-client", { method: "DELETE" }), "Google client removed")) await refresh();
-                    }
-                  }}
-                >
-                  Remove client
+                <Button size="sm" variant="plain" asChild>
+                  <Link to="/settings" search={{ section: "models", seg: "google" }} replace>
+                    Manage client
+                  </Link>
                 </Button>
               </Row>
             )}

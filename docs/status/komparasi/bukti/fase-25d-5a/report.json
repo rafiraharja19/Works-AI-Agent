@@ -1,0 +1,163 @@
+{
+  "checks": {
+    "email-client-form-replaced-with-link": {
+      "ok": true,
+      "detail": {
+        "emailHasSecretInput": false
+      }
+    },
+    "email-link-navigates-to-google-segment": {
+      "ok": true,
+      "detail": "#/settings?section=models&seg=google"
+    },
+    "four-segments-present": {
+      "ok": true,
+      "detail": [
+        "Providers & models",
+        "Roles",
+        "API keys",
+        "Google"
+      ]
+    },
+    "zero-primary-in-google-segment": {
+      "ok": true,
+      "detail": 0
+    },
+    "empty-state-callout": {
+      "ok": true,
+      "detail": true
+    },
+    "three-themes-distinct-bg": {
+      "ok": true,
+      "detail": {
+        "light": {
+          "theme": "light",
+          "bg": "rgb(255, 255, 255)",
+          "cardBg": "rgb(255, 255, 255)"
+        },
+        "dark": {
+          "theme": "dark",
+          "bg": "rgb(28, 28, 30)",
+          "cardBg": "rgb(44, 44, 46)"
+        },
+        "tasku-light": {
+          "theme": "tasku-light",
+          "bg": "rgb(243, 236, 220)",
+          "cardBg": "rgb(255, 250, 238)"
+        }
+      }
+    },
+    "no-hscroll-720x800": {
+      "ok": true,
+      "detail": {
+        "width": 720,
+        "height": 800,
+        "docOverflow": false,
+        "dlgOverflow": false
+      }
+    },
+    "oauth-client-saved-masked": {
+      "ok": true,
+      "detail": true
+    },
+    "rejected-key-inline-error": {
+      "ok": true,
+      "detail": {
+        "keyRejected": true,
+        "invalidAttr": "true"
+      }
+    },
+    "drive-ready-masked-hint": {
+      "ok": true,
+      "detail": true
+    },
+    "drive-folder-saved": {
+      "ok": true,
+      "detail": true
+    },
+    "no-hscroll-720x600": {
+      "ok": true,
+      "detail": {
+        "width": 720,
+        "height": 600,
+        "docOverflow": false,
+        "dlgOverflow": false
+      }
+    },
+    "search-settings-finds-google-drive": {
+      "ok": true,
+      "detail": {
+        "searchWorked": true,
+        "foundInSearch": true
+      }
+    },
+    "connected-state-shown": {
+      "ok": true,
+      "detail": true
+    },
+    "remove-drive-keys-keeps-client": {
+      "ok": true,
+      "detail": true
+    },
+    "localStorage-has-no-google-secrets": {
+      "ok": true,
+      "detail": {
+        "length": 29
+      }
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)",
+      "cardBg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)",
+      "cardBg": "rgb(44, 44, 46)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)",
+      "cardBg": "rgb(255, 250, 238)"
+    }
+  },
+  "sizes": {
+    "1280x800": {
+      "width": 1280,
+      "height": 800,
+      "docOverflow": false,
+      "dlgOverflow": false
+    },
+    "720x800": {
+      "width": 720,
+      "height": 800,
+      "docOverflow": false,
+      "dlgOverflow": false
+    },
+    "720x600": {
+      "width": 720,
+      "height": 600,
+      "docOverflow": false,
+      "dlgOverflow": false
+    }
+  },
+  "screenshots": [
+    "d8-empty-light-1280.png",
+    "d8-empty-dark-1280.png",
+    "d8-empty-tasku-light-1280.png",
+    "d8-empty-light-720.png",
+    "d8-client-light-1280.png",
+    "d8-error-light-1280.png",
+    "d8-error-dark-1280.png",
+    "d8-ready-light-1280.png",
+    "d8-ready-dark-1280.png",
+    "d8-ready-tasku-light-1280.png",
+    "d8-ready-light-720x600.png",
+    "d8-connected-light-1280.png",
+    "d8-connected-dark-1280.png",
+    "d8-connected-tasku-light-1280.png"
+  ],
+  "failures": []
+}

@@ -40,6 +40,9 @@ describe("settings-index", () => {
     expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Model catalog", segment: "pm" });
     expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Roles", segment: "roles" });
     expect(index).toContainEqual({ kind: "card", paneId: "models", label: "API keys", segment: "keys" });
+    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Google sign-in", segment: "google" });
+    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Google Drive", segment: "google" });
+    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Checklist", segment: "google" });
     expect(index.filter((e) => e.paneId !== "models" && e.segment)).toEqual([]);
   });
 
