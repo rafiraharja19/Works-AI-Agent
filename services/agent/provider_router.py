@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import threading
 import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterator, Optional
@@ -262,6 +263,7 @@ def set_extra_keys(provider_id: str, refs: list[str]) -> None:
         for stale in [ref for ref in key_pool.states(provider_id) if ref not in keep]:
             db.execute("DELETE FROM provider_key_state WHERE provider_id = ? AND ref = ?", (provider_id, stale))
         key_pool.prune_memory(provider_id, set(keep))
+    prune_gemini_clients()
 
 
 def usage_today(provider_id: str) -> dict[str, int]:
@@ -487,13 +489,61 @@ def _failure_status(exc: BaseException) -> Optional[int]:
     return None
 
 
+# Klien Gemini pool HARUS disimpan: google-genai 2.28.0 memanggil ``Client.close()`` di ``__del__``, jadi ``Client`` yang
+# dibuang (adapter hanya memegang ``.models``) menutup httpx sebelum stream jalan ("client has been closed").
+# Isi: ref -> (sidik jari kunci, klien). Kunci plaintext tidak disimpan; sidik jari = SHA-256.
+_gemini_clients: dict[str, tuple[str, Any]] = {}
+_gemini_clients_lock = threading.Lock()
+
+
+def _close_quietly(client: Any) -> None:
+    try:
+        client.close()
+    except Exception:  # noqa: BLE001 - menutup klien lama tidak boleh menggagalkan panggilan
+        pass
+
+
 def _gemini_client_for(ref: str) -> Any:
-    """Klien Gemini dengan kunci tambahan dari pool (kunci utama memakai klien global pemanggil)."""
+    """Klien Gemini dengan kunci tambahan dari pool (kunci utama memakai klien global pemanggil). Di-cache per ref;
+    nilai kunci yang berubah membuat klien baru dan menutup yang lama."""
+    import hashlib
+
     from google import genai
 
     import gemini_client
 
-    return genai.Client(api_key=resolve_secret(ref) or "kunci-gemini-belum-diisi", http_options={"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS})
+    key = resolve_secret(ref) or "kunci-gemini-belum-diisi"
+    fingerprint = hashlib.sha256(key.encode("utf-8")).hexdigest()
+    with _gemini_clients_lock:
+        cached = _gemini_clients.get(ref)
+        if cached is not None and cached[0] == fingerprint:
+            return cached[1]
+        client = genai.Client(api_key=key, http_options={"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS})
+        _gemini_clients[ref] = (fingerprint, client)
+    if cached is not None:
+        _close_quietly(cached[1])
+    return client
+
+
+def prune_gemini_clients() -> None:
+    """Tutup klien untuk ref yang tidak lagi ada di provider Gemini mana pun (kunci dihapus dari pool/provider dihapus)."""
+    import key_pool
+
+    keep: set[str] = set()
+    for row in db.rows("SELECT * FROM providers WHERE kind = 'gemini'"):
+        keep.update(key_pool.refs_for(row))
+    with _gemini_clients_lock:
+        stale = [_gemini_clients.pop(ref)[1] for ref in [r for r in _gemini_clients if r not in keep]]
+    for client in stale:
+        _close_quietly(client)
+
+
+def clear_gemini_client_cache() -> None:
+    with _gemini_clients_lock:
+        clients = [entry[1] for entry in _gemini_clients.values()]
+        _gemini_clients.clear()
+    for client in clients:
+        _close_quietly(client)
 
 
 def _raw_tokens(raw: Any) -> int:

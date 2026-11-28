@@ -619,5 +619,146 @@ class KeyMetricsAndPublicKeysTests(PoolCase):
         self.assertEqual((solo["calls"], solo["tokens"], solo["state"]), (1, 4, "active"))
 
 
+class GeminiPoolClientTests(unittest.TestCase):
+    """Regresi bug google-genai 2.28.0: ``_gemini_client_for`` tidak boleh membiarkan ``Client.__del__`` menutup httpx."""
+
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        key_pool.reset_memory()
+        self.addCleanup(key_pool.reset_memory)
+        if hasattr(provider_router, "clear_gemini_client_cache"):
+            provider_router.clear_gemini_client_cache()
+            self.addCleanup(provider_router.clear_gemini_client_cache)
+        previous_backend = secret_store._backend
+        secret_store.set_backend(secret_store.MemoryBackend())
+        self.addCleanup(secret_store.set_backend, previous_backend)
+
+    @staticmethod
+    def _is_closed(client) -> bool:
+        return bool(client._api_client._httpx_client.is_closed)
+
+    @staticmethod
+    def _gemini_transport(seen_keys: list[str]):
+        def handle_request(self_transport, request: httpx.Request) -> httpx.Response:
+            seen_keys.append(request.headers.get("x-goog-api-key", ""))
+            path = request.url.path
+            if "streamGenerateContent" in path:
+                payload = {"candidates": [{"content": {"role": "model", "parts": [{"text": "halo pool"}]}, "finishReason": "STOP"}]}
+                body = f"data: {json.dumps(payload)}\n\n".encode("utf-8")
+                return httpx.Response(200, content=body, headers={"content-type": "text/event-stream"}, request=request)
+            if "mbedContent" in path or "atchEmbed" in path:
+                payload = {"embeddings": [{"values": [0.25, 0.75]}]}
+                return httpx.Response(200, json=payload, request=request)
+            payload = {"candidates": [{"content": {"role": "model", "parts": [{"text": "ok pool"}]}, "finishReason": "STOP"}]}
+            return httpx.Response(200, json=payload, request=request)
+
+        return handle_request
+
+    def test_pool_client_stays_open_after_gc_and_reuses_same_client(self):
+        import gc
+
+        secret_store.put("gem_pool_1", _gemini_key("POOL000001"))
+        models = provider_router._gemini_client_for("secret:gem_pool_1").models
+        gc.collect()
+        self.assertFalse(models._api_client._httpx_client.is_closed)
+        first = provider_router._gemini_client_for("secret:gem_pool_1")
+        second = provider_router._gemini_client_for("secret:gem_pool_1")
+        self.assertIs(first, second)
+        self.assertFalse(self._is_closed(first))
+
+    def test_gemini_pool_stream_generate_and_embed_succeed_without_closed_client(self):
+        key_extra = _gemini_key("EXTRA00001")
+        secret_store.put("gem_extra_1", key_extra)
+        provider_router.set_extra_keys("gemini", ["secret:gem_extra_1"])
+        # Nonaktifkan kunci utama agar semua panggilan memakai kunci tambahan di pool (_gemini_client_for).
+        key_pool.disable("gemini", "env:GEMINI_API_KEY", "test_skip_primary")
+        seen_keys: list[str] = []
+        req = TurnRequest(model="gemini-3.5-flash-lite", messages=[msg.message("user", [msg.text_part("hai")])])
+
+        with mock.patch.object(httpx.HTTPTransport, "handle_request", self._gemini_transport(seen_keys)):
+            adapter = provider_router.adapter_for_model("gemini-3.5-flash-lite", lambda: None)
+            deltas = list(adapter.stream(req))
+            self.assertTrue(any(d.text == "halo pool" for d in deltas))
+            gen = adapter.generate(req)
+            self.assertEqual(gen.text, "ok pool")
+            vectors = adapter.embed("gemini-embedding-001", ["teks"], 2)
+            self.assertEqual(vectors, [[0.25, 0.75]])
+
+        self.assertEqual(seen_keys, [key_extra, key_extra, key_extra])
+
+    def test_additional_gemini_provider_stays_open_on_generate(self):
+        key_second = _gemini_key("SECOND0001")
+        secret_store.put("gem_second", key_second)
+        provider_router.upsert_provider("gemini-kedua", "gemini", "Gemini Kedua", api_key_ref="secret:gem_second")
+        provider_router.upsert_model("gemini-kedua-flash", "gemini-kedua", remote_name="gemini-3.5-flash-lite")
+        seen_keys: list[str] = []
+        req = TurnRequest(model="gemini-kedua-flash", messages=[msg.message("user", [msg.text_part("hai")])])
+
+        with mock.patch.object(httpx.HTTPTransport, "handle_request", self._gemini_transport(seen_keys)):
+            adapter = provider_router.adapter_for_model("gemini-kedua-flash", lambda: None)
+            self.assertEqual(adapter.generate(req).text, "ok pool")
+        self.assertEqual(seen_keys, [key_second])
+
+    def test_replacing_or_removing_key_closes_old_client_and_never_stores_key_value_in_cache_key(self):
+        key_v1 = _gemini_key("ROTATE0001")
+        key_v2 = _gemini_key("ROTATE0002")
+        secret_store.put("gem_rot", key_v1)
+        provider_router.set_extra_keys("gemini", ["secret:gem_rot"])
+
+        client_v1 = provider_router._gemini_client_for("secret:gem_rot")
+        self.assertFalse(self._is_closed(client_v1))
+        # Nilai kunci plaintext tidak boleh tersimpan sebagai kunci/metadata cache.
+        for cache_ref, entry in provider_router._gemini_clients.items():
+            self.assertNotIn(key_v1, str(cache_ref))
+            self.assertNotIn(key_v1, str(entry[0]))
+
+        # Ganti kunci di secret_store -> lookup berikut membuat klien baru dan menutup yang lama secara eksplisit.
+        secret_store.put("gem_rot", key_v2)
+        client_v2 = provider_router._gemini_client_for("secret:gem_rot")
+        self.assertTrue(self._is_closed(client_v1))
+        self.assertIsNot(client_v1, client_v2)
+        self.assertFalse(self._is_closed(client_v2))
+
+        # Hapus kunci dari pool (set_extra_keys) -> klien lama ditutup eksplisit.
+        provider_router.set_extra_keys("gemini", [])
+        self.assertTrue(self._is_closed(client_v2))
+
+        # Perubahan nilai env tanpa secret_store.put juga membuat klien baru & menutup lama.
+        with mock.patch.dict(os.environ, {"POOL_ENV_ROT": key_v1}):
+            env_c1 = provider_router._gemini_client_for("env:POOL_ENV_ROT")
+            self.assertFalse(self._is_closed(env_c1))
+        with mock.patch.dict(os.environ, {"POOL_ENV_ROT": key_v2}):
+            env_c2 = provider_router._gemini_client_for("env:POOL_ENV_ROT")
+            self.assertIsNot(env_c1, env_c2)
+            self.assertTrue(self._is_closed(env_c1))
+            self.assertFalse(self._is_closed(env_c2))
+
+        # Ref yang tidak ada di provider mana pun ditutup oleh prune_gemini_clients.
+        secret_store.put("gem_del", key_v1)
+        del_client = provider_router._gemini_client_for("secret:gem_del")
+        self.assertFalse(self._is_closed(del_client))
+        secret_store.delete("gem_del")
+        provider_router.prune_gemini_clients()
+        self.assertTrue(self._is_closed(del_client))
+
+        # Menghapus provider Gemini tambahan juga menutup klien yang tidak lagi dipakai.
+        secret_store.put("gem_prov_del", key_v1)
+        provider_router.upsert_provider("gem-temp", "gemini", "Gem Temp", api_key_ref="secret:gem_prov_del")
+        prov_client = provider_router._gemini_client_for("secret:gem_prov_del")
+        self.assertFalse(self._is_closed(prov_client))
+        provider_admin.delete_provider("gem-temp")
+        self.assertTrue(self._is_closed(prov_client))
+
+    def test_concurrent_lookups_share_one_open_client(self):
+        import concurrent.futures
+
+        secret_store.put("gem_conc", _gemini_key("CONCUR0001"))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            clients = list(pool.map(lambda _: provider_router._gemini_client_for("secret:gem_conc"), range(16)))
+        self.assertEqual(len({id(c) for c in clients}), 1)
+        self.assertFalse(self._is_closed(clients[0]))
+
+
 if __name__ == "__main__":
     unittest.main()
