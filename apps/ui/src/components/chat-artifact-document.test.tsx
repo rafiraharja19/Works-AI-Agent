@@ -5,9 +5,10 @@ import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatArtifactDocument } from "@/components/chat-artifact-document";
-import { downloadTextFile } from "@/lib/download-file";
-
-vi.mock("@/lib/download-file", () => ({ downloadTextFile: vi.fn(), downloadBlob: vi.fn() }));
+import type { GoogleSettingsStatus } from "@/components/settings/google-section";
+import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
+import { driveSink } from "@/lib/files/sinks/drive";
+import { localSink } from "@/lib/files/sinks/local";
 vi.mock("@/lib/chat-sse", async (importOriginal) => ({ ...(await importOriginal<object>()), fetchDocumentExport: vi.fn(async () => new Blob(["x"])) }));
 
 beforeAll(() => {
@@ -66,8 +67,11 @@ describe("document download menu", () => {
     render(<ChatArtifactDocument artifact={artifact} />);
     openMenu();
     const [markdown] = await screen.findAllByRole("menuitem");
+    const save = vi.spyOn(localSink, "save").mockResolvedValue({ ok: true });
     fireEvent.click(markdown!);
-    expect(downloadTextFile).toHaveBeenCalledWith("Notes.md", artifact.content, "text/markdown;charset=utf-8;");
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0]?.[1]).toBe("Notes.md");
+    expect(await (save.mock.calls[0]![0] as Blob).text()).toBe(artifact.content);
     await waitFor(() => expect(screen.queryAllByRole("menuitem")).toHaveLength(0));
   });
 });
@@ -123,5 +127,25 @@ describe("source", () => {
     expect(source).not.toContain('role="menuitem"');
     expect(source).not.toMatch(/<button\b/);
     expect(source).toContain("DropdownMenu");
+  });
+});
+
+const driveStatus = () =>
+  setGoogleStatus({ drive: { configured: true, connected: true, save_folder: { id: "f", name: "Reports" } } } as unknown as GoogleSettingsStatus);
+
+describe("document Save to Google Drive (25d.6)", () => {
+  it("Markdown submenu offers Save to Google Drive and uploads the export", async () => {
+    driveStatus();
+    vi.spyOn(driveSink, "available").mockReturnValue(true);
+    vi.spyOn(driveSink, "preload").mockImplementation(() => undefined);
+    const save = vi.spyOn(driveSink, "save").mockResolvedValue({ ok: true, url: "https://example.test/f", folderName: "Reports" });
+    render(<ChatArtifactDocument artifact={artifact} />);
+    openMenu();
+    const sub = await screen.findByText("Markdown");
+    fireEvent.keyDown(sub, { key: "ArrowRight" });
+    fireEvent.click(await screen.findByText("Save to Google Drive"));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0]?.[1]).toBe("Notes.md");
+    resetGoogleStatusForTests();
   });
 });

@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { GoogleSettingsStatus } from "@/components/settings/google-section";
+import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
+import { driveSink } from "@/lib/files/sinks/drive";
 import { CodeBlock } from "@/components/chat-code-block";
 
 beforeAll(() => {
@@ -13,7 +16,10 @@ beforeAll(() => {
   }
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const LONG_PYTHON = Array.from({ length: 60 }, (_, i) => `x_${i} = ${i}`).join("\n");
 
@@ -57,5 +63,24 @@ describe("CodeBlock expanded dialog (25c.3, T4)", () => {
     // Clicking Close dismisses the expanded modal
     fireEvent.click(closeButton);
     expect(document.querySelector("[data-chat-code-dialog]")).toBeNull();
+  });
+});
+
+const driveStatus = () =>
+  setGoogleStatus({ drive: { configured: true, connected: true, save_folder: { id: "f", name: "Reports" } } } as unknown as GoogleSettingsStatus);
+
+describe("CodeBlock Save to Google Drive (25d.6)", () => {
+  it("Download button opens the save menu and uploads to Drive", async () => {
+    driveStatus();
+    vi.spyOn(driveSink, "available").mockReturnValue(true);
+    vi.spyOn(driveSink, "preload").mockImplementation(() => undefined);
+    const save = vi.spyOn(driveSink, "save").mockResolvedValue({ ok: true, url: "https://example.test/f", folderName: "Reports" });
+    render(<CodeBlock language="python" code={LONG_PYTHON} info='title="a.py"' />);
+    fireEvent.click(screen.getByRole("button", { name: /Expand/ }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Download" }), { key: "Enter" });
+    fireEvent.click(await screen.findByText("Save to Google Drive"));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0]?.[1]).toBe("a.py");
+    resetGoogleStatusForTests();
   });
 });

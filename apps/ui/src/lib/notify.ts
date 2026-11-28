@@ -29,6 +29,13 @@ export const notify = {
     };
     return toast.error(code ? `${message} (${code})` : message, Object.keys(extra).length ? extra : undefined);
   },
+  /** Toast informasi dengan satu aksi opsional (mis. Open setelah menyimpan ke Drive). */
+  action(message: string, options?: { label?: string; onClick?: () => void }) {
+    return toast(message, {
+      duration: TOAST_DURATION.undo,
+      ...(options?.label && options.onClick ? { action: { label: options.label, onClick: options.onClick } } : {}),
+    });
+  },
   /** Toast dengan tombol Undo. */
   undo(message: string, options: { label: string; onClick: () => void; description?: string; duration?: number; id?: string | number }) {
     const { label, onClick, ...rest } = options;

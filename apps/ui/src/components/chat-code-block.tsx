@@ -46,8 +46,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { availableSinks, preloadSinks } from "@/lib/files/save-file";
-import { useSaveFile } from "@/lib/files/use-save-file";
+import { SaveMenu, SaveMenuItems } from "@/components/files/save-menu";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
 import {
   type CodeBlockDescription,
@@ -200,7 +199,6 @@ function CodeBlockMenu({
   /** Buka dialog dengan kotak Cari langsung aktif (blok >= SEARCH_MIN_LINES). */
   onSearch: (opener: HTMLElement) => void;
 }) {
-  const { busy, save } = useSaveFile();
   const trigger = useRef<HTMLButtonElement>(null);
   const expanding = useRef(false);
   const options = codeBlockMenuFor(meta, code);
@@ -211,10 +209,7 @@ function CodeBlockMenu({
   return (
     <DropdownMenu
       onOpenChange={(isOpen) => {
-        if (isOpen) {
-          expanding.current = false;
-          preloadSinks();
-        }
+        if (isOpen) expanding.current = false;
       }}
     >
       <DropdownMenuTrigger asChild>
@@ -264,21 +259,13 @@ function CodeBlockMenu({
             Search in block
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem
-          disabled={busy}
-          onSelect={() => void save(getBlob, name, "local")}
-        >
-          <Download aria-hidden />
-          Download
-        </DropdownMenuItem>
+        <SaveMenuItems getBlob={getBlob} name={name} />
         {files && files.length >= 2 && (
-          <DropdownMenuItem
-            disabled={busy}
-            onSelect={() => void save(() => zipFilesBlob(files), "kode.zip", "local")}
-          >
-            <FileArchive aria-hidden />
-            {`Download all (${String(files.length)} files, .zip)`}
-          </DropdownMenuItem>
+          <SaveMenuItems
+            getBlob={() => zipFilesBlob(files)}
+            name="kode.zip"
+            label={`Download all (${String(files.length)} files, .zip)`}
+          />
         )}
         {meta.language === "diff" && (
           <DropdownMenuItem
@@ -336,37 +323,31 @@ function CodeBlockToolbar({
   onWrap,
   onLineNumbers,
 }: CodeBlockActionsProps) {
-  const { busy, save } = useSaveFile();
   const options = codeBlockMenuFor(meta, code);
   return (
     <>
-      <ToolbarButton
-        type="button"
-        disabled={busy}
-        label="Download"
-        onClick={() =>
-          void save(
-            async () => new Blob([downloadBlobText(code)], { type: "text/plain;charset=utf-8" }),
-            downloadNameFor(meta, language, title),
-            "local",
-          )
-        }
+      <SaveMenu
+        getBlob={async () => new Blob([downloadBlobText(code)], { type: "text/plain;charset=utf-8" })}
+        name={downloadNameFor(meta, language, title)}
       >
-        <Download aria-hidden />
-        <span className="hidden sm:inline">Download</span>
-      </ToolbarButton>
+        {() => (
+          <ToolbarButton type="button" label="Download">
+            <Download aria-hidden />
+            <span className="hidden sm:inline">Download</span>
+          </ToolbarButton>
+        )}
+      </SaveMenu>
       {files && files.length >= 2 && (
-        <ToolbarButton
-          type="button"
-          disabled={busy}
-          label={`Download all (${String(files.length)} files, .zip)`}
-          onClick={() => void save(() => zipFilesBlob(files), "kode.zip", "local")}
-        >
-          <FileArchive aria-hidden />
-          <span className="hidden md:inline">
-            {`Download all (${String(files.length)} files, .zip)`}
-          </span>
-        </ToolbarButton>
+        <SaveMenu getBlob={() => zipFilesBlob(files)} name="kode.zip">
+          {() => (
+            <ToolbarButton type="button" label={`Download all (${String(files.length)} files, .zip)`}>
+              <FileArchive aria-hidden />
+              <span className="hidden md:inline">
+                {`Download all (${String(files.length)} files, .zip)`}
+              </span>
+            </ToolbarButton>
+          )}
+        </SaveMenu>
       )}
       {options.canWrap && (overflowed || wrap) && (
         <ToolbarButton
