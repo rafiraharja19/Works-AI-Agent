@@ -5,7 +5,7 @@ import { describeError } from "@/lib/describe-error";
 /**
  * Satu-satunya pintu notifikasi toast di luar Settings (14b.10e-2, keputusan pemilik 2026-11-03):
  * tidak ada toast sukses/info/loading (umpan balik berupa keadaan yang sudah terlihat), galat tetap tampil dan memuat kode,
- * dan Undo tetap ada. ESLint melarang impor `sonner` langsung di luar berkas ini dan `components/settings/*`.
+ * dan Undo tetap ada. Satu pengecualian (25d.6, spesifikasi): `action` untuk hasil simpan ke Drive dengan aksi Open. ESLint melarang impor `sonner` langsung di luar berkas ini dan `components/settings/*`.
  */
 
 /** Kode galat untuk ditampilkan: `code` backend, kalau tidak ada status HTTP, kalau tidak ada jenis galatnya. */
