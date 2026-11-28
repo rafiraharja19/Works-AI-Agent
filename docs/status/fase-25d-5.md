@@ -16,3 +16,15 @@
 - Uji langsung dengan proyek Google Cloud pemilik (port acak dulu; port tetap hanya bila Google menolak port acak).
 - Sesi Electron tiga tema dan tangkapan layar di `docs/status/komparasi/bukti/fase-25d-5/`.
 - 25d.6 dan 25d.7 bukan bagian irisan ini.
+
+## Cara menjalankan untuk uji langsung (data terpisah, tidak menyentuh `%APPDATA%\Works`)
+Dari worktree `D:\Works-AI-Agent\fase-25d-5-pulihkan-drive` (Git Bash). Dependensi root sudah terpasang dan `services/agent/.venv` ada; hanya UI yang perlu dibangun.
+
+```bash
+npm run build -w @works/ui
+cd apps/desktop
+WK="D:\Works-AI-Agent\fase-25d-5-pulihkan-drive"
+WORKS_DATA_DIR="$WK\.tmp-works-data" WORKS_PYTHON="$WK\services\agent\.venv\Scripts\python.exe" NO_PROXY=127.0.0.1,localhost npm start
+```
+
+Langkah uji: Settings > Models & keys > Google: isi OAuth Desktop client, API key Picker, dan App ID dari proyek Google Cloud sendiri (jangan ditempel ke chat atau repo), tekan Connect dan setujui di browser. Lalu di chat: Attach > Google Drive (Picker terbuka di browser sistem), dan simpan satu berkas ke Drive. Catat galat yang muncul. Port Picker acak; beralih ke port tetap hanya bila Google menolaknya.
