@@ -22,8 +22,15 @@ function statusBadge(secret: SecretStatus) {
 
 type KeyGroup = "AI models" | "Web search" | "Coding agents";
 
-/** Kelompok per kegunaan (22.2-r). Token Telegram tidak tampil di sini; ia hanya ada di Settings › Remote (S-06). Nama lain (mis. kunci OpenRouter buatan sendiri) masuk AI models. */
-const HIDDEN = new Set(["telegram_bot_token"]);
+/** Kelompok per kegunaan (22.2-r). Token Telegram (Remote) dan rahasia Google OAuth/Drive (segmen Google) tidak tampil di sini. */
+const HIDDEN = new Set([
+  "telegram_bot_token",
+  "gmail_oauth_client_id",
+  "gmail_oauth_client_secret",
+  "gmail_refresh_token",
+  "drive_refresh_token",
+  "google_picker_api_key",
+]);
 const WEB_SEARCH = new Set(["tavily_api_key", "brave_api_key"]);
 const CODING = new Set(["claude_code_oauth_token"]);
 const groupOf = (name: string): KeyGroup => (WEB_SEARCH.has(name) ? "Web search" : CODING.has(name) ? "Coding agents" : "AI models");

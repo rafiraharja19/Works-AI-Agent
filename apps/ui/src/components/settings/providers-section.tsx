@@ -19,6 +19,7 @@ import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { KeysSection } from "@/components/settings/keys-section";
+import { GoogleSection } from "@/components/settings/google-section";
 import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
 import { ProviderSheet } from "@/components/settings/provider-quick-add";
 import { toast } from "sonner";
@@ -903,11 +904,12 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
   );
 }
 
-type Segment = "pm" | "roles" | "keys";
+type Segment = "pm" | "roles" | "keys" | "google";
 const SEGMENTS: Array<{ value: Segment; label: string }> = [
   { value: "pm", label: "Providers & models" },
   { value: "roles", label: "Roles" },
   { value: "keys", label: "API keys" },
+  { value: "google", label: "Google" },
 ];
 
 /** Pane Models & keys (22.2-r): segmented control di puncak, satu segmen tampil sekaligus; bawaan Providers & models. `initialSegment` datang dari `?section=keys` atau hasil Search settings. */
@@ -974,8 +976,10 @@ export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openA
         </>
       ) : segment === "roles" ? (
         <RolesCard onSetPrice={showModel} />
-      ) : (
+      ) : segment === "keys" ? (
         <KeysSection />
+      ) : (
+        <GoogleSection />
       )}
     </div>
   );

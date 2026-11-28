@@ -64,11 +64,10 @@ async def put_email(body: EmailSettings, request: Request) -> dict:
 
 @router.put("/api/email/oauth-client")
 async def put_oauth_client(body: OAuthClient, request: Request) -> dict:
-    """Klien OAuth jenis Desktop milik pemilik. Disimpan terenkripsi; nilainya tidak pernah dikembalikan."""
+    """Alias lama untuk ``PUT /api/google/oauth-client`` (klien OAuth Desktop bersama). Disimpan terenkripsi; nilai tidak pernah dikembalikan."""
     try:
-        await asyncio.to_thread(secret_store.put, google_oauth.CLIENT_ID_SECRET, body.client_id.strip())
-        await asyncio.to_thread(secret_store.put, google_oauth.CLIENT_SECRET_SECRET, body.client_secret.strip())
-    except secret_store.SecretError as exc:
+        await asyncio.to_thread(google_oauth.save_client, body.client_id, body.client_secret)
+    except (secret_store.SecretError, google_oauth.GoogleOAuthError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     await asyncio.to_thread(_audit, "simpan klien OAuth Google untuk Email")
     return await _status(request)
@@ -76,9 +75,8 @@ async def put_oauth_client(body: OAuthClient, request: Request) -> dict:
 
 @router.delete("/api/email/oauth-client")
 async def delete_oauth_client(request: Request) -> dict:
-    await asyncio.to_thread(google_oauth.disconnect)
-    for name in (google_oauth.CLIENT_ID_SECRET, google_oauth.CLIENT_SECRET_SECRET):
-        await asyncio.to_thread(secret_store.delete, name)
+    """Alias lama untuk ``DELETE /api/google/oauth-client``."""
+    await asyncio.to_thread(google_oauth.remove_client)
     await request.app.state.email_service.apply()
     await asyncio.to_thread(_audit, "hapus klien OAuth Google untuk Email")
     return await _status(request)

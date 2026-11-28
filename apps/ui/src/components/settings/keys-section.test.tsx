@@ -37,9 +37,9 @@ describe("Add another key (T16-14)", () => {
 
 describe("Key groups (22.2-r)", () => {
   const key = (name: string, label: string) => ({ name, label, known: true, source: "none", stored: false, decryptable: true, last4: null, env_name: name.toUpperCase(), env_present: false });
-  const LIST = { secrets: [key("gemini_api_key", "Google Gemini"), key("tavily_api_key", "Tavily (web search)"), key("claude_code_oauth_token", "Claude Code token for the reviewer"), key("telegram_bot_token", "Telegram bot"), { ...key("openrouter_api_key", "openrouter_api_key"), known: false }], storage: "Windows Credential Manager" };
+  const LIST = { secrets: [key("gemini_api_key", "Google Gemini"), key("tavily_api_key", "Tavily (web search)"), key("claude_code_oauth_token", "Claude Code token for the reviewer"), key("telegram_bot_token", "Telegram bot"), { ...key("google_picker_api_key", "google_picker_api_key"), known: false }, { ...key("drive_refresh_token", "drive_refresh_token"), known: false }, { ...key("openrouter_api_key", "openrouter_api_key"), known: false }], storage: "Windows Credential Manager" };
 
-  it("groups keys by purpose, hides the Telegram token, and keeps Add another key under Advanced", async () => {
+  it("groups keys by purpose, hides the Telegram token and Google/Drive internal secrets, and keeps Add another key under Advanced", async () => {
     stubBackend({ "GET /api/secrets": LIST });
     renderWithApp(<KeysSection />);
     const ai = await screen.findByRole("group", { name: "AI models" });
@@ -48,6 +48,8 @@ describe("Key groups (22.2-r)", () => {
     expect(within(screen.getByRole("group", { name: "Web search" })).getByText("Tavily")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Coding agents" })).getByText("Claude Code token")).toBeTruthy();
     expect(screen.queryByText(/Telegram/)).toBeNull();
+    expect(screen.queryByText(/google_picker_api_key/)).toBeNull();
+    expect(screen.queryByText(/drive_refresh_token/)).toBeNull();
     expect(screen.queryByLabelText("New key name")).toBeNull();
     expect(screen.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("false");
   });

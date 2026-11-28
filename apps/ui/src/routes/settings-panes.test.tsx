@@ -118,6 +118,13 @@ describe("Settings pane list", () => {
     await waitFor(() => expect(router.history.location.search).toBe("?section=models&seg=keys"));
   });
 
+  it("?section=models&seg=google opens Models & keys on the Google segment", async () => {
+    const router = await renderAt("/settings?section=models&seg=google");
+    expect(await screen.findByRole("heading", { name: "Google sign-in" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Google" }).getAttribute("aria-checked")).toBe("true");
+    await waitFor(() => expect(router.history.location.search).toBe("?section=models&seg=google"));
+  });
+
   it.each(["nope"])("unknown section %s opens the first pane and normalizes the URL with replace", async (name) => {
     const router = await renderAt(`/settings?section=${name}`);
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });

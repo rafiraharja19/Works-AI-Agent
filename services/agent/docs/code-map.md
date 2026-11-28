@@ -128,7 +128,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/inbox.py` | `GET /api/inbox` (antrean persetujuan terpusat) dan `GET /api/setup/status` (kesiapan onboarding) | [api-endpoints.md](api-endpoints.md) |
 | `routers/remote.py` | `/api/remote*`: pengaturan akses jarak jauh, kode pairing perangkat, daftar/cabut perangkat (hanya listener desktop) | [remote.md](remote.md) |
 | `routers/telegram.py` | `/api/telegram*`: aktif/nonaktif kanal Telegram, daftar ID yang diizinkan, kode pairing `/pair` | [remote.md](remote.md) |
-| `routers/email.py` | `/api/email*`: aktif/nonaktif kanal Email, klien OAuth Google, sambung/putus Gmail, daftar pengirim, kode pairing | [remote.md](remote.md) |
+| `routers/email.py` | `/api/email*`: aktif/nonaktif kanal Email, klien OAuth Google (alias lama), sambung/putus Gmail, daftar pengirim, kode pairing | [remote.md](remote.md) |
+| `routers/google.py` | `/api/google*`: konfigurasi klien OAuth Desktop bersama Gmail/Drive, Picker API key terenkripsi, App ID, folder simpan, sambung/putus Google Drive (`drive.file`) | [remote.md](remote.md) |
 | `routers/whatsapp.py` | `/api/whatsapp*`: pengaturan, pasang/hapus komponen, putuskan tautan | [remote.md](remote.md) |
 | `store/app_settings.py` | Pengaturan aplikasi umum (tabel `app_settings`) | [database.md](database.md) |
 | `store/remote.py` | Perangkat berpasangan (token ter-hash), kode pairing sekali pakai, pengaturan remote/Telegram, percakapan per chat Telegram | [remote.md](remote.md), [database.md](database.md) |

@@ -27,8 +27,8 @@ import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
-type ModelsSegment = "pm" | "roles" | "keys";
-const MODELS_SEGMENTS: readonly string[] = ["pm", "roles", "keys"];
+type ModelsSegment = "pm" | "roles" | "keys" | "google";
+const MODELS_SEGMENTS: readonly string[] = ["pm", "roles", "keys", "google"];
 
 /** Pane Models & keys (22.2-r): segmen aktif ada di URL (`?section=models&seg=keys`) supaya tautan dan Search settings membuka segmen yang benar. */
 function ModelsAndKeys() {

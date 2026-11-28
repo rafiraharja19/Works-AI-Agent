@@ -20,6 +20,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "providers-section": "models",
   "local-model-catalog": "models",
   "keys-section": "models",
+  "google-section": "models",
   "usage-section": "usage",
   "approvals-section": "approvals",
   "access-section": "access",
@@ -45,9 +46,10 @@ export const SOURCE_PANE: Record<string, string> = {
   "developer-section": "developer",
 };
 
-/** Segmen pane Models & keys (22.2-r): kunci API ada di segmen `keys`, kartu Roles di `roles`, sisanya di `pm`. */
+/** Segmen pane Models & keys (22.2-r, 25d.5a): kunci API di `keys`, Google di `google`, kartu Roles di `roles`, sisanya di `pm`. */
 function segmentOf(file: string, label: string): string | undefined {
   if (file === "keys-section") return "keys";
+  if (file === "google-section") return "google";
   if (file === "local-model-catalog") return "pm";
   if (file === "providers-section") return label === "Roles" ? "roles" : "pm";
   return undefined;

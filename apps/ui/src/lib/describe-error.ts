@@ -29,6 +29,7 @@ const TEXT: Record<string, readonly [title: string, hint: string]> = {
   catalog_sync_running: ["Catalog is syncing", "Wait for the sync to finish."],
   chapter_not_found: ["Chapter not found", "The chat changed. Reload it."],
   checkpoint_not_found: ["Checkpoint not found", "It may have been removed."],
+  client_missing: ["Google sign-in client needed", "Save the Google OAuth client first in Models & keys › Google."],
   component_missing: ["Component missing", "Install the missing component first."],
   confirm_required: ["Confirmation needed", "Confirm to continue."],
   conversation_archived: ["Chat is archived", "Restore the chat to continue."],

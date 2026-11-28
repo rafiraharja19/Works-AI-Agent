@@ -63,11 +63,11 @@ const group = (name: string) => screen.getByRole("group", { name });
 const header = (name: string) => within(group(name)).getAllByRole("button")[0] as HTMLElement;
 
 describe("segments", () => {
-  it("shows the three segments, Providers & models first, and one segment at a time", async () => {
+  it("shows the four segments, Providers & models first, and one segment at a time", async () => {
     backend(models(2, 0));
     renderWithApp(<ProvidersSection />);
     const bar = await screen.findByRole("radiogroup", { name: "Models and keys" });
-    expect(within(bar).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Providers & models", "Roles", "API keys"]);
+    expect(within(bar).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Providers & models", "Roles", "API keys", "Google"]);
     expect(await screen.findByRole("heading", { name: "Providers" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Models" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Model catalog" })).toBeTruthy();
