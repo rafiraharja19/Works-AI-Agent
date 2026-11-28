@@ -110,7 +110,7 @@ async function fillComposer(text) {
     () => ev(`(() => { const el = document.querySelector("[data-composer-input]"); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`),
     20_000,
   );
-  await click(`document.querySelector("[data-composer-input]")`);
+  await click(`document.querySelector('[data-composer-state="collapsed"] [data-composer-strip-placeholder]') ?? document.querySelector("[data-composer-input]")`);
   await ev(`document.querySelector("[data-composer-input]")?.focus()`);
   await waitFor(() => ev(`document.activeElement === document.querySelector("[data-composer-input]")`), 2000);
   const alreadyFilled = await ev(`(document.querySelector("[data-composer-input]")?.innerText || "").includes(${JSON.stringify(text)})`);
@@ -173,7 +173,8 @@ async function suite(theme) {
 
   // N14b-31: composer saat kartu terbuka: teks tidak terkirim sebagai pesan baru (diantre/jadi jawaban).
   const lock = await ev(`(() => { const ed = document.querySelector("[data-composer-input]"); return { disabled: ed?.getAttribute("contenteditable") === "false" || ed?.hasAttribute("disabled") }; })()`);
-  await click(`document.querySelector("[data-composer-input]")`);
+  await click(`document.querySelector('[data-composer-state="collapsed"] [data-composer-strip-placeholder]') ?? document.querySelector("[data-composer-input]")`);
+  await ev(`document.querySelector("[data-composer-input]")?.focus()`);
   await page.send("Input.insertText", { text: "pesan saat menunggu" });
   await key("Enter", { code: "Enter", vk: 13, text: "\r" });
   await sleep(700);

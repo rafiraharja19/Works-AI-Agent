@@ -202,12 +202,14 @@ const expanded = () => ev(`document.querySelector("[data-activity-group] > butto
 /** Kirim pesan dan tunggu stream tiruan terpasang. Enter bisa hilang bila editor belum siap: ulangi hanya selama belum ada permintaan terkirim (teks tetap di editor). */
 async function sendMessage(text, { waitPush = true } = {}) {
   await waitFor(() => ev(`!!${editorBox}`), 20_000);
-  await click(editorBox);
+  await click(`document.querySelector('[data-composer-state="collapsed"] [data-composer-strip-placeholder]') ?? ${editorBox}`);
+  await ev(`${editorBox}?.focus()`);
   await page.send("Input.insertText", { text });
   for (let attempt = 0; attempt < 5 && !(await ev(`window.__sent.length >= 1`)); attempt++) {
     await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
     if (await waitFor(() => ev(`window.__sent.length >= 1`), 4000)) break;
-    await click(editorBox);
+    await click(`document.querySelector('[data-composer-state="collapsed"] [data-composer-strip-placeholder]') ?? ${editorBox}`);
+    await ev(`${editorBox}?.focus()`);
   }
   if (waitPush) await waitFor(() => ev(`typeof window.__push === "function"`), 20_000);
 }

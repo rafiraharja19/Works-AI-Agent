@@ -481,6 +481,12 @@ export function ChatComposer({
     setJustSent(false);
     editorRef.current?.focus();
   };
+  const handleShellMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!collapsed) return;
+    if ((event.target as HTMLElement | null)?.closest('button, a, [role="button"]')) return;
+    event.preventDefault();
+    expandAndFocus();
+  };
   const handleShellFocus = () => {
     if (silentFocusRef.current) {
       silentFocusRef.current = false;
@@ -537,6 +543,7 @@ export function ChatComposer({
       <div
         data-side-composer={variant === "side" ? "" : undefined}
         data-composer-state={collapsed ? "collapsed" : "open"}
+        onMouseDown={handleShellMouseDown}
         onFocus={handleShellFocus}
         onBlur={handleShellBlur}
         onPaste={expandAndFocus}
