@@ -198,9 +198,10 @@ describe("ChatComposer lipat dan buka (Fase 25d.2, D1)", () => {
     expect(document.activeElement).toBe(editor);
   });
 
-  it("CSS transisi 180ms ease-out dua arah (grid-template-rows + opacity) dan mati saat prefers-reduced-motion", () => {
+  it("CSS transisi 180ms (token --duration-composer) dua arah (grid-template-rows + opacity) dan mati saat prefers-reduced-motion", () => {
     const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
-    expect(css).toMatch(/\.composer-body\s*\{[\s\S]*grid-template-rows:\s*0fr[\s\S]*opacity:\s*0[\s\S]*grid-template-rows 180ms ease-out[\s\S]*opacity 180ms ease-out/);
+    expect(css).toMatch(/--duration-composer:\s*180ms/);
+    expect(css).toMatch(/\.composer-body\s*\{[\s\S]*grid-template-rows:\s*0fr[\s\S]*opacity:\s*0[\s\S]*grid-template-rows var\(--duration-composer\) var\(--ease-standard\)[\s\S]*opacity var\(--duration-composer\) var\(--ease-standard\)/);
     expect(css).toMatch(/\.composer-shell\[data-composer-state="open"\]\s+\.composer-body\s*\{[\s\S]*grid-template-rows:\s*1fr[\s\S]*opacity:\s*1/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*\.composer-body[\s\S]*transition:\s*none/);
   });

@@ -139,8 +139,9 @@
   --color-send: var(--primary);
   --color-send-foreground: var(--primary-foreground);
 
-  /* Motion: dua durasi, satu kurva, tanpa overshoot. 150 ms = state kontrol, 250 ms = panel dan sheet. */
+  /* Motion: dua durasi, satu kurva, tanpa overshoot. 150 ms = state kontrol, 180 ms = composer lipat/buka (25d.2), 250 ms = panel dan sheet. */
   --duration-fast: 150ms;
+  --duration-composer: 180ms;
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* L7.2: `transition-colors`/`transition-opacity` tanpa durasi eksplisit memakai token, bukan 150 ms + kurva bawaan Tailwind. */
@@ -779,7 +780,7 @@ svg.lucide {
  * 25d.2 (mockup D1): lipat 44 px saat idle/baru kirim, membuka halus 180 ms ease-out. */
 .composer-shell {
   padding: 5px 6px;
-  transition: padding 180ms ease-out;
+  transition: padding var(--duration-composer) var(--ease-standard);
 }
 .composer-shell[data-composer-state="open"] {
   padding: 10px 12px 8px;
@@ -789,8 +790,8 @@ svg.lucide {
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 180ms ease-out,
-    opacity 180ms ease-out;
+    grid-template-rows var(--duration-composer) var(--ease-standard),
+    opacity var(--duration-composer) var(--ease-standard);
 }
 .composer-shell[data-composer-state="open"] .composer-body {
   grid-template-rows: 1fr;
@@ -801,7 +802,7 @@ svg.lucide {
   min-height: 0;
 }
 .composer-strip-placeholder {
-  transition: opacity 180ms ease-out;
+  transition: opacity var(--duration-composer) var(--ease-standard);
 }
 .composer-shell[data-composer-state="open"] .composer-strip-placeholder {
   opacity: 0;
