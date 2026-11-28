@@ -117,6 +117,9 @@ async function fadeOutSplash(window) {
   }
 }
 
+/** Halaman Picker Google Drive yang dilayani backend di loopback (25d.5): satu-satunya URL http yang boleh dibuka di browser sistem. */
+const isDrivePickerUrl = (url) => /^http:\/\/127\.0\.0\.1:\d{2,5}\/picker\?n=[\w-]+$/.test(url);
+
 function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
 }
@@ -152,7 +155,7 @@ function createWindow() {
     webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
   });
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//i.test(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
+    if (/^https:\/\//i.test(url) || isDrivePickerUrl(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
     return { action: "deny" };
   });
   window.webContents.on("did-start-navigation", (_event, _url, inPlace, isMainFrame) => {

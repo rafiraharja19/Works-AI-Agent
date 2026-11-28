@@ -1,9 +1,10 @@
+import { driveSink } from "./sinks/drive";
 import { localSink } from "./sinks/local";
 import { FileSourceError, type FileSink, type SaveResult, type SinkId } from "./types";
 
-const sinks: Record<SinkId, FileSink> = { local: localSink };
+const sinks: Record<SinkId, FileSink> = { local: localSink, drive: driveSink };
 
-/** Tujuan yang tersedia saat ini (hanya unduhan lokal). */
+/** Tujuan yang tersedia saat ini (unduhan lokal; Drive bila Google dikonfigurasi). */
 export function availableSinks(): FileSink[] {
   return Object.values(sinks).filter((sink) => sink.available?.() ?? true);
 }

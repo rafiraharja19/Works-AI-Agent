@@ -29,8 +29,8 @@ export class FileSourceError extends Error {
   }
 }
 
-/** Tujuan penyimpanan file hasil. Saat ini hanya unduhan lokal. */
-export type SinkId = "local";
+/** Tujuan penyimpanan file hasil: unduhan lokal dan Google Drive (25d.5). */
+export type SinkId = "local" | "drive";
 
 export type SaveResult =
   | { ok: true; url?: string; folderName?: string }
@@ -51,8 +51,8 @@ export interface FileSink {
   save(blob: Blob, name: string, context?: unknown): Promise<SaveResult>;
 }
 
-/** Sumber file untuk pintu masuk: pemilih lokal dan kamera. */
-export type SourceId = "local" | "camera";
+/** Sumber file untuk pintu masuk: pemilih lokal, kamera, dan Google Drive. */
+export type SourceId = "local" | "camera" | "drive";
 
 export interface PickOptions {
   /** Nilai atribut `accept` (MIME/ekstensi dipisah koma). */
