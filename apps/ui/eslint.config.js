@@ -75,6 +75,7 @@ const COLOR_LITERAL_FILES = [
   "src/components/code-view.tsx", // sorotan Cari kuning dan latar hunk diff, sama dengan chat-code-block
   "src/components/chat-office-preview.tsx",
   "src/components/file-type-icon.tsx",
+  "src/components/provider-logo.tsx", // warna merek logo provider lokal dan palet cadangan (25d.3)
   "src/lib/chat-compress.ts",
   "src/lib/code-themes.ts", // palet tema kode (Claude Light/Dark + warna turunan), bukan kelas Tailwind
   "src/lib/compress.ts",

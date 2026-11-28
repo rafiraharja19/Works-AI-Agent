@@ -40,20 +40,20 @@ describe("landing (L4.1, mockup L0.1)", () => {
     await waitFor(() => expect(screen.getByRole("textbox").textContent).toBe("Draft an email about "));
   });
 
-  it("composer landing selebar kolom chat dan radius 3xl (20 px)", async () => {
+  it("composer landing selebar kolom chat dan radius 2xl (16 px, KB-10)", async () => {
     const { container } = renderWithApp(<ChatLandingState />);
     await screen.findByRole("textbox");
     const shell = container.querySelector(".composer-shell")!;
     expect(shell.className).toContain("max-w-(--chat-column-width)");
-    expect(shell.className).toContain("rounded-3xl");
+    expect(shell.className).toContain("rounded-2xl");
   });
 
-  it("composer percakapan biasa tidak berubah: lebar dan radius sama", async () => {
+  it("composer percakapan biasa tidak berubah: lebar dan radius sama (16 px)", async () => {
     const { container } = renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
     await screen.findByRole("textbox");
     const shell = container.querySelector(".composer-shell")!;
     expect(shell.className).toContain("max-w-(--chat-column-width)");
-    expect(shell.className).toContain("rounded-3xl");
+    expect(shell.className).toContain("rounded-2xl");
   });
 
   it("placeholder berputar tiap 3 detik, tetap satu saat reduced motion", async () => {

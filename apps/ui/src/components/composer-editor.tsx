@@ -7,6 +7,7 @@ import {
   type AriaAttributes,
   type ClipboardEvent,
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
@@ -167,6 +168,8 @@ type ComposerEditorProps = {
   onChange: (change: ComposerChange) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onPaste?: (event: ClipboardEvent<HTMLDivElement>) => void;
+  onFocus?: (event: FocusEvent<HTMLDivElement>) => void;
+  onBlur?: (event: FocusEvent<HTMLDivElement>) => void;
   disabled?: boolean;
   placeholder: string;
   /** Tooltip pada link di dalam editor (cara membukanya). */
@@ -185,6 +188,8 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       onChange,
       onKeyDown,
       onPaste,
+      onFocus,
+      onBlur,
       disabled = false,
       placeholder,
       linkHint,
@@ -411,6 +416,8 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         }}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
+        onFocus={onFocus}
+        onBlur={onBlur}
         onClick={handleClick}
         className={className}
         style={style}
