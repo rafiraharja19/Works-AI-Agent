@@ -209,7 +209,7 @@ async function fillComposer(text) {
     () => ev(`(() => { const el = ${editorBox}; if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`),
     20_000,
   );
-  await click(editorBox);
+  await click(`document.querySelector('[data-composer-state="collapsed"] [data-composer-strip-placeholder]') ?? ${editorBox}`);
   await ev(`${editorBox}?.focus()`);
   await waitFor(() => ev(`document.activeElement === ${editorBox}`), 2000);
   const alreadyFilled = await ev(`(${editorBox}?.innerText || "").includes(${JSON.stringify(text)})`);
