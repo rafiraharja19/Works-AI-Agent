@@ -127,7 +127,10 @@ export function ChatComposer({
 }) {
   const [input, setInput] = useState(initialDraft ?? "");
   const [listening, setListening] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [justSent, setJustSent] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
+  const silentFocusRef = useRef(false);
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport || variant !== "chat") return;
@@ -215,10 +218,11 @@ export function ChatComposer({
   useEffect(() => () => recognitionRef.current?.stop(), []);
   useEffect(() => {
     // Fokus awal ke area tulis (halaman awal, dan composer yang dipasang ulang saat percakapan baru berpindah dari
-    // halaman awal ke chat). Tombol/menu yang sedang fokus boleh digantikan; kolom isian lain tidak direbut.
+    // halaman awal ke chat). Fokus programatik ini tetap membiarkan composer lipat saat idle (25d.2, KD-2).
     if (window.matchMedia("(pointer: coarse)").matches) return;
     const active = document.activeElement;
     if (active && active !== document.body && active.matches("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
+    silentFocusRef.current = true;
     editorRef.current?.focus();
   }, []);
   useShortcut("escape", () => onStop?.(), {
@@ -260,26 +264,30 @@ export function ChatComposer({
     editorRef.current?.focus();
   };
   const submit = async () => {
-    await submitMessage();
+    const sent = await submitMessage();
+    if (sent) setJustSent(true);
     // Fokus tetap di area tulis setelah kirim (kecuali ponsel: keyboard layar tidak dipaksa terbuka).
-    if (!window.matchMedia("(pointer: coarse)").matches) editorRef.current?.focus();
+    if (!window.matchMedia("(pointer: coarse)").matches) {
+      silentFocusRef.current = true;
+      editorRef.current?.focus();
+    }
   };
-  const submitMessage = async () => {
+  const submitMessage = async (): Promise<boolean> => {
     const value = input.trim();
     if (answerTarget && value) {
       setInput("");
       inputRef.current = "";
       setShowSlashMenu(false);
       await answerTarget.onAnswer(value);
-      return;
+      return true;
     }
-    if ((!value && !attachments.length) || blocked || compressing) return;
+    if ((!value && !attachments.length) || blocked || compressing) return false;
     if (streaming) {
       // `/compact` saat sibuk: penangan memberi petunjuk di dock (L6.5); teks tetap di kolom tulis.
       const busyCompact = onCompact ? parseCompactCommand(value) : null;
       if (busyCompact && onCompact) {
         await onCompact(busyCompact.focus);
-        return;
+        return false;
       }
       // Agent masih bekerja (AS-32): teks biasa diantre dan terkirim setelah giliran selesai; perintah dan lampiran menunggu.
       if (onQueue && value && !value.startsWith("/") && !attachments.length) {
@@ -287,8 +295,9 @@ export function ChatComposer({
         setInput("");
         inputRef.current = "";
         setShowSlashMenu(false);
+        return true;
       }
-      return;
+      return false;
     }
     setInput("");
     inputRef.current = "";
@@ -298,40 +307,45 @@ export function ChatComposer({
     const compact = onCompact ? parseCompactCommand(value) : null;
     if (compact && onCompact) {
       await onCompact(compact.focus);
-      return;
+      return true;
     }
     const model = onModel ? parseModelCommand(value) : null;
     if (model && onModel) {
       await onModel(model.arg);
-      return;
+      return true;
     }
     const modeCommand = onMode ? parseModeCommand(value) : null;
     if (modeCommand && onMode) {
       await onMode(modeCommand.mode);
-      return;
+      return true;
     }
     const bgCommand = onBackground ? parseBgCommand(value) : null;
     if (bgCommand && onBackground) {
       await onBackground(bgCommand.instruction);
-      return;
+      return true;
     }
     const goalCommand = onGoal ? parseGoalCommand(value) : null;
     if (goalCommand && onGoal) {
       await onGoal(goalCommand);
-      return;
+      return true;
     }
     const learnCommand = onLearn ? parseLearnCommand(value) : null;
     if (learnCommand && onLearn) {
       await onLearn(learnCommand.source);
-      return;
+      return true;
     }
     await onSend(value);
+    return true;
   };
   const handleChange = ({ value, caret, typedSpace }: ComposerChange) => {
     const detected = typedSpace ? indentOnDetect(value, caret) : null;
     if (detected) pendingCaretRef.current = detected.caret;
     const next = detected?.value ?? value;
     setInput(next);
+    if (next.length > 0) {
+      setFocused(true);
+      setJustSent(false);
+    }
     setShowSlashMenu(variant !== "side" && next.startsWith("/"));
     setActiveSlash(0);
   };
@@ -387,6 +401,8 @@ export function ChatComposer({
   };
   const addFiles = (files: File[]) => (onAttachFiles ? onAttachFiles(files) : files.forEach((file) => attachChatFile(file)));
   const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    setFocused(true);
+    setJustSent(false);
     const items = event.clipboardData?.items;
     if (!items) return;
     for (const item of Array.from(items))
@@ -442,6 +458,54 @@ export function ChatComposer({
     (!streaming || steering) &&
     !blocked &&
     !compressing;
+  const hasContent =
+    input.length > 0 ||
+    attachments.length > 0 ||
+    listening ||
+    showSlashMenu ||
+    artifactHint ||
+    Boolean(suggestion && suggestion.scope === draftScope);
+  const collapsed = !hasContent && (!focused || justSent);
+  const placeholderText =
+    placeholder ??
+    (answerTarget
+      ? answerTarget.placeholder
+      : streaming && onQueue
+        ? steering
+          ? "Add a note to the current task…"
+          : "Queue a message for after this turn"
+        : "Reply to Works…");
+  const expandAndFocus = () => {
+    silentFocusRef.current = false;
+    setFocused(true);
+    setJustSent(false);
+    editorRef.current?.focus();
+  };
+  const handleShellFocus = () => {
+    if (silentFocusRef.current) {
+      silentFocusRef.current = false;
+      return;
+    }
+    setFocused(true);
+    setJustSent(false);
+  };
+  const handleShellBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setFocused(false);
+    setJustSent(false);
+  };
+  const handleShellDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
+  };
+  const handleShellDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    expandAndFocus();
+    if (files.length > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      addFiles(files);
+    }
+  };
   // Hover/aktif sama dengan Button (buttonVariants), warna mengikuti token composer.
   const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: "icon" }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
   const sendButton = "rounded-full bg-send text-send-foreground hover:bg-send/90 active:bg-send/80 disabled:bg-composer-foreground/10 disabled:text-composer-muted";
@@ -472,7 +536,13 @@ export function ChatComposer({
       />
       <div
         data-side-composer={variant === "side" ? "" : undefined}
-        className={`max-w-(--chat-column-width) composer-shell @container/composer relative mx-auto w-full ${variant === "side" ? "rounded-2xl" : "rounded-3xl"} border-hairline-strong bg-composer px-3 pb-2 pt-2.5 text-composer-foreground`}
+        data-composer-state={collapsed ? "collapsed" : "open"}
+        onFocus={handleShellFocus}
+        onBlur={handleShellBlur}
+        onPaste={expandAndFocus}
+        onDragOver={handleShellDragOver}
+        onDrop={handleShellDrop}
+        className="max-w-(--chat-column-width) composer-shell @container/composer relative mx-auto w-full rounded-2xl border-hairline-strong bg-composer text-composer-foreground"
       >
         {showSlashMenu && (
           <div
@@ -503,78 +573,86 @@ export function ChatComposer({
             ))}
           </div>
         )}
-        {attachments.length > 0 && (
-          <div className="px-1 pb-2 pt-1">
-            <div className="flex max-h-[120px] flex-nowrap items-start gap-2 overflow-x-auto">
-              {attachments.map((attachment, index) => (
-                <ComposerAttachmentTile
-                  key={`${attachment.name ?? "file"}-${index}`}
-                  attachment={attachment}
-                  onRemove={() => (onRemoveAttachment ? onRemoveAttachment(index) : removeChatAttachment(index))}
-                  removeLabel="Remove attachment"
-                  busyLabel="Compressing…"
-                  compressionLabel={
-                    attachment.file && attachment.originalSize
-                      ? `${formatSize(attachment.originalSize)} → ${formatSize(attachment.file.size)}`
-                      : undefined
-                  }
-                  errorLabel={
-                    !attachment.issue
-                      ? undefined
-                      : attachment.file && attachment.file.size > maxProcessBytes(attachment.file)
-                        ? `${formatMB(attachment.file.size)} MB (max ${maxProcessBytes(attachment.file) / MB})`
-                        : "Rejected by server"
-                  }
-                />
-              ))}
-            </div>
-            {blocked && (
-              <p role="alert" className="mt-2 text-footnote text-destructive-text">
-                <span className="font-semibold">File is too large to process.</span>{" "}
-                {`Max ${blockedMaxMB} MB per file. Compress it first or pick another file.`}
-              </p>
-            )}
-          </div>
-        )}
-        {listening && (
-          <span
-            role="status"
-            className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
-          >
-            <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
-            Listening…
-          </span>
-        )}
-        {artifactHint && (
-          <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
-            An artifact suggested this message; press Send to send it.
-          </p>
-        )}
         <form
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}
-          className="flex flex-col gap-1"
+          className="flex flex-col"
         >
-          <div className="relative">
-            <ComposerEditor
-              ref={editorRef}
-              value={input}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              onPaste={handlePaste}
-              placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…")}
-              linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
-              aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
-              aria-controls={showSlashMenu ? "slash-commands" : undefined}
-              aria-expanded={showSlashMenu}
-              aria-activedescendant={
-                showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
-              }
-              className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left"
-              style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
-            />
+          <div data-composer-body="" className="composer-body">
+            <div className="composer-body-inner">
+              {attachments.length > 0 && (
+                <div className="px-1 pb-2 pt-1">
+                  <div className="flex max-h-[120px] flex-nowrap items-start gap-2 overflow-x-auto">
+                    {attachments.map((attachment, index) => (
+                      <ComposerAttachmentTile
+                        key={`${attachment.name ?? "file"}-${index}`}
+                        attachment={attachment}
+                        onRemove={() => {
+                          if (onRemoveAttachment) onRemoveAttachment(index);
+                          else removeChatAttachment(index);
+                          editorRef.current?.focus();
+                        }}
+                        removeLabel="Remove attachment"
+                        busyLabel="Compressing…"
+                        compressionLabel={
+                          attachment.file && attachment.originalSize
+                            ? `${formatSize(attachment.originalSize)} → ${formatSize(attachment.file.size)}`
+                            : undefined
+                        }
+                        errorLabel={
+                          !attachment.issue
+                            ? undefined
+                            : attachment.file && attachment.file.size > maxProcessBytes(attachment.file)
+                              ? `${formatMB(attachment.file.size)} MB (max ${maxProcessBytes(attachment.file) / MB})`
+                              : "Rejected by server"
+                        }
+                      />
+                    ))}
+                  </div>
+                  {blocked && (
+                    <p role="alert" className="mt-2 text-footnote text-destructive-text">
+                      <span className="font-semibold">File is too large to process.</span>{" "}
+                      {`Max ${blockedMaxMB} MB per file. Compress it first or pick another file.`}
+                    </p>
+                  )}
+                </div>
+              )}
+              {listening && (
+                <span
+                  role="status"
+                  className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
+                >
+                  <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
+                  Listening…
+                </span>
+              )}
+              {artifactHint && (
+                <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
+                  An artifact suggested this message; press Send to send it.
+                </p>
+              )}
+              <div className="relative pb-1">
+                <ComposerEditor
+                  ref={editorRef}
+                  value={input}
+                  onChange={handleChange}
+                  onKeyDown={handleKeyDown}
+                  onPaste={handlePaste}
+                  placeholder={placeholderText}
+                  linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
+                  aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
+                  aria-controls={showSlashMenu ? "slash-commands" : undefined}
+                  aria-expanded={showSlashMenu}
+                  aria-activedescendant={
+                    showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
+                  }
+                  className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left"
+                  style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
+                />
+              </div>
+            </div>
           </div>
           <div data-composer-controls="" className="flex items-center gap-1">
             <AttachMenu
@@ -592,8 +670,19 @@ export function ChatComposer({
             <span id="attachment-help" className="sr-only">
               {`Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to ${MAX_PROCESS_FILE_BYTES / MB} MB after compression per file (25 MB for audio and video), with ${MAX_FILES_PER_MESSAGE} files per message.`}
             </span>
+            <span
+              data-composer-strip-placeholder=""
+              aria-hidden="true"
+              onMouseDown={(event) => {
+                event.preventDefault();
+                expandAndFocus();
+              }}
+              onClick={expandAndFocus}
+              className="composer-strip-placeholder min-w-0 flex-1 cursor-text truncate pl-1 text-left text-body text-composer-muted"
+            >
+              {placeholderText}
+            </span>
             {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
-            <span className="min-w-0 flex-1" aria-hidden />
             {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} /> : null}
             {showMic ? (
               <UnstyledButton

@@ -775,7 +775,50 @@ svg.lucide {
 }
 
 /* Composer: isian tanpa border/outline/shadow di kondisi apa pun (fokus, klik, keyboard, autofill).
- * 14b.10e-3: tidak ada cincin/cahaya fokus di pembungkus. */
+ * 14b.10e-3: tidak ada cincin/cahaya fokus di pembungkus.
+ * 25d.2 (mockup D1): lipat 44 px saat idle/baru kirim, membuka halus 180 ms ease-out. */
+.composer-shell {
+  padding: 5px 6px;
+  transition: padding 180ms ease-out;
+}
+.composer-shell[data-composer-state="open"] {
+  padding: 10px 12px 8px;
+}
+.composer-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 180ms ease-out,
+    opacity 180ms ease-out;
+}
+.composer-shell[data-composer-state="open"] .composer-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.composer-body-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.composer-strip-placeholder {
+  transition: opacity 180ms ease-out;
+}
+.composer-shell[data-composer-state="open"] .composer-strip-placeholder {
+  opacity: 0;
+  pointer-events: none;
+}
+:root[data-motion="reduced"] .composer-shell,
+:root[data-motion="reduced"] .composer-body,
+:root[data-motion="reduced"] .composer-strip-placeholder {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .composer-shell,
+  :root:not([data-motion="full"]) .composer-body,
+  :root:not([data-motion="full"]) .composer-strip-placeholder {
+    transition: none;
+  }
+}
 
 .composer-input,
 .composer-input:hover,
@@ -1155,7 +1198,7 @@ button:not(:disabled):active {
 }
 @media (max-width: 767px) {
   .ask-surface button,
-  [data-chat-page] button,
+  [data-chat-page] button:not([data-composer-controls] button),
   [data-chat-code-dialog] button,
   [data-chat-archive] button {
     min-height: 40px;
