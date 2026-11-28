@@ -27,7 +27,7 @@ export const PICKER_POLL_MS = 1000;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Buka Picker Google di browser sistem (halaman loopback dilayani backend) lalu tunggu pilihan.
+ * Buka Picker Google (halaman loopback dilayani backend; di Electron jendela modal Works) lalu tunggu pilihan.
  * Dibatalkan, kedaluwarsa, atau ditutup tanpa memilih => `[]`. Gagal => `FileSourceError`.
  */
 export async function openPicker(options: {
@@ -46,7 +46,7 @@ export async function openPicker(options: {
   } catch (error) {
     throw toFileError(error);
   }
-  // Electron meneruskan URL loopback ini ke browser sistem (setWindowOpenHandler di main.mjs).
+  // Electron membukanya sebagai jendela modal Picker di dalam Works (setWindowOpenHandler di main.mjs, drive-picker.mjs); peramban biasa membuka tab baru.
   window.open(started.url, "_blank", "noopener,noreferrer");
 
   const path = `/api/google/drive/picker/${encodeURIComponent(started.session_id)}`;
