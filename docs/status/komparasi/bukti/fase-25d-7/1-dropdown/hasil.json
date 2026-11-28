@@ -1,0 +1,654 @@
+{
+  "themes": {
+    "light": {
+      "attr": "light",
+      "bodyBg": "rgb(255, 255, 255)",
+      "pop": "#f2f2f7",
+      "popHl": "#e5e5ea"
+    },
+    "dark": {
+      "attr": "dark",
+      "bodyBg": "rgb(28, 28, 30)",
+      "pop": "#111113",
+      "popHl": "#26262a"
+    },
+    "tasku-light": {
+      "attr": "tasku-light",
+      "bodyBg": "rgb(243, 236, 220)",
+      "pop": "#e9dfc8",
+      "popHl": "#ddd1b6"
+    }
+  },
+  "menus": {
+    "light-chat-menu": {
+      "bg": "rgb(242, 242, 247)",
+      "padding": "3px",
+      "width": 210,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "light-code-menu": {
+      "bg": "rgb(242, 242, 247)",
+      "padding": "3px",
+      "width": 143,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "light-attach": {
+      "bg": "rgb(242, 242, 247)",
+      "padding": "3px",
+      "width": 200,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "light-mode": {
+      "bg": "rgb(242, 242, 247)",
+      "padding": "3px",
+      "width": 236,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 3,
+      "checkedRadios": 1,
+      "modeIcons": [
+        "manual",
+        "plan",
+        "auto"
+      ]
+    },
+    "light-settings-row": {
+      "bg": "rgb(242, 242, 247)",
+      "padding": "3px",
+      "width": 203,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": null,
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "light-select": {
+      "bg": "rgb(242, 242, 247)",
+      "padding": "3px",
+      "optFontSize": "12px",
+      "optPadding": "5px 8px",
+      "optRadius": "6px",
+      "optCount": 3
+    },
+    "dark-chat-menu": {
+      "bg": "rgb(17, 17, 19)",
+      "padding": "3px",
+      "width": 210,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "dark-code-menu": {
+      "bg": "rgb(17, 17, 19)",
+      "padding": "3px",
+      "width": 143,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "dark-attach": {
+      "bg": "rgb(17, 17, 19)",
+      "padding": "3px",
+      "width": 200,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "dark-mode": {
+      "bg": "rgb(17, 17, 19)",
+      "padding": "3px",
+      "width": 236,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 3,
+      "checkedRadios": 1,
+      "modeIcons": [
+        "manual",
+        "plan",
+        "auto"
+      ]
+    },
+    "dark-settings-row": {
+      "bg": "rgb(17, 17, 19)",
+      "padding": "3px",
+      "width": 203,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": null,
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "dark-select": {
+      "bg": "rgb(17, 17, 19)",
+      "padding": "3px",
+      "optFontSize": "12px",
+      "optPadding": "5px 8px",
+      "optRadius": "6px",
+      "optCount": 3
+    },
+    "tasku-light-chat-menu": {
+      "bg": "rgb(233, 223, 200)",
+      "padding": "3px",
+      "width": 210,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "tasku-light-code-menu": {
+      "bg": "rgb(233, 223, 200)",
+      "padding": "3px",
+      "width": 143,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "tasku-light-attach": {
+      "bg": "rgb(233, 223, 200)",
+      "padding": "3px",
+      "width": 200,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "tasku-light-mode": {
+      "bg": "rgb(233, 223, 200)",
+      "padding": "3px",
+      "width": 236,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": [
+        14,
+        14
+      ],
+      "radioCount": 3,
+      "checkedRadios": 1,
+      "modeIcons": [
+        "manual",
+        "plan",
+        "auto"
+      ]
+    },
+    "tasku-light-settings-row": {
+      "bg": "rgb(233, 223, 200)",
+      "padding": "3px",
+      "width": 203,
+      "itemFontSize": "12px",
+      "itemPadding": "5px 8px",
+      "itemRadius": "6px",
+      "itemGap": "8px",
+      "svgSize": null,
+      "radioCount": 0,
+      "checkedRadios": 0,
+      "modeIcons": []
+    },
+    "tasku-light-select": {
+      "bg": "rgb(233, 223, 200)",
+      "padding": "3px",
+      "optFontSize": "12px",
+      "optPadding": "5px 8px",
+      "optRadius": "6px",
+      "optCount": 3
+    }
+  },
+  "checks": {
+    "light: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "light",
+        "bodyBg": "rgb(255, 255, 255)",
+        "pop": "#f2f2f7",
+        "popHl": "#e5e5ea"
+      }
+    },
+    "light: menu ⋯ percakapan (bg-pop, pad 3px, wide 210px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(242, 242, 247)",
+        "padding": "3px",
+        "width": 210,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "light: menu ⋯ code block (bg-pop, pad 3px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(242, 242, 247)",
+        "padding": "3px",
+        "width": 143,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "light: menu attach (bg-pop, pad 3px, lebar >= 200px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(242, 242, 247)",
+        "padding": "3px",
+        "width": 200,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "light: menu mode (bg-pop, lebar 236px, 3 ikon mode, 1 tercentang)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(242, 242, 247)",
+        "padding": "3px",
+        "width": 236,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 3,
+        "checkedRadios": 1,
+        "modeIcons": [
+          "manual",
+          "plan",
+          "auto"
+        ]
+      }
+    },
+    "light: menu ⋯ baris Settings (bg-pop, pad 3px, teks 12px, radius 6px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(242, 242, 247)",
+        "padding": "3px",
+        "width": 203,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": null,
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "light: Select (bg-pop, pad 3px, opsi 12px, radius 6px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(242, 242, 247)",
+        "padding": "3px",
+        "optFontSize": "12px",
+        "optPadding": "5px 8px",
+        "optRadius": "6px",
+        "optCount": 3
+      }
+    },
+    "dark: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "dark",
+        "bodyBg": "rgb(28, 28, 30)",
+        "pop": "#111113",
+        "popHl": "#26262a"
+      }
+    },
+    "dark: menu ⋯ percakapan (bg-pop, pad 3px, wide 210px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(17, 17, 19)",
+        "padding": "3px",
+        "width": 210,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "dark: menu ⋯ code block (bg-pop, pad 3px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(17, 17, 19)",
+        "padding": "3px",
+        "width": 143,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "dark: menu attach (bg-pop, pad 3px, lebar >= 200px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(17, 17, 19)",
+        "padding": "3px",
+        "width": 200,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "dark: menu mode (bg-pop, lebar 236px, 3 ikon mode, 1 tercentang)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(17, 17, 19)",
+        "padding": "3px",
+        "width": 236,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 3,
+        "checkedRadios": 1,
+        "modeIcons": [
+          "manual",
+          "plan",
+          "auto"
+        ]
+      }
+    },
+    "dark: menu ⋯ baris Settings (bg-pop, pad 3px, teks 12px, radius 6px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(17, 17, 19)",
+        "padding": "3px",
+        "width": 203,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": null,
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "dark: Select (bg-pop, pad 3px, opsi 12px, radius 6px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(17, 17, 19)",
+        "padding": "3px",
+        "optFontSize": "12px",
+        "optPadding": "5px 8px",
+        "optRadius": "6px",
+        "optCount": 3
+      }
+    },
+    "tasku-light: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "tasku-light",
+        "bodyBg": "rgb(243, 236, 220)",
+        "pop": "#e9dfc8",
+        "popHl": "#ddd1b6"
+      }
+    },
+    "tasku-light: menu ⋯ percakapan (bg-pop, pad 3px, wide 210px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(233, 223, 200)",
+        "padding": "3px",
+        "width": 210,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "tasku-light: menu ⋯ code block (bg-pop, pad 3px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(233, 223, 200)",
+        "padding": "3px",
+        "width": 143,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "tasku-light: menu attach (bg-pop, pad 3px, lebar >= 200px, teks 12px, ikon 14px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(233, 223, 200)",
+        "padding": "3px",
+        "width": 200,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "tasku-light: menu mode (bg-pop, lebar 236px, 3 ikon mode, 1 tercentang)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(233, 223, 200)",
+        "padding": "3px",
+        "width": 236,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": [
+          14,
+          14
+        ],
+        "radioCount": 3,
+        "checkedRadios": 1,
+        "modeIcons": [
+          "manual",
+          "plan",
+          "auto"
+        ]
+      }
+    },
+    "tasku-light: menu ⋯ baris Settings (bg-pop, pad 3px, teks 12px, radius 6px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(233, 223, 200)",
+        "padding": "3px",
+        "width": 203,
+        "itemFontSize": "12px",
+        "itemPadding": "5px 8px",
+        "itemRadius": "6px",
+        "itemGap": "8px",
+        "svgSize": null,
+        "radioCount": 0,
+        "checkedRadios": 0,
+        "modeIcons": []
+      }
+    },
+    "tasku-light: Select (bg-pop, pad 3px, opsi 12px, radius 6px)": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(233, 223, 200)",
+        "padding": "3px",
+        "optFontSize": "12px",
+        "optPadding": "5px 8px",
+        "optRadius": "6px",
+        "optCount": 3
+      }
+    },
+    "viewport 720x800: tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "overflow": false
+      }
+    },
+    "viewport 720x600: tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "overflow": false
+      }
+    }
+  },
+  "consoleErrors": []
+}

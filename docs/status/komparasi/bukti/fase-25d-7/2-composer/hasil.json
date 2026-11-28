@@ -1,0 +1,500 @@
+{
+  "themes": {
+    "light": {
+      "attr": "light",
+      "bodyBg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "attr": "dark",
+      "bodyBg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "attr": "tasku-light",
+      "bodyBg": "rgb(243, 236, 220)"
+    }
+  },
+  "states": {
+    "light-idle": {
+      "state": "collapsed",
+      "height": 44,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": false,
+      "placeholderOpacity": 1,
+      "bodyOpacity": 0,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "light-focus": {
+      "state": "open",
+      "height": 92,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": true,
+      "placeholderOpacity": 0,
+      "bodyOpacity": 1,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "light-typing": {
+      "state": "open",
+      "height": 92,
+      "radius": "16px",
+      "text": "Tambahkan operasi pangkat",
+      "editorFocused": true,
+      "placeholderOpacity": 0,
+      "bodyOpacity": 1,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "light-draft": {
+      "state": "open",
+      "height": 92,
+      "radius": "16px",
+      "text": "Tambahkan operasi pangkat",
+      "editorFocused": false,
+      "placeholderOpacity": 0,
+      "bodyOpacity": 1,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "light-sent": {
+      "state": "collapsed",
+      "height": 44,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": true,
+      "placeholderOpacity": 1,
+      "bodyOpacity": 0,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "light-attach": {
+      "state": "open",
+      "height": 184,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": false,
+      "placeholderOpacity": 0,
+      "bodyOpacity": 1,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 1
+    },
+    "light-side-idle": {
+      "state": "collapsed",
+      "height": 44,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": true,
+      "placeholderOpacity": 1,
+      "bodyOpacity": 0,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": false,
+      "hasModel": false,
+      "attachments": 0
+    },
+    "light-side-open": {
+      "state": "open",
+      "height": 92,
+      "radius": "16px",
+      "text": "Tanya samping",
+      "editorFocused": true,
+      "placeholderOpacity": 0,
+      "bodyOpacity": 1,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": false,
+      "hasModel": false,
+      "attachments": 0
+    },
+    "dark-idle": {
+      "state": "collapsed",
+      "height": 44,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": false,
+      "placeholderOpacity": 1,
+      "bodyOpacity": 0,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "dark-open": {
+      "state": "open",
+      "height": 92,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": true,
+      "placeholderOpacity": 0,
+      "bodyOpacity": 1,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "tasku-light-idle": {
+      "state": "collapsed",
+      "height": 44,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": false,
+      "placeholderOpacity": 1,
+      "bodyOpacity": 0,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    },
+    "tasku-light-open": {
+      "state": "open",
+      "height": 92,
+      "radius": "16px",
+      "text": "",
+      "editorFocused": true,
+      "placeholderOpacity": 0,
+      "bodyOpacity": 1,
+      "hasStop": false,
+      "hasSend": true,
+      "hasAttach": true,
+      "hasMode": true,
+      "hasModel": true,
+      "attachments": 0
+    }
+  },
+  "checks": {
+    "light: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "light",
+        "bodyBg": "rgb(255, 255, 255)"
+      }
+    },
+    "light: main idle lipat (42-46px, radius 16px, 1 baris kontrol)": {
+      "ok": true,
+      "detail": {
+        "state": "collapsed",
+        "height": 44,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": false,
+        "placeholderOpacity": 1,
+        "bodyOpacity": 0,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "light: klik strip membuka composer & fokus editor": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 92,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": true,
+        "placeholderOpacity": 0,
+        "bodyOpacity": 1,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "light: blur saat kosong melipat kembali": {
+      "ok": true,
+      "detail": {
+        "state": "collapsed",
+        "height": 44,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": false,
+        "placeholderOpacity": 1,
+        "bodyOpacity": 0,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "light: mengetik mempertahankan keadaan terbuka & teks utuh": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 92,
+        "radius": "16px",
+        "text": "Tambahkan operasi pangkat",
+        "editorFocused": true,
+        "placeholderOpacity": 0,
+        "bodyOpacity": 1,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "light: draf tetap besar saat blur": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 92,
+        "radius": "16px",
+        "text": "Tambahkan operasi pangkat",
+        "editorFocused": false,
+        "placeholderOpacity": 0,
+        "bodyOpacity": 1,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "light: setelah kirim lipat kembali (42-46px) & fokus tetap di editor": {
+      "ok": true,
+      "detail": {
+        "state": "collapsed",
+        "height": 44,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": true,
+        "placeholderOpacity": 1,
+        "bodyOpacity": 0,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "light: drop berkas membuka & lampiran tetap besar saat blur": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 184,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": false,
+        "placeholderOpacity": 0,
+        "bodyOpacity": 1,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 1
+      }
+    },
+    "light: side chat idle lipat (42-46px, radius 16px)": {
+      "ok": true,
+      "detail": {
+        "state": "collapsed",
+        "height": 44,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": true,
+        "placeholderOpacity": 1,
+        "bodyOpacity": 0,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": false,
+        "hasModel": false,
+        "attachments": 0
+      }
+    },
+    "light: side chat terbuka saat klik & ketik": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 92,
+        "radius": "16px",
+        "text": "Tanya samping",
+        "editorFocused": true,
+        "placeholderOpacity": 0,
+        "bodyOpacity": 1,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": false,
+        "hasModel": false,
+        "attachments": 0
+      }
+    },
+    "dark: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "dark",
+        "bodyBg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark: main idle lipat (42-46px, radius 16px, 1 baris kontrol)": {
+      "ok": true,
+      "detail": {
+        "state": "collapsed",
+        "height": 44,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": false,
+        "placeholderOpacity": 1,
+        "bodyOpacity": 0,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "dark: main klik membuka composer": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 92,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": true,
+        "placeholderOpacity": 0,
+        "bodyOpacity": 1,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "tasku-light: data-theme & body bg sesuai": {
+      "ok": true,
+      "detail": {
+        "attr": "tasku-light",
+        "bodyBg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light: main idle lipat (42-46px, radius 16px, 1 baris kontrol)": {
+      "ok": true,
+      "detail": {
+        "state": "collapsed",
+        "height": 44,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": false,
+        "placeholderOpacity": 1,
+        "bodyOpacity": 0,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "tasku-light: main klik membuka composer": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 92,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": true,
+        "placeholderOpacity": 0,
+        "bodyOpacity": 1,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "720x800: main idle lipat & tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "w720Idle": {
+          "state": "collapsed",
+          "height": 44,
+          "radius": "16px",
+          "text": "",
+          "editorFocused": false,
+          "placeholderOpacity": 1,
+          "bodyOpacity": 0,
+          "hasStop": false,
+          "hasSend": true,
+          "hasAttach": true,
+          "hasMode": true,
+          "hasModel": true,
+          "attachments": 0
+        },
+        "overflow720": false
+      }
+    },
+    "720x800: main terbuka saat klik": {
+      "ok": true,
+      "detail": {
+        "state": "open",
+        "height": 44,
+        "radius": "16px",
+        "text": "",
+        "editorFocused": true,
+        "placeholderOpacity": 1,
+        "bodyOpacity": 0,
+        "hasStop": false,
+        "hasSend": true,
+        "hasAttach": true,
+        "hasMode": true,
+        "hasModel": true,
+        "attachments": 0
+      }
+    },
+    "720x600: tanpa horizontal scroll": {
+      "ok": true,
+      "detail": {
+        "overflow720x600": false
+      }
+    }
+  }
+}
