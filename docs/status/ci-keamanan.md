@@ -1,10 +1,10 @@
 # CI keamanan (gitleaks + audit dependency)
-- Status: menunggu pemilik
+- Status: menunggu pemilik (merge)
 - Diperbarui: 2026-11-30 (sesi worktree fix-ci-keamanan, Sonnet 5.5)
 - Branch / worktree: fix-ci-keamanan di D:\VSCode\Works-AI-Agent\.claude\worktrees\fix-ci-keamanan-269e02
-- Langkah terakhir selesai: run pull_request 46374704368 selesai: gitleaks MERAH (61 temuan unik, seluruhnya perlu keputusan pemilik), audit jalan (non-blocking), lihat Hasil run
-- Langkah berikutnya: pemilik memutuskan penanganan temuan gitleaks (lihat Hasil run); PR jangan di-merge sebelum itu, sebab job gitleaks akan merah di main
-- Menunggu: keputusan pemilik atas temuan gitleaks
+- Langkah terakhir selesai: allowlist dipasang; run pull_request 46376517135 HIJAU (gitleaks: no leaks found, 1886 commit; audit selesai)
+- Langkah berikutnya: pemilik merge PR #806 (CI hijau); setelah itu workflow_dispatch bisa dipicu
+- Menunggu: izin merge pemilik
 - Rencana disetujui: docs/design/rencana-ci-keamanan.md
 - Aturan khusus alur: temuan gitleaks jangan masuk .gitleaksignore / tulis ulang riwayat tanpa persetujuan pemilik; temuan audit hanya dilaporkan
 
@@ -97,3 +97,10 @@ Langkah `pip-audit` berakhir exit 1 dan `npm audit` exit 0 tetapi tercatat "succ
 
 ### Catatan teknis
 - Profil PowerShell runner lokal mencetak galat PSReadLine (`The handle is invalid`) di tiap langkah; tidak memengaruhi hasil.
+
+## Keputusan pemilik (2026-11-30, via sesi pengecekan CI/CD)
+- `.gitleaks.toml`: `useDefault = true` + allowlist path hanya untuk berkas tes (`services/agent/test_[^/]*\.py`, `.*\.test\.tsx`, `apps/desktop/test/.*`), alasan: fixture pengujian redaksi secret. Aturan tetap aktif di luar path itu.
+- `.gitleaksignore`: 4 fingerprint (hasil.json baris 214 dan 522, audit-backend-data.md:1225, audit_backend_verify_secrets_extraction.py:26). Pemilik memeriksa: sampel palsu / teks "API keys".
+
+## Hasil run setelah allowlist (46376517135)
+gitleaks: sukses, 1886 commit dipindai, no leaks found. audit: sukses (non-blocking), temuan audit tidak berubah dari bagian di atas. Tidak ada temuan di luar path tes, jadi tidak ada allowlist tambahan.
