@@ -1,0 +1,5 @@
+# Sampel palsu / teks "API keys", diperiksa pemilik 2026-11-30 (PR keamanan). Format: commit:berkas:aturan:baris
+982bf798d440c17135e4ba47ac6bd5df034ea952:docs/status/komparasi/bukti/22-2r/hasil.json:generic-api-key:214
+982bf798d440c17135e4ba47ac6bd5df034ea952:docs/status/komparasi/bukti/22-2r/hasil.json:generic-api-key:522
+e20ffd7ac4a463421ad848cee7c5c76df53fcfef:docs/design/audit-backend-data.md:generic-api-key:1225
+e20ffd7ac4a463421ad848cee7c5c76df53fcfef:services/agent/scripts/manual/audit_backend_verify_secrets_extraction.py:generic-api-key:26
