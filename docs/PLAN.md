@@ -11,7 +11,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 - Baca hanya dokumen di baris **Baca** fase itu.
 - Nama yang belum ada di repo ditandai *(baru)*. Path lain di dokumen ini ada di repo.
 - Commit: `git -c user.name="RAFI RAHARJA" commit`. Repo TasKU (`D:\VSCode\TaskuBuddyWebDevelopment`) dan Supabase MCP tidak disentuh. File Python LF.
-- CI PR & `main` (2026-12-01, item 51): berjalan di GitHub cloud runner (`ubuntu-latest` untuk `changes`, `backend` 4 shard, `ui`, `ci-ok`, dan `keamanan.yml`; `windows-latest` hanya untuk `desktop`/Electron), rincian di [design/ci-tests.md](design/ci-tests.md).
+- CI PR & `main` (2026-12-01, item 51): berjalan di GitHub cloud runner (`ubuntu-latest` untuk `changes`, `ui`, `ci-ok`, dan `keamanan.yml`; `windows-latest` untuk `backend` 4 shard dan `desktop`/Electron), rincian di [design/ci-tests.md](design/ci-tests.md).
 
 **Gerbang global** (berlaku di setiap fase, tidak diulang di bawah):
 1. `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` → 0 gagal. Wajib memakai `.venv` proyek (Python sistem tidak punya `sqlite_vec`/`mcp` dan menghasilkan kegagalan palsu); uji loopback HTTP butuh `NO_PROXY=127.0.0.1,localhost`.

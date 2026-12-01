@@ -12,13 +12,10 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(os.environ.get("CI_PREPARE_ROOT") or Path(__file__).resolve().parents[1])
 DRY = os.environ.get("CI_PREPARE_DRY") == "1"
-# Paket khusus Windows di requirements.lock dilewati di runner Linux/macOS (hash paket lain tetap utuh).
-WIN_ONLY_PACKAGES = frozenset({"pywin32"})
 
 
 def digest(path: Path, extra: str) -> str:
@@ -46,31 +43,6 @@ def ensure(target: Path, want: str, build) -> None:
         marker.write_text(want, encoding="utf-8")
 
 
-def _lock_for_platform(lock: Path) -> tuple[Path, Path | None]:
-    """Kembalikan (path_lock, path_tmp_untuk_dihapus). Di non-Windows, lewati paket khusus Windows."""
-    if os.name == "nt":
-        return lock, None
-    out: list[str] = []
-    skip = False
-    for line in lock.read_text(encoding="utf-8").splitlines(keepends=True):
-        if not line.strip() or line.startswith("#"):
-            skip = False
-            out.append(line)
-        elif line[0].isspace():
-            if not skip:
-                out.append(line)
-        else:
-            pkg = line.split("==", 1)[0].strip().lower()
-            skip = pkg in WIN_ONLY_PACKAGES
-            if not skip:
-                out.append(line)
-    fd, tmp_name = tempfile.mkstemp(prefix="requirements-nonwin-", suffix=".lock")
-    os.close(fd)
-    tmp_path = Path(tmp_name)
-    tmp_path.write_text("".join(out), encoding="utf-8")
-    return tmp_path, tmp_path
-
-
 def main() -> int:
     venv = ROOT / "services" / "agent" / ".venv"
     lock = ROOT / "services" / "agent" / "requirements.lock"
@@ -79,12 +51,7 @@ def main() -> int:
     def build_venv() -> None:
         run(sys.executable, "-m", "venv", str(venv))
         run(str(py), "-m", "pip", "install", "--upgrade", "pip")
-        eff_lock, tmp_lock = _lock_for_platform(lock)
-        try:
-            run(str(py), "-m", "pip", "install", "-r", str(eff_lock))
-        finally:
-            if tmp_lock is not None:
-                tmp_lock.unlink(missing_ok=True)
+        run(str(py), "-m", "pip", "install", "-r", str(lock))
 
     # Argumen opsional: "venv" atau "node" hanya menyiapkan satu bagian (job CI yang dipisah).
     only = sys.argv[1] if len(sys.argv) > 1 else ""

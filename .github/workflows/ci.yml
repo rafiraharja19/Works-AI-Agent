@@ -1,9 +1,10 @@
 name: CI
 
-# Runner GitHub-hosted: ubuntu-latest untuk changes, backend (matriks 4 shard), ui, dan ci-ok; windows-latest hanya untuk desktop (Electron).
-#  - backend: suite offline dibagi 4 shard selang-seling atas modul terurut (run_offline_tests.py --shard I/4) di ubuntu-latest.
+# Runner GitHub-hosted: ubuntu-latest untuk changes, ui, dan ci-ok (1x menit); windows-latest hanya untuk backend (matriks 4 shard) dan desktop (Electron) yang menguji perilaku khusus Windows.
+#  - backend: suite offline dibagi 4 shard selang-seling atas modul terurut (run_offline_tests.py --shard I/4) di windows-latest.
 #    Perubahan jumlah shard: ubah matrix.shard dan angka /4 di langkah tes (backend.result di ci-ok otomatis mencakup semua shard).
-#  - ui dan desktop dipisah agar typecheck/lint/vitest berjalan di ubuntu-latest (1x menit), sementara tes Electron nyata di windows-latest (2x menit).
+#  - ui dan desktop dipisah agar typecheck/lint/vitest berjalan di ubuntu-latest (1x menit), sementara tes desktop/Electron di windows-latest (2x menit).
+#  - TEMP/TMP di windows-latest diarahkan ke runner.temp agar tidak terkena path pendek 8.3 (RUNNER~1 vs runneradmin).
 #  - concurrency: push baru ke cabang/PR yang sama membatalkan run lamanya; push ke main selalu selesai.
 #  - paths-ignore: perubahan yang hanya menyentuh docs/ atau *.md di akar tidak memicu CI. (services/agent/docs/ TIDAK diabaikan:
 #    test_docs_sync membaca code-map.md dan api-endpoints.md di sana.)
@@ -56,7 +57,10 @@ jobs:
     name: backend (shard ${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    env:
+      TEMP: ${{ runner.temp }}
+      TMP: ${{ runner.temp }}
     strategy:
       fail-fast: false
       matrix:
@@ -106,6 +110,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ui == 'true'
     runs-on: windows-latest
+    env:
+      TEMP: ${{ runner.temp }}
+      TMP: ${{ runner.temp }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
