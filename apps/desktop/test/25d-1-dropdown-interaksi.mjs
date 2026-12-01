@@ -11,7 +11,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { connectPage, listTargets } from "./cdp.mjs";
+import { killProcessTree, waitForPage, waitForStableBox } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -122,7 +122,7 @@ async function waitFor(fn, timeout = 25000) {
 const pressEsc = async () => {
   await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-  await sleep(180);
+  await waitFor(() => ev(`!document.querySelector('[role="menu"], [role="listbox"]')`), 3000);
 };
 
 const clickSelector = async (sel) => {
@@ -151,8 +151,9 @@ const EXPECTED_BG = {
   "tasku-light": "rgb(243, 236, 220)",
 };
 
-const measureMenu = async () =>
-  ev(`(() => {
+const measureMenu = async () => {
+  await waitForStableBox(page, '[role="menu"]', { timeout: 5000, subtree: true, requireIdentityScale: true });
+  return ev(`(() => {
     const menu = document.querySelector('[role="menu"]');
     if (!menu) return null;
     const ms = getComputedStyle(menu);
@@ -177,9 +178,11 @@ const measureMenu = async () =>
       modeIcons,
     };
   })()`);
+};
 
-const measureSelect = async () =>
-  ev(`(() => {
+const measureSelect = async () => {
+  await waitForStableBox(page, '[role="listbox"]', { timeout: 5000, subtree: true, requireIdentityScale: true });
+  return ev(`(() => {
     const list = document.querySelector('[role="listbox"]');
     if (!list) return null;
     const pop = list.closest('[data-radix-popper-content-wrapper]')?.firstElementChild;
@@ -195,12 +198,10 @@ const measureSelect = async () =>
       optCount: list.querySelectorAll('[role="option"]').length,
     };
   })()`);
+};
 
 try {
-  await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
-  page = await connectPage(port);
-  await page.send("Runtime.enable");
-  await page.send("Page.enable");
+  page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
 
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -341,7 +342,7 @@ try {
   } catch {
     // abaikan
   }
-  electron.kill();
+  killProcessTree(electron);
   try {
     rmSync(dataDir, { recursive: true, force: true });
   } catch {
