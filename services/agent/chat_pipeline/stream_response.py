@@ -65,7 +65,7 @@ from conversations import (
     unarchive_conversation,
 )
 from api_errors import detail_message
-from providers.errors import error_frame_code, with_reason
+from providers.errors import error_frame_code, upstream_diagnostic, with_reason
 from tree_mode import enabled as tree_mode_enabled
 from fastapi import HTTPException, UploadFile
 from file_extraction import build_roster, prepare_file_turn, ready_attempts, wait_until_readable
@@ -974,7 +974,8 @@ async def _stream_chat_response(
 
     except Exception as exc:
         telemetry.mark_error(exc)
-        logger.error(f"CHAT-STREAM ERROR: {type(exc).__name__}")
+        diag = upstream_diagnostic(exc)
+        logger.error("CHAT-STREAM ERROR: %s%s", type(exc).__name__, f" ({diag})" if diag else "")
         _log_exception_frames()
         if _partial_ready(locals(), incognito):
             _save_partial(conversation, finalizer, route, telemetry, status="failed", error_code=type(exc).__name__,

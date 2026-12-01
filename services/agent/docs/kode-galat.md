@@ -16,7 +16,10 @@ Dipetakan oleh `providers/errors.py::error_frame_code` (status "belum ada penyed
 | Kode | Kapan muncul | Boleh diulang otomatis | Contoh |
 |---|---|---|---|
 | `provider_unconfigured` | Belum ada penyedia aktif yang siap (berkunci atau lokal loopback) | tidak | `{"type":"error","code":"provider_unconfigured",...}` |
-| `provider_rejected` | Provider menolak kunci (401/403, atau 400 "api key") | tidak | |
+| `provider_rejected` | Provider menolak kunci (401, 403 terkait kunci, atau 400 "api key") | tidak | |
+| `provider_permission_denied` | Provider menolak akses layanan/proyek/wilayah (403 non-kunci, atau 400 lokasi tidak didukung) | tidak | |
+| `model_not_found` | Model tidak ditemukan atau tidak tersedia untuk kunci/endpoint ini (404 / `model_not_found`) | tidak | |
+| `provider_bad_request` | Permintaan/parameter ditolak provider (400 non-kunci) | tidak | |
 | `rate_limited` | Provider 429 / kuota habis (`ProviderError.kind == "quota"`, `resource_exhausted`) | ya (setelah jeda) | `{"type":"error","code":"rate_limited","message":"Sorry, ... Reason: the provider rate limit or daily quota was reached."}` |
 | `provider_unavailable` | Provider membalas status 5xx | ya | |
 | `network` | Jaringan putus / `TimeoutError` / `ConnectionError` / galat transien tanpa status | ya | |

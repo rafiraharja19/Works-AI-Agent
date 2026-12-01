@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 import threading
-from providers.errors import error_frame_code
+from providers.errors import error_frame_code, upstream_diagnostic
 import run_context
 import steer_inbox
 from store import db
@@ -219,7 +219,8 @@ class RunManager:
                 await self._emit(run, _frame({"type": "task_status", "status": "interrupted", "code": "interrupted", "message": "The task was interrupted."}))
         except Exception as exc:
             status, error = "failed", type(exc).__name__
-            logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
+            diag = upstream_diagnostic(exc)
+            logger.error("tugas %s gagal: %s%s", run.id, type(exc).__name__, f" ({diag})" if diag else "")
             await self._emit(run, _frame({"type": "task_status", "status": "failed", "code": await asyncio.to_thread(error_frame_code, exc), "message": "Sorry, something went wrong while processing your message."}))
         finally:
             activity.touch()

@@ -503,9 +503,9 @@ def _close_quietly(client: Any) -> None:
         pass
 
 
-def _gemini_client_for(ref: str) -> Any:
+def _gemini_client_for(ref: str, base_url: Optional[str] = None) -> Any:
     """Klien Gemini dengan kunci tambahan dari pool (kunci utama memakai klien global pemanggil). Di-cache per ref;
-    nilai kunci yang berubah membuat klien baru dan menutup yang lama."""
+    nilai kunci atau base_url yang berubah membuat klien baru dan menutup yang lama."""
     import hashlib
 
     from google import genai
@@ -513,12 +513,16 @@ def _gemini_client_for(ref: str) -> Any:
     import gemini_client
 
     key = resolve_secret(ref) or "kunci-gemini-belum-diisi"
-    fingerprint = hashlib.sha256(key.encode("utf-8")).hexdigest()
+    effective_base_url = (base_url or os.getenv("GEMINI_BASE_URL") or "").strip().rstrip("/")
+    fingerprint = hashlib.sha256(f"{effective_base_url}\n{key}".encode("utf-8")).hexdigest()
     with _gemini_clients_lock:
         cached = _gemini_clients.get(ref)
         if cached is not None and cached[0] == fingerprint:
             return cached[1]
-        client = genai.Client(api_key=key, http_options={"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS})
+        http_options: dict[str, Any] = {"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS}
+        if effective_base_url:
+            http_options["base_url"] = effective_base_url
+        client = genai.Client(api_key=key, http_options=http_options)
         _gemini_clients[ref] = (fingerprint, client)
     if cached is not None:
         _close_quietly(cached[1])
@@ -573,7 +577,8 @@ class KeyPoolAdapter(ProviderAdapter):
         if self.row["kind"] == "gemini" and ref != self.row.get("api_key_ref"):
             from providers.gemini import GeminiAdapter
 
-            return GeminiAdapter(lambda: _gemini_client_for(ref))
+            base_url = self.row.get("base_url")
+            return GeminiAdapter(lambda ref=ref, base_url=base_url: _gemini_client_for(ref, base_url=base_url) if base_url else _gemini_client_for(ref))
         return _build({**self.row, "api_key_ref": ref}, self._getter)
 
     def _plan(self) -> list[str]:
@@ -682,8 +687,10 @@ def _build(row: dict, gemini_client_getter: Optional[ClientGetter]) -> ProviderA
         if gemini_client_getter is None:
             raise RuntimeError("provider Gemini butuh getter klien SDK dari pemanggil")
         ref = row.get("api_key_ref")
-        if row.get("id") != DEFAULT_PROVIDER_ID and ref:  # AB-04-03: provider Gemini TAMBAHAN memakai kuncinya sendiri, bukan klien global
-            return GeminiAdapter(lambda ref=ref: _gemini_client_for(ref))
+        base_url = row.get("base_url")
+        uses_default_key = ref in (None, "env:GEMINI_API_KEY", "secret:gemini_api_key")
+        if (row.get("id") != DEFAULT_PROVIDER_ID or not uses_default_key or base_url) and ref:
+            return GeminiAdapter(lambda ref=ref, base_url=base_url: _gemini_client_for(ref, base_url=base_url) if base_url else _gemini_client_for(ref))
         return GeminiAdapter(gemini_client_getter)
     if kind == "openai_compat":
         from providers.openai_compat import OpenAICompatAdapter

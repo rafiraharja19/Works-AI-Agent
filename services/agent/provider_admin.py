@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
 import time
@@ -59,7 +60,7 @@ def _public_provider(row: dict[str, Any]) -> dict[str, Any]:
         "name": row["name"],
         "base_url": row.get("base_url"),
         "api_key_ref": row.get("api_key_ref"),
-        "has_key": bool(provider_router.resolve_secret(row.get("api_key_ref"))),
+        "has_key": any(bool(provider_router.resolve_secret(ref)) for ref in key_pool.refs_for(row)),
         "extra_key_refs": _extra_refs(row),
         "keys": key_pool.public_keys(row, provider_router.resolve_secret),
         "key_strategy": key_pool.strategy_of(row),
@@ -438,7 +439,9 @@ def _guarded_get(url: str, headers: dict[str, str]) -> tuple[int, bytes]:
 
 def _models_request(kind: str, base_url: Optional[str], key: Optional[str]) -> tuple[str, dict[str, str]]:
     if kind == "gemini":
-        return _GEMINI_MODELS_URL, {"x-goog-api-key": key} if key else {}
+        custom_base = _check_url(kind, base_url or os.getenv("GEMINI_BASE_URL"))
+        url = f"{custom_base}/v1beta/models?pageSize=100" if custom_base else _GEMINI_MODELS_URL
+        return url, {"x-goog-api-key": key} if key else {}
     base = _check_url(kind, base_url)
     if kind == "anthropic":
         headers = {"anthropic-version": "2023-06-01", **({"x-api-key": key} if key else {})}
@@ -524,7 +527,7 @@ def quick_add(*, preset_id: Optional[str], provider_id: Optional[str], kind: Opt
         raise AdminError("Provider id: lowercase letters, digits, _ or -, starting with a letter, at most 32 characters.")
     if kind not in KINDS:
         raise AdminError(f"Unknown provider kind: {kind}")
-    if provider_id == BUILTIN_PROVIDER_ID:
+    if provider_id == BUILTIN_PROVIDER_ID and preset_id != BUILTIN_PROVIDER_ID:
         raise AdminError("The built-in 'gemini' provider cannot be added again.")
     if not name.strip():
         raise AdminError("name is required.")
@@ -539,16 +542,23 @@ def quick_add(*, preset_id: Optional[str], provider_id: Optional[str], kind: Opt
     if len(set(ids)) != len(ids):
         raise AdminError("The same model is listed twice.")
     ref = f"env:{secret_name.upper()}" if secret_name else None  # sama dengan provider tulisan tangan: kunci GUI dulu, lalu variabel lingkungan
+    is_builtin_preset = preset_id == BUILTIN_PROVIDER_ID and provider_id == BUILTIN_PROVIDER_ID
     try:
         with secret_store.atomic():
-            if db.row("SELECT id FROM providers WHERE id = ?", (provider_id,)):
+            existing = db.row("SELECT id, api_key_ref FROM providers WHERE id = ?", (provider_id,))
+            if existing and not is_builtin_preset:
                 raise Conflict(f"A provider with id '{provider_id}' already exists.")
             for model_id in ids:
-                if db.row("SELECT model_id FROM provider_models WHERE model_id = ?", (model_id,)):
+                owner = db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
+                if owner and not (is_builtin_preset and owner["provider_id"] == BUILTIN_PROVIDER_ID):
                     raise Conflict(f"The model '{model_id}' is already registered.")
             if api_key is not None:
                 secret_store.put(secret_name, api_key)  # type: ignore[arg-type]
-            provider_router.upsert_provider(provider_id, kind, name.strip(), url, ref, True, None)
+            if is_builtin_preset and existing:
+                effective_ref = existing.get("api_key_ref") or ref
+                db.execute("UPDATE providers SET enabled = 1, api_key_ref = ? WHERE id = ?", (effective_ref, provider_id))
+            else:
+                provider_router.upsert_provider(provider_id, kind, name.strip(), url, ref, True, None)
             for item in models:
                 put_model(item["model_id"], provider_id=provider_id, remote_name=item.get("remote_name"), capabilities=item.get("capabilities") or {}, input_usd_per_mtok=item.get("input_usd_per_mtok"), output_usd_per_mtok=item.get("output_usd_per_mtok"))
     except secret_store.SecretError as exc:

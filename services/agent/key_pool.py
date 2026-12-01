@@ -96,14 +96,14 @@ def reset(provider_id: str) -> None:
 
 
 def on_secret_changed(secret_name: str) -> None:
-    """Pemanggil balik ``secret_store.on_change``: mengganti nilai rahasia berarti pemilik memperbaiki kunci itu."""
-    ref = f"secret:{secret_name}"
+    """Pemanggil balik ``secret_store.on_change``: mengganti nilai rahasia berarti pemilik memperbaiki kunci itu (baik `secret:` maupun `env:`)."""
+    refs = (f"secret:{secret_name}", f"env:{secret_name.upper()}")
     try:
-        db.execute("DELETE FROM provider_key_state WHERE ref = ?", (ref,))
+        db.execute("DELETE FROM provider_key_state WHERE ref IN (?, ?)", refs)
     except Exception:  # noqa: BLE001 - DB belum siap/ditutup: abaikan, jangan mengganggu penyimpanan rahasia
         pass
     with _lock:
-        for key in [key for key in _cooldowns if key[1] == ref]:
+        for key in [key for key in _cooldowns if key[1] in refs]:
             _cooldowns.pop(key, None)
 
 
