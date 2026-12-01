@@ -103,21 +103,21 @@ const HEADER_BG = CODE_HEADER_BG;
  * cocok aktif = kuning pekat + teks gelap. Tanpa padding/border supaya kolom diagram ASCII tidak bergeser.
  */
 const MATCH_STYLE: CSSProperties = {
-  background: "rgba(250, 204, 21, 0.3)",
+  background: "var(--code-match-bg)",
   color: "inherit",
   borderRadius: 2,
 };
 const ACTIVE_MATCH_STYLE: CSSProperties = {
-  background: "#facc15",
-  color: "#1a1610",
+  background: "var(--code-match-active-bg)",
+  color: "var(--code-match-active-fg)",
   borderRadius: 2,
-  boxShadow: "0 0 0 1px #fde68a",
+  boxShadow: "0 0 0 1px var(--code-match-active-ring)",
 };
 
 /** Phase 209: baris yang disorot lewat meta fence `{3,5-7}`; garis kiri + latar lembut, tanpa menggeser kolom. */
 const LINE_HIGHLIGHT_STYLE: CSSProperties = {
-  background: "rgba(250, 204, 21, 0.12)",
-  boxShadow: "inset 3px 0 0 #facc15",
+  background: "var(--code-line-highlight-bg)",
+  boxShadow: "inset 3px 0 0 var(--code-line-highlight-bar)",
 };
 
 /** Kecocokan per baris + penanda kecocokan aktif (indeks global). */
