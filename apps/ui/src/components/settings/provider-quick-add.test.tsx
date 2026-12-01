@@ -281,10 +281,7 @@ describe("probe errors, cancel and Esc", () => {
   it("Step 3 error stays visible outside scroll area and Google Gemini preset submits quick-add", async () => {
     const geminiPreset = { id: "gemini", name: "Google Gemini", kind: "gemini", base_url: "", secret_name: "gemini_api_key", key_page_url: "https://aistudio.google.com/apikey", local: false, free_tier: true, group: "Cloud" };
     let failOnce = true;
-    const calls = stubBackend({
-      "GET /api/providers": { providers: [] },
-      "GET /api/models": { models: [] },
-      "GET /api/roles": { roles: {} },
+    const calls = setup({
       "GET /api/providers/presets": { presets: [geminiPreset] },
       "POST /api/providers/probe": { ok: true, status: "ok", http_status: 200, models: ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"], detail: "" },
       "POST /api/providers/quick-add": () =>

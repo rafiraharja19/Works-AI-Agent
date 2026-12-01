@@ -9,6 +9,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | Variabel | Arti |
 |---|---|
 | `GEMINI_API_KEY` | Kunci Google Gemini (cadangan; kunci yang diisi di GUI/`/api/secrets` menang, lihat [secrets.md](secrets.md)) |
+| `GEMINI_BASE_URL` | Alamat dasar API Gemini opsional (untuk penyedia palsu lokal/proxy; kosong = alamat resmi Google; `gemini_client.py`, `provider_router.py`, `provider_admin.py`) |
 
 ## Data lokal (Fase 1a)
 | Variabel | Default | Arti |
