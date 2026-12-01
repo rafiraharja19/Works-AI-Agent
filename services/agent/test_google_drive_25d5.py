@@ -316,10 +316,14 @@ class PickerLoopbackTests(DriveBase):
 
         status, headers, page = self.http(port, "GET", f"/picker?n={nonce}")
         self.assertEqual(status, 200)
-        self.assertIn("apis.google.com", headers["Content-Security-Policy"])
+        csp = headers["Content-Security-Policy"]
+        self.assertIn("script-src 'self' https://apis.google.com https://docs.google.com https://*.gstatic.com", csp)
+        self.assertNotIn("*.google.com", csp)
         self.assertEqual(headers["Referrer-Policy"], "strict-origin")
         status, _, script = self.http(port, "GET", "/picker.js")
         self.assertEqual(status, 200)
+        self.assertIn(b".setOrigin(location.origin)", script)
+        self.assertIn(b"typeof gapi === 'undefined'", script)
         for blob in (page, script):
             self.assertNotIn(nonce.encode(), blob)
             for secret in SECRETS:

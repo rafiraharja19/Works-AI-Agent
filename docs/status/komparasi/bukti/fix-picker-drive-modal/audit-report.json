@@ -1,0 +1,231 @@
+{
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.167 Electron/44.9.2 Safari/537.36",
+  "events": [
+    {
+      "event": "will-frame-navigate",
+      "url": "https://docs.google.com/picker?protocol=gadgets&origin=http%3A%2F%2F127.0.0.1%3A60087&oauth_token=<REDACTED>&developerKey=<REDACTED>&hostId=127.0.0.1&appId=123456789012&parent=http%3A%2F%2F127.0.0.1%3A60087%2Ffavicon.ico&ifls=1796124551132&nav=((%22all%22%2C%2C%7B%22includeFolders%22%3Afalse%7D))&rpcService=nc94judg7554&rpctoken=2un0poira5i6&thirdParty=true&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#rpctoken=2un0poira5i6&id=nc94judg7554&_gfid=nc94judg7554&parent=http%3A%2F%2F127.0.0.1%3A60087&pfname=",
+      "allowed": true
+    },
+    {
+      "event": "clicked-signin-in-iframe",
+      "html": null
+    }
+  ],
+  "requests": [
+    {
+      "url": "http://127.0.0.1:60087/picker?n=audit-nonce-1",
+      "host": "127.0.0.1",
+      "resourceType": "mainFrame",
+      "statusCode": 200,
+      "headers": {
+        "content-security-policy": [
+          "default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' https://apis.google.com https://*.gstatic.com https://*.google.com; style-src 'unsafe-inline' https://*.gstatic.com https://*.google.com; frame-src https://*.google.com; img-src https: data:; font-src https://*.gstatic.com; connect-src 'self' https://*.google.com https://*.googleapis.com"
+        ]
+      }
+    },
+    {
+      "url": "http://127.0.0.1:60087/picker.js",
+      "host": "127.0.0.1",
+      "resourceType": "script",
+      "statusCode": 200,
+      "headers": {}
+    },
+    {
+      "url": "https://apis.google.com/js/api.js",
+      "host": "apis.google.com",
+      "resourceType": "script",
+      "statusCode": 200,
+      "headers": {
+        "content-security-policy": [
+          "require-trusted-types-for 'script'; report-uri https://csp.withgoogle.com/csp/gapi-team"
+        ]
+      }
+    },
+    {
+      "url": "http://127.0.0.1:60087/session",
+      "host": "127.0.0.1",
+      "resourceType": "xhr",
+      "statusCode": 200,
+      "headers": {}
+    },
+    {
+      "url": "https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=picker/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs,fedcm_migration_mod",
+      "host": "apis.google.com",
+      "resourceType": "script",
+      "statusCode": 200,
+      "headers": {}
+    },
+    {
+      "url": "https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/exm=picker/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_1?le=scs,fedcm_migration_mod",
+      "host": "apis.google.com",
+      "resourceType": "script",
+      "statusCode": 200,
+      "headers": {}
+    },
+    {
+      "url": "https://docs.google.com/picker?protocol=gadgets&origin=http%3A%2F%2F127.0.0.1%3A60087&oauth_token=<REDACTED>&developerKey=<REDACTED>&hostId=127.0.0.1&appId=123456789012&parent=http%3A%2F%2F127.0.0.1%3A60087%2Ffavicon.ico&ifls=1796124551132&nav=((%22all%22%2C%2C%7B%22includeFolders%22%3Afalse%7D))&rpcService=nc94judg7554&rpctoken=2un0poira5i6&thirdParty=true&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#rpctoken=2un0poira5i6&id=nc94judg7554&_gfid=nc94judg7554&parent=http%3A%2F%2F127.0.0.1%3A60087&pfname=",
+      "host": "docs.google.com",
+      "resourceType": "subFrame",
+      "statusCode": 403,
+      "headers": {}
+    },
+    {
+      "url": "https://www.google.com/images/errors/robot.png",
+      "host": "www.google.com",
+      "resourceType": "image",
+      "statusCode": 200,
+      "headers": {}
+    },
+    {
+      "url": "https://www.google.com/images/branding/googlelogo/1x/googlelogo_color_150x54dp.png",
+      "host": "www.google.com",
+      "resourceType": "image",
+      "statusCode": 200,
+      "headers": {}
+    },
+    {
+      "url": "https://accounts.google.com/ServiceLogin?service=wise&continue=https%3A%2F%2Fdocs.google.com%2Fpicker",
+      "host": "accounts.google.com",
+      "resourceType": "mainFrame",
+      "statusCode": 302,
+      "headers": {
+        "content-security-policy": [
+          "require-trusted-types-for 'script';report-uri /_/AccountsSigninPassiveLoginHttp/cspreport",
+          "script-src 'report-sample' 'nonce-2msi3a4rbY4WzADjaMymMQ' 'unsafe-inline';object-src 'none';base-uri 'self';report-uri /_/AccountsSigninPassiveLoginHttp/cspreport;worker-src 'self'",
+          "script-src 'unsafe-inline' 'unsafe-eval' blob: data: 'self' https://apis.google.com https://ssl.gstatic.com https://www.google.com https://www.googletagmanager.com https://www.gstatic.com https://www.google-analytics.com;report-uri /_/AccountsSigninPassiveLoginHttp/cspreport/allowlist"
+        ],
+        "location": [
+          "https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/picker&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1949218799:1796124478158001"
+        ],
+        "set-cookie": [
+          "<1 cookies>"
+        ]
+      }
+    },
+    {
+      "url": "https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/picker&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1949218799:1796124478158001",
+      "host": "accounts.google.com",
+      "resourceType": "mainFrame",
+      "statusCode": 200,
+      "headers": {
+        "content-security-policy": [
+          "script-src 'report-sample' 'nonce-YvVcKtAZjOp1maCI_lNouw' 'unsafe-inline';object-src 'none';base-uri 'self';report-uri /v3/signin/_/AccountsSignInUi/cspreport;worker-src 'self'",
+          "script-src 'unsafe-inline' 'unsafe-eval' blob: data: 'self' https://apis.google.com https://ssl.gstatic.com https://www.google.com https://www.googletagmanager.com https://www.gstatic.com https://www.google-analytics.com https://ssl.gstatic.com/external_hosted/lottie/lottie_light.js https://www.google.com/tools/feedback/ https://www.gstatic.com/feedback/js/ https://www.gstatic.com/inproduct_help/ https://www.gstatic.com/support/content/ https://www.gstatic.com/uservoice/feedback/client/web/live/ https://www.gstatic.com/uservoice/surveys/resources/prod/js/survey/ https://support.google.com/inapp/;report-uri /v3/signin/_/AccountsSignInUi/cspreport/allowlist",
+          "require-trusted-types-for 'script';report-uri /v3/signin/_/AccountsSignInUi/cspreport"
+        ],
+        "x-frame-options": [
+          "DENY"
+        ]
+      }
+    },
+    {
+      "url": "https://accounts.google.com/_/bscframe",
+      "host": "accounts.google.com",
+      "resourceType": "subFrame",
+      "statusCode": 200,
+      "headers": {
+        "content-security-policy": [
+          "script-src 'unsafe-eval';require-trusted-types-for 'script';object-src 'none'"
+        ],
+        "x-frame-options": [
+          "SAMEORIGIN"
+        ]
+      }
+    },
+    {
+      "url": "https://ssl.gstatic.com/images/branding/googlelogo/2x/googlelogo_color_74x24dp.png",
+      "host": "ssl.gstatic.com",
+      "resourceType": "image",
+      "statusCode": 200,
+      "headers": {}
+    },
+    {
+      "url": "https://accounts.youtube.com/accounts/CheckConnection?pmpo=https://accounts.google.com&v=2074738423&timestamp=1796124560805",
+      "host": "accounts.youtube.com",
+      "resourceType": "subFrame",
+      "statusCode": 200,
+      "headers": {
+        "content-security-policy": [
+          "frame-ancestors https://accounts.google.com",
+          "script-src 'report-sample' 'nonce-wDqm7m0Y6c9eJ9vW1paB2w' 'unsafe-inline';object-src 'none';base-uri 'self';report-uri /_/AccountsDomainCookiesCheckConnectionHttp/cspreport;worker-src 'self'",
+          "script-src 'unsafe-inline' 'unsafe-eval' blob: data: 'self' https://apis.google.com https://ssl.gstatic.com https://www.google.com https://www.googletagmanager.com https://www.gstatic.com https://www.google-analytics.com;report-uri /_/AccountsDomainCookiesCheckConnectionHttp/cspreport/allowlist",
+          "script-src 'unsafe-inline' 'unsafe-eval' blob: data:;report-uri /_/AccountsDomainCookiesCheckConnectionHttp/cspreport/fine-allowlist",
+          "require-trusted-types-for 'script';report-uri /_/AccountsDomainCookiesCheckConnectionHttp/cspreport"
+        ],
+        "x-frame-options": [
+          "ALLOW-FROM https://accounts.google.com"
+        ]
+      }
+    },
+    {
+      "url": "https://accounts.google.com/generate_204?qz6s7w",
+      "host": "accounts.google.com",
+      "resourceType": "image",
+      "statusCode": 204,
+      "headers": {}
+    }
+  ],
+  "consoleMessages": [],
+  "windowOpenCalls": [],
+  "iframeInfo": [
+    {
+      "url": "http://127.0.0.1:60087/picker?n=audit-nonce-1",
+      "name": "",
+      "text": "Choose in the Google Picker.",
+      "links": []
+    },
+    {
+      "url": "about:blank",
+      "name": "",
+      "text": "",
+      "links": []
+    },
+    {
+      "url": "https://docs.google.com/picker?protocol=gadgets&origin=http%3A%2F%2F127.0.0.1%3A60087&oauth_token=<REDACTED>&developerKey=<REDACTED>&hostId=127.0.0.1&appId=123456789012&parent=http%3A%2F%2F127.0.0.1%3A60087%2Ffavicon.ico&ifls=1796124551132&nav=((%22all%22%2C%2C%7B%22includeFolders%22%3Afalse%7D))&rpcService=nc94judg7554&rpctoken=2un0poira5i6&thirdParty=true&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#rpctoken=2un0poira5i6&id=nc94judg7554&_gfid=nc94judg7554&parent=http%3A%2F%2F127.0.0.1%3A60087&pfname=",
+      "name": "nc94judg7554",
+      "text": "403. That’s an error.\n\nWe're sorry, but you do not have access to this page. That’s all we know.",
+      "links": [
+        {
+          "href": "//www.google.com",
+          "role": null,
+          "tag": "A",
+          "target": null,
+          "text": ""
+        }
+      ]
+    }
+  ],
+  "signinTest": {
+    "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/picker&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1949218799:1796124478158001",
+    "events": [
+      {
+        "ev": "did-navigate",
+        "url": "https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/picker&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1949218799:1796124478158001"
+      }
+    ],
+    "bodyText": "Sign in\n\nto continue to Google Drive\n\nEmail or phone\n\nForgot email?\n\nNot your computer? Use Guest mode to sign in privately. Learn more about using Guest mode\n\nNext\nCreate account\nAfrikaans\nazərbaycan\nbosanski\ncatalà\nČeština\nCymraeg\nDansk\nDeutsch\neesti\nEnglish (United Kingdom)\nEnglish (United States)\nEspañol (España)\nEspañol (Latinoamérica)\neuskara\nFilipino\nFrançais (Canada)\nFrançais (France)\nGaeilge\ngalego\nHrvatski\nIndonesia\nisiZulu\níslenska\nItaliano\nKiswahili\nlatviešu\nlietuvių\nmagyar\nMelayu\nNederlands\nnorsk\no‘zbek\npolski\nPortuguês (Brasil)\nPortuguês (Portugal)\nromână\nshqip\nSlovenčina\nslovenščina\nsrpski (latinica)\nSuomi\nSvenska\nTiếng Việt\nTürkçe\nΕλληνικά\nбеларуская\nбългарски\nкыргызча\nқазақ тілі\nмакедонски\nмонгол\nРусский\nсрпски (ћирилица)\nУкраїнська\nქართული\nհայերեն\n‫עברית‬‎\n‫اردو‬‎\n‫العربي"
+  },
+  "hostsByType": {
+    "mainFrame": [
+      "127.0.0.1",
+      "accounts.google.com"
+    ],
+    "script": [
+      "127.0.0.1",
+      "apis.google.com"
+    ],
+    "xhr": [
+      "127.0.0.1"
+    ],
+    "subFrame": [
+      "accounts.google.com",
+      "accounts.youtube.com",
+      "docs.google.com"
+    ],
+    "image": [
+      "accounts.google.com",
+      "ssl.gstatic.com",
+      "www.google.com"
+    ]
+  }
+}

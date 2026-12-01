@@ -8,23 +8,28 @@ const bundle = await build({
   format: "esm",
   platform: "node",
   write: false,
-  // Ikon hanya dirujuk, tidak dirender di uji ini.
-  external: ["lucide-react"],
+  // Ikon dan toast hanya dirujuk, tidak dirender di uji ini.
+  external: ["lucide-react", "sonner"],
   alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) },
   // Konfigurasi Google kosong: sumber Drive harus tak tersedia di uji ini.
   define: { "import.meta.env": "{}" },
 });
-// lucide-react tidak dapat di-resolve dari data: URL; ganti impor eksternal dengan stub.
-const code = bundle.outputFiles[0].text.replace(
-  /import\s*\{([^}]*)\}\s*from\s*"lucide-react";/g,
-  (_m, names) =>
-    names
-      .split(",")
-      .map((n) => n.trim())
-      .filter(Boolean)
-      .map((n) => `const ${n.split(" as ").pop().trim()} = () => null;`)
-      .join("\n"),
-);
+// lucide-react dan sonner tidak dapat di-resolve dari data: URL; ganti impor eksternal dengan stub.
+const code = bundle.outputFiles[0].text
+  .replace(
+    /import\s*\{([^}]*)\}\s*from\s*"lucide-react";/g,
+    (_m, names) =>
+      names
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean)
+        .map((n) => `const ${n.split(" as ").pop().trim()} = () => null;`)
+        .join("\n"),
+  )
+  .replace(
+    /import\s*\{([^}]*)\}\s*from\s*"sonner";/g,
+    'const toast = Object.assign(() => null, { error: () => null });',
+  );
 const url = `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
 
 // DOM minimal: <input type=file> palsu yang bisa diskenariokan.
