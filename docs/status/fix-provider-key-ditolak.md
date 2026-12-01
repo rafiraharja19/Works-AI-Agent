@@ -1,6 +1,6 @@
 # Status: Perbaikan "Provider rejected the key" (audit kunci Gemini + pemetaan galat backend & UI)
 
-- Status: siap PR (menunggu CI `ci-ok` dan merge pemilik)
+- Status: selesai (merge ke main)
 - Diperbarui: 2026-12-01 (worker Orca Works Debugger, Antigravity)
 - Branch / worktree: `fix-provider-key-ditolak` di `D:\Works-AI-Agent\fix-provider-key-ditolak`
 - Persetujuan: pemilik 2026-12-01 (item 48: "Audit dan perbaiki ini.")
