@@ -16,6 +16,7 @@ Acuan konfigurasi workflow CI di `.github/workflows/` setelah migrasi dari runne
 
 ## Catatan Lingkungan Cloud
 - **Cache:** memakai cache bawaan `actions/setup-python@v5` (`pip`) dan `actions/setup-node@v4` (`npm`), ditambah `actions/cache@v4` untuk `services/agent/.venv` dan `node_modules` berkunci hash lockfile.
-- **TEMP/TMP di `windows-latest`:** diarahkan ke `${{ runner.temp }}` (`D:\a\_temp`) agar tidak memakai path pendek 8.3 bawaan (`C:\Users\RUNNER~1\...` vs `C:\Users\runneradmin\...`) yang memecah perbandingan path PowerShell di `desktop unit`.
+- **TEMP/TMP di `windows-latest`:** diarahkan ke `${{ runner.temp }}` (`D:\a\_temp`) di level step tes agar tidak memakai path pendek 8.3 bawaan (`C:\Users\RUNNER~1\...` vs `C:\Users\runneradmin\...`) yang memecah perbandingan path PowerShell di `desktop unit`.
+- **Animasi Windows di `windows-latest`:** Windows Server di runner cloud mematikan `SPI_SETCLIENTAREAANIMATION` bawaan sehingga Chromium mulai dengan `prefers-reduced-motion: reduce`; langkah prates menyalakannya agar sesuai desktop Windows nyata (uji `activity-interaksi` kursor streaming).
 - **Tanpa batasan buatan:** tidak ada `timeout-minutes` sempit atau pembatasan concurrency lintas PR; push baru pada PR yang sama tetap membatalkan run lama (`cancel-in-progress` hanya untuk `pull_request`, tidak untuk `main`).
 - **Rilis & publikasi:** tidak ada workflow rilis/publish di `.github/workflows/`; `npm run dist` dan `apps/desktop/scripts/publish-update.mjs` (Cloudflare R2) tetap dijalankan secara lokal.

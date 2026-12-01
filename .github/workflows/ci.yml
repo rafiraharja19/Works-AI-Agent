@@ -140,6 +140,10 @@ jobs:
         run: python scripts/ci_prepare.py venv
       - name: Build UI (dipakai shell Electron)
         run: npm run build -w @works/ui
+      - name: Aktifkan animasi Windows (windows-latest menonaktifkan SPI_SETCLIENTAREAANIMATION bawaan)
+        run: |
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinAnim { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d); }'
+          [WinAnim]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null
       - name: "Desktop (unit dan uji interaksi Electron)"
         env:
           TEMP: ${{ runner.temp }}

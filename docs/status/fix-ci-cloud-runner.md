@@ -26,7 +26,8 @@ Hanya ada 2 workflow di `.github/workflows/`:
 ## 3. Penyesuaian Lingkungan Cloud
 - Hapus langkah khusus runner lokal (`clean: false`, `git clean -ffdx -e node_modules -e services/agent/.venv`, bypass cache npm).
 - Aktifkan cache bawaan `actions/setup-python@v5` (`cache: "pip"`) dan `actions/setup-node@v4` (`cache: "npm"`), bersama `actions/cache@v4` untuk `services/agent/.venv` dan `node_modules`.
-- `TEMP` dan `TMP` di job `windows-latest` (`backend`, `desktop`) diarahkan ke `${{ runner.temp }}` (`D:\a\_temp`) untuk menghindari path pendek 8.3 `C:\Users\RUNNER~1\...` vs `C:\Users\runneradmin\...` yang menggagalkan `desktop unit` (`units.test.mjs:840`).
+- `TEMP` dan `TMP` di step tes `windows-latest` (`backend`, `desktop`) diarahkan ke `${{ runner.temp }}` (`D:\a\_temp`) untuk menghindari path pendek 8.3 `C:\Users\RUNNER~1\...` vs `C:\Users\runneradmin\...` yang menggagalkan `desktop unit` (`units.test.mjs:840`).
+- `SPI_SETCLIENTAREAANIMATION` dinyalakan sebelum `desktop` di `windows-latest` karena Windows Server cloud mematikan animasi bawaan (`prefers-reduced-motion: reduce`), yang menyebabkan 1/100 cek `activity-interaksi` (kursor streaming tema pertama) gagal sebelum emulasi media dipanggil.
 - Runner lokal di `D:\actions-runner\...` tidak disentuh. Variabel repo `CI_RUNNER` tidak dihapus agar cabang/PR lain yang belum rebase tidak terganggu.
 
 ## 4. Waktu Run Sebelum vs Sesudah
