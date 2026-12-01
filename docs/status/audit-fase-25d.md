@@ -11,7 +11,7 @@
 Tidak ada.
 
 ### Sedang
-- **S-1. "Selesai bila" 25d.6 belum penuh.** Tombol unduh yang tidak lewat `SaveMenu` masih hanya mengunduh lokal: `chat-artifact-image.tsx:45` (`<a download>`), `lib/chat-export.ts:282` (`downloadTextFile`, ekspor percakapan), dan kartu Files di rail (`inspector/files-card.tsx:304`, `save(..., "local")`). Kartu file dan aksi chat lain juga belum tercakup. Blok kode, dokumen, pratinjau berkas, diagram, dan tabel sudah memakai `SaveMenu`. Saran: irisan lanjutan sebelum atau bersama 25b. Sudah ditulis di catatan rilis sebagai batasan.
+- **S-1. "Selesai bila" 25d.6 belum penuh — SELESAI (2026-12-01, `fix-25d-s1`, lihat `docs/status/fase-25d-fix-s1.md`).** Ketiga tombol unduh yang sebelumnya hanya mengunduh lokal (`chat-artifact-image.tsx`, `chat-export-dialog.tsx`/`lib/chat-export.ts`, dan `inspector/files-card.tsx`) kini memakai `SaveMenu`/`SaveMenuItems` bersama; tanpa Drive perilaku unduh lokal tetap sama. Bukti tiga tema: `docs/status/komparasi/bukti/fase-25d-fix-s1/`.
 - **S-2. Risiko terbuka: uji langsung pemilik belum ada.** (a) Picker Google asli di jendela modal 25d.5b belum dicoba pemilik; Google bisa menolak memuat atau meminta masuk ulang di profil tanpa cookie. Bukti Electron memakai pendengar Picker tiruan. (b) Simpan ke Drive (25d.6) dengan Google nyata belum diuji; responsnya disimulasikan. Pembanding: uji langsung 25d.5 (2026-11-28) lulus untuk Connect, Picker di browser sistem, dan sumber Drive di Attach. Bila (a) gagal, jalur cadangan adalah Picker di browser sistem seperti 25d.5.
 
 ### Rendah
@@ -32,7 +32,7 @@ Tidak ada.
 | 25d.5 Drive sebagai sumber | lihat `fase-25d-5.md` | Terpenuhi | Uji langsung pemilik lulus 2026-11-28; backend 19 uji |
 | 25d.5a Pengaturan Google | lihat `fase-25d-5a.md` | Terpenuhi | D8, 16 cek Electron; 5 uji backend |
 | 25d.5b Picker dalam Works | #803 | Terpenuhi dengan S-2(a) | Jendela modal terkunci; belum diuji dengan Google asli |
-| 25d.6 Simpan ke Drive | #802 | Terpenuhi sebagian (S-1) | 13 cek Electron |
+| 25d.6 Simpan ke Drive | #802, `fix-25d-s1` | Terpenuhi | 13 cek Electron (#802) + 25 cek Electron S-1 (`fase-25d-fix-s1`) |
 
 ## Daftar periksa works-design §13
 Diperiksa pada berkas yang berubah di 25d. Butir 3, 4, 5, dan 11 dicek mekanis dengan grep; sisanya lewat tangkapan layar tiga tema. Hasil: lulus, kecuali R-4 (warna lepas yang sudah ada sebelum 25d). Penyimpangan aksesibilitas KC-1 tetap sesuai keputusan pemilik 2026-11-27.
@@ -70,4 +70,3 @@ Folder `docs/status/komparasi/bukti/fase-25d-7/`, 1280x800, tema light, dark, ta
 ## Risiko terbuka untuk pemilik
 1. Uji langsung Picker asli di jendela modal (S-2a).
 2. Save to Drive dengan Google nyata (S-2b).
-3. Cakupan 25d.6 belum mencakup kartu file, artefak gambar, ekspor percakapan, dan aksi chat lain (S-1).

@@ -20,8 +20,8 @@ export function useSaveFile() {
   useEffect(() => preloadSinks(), []);
 
   const save = useCallback(
-    async (getBlob: () => Promise<Blob>, name: string, sink: SinkId = "local") => {
-      if (busy) return;
+    async (getBlob: () => Promise<Blob>, name: string, sink: SinkId = "local"): Promise<boolean> => {
+      if (busy) return false;
       setBusy(true);
       try {
         const result = await saveLazy(getBlob, name, sink);
@@ -32,11 +32,14 @@ export function useSaveFile() {
               ...(url ? { label: "Open", onClick: () => window.open(url, "_blank", "noopener,noreferrer") } : {}),
             });
           }
+          return true;
         } else if (result.code !== "cancelled") {
           notify.error(FILE_ERROR_TEXT[result.code], { retry: () => void save(getBlob, name, sink) });
         }
+        return false;
       } catch {
         notify.error("Could not save the file. Please try again.", { retry: () => void save(getBlob, name, sink) });
+        return false;
       } finally {
         setBusy(false);
       }

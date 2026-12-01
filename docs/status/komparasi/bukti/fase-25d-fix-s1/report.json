@@ -1,0 +1,139 @@
+{
+  "checks": {
+    "light: tema aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "light",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    "light: kartu Files membuka SaveMenuItems": {
+      "ok": true,
+      "detail": null
+    },
+    "light: kartu Files toast sukses dengan Open": {
+      "ok": true,
+      "detail": null
+    },
+    "light: artefak gambar membuka SaveMenu": {
+      "ok": true,
+      "detail": null
+    },
+    "light: artefak gambar toast sukses dengan Open": {
+      "ok": true,
+      "detail": null
+    },
+    "light: dialog Export chat terbuka": {
+      "ok": true,
+      "detail": null
+    },
+    "light: dialog Export chat membuka SaveMenu": {
+      "ok": true,
+      "detail": null
+    },
+    "light: ekspor chat toast sukses dengan Open dan dialog tertutup": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: tema aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "bg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark: kartu Files membuka SaveMenuItems": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: kartu Files toast sukses dengan Open": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: artefak gambar membuka SaveMenu": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: artefak gambar toast sukses dengan Open": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: dialog Export chat terbuka": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: dialog Export chat membuka SaveMenu": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: ekspor chat toast sukses dengan Open dan dialog tertutup": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: tema aktif": {
+      "ok": true,
+      "detail": {
+        "theme": "tasku-light",
+        "bg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light: kartu Files membuka SaveMenuItems": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: kartu Files toast sukses dengan Open": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: artefak gambar membuka SaveMenu": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: artefak gambar toast sukses dengan Open": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: dialog Export chat terbuka": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: dialog Export chat membuka SaveMenu": {
+      "ok": true,
+      "detail": null
+    },
+    "tasku-light: ekspor chat toast sukses dengan Open dan dialog tertutup": {
+      "ok": true,
+      "detail": null
+    },
+    "tanpa kunci atau token di UI maupun localStorage": {
+      "ok": true,
+      "detail": null
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "dark": {
+      "theme": "dark",
+      "bg": "rgb(28, 28, 30)"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bg": "rgb(243, 236, 220)"
+    }
+  },
+  "screenshots": [
+    "files-card-menu-light-1280.png",
+    "artifact-image-menu-light-1280.png",
+    "chat-export-menu-light-1280.png",
+    "files-card-menu-dark-1280.png",
+    "artifact-image-menu-dark-1280.png",
+    "chat-export-menu-dark-1280.png",
+    "files-card-menu-tasku-light-1280.png",
+    "artifact-image-menu-tasku-light-1280.png",
+    "chat-export-menu-tasku-light-1280.png"
+  ],
+  "failures": []
+}

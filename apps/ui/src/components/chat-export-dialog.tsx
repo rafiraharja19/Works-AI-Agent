@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, FileCode2, FileText, FileType, Loader2 } from "lucide-react";
 import { apiJson } from "@/lib/api";
-import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
+import { buildConversationExport, exportConversationFilename, type ConversationExportFormat } from "@/lib/chat-export";
 import { listMessages } from "@/lib/conversations";
+import { SaveMenu } from "@/components/files/save-menu";
 import {
   Dialog,
   DialogContent,
@@ -82,22 +83,26 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
   const rangeValid = scope === "all" || (from >= 1 && to >= from && to <= total);
   const clamp = (value: string) => Math.min(Math.max(Number(value) || 1, 1), Math.max(total, 1));
 
-  const handleDownload = async () => {
+  const buildExport = () =>
+    buildConversationExport(title || "New chat", rows, format === "pdf" ? "html" : format, {
+      chapters: useChapters && hasChapters ? chapters : undefined,
+      range: scope === "range" ? { from, to } : undefined,
+    });
+
+  const exportBlob = async () => {
+    const exported = buildExport();
+    return new Blob([exported.content], { type: exported.mime });
+  };
+
+  const handlePdfDownload = async () => {
     if (busy || total === 0 || !rangeValid) return;
     setBusy(true);
     setFailed(false);
     try {
-      const exported = buildConversationExport(title || "New chat", rows, format === "pdf" ? "html" : format, {
-        chapters: useChapters && hasChapters ? chapters : undefined,
-        range: scope === "range" ? { from, to } : undefined,
-      });
-      if (format === "pdf") {
-        // PDF dibuat proses utama Electron: dialog simpan sistem, lalu printToPDF. Dibatalkan = dialog tetap terbuka, tanpa galat.
-        const result = await window.works?.desktop?.exportPdf?.({ html: exported.content, filename: exported.filename });
-        if (!result?.saved) return;
-      } else {
-        downloadExport(exported);
-      }
+      const exported = buildExport();
+      // PDF dibuat proses utama Electron: dialog simpan sistem, lalu printToPDF. Dibatalkan = dialog tetap terbuka, tanpa galat.
+      const result = await window.works?.desktop?.exportPdf?.({ html: exported.content, filename: exported.filename });
+      if (!result?.saved) return;
       onOpenChange(false);
     } catch {
       setFailed(true);
@@ -183,10 +188,26 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" disabled={busy || total === 0 || !rangeValid} onClick={() => void handleDownload()}>
-            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
-            {busy ? "Exporting…" : "Download"}
-          </Button>
+          {format === "pdf" ? (
+            <Button variant="primary" size="sm" disabled={busy || total === 0 || !rangeValid} onClick={() => void handlePdfDownload()}>
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
+              {busy ? "Exporting…" : "Download"}
+            </Button>
+          ) : (
+            <SaveMenu
+              getBlob={exportBlob}
+              name={exportConversationFilename(title || "New chat", format)}
+              disabled={busy || total === 0 || !rangeValid}
+              onSaved={() => onOpenChange(false)}
+            >
+              {({ busy: saving }) => (
+                <Button variant="primary" size="sm" disabled={busy || saving || total === 0 || !rangeValid}>
+                  {busy || saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
+                  {busy || saving ? "Exporting…" : "Download"}
+                </Button>
+              )}
+            </SaveMenu>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

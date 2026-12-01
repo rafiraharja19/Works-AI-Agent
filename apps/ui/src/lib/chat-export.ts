@@ -277,6 +277,16 @@ export function buildConversationExport(
   };
 }
 
+export function exportConversationFilename(
+  title: string | null | undefined,
+  format: ConversationExportFormat,
+  now = new Date(),
+): string {
+  const conversationTitle = title?.trim() || "percakapan";
+  const ext = { markdown: "md", html: "html", text: "txt" }[format];
+  return `works-${slugifyTitle(conversationTitle)}-${localDateStamp(now)}.${ext}`;
+}
+
 /** Memicu unduhan berkas yang sudah dibangun di browser tanpa mengirim data ke backend. */
 export function downloadExport(exported: ConversationExport): void {
   downloadTextFile(exported.filename, exported.content, exported.mime);
