@@ -71,9 +71,7 @@ ERROR_CLASSES.push({
 const COLOR_LITERAL_FILES = [
   "src/components/chat-artifact-diagram.tsx",
   "src/components/chat-artifact-webapp.tsx",
-  "src/components/chat-code-block.tsx",
-  "src/components/code-view.tsx", // sorotan Cari kuning dan latar hunk diff, sama dengan chat-code-block
-  "src/components/chat-office-preview.tsx",
+  "src/components/code-view.tsx", // sorotan Cari kuning dan latar hunk diff
   "src/components/file-type-icon.tsx",
   "src/components/files/google-drive-icon.tsx", // warna merek logo Google Drive (25d.5)
   "src/components/provider-logo.tsx", // warna merek logo provider lokal dan palet cadangan (25d.3)

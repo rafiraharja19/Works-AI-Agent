@@ -69,6 +69,8 @@ const REQUIRED = [
   "--status-danger", "--status-danger-text", "--status-info", "--status-info-text",
   "--success", "--warning", "--info", "--overlay",
   "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5",
+  "--code-match-bg", "--code-match-active-bg", "--code-match-active-fg", "--code-match-active-ring",
+  "--code-line-highlight-bg", "--code-line-highlight-bar",
 ];
 
 describe("token warna", () => {

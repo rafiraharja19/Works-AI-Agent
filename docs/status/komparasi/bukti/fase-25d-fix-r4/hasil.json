@@ -1,0 +1,237 @@
+{
+  "checks": {
+    "light: tema aktif": {
+      "ok": true,
+      "detail": "rgb(255, 255, 255)"
+    },
+    "light: semua token --code-* terdefinisi": {
+      "ok": true,
+      "detail": {
+        "bg": "#facc151f",
+        "bar": "#facc15"
+      }
+    },
+    "light: sorotan baris code block tampil": {
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "inlineBg": "var(--code-line-highlight-bg)",
+        "inlineShadow": "inset 3px 0 0 var(--code-line-highlight-bar)",
+        "computedBg": "rgba(250, 204, 21, 0.12)",
+        "computedShadow": "rgb(250, 204, 21) 3px 0px 0px 0px inset"
+      }
+    },
+    "light: klik Preview DOCX": {
+      "ok": true
+    },
+    "light: iframe ChatOfficePreview terisi": {
+      "ok": true
+    },
+    "light: pratinjau DOCX memakai token --bg/--fg/--border tema": {
+      "ok": true,
+      "detail": {
+        "hasBg": true,
+        "hasFg": true,
+        "hasBorder": true,
+        "hasTable": true,
+        "bg": "#fff",
+        "fg": "#000",
+        "border": "#3c3c434a"
+      }
+    },
+    "light: modal pratinjau ditutup": {
+      "ok": true
+    },
+    "dark: tema aktif": {
+      "ok": true,
+      "detail": "rgb(28, 28, 30)"
+    },
+    "dark: semua token --code-* terdefinisi": {
+      "ok": true,
+      "detail": {
+        "bg": "#facc151f",
+        "bar": "#facc15"
+      }
+    },
+    "dark: sorotan baris code block tampil": {
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "inlineBg": "var(--code-line-highlight-bg)",
+        "inlineShadow": "inset 3px 0 0 var(--code-line-highlight-bar)",
+        "computedBg": "rgba(250, 204, 21, 0.12)",
+        "computedShadow": "rgb(250, 204, 21) 3px 0px 0px 0px inset"
+      }
+    },
+    "dark: klik Preview DOCX": {
+      "ok": true
+    },
+    "dark: iframe ChatOfficePreview terisi": {
+      "ok": true
+    },
+    "dark: pratinjau DOCX memakai token --bg/--fg/--border tema": {
+      "ok": true,
+      "detail": {
+        "hasBg": true,
+        "hasFg": true,
+        "hasBorder": true,
+        "hasTable": true,
+        "bg": "#1c1c1e",
+        "fg": "#fff",
+        "border": "#54545899"
+      }
+    },
+    "dark: modal pratinjau ditutup": {
+      "ok": true
+    },
+    "tasku-light: tema aktif": {
+      "ok": true,
+      "detail": "rgb(243, 236, 220)"
+    },
+    "tasku-light: semua token --code-* terdefinisi": {
+      "ok": true,
+      "detail": {
+        "bg": "#facc151f",
+        "bar": "#facc15"
+      }
+    },
+    "tasku-light: sorotan baris code block tampil": {
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "inlineBg": "var(--code-line-highlight-bg)",
+        "inlineShadow": "inset 3px 0 0 var(--code-line-highlight-bar)",
+        "computedBg": "rgba(250, 204, 21, 0.12)",
+        "computedShadow": "rgb(250, 204, 21) 3px 0px 0px 0px inset"
+      }
+    },
+    "tasku-light: klik Preview DOCX": {
+      "ok": true
+    },
+    "tasku-light: iframe ChatOfficePreview terisi": {
+      "ok": true
+    },
+    "tasku-light: pratinjau DOCX memakai token --bg/--fg/--border tema": {
+      "ok": true,
+      "detail": {
+        "hasBg": true,
+        "hasFg": true,
+        "hasBorder": true,
+        "hasTable": true,
+        "bg": "#f3ecdc",
+        "fg": "#1a1610",
+        "border": "#1a16101f"
+      }
+    },
+    "tasku-light: modal pratinjau ditutup": {
+      "ok": true
+    },
+    "tiga tema menghasilkan warna latar berbeda": {
+      "ok": true,
+      "detail": [
+        "rgb(255, 255, 255)",
+        "rgb(28, 28, 30)",
+        "rgb(243, 236, 220)"
+      ]
+    },
+    "0 galat konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "themes": {
+    "light": {
+      "theme": "light",
+      "bodyBg": "rgb(255, 255, 255)",
+      "codeMatchBg": "#facc154d",
+      "codeMatchActiveBg": "#facc15",
+      "codeMatchActiveFg": "#1a1610",
+      "codeMatchActiveRing": "#fde68a",
+      "codeLineHighlightBg": "#facc151f",
+      "codeLineHighlightBar": "#facc15",
+      "bg": "#fff",
+      "fg": "#000",
+      "border": "#3c3c434a"
+    },
+    "dark": {
+      "theme": "dark",
+      "bodyBg": "rgb(28, 28, 30)",
+      "codeMatchBg": "#facc154d",
+      "codeMatchActiveBg": "#facc15",
+      "codeMatchActiveFg": "#1a1610",
+      "codeMatchActiveRing": "#fde68a",
+      "codeLineHighlightBg": "#facc151f",
+      "codeLineHighlightBar": "#facc15",
+      "bg": "#1c1c1e",
+      "fg": "#fff",
+      "border": "#54545899"
+    },
+    "tasku-light": {
+      "theme": "tasku-light",
+      "bodyBg": "rgb(243, 236, 220)",
+      "codeMatchBg": "#facc154d",
+      "codeMatchActiveBg": "#facc15",
+      "codeMatchActiveFg": "#1a1610",
+      "codeMatchActiveRing": "#fde68a",
+      "codeLineHighlightBg": "#facc151f",
+      "codeLineHighlightBar": "#facc15",
+      "bg": "#f3ecdc",
+      "fg": "#1a1610",
+      "border": "#1a16101f"
+    }
+  },
+  "tokens": {
+    "light": {
+      "count": 3,
+      "inlineBg": "var(--code-line-highlight-bg)",
+      "inlineShadow": "inset 3px 0 0 var(--code-line-highlight-bar)",
+      "computedBg": "rgba(250, 204, 21, 0.12)",
+      "computedShadow": "rgb(250, 204, 21) 3px 0px 0px 0px inset"
+    },
+    "dark": {
+      "count": 3,
+      "inlineBg": "var(--code-line-highlight-bg)",
+      "inlineShadow": "inset 3px 0 0 var(--code-line-highlight-bar)",
+      "computedBg": "rgba(250, 204, 21, 0.12)",
+      "computedShadow": "rgb(250, 204, 21) 3px 0px 0px 0px inset"
+    },
+    "tasku-light": {
+      "count": 3,
+      "inlineBg": "var(--code-line-highlight-bg)",
+      "inlineShadow": "inset 3px 0 0 var(--code-line-highlight-bar)",
+      "computedBg": "rgba(250, 204, 21, 0.12)",
+      "computedShadow": "rgb(250, 204, 21) 3px 0px 0px 0px inset"
+    }
+  },
+  "office": {
+    "light": {
+      "hasBg": true,
+      "hasFg": true,
+      "hasBorder": true,
+      "hasTable": true,
+      "bg": "#fff",
+      "fg": "#000",
+      "border": "#3c3c434a"
+    },
+    "dark": {
+      "hasBg": true,
+      "hasFg": true,
+      "hasBorder": true,
+      "hasTable": true,
+      "bg": "#1c1c1e",
+      "fg": "#fff",
+      "border": "#54545899"
+    },
+    "tasku-light": {
+      "hasBg": true,
+      "hasFg": true,
+      "hasBorder": true,
+      "hasTable": true,
+      "bg": "#f3ecdc",
+      "fg": "#1a1610",
+      "border": "#1a16101f"
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}
