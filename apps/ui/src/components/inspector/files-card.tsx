@@ -1,15 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileText, ImageIcon, ListChecks, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, FileText, ImageIcon, ListChecks, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
+import { SaveMenuItems } from "@/components/files/save-menu";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { checkpointBaseName, findMatchingFileArtifact, openCheckpointInPreview } from "@/lib/checkpoint-preview";
 import { checkpointsApi, type CheckpointFile } from "@/lib/checkpoints-api";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useSaveFile } from "@/lib/files/use-save-file";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { isArtifactPreview, isDiffPreview, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
@@ -52,6 +52,7 @@ export function isOutputFile(entry: ArtifactEntry): boolean {
 }
 
 type RowAction = { label: string; icon: LucideIcon; run: () => void | Promise<void> };
+type RowSaveSource = { getBlob: () => Promise<Blob>; name: string };
 
 /** Baris `.li` 24px (6.4): klik = aksi utama; ⋯ saat hover/fokus, klik kanan, dan Shift+F10 membuka menu yang sama (6.4a varian C). */
 function FileRow({
@@ -61,6 +62,7 @@ function FileRow({
   meta,
   active,
   onPrimary,
+  saveSource,
   actions,
   menuLabel,
 }: {
@@ -70,10 +72,12 @@ function FileRow({
   meta?: string;
   active?: boolean;
   onPrimary?: () => void;
+  saveSource?: RowSaveSource;
   actions: RowAction[];
   menuLabel: string;
 }) {
   const [open, setOpen] = useState(false);
+  const hasMenu = Boolean(saveSource) || actions.length > 0;
   const body = (
     <>
       {iconNode ?? (Icon ? <Icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" /> : null)}
@@ -83,7 +87,7 @@ function FileRow({
   return (
     <div
       onContextMenu={(event) => {
-        if (actions.length === 0) return;
+        if (!hasMenu) return;
         event.preventDefault();
         setOpen(true);
       }}
@@ -100,11 +104,11 @@ function FileRow({
         <div className="flex h-6 min-w-0 flex-1 items-center gap-2">{body}</div>
       )}
       {meta && (
-        <span className={cn("shrink-0 text-footnote tabular-nums text-muted-foreground", actions.length > 0 && "group-hover:hidden group-focus-within:hidden", open && "hidden")}>
+        <span className={cn("shrink-0 text-footnote tabular-nums text-muted-foreground", hasMenu && "group-hover:hidden group-focus-within:hidden", open && "hidden")}>
           {meta}
         </span>
       )}
-      {actions.length > 0 && (
+      {hasMenu && (
         <DropdownMenu open={open} onOpenChange={setOpen}>
           <DropdownMenuTrigger asChild>
             <UnstyledButton
@@ -120,6 +124,8 @@ function FileRow({
             </UnstyledButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {saveSource && <SaveMenuItems getBlob={saveSource.getBlob} name={saveSource.name} />}
+            {saveSource && actions.length > 0 && <DropdownMenuSeparator />}
             {actions.map(({ label, icon: ActionIcon, run }) => (
               <DropdownMenuItem key={label} onSelect={() => void run()}>
                 <ActionIcon aria-hidden="true" />
@@ -198,7 +204,6 @@ export function FilesCard({
   const toggleSection = (key: keyof typeof collapsed) =>
     setCollapsed((previous) => ({ ...previous, [key]: !previous[key] }));
 
-  const { save } = useSaveFile();
   const preview = (item: UploadedItem) => {
     if (!item.fileId) return;
     openFilePreview({
@@ -298,12 +303,8 @@ export function FilesCard({
             {!collapsed.uploaded && (
               <div>
                 {uploaded.map((item) => {
-                  const actions: RowAction[] = [];
-                  if (item.fileId) {
-                    const fileId = item.fileId;
-                    actions.push({ label: "Download file", icon: Download, run: () => void save(chatFileBlob(fileId), item.name, "local") });
-                  }
-                  actions.push({ label: "Jump to message", icon: MapPin, run: () => onJumpToMessage?.(item.messageId) });
+                  const saveSource = item.fileId ? { getBlob: chatFileBlob(item.fileId), name: item.name } : undefined;
+                  const actions: RowAction[] = [{ label: "Jump to message", icon: MapPin, run: () => onJumpToMessage?.(item.messageId) }];
                   return (
                     <FileRow
                       key={item.key}
@@ -312,6 +313,7 @@ export function FilesCard({
                       meta={item.size ? formatBytes(item.size) : undefined}
                       active={Boolean(item.fileId && activePreview && !isArtifactPreview(activePreview) && !isDiffPreview(activePreview) && activePreview.fileId === item.fileId)}
                       onPrimary={item.fileId ? () => preview(item) : undefined}
+                      saveSource={saveSource}
                       actions={actions}
                       menuLabel="File actions"
                     />

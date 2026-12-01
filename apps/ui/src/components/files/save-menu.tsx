@@ -20,6 +20,8 @@ type SaveSource = {
   /** Malas: export baru jalan saat dipilih. */
   getBlob: () => Promise<Blob>;
   name: string;
+  /** Dipanggil hanya setelah simpan lokal atau Drive berhasil. */
+  onSaved?: () => void;
 };
 
 /**
@@ -28,9 +30,14 @@ type SaveSource = {
  * satu varian format: tanpa Drive item biasa, dengan Drive submenu berisi tiga item itu.
  * Dipakai di dalam `DropdownMenuContent` mana pun; `SaveMenu` memakainya untuk tombol sendiri.
  */
-export function SaveMenuItems({ getBlob, name, label }: SaveSource & { label?: string }) {
+export function SaveMenuItems({ getBlob, name, label, onSaved }: SaveSource & { label?: string }) {
   const { busy, save, folder, driveReady, changeFolder } = useSaveFile();
-  const download = () => void save(getBlob, name, "local");
+  const run = (sink: "local" | "drive") => {
+    void save(getBlob, name, sink).then((ok) => {
+      if (ok) onSaved?.();
+    });
+  };
+  const download = () => run("local");
 
   if (!driveReady) {
     return (
@@ -46,7 +53,7 @@ export function SaveMenuItems({ getBlob, name, label }: SaveSource & { label?: s
         <Download aria-hidden />
         Download
       </DropdownMenuItem>
-      <DropdownMenuItem disabled={busy} onSelect={() => void save(getBlob, name, "drive")}>
+      <DropdownMenuItem disabled={busy} onSelect={() => run("drive")}>
         <GoogleDriveIcon className="icon-sm" aria-hidden />
         <DropdownMenuItemText description={folder?.name ?? "My Drive"}>Save to Google Drive</DropdownMenuItemText>
       </DropdownMenuItem>
@@ -75,6 +82,7 @@ export function SaveMenu({
   getBlob,
   name,
   disabled,
+  onSaved,
   children,
 }: SaveSource & {
   disabled?: boolean;
@@ -83,7 +91,10 @@ export function SaveMenu({
   const { busy, save, driveReady } = useSaveFile();
   if (!driveReady) {
     return cloneElement(children({ busy }), {
-      onClick: () => void save(getBlob, name, "local"),
+      onClick: () =>
+        void save(getBlob, name, "local").then((ok) => {
+          if (ok) onSaved?.();
+        }),
       disabled: disabled || busy,
     });
   }
@@ -91,7 +102,7 @@ export function SaveMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{cloneElement(children({ busy }), { disabled: disabled || busy })}</DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <SaveMenuItems getBlob={getBlob} name={name} />
+        <SaveMenuItems getBlob={getBlob} name={name} onSaved={onSaved} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
