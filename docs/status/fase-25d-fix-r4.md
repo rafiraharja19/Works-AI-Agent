@@ -1,6 +1,6 @@
 # Status: Fase 25d perbaikan R-4 (warna hex di luar token)
 
-- Status: berjalan (implementasi dan uji Electron 3 tema selesai, bersiap buka PR)
+- Status: menunggu CI `ci-ok` (PR #811 dibuka; merge menunggu koordinator/pemilik)
 - Diperbarui: 2026-12-01 (worker Orca Antigravity)
 - Branch / worktree: `fix-25d-r4` di `D:\Works-AI-Agent\fix-25d-r4`
 - Rujukan: `docs/status/audit-fase-25d.md` (temuan R-4), `docs/design/works-design.md` §13 & Lampiran A §11.
