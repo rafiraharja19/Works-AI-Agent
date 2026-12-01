@@ -1,6 +1,6 @@
 # Status: Fase 25d.6 Save to Google Drive di semua download (UI)
 
-- Status: siap merge (PR #802, CI `ci-ok` hijau; merge menunggu izin pemilik)
+- Status: selesai (PR #802 di-merge 2026-11-28)
 - Diperbarui: 2026-11-28 (worker Orca spec 25d.6)
 - Branch / worktree: `fase-25d-6-save-menu` di `D:\Works-AI-Agent\fase-25d-6-save-menu`
 - Rujukan: 25d.5 (`docs/status/fase-25d-5.md`), `docs/design/works-design.md`.

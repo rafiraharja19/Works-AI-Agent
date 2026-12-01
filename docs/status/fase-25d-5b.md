@@ -1,6 +1,6 @@
 # Status: Fase 25d.5b Picker Drive di dalam Works
 
-- Status: implementasi selesai, PR dibuka; menunggu CI `ci-ok` dan uji langsung pemilik dengan Google nyata.
+- Status: selesai (PR #803 di-merge 2026-11-28; uji langsung pemilik dengan Google nyata masih terbuka, lihat S-2a di `audit-fase-25d.md`)
 - Branch: `fase-25d-5b-picker-dalam-works` (dari `main` setelah #800). Keputusan pemilik 2026-11-28: opsi A, jendela Picker di dalam Works.
 
 ## Perubahan
