@@ -1,8 +1,9 @@
 # Status: Migrasi CI ke GitHub Cloud Runner (`fix-ci-cloud-runner`)
 
-- Status: memantau run CI kedua di PR #815 setelah penyesuaian lingkungan cloud
+- Status: selesai, PR #815 siap merge (`ci-ok` dan `Keamanan` hijau di GitHub cloud runner)
 - Diperbarui: 2026-12-01 (worker Orca Works Ops, Antigravity)
 - Branch / worktree: `fix-ci-cloud-runner` di `D:\Works-AI-Agent\fix-ci-cloud-runner`
+- PR: #815 (`https://github.com/rafiraharja19/Works-AI-Agent/pull/815`)
 - Dasar: perintah pemilik 2026-12-01 (item 51 — kuota bulanan GitHub Actions reset; pindah CI dari runner lokal ke GitHub cloud runner tanpa batasan buatan).
 
 ## 1. Inventaris `.github/workflows/`
@@ -33,15 +34,31 @@ Hanya ada 2 workflow di `.github/workflows/`:
 ## 4. Waktu Run Sebelum vs Sesudah
 
 ### Sebelum (runner lokal self-hosted, run selesai terakhir di `main` @ `1b4dbb4b`)
-- **CI (run `46656152509`)**: total **27m 21s**
+- **CI (run `46656152509`)**: total wall-clock **27m 21s**
   - `changes`: 17s
   - `ui-desktop`: 7m 09s
   - `backend (shard 1/2)`: 15m 12s
   - `backend (shard 2/2)`: 24m 40s
   - `ci-ok`: 25s
-- **Keamanan (run `46656152372`)**: total **2m 39s**
+- **Keamanan (run `46656152372`)**: total wall-clock **2m 39s**
   - `audit`: 1m 28s
   - `gitleaks`: 58s
 
-### Sesudah (GitHub cloud runner, PR #815)
-- *(Akan diisi setelah run CI & Keamanan di PR #815 selesai dan `ci-ok` hijau.)*
+### Sesudah (GitHub cloud runner, PR #815 @ `0b81d927`, pasca-merge `origin/main`)
+- **CI (run `46672064345`, `ci-ok` hijau)**: total wall-clock satu lintasan **~7m 37s** (**3,6x lebih cepat** dari 27m 21s)
+  - `changes` (`ubuntu-latest`): 4s
+  - `ui` (`ubuntu-latest`): 7m 29s
+  - `desktop` (`windows-latest`): 5m 36s
+  - `backend (shard 1/4)` (`windows-latest`): 7m 01s
+  - `backend (shard 2/4)` (`windows-latest`): 7m 25s *(lulus pada rerun `--failed` setelah flake tunggal `test_model_catalog.py:228`)*
+  - `backend (shard 3/4)` (`windows-latest`): 4m 30s
+  - `backend (shard 4/4)` (`windows-latest`): 5m 55s
+  - `ci-ok` (`ubuntu-latest`): 4s
+- **Keamanan (run `46672063994`, hijau)**: total wall-clock **44s** (**3,6x lebih cepat** dari 2m 39s; **0 menit Windows**)
+  - `gitleaks` (`ubuntu-latest`): 28s
+  - `audit` (`ubuntu-latest`): 40s
+
+### Pemakaian Menit Windows (run CI penuh)
+- Total eksekusi `windows-latest` (`desktop` + 4 shard `backend`): **30m 27s** aktual (**33 menit** terbulatkan per job = **66 menit kuota** pada pengali 2x Windows).
+- Total eksekusi `ubuntu-latest` (`changes`, `ui`, `ci-ok`, `gitleaks`, `audit`): **~12 menit kuota** (1x).
+- Pada PR yang hanya menyentuh `apps/**` (`backend` dilewati): hanya `desktop` yang memakai Windows (**6 menit** = 12 menit kuota).
