@@ -1,6 +1,6 @@
 # Status: Fase 25d.5a Settings › Models & keys › Google (UI + backend)
 
-- Status: berjalan (siap PR & pantau CI)
+- Status: selesai (PR #799 di-merge 2026-11-28)
 - Diperbarui: 2026-11-28 07:51 WIB (worker Antigravity `orca_session_id:e4915c0d`, Gemini 4 Neon High — Works Backend & Works UI)
 - Branch / worktree: `fase-25d-5a-google-settings-2` di `D:\Works-AI-Agent\fase-25d-5a-google-settings-2`
 - Rujukan: [rencana-fase-25-34.md](../design/rencana-fase-25-34.md) (baris 25d.5a), [mockup-fase-25d.html](../design/mockup-fase-25d.html) (tab D8), [ARCHITECTURE.md](../ARCHITECTURE.md) (§10 ADR spike, keputusan D-1/D-2/D-3), [security-model.md](../security-model.md), [works-design.md](../design/works-design.md) (§13)

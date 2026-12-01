@@ -1,6 +1,6 @@
 # Status: Fase 25d.4 Spike masuk Google untuk Drive di Electron
 
-- Status: menunggu pemilik
+- Status: selesai (PR #795 di-merge 2026-11-28; keputusan D-1..D-3 sudah dipilih pemilik)
 - Diperbarui: 2026-11-28 07:05 WIB (worker Antigravity `orca_session_id:965b085c`, Gemini 4 Neon High — Works Debugger)
 - Branch / worktree: `fase-25d-4-spike-google` di `D:\Works-AI-Agent\fase-25d-4-spike-google`
 - Langkah terakhir selesai: audit kode lama (`39a0ba67^`) dan arsitektur Electron/backend Works, uji empiris spike di Electron 44.9.2 / Chromium 152 (A1, A2a, A2b, A3a, A3b), uji isolasi `google_oauth.py` (36/36 lulus), penulisan ADR §10 di `docs/ARCHITECTURE.md` dan bukti di `docs/status/komparasi/bukti/fase-25d-4/`
