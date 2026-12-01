@@ -10,6 +10,7 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 - Commit: `git -c user.name="RAFI RAHARJA" commit`. Jangan push atau merge di luar aturan `docs/PLAN.md`; jangan push ke `main` langsung, jangan force push.
 - Jangan sentuh `D:\VSCode\TaskuBuddyWebDevelopment` dan jangan pakai Supabase MCP (terhubung ke database produksi TasKU).
 - File Python memakai newline LF.
+- RTK: awali `gh pr ...` dan `git fetch` dengan `rtk` (termasuk di dalam `$(...)`, yang tidak ditulis ulang hook; `--json` tetap valid). Jangan awali `grep`, `rg`, `find`, `ls -R`; pencarian harus lengkap. Untuk review diff besar atau audit pakai `rtk bypass`.
 - Satu irisan = satu commit, satu sub-fase = satu cabang `fase-N-M-slug` dan satu PR; kerjakan hanya isi irisan.
 
 ## Invariant penting (ringkas; Codex hanya membaca berkas ini)
