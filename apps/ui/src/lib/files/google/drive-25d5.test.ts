@@ -10,6 +10,7 @@ vi.mock("@/lib/api", async () => {
 });
 
 import { ApiError } from "@/lib/api";
+import { notify } from "@/lib/notify";
 import { availableSources } from "../sources";
 import { driveSink } from "../sinks/drive";
 import { availableSinks, saveFile } from "../save-file";
@@ -50,20 +51,23 @@ describe("registrasi (25d.5)", () => {
 
 describe("openPicker", () => {
   it("membuka URL loopback di luar jendela, polling, lalu mengembalikan metadata tanpa token", async () => {
+    const notice = vi.spyOn(notify, "action");
     apiJson
       .mockResolvedValueOnce({ session_id: "s1", url: "http://127.0.0.1:50000/picker?n=abc", expires_in: 300 })
       .mockResolvedValueOnce({ status: "opened", files: [], error: null })
-      .mockResolvedValueOnce({ status: "picked", files: [{ id: "f1", name: "a.pdf", mimeType: "application/pdf", sizeBytes: 5 }], error: null })
+      .mockResolvedValueOnce({ status: "picked", files: [{ id: "f1", name: "a.pdf", mime_type: "application/pdf", size: 5 }], error: null })
       .mockResolvedValue({ ok: true });
     const promise = openPicker({ mode: "files", accept: "application/pdf", multiple: false });
     await vi.advanceTimersByTimeAsync(PICKER_POLL_MS * 3);
     await expect(promise).resolves.toEqual([{ id: "f1", name: "a.pdf", mimeType: "application/pdf", sizeBytes: 5 }]);
     expect(window.open).toHaveBeenCalledWith("http://127.0.0.1:50000/picker?n=abc", "_blank", "noopener,noreferrer");
+    expect(notice).toHaveBeenCalledWith("Google Drive Picker opened in your browser. Select files there, then return to Works.");
     expect(apiJson.mock.calls[0][1].json).toEqual({ mode: "files", accept: "application/pdf", multiple: false, max_files: null });
     expect(JSON.stringify(apiJson.mock.calls)).not.toMatch(/token/i);
   });
 
   it("dibatalkan atau kedaluwarsa menghasilkan daftar kosong, bukan galat", async () => {
+    const notice = vi.spyOn(notify, "action");
     apiJson
       .mockResolvedValueOnce({ session_id: "s2", url: "http://127.0.0.1:50000/picker?n=x", expires_in: 300 })
       .mockResolvedValueOnce({ status: "cancelled", files: [], error: null })
@@ -71,6 +75,7 @@ describe("openPicker", () => {
     const promise = openPicker({ mode: "folder" });
     await vi.advanceTimersByTimeAsync(PICKER_POLL_MS);
     await expect(promise).resolves.toEqual([]);
+    expect(notice).toHaveBeenCalledWith("Google Drive Picker opened in your browser. Choose a folder there, then return to Works.");
   });
 
   it("status error menjadi FileSourceError", async () => {

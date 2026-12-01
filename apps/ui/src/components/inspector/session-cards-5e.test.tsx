@@ -4,13 +4,21 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BackgroundTasksCard, formatDuration, formatProcessDuration } from "@/components/inspector/background-tasks-card";
 import { FilesCard } from "@/components/inspector/files-card";
+import type { GoogleSettingsStatus } from "@/components/settings/google-section";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { ConfirmHost } from "@/lib/confirm";
+import * as conversationsLib from "@/lib/conversations";
 import * as filePreview from "@/lib/file-preview";
+import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
+import { driveSink } from "@/lib/files/sinks/drive";
 import type { ChatMessage } from "@/lib/chat-store";
 import { renderWithApp, stubBackend } from "@/test/render";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetGoogleStatusForTests();
+  vi.restoreAllMocks();
+});
 
 const run = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -211,10 +219,25 @@ describe("FilesCard", () => {
     renderWithApp(<FilesCard messages={withFile} entries={[]} onOpenArtifact={() => undefined} onJumpToMessage={jump} />, "/chat");
     expect(await screen.findByText(/2(.0)? KB/)).toBeTruthy();
     fireEvent.contextMenu(screen.getByRole("button", { name: /a\.pdf/ }));
-    expect(await screen.findByRole("menuitem", { name: "Download file" })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: "Download" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Jump to message" }));
     expect(jump).toHaveBeenCalledWith("m1");
     expect(screen.queryByRole("button", { name: /b\.txt/ })).toBeNull();
+  });
+
+  it("dengan Drive terkonfigurasi, baris berkas menampilkan Save to Google Drive lewat SaveMenuItems", async () => {
+    setGoogleStatus({ drive: { configured: true, connected: true, save_folder: { id: "f1", name: "Work" } } } as unknown as GoogleSettingsStatus);
+    const driveSave = vi.spyOn(driveSink, "save").mockResolvedValue({ ok: true, url: "https://example.test/a", folderName: "Work" });
+    vi.spyOn(driveSink, "available").mockReturnValue(true);
+    vi.spyOn(conversationsLib, "downloadChatFile").mockResolvedValue({ blob: new Blob(["pdf"]) });
+    const withFile = [{ id: "m1", role: "user", text: "hai", attachments: [{ name: "a.pdf", mimeType: "application/pdf", size: 2048, fileId: "f1" }] }] as unknown as ChatMessage[];
+    renderWithApp(<FilesCard messages={withFile} entries={[]} onOpenArtifact={() => undefined} />, "/chat");
+    fireEvent.contextMenu(await screen.findByRole("button", { name: /a\.pdf/ }));
+    expect(await screen.findByText("Work")).toBeTruthy();
+    fireEvent.click(screen.getByText("Save to Google Drive"));
+    await waitFor(() => expect(driveSave).toHaveBeenCalledTimes(1));
+    expect(driveSave.mock.calls[0]?.[1]).toBe("a.pdf");
+    resetGoogleStatusForTests();
   });
 
   it("Created by AI menampilkan berkas existed=false dari checkpointsApi.list, menyegarkan saat giliran selesai, dan membuka modal 25c.4", async () => {

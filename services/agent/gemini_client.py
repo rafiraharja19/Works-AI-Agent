@@ -100,10 +100,14 @@ def build_client() -> genai.Client:
     """Buat klien Gemini dengan timeout HTTP dalam milidetik. Kunci: GUI (secret_store) menang atas .env."""
     import secret_store
 
-    key = secret_store.resolve_env("GEMINI_API_KEY") or GEMINI_API_KEY or "kunci-gemini-belum-diisi"
+    key = secret_store.resolve_env("GEMINI_API_KEY") or (GEMINI_API_KEY or "").strip() or "kunci-gemini-belum-diisi"
+    http_options: dict[str, Any] = {"timeout": AI_GEMINI_HTTP_TIMEOUT_MS}
+    base_url = (os.getenv("GEMINI_BASE_URL") or "").strip().rstrip("/")
+    if base_url:
+        http_options["base_url"] = base_url
     return genai.Client(
         api_key=key,
-        http_options={"timeout": AI_GEMINI_HTTP_TIMEOUT_MS},
+        http_options=http_options,
     )
 
 

@@ -277,6 +277,38 @@ describe("probe errors, cancel and Esc", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(calls.some((call) => call.key === "POST /api/providers/quick-add")).toBe(false);
   });
+
+  it("Step 3 error stays visible outside scroll area and Google Gemini preset submits quick-add", async () => {
+    const geminiPreset = { id: "gemini", name: "Google Gemini", kind: "gemini", base_url: "", secret_name: "gemini_api_key", key_page_url: "https://aistudio.google.com/apikey", local: false, free_tier: true, group: "Cloud" };
+    let failOnce = true;
+    const calls = setup({
+      "GET /api/providers/presets": { presets: [geminiPreset] },
+      "POST /api/providers/probe": { ok: true, status: "ok", http_status: 200, models: ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"], detail: "" },
+      "POST /api/providers/quick-add": () =>
+        failOnce
+          ? ((failOnce = false), new Response(JSON.stringify({ detail: "Temporary failure" }), { status: 400, headers: { "Content-Type": "application/json" } }))
+          : { provider: { id: "gemini" }, models: [{ model_id: "gemini-3.1-flash-lite" }, { model_id: "gemini-3.5-flash-lite" }] },
+    });
+    await openSheet();
+    await pickPreset("Google Gemini");
+    fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "AIzaFakeKey1234567890" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByText("Step 3 of 3 · Google Gemini offers 2 models");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 models" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Temporary failure");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 models" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const submitted = calls.filter((call) => call.key === "POST /api/providers/quick-add");
+    expect(submitted).toHaveLength(2);
+    expect(submitted[1].body).toEqual({
+      preset_id: "gemini",
+      api_key: "AIzaFakeKey1234567890",
+      models: [{ model_id: "gemini-3.1-flash-lite" }, { model_id: "gemini-3.5-flash-lite" }],
+    });
+  });
 });
 
 describe("Edit provider", () => {

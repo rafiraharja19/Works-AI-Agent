@@ -19,7 +19,7 @@ from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_a
 from chat_pipeline.finalize import ResponseFinalizer, deserialize_earlier_artifacts, merge_earlier_segments, persist_response, terminal_frame
 from response_segments import validate_persistable
 from chat_pipeline.sse import _sse
-from providers.errors import error_frame_code, with_reason
+from providers.errors import error_frame_code, upstream_diagnostic, with_reason
 from chat_pipeline.stream_response import _schedule_stream_idle
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
 from store import db
@@ -467,7 +467,8 @@ async def _stream_ask_user_response(
 
     except Exception as exc:
         telemetry.mark_error(exc)
-        logger.error(f"ASK-USER-RESPONSE ERROR: {type(exc).__name__}")
+        diag = upstream_diagnostic(exc)
+        logger.error("ASK-USER-RESPONSE ERROR: %s%s", type(exc).__name__, f" ({diag})" if diag else "")
         _log_exception_frames()
         if "finalizer" in locals():
             for event in finalizer.close_diagram():

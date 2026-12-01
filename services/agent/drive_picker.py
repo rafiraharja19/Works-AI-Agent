@@ -250,15 +250,17 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
 _CSP = (
     "default-src 'none'; base-uri 'none'; form-action 'none'; "
-    "script-src 'self' https://apis.google.com https://*.gstatic.com https://*.google.com; "
-    "style-src 'unsafe-inline' https://*.gstatic.com https://*.google.com; "
-    "frame-src https://*.google.com; img-src https: data:; font-src https://*.gstatic.com; "
-    "connect-src 'self' https://*.google.com https://*.googleapis.com"
+    "script-src 'self' https://apis.google.com https://docs.google.com https://*.gstatic.com; "
+    "style-src 'unsafe-inline' https://*.gstatic.com https://docs.google.com https://apis.google.com; "
+    "frame-src https://docs.google.com https://apis.google.com; img-src https: data:; font-src https://*.gstatic.com; "
+    "connect-src 'self' https://docs.google.com https://apis.google.com https://*.googleapis.com"
 )
 
 _PAGE_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Works: Google Drive</title></head>
-<body><p id="status">Opening Google Picker…</p>
+<html lang="en"><head><meta charset="utf-8"><title>Works: Google Drive</title>
+<style>:root{color-scheme:light dark;font:14px/1.5 system-ui,sans-serif}body{margin:24px}</style>
+</head>
+<body><p id="status">Opening Google Drive Picker…</p>
 <script src="https://apis.google.com/js/api.js"></script>
 <script src="/picker.js"></script>
 </body></html>
@@ -286,24 +288,27 @@ _PAGE_JS = """(function () {
       view.setIncludeFolders(false);
       if (cfg.mime_types.length) view.setMimeTypes(cfg.mime_types.join(','));
     }
-    var builder = new g.PickerBuilder().setAppId(cfg.app_id).setOAuthToken(cfg.access_token).setDeveloperKey(cfg.picker_api_key).addView(view).setCallback(function (data) {
+    var builder = new g.PickerBuilder().setOrigin(location.origin).setAppId(cfg.app_id).setOAuthToken(cfg.access_token).setDeveloperKey(cfg.picker_api_key).addView(view).setCallback(function (data) {
       var action = data[g.Response.ACTION];
       if (action === g.Action.CANCEL) return finish({ action: 'cancel' }, 'Cancelled. You can close this tab and return to Works.');
       if (action !== g.Action.PICKED) return;
       var docs = (data[g.Response.DOCUMENTS] || []).map(function (doc) {
         return { id: doc[g.Document.ID], name: doc[g.Document.NAME], mimeType: doc[g.Document.MIME_TYPE], sizeBytes: doc[g.Document.SIZE_BYTES] };
       });
-      finish({ action: 'picked', docs: docs }, 'Done. You can close this tab and return to Works.');
+      finish({ action: 'picked', docs: docs }, 'Done. Your selection has been sent to Works. You can close this tab and return to Works.');
     });
     if (cfg.multiple) builder.enableFeature(g.Feature.MULTISELECT_ENABLED);
     builder.build().setVisible(true);
-    say('Choose in the Google Picker.');
+    say('Choose in Google Drive. When finished, return to Works.');
   }
   post('/session').then(function (response) {
     if (!response.ok) throw new Error('session');
     return response.json();
   }).then(function (cfg) {
-    gapi.load('picker', { callback: function () { build(cfg); cfg = null; }, onerror: function () { finish({ action: 'error' }, 'Google Picker could not load.'); } });
+    if (typeof gapi === 'undefined' || !gapi.load) {
+      return finish({ action: 'error' }, 'Google Picker could not load. Return to Works and try again.');
+    }
+    gapi.load('picker', { callback: function () { build(cfg); cfg = null; }, onerror: function () { finish({ action: 'error' }, 'Google Picker could not load. Return to Works and try again.'); } });
   }).catch(function () { say('This Picker link is no longer valid. Return to Works and try again.'); });
 })();
 """

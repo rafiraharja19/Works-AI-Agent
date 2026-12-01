@@ -1,6 +1,6 @@
 # Status: Fase 25d.5b Picker Drive di dalam Works
 
-- Status: implementasi selesai, PR dibuka; menunggu CI `ci-ok` dan uji langsung pemilik dengan Google nyata.
+- Status: **digantikan oleh `fix-picker-drive-modal` (2026-12-01, keputusan pemilik Opsi A: kembali ke browser sistem ADR §10 D-1 b1)** — riwayat PR #803 (merge 2026-11-28) dipertahankan di bawah; kode modal dan skrip `25d-5b-picker-modal.mjs` telah dihapus bersih. Lihat `docs/status/fix-picker-drive-modal.md`.
 - Branch: `fase-25d-5b-picker-dalam-works` (dari `main` setelah #800). Keputusan pemilik 2026-11-28: opsi A, jendela Picker di dalam Works.
 
 ## Perubahan

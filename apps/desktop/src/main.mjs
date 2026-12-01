@@ -28,7 +28,7 @@ import { trayMenuTemplate } from "./tray-menu.mjs";
 import { inboxCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
-import { createDrivePickerWindows, isDrivePickerUrl } from "./drive-picker.mjs";
+import { shouldOpenExternally } from "./drive-picker.mjs";
 
 const SCHEME = "app";
 const HOST = "works";
@@ -118,9 +118,6 @@ async function fadeOutSplash(window) {
   }
 }
 
-/** Picker Google Drive (25d.5b): jendela modal anak di dalam Works; login Google tetap di browser sistem. */
-const drivePicker = createDrivePickerWindows({ BrowserWindow, session, shell, iconPath, backgroundColor: () => windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors) });
-
 function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
 }
@@ -156,8 +153,7 @@ function createWindow() {
     webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
   });
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (isDrivePickerUrl(url)) drivePicker.open(window, url);
-    else if (/^https:\/\//i.test(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
+    if (shouldOpenExternally(url)) void shell.openExternal(url); // Picker loopback (ADR §10 D-1 b1) dan tautan https luar dibuka di browser sistem
     return { action: "deny" };
   });
   window.webContents.on("did-start-navigation", (_event, _url, inPlace, isMainFrame) => {
@@ -248,7 +244,7 @@ function createSideChatBrowserWindow(tabId) {
     webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
   });
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//i.test(url)) void shell.openExternal(url);
+    if (shouldOpenExternally(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
   window.webContents.on("will-navigate", (event, url) => {

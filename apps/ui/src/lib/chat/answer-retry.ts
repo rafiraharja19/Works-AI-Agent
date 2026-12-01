@@ -6,7 +6,7 @@ export type AnswerRetryResult = "sent" | "exhausted" | "stopped" | "failed";
 
 /** Kartu sudah tidak berlaku: mengulang tidak akan pernah berhasil dan tombol Retry disembunyikan. */
 const STALE_CODES = new Set(["pending_branch_changed", "invalid_answer", "http_404", "http_400", "http_409", "http_422"]);
-const PERMANENT_CODES = new Set(["provider_unconfigured", "provider_rejected", ...STALE_CODES]);
+const PERMANENT_CODES = new Set(["provider_unconfigured", "provider_rejected", "provider_permission_denied", "model_not_found", "provider_bad_request", ...STALE_CODES]);
 
 /** Ulang otomatis hanya untuk galat sementara: rate_limited, provider_unavailable, network, unknown, resume_in_progress, dan 5xx. */
 export const answerErrorRetryable = (code: string): boolean => !PERMANENT_CODES.has(code);
@@ -18,6 +18,12 @@ export function answerErrorText(code: string | undefined): string {
       return "Works isn't connected to an AI provider. Finish setup in Settings, then Retry.";
     case "provider_rejected":
       return "Your AI provider rejected the API key. Check it in Settings, then Retry.";
+    case "provider_permission_denied":
+      return "Your AI provider denied access. Check that the API is enabled for your project and region, then Retry.";
+    case "model_not_found":
+      return "The selected model was not found. Choose another model in Settings, then Retry.";
+    case "provider_bad_request":
+      return "Your AI provider rejected the request. Check the selected model in Settings, then Retry.";
     case "rate_limited":
       return "Your AI provider is rate limiting requests. Wait a moment, then Retry.";
     case "provider_unavailable":

@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[allowlist]
+# Fixture pengujian redaksi secret: nilai palsu sengaja ada di berkas tes. Aturan tetap aktif di luar path ini.
+paths = [
+  '''services/agent/test_[^/]*\.py''',
+  '''.*\.test\.tsx''',
+  '''apps/desktop/test/.*''',
+]

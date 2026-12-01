@@ -1,0 +1,97 @@
+name: Keamanan
+
+# Pengecekan keamanan terpisah dari ci.yml. TIDAK masuk `needs` job ci-ok: ci-ok tetap satu-satunya sinyal merge untuk tes.
+#  - gitleaks (blocking): pindai SELURUH riwayat git untuk secret (API key/token Telegram, WhatsApp, Gmail, OAuth).
+#    Binary rilis resmi Linux x64, versi dan SHA-256 dipin. --redact: nilai secret tidak masuk log.
+#  - audit (non-blocking, continue-on-error): npm audit + pip-audit, ringkasan di $GITHUB_STEP_SUMMARY.
+#  - Sengaja TANPA paths-ignore docs: secret bisa ada di docs. PR hanya memicu bila lockfile atau workflow ini berubah;
+#    push ke main, jadwal mingguan, dan workflow_dispatch selalu menjalankan semuanya.
+#  - Runner GitHub-hosted ubuntu-latest (1x menit, tidak membutuhkan Windows).
+on:
+  pull_request:
+    paths:
+      - "package-lock.json"
+      - "services/agent/requirements.lock"
+      - ".github/workflows/keamanan.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1" # Senin 03:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: keamanan-${{ github.event.pull_request.number || github.ref }}
+  # Hanya PR yang dibatalkan saat ada push baru.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb" # gitleaks_8.30.1_linux_x64.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Unduh gitleaks (versi dan checksum dipin)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$dir"
+          tgz="$dir/gitleaks.tar.gz"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$tgz"
+          echo "${GITLEAKS_SHA256}  ${tgz}" | sha256sum -c -
+          tar -xzf "$tgz" -C "$dir" gitleaks
+          "$dir/gitleaks" version
+      - name: Pindai seluruh riwayat (--redact)
+        run: |
+          "$RUNNER_TEMP/gitleaks/gitleaks" git . --redact --verbose --no-banner --exit-code 1
+
+  audit:
+    runs-on: ubuntu-latest
+    # Non-blocking: temuan dilaporkan di ringkasan, tidak menggagalkan run.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+      - name: npm audit (hanya package-lock.json)
+        id: npm
+        continue-on-error: true
+        run: |
+          set +e
+          out=$(npm audit --package-lock-only --audit-level=high 2>&1)
+          code=$?
+          printf '%s\n' "$out"
+          {
+            printf '### npm audit (level high ke atas), exit %s\n```\n%s\n```\n' "$code" "$out"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: pip-audit (requirements.lock, di venv sementara)
+        id: pip
+        continue-on-error: true
+        run: |
+          set +e
+          venv="$RUNNER_TEMP/pipaudit-venv"
+          python -m venv "$venv"
+          "$venv/bin/pip" install --quiet "pip-audit==2.10.1"
+          out=$("$venv/bin/pip-audit" -r services/agent/requirements.lock --no-deps --disable-pip 2>&1)
+          code=$?
+          printf '%s\n' "$out"
+          {
+            printf '### pip-audit (requirements.lock), exit %s\n```\n%s\n```\n' "$code" "$out"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

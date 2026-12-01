@@ -2,11 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConversationMenu, type ConversationMenuProps } from "@/components/conversation-menu";
+import { localSink } from "@/lib/files/sinks/local";
 
-const exportMocks = vi.hoisted(() => ({ listMessages: vi.fn(), apiJson: vi.fn(), downloadExport: vi.fn() }));
+const exportMocks = vi.hoisted(() => ({ listMessages: vi.fn(), apiJson: vi.fn() }));
 vi.mock("@/lib/conversations", () => ({ listMessages: exportMocks.listMessages }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), apiJson: exportMocks.apiJson }));
-vi.mock("@/lib/chat-export", async (orig) => ({ ...(await orig<typeof import("@/lib/chat-export")>()), downloadExport: exportMocks.downloadExport }));
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -105,14 +105,15 @@ describe("ConversationMenu (14b.5g)", () => {
   });
 
   it("Export membuka dialog, memuat pesan, dan mengunduh Markdown", async () => {
+    const localSave = vi.spyOn(localSink, "save").mockResolvedValue({ ok: true });
     exportMocks.listMessages.mockResolvedValue([{ id: "m1", role: "user", content: "Halo", created_at: "2026-11-02T00:00:00Z" }]);
     exportMocks.apiJson.mockResolvedValue({ chapters: [] });
     setup();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
     await screen.findByText("Whole chat (1 message)");
     fireEvent.click(await screen.findByRole("button", { name: /download/i }));
-    await waitFor(() => expect(exportMocks.downloadExport).toHaveBeenCalled());
-    expect(exportMocks.downloadExport.mock.calls[0]![0].filename).toMatch(/\.md$/);
+    await waitFor(() => expect(localSave).toHaveBeenCalled());
+    expect(localSave.mock.calls[0]![1]).toMatch(/\.md$/);
   });
 
   it("Rename membuka PromptDialog berisi judul dan mengirim judul baru", async () => {
