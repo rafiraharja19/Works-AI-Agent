@@ -69,6 +69,9 @@ describe("answerError*", () => {
   const cases: Array<[string | undefined, string, boolean]> = [
     ["provider_unconfigured", "Works isn't connected to an AI provider. Finish setup in Settings, then Retry.", false],
     ["provider_rejected", "Your AI provider rejected the API key. Check it in Settings, then Retry.", false],
+    ["provider_permission_denied", "Your AI provider denied access. Check that the API is enabled for your project and region, then Retry.", false],
+    ["model_not_found", "The selected model was not found. Choose another model in Settings, then Retry.", false],
+    ["provider_bad_request", "Your AI provider rejected the request. Check the selected model in Settings, then Retry.", false],
     ["rate_limited", "Your AI provider is rate limiting requests. Wait a moment, then Retry.", true],
     ["provider_unavailable", "Couldn't reach your AI provider. Check your connection, then Retry.", true],
     ["network", "Couldn't reach your AI provider. Check your connection, then Retry.", true],

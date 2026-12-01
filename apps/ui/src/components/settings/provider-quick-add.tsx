@@ -354,11 +354,10 @@ export function ProviderSheet({
                   : "Prices are not known yet; set them later under Models. "
           }The models appear in the model picker. They are not added to any role; you can do that in Roles.`}
         </p>
-        {errorBox}
       </>
     );
     left = back(2);
-    main = { label: `Add ${count || ""} ${count === 1 ? "model" : "models"}`.replace("  ", " "), disabled: busy || count === 0, onClick: () => void add(pick) };
+    main = { label: busy ? "Adding…" : `Add ${count || ""} ${count === 1 ? "model" : "models"}`.replace("  ", " "), disabled: busy || count === 0, onClick: () => void add(pick) };
   } else {
     const editing = target !== "new" ? target : undefined;
     title = editing ? `Edit ${editing.name}` : "Add a provider by hand";
@@ -374,6 +373,13 @@ export function ProviderSheet({
           <DialogDescription className="mt-0.5 text-footnote text-muted-foreground">{sub}</DialogDescription>
         </header>
         <div className="min-h-0 flex-1 overflow-auto px-4 pb-3 pt-1">{body}</div>
+        {step === 3 && error ? (
+          <div className="border-t-[0.5px] border-border px-4 py-2">
+            <p role="alert" className="text-callout text-destructive-text">
+              {error}
+            </p>
+          </div>
+        ) : null}
         {step === "adv" ? null : (
           <footer className="flex items-center gap-2 border-t-[0.5px] border-border px-4 py-2.5">
             {left}

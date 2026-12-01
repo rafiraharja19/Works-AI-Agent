@@ -26,6 +26,21 @@ describe("ChatStreamStatus: kotak galat memakai describeError (L6.3)", () => {
     expect(screen.queryByText("Could not produce an answer")).toBeNull();
   });
 
+  it.each([
+    ["provider_rejected", "Provider rejected the key", "Check the API key in Settings, Models."],
+    ["provider_permission_denied", "Provider denied access", "Check that the API is enabled for your project and available in your region."],
+    ["model_not_found", "Model not found", "Check the model name or choose another model in Settings, Models."],
+    ["provider_bad_request", "Provider rejected the request", "Check the selected model and settings in Settings, Models."],
+    ["provider_unavailable", "Provider is unavailable", "The provider has a problem. Try again shortly."],
+  ])("kode %s tampilkan judul dan saran yang sesuai + tombol Try again", async (code, title, hint) => {
+    const onRetry = vi.fn();
+    card(code, "raw", onRetry);
+    await screen.findByText(title);
+    expect(screen.getByText(hint)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
   it("kode tak dikenal atau tanpa kode: judul generik + pesan asli", async () => {
     card("kode_aneh_baru", "Pesan server");
     await screen.findByText("Could not produce an answer");

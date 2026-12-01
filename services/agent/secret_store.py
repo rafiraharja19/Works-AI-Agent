@@ -249,7 +249,10 @@ def resolve_env(env_name: str) -> Optional[str]:
         value = get(env_to_name(env_name))
     except Exception:  # noqa: BLE001
         value = None
-    return value or os.getenv(env_name) or None
+    if value:
+        return value.strip() or None
+    env_value = os.getenv(env_name)
+    return env_value.strip() or None if isinstance(env_value, str) else None
 
 
 def source_of(name: str) -> str:
