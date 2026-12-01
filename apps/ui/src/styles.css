@@ -260,6 +260,12 @@
   --disabled-bg: #2c2c2e;
   --code-bg: #0d0d0f;
   --code-fg: #f2f2f7;
+  --code-match-bg: rgba(250, 204, 21, 0.3);
+  --code-match-active-bg: #facc15;
+  --code-match-active-fg: #1a1610;
+  --code-match-active-ring: #fde68a;
+  --code-line-highlight-bg: rgba(250, 204, 21, 0.12);
+  --code-line-highlight-bar: #facc15;
 }
 
 /* Light */
@@ -325,6 +331,12 @@
   --disabled-bg: #e5e5ea;
   --code-bg: #1c1c1e;
   --code-fg: #f2f2f7;
+  --code-match-bg: rgba(250, 204, 21, 0.3);
+  --code-match-active-bg: #facc15;
+  --code-match-active-fg: #1a1610;
+  --code-match-active-ring: #fde68a;
+  --code-line-highlight-bg: rgba(250, 204, 21, 0.12);
+  --code-line-highlight-bar: #facc15;
 }
 
 /* Tasku light (P27): terang, krem hangat + terakota; gaya Works tetap (docs/design/tasku-light/laporan.md §2, §4) */
@@ -390,6 +402,12 @@
   --disabled-bg: #efe6d2;
   --code-bg: #1a1610;
   --code-fg: #f3ecdc;
+  --code-match-bg: rgba(250, 204, 21, 0.3);
+  --code-match-active-bg: #facc15;
+  --code-match-active-fg: #1a1610;
+  --code-match-active-ring: #fde68a;
+  --code-line-highlight-bg: rgba(250, 204, 21, 0.12);
+  --code-line-highlight-bar: #facc15;
 }
 
 /* Mode kontras lebih (OS atau fixture dev): menguatkan teks sekunder, aksen, dan seluruh batas kontrol. */
