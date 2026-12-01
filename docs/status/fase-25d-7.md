@@ -1,6 +1,6 @@
 # Status: Fase 25d.7 Audit fase 25d dan persiapan rilis 1.12.3
 
-- Status: berjalan (PR dibuka, menunggu CI `ci-ok`; merge menunggu izin pemilik)
+- Status: selesai (PR #804 di-merge 2026-11-28)
 - Diperbarui: 2026-11-28 (worker Orca 25d.7)
 - Branch / worktree: `fase-25d-7-audit-rilis` di `D:\Works-AI-Agent\fase-25d-7-audit-rilis`
 - Rujukan: `docs/design/rencana-fase-25d.md`, `docs/status/audit-fase-25d.md`.
