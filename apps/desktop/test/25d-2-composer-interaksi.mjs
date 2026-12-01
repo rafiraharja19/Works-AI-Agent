@@ -12,7 +12,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { connectPage, listTargets } from "./cdp.mjs";
+import { killProcessTree, waitForPage, waitForStableBox } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -135,9 +135,11 @@ const pressEnter = async () => {
   await sleep(320);
 };
 
-const measureComposer = async (side = false) =>
+const composerSelector = (side = false) => (side ? "[data-side-composer]" : ".composer-shell:not([data-side-composer])");
+
+const measureComposerRaw = async (side = false) =>
   ev(`(() => {
-    const shell = document.querySelector(${JSON.stringify(side ? "[data-side-composer]" : ".composer-shell:not([data-side-composer])")});
+    const shell = document.querySelector(${JSON.stringify(composerSelector(side))});
     if (!shell) return null;
     const r = shell.getBoundingClientRect();
     const cs = getComputedStyle(shell);
@@ -162,6 +164,11 @@ const measureComposer = async (side = false) =>
     };
   })()`);
 
+const measureComposer = async (side = false) => {
+  await waitForStableBox(page, composerSelector(side), { timeout: 5000, subtree: true });
+  return measureComposerRaw(side);
+};
+
 const EXPECTED_BG = {
   light: "rgb(255, 255, 255)",
   dark: "rgb(28, 28, 30)",
@@ -169,10 +176,7 @@ const EXPECTED_BG = {
 };
 
 try {
-  await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
-  page = await connectPage(port);
-  await page.send("Runtime.enable");
-  await page.send("Page.enable");
+  page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
 
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -241,10 +245,9 @@ try {
       await clickSelector(".composer-shell:not([data-side-composer]) [data-composer-input]");
       await pressEnter();
       const sent = await waitFor(async () => {
-        const m = await measureComposer(false);
+        const m = await measureComposerRaw(false);
         return m && m.state === "collapsed" && m.text === "" ? m : null;
       }, 6000);
-      await sleep(260);
       const sentSettled = await measureComposer(false);
       report.states["light-sent"] = sentSettled;
       check("light: setelah kirim lipat kembali (42-46px) & fokus tetap di editor", Boolean(sentSettled && sentSettled.state === "collapsed" && sentSettled.height >= 42 && sentSettled.height <= 46 && sentSettled.editorFocused), sentSettled);
@@ -350,7 +353,7 @@ try {
   } catch {
     // abaikan
   }
-  electron.kill();
+  killProcessTree(electron);
   try {
     rmSync(dataDir, { recursive: true, force: true });
   } catch {
