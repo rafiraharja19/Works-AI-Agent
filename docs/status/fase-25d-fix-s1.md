@@ -1,6 +1,6 @@
 # Status: Fase 25d perbaikan S-1 — SaveMenu di semua tombol unduh (UI)
 
-- Status: siap PR (menunggu CI `ci-ok`; izin merge pemilik diberikan 2026-12-01 bila CI hijau dan tanpa perubahan design)
+- Status: PR #812 terbuka (menunggu CI `ci-ok`; izin merge pemilik diberikan 2026-12-01 bila CI hijau dan tanpa perubahan design)
 - Diperbarui: 2026-12-01 (worker Orca Works UI, Antigravity)
 - Branch / worktree: `fix-25d-s1` di `D:\Works-AI-Agent\fix-25d-s1`
 - Rujukan: `docs/status/audit-fase-25d.md` (temuan S-1), `docs/status/fase-25d-6.md`, `docs/design/works-design.md` §13.
