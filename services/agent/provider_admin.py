@@ -555,7 +555,7 @@ def quick_add(*, preset_id: Optional[str], provider_id: Optional[str], kind: Opt
             if api_key is not None:
                 secret_store.put(secret_name, api_key)  # type: ignore[arg-type]
             if is_builtin_preset and existing:
-                effective_ref = existing.get("api_key_ref") or ref
+                effective_ref = ref if api_key is not None else (existing.get("api_key_ref") or ref)
                 db.execute("UPDATE providers SET enabled = 1, api_key_ref = ? WHERE id = ?", (effective_ref, provider_id))
             else:
                 provider_router.upsert_provider(provider_id, kind, name.strip(), url, ref, True, None)

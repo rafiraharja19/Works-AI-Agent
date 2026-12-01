@@ -1,6 +1,6 @@
 # Status: Perbaikan Picker Google Drive (`fix-picker-drive-modal`)
 
-- Status: **selesai, siap PR (menunggu CI `ci-ok`)**
+- Status: **selesai (merge ke main)**
 - Diperbarui: 2026-12-01 (worker Orca Works Debugger, Antigravity)
 - Branch / worktree: `fix-picker-drive-modal` di `D:\Works-AI-Agent\fix-picker-drive-modal`
 - Keputusan pemilik (item 48, 2026-12-01): **Opsi A** — Picker di browser sistem sebagai jalur resmi (ADR §10 D-1 b1 / perilaku 25d.5), dengan pesan jelas di halaman loopback dan UI Works; hapus modal Picker 25d.5b secara bersih; perbaiki bug berkas terpilih tidak sampai ke composer; R-1 persempit CSP.
