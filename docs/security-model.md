@@ -18,7 +18,7 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 | Gmail refresh token (`gmail.modify`, `gmail.send`) | `secret_store` (`gmail_refresh_token`) | Fernet (Credential Manager) | **Tidak pernah** |
 | Gmail access token | Memori proses backend saja (TTL ~1 jam) | — | **Tidak pernah** |
 | Google Drive refresh token (`drive.file` saja) | `secret_store` (`drive_refresh_token`) | Fernet (Credential Manager) | **Tidak pernah** |
-| Google Drive access token | Memori proses backend saja (TTL ~1 jam) | — | **Tidak pernah** ke renderer; pada 25d.5 hanya diserahkan via POST nonce sekali pakai ke halaman loopback Picker di jendela modal Works (D-1, revisi 25d.5b) dan panggilan Drive REST lewat proxy backend (D-2) |
+| Google Drive access token | Memori proses backend saja (TTL ~1 jam) | — | **Tidak pernah** ke renderer; hanya diserahkan via POST nonce sekali pakai ke halaman loopback Picker di browser sistem (ADR §10 D-1 b1, dikembalikan dari modal 25d.5b pada 2026-12-01) dan panggilan Drive REST lewat proxy backend (D-2) |
 | Google Picker API key | `secret_store` (`google_picker_api_key`) | Fernet (Credential Manager) | **Tidak** pada endpoint status Settings (hanya petunjuk tersamar `AIza…<last4>`); hanya diberikan saat sesi Google Picker dibuka (25d.5) |
 | Google App ID (nomor proyek Google Cloud) | `app_settings` (`google_drive.app_id`) | Non-rahasia | Ya (untuk tampilan & `setAppId` Picker) |
 | Save destination folder (`id`, `name`) | `app_settings` (`google_drive.save_folder`) | Non-rahasia | Ya |
@@ -33,7 +33,7 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 
 * **MCP & skill (`secret_patterns.py`):** nama rahasia milik Works (`WORKS_SECRET_ENV` termasuk `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `DRIVE_REFRESH_TOKEN`, `GOOGLE_PICKER_API_KEY`, serta awalan `WORKS_`, `DRIVE_`, `GOOGLE_DRIVE_`, `GOOGLE_PICKER_`) dilarang dipetakan ke `env_refs` server MCP maupun skill pihak ketiga.
 * **Gerbang remote (`remote_access.py`):** seluruh endpoint konfigurasi Google (`/api/google*`), Email (`/api/email*`), dan rahasia (`/api/secrets*`) tidak masuk daftar putih `remote_access.ALLOWED` sehingga selalu ditolak dengan `403 not_available_remotely` dari perangkat jarak jauh.
-* **Electron CSP (`apps/desktop/src/csp.mjs`):** login OAuth berjalan di browser sistem lewat loopback `127.0.0.1` (RFC 8252) dan Google Picker di jendela modal terkunci (sesi memori sendiri, tanpa preload, navigasi hanya ke Picker loopback dan `*.google.com`/`*.gstatic.com`/`*.googleapis.com` kecuali `accounts.google.com`; ADR §10 D-1, revisi 25d.5b), dan panggilan Drive REST diproksi backend (D-2), sehingga CSP Electron tetap ketat tanpa membuka `script-src`, `frame-src`, atau `connect-src` ke domain Google.
+* **Electron CSP (`apps/desktop/src/csp.mjs`):** login OAuth dan Google Picker berjalan di browser sistem lewat loopback `127.0.0.1` (`shell.openExternal`, RFC 8252; ADR §10 D-1 b1; CSP halaman loopback di `drive_picker.py` dipersempit tanpa wildcard `*.google.com`), dan panggilan Drive REST diproksi backend (D-2), sehingga CSP Electron tetap ketat tanpa membuka `script-src`, `frame-src`, atau `connect-src` ke domain Google.
 
 ## 4. Redaksi log, audit, dan respons galat
 
