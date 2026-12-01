@@ -1,6 +1,6 @@
 # Status: Fase 25d.2 Composer lipat dan buka (UI)
 
-- Status: berjalan (siap PR & pantau CI)
+- Status: selesai (PR #797 di-merge 2026-11-28)
 - Diperbarui: 2026-11-28 07:08 WIB (worker Antigravity `orca_session_id:cb7e981f`, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fase-25d-2-composer` di `D:\Works-AI-Agent\fase-25d-2-composer`
 - Rujukan: [rencana-fase-25d.md](../design/rencana-fase-25d.md) (baris 25d.2), [mockup-fase-25d.html](../design/mockup-fase-25d.html) (tab D1), [works-design.md](../design/works-design.md) (§8, §13, Lampiran A §11)

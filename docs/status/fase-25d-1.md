@@ -1,6 +1,6 @@
 # Status: Fase 25d.1 Kartu dropdown seragam + ikon mode (UI)
 
-- Status: berjalan (siap PR & pantau CI)
+- Status: selesai (PR #793 di-merge 2026-11-28)
 - Diperbarui: 2026-11-28 06:35 WIB (worker Antigravity `orca_session_id:57cfcd90`, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fase-25d-1-dropdown` di `D:\Works-AI-Agent\fase-25d-1-dropdown`
 - Rujukan: [rencana-fase-25d.md](../design/rencana-fase-25d.md) (baris 25d.1), [mockup-fase-25d.html](../design/mockup-fase-25d.html) (tab D2, D3, D7), [works-design.md](../design/works-design.md) (Lampiran A §11 & §13)
