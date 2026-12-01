@@ -205,6 +205,28 @@ class FakeProviderEndToEndTests(unittest.TestCase):
             self.assertEqual("".join(self._stream_once("gemini-3.5-flash-lite")), "Halo PyTorch!")
             self.assertEqual(self.server.requests[-1][1].get("x-goog-api-key"), "AIzaQuickAddGeminiKey0123456789")
 
+    def test_quick_add_builtin_gemini_overrides_custom_secret_ref_when_api_key_given(self) -> None:
+        secret_store.put("gemini_k_custom", "AIzaOldCustomKey000000000000")
+        db.execute("UPDATE providers SET api_key_ref = ? WHERE id = 'gemini'", ("secret:gemini_k_custom",))
+        result = provider_admin.quick_add(
+            preset_id="gemini",
+            provider_id=None,
+            kind=None,
+            name=None,
+            base_url=None,
+            secret_name=None,
+            api_key="AIzaQuickAddOverridesCustom0123",
+            models=[{"model_id": "gemini-3.5-flash-lite"}],
+        )
+        self.assertEqual(result["provider"]["api_key_ref"], "env:GEMINI_API_KEY")
+        self.assertTrue(result["provider"]["has_key"])
+        self.assertEqual(secret_store.get("gemini_api_key"), "AIzaQuickAddOverridesCustom0123")
+        with mock.patch.dict(os.environ, {"GEMINI_BASE_URL": self.server.base_url, "NO_PROXY": "127.0.0.1,localhost", "HTTP_PROXY": "", "HTTPS_PROXY": ""}):
+            gemini_client.refresh_client("gemini_api_key")
+            self.server.mode = "200"
+            self.assertEqual("".join(self._stream_once("gemini-3.5-flash-lite")), "Halo PyTorch!")
+            self.assertEqual(self.server.requests[-1][1].get("x-goog-api-key"), "AIzaQuickAddOverridesCustom0123")
+
 
 if __name__ == "__main__":
     unittest.main()
