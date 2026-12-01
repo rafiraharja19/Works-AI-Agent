@@ -99,7 +99,9 @@ class FakeProviderEndToEndTests(unittest.TestCase):
             os.environ["WORKS_DB_PATH"] = self.prev_db
 
     def _stream_once(self, model: str = "gemini-3.5-flash-lite") -> list[str]:
-        adapter = provider_router.adapter_for_model(model, lambda: gemini_client.client)
+        # Klien baru: test lain (agentic_loop_parts) meninggalkan gemini_client.client berupa palsu.
+        live = gemini_client.LiveClient()
+        adapter = provider_router.adapter_for_model(model, lambda: live)
         req = TurnRequest(model=model, messages=[message("user", [text_part("halo")])])
         return [d.text for d in adapter.stream(req) if d.text]
 

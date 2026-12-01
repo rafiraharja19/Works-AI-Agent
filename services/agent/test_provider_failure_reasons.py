@@ -19,7 +19,7 @@ class FailureReasonTests(unittest.TestCase):
         self.assertIn("token limit", message)
         self.assertNotIn("org_secret_123", message)
         self.assertEqual(with_reason("Sorry.", RuntimeError("boom")), "Sorry.")
-        self.assertIsNone(user_reason(ProviderError("bad request", status=400)))
+        self.assertEqual(user_reason(ProviderError("bad request org_secret_123", status=400)), "the provider rejected the request parameters")
 
     def test_key_reference_error_states_the_format_rules(self):
         with self.assertRaises(provider_admin.AdminError) as ctx:
