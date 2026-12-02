@@ -345,7 +345,7 @@ export function QuestionCard({
 
   if (expired && toolApproval) {
     return (
-      <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} data-expired="" className="mb-2 mt-1 flex flex-col rounded-xl border-hairline bg-background px-4 py-3.5">
+      <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} data-expired="" className="mb-2 mt-1 flex flex-col rounded-xl border-hairline bg-card px-4 py-3.5">
         <div className="flex items-center justify-between gap-2 text-callout text-muted-foreground">
           <span id={questionId} className="flex min-w-0 items-center gap-1.5">
             {DIFF_TOOLS.has(question.tool!) ? <FileDiff className="icon-md shrink-0" aria-hidden="true" /> : question.tool === "outside_access" ? <FolderOpen className="icon-md shrink-0" aria-hidden="true" /> : <Terminal className="icon-md shrink-0" aria-hidden="true" />}
@@ -369,7 +369,8 @@ export function QuestionCard({
   return (
     <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className={cn(
         "flex flex-col rounded-xl",
-        planButtons ? "my-2.5 border-hairline-strong bg-background px-3.5 py-3" : kind === "question" || toolApproval ? "mb-2 mt-1 border-hairline bg-background px-4 py-3.5" : "gap-2.5 border-hairline bg-surface p-3 sm:p-4",
+        // bg-card (25b.0, mockup 25c T10): kartu aksi beda dari latar halaman di tiga tema.
+        planButtons ? "my-2.5 border-hairline-strong bg-card px-3.5 py-3" : kind === "question" || toolApproval ? "mb-2 mt-1 border-hairline bg-card px-4 py-3.5" : "gap-2.5 border-hairline bg-surface p-3 sm:p-4",
       )}
     >
       <p className="sr-only" aria-live="polite">

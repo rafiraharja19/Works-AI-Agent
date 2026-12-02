@@ -103,11 +103,14 @@ export function ChatArtifactBlock({
     typeof artifact.title === "string" && artifact.title
       ? artifact.title
       : artifactTypeLabel(type);
-  const frame = (content: ReactNode, expandable = false) => (
+  // actions = slot tombol kepala per artefak (25b.5, 25b.7); flush = isi menempel tepi kartu tanpa padding bawaan.
+  const frame = (content: ReactNode, expandable = false, { actions, flush }: { actions?: ReactNode; flush?: boolean } = {}) => (
     <ChatBlock
       type={type}
       title={title}
       typeLabel={artifactTypeLabel(type)}
+      actions={actions}
+      flush={flush}
       onExpand={expandable ? () => onOpenPanel(artifact) : undefined}
     >
       <FeatureBoundary label={type} resetKey={artifact}>

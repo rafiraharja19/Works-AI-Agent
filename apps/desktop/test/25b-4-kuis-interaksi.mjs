@@ -1,0 +1,223 @@
+/**
+ * 25b.4 Kuis: bandingkan ukuran kuis di aplikasi Electron nyata dengan mockup tab 13 (quiz), tema light dan dark, lebar 1280 dan 720.
+ * WORKS_DATA_DIR terisolasi; tidak menyentuh %APPDATA%\Works\works.db.
+ *   node apps/desktop/test/25b-4-kuis-interaksi.mjs docs/status/komparasi/bukti/fase-25b-4   (butuh `npm run build -w @works/ui`)
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { connectPage, listTargets } from "./cdp.mjs";
+import { diffMetrics, openMockupBrowser } from "./mockup-ukur.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const desktopDir = join(here, "..");
+const repoRoot = join(desktopDir, "..", "..");
+const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "status", "komparasi", "bukti", "fase-25b-4"));
+mkdirSync(outDir, { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"].find((p) => p && existsSync(p));
+if (!python) throw new Error("Python backend tidak ditemukan");
+
+function freePort() {
+  return new Promise((res, rej) => {
+    const srv = createServer();
+    srv.listen(0, "127.0.0.1", () => {
+      const addr = srv.address();
+      const p = typeof addr === "object" && addr ? addr.port : 19254;
+      srv.close(() => res(p));
+    });
+    srv.on("error", rej);
+  });
+}
+
+const dataDir = join(repoRoot, ".tmp-works-data", `electron-25b-4-${Date.now()}`);
+mkdirSync(dataDir, { recursive: true });
+
+// Satu percakapan: empat kuis (belum dijawab, salah, benar, skor). Data palsu.
+const seedCode = `
+import os, sys
+from pathlib import Path
+sys.path.insert(0, ${JSON.stringify(join(repoRoot, "services", "agent"))})
+from store import db
+db.reset()
+assert Path(db.db_path()).resolve().parent == Path(os.environ["WORKS_DATA_DIR"]).resolve()
+conv = db.insert("conversations", {"title": "Kuis git"})
+cid = conv["id"]
+def quiz(title, n):
+    qs = []
+    for i in range(n):
+        qs.append({"id": f"q{i}", "prompt": "Which command shows the files changed since the last commit?",
+          "options": [{"id": "a", "text": "git log"}, {"id": "b", "text": "git status"}, {"id": "c", "text": "git branch"}, {"id": "d", "text": "git fetch"}],
+          "correct_option_id": "b", "explanation": "git status compares the working folder with the last commit and lists changed, staged, and new files.", "hint": "Think of the current state."})
+    return {"type": "quiz", "title": title, "questions": qs}
+artifacts = [quiz("Quiz one", 4), quiz("Quiz two", 4), quiz("Quiz three", 4)]
+u = db.insert("messages", {"conversation_id": cid, "role": "user", "content": "Quiz me on git"})
+asst = db.insert("messages", {"conversation_id": cid, "role": "assistant", "content": "Here you go.", "parent_id": u["id"], "artifacts": artifacts})
+db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (asst["id"], cid))
+print(cid)
+`;
+const convId = execFileSync(python, ["-c", seedCode], { env: { ...process.env, WORKS_DATA_DIR: dataDir, NO_PROXY: "127.0.0.1,localhost" }, encoding: "utf8" }).trim().split(/\r?\n/).pop();
+
+const port = await freePort();
+const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist"), NO_PROXY: "127.0.0.1,localhost" };
+delete env.ELECTRON_RUN_AS_NODE;
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+
+let page;
+const ev = (expr) => page.evaluate(expr);
+const report = { checks: {}, mockup: {} };
+const failures = [];
+const consoleErrors = [];
+const check = (name, ok, detail) => {
+  report.checks[name] = { ok: Boolean(ok), detail };
+  console.log(`  ${ok ? "OK   " : "GAGAL"} ${name}${detail !== undefined ? ` — ${JSON.stringify(detail)}` : ""}`);
+  if (!ok) failures.push(`${name}: ${JSON.stringify(detail ?? ok)}`);
+};
+const shot = async (name) => {
+  const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(outDir, `${name}.png`), Buffer.from(data, "base64"));
+};
+async function waitFor(fn, timeout = 30000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try {
+      const v = await fn();
+      if (v) return v;
+    } catch {
+      // ulangi
+    }
+    await sleep(150);
+  }
+  return null;
+}
+
+// Metrik satu elemen; kunci sama di mockup dan aplikasi, angka toleransi 0,5 px, warna harus persis.
+const MET = `(el) => { const cs = getComputedStyle(el), n = (v) => Math.round(parseFloat(v) * 10) / 10; return {
+  h: n(el.getBoundingClientRect().height), padT: n(cs.paddingTop), padL: n(cs.paddingLeft), gap: cs.columnGap === "normal" ? 0 : n(cs.columnGap),
+  fs: n(cs.fontSize), fw: cs.fontWeight, color: cs.color, bg: cs.backgroundColor, radius: Math.min(n(cs.borderTopLeftRadius), 999) }; }`;
+const PUT = `const M = ${MET}, out = {}, put = (p, el) => { const o = M(el); for (const k in o) out[p + "." + k] = o[k]; };`;
+
+const MOCKUP_EXPR = (state) => `(() => { ${PUT}
+  const root = document.querySelector('#root section.ab'); const st = ${JSON.stringify(state)};
+  if (st === "score") {
+    put("score", [...root.querySelectorAll('.sec div')].find((d) => d.style.fontSize === "20px"));
+    const rows = root.querySelectorAll('.r'); put("row0", rows[0]); put("row2", rows[2]); put("review", rows[2].querySelector('.btn')); put("retry", root.querySelector('.foot .btn'));
+    return out; }
+  put("qtop", root.querySelector('.qtop span')); put("bar", root.querySelector('.bar'));
+  out.fill = Math.round(root.querySelector('.bar i').getBoundingClientRect().width / root.querySelector('.bar').getBoundingClientRect().width * 100);
+  put("prompt", root.querySelector('h4')); const opts = root.querySelectorAll('.qopt');
+  put("opt1", opts[1]); put("key1", opts[1].querySelector('kbd')); put("opt2", opts[2]); put("key2", opts[2].querySelector('kbd'));
+  if (st !== "q") { put("opt0", opts[0]); put("key0", opts[0].querySelector('kbd')); put("callout", root.querySelector('.callout')); put("explain", root.querySelector('.sec p')); }
+  put("next", root.querySelector('.foot .btn')); return out; })()`;
+
+const APP_EXPR = (idx, state) => `(() => { ${PUT}
+  const root = document.querySelectorAll('[data-chat-block="quiz"]')[${idx}]; const st = ${JSON.stringify(state)};
+  const q = (s) => root.querySelector('[data-quiz="' + s + '"]'), qa = (s) => root.querySelectorAll('[data-quiz="' + s + '"]');
+  if (st === "score") { put("score", q("score")); const rows = qa("row"); put("row0", rows[0]); put("row2", rows[2]); put("review", rows[2].querySelector("button")); put("retry", [...root.querySelectorAll("button")].find((b) => b.textContent.includes("Try again"))); return out; }
+  put("qtop", q("qtop")); put("bar", q("bar"));
+  out.fill = Math.round(q("bar").firstElementChild.getBoundingClientRect().width / q("bar").getBoundingClientRect().width * 100);
+  put("prompt", q("prompt")); const opts = qa("option"), keys = qa("key");
+  put("opt1", opts[1]); put("key1", keys[1]); put("opt2", opts[2]); put("key2", keys[2]);
+  if (st !== "q") { put("opt0", opts[0]); put("key0", keys[0]); put("callout", q("callout")); put("explain", q("explain")); }
+  put("next", q("next")); return out; })()`;
+
+const clickText = (idx, text) => ev(`(() => { const b = [...document.querySelectorAll('[data-chat-block="quiz"]')[${idx}].querySelectorAll('button')].find((x) => x.textContent.trim().includes(${JSON.stringify(text)})); if (b) b.click(); return !!b; })()`);
+// Selisih yang bukan milik irisan ini dicatat sebagai info (alasan tertulis), bukan kegagalan.
+const INFO = [
+  [/^(next|review|retry)\./, "primitif Button bersama (12/600, tinggi 28), di luar irisan 25b.4"],
+  [/^prompt\.(fs|fw|h)$/, "h4 mockup tanpa gaya (bawaan browser 14/700); rencana 25b.4 menetapkan 15/600"],
+  [/^(qtop|score|callout)\.h$/, "line-height token skala teks (1,4/1,3) vs 1,45 bawaan mockup; token global"],
+  [/^bar\.fs$/, "elemen tanpa teks"],
+  [/^(callout|key0)\.bg$/, "token status global (--status-*-bg, --destructive) berbeda dari --bg-*/--danger mockup"],
+  [/^row[02]\.h$/, "mockup menaruh jawaban benar di baris benar; teks UI tidak diubah di irisan ini; baris salah: line-height token + tombol Review (primitif Button)"],
+];
+function cmp(mk, app) {
+  const all = diffMetrics(mk, app);
+  const info = all.filter((d) => INFO.some(([re]) => re.test(d.key))).map((d) => ({ ...d, why: INFO.find(([re]) => re.test(d.key))[1] }));
+  return { hard: all.filter((d) => !INFO.some(([re]) => re.test(d.key))), info };
+}
+const mockupFile = join(repoRoot, "docs", "design", "mockup-komponen-chat.html");
+const mockupBrowser = await openMockupBrowser();
+
+try {
+  await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 60000);
+  page = await connectPage(port);
+  await page.send("Runtime.enable");
+  await page.send("Page.enable");
+  page.on((evt) => {
+    if (evt.method === "Runtime.consoleAPICalled" && evt.params?.type === "error") consoleErrors.push(evt.params.args?.map((a) => a.value ?? a.description).join(" ") ?? "error");
+    if (evt.method === "Runtime.exceptionThrown") consoleErrors.push(evt.params?.exceptionDetails?.text ?? "exception");
+  });
+  await waitFor(() => ev("typeof window.works === 'object' && !!window.works.apiBase"), 60000);
+  await ev(`localStorage.setItem("works.setup.skipped", "1")`);
+
+  for (const theme of ["light", "dark"]) {
+    for (const vp of [{ label: "1280", width: 1280 }, { label: "720", width: 720 }]) {
+      // Muat ulang tiap kombinasi supaya ketiga kuis kembali ke keadaan awal.
+      await ev(`localStorage.setItem("works.theme", ${JSON.stringify(theme)}); location.hash = ${JSON.stringify(`#/chat?c=${convId}`)}`);
+      await page.send("Page.reload");
+      await page.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: 1400, deviceScaleFactor: 1, mobile: false });
+      const ready = await waitFor(() => ev(`document.querySelectorAll('[data-chat-block="quiz"]').length >= 3`), 30000);
+      check(`${theme}/${vp.label}: tiga kuis tampil`, ready);
+      await ev(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}; window.works?.desktop?.setTheme?.(${JSON.stringify(theme)})`);
+      for (const i of [0, 1, 2]) { // maju ke soal 2 dari 4 (mockup: "Question 2 of 4", isi bar 50%)
+        await clickText(i, "git status");
+        await clickText(i, "Next");
+      }
+      await clickText(1, "git log"); // salah
+      await clickText(2, "git status"); // benar
+      await sleep(300);
+      for (const [i, st] of ["q", "wrong", "right"].entries()) {
+        await ev(`document.querySelectorAll('[data-chat-block="quiz"]')[${i}].scrollIntoView({ block: "start" })`);
+        await sleep(120);
+        await shot(`${theme}-${vp.label}-${st}`);
+        const mk = await mockupBrowser.measure({ file: mockupFile, hash: `v=quiz&mode=new&w=${vp.label}&theme=${theme}&st=${st}&bare=1`, width: vp.width, expr: MOCKUP_EXPR(st), shot: join(outDir, `mockup-${theme}-${vp.label}-${st}.png`) });
+        const app = await ev(APP_EXPR(i, st));
+        const { hard, info } = cmp(mk, app);
+        report.mockup[`${theme}-${vp.label}-${st}`] = { mockup: mk, app, hard, info };
+        check(`${theme}/${vp.label}: kuis "${st}" cocok dengan mockup tab 13`, hard.length === 0, hard);
+      }
+      // Skor: selesaikan kuis 1 (empat soal; satu salah) lalu bandingkan.
+      for (let k = 1; k < 4; k++) {
+        await clickText(0, k === 2 ? "git log" : "git status");
+        await clickText(0, k === 3 ? "See score" : "Next");
+        await sleep(80);
+      }
+      await sleep(300);
+      await ev(`document.querySelectorAll('[data-chat-block="quiz"]')[0].scrollIntoView({ block: "start" })`);
+      await shot(`${theme}-${vp.label}-score`);
+      const mkScore = await mockupBrowser.measure({ file: mockupFile, hash: `v=quiz&mode=new&w=${vp.label}&theme=${theme}&st=score&bare=1`, width: vp.width, expr: MOCKUP_EXPR("score"), shot: join(outDir, `mockup-${theme}-${vp.label}-score.png`) });
+      const appScore = await ev(APP_EXPR(0, "score"));
+      const sc = cmp(mkScore, appScore);
+      report.mockup[`${theme}-${vp.label}-score`] = { mockup: mkScore, app: appScore, hard: sc.hard, info: sc.info };
+      check(`${theme}/${vp.label}: skor cocok dengan mockup tab 13`, sc.hard.length === 0, sc.hard);
+      check(`${theme}/${vp.label}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
+    }
+  }
+  check("tidak ada error konsol", consoleErrors.length === 0, consoleErrors);
+} finally {
+  writeFileSync(join(outDir, "hasil-25b-4.json"), JSON.stringify({ ...report, failures, consoleErrors }, null, 2));
+  mockupBrowser.close();
+  try {
+    electron.kill();
+  } catch {
+    // abaikan
+  }
+  await sleep(500);
+  try {
+    rmSync(dataDir, { recursive: true, force: true });
+  } catch {
+    // abaikan jika masih terkunci sebentar
+  }
+}
+
+if (failures.length) {
+  console.error("\nGAGAL:", failures.join("\n"));
+  process.exit(1);
+}
+console.log(`\nSEMUA LULUS (${Object.keys(report.checks).length} cek). Bukti: ${outDir}`);
+process.exit(0); // timer pembersih profil mockup-ukur bisa gagal rm di Windows
