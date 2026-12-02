@@ -54,7 +54,7 @@ function SkillPicker({ selected, skills, onChange }: { selected: string[]; skill
       <legend className="text-callout font-medium">Skills</legend>
       <p className="text-footnote text-muted-foreground">Loaded into the helper's instructions. Skills add knowledge, never permissions.</p>
       {usable.length === 0 && missing.length === 0 ? <p className="mt-1 text-callout text-muted-foreground">No skills installed yet.</p> : null}
-      <div className="mt-1 grid max-h-64 gap-x-4 overflow-y-auto sm:grid-cols-2">
+      <div className="mt-1 grid max-h-64 gap-x-4 gap-y-2 overflow-y-auto sm:grid-cols-2">
         {usable.map((skill) => (
           <Checkbox
             key={skill.name}

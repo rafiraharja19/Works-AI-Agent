@@ -151,8 +151,8 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
             }
           }}
           className={cn(
-            "inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-md border-hairline bg-background text-foreground disabled:cursor-not-allowed disabled:opacity-60",
-            size === "sm" ? "h-7 px-2 text-footnote" : "h-8 px-3 text-body",
+            "inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-control border-[0.5px] border-emphasis bg-background text-foreground disabled:cursor-not-allowed disabled:opacity-60",
+            size === "sm" ? "h-7 px-2 text-control" : "h-8 px-2.5 text-body",
             className,
           )}
         >

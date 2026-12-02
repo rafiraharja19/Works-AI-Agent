@@ -141,15 +141,15 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 const TONES = {
-  neutral: "bg-surface-2 text-secondary-foreground",
-  info: "bg-info-bg text-info",
+  neutral: "bg-surface-2 text-foreground",
+  info: "bg-accent/12 text-accent-link",
   good: "bg-success-bg text-success",
   warn: "bg-warning-bg text-warning",
   bad: "bg-destructive/15 text-destructive-text",
 } as const;
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONES; children: ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-footnote font-semibold", TONES[tone])}>{children}</span>;
+  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-normal leading-[1.45]", TONES[tone])}>{children}</span>;
 }
 
 /** Satu status utama sebagai lencana, sisanya teks sekunder (works-design.md §8 dan Lampiran A A4). `items` berurutan dari prioritas tertinggi; yang kosong dilewati. */

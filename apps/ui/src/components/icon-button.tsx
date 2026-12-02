@@ -22,7 +22,7 @@ const sizes = { sm: "size-7 [&_svg]:size-[15px]", md: "size-[30px] [&_svg]:icon-
 
 const variants = {
   plain: "text-muted-foreground hover:bg-surface hover:text-foreground",
-  secondary: "border border-border-strong bg-surface-2 text-muted-foreground hover:bg-border hover:text-foreground active:bg-border-strong",
+  secondary: "border-[0.5px] border-border-strong bg-background text-muted-foreground hover:bg-surface hover:text-foreground active:bg-surface-2",
   primary: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
 } as const;
 

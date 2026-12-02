@@ -19,10 +19,10 @@ describe("skala halaman Tasks/Knowledge (11.2t0)", () => {
     expect(box.className).toContain("max-w-3xl");
   });
 
-  it("tombol halaman 30 px/13 px; Settings tetap sm 28 px/12 px", () => {
+  it("tombol halaman 30 px/13 px; Settings tetap sm (13 px normal, 25b.15)", () => {
     expect(buttonVariants({ size: "page" })).toContain("h-[30px]");
     expect(buttonVariants({ size: "page" })).toContain("text-footnote");
-    expect(buttonVariants({ size: "sm" })).toContain("h-7");
+    expect(buttonVariants({ size: "sm" })).toContain("text-control");
   });
 
   it("input halaman 32 px/14 px; input Settings tidak berubah", () => {

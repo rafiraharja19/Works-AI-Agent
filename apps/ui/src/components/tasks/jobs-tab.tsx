@@ -73,7 +73,7 @@ function SchedulePicker({ value, onChange, uid }: { value: ScheduleForm; onChang
         <PaneBlock>
           <fieldset>
             <legend className="mb-1 text-callout text-foreground">Days</legend>
-            <div className="flex flex-wrap gap-x-4">
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
               {WEEKDAYS.map((day, index) => (
                 <Checkbox key={day} label={day.slice(0, 3)} checked={value.days.includes(index)} onChange={(checked) => set("days", checked ? [...value.days, index] : value.days.filter((d) => d !== index))} />
               ))}
@@ -201,8 +201,8 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
             <input id={`${uid}-steps`} className={SMALL_NUMBER} value={maxSteps} onChange={(e) => setMaxSteps(e.target.value)} inputMode="numeric" />
           </Row>
           <PaneBlock>
-            <fieldset>
-              <legend className="mb-1 text-callout text-foreground">Notify me through</legend>
+            <fieldset className="space-y-2">
+              <legend className="text-callout text-foreground">Notify me through</legend>
               {(channels.data?.available ?? ["history", "desktop"]).map((channel) => (
                 <Checkbox key={channel} label={CHANNEL_LABEL[channel] ?? channel} checked={notifyChannels.includes(channel)} onChange={(on) => setNotifyChannels((list) => toggle(list, channel, on))} />
               ))}
@@ -212,8 +212,8 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
             </fieldset>
           </PaneBlock>
           <PaneBlock>
-            <fieldset>
-              <legend className="mb-1 text-callout text-foreground">Notify me when it</legend>
+            <fieldset className="space-y-2">
+              <legend className="text-callout text-foreground">Notify me when it</legend>
               {(channels.data?.events ?? (Object.keys(EVENT_LABEL) as NotifyEvent[])).map((event) => (
                 <Checkbox key={event} label={EVENT_LABEL[event]} checked={notifyOn.includes(event)} onChange={(on) => setNotifyOn((list) => toggle(list, event, on))} />
               ))}

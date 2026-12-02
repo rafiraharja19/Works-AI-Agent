@@ -288,7 +288,7 @@ export function ChatArtifactAction({
               </div>
               {result ? (
                 <p
-                  className={`max-w-[45%] shrink-0 break-words text-right text-footnote ${
+                  className={`max-w-[45%] shrink-0 break-words text-right text-control ${
                     result.status === "applied"
                       ? "text-success"
                       : result.status === "failed"

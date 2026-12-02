@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  */
 export function Checkbox({ checked, onChange, label, disabled, name, id, "aria-label": ariaLabel }: { checked: boolean; onChange: (value: boolean) => void; label?: ReactNode; disabled?: boolean; name?: string; id?: string; "aria-label"?: string }) {
   return (
-    <label className={cn("relative flex min-h-8 cursor-pointer items-start gap-2 py-1 text-body", disabled && "cursor-not-allowed opacity-60")}>
+    <label className={cn("relative flex cursor-pointer items-start gap-2 text-body leading-[1.45] max-md:min-h-8 max-md:py-1", disabled && "cursor-not-allowed opacity-60")}>
       <input
         type="checkbox"
         id={id}

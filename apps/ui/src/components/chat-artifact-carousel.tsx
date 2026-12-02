@@ -138,7 +138,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
                       const key = `${String(index)}-${String(itemIndex)}`;
                       const done = checked[key] ?? false;
                       return (
-                        <li key={itemIndex}>
+                        <li key={itemIndex} className="mt-1">
                           <Checkbox
                             checked={done}
                             onChange={(value) => setChecked((prev) => ({ ...prev, [key]: value }))}
