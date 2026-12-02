@@ -21,12 +21,19 @@ const buttonVariants = cva(
       },
       size: {
         md: "h-8 px-3.5",
-        sm: "h-7 px-2.5 text-footnote",
+        /** Mockup `.btn.sm` (25b.15): 13/400, 3x10, tinggi mengikuti teks. */
+        sm: "px-2.5 py-[3px] text-control font-normal",
         /** Halaman Tasks/Knowledge (P19): 30 px, teks 13 (`text-footnote` di dalam `.page-scale`). Settings tetap `sm`. */
         page: "h-[30px] px-3 text-footnote",
         icon: "size-8 p-0",
       },
     },
+    compoundVariants: [
+      { size: "sm", variant: "primary", className: "border-[0.5px] border-primary" },
+      { size: "sm", variant: "destructive", className: "border-hairline-strong bg-background text-destructive-text hover:bg-surface active:bg-surface-2" },
+      { size: "sm", variant: "secondary", className: "bg-background hover:bg-surface active:bg-surface-2" },
+      { size: "sm", variant: "plain", className: "border-[0.5px] border-transparent text-accent-link hover:bg-surface active:bg-surface-2" },
+    ],
     defaultVariants: {
       variant: "secondary",
       size: "md",

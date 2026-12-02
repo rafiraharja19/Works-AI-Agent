@@ -451,7 +451,6 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
         </span>
         {choices.length > 1 && (
           <Select
-            size="sm"
             aria-label="Unit"
             value={input.unit ?? choices[0]!}
             onValueChange={(next) => calc.setUnit(variableId, next)}
@@ -580,7 +579,6 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
         <label className="flex flex-col gap-1 text-footnote text-muted-foreground">
           <span>Unit</span>
           <Select
-            size="sm"
             aria-label="Unit"
             value={input.unit ?? choices[0]!}
             onValueChange={(next) => {

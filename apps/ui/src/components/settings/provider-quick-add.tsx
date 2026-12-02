@@ -300,7 +300,7 @@ export function ProviderSheet({
                 <Badge tone="warn">No price</Badge>
               );
               return (
-                <div key={id} className="border-t-[0.5px] border-border first:border-t-0">
+                <div key={id} className="border-t-[0.5px] border-border py-1.5 first:border-t-0">
                   <Checkbox
                     checked={on}
                     onChange={(value) => setChosen(value ? [...chosen, id] : chosen.filter((item) => item !== id))}

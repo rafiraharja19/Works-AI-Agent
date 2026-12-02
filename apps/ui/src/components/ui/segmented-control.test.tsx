@@ -30,14 +30,14 @@ describe("SegmentedControl", () => {
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("c")); // loop ke pilihan terakhir
   });
 
-  it("varian default: track surface-2, pilihan aktif bg-background, label caption", () => {
+  it("varian default: track surface-2, pilihan aktif bg-background, label 13 px", () => {
     render(<SegmentedControl label="Mode" value="b" options={OPTIONS} onChange={() => {}} />);
     const group = screen.getByRole("radiogroup", { name: "Mode" });
     const beta = screen.getByRole("radio", { name: "Beta" });
 
     expect(group.className).toContain("bg-surface-2");
     expect(group.className).toContain("rounded-control");
-    expect(beta.className).toContain("text-caption");
+    expect(beta.className).toContain("text-control");
     expect(beta.className).toContain("flex-1");
     expect(beta.className).toContain("data-[state=checked]:bg-background");
   });

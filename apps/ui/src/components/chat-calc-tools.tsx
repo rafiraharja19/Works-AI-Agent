@@ -71,18 +71,18 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
   if (!calc || views.length < 2 || rows.length === 0) return null;
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full border-collapse text-footnote">
+      <table className="w-full border-collapse text-control">
         <caption className="sr-only">Scenario comparison</caption>
         <thead>
           <tr>
-            <th scope="col" className="px-2 py-1.5 text-left font-normal text-muted-foreground" />
+            <th scope="col" className="border-t-[0.5px] border-border px-3.5 py-[7px]" />
             {views.map((view, index) => (
               <th
                 key={view.key}
                 scope="col"
                 className={cn(
-                  "px-2 py-1.5 text-right font-semibold",
-                  calc.activeScenario === index && "bg-accent/12",
+                  "whitespace-nowrap border-t-[0.5px] border-border px-3.5 py-[7px] text-right text-footnote font-semibold text-muted-foreground",
+                  calc.activeScenario === index && "text-accent-link",
                 )}
               >
                 {scenarioLabel(views, index)}
@@ -92,12 +92,12 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className={cn("border-t border-border", row.kind === "result" && "font-semibold")}>
-              <th scope="row" className="px-2 py-1.5 text-left font-normal text-muted-foreground">
+            <tr key={row.id} className={cn("border-t-[0.5px] border-border", row.kind === "result" && "font-semibold")}>
+              <th scope="row" className="whitespace-nowrap px-3.5 py-[7px] text-left text-footnote font-normal text-muted-foreground">
                 {row.label}
               </th>
               {row.cells.map((cell, index) => (
-                <td key={views[index].key} className={cn("px-2 py-1.5 text-right tabular-nums", calc.activeScenario === index && "bg-accent/12")}>
+                <td key={views[index].key} className={cn("whitespace-nowrap px-3.5 py-[7px] text-right tabular-nums", calc.activeScenario === index && "bg-accent/12")}>
                   {cell}
                 </td>
               ))}
@@ -191,7 +191,6 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
         <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
           <span>Result to reach</span>
           <Select
-            size="sm"
             aria-label="Result to reach"
             value={target}
             onValueChange={(next) => {
@@ -220,7 +219,6 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
         <span>Variable to change</span>
         <Select
-          size="sm"
           aria-label="Variable to change"
           value={selectedInput}
           onValueChange={(next) => {

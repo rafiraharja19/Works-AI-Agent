@@ -69,7 +69,7 @@ describe("Button", () => {
         </Button>
       </>,
     );
-    expect(screen.getByRole("button", { name: "Small" }).className).toContain("h-7");
+    expect(screen.getByRole("button", { name: "Small" }).className).toContain("text-control");
     expect(screen.getByRole("button", { name: "Icon" }).className).toContain("size-8");
   });
 

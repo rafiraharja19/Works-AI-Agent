@@ -82,7 +82,7 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
           <PaneBlock>
             <fieldset>
               <legend className="mb-1 text-callout text-foreground">What it may do</legend>
-              <div className="flex flex-wrap gap-x-4">
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
                 {ENVELOPE_TOOLS.map((tool) => (
                   <Checkbox key={tool} label={TOOL_LABEL[tool]} checked={form.tools.includes(tool)} onChange={(on) => toggleTool(tool, on)} />
                 ))}

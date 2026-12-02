@@ -46,15 +46,18 @@ export function SegmentedControl<T extends string>({
           key={option.value}
           value={option.value}
           data-hit
+          // Di wadah yang digulir mendatar, peramban tidak menggeser pilihan yang baru terlihat sebagian.
+          onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
           aria-label={option.icon ? option.label : undefined}
           title={option.icon ? option.label : undefined}
           className={cn(
-            "cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground",
+            "cursor-pointer whitespace-nowrap",
+            (pane || inbox) && "text-muted-foreground hover:text-foreground",
             pane
               ? "min-w-0 truncate flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent/12 data-[state=checked]:text-foreground"
               : inbox
               ? "min-w-0 truncate rounded-control border-[0.5px] border-transparent px-3 py-1 text-footnote data-[state=checked]:border-border data-[state=checked]:bg-background data-[state=checked]:text-foreground"
-              : "min-h-6 flex-1 shrink-0 rounded-sm px-2 py-1 text-caption data-[state=checked]:bg-background data-[state=checked]:text-foreground",
+              : "min-h-6 flex-1 shrink-0 rounded-item px-3 py-1 text-control text-foreground data-[state=checked]:bg-background data-[state=checked]:font-semibold",
           )}
         >
           {option.icon ?? option.label}
