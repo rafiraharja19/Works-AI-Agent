@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { Button } from "@/components/ui/button";
 
 type RecipeIngredientData = { name: string; amount?: string };
 type RecipeStepData = { title: string; content: string };
@@ -32,6 +32,11 @@ function isRecipeArtifact(artifact: Record<string, unknown>): artifact is Recipe
 const FOLD_INGREDIENTS = 8;
 const FOLD_STEPS = 5;
 
+/** Bagian bergaris dan baris bergaris (mockup komponen chat tab 14, `.sec` dan `.r`). */
+const SECTION = "border-t-[0.5px] border-border px-(--card-pad-x) first:border-t-0";
+const SECTION_TITLE = `${SECTION} pt-(--card-pad-y) pb-1.5 text-footnote font-semibold text-muted-foreground`;
+const ROW = "flex min-h-11 gap-2.5 border-t-[0.5px] border-border px-(--card-pad-x) py-2.25 text-body";
+
 export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unknown> }) {
   const [expanded, setExpanded] = useState(false);
   if (!isRecipeArtifact(artifact)) {
@@ -43,58 +48,51 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
   const steps = foldable && !expanded ? artifact.steps.slice(0, FOLD_STEPS) : artifact.steps;
 
   return (
-    <div className="space-y-3">
+    // Margin negatif: garis baris menempel tepi kartu; padding pindah ke tiap bagian.
+    <div className="-mx-(--card-pad-x) -my-(--card-pad-y) text-body">
       {artifact.description && (
-        <p className="text-footnote text-muted-foreground">{artifact.description}</p>
+        <div data-recipe="description" className={`${SECTION} py-(--card-pad-y)`}>
+          <p className="text-footnote text-muted-foreground">{artifact.description}</p>
+        </div>
       )}
-      <div>
-        <p className="mb-1 text-footnote font-semibold text-muted-foreground">
-          Ingredients
-        </p>
-        <ul className="space-y-1">
-          {ingredients.map((ingredient, index) => (
-            <li key={index} className="flex items-start gap-2 text-body text-foreground">
-              <span
-                className="mt-0.5 icon-sm shrink-0 rounded border-hairline"
-                aria-hidden="true"
-              />
-              {ingredient.amount ? `${ingredient.amount} ${ingredient.name}` : ingredient.name}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <p className="mb-1 text-footnote font-semibold text-muted-foreground">
-          Steps
-        </p>
-        <ol className="space-y-2">
-          {steps.map((step, index) => (
-            <li key={index} className="flex gap-2 text-body">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-footnote font-semibold text-accent-foreground">
-                {index + 1}
-              </span>
-              <div>
-                <p className="font-semibold text-foreground">{step.title}</p>
-                <p className="text-muted-foreground">{step.content}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <p data-recipe="heading" className={SECTION_TITLE}>
+        Ingredients
+      </p>
+      <ul>
+        {ingredients.map((ingredient, index) => (
+          <li key={index} data-recipe="ingredient" className={`${ROW} items-center`}>
+            <span data-recipe="name" className="min-w-0 flex-1 text-foreground">{ingredient.name}</span>
+            {ingredient.amount && (
+              <span data-recipe="amount" className="max-w-1/2 font-mono text-footnote text-muted-foreground">{ingredient.amount}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className={SECTION_TITLE}>Steps</p>
+      <ol>
+        {steps.map((step, index) => (
+          <li key={index} data-recipe="step" className={`${ROW} items-start`}>
+            <span data-recipe="number" className="w-4 shrink-0 pt-px text-callout text-muted-foreground">{`${String(index + 1)}.`}</span>
+            <div className="min-w-0 flex-1">
+              <p data-recipe="step-title" className="font-semibold text-foreground">{step.title}</p>
+              <p data-recipe="step-content" className="text-callout text-muted-foreground">{step.content}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
       {foldable && (
-        <UnstyledButton
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-          className="min-h-6 text-footnote text-accent-link hover:underline"
-        >
-          {expanded ? "Show less" : "Show more"}
-        </UnstyledButton>
+        <div className={`${SECTION} py-(--card-pad-y)`}>
+          <Button variant="plain" size="sm" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+            {expanded ? "Show less" : "Show more"}
+          </Button>
+        </div>
       )}
       {artifact.notes && (
-        <p className="rounded-lg border-hairline bg-surface-2/30 p-2 text-footnote text-muted-foreground">
-          {artifact.notes}
-        </p>
+        <div className={`${SECTION} py-(--card-pad-y)`}>
+          <p data-recipe="note" className="rounded-control bg-status-info-bg px-2.5 py-2 text-footnote text-accent-link">
+            {artifact.notes}
+          </p>
+        </div>
       )}
     </div>
   );
