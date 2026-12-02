@@ -1,7 +1,7 @@
 /**
  * 25b.4 Kuis: bandingkan ukuran kuis di aplikasi Electron nyata dengan mockup tab 13 (quiz), tema light dan dark, lebar 1280 dan 720.
  * WORKS_DATA_DIR terisolasi; tidak menyentuh %APPDATA%\Works\works.db.
- *   node apps/desktop/test/25b-4-kuis-interaksi.mjs docs/status/komparasi/bukti/fase-25b-14   (butuh `npm run build -w @works/ui`)
+ *   node apps/desktop/test/25b-4-kuis-interaksi.mjs docs/status/komparasi/bukti/fase-25b-16   (butuh `npm run build -w @works/ui`)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { diffMetrics, openMockupBrowser } from "./mockup-ukur.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
 const repoRoot = join(desktopDir, "..", "..");
-const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "status", "komparasi", "bukti", "fase-25b-14"));
+const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "status", "komparasi", "bukti", "fase-25b-16"));
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,7 +51,7 @@ def quiz(title, n):
     qs = []
     for i in range(n):
         qs.append({"id": f"q{i}", "prompt": "Which command shows the files changed since the last commit?",
-          "options": [{"id": "a", "text": "git log"}, {"id": "b", "text": "git status"}, {"id": "c", "text": "git branch"}, {"id": "d", "text": "git fetch"}],
+          "options": [{"id": "a", "text": "git log", "rationale": "git log lists past commits, not changes that are not committed yet."}, {"id": "b", "text": "git status"}, {"id": "c", "text": "git branch"}, {"id": "d", "text": "git fetch"}],
           "correct_option_id": "b", "explanation": "git status compares the working folder with the last commit and lists changed, staged, and new files.", "hint": "Think of the current state."})
     return {"type": "quiz", "title": title, "questions": qs}
 def score_quiz(): # soal dan jawaban = baris skor mockup; jawaban benar selalu opsi kedua
@@ -82,6 +82,9 @@ const check = (name, ok, detail) => {
   if (!ok) failures.push(`${name}: ${JSON.stringify(detail ?? ok)}`);
 };
 const shot = async (name) => {
+  // Foto pancingan: jendela di latar baru memajukan animasi saat frame diminta (sapaan "Hi there" tertinggal setengah pudar).
+  await page.send("Page.captureScreenshot", { format: "png" });
+  await sleep(700);
   const { data } = await page.send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(outDir, `${name}.png`), Buffer.from(data, "base64"));
 };
@@ -105,6 +108,7 @@ const MET = `(el) => { const cs = getComputedStyle(el), n = (v) => Math.round(pa
   fs: n(cs.fontSize), fw: cs.fontWeight, color: cs.color, bg: cs.backgroundColor, radius: Math.min(n(cs.borderTopLeftRadius), 999) }; }`;
 // Baris selebar kartu: jarak tepi baris ke tepi kartu dan tebal garis atas.
 const PUT = `const M = ${MET}, out = {}, put = (p, el) => { const o = M(el); for (const k in o) out[p + "." + k] = o[k]; };
+  const GAP = (a, b) => Math.round((b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) * 10) / 10;
   const GEO = (card, row) => { const c = card.getBoundingClientRect(), r = row.getBoundingClientRect(), n = (v) => Math.round(v * 10) / 10;
     out.insetL = n(r.left - c.left); out.insetR = n(c.right - r.right); out.line = n(parseFloat(getComputedStyle(row).borderTopWidth)); };`;
 
@@ -121,7 +125,10 @@ const MOCKUP_EXPR = (state) => `(() => { ${PUT}
   out.fill = Math.round(root.querySelector('.bar i').getBoundingClientRect().width / root.querySelector('.bar').getBoundingClientRect().width * 100);
   put("prompt", root.querySelector('h4')); const opts = root.querySelectorAll('.qopt');
   put("opt1", opts[1]); put("key1", opts[1].querySelector('kbd')); put("opt2", opts[2]); put("key2", opts[2].querySelector('kbd'));
-  if (st !== "q") { put("opt0", opts[0]); put("key0", opts[0].querySelector('kbd')); put("callout", root.querySelector('.callout')); put("explain", root.querySelector('.sec p')); }
+  const secs = root.querySelectorAll('.sec'); put("qsec", secs[0]); put("foot", root.querySelector('.foot')); GEO(root, opts[0]);
+  if (st !== "q") { put("opt0", opts[0]); put("key0", opts[0].querySelector('kbd')); put("answersec", secs[1]); put("callout", root.querySelector('.callout')); put("explain", secs[1].querySelector('p'));
+    out.calloutText = root.querySelector('.callout').textContent.trim(); out.explainText = secs[1].querySelector('p').textContent.trim(); out.calloutGap = GAP(root.querySelector('.callout'), secs[1].querySelector('p')); }
+  else { put("hintsec", secs[1]); put("hint", secs[1].querySelector('.btn')); out.hintText = secs[1].querySelector('.btn').textContent.replace("\u{1F4A1}", "").trim(); }
   put("next", root.querySelector('.foot .btn')); return out; })()`;
 
 const APP_EXPR = (idx, state) => `(() => { ${PUT}
@@ -135,23 +142,28 @@ const APP_EXPR = (idx, state) => `(() => { ${PUT}
   out.fill = Math.round(q("bar").firstElementChild.getBoundingClientRect().width / q("bar").getBoundingClientRect().width * 100);
   put("prompt", q("prompt")); const opts = qa("option"), keys = qa("key");
   put("opt1", opts[1]); put("key1", keys[1]); put("opt2", opts[2]); put("key2", keys[2]);
-  if (st !== "q") { put("opt0", opts[0]); put("key0", keys[0]); put("callout", q("callout")); put("explain", q("explain")); }
+  put("qsec", q("qsec")); put("foot", q("foot")); GEO(root, opts[0].parentElement);
+  if (st !== "q") { put("opt0", opts[0]); put("key0", keys[0]); put("answersec", q("answersec")); put("callout", q("callout")); put("explain", q("explain"));
+    out.calloutText = q("callout").textContent.trim(); out.explainText = q("explain").textContent.trim(); out.calloutGap = GAP(q("callout"), q("explain")); }
+  else { put("hintsec", q("hintsec")); put("hint", q("hint")); out.hintText = q("hint").textContent.trim(); }
   put("next", q("next")); return out; })()`;
 
 const clickText = (idx, text) => ev(`(() => { const b = [...document.querySelectorAll('[data-chat-block="quiz"]')[${idx}].querySelectorAll('button')].find((x) => x.textContent.trim().includes(${JSON.stringify(text)})); if (b) b.click(); return !!b; })()`);
 // Selisih yang bukan milik irisan ini dicatat sebagai info (alasan tertulis), bukan kegagalan.
 const INFO = [
-  [/^(next|review|retry)\./, "primitif Button bersama (12/600, tinggi 28), di luar irisan 25b.4"],
+  [/^(next|review|retry|hint)\.gap$/, "gap-2 primitif Button: tak terlihat pada tombol teks; pada tombol berikon menjadi jarak ikon lucide pengganti glyph mockup"],
   [/^prompt\.(fs|fw|h)$/, "h4 mockup tanpa gaya (bawaan browser 14/700); rencana 25b.4 menetapkan 15/600"],
   [/^(qtop|score|callout)\.h$/, "line-height token skala teks (1,4/1,3) vs 1,45 bawaan mockup; token global"],
   [/^bar\.fs$/, "elemen tanpa teks"],
   [/^(callout|key0)\.bg$/, "token status global (--status-*-bg, --destructive) berbeda dari --bg-*/--danger mockup"],
-  [/^(row[02]|ans[02]|title0|scoresec|foot)\.h$/, "line-height token skala teks vs 1,45 mockup; baris salah dan kaki juga primitif Button"],
+  [/^(row[02]|ans[02]|title0|scoresec|qsec|answersec|explain|hintsec|foot)\.h$/, "line-height token skala teks vs 1,45 mockup"],
 ];
-function cmp(mk, app) {
-  const all = diffMetrics(mk, app);
-  const info = all.filter((d) => INFO.some(([re]) => re.test(d.key))).map((d) => ({ ...d, why: INFO.find(([re]) => re.test(d.key))[1] }));
-  return { hard: all.filter((d) => !INFO.some(([re]) => re.test(d.key))), info };
+// Di bawah 768 tombol bertarget sentuh 40 px (dipertahankan sejak 25b.15); bagian yang memuatnya ikut lebih tinggi.
+const TOUCH = [/^(next|review|retry|hint|hintsec|foot|row2)\.h$/, "target sentuh 40 px di bawah 768"];
+function cmp(mk, app, width) {
+  const all = diffMetrics(mk, app), rules = width < 768 ? [...INFO, TOUCH] : INFO;
+  const why = (d) => rules.find(([re]) => re.test(d.key))?.[1];
+  return { hard: all.filter((d) => !why(d)), info: all.filter(why).map((d) => ({ ...d, why: why(d) })) };
 }
 const mockupFile = join(repoRoot, "docs", "design", "mockup-komponen-chat.html");
 const mockupBrowser = await openMockupBrowser();
@@ -176,6 +188,7 @@ try {
       await page.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: 1400, deviceScaleFactor: 1, mobile: false });
       const ready = await waitFor(() => ev(`document.querySelectorAll('[data-chat-block="quiz"]').length >= 4`), 30000);
       check(`${theme}/${vp.label}: empat kuis tampil`, ready);
+      await sleep(1500); // tunggu transisi muat selesai supaya tangkapan layar tidak pudar
       await ev(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}; window.works?.desktop?.setTheme?.(${JSON.stringify(theme)})`);
       for (const i of [0, 1, 2]) { // maju ke soal 2 dari 4 (mockup: "Question 2 of 4", isi bar 50%)
         await clickText(i, "git status");
@@ -190,7 +203,7 @@ try {
         await shot(`${theme}-${vp.label}-${st}`);
         const mk = await mockupBrowser.measure({ file: mockupFile, hash: `v=quiz&mode=new&w=${vp.label}&theme=${theme}&st=${st}&bare=1`, width: vp.width, expr: MOCKUP_EXPR(st), shot: join(outDir, `mockup-${theme}-${vp.label}-${st}.png`) });
         const app = await ev(APP_EXPR(i, st));
-        const { hard, info } = cmp(mk, app);
+        const { hard, info } = cmp(mk, app, vp.width);
         report.mockup[`${theme}-${vp.label}-${st}`] = { mockup: mk, app, hard, info };
         check(`${theme}/${vp.label}: kuis "${st}" cocok dengan mockup tab 13`, hard.length === 0, hard);
       }
@@ -206,7 +219,7 @@ try {
       await shot(`${theme}-${vp.label}-score`);
       const mkScore = await mockupBrowser.measure({ file: mockupFile, hash: `v=quiz&mode=new&w=${vp.label}&theme=${theme}&st=score&bare=1`, width: vp.width, expr: MOCKUP_EXPR("score"), shot: join(outDir, `mockup-${theme}-${vp.label}-score.png`) });
       const appScore = await ev(APP_EXPR(3, "score"));
-      const sc = cmp(mkScore, appScore);
+      const sc = cmp(mkScore, appScore, vp.width);
       report.mockup[`${theme}-${vp.label}-score`] = { mockup: mkScore, app: appScore, hard: sc.hard, info: sc.info };
       check(`${theme}/${vp.label}: skor cocok dengan mockup tab 13`, sc.hard.length === 0, sc.hard);
       const long = await ev(`(() => { const t = document.querySelectorAll('[data-chat-block="quiz"]')[3].querySelector('[data-quiz="rowtitle"]');
@@ -219,7 +232,7 @@ try {
   }
   check("tidak ada error konsol", consoleErrors.length === 0, consoleErrors);
 } finally {
-  writeFileSync(join(outDir, "hasil-25b-14.json"), JSON.stringify({ ...report, failures, consoleErrors }, null, 2));
+  writeFileSync(join(outDir, "hasil-25b-16.json"), JSON.stringify({ ...report, failures, consoleErrors }, null, 2));
   mockupBrowser.close();
   try {
     electron.kill();

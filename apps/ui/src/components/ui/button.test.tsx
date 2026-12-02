@@ -46,6 +46,16 @@ describe("Button", () => {
     }
   });
 
+  it("gives direct buttonVariants() callers no conflicting classes (25b.16)", () => {
+    const plain = buttonVariants({ variant: "plain", size: "sm" }).split(" ");
+    expect(plain).toEqual(expect.arrayContaining(["text-accent-link", "text-control", "font-normal"]));
+    for (const lost of ["text-foreground", "text-body", "font-semibold"]) expect(plain).not.toContain(lost);
+    const secondary = buttonVariants({ variant: "secondary", size: "sm" }).split(" ");
+    expect(secondary).toContain("bg-background");
+    expect(secondary).not.toContain("bg-surface-2");
+    expect(buttonVariants({ variant: "secondary", size: "sm", className: "px-3" }).split(" ")).not.toContain("px-2.5");
+  });
+
   it("dims a disabled button to 40% and ignores clicks", () => {
     const onClick = vi.fn();
     render(

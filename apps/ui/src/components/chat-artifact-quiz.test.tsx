@@ -43,10 +43,39 @@ describe("ChatArtifactQuiz", () => {
     expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("shows the hint through a link-colored plain button", () => {
+    render(<ChatArtifactQuiz artifact={artifact} />);
+    const hint = screen.getByRole("button", { name: "Show hint" });
+    expect(hint.className).toContain("text-accent-link");
+    fireEvent.click(hint);
+    expect(screen.getByText("Think of the current state.")).toBeTruthy();
+  });
+
+  it("merges the reasons into one callout, followed by one explanation (25b.16)", () => {
+    const { container } = render(<ChatArtifactQuiz artifact={artifact} />);
+    fireEvent.click(screen.getByRole("button", { name: /git log/ }));
+    const callouts = container.querySelectorAll('[data-quiz="callout"]');
+    expect(callouts).toHaveLength(1);
+    expect(callouts[0].textContent).toBe("Not quite. Lists past commits. Compares the folder with the last commit.");
+    expect(container.querySelector('[data-quiz="explain"]')?.textContent).toBe("Status shows changes.");
+    expect(screen.queryByText(/Why this answer is right|Why your choice|^Explanation$/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show hint" })).toBeNull();
+  });
+
+  it("keeps the other options' reasons behind a toggle", () => {
+    const third = { id: "c", text: "git fetch", rationale: "Only downloads." };
+    const first = artifact.questions[0];
+    render(<ChatArtifactQuiz artifact={{ ...artifact, questions: [{ ...first, options: [first.options[0], first.options[1], third] }] }} />);
+    fireEvent.click(screen.getByRole("button", { name: /git status/ }));
+    expect(screen.queryByText("Only downloads.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "See why the other options are right or wrong" }));
+    expect(screen.getByText("Only downloads.")).toBeTruthy();
+  });
+
   it("marks a wrong answer with a callout and enables Next", () => {
     render(<ChatArtifactQuiz artifact={artifact} />);
     fireEvent.click(screen.getByRole("button", { name: /git log/ }));
-    expect(screen.getByText("Not quite")).toBeTruthy();
+    expect(screen.getByText("Not quite.")).toBeTruthy();
     expect(screen.getByLabelText("Your answer, wrong")).toBeTruthy();
     expect(screen.getByLabelText("Correct")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(false);
@@ -56,9 +85,9 @@ describe("ChatArtifactQuiz", () => {
     render(<ChatArtifactQuiz artifact={artifact} />);
     const first = screen.getByRole("button", { name: /git log/ });
     fireEvent.keyDown(first, { key: "9" });
-    expect(screen.queryByText("Correct!")).toBeNull();
+    expect(screen.queryByText("Correct.")).toBeNull();
     fireEvent.keyDown(first, { key: "2" });
-    expect(screen.getByText("Correct!")).toBeTruthy();
+    expect(screen.getByText("Correct.")).toBeTruthy();
   });
 
   it("finishes with a score, review and retry", () => {

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * `plain` (tanpa bingkai, untuk aksi tersier) dan `destructive`. Ukuran `md` (bawaan) dan `sm`; `icon` untuk tombol persegi
  * berikon. Hanya token desain; gerak memakai durasi dan kurva token.
  */
-const buttonVariants = cva(
+const variantClasses = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-body font-semibold cursor-pointer select-none transition-[color,background-color,transform,box-shadow] duration-(--duration-fast) ease-(--ease-standard) disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0",
   {
     variants: {
@@ -41,7 +41,10 @@ const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+/** Lewat `cn()`: `compoundVariants` menimpa kelas dasar, jadi pemanggil langsung tidak boleh menerima kelas bertabrakan. */
+const buttonVariants = (props?: Parameters<typeof variantClasses>[0]) => cn(variantClasses(props));
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof variantClasses> {
   asChild?: boolean;
 }
 
