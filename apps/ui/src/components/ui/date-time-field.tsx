@@ -31,7 +31,7 @@ type FieldProps = {
 };
 
 const WRAPPER =
-  "inline-flex h-8 w-full min-w-0 items-center rounded-md border border-border bg-background text-body text-foreground has-[input:disabled]:opacity-60 aria-[invalid=true]:border-destructive";
+  "inline-flex h-8 w-full min-w-0 items-center rounded-control border-[0.5px] border-emphasis bg-background text-body text-foreground has-[input:disabled]:opacity-60 aria-[invalid=true]:border-destructive";
 const TEXT = "min-w-0 flex-1 bg-transparent px-3 text-body text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed";
 
 function TimeSelects({ hour, minute, onChange, label }: { hour: number; minute: number; onChange: (hour: number, minute: number) => void; label: string }) {

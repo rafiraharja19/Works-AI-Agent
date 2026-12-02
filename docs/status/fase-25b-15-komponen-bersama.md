@@ -32,8 +32,8 @@ Keputusan tambahan atas PR #836 (hari yang sama):
   digulir mendatar bila kolom sempit (di 768 sisa gulir 31 px). Pilihan yang difokuskan lewat papan ketik digeser sampai terlihat penuh
   (`SegmentedControl`). Di bawah 768 boleh membungkus.
 - `Input` dan `Textarea` (`inputClass` di `kit.tsx`): bingkai 0.5 `border-emphasis`, latar `bg`, sama dengan `Select`.
-- `Button` `destructive` `sm`: bergaris merah tanpa isian. Mockup `.btn.danger` hanya berteks merah dengan garis abu-abu;
-  garis merah mengikuti kata keputusan pemilik ("red outline"). Bila ingin abu-abu, cukup ganti satu kelas di `button.tsx`.
+- `Button` `destructive` `sm`: mengikuti mockup `.btn.danger` (teks merah, garis abu-abu `border-strong`, tanpa isian).
+- `DateTimeField` dan `TimeField` (satu pembungkus): bingkai, sudut, dan latar sama dengan `Input`.
 
 Dampaknya seluruh aplikasi (ratusan pemakaian tombol dan kontrol).
 
@@ -41,7 +41,6 @@ Dampaknya seluruh aplikasi (ratusan pemakaian tombol dan kontrol).
 
 - Target sentuh di bawah 768 px tetap (tombol 40 px, centang 32 px); tidak ada cincin fokus yang dilepas.
 - Bayangan segmen terpilih tidak dipakai (penjaga token hanya mengizinkan dua bayangan).
-- `DateTimeField` tidak diubah (bukan `Input`); bingkainya terlihat lebih muda daripada `Input` dan `Select`.
 - Tombol `plain` berlatar transparan (mockup `bg`; sama saja di atas kartu `bg`).
 - `Button` `md`/`page`/`icon`, `IconButton` `md`, daftar popover `Select` (25d.1 D7), dan tabel artefak/perbandingan tidak diubah.
 - `Badge` good/warn/bad tetap memakai token warna aplikasi. Tidak ada bobot 700.
@@ -51,6 +50,7 @@ Dampaknya seluruh aplikasi (ratusan pemakaian tombol dan kontrol).
 - vitest per folder (`maxWorkers=2`) hijau, termasuk `design-tokens`, `controls-gate`, `primary-buttons`; typecheck hijau. Suite penuh di CI.
 - Electron + banding piksel (toleransi 0.5, 720 dan 1280, terang dan gelap): 25b.1, 25b.3, 25b.6, 25b.8, kalkulator 25b.10 lulus.
   Sisa selisih: tinggi karena line-height token, warna token lama, aturan sentuh di 720, dan butir di atas. Rincian di `hasil-*.json`.
-  Semua bukti di folder ini diambil ulang sesudah perubahan terakhir. 25b.8 (41 cek) memeriksa baris sunting di 1280 dan 768.
+  Bukti 25b.8 (41 cek, memeriksa baris sunting di 1280 dan 768) dan `halaman/` diambil ulang sesudah perubahan tombol danger
+  dan `DateTimeField`; 25b.1/3/6/10 tidak memuat keduanya.
 - `halaman/`: Settings (chat, appearance, models, approvals, subagents) dan Tasks (scheduled, formulir baru, centang, reminders)
   terang dan gelap 1280, sebagian 720; tidak ada gulir mendatar. Tidak ada foto "sebelum".
