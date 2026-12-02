@@ -1,61 +1,53 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CodeView } from "@/components/code-view";
 import { useShowLineNumbers } from "@/lib/use-code-theme";
-import { AlertTriangle, ArrowLeft, ArrowRight, Clock, ListPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { ChatMarkdown } from "@/components/chat-markdown";
+import { IconButton } from "@/components/icon-button";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { quickCreateReminder } from "@/lib/chat-sse";
-import { UnstyledButton } from "@/components/ui/unstyled";
 
-/**
- * Kontrol prev/next + dot indicator. Tombol dibuat manual (bukan
- * CarouselPrevious/CarouselNext bawaan, yang meng-hardcode children-nya
- * sendiri jadi tidak bisa disisipi teks) supaya bisa memuat ikon + teks
- * "Kembali"/"Lanjut" sekaligus. Pakai `api` embla langsung (sudah tersedia
- * di ChatArtifactCarousel via useState) -- tidak perlu useCarousel() dari
- * context <Carousel>, jadi komponen ini TIDAK harus jadi descendant-nya.
- */
-function CarouselStepControls({
-  api,
-  count,
-  current,
-}: {
-  api: CarouselApi;
-  count: number;
-  current: number;
-}) {
-  if (count <= 1 || !api) return null;
-  const controlBtn =
-    "flex min-h-10 items-center gap-1 rounded-full border border-border bg-surface/90 px-3.5 py-1.5 text-body font-semibold text-foreground transition-colors hover:border-foreground/40 disabled:opacity-40";
+/** Bagian kartu menempel tepi (mockup `.ab .sec`): membatalkan padding isi ChatBlock; tiap bagian memberi padding sendiri. */
+export const CAROUSEL_ROOT = "-mx-(--card-pad-x) -my-(--card-pad-y)";
+export const CAROUSEL_SECTION = "px-(--card-pad-x) py-(--card-pad-y)";
+
+/** State posisi slide dari api embla. */
+export function useCarouselPosition() {
+  const [api, setApi] = useState<CarouselApi>();
+  const [current, setCurrent] = useState(0);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!api) return;
+    setCount(api.scrollSnapList().length);
+    setCurrent(api.selectedScrollSnap());
+    api.on("select", () => setCurrent(api.selectedScrollSnap()));
+  }, [api]);
+  return { api, setApi, current, count };
+}
+
+/** Kaki kartu: ← "N of M" →, aksi opsional di kanan (mockup `.ab .foot`). Harus di dalam `<Carousel>` agar tombol panah papan ketik bekerja. */
+export function CarouselFooter({ api, count, current, children }: { api: CarouselApi; count: number; current: number; children?: ReactNode }) {
+  const nav = count > 1 && api;
+  if (!nav && !children) return null;
   return (
-    <div className="mt-3 flex items-center justify-between gap-2">
-      <UnstyledButton
-        type="button"
-        onClick={() => api.scrollPrev()}
-        disabled={!api.canScrollPrev()}
-        className={controlBtn}
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Back
-      </UnstyledButton>
-      <div className="flex items-center gap-1.5">
-        {Array.from({ length: count }).map((_, index) => (
-          <span
-            key={index}
-            className={`size-2 rounded-full transition-colors ${index === current ? "bg-accent" : "bg-border"}`}
-          />
-        ))}
-      </div>
-      <UnstyledButton
-        type="button"
-        onClick={() => api.scrollNext()}
-        disabled={!api.canScrollNext()}
-        className={controlBtn}
-      >
-        Next
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </UnstyledButton>
+    <div data-carousel-foot="" className={`flex items-center gap-2 border-t-[0.5px] border-border ${CAROUSEL_SECTION}`}>
+      {nav && (
+        <>
+          <IconButton label="Back" size="sm" variant="secondary" onClick={() => api.scrollPrev()} disabled={current === 0}>
+            <ArrowLeft aria-hidden="true" />
+          </IconButton>
+          <span data-carousel-count="" className="text-footnote tabular-nums text-muted-foreground">
+            {`${String(current + 1)} of ${String(count)}`}
+          </span>
+          <IconButton label="Next" size="sm" variant="secondary" onClick={() => api.scrollNext()} disabled={current === count - 1}>
+            <ArrowRight aria-hidden="true" />
+          </IconButton>
+        </>
+      )}
+      {children && <div className="ml-auto">{children}</div>}
     </div>
   );
 }
@@ -88,23 +80,21 @@ function isCarouselArtifact(artifact: Record<string, unknown>): artifact is Caro
   );
 }
 
+function slideMeta(slide: CarouselSlideData, index: number): string {
+  const step = `Step ${String(slide.stepNumber ?? index + 1)}`;
+  const time = slide.estimatedTime?.trim();
+  if (!time) return step;
+  return `${step} · ${/^\d/.test(time) ? "~" : ""}${time}`;
+}
+
 export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, unknown> }) {
   const showLineNumbers = useShowLineNumbers();
-  const [api, setApi] = useState<CarouselApi>();
-  const [current, setCurrent] = useState(0);
-  const [count, setCount] = useState(0);
+  const { api, setApi, current, count } = useCarouselPosition();
   const [savingTask, setSavingTask] = useState(false);
-  const valid = isCarouselArtifact(artifact);
-  const slides = valid ? artifact.slides : [];
+  // Centang hanya keadaan tampilan: kosong saat kartu dibuat, tidak disimpan dan tidak dikirim ke model.
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    if (!api) return;
-    setCount(api.scrollSnapList().length);
-    setCurrent(api.selectedScrollSnap());
-    api.on("select", () => setCurrent(api.selectedScrollSnap()));
-  }, [api]);
-
-  if (!valid) {
+  if (!isCarouselArtifact(artifact)) {
     return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
@@ -124,76 +114,59 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        {artifact.description ? (
-          <p className="min-w-0 flex-1 text-body text-muted-foreground">{artifact.description}</p>
-        ) : (
-          <span className="flex-1" />
-        )}
-        <UnstyledButton
-          type="button"
-          disabled={savingTask}
-          onClick={() => void handleSaveAsTask()}
-          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-body text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-50"
-        >
-          <ListPlus className="size-4" aria-hidden="true" />
-          Save as task
-        </UnstyledButton>
-      </div>
+    <div className={CAROUSEL_ROOT}>
+      {artifact.description && (
+        <p data-carousel-desc="" className={`border-b-[0.5px] border-border text-footnote text-muted-foreground ${CAROUSEL_SECTION}`}>
+          {artifact.description}
+        </p>
+      )}
       <Carousel setApi={setApi} opts={{ align: "start" }}>
-        <CarouselContent>
-          {slides.map((slide, index) => (
-            <CarouselItem key={index}>
-              <div className="space-y-4 rounded-2xl border-hairline bg-surface p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-title font-semibold leading-snug text-foreground">{slide.title}</h3>
-                  {slide.estimatedTime && (
-                    <span className="flex shrink-0 items-center gap-1 text-body text-muted-foreground">
-                      <Clock className="size-4" />
-                      {slide.estimatedTime}
-                    </span>
-                  )}
-                </div>
-                <div className="text-foreground">
+        <CarouselContent className="ml-0">
+          {artifact.slides.map((slide, index) => (
+            <CarouselItem key={index} className="pl-0" inert={index !== current}>
+              <div data-carousel-slide="" className={CAROUSEL_SECTION}>
+                <p data-carousel-meta="" className="text-footnote text-muted-foreground">
+                  {slideMeta(slide, index)}
+                </p>
+                <h3 className="mt-0.5 text-headline font-semibold text-foreground">{slide.title}</h3>
+                <div className="mt-1 text-foreground [--chat-body-leading:1.5] [--chat-body-size:var(--text-body)] [--font-response:var(--font-sans)]">
                   <ChatMarkdown text={slide.content} />
                 </div>
                 {slide.checklist && slide.checklist.length > 0 && (
-                  <ul className="space-y-2">
-                    {slide.checklist.map((item, itemIndex) => (
-                      <li key={itemIndex} className="flex items-start gap-2 text-headline">
-                        <span
-                          className="mt-1 size-4 shrink-0 rounded border-hairline"
-                          aria-hidden="true"
-                        />
-                        {item}
-                      </li>
-                    ))}
+                  <ul className="mt-1">
+                    {slide.checklist.map((item, itemIndex) => {
+                      const key = `${String(index)}-${String(itemIndex)}`;
+                      const done = checked[key] ?? false;
+                      return (
+                        <li key={itemIndex}>
+                          <Checkbox
+                            checked={done}
+                            onChange={(value) => setChecked((prev) => ({ ...prev, [key]: value }))}
+                            label={<span className={done ? "text-muted-foreground line-through" : "text-foreground"}>{item}</span>}
+                          />
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
                 {slide.warning && (
-                  <div className="flex items-start gap-2 rounded-lg border border-status-danger bg-status-danger-bg p-3 text-body text-destructive-text">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <div data-carousel-warning="" className="mt-2 rounded-control bg-status-warning-bg px-2.5 py-2 text-footnote text-status-warning-text">
                     {slide.warning}
                   </div>
                 )}
                 {slide.codeBlock && (
-                  <CodeView code={slide.codeBlock} lineNumbers={showLineNumbers} label={slide.title} className="rounded-lg" />
+                  <CodeView code={slide.codeBlock} variant="compact" lineNumbers={showLineNumbers} label={slide.title} className="mt-2! rounded-control" />
                 )}
               </div>
             </CarouselItem>
           ))}
         </CarouselContent>
-        {/* Prev/next TIDAK lagi absolute di tengah kartu (dulu menimpa teks
-            slide yang tinggi/multi-baris) -- dipindah ke baris kontrol di
-            bawah, sejajar dengan dot indicator, plus keterangan teks. */}
-        <CarouselStepControls api={api} count={count} current={current} />
+        <CarouselFooter api={api} count={count} current={current}>
+          <Button variant="secondary" size="sm" disabled={savingTask} onClick={() => void handleSaveAsTask()}>
+            Save as task
+          </Button>
+        </CarouselFooter>
       </Carousel>
-      {count > 0 && (
-        <p className="text-center text-footnote text-muted-foreground">
-          {`Step ${String(current + 1)} of ${String(count)}`}
-        </p>
-      )}
     </div>
   );
 }

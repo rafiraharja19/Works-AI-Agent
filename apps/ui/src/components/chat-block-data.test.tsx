@@ -52,6 +52,20 @@ describe("recipe folding", () => {
     await screen.findByRole("button", { name: "Show more" });
     expect(container.querySelectorAll("ul li").length).toBe(8);
     expect(container.innerHTML).not.toContain("uppercase");
+    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+  });
+
+  it("25b.3: nama dan takaran terpisah, langkah bernomor '1.', catatan tetap tampil", async () => {
+    const { container } = renderWithApp(
+      <ChatArtifactRecipe
+        artifact={{ ingredients: [{ name: "Milk", amount: "150 ml" }, { name: "Ice" }], steps: [{ title: "Brew", content: "Wait." }], notes: "Coarse grounds." }}
+      />,
+    );
+    expect(await screen.findByText("Milk")).toBeTruthy();
+    expect(screen.getByText("150 ml").className).toContain("font-mono");
+    expect(container.querySelectorAll('[data-recipe="amount"]')).toHaveLength(1);
+    expect(screen.getByText("1.")).toBeTruthy();
+    expect(screen.getByText("Coarse grounds.").className).toContain("bg-status-info-bg");
   });
 });
 

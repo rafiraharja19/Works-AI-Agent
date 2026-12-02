@@ -6,13 +6,15 @@ import { describe, expect, it } from "vitest";
  * dan hanya di berkas yang terdaftar di bawah. Menambah berkas ke daftar harus disertai alasan dan persetujuan tinjauan.
  */
 const CHECKBOX_ALLOWED: Record<string, string> = {
-  "settings/subagents-section.tsx": "pilihan alat/model di dalam formulir profil",
+  "chat-artifact-options-card.tsx": "daftar poin yang dicentang di kartu opsi (rencana-fase-25-34 25b.3, mockup komponen chat #options; bukan sakelar)",
+  "settings/subagents-section.tsx":"pilihan alat/model di dalam formulir profil",
   "settings/learning-card.tsx": "'No daily limit': pilihan di dalam isian batas",
   "settings/whatsapp-card.tsx": "pernyataan risiko yang harus dicentang sebelum aktif",
   "settings/provider-quick-add.tsx": "pilihan ganda model dari daftar di langkah 3 sheet Add provider (bukan toggle)",
   "tasks/job-permissions.tsx": "daftar izin yang dicentang bersama",
   "tasks/jobs-tab.tsx": "pilihan di dalam formulir tugas terjadwal",
   "tasks/reminders-tab.tsx": "pilihan di dalam formulir pengingat",
+  "chat-artifact-carousel.tsx": "checklist langkah di slide: daftar yang dicentang pengguna, bukan sakelar pengaturan",
   "chat-export-dialog.tsx": "opsi dialog sebelum aksi Download (mockup #export: kotak centang \"Use chapters as headings\")",
 };
 

@@ -54,9 +54,33 @@ describe("blok konten R5 (N14b-62..66)", () => {
     const { container } = renderWithApp(<ChatArtifactOptionsCard artifact={{ type: "options-card", options }} />);
     await screen.findByText("Show more");
     const grid = container.querySelector("[data-options-grid]") as HTMLElement;
-    expect(grid.className).toContain("max-h-64");
+    expect(screen.getAllByRole("checkbox")).toHaveLength(8);
     fireEvent.click(screen.getByText("Show more"));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(12);
     expect(grid.className).toContain("overflow-y-auto");
     expect(screen.getByText("Show less")).toBeTruthy();
+  });
+
+  it("25b.3: poin options-card kosong saat dibuat, bisa dicentang dan dilepas, tetap saat dilipat", async () => {
+    const options = [
+      { title: "A", description: "d", bullets: ["satu", "b", "c", "d", "kelima"] },
+      { title: "B", description: "d", bullets: ["dua"] },
+    ];
+    renderWithApp(<ChatArtifactOptionsCard artifact={{ type: "options-card", options }} />);
+    const box = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+    await screen.findByText("satu");
+    expect(screen.getAllByRole<HTMLInputElement>("checkbox").some((input) => input.checked)).toBe(false);
+    fireEvent.click(box("satu"));
+    expect(box("satu").checked).toBe(true);
+    expect(box("dua").checked).toBe(false);
+    expect(screen.getByText("satu").className).toContain("line-through");
+    fireEvent.click(screen.getByText("Show more"));
+    fireEvent.click(box("kelima"));
+    fireEvent.click(screen.getByText("Show less"));
+    fireEvent.click(screen.getByText("Show more"));
+    expect(box("kelima").checked).toBe(true);
+    fireEvent.click(box("satu"));
+    expect(box("satu").checked).toBe(false);
+    expect(screen.getByText("satu").className).not.toContain("line-through");
   });
 });
