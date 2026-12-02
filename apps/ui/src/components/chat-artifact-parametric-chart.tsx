@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Line,
   LineChart,
   Pie,
@@ -22,7 +21,17 @@ import {
   findZeroCrossings,
   type SafeExpressionResult,
 } from "@/lib/safe-math";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { Button } from "@/components/ui/button";
+import {
+  AXIS_PROPS,
+  CHART_BOX,
+  CHART_ROOT,
+  ChartLegend,
+  GRID_PROPS,
+  PLOT_MARGIN,
+  SERIES_COLORS,
+  TOOLTIP_STYLE,
+} from "@/components/chat-artifact-chart";
 
 type ParametricSeriesData = { name: string; expression: string };
 type ParametricParamData = {
@@ -61,15 +70,6 @@ function isParametricChartArtifact(
 /** Jumlah titik sampel sepanjang [x_min, x_max] utk mode "line" -- cukup
  * halus utk kurva mulus tanpa membebani recompute tiap slider digeser. */
 const SAMPLE_COUNT = 200;
-
-const SERIES_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
-
-const TOOLTIP_STYLE = {
-  borderRadius: 12,
-  background: "var(--color-card)",
-  border: "1px solid var(--color-border)",
-  fontSize: 12,
-};
 
 export function ChatArtifactParametricChart({
   artifact,
@@ -249,178 +249,145 @@ export function ChatArtifactParametricChart({
       return next;
     });
   };
-  const legendFormatter = (value: string) => (
-    <span
-      style={{
-        opacity: hiddenSeries.has(value) ? 0.4 : 1,
-        textDecoration: hiddenSeries.has(value) ? "line-through" : "none",
-      }}
-    >
-      {value}
-    </span>
-  );
-
   return (
-    <div className="space-y-4">
-      {chartKind === "line" && (
-        <div className="flex justify-end">
-          <UnstyledButton
-            type="button"
-            onClick={() => setShowAnalysis((prev) => !prev)}
-            className={`rounded-md border px-2.5 py-1 text-footnote font-semibold transition-colors ${
-              showAnalysis
-                ? "border-accent bg-accent/10 text-accent-link"
-                : "border-border text-muted-foreground hover:border-accent hover:text-foreground"
-            }`}
-          >
-            Show analysis
-          </UnstyledButton>
-        </div>
-      )}
-      <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          {chartKind === "line" ? (
-            <LineChart data={curveData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-              <XAxis
-                dataKey="x"
-                type="number"
-                domain={[xMin, xMax]}
-                tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-                tickFormatter={(value: number) => value.toFixed(1)}
-              />
-              <YAxis tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-              {series.length > 1 && (
-                <Legend
-                  wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
-                  formatter={legendFormatter}
-                  onClick={(entry) => toggleSeries(String(entry.dataKey))}
+    <div className={CHART_ROOT}>
+      <div data-chart-box="" className={CHART_BOX}>
+        <div className="h-50 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            {chartKind === "line" ? (
+              <LineChart data={curveData} margin={PLOT_MARGIN}>
+                <CartesianGrid {...GRID_PROPS} />
+                <XAxis
+                  dataKey="x"
+                  type="number"
+                  domain={[xMin, xMax]}
+                  {...AXIS_PROPS}
+                  tickFormatter={(value: number) => value.toFixed(1)}
                 />
-              )}
-              {series.map((s, index) => (
-                <Line
-                  key={s.name}
-                  type="monotone"
-                  dataKey={s.name}
-                  stroke={SERIES_COLORS[index % SERIES_COLORS.length]}
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                  connectNulls={false}
-                  hide={hiddenSeries.has(s.name)}
-                />
-              ))}
-              {showAnalysis &&
-                seriesAnalysis.flatMap((analysis) => [
-                  ...analysis.roots.map((root, i) => (
-                    <ReferenceDot
-                      key={`root-${analysis.name}-${i}`}
-                      x={root.x}
-                      y={root.y}
-                      r={4}
-                      fill="var(--color-card)"
-                      stroke={analysis.color}
-                      strokeWidth={2}
-                      isFront
-                    />
-                  )),
-                  ...analysis.criticalPoints.map((point, i) => (
-                    <ReferenceDot
-                      key={`crit-${analysis.name}-${i}`}
-                      x={point.x}
-                      y={point.y}
-                      r={4}
-                      fill={analysis.color}
-                      stroke="var(--color-card)"
-                      strokeWidth={1.5}
-                      isFront
-                      label={{
-                        value: point.kind === "max" ? "▲" : "▼",
-                        position: "top",
-                        fontSize: 10,
-                        fill: analysis.color,
-                      }}
-                    />
-                  )),
-                ])}
-            </LineChart>
-          ) : chartKind === "pie" ? (
-            <PieChart>
-              <Pie
-                data={categoryData}
-                dataKey={series[0].name}
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius="80%"
-                isAnimationActive={false}
-                label
-              >
-                {categoryData.map((_, index) => (
-                  <Cell key={index} fill={SERIES_COLORS[index % SERIES_COLORS.length]} />
+                <YAxis {...AXIS_PROPS} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                {series.map((s, index) => (
+                  <Line
+                    key={s.name}
+                    type="monotone"
+                    dataKey={s.name}
+                    stroke={SERIES_COLORS[index % SERIES_COLORS.length]}
+                    strokeWidth={2}
+                    dot={false}
+                    isAnimationActive={false}
+                    connectNulls={false}
+                    hide={hiddenSeries.has(s.name)}
+                  />
                 ))}
-              </Pie>
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-            </PieChart>
-          ) : (
-            <BarChart data={categoryData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-              <XAxis dataKey="name" tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-              <YAxis tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-              {series.length > 1 && (
-                <Legend
-                  wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
-                  formatter={legendFormatter}
-                  onClick={(entry) => toggleSeries(String(entry.dataKey))}
-                />
-              )}
-              {series.map((s, index) => (
-                <Bar
-                  key={s.name}
-                  dataKey={s.name}
-                  fill={SERIES_COLORS[index % SERIES_COLORS.length]}
-                  radius={[4, 4, 0, 0]}
+                {showAnalysis &&
+                  seriesAnalysis.flatMap((analysis) => [
+                    ...analysis.roots.map((root, i) => (
+                      <ReferenceDot
+                        key={`root-${analysis.name}-${i}`}
+                        x={root.x}
+                        y={root.y}
+                        r={4}
+                        fill="var(--color-card)"
+                        stroke={analysis.color}
+                        strokeWidth={2}
+                        isFront
+                      />
+                    )),
+                    ...analysis.criticalPoints.map((point, i) => (
+                      <ReferenceDot
+                        key={`crit-${analysis.name}-${i}`}
+                        x={point.x}
+                        y={point.y}
+                        r={4}
+                        fill={analysis.color}
+                        stroke="var(--color-card)"
+                        strokeWidth={1.5}
+                        isFront
+                        label={{
+                          value: point.kind === "max" ? "▲" : "▼",
+                          position: "top",
+                          fontSize: 10,
+                          fill: analysis.color,
+                        }}
+                      />
+                    )),
+                  ])}
+              </LineChart>
+            ) : chartKind === "pie" ? (
+              <PieChart>
+                <Pie
+                  data={categoryData}
+                  dataKey={series[0].name}
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius="80%"
                   isAnimationActive={false}
-                  hide={hiddenSeries.has(s.name)}
-                />
-              ))}
-            </BarChart>
-          )}
-        </ResponsiveContainer>
+                  label
+                >
+                  {categoryData.map((_, index) => (
+                    <Cell key={index} fill={SERIES_COLORS[index % SERIES_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+              </PieChart>
+            ) : (
+              <BarChart data={categoryData} margin={PLOT_MARGIN}>
+                <CartesianGrid {...GRID_PROPS} />
+                <XAxis dataKey="name" {...AXIS_PROPS} />
+                <YAxis {...AXIS_PROPS} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                {series.map((s, index) => (
+                  <Bar
+                    key={s.name}
+                    dataKey={s.name}
+                    fill={SERIES_COLORS[index % SERIES_COLORS.length]}
+                    radius={[4, 4, 0, 0]}
+                    isAnimationActive={false}
+                    hide={hiddenSeries.has(s.name)}
+                  />
+                ))}
+              </BarChart>
+            )}
+          </ResponsiveContainer>
+        </div>
       </div>
-      {params.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {params.map((param) => (
-            <div key={param.name}>
-              <div className="mb-1 flex items-center justify-between text-footnote">
-                <span className="text-foreground">{param.label ?? param.name}</span>
-                <span className="font-mono text-muted-foreground">
-                  {paramValues[param.name]?.toFixed(2) ?? (parseNumericCell(param.default) ?? 0).toFixed(2)}
-                </span>
-              </div>
-              <input
-                type="range"
-                aria-label={param.label ?? param.name}
-                min={parseNumericCell(param.min) ?? 0}
-                max={parseNumericCell(param.max) ?? 100}
-                step={parseNumericCell(param.step ?? 1) ?? 1}
-                value={paramValues[param.name] ?? (parseNumericCell(param.default) ?? 0)}
-                onChange={(event) =>
-                  setParamValues((prev) => ({
-                    ...prev,
-                    [param.name]: Number(event.target.value),
-                  }))
-                }
-                className="w-full accent-accent"
-              />
-            </div>
-          ))}
+      {series.length > 1 && chartKind !== "pie" && (
+        <ChartLegend names={series.map((s) => s.name)} hidden={hiddenSeries} onToggle={toggleSeries} />
+      )}
+      {params.map((param) => {
+        const label = param.label ?? param.name;
+        const min = parseNumericCell(param.min) ?? 0;
+        const max = parseNumericCell(param.max) ?? 100;
+        const value = paramValues[param.name] ?? (parseNumericCell(param.default) ?? 0);
+        const fill = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
+        return (
+          <div key={param.name} data-param-row="" className="grid grid-cols-[110px_1fr_56px] items-center gap-3 border-t-[0.5px] border-border px-(--card-pad-x) py-2 text-footnote text-muted-foreground">
+            <span className="min-w-0 break-words">{label}</span>
+            <input
+              type="range"
+              aria-label={label}
+              min={min}
+              max={max}
+              step={parseNumericCell(param.step ?? 1) ?? 1}
+              value={value}
+              onChange={(event) => setParamValues((prev) => ({ ...prev, [param.name]: Number(event.target.value) }))}
+              className="chart-slider"
+              style={{ "--fill": fill } as CSSProperties}
+            />
+            <span className="text-right font-mono text-foreground">{value.toFixed(2)}</span>
+          </div>
+        );
+      })}
+      {chartKind === "line" && (
+        <div data-param-foot="" className="border-t-[0.5px] border-border px-(--card-pad-x) py-(--card-pad-y)">
+          <Button variant="plain" size="sm" aria-pressed={showAnalysis} onClick={() => setShowAnalysis((prev) => !prev)}>
+            Show analysis
+          </Button>
         </div>
       )}
       {showAnalysis && seriesAnalysis.length > 0 && (
-        <div className="space-y-2 border-t border-border pt-3 text-footnote">
+        <div className="space-y-2 border-t-[0.5px] border-border px-(--card-pad-x) py-(--card-pad-y) text-footnote">
           {seriesAnalysis.map((analysis) => (
             <div key={analysis.name}>
               <p className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">
