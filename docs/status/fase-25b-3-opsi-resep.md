@@ -17,6 +17,9 @@
 - Poin yang terlipat sekarang tidak dirender (dulu dipotong `max-h-64`), supaya kotak centang tersembunyi tidak bisa difokus. Test N14b-64 disesuaikan.
 - Recipe: bahan baris bergaris nama dan takaran (mono 12 abu kanan), langkah "1." 13 abu + judul 14/600 + isi 13 abu, catatan gaya info, judul bagian 12/600 abu. Kotak centang palsu dihapus. "Show more" (tidak ada di mockup) diletakkan sebelum catatan.
 
+### Perbaikan CI (PR 828)
+`controls-gate.test.tsx` menolak `<Checkbox` di luar daftar pengecualian. Ditambahkan entri `chat-artifact-options-card.tsx` (kotak centang diwajibkan baris 25b.3 dan bukan sakelar). Entri ini perlu persetujuan tinjauan pemilik. `origin/main` (25b.1) sudah digabung.
+
 ### Uji Electron
 `apps/desktop/test/25b-3-opsi-resep-interaksi.mjs`: terang dan gelap, 1280 dan 720; lebar 520 (kartu 472) satu kolom tanpa gulir horizontal; papan ketik: Spasi mencentang, Tab lalu Spasi, Spasi melepas, Enter pada "Show more". Panel pratinjau (modal) tidak diuji.
 
