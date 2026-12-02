@@ -6,6 +6,7 @@ import { ChatBlock } from "@/components/chat-block";
 import { ChatArtifactTable } from "@/components/chat-artifact-table";
 import { ChatArtifactCarousel } from "@/components/chat-artifact-carousel";
 import { ChatArtifactDocument } from "@/components/chat-artifact-document";
+import { ChatArtifactImage } from "@/components/chat-artifact-image";
 import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
 import { ChatArtifactFeaturedCard } from "@/components/chat-artifact-featured-card";
 import { ChatArtifactComparisonCard } from "@/components/chat-artifact-comparison-card";
@@ -45,6 +46,7 @@ export const INLINE_ARTIFACT_TYPES = new Set([
   "progress",
   "status",
   "audio",
+  "image",
   "file",
   "parametric-chart",
 ]);
@@ -67,7 +69,7 @@ export function isInlineArtifact(artifact: Record<string, unknown>): boolean {
 /**
  * Dispatcher terpusat: satu artifact -> representasi inline yang tepat di
  * kolom chat. Tipe yang isInlineArtifact()-nya true dirender penuh inline;
- * sisanya (image/dll -- termasuk tipe baru yang belum dikenal, atau web-app
+ * sisanya (termasuk tipe baru yang belum dikenal, atau web-app
  * dengan display_hint "panel") jatuh ke ChatArtifactCard yang membuka panel
  * lewat onOpenPanel. Dipakai per-item dari message.artifacts (array) di
  * bot.tsx, supaya satu pesan bisa merender lebih dari satu artifact.
@@ -127,8 +129,14 @@ export function ChatArtifactBlock({
     return frame(<ChatArtifactCarousel artifact={artifact} />, true);
   }
 
-  if (type === "document") {
-    return frame(<ChatArtifactDocument artifact={artifact} />, true);
+  // Dokumen dan gambar membingkai diri sendiri (aksi kepala butuh status komponen), jadi tanpa frame().
+  if (type === "document" || type === "image") {
+    const Content = type === "document" ? ChatArtifactDocument : ChatArtifactImage;
+    return (
+      <FeatureBoundary label={type} resetKey={artifact}>
+        <Content artifact={artifact} onExpand={() => onOpenPanel(artifact)} />
+      </FeatureBoundary>
+    );
   }
 
   if (type === "diagram") {

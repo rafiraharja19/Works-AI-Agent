@@ -2,17 +2,42 @@
 
 - Diperbarui: 2026-12-02
 - Branch: `fase-25b-5-dokumen-gambar` · Worktree: `D:\Works-AI-Agent\fase-25b-5-dokumen-gambar`
-- Keadaan: menunggu keputusan main chat (batas berkas). Belum ada perubahan kode.
-- Langkah berikutnya: setelah jawaban, ubah komponen, vitest, uji Electron + ukur mockup (tab `doc`, `image`), buka PR.
+- Keadaan: implementasi dan uji lokal selesai; PR ke `main`. Jangan merge tanpa izin pemilik.
+- Langkah berikutnya: CI `ci-ok` hijau, lalu laporan ke main chat.
 
-## Temuan
+## Yang berubah
 
-1. Slot `actions` milik `ChatBlock` diisi dari `chat-artifact-block.tsx` (`frame(content, expandable, { actions })`). Berkas itu di luar daftar irisan (`chat-artifact-document.tsx`, `chat-artifact-image.tsx`).
-2. Artefak `image` tidak ber-`frame()` di chat: tampil sebagai thumbnail `ImageThumbnailCard` (`chat-artifact-card.tsx`). `ChatArtifactImage` hanya dirender di panel pratinjau (`chat-file-preview-panel.tsx`).
-3. Dokumen juga dirender di panel pratinjau tanpa `ChatBlock`, jadi aksinya tidak boleh hanya hidup di `chat-artifact-block.tsx`.
+- Document (mockup tab `doc`): "Copy" secondary kecil + `IconButton` ⋯ di kepala kartu (Download as Markdown / PDF / Word, garis, Request revision). Selama ekspor, item menu nonaktif dengan pemutar. Prosa kartu disamakan dengan mockup.
+- Image (tab `image`): sekarang berbingkai inline di chat, gambar radius 8 + garis rambut, tinggi maks 320, "Download" di kepala kartu.
+- Panel pratinjau: tanpa `ChatBlock` (tidak ada bingkai atau kepala ganda); aksi tampil sebagai baris kecil di atas isi.
+- Bug lama diperbaiki: "Request revision" memfokuskan `textarea` yang tidak ada; sekarang `[data-composer-input]`.
 
-## Usulan (menunggu persetujuan)
+## Berkas di luar daftar irisan (disetujui main chat)
 
-- `ChatArtifactDocument` dan `ChatArtifactImage` merender `ChatBlock` sendiri dengan slot `actions`.
-- `chat-artifact-block.tsx`: satu cabang `document` diubah menjadi memanggil `ChatArtifactDocument` dengan `onExpand` (tanpa `frame()`, `FeatureBoundary` tetap).
-- Gambar: bingkai hanya muncul di panel; thumbnail di chat tidak diubah.
+`apps/ui/src/components/chat-artifact-block.tsx`: cabang `document` dan `image` memanggil komponennya dengan `onExpand` (tanpa `frame()`, `FeatureBoundary` tetap), dan `"image"` masuk `INLINE_ARTIFACT_TYPES`.
+
+Akibatnya artefak gambar tidak lagi membuka panel otomatis di chat; panel dibuka lewat tombol Expand.
+
+## Susulan (tidak dikerjakan di irisan ini)
+
+- `ImageThumbnailCard` di `chat-artifact-card.tsx` tidak lagi dipakai jalur blok artefak (tesnya tetap).
+
+## Beda piksel dari komponen/token bersama (diputuskan pemilik 2026-12-02: pertahankan app)
+
+| Bagian | Mockup | App |
+|---|---|---|
+| Button sm: font / tebal | 13px / 400 | 12px / 600 |
+| Button sm dan IconButton secondary: latar | --bg | surface-2 |
+| Target sentuh di 720px | 28px | 40px |
+| Tinggi baris prosa | 20.3px | 21px |
+| DropdownMenu: latar | terang #fff, gelap rgb(28,28,30) | terang rgb(242,242,247), gelap rgb(17,17,19) |
+| DropdownMenu: padding / padding item / font item | 4 / 6x10 / 13px | 3 / 5x8 / 12px |
+
+Terlihat tetapi tidak diukur: item unduh dari `SaveMenuItems` berikon (mockup teks saja); aksi kepala `ChatBlock` muncul saat hover/fokus (perilaku 25b.0), mockup menampilkannya selalu.
+
+## Verifikasi
+
+- typecheck dan lint lulus (0 galat).
+- Vitest per berkas lulus: chat-artifact-document, chat-media-blocks, content-blocks-gate, chat-artifact-card, chat-block, controls-gate, settings/primary-buttons.
+- Electron nyata `apps/desktop/test/25b-5-dokumen-gambar-interaksi.mjs`: 51 cek lulus (terang/gelap, 1280/720, keyboard dan klik, ekspor md/pdf/docx, unduh gambar, panel pratinjau).
+- Bukti: `docs/status/komparasi/bukti/fase-25b-5/` (nilai ukur di `hasil-25b-5.json`).

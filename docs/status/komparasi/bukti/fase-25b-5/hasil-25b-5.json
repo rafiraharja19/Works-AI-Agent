@@ -1,0 +1,1681 @@
+{
+  "checks": {
+    "kartu dokumen dan gambar tampil inline": {
+      "ok": true
+    },
+    "panel pratinjau tidak terbuka sendiri": {
+      "ok": true
+    },
+    "light-1280: satu bingkai + satu kepala per artefak": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "document",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy",
+            "More actions",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        },
+        {
+          "type": "image",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Download",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        }
+      ]
+    },
+    "light-1280: aksi kepala dokumen": {
+      "ok": true,
+      "detail": [
+        "Copy",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "light-1280: aksi kepala gambar": {
+      "ok": true,
+      "detail": [
+        "Download",
+        "Expand to panel"
+      ]
+    },
+    "light-1280: gambar maks 320, rasio utuh, di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "w": 478,
+        "h": 318,
+        "outerH": 320,
+        "inside": true,
+        "natural": [
+          1200,
+          800
+        ]
+      }
+    },
+    "light-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light-1280: aksi kepala document tampil saat hover": {
+      "ok": true
+    },
+    "light-1280: aksi kepala image tampil saat hover": {
+      "ok": true
+    },
+    "light-1280: menu ⋯ terbuka lewat klik, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "1"
+    },
+    "light-720: satu bingkai + satu kepala per artefak": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "document",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy",
+            "More actions",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        },
+        {
+          "type": "image",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Download",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        }
+      ]
+    },
+    "light-720: aksi kepala dokumen": {
+      "ok": true,
+      "detail": [
+        "Copy",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "light-720: aksi kepala gambar": {
+      "ok": true,
+      "detail": [
+        "Download",
+        "Expand to panel"
+      ]
+    },
+    "light-720: gambar maks 320, rasio utuh, di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "w": 478,
+        "h": 318,
+        "outerH": 320,
+        "inside": true,
+        "natural": [
+          1200,
+          800
+        ]
+      }
+    },
+    "light-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light-720: aksi kepala document tampil saat hover": {
+      "ok": true
+    },
+    "light-720: aksi kepala image tampil saat hover": {
+      "ok": true
+    },
+    "light-720: menu ⋯ terbuka lewat klik, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "1"
+    },
+    "dark-1280: satu bingkai + satu kepala per artefak": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "document",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy",
+            "More actions",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        },
+        {
+          "type": "image",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Download",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        }
+      ]
+    },
+    "dark-1280: aksi kepala dokumen": {
+      "ok": true,
+      "detail": [
+        "Copy",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "dark-1280: aksi kepala gambar": {
+      "ok": true,
+      "detail": [
+        "Download",
+        "Expand to panel"
+      ]
+    },
+    "dark-1280: gambar maks 320, rasio utuh, di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "w": 478,
+        "h": 318,
+        "outerH": 320,
+        "inside": true,
+        "natural": [
+          1200,
+          800
+        ]
+      }
+    },
+    "dark-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-1280: aksi kepala document tampil saat hover": {
+      "ok": true
+    },
+    "dark-1280: aksi kepala image tampil saat hover": {
+      "ok": true
+    },
+    "dark-1280: menu ⋯ terbuka lewat klik, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "1"
+    },
+    "dark-720: satu bingkai + satu kepala per artefak": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "document",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy",
+            "More actions",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        },
+        {
+          "type": "image",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Download",
+            "Expand to panel"
+          ],
+          "bodyButtons": 0
+        }
+      ]
+    },
+    "dark-720: aksi kepala dokumen": {
+      "ok": true,
+      "detail": [
+        "Copy",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "dark-720: aksi kepala gambar": {
+      "ok": true,
+      "detail": [
+        "Download",
+        "Expand to panel"
+      ]
+    },
+    "dark-720: gambar maks 320, rasio utuh, di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "w": 478,
+        "h": 318,
+        "outerH": 320,
+        "inside": true,
+        "natural": [
+          1200,
+          800
+        ]
+      }
+    },
+    "dark-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-720: aksi kepala document tampil saat hover": {
+      "ok": true
+    },
+    "dark-720: aksi kepala image tampil saat hover": {
+      "ok": true
+    },
+    "dark-720: menu ⋯ terbuka lewat klik, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "1"
+    },
+    "keyboard: aksi kepala tampil saat fokus": {
+      "ok": true
+    },
+    "keyboard: Copy lewat Enter": {
+      "ok": true
+    },
+    "keyboard: Tab ke More actions": {
+      "ok": true,
+      "detail": "More actions"
+    },
+    "keyboard: Tab ke Expand": {
+      "ok": true,
+      "detail": "Expand to panel"
+    },
+    "keyboard: menu terbuka lewat Enter": {
+      "ok": true
+    },
+    "keyboard: Escape menutup menu, fokus kembali ke ⋯": {
+      "ok": true,
+      "detail": "More actions"
+    },
+    "ekspor md tersimpan": {
+      "ok": true,
+      "detail": [
+        "Release notes 1.12.0.md"
+      ]
+    },
+    "ekspor pdf tersimpan": {
+      "ok": true,
+      "detail": [
+        "Release notes 1.12.0.md",
+        "Release notes 1.12.0.pdf"
+      ]
+    },
+    "ekspor docx tersimpan": {
+      "ok": true,
+      "detail": [
+        "Release notes 1.12.0.md",
+        "Release notes 1.12.0.pdf",
+        "Release notes 1.12.0.docx"
+      ]
+    },
+    "status memuat ekspor tampil di item menu": {
+      "ok": true,
+      "detail": {
+        "disabled": true,
+        "spinner": true
+      }
+    },
+    "item aktif lagi setelah ekspor selesai": {
+      "ok": true
+    },
+    "Request revision mengisi komposer dengan teks terpilih dan memindah fokus": {
+      "ok": true,
+      "detail": "Revise the following part of \"Release notes 1.12.0\": \"Install local models from the catalog with one click.\" — "
+    },
+    "unduh gambar lewat klik": {
+      "ok": true,
+      "detail": [
+        "Release notes 1.12.0.md",
+        "Release notes 1.12.0.pdf",
+        "Release notes 1.12.0.docx",
+        "Release notes 1.12.0.pdf",
+        "Mountain-lake-at-dawn.png"
+      ]
+    },
+    "unduh gambar lewat Enter": {
+      "ok": true
+    },
+    "panel document: tanpa bingkai ChatBlock, aksi ada": {
+      "ok": true,
+      "detail": {
+        "frames": 0,
+        "headers": 1,
+        "labels": [
+          "Copy",
+          "Export",
+          "Close",
+          "Copy",
+          "More actions"
+        ]
+      }
+    },
+    "panel image: tanpa bingkai ChatBlock, aksi ada": {
+      "ok": true,
+      "detail": {
+        "frames": 0,
+        "headers": 1,
+        "labels": [
+          "Copy",
+          "Export",
+          "Close",
+          "Download",
+          ""
+        ]
+      }
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "geometry": {
+    "light-1280": [
+      {
+        "type": "document",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy",
+          "More actions",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      },
+      {
+        "type": "image",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Download",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      }
+    ],
+    "light-720": [
+      {
+        "type": "document",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy",
+          "More actions",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      },
+      {
+        "type": "image",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Download",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      }
+    ],
+    "dark-1280": [
+      {
+        "type": "document",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy",
+          "More actions",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      },
+      {
+        "type": "image",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Download",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      }
+    ],
+    "dark-720": [
+      {
+        "type": "document",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy",
+          "More actions",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      },
+      {
+        "type": "image",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Download",
+          "Expand to panel"
+        ],
+        "bodyButtons": 0
+      }
+    ]
+  },
+  "mockup": {
+    "light-1280-doc": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(255, 255, 255)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(0, 0, 0)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 20.3,
+        "liColor": "rgb(0, 0, 0)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(0, 0, 0)"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(229, 229, 234)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 28,
+        "iconBg": "rgb(229, 229, 234)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(0, 0, 0)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 21,
+        "liColor": "rgb(0, 0, 0)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(0, 0, 0)"
+      },
+      "diffs": [
+        {
+          "key": "btnBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "liLine",
+          "mockup": 20.3,
+          "app": 21
+        }
+      ]
+    },
+    "light-1280-image": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(255, 255, 255)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "imgRadius": 8,
+        "imgBorderW": 1,
+        "imgBorderColor": "rgba(60, 60, 67, 0.29)",
+        "imgMaxH": "320px",
+        "imgTop": 11,
+        "imgLeft": 14
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(229, 229, 234)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 28,
+        "iconBg": "rgb(229, 229, 234)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "imgRadius": 8,
+        "imgBorderW": 0.8,
+        "imgBorderColor": "rgba(60, 60, 67, 0.29)",
+        "imgMaxH": "320px",
+        "imgTop": 10.8,
+        "imgLeft": 14
+      },
+      "diffs": [
+        {
+          "key": "btnBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        }
+      ]
+    },
+    "light-1280-doc-menu": {
+      "mockup": {
+        "menuBg": "rgb(255, 255, 255)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(242, 242, 247)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": -0.1,
+        "menuTopFromTrigger": 4.2
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "light-720-doc": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(255, 255, 255)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(0, 0, 0)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 20.3,
+        "liColor": "rgb(0, 0, 0)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(0, 0, 0)"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 40,
+        "btnBg": "rgb(229, 229, 234)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 40,
+        "iconBg": "rgb(229, 229, 234)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 40,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(0, 0, 0)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 21,
+        "liColor": "rgb(0, 0, 0)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(0, 0, 0)"
+      },
+      "diffs": [
+        {
+          "key": "btnH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "liLine",
+          "mockup": 20.3,
+          "app": 21
+        }
+      ]
+    },
+    "light-720-image": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(255, 255, 255)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "imgRadius": 8,
+        "imgBorderW": 1,
+        "imgBorderColor": "rgba(60, 60, 67, 0.29)",
+        "imgMaxH": "320px",
+        "imgTop": 11,
+        "imgLeft": 14
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 40,
+        "btnBg": "rgb(229, 229, 234)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(60, 60, 67, 0.4)",
+        "btnRadius": 8,
+        "btnColor": "rgb(0, 0, 0)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 40,
+        "iconBg": "rgb(229, 229, 234)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 40,
+        "imgRadius": 8,
+        "imgBorderW": 0.8,
+        "imgBorderColor": "rgba(60, 60, 67, 0.29)",
+        "imgMaxH": "320px",
+        "imgTop": 10.8,
+        "imgLeft": 14
+      },
+      "diffs": [
+        {
+          "key": "btnH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        }
+      ]
+    },
+    "light-720-doc-menu": {
+      "mockup": {
+        "menuBg": "rgb(255, 255, 255)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(242, 242, 247)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": -0.1,
+        "menuTopFromTrigger": 4.2
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "dark-1280-doc": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(28, 28, 30)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(255, 255, 255)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 20.3,
+        "liColor": "rgb(255, 255, 255)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(255, 255, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(58, 58, 60)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 28,
+        "iconBg": "rgb(58, 58, 60)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(255, 255, 255)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 21,
+        "liColor": "rgb(255, 255, 255)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(255, 255, 255)"
+      },
+      "diffs": [
+        {
+          "key": "btnBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "liLine",
+          "mockup": 20.3,
+          "app": 21
+        }
+      ]
+    },
+    "dark-1280-image": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(28, 28, 30)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "imgRadius": 8,
+        "imgBorderW": 1,
+        "imgBorderColor": "rgba(84, 84, 88, 0.6)",
+        "imgMaxH": "320px",
+        "imgTop": 11,
+        "imgLeft": 14
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(58, 58, 60)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 28,
+        "iconBg": "rgb(58, 58, 60)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "imgRadius": 8,
+        "imgBorderW": 0.8,
+        "imgBorderColor": "rgba(84, 84, 88, 0.6)",
+        "imgMaxH": "320px",
+        "imgTop": 10.8,
+        "imgLeft": 14
+      },
+      "diffs": [
+        {
+          "key": "btnBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        }
+      ]
+    },
+    "dark-1280-doc-menu": {
+      "mockup": {
+        "menuBg": "rgb(28, 28, 30)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(17, 17, 19)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": -0.1,
+        "menuTopFromTrigger": 4.2
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(17, 17, 19)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "dark-720-doc": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(28, 28, 30)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(255, 255, 255)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 20.3,
+        "liColor": "rgb(255, 255, 255)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(255, 255, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 40,
+        "btnBg": "rgb(58, 58, 60)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 40,
+        "iconBg": "rgb(58, 58, 60)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 40,
+        "hSize": 15,
+        "hWeight": "600",
+        "hColor": "rgb(255, 255, 255)",
+        "hTop": 0,
+        "hBottom": 6,
+        "ulTop": 0,
+        "ulBottom": 8,
+        "ulPadL": 20,
+        "liPadL": 0,
+        "liTop": 0,
+        "liSize": 14,
+        "liLine": 21,
+        "liColor": "rgb(255, 255, 255)",
+        "pTop": 0,
+        "pBottom": 0,
+        "boldWeight": "700",
+        "boldColor": "rgb(255, 255, 255)"
+      },
+      "diffs": [
+        {
+          "key": "btnH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "liLine",
+          "mockup": 20.3,
+          "app": 21
+        }
+      ]
+    },
+    "dark-720-image": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "btnH": 28,
+        "btnBg": "rgb(28, 28, 30)",
+        "btnBorderW": 1,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "imgRadius": 8,
+        "imgBorderW": 1,
+        "imgBorderColor": "rgba(84, 84, 88, 0.6)",
+        "imgMaxH": "320px",
+        "imgTop": 11,
+        "imgLeft": 14
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "btnH": 40,
+        "btnBg": "rgb(58, 58, 60)",
+        "btnBorderW": 0.8,
+        "btnBorderColor": "rgba(84, 84, 88, 0.9)",
+        "btnRadius": 8,
+        "btnColor": "rgb(255, 255, 255)",
+        "btnPadL": 10,
+        "btnSize": 12,
+        "btnWeight": "600",
+        "iconH": 40,
+        "iconBg": "rgb(58, 58, 60)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 40,
+        "imgRadius": 8,
+        "imgBorderW": 0.8,
+        "imgBorderColor": "rgba(84, 84, 88, 0.6)",
+        "imgMaxH": "320px",
+        "imgTop": 10.8,
+        "imgLeft": 14
+      },
+      "diffs": [
+        {
+          "key": "btnH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "btnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "btnWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        }
+      ]
+    },
+    "dark-720-doc-menu": {
+      "mockup": {
+        "menuBg": "rgb(28, 28, 30)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(17, 17, 19)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Download as Markdown|Download as PDF|Download as Word|Request revision",
+        "menuRightFromTrigger": -0.1,
+        "menuTopFromTrigger": 4.2
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(17, 17, 19)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}
