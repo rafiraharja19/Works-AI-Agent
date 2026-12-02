@@ -4,7 +4,7 @@
 - Branch / worktree: fase-25b-10-kalkulator di D:/Works-AI-Agent/fase-25b-10-kalkulator
 - Langkah terakhir selesai: `chat-calc.tsx` dan `chat-calc-tools.tsx` diselaraskan ke mockup tab 22 dan 23; tes baru `chat-calc.test.tsx` (4 lulus); typecheck dan lint hijau.
 - Langkah berikutnya: PR menunggu CI hijau dan merge oleh main chat (setelah 25b.0).
-- Menunggu: main chat (merge) dan uji Electron nyata terang+gelap (belum dijalankan, lihat Catatan).
+- Menunggu: main chat (merge) dan keputusan pemilik soal selisih piksel vs mockup (lihat Catatan).
 - Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 25b.10)
 - Aturan khusus alur: hanya dua berkas di baris 25b.10; tanpa ubah backend/data/styles.css.
 
@@ -13,4 +13,5 @@
 - Penyunting variabel: di bawah garis rambut (bukan kotak `p-2`), input `rounded-control border-emphasis`, `Reset` (secondary sm, tampil bila ada perubahan) + `Apply` (primary sm). Nilai tetap berlaku langsung saat diketik; `Apply` hanya menutup penyunting (perhitungan tidak berubah). Ikon reset lama diganti tombol teks `Reset`.
 - Calc tools: `Find a value`/`Compare scenarios` = `Button` secondary sm; skenario = `SegmentedControl` (role radiogroup, bukan tablist) + `IconButton` "Add scenario"; kolom aktif `bg-accent/12`; solver: tombol `Find` jadi `Solve` primary sm (sesuai mockup).
 - Tidak ada tes lama untuk kedua berkas; tes baru ditambahkan.
-- Uji Electron nyata belum dilakukan: butuh pesan chat berblok ```calc di data palsu.
+- Uji Electron nyata dijalankan: `apps/desktop/test/25b-10-kalkulator-interaksi.mjs` (4 keadaan x terang/gelap x 720/1280, bukti di `docs/status/komparasi/bukti/fase-25b-10/`). Tanpa galat konsol, tapi cocok-mockup GAGAL di semua keadaan (toleransi 0,5 px).
+- Selisih sistematis, bersumber dari komponen bersama dan skala token, bukan kode slice: Button sm 28px/12px/600 vs mockup `.btn.sm` 26,8px/13px/400; Select 28 vs 35px; SegmentedControl 24px/11px vs 26,8px/13px; tabel padding 6/8, 12px, tebal 600 vs 7/14, 13px, 400; pil 32px/12px vs 26,8px/13px; di 720 px app memaksa target 40px. Tidak ada token 13px, dan works-design.md menetapkan target klik minimum 28px (mockup 26,8px). Menyamakan butuh `styles.css` (25b.0) dan komponen bersama: di luar slice, menunggu keputusan main chat.
