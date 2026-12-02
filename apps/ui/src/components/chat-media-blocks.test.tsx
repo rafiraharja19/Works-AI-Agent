@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChatArtifactBlock, isInlineArtifact } from "@/components/chat-artifact-block";
 import { ChatArtifactImage } from "@/components/chat-artifact-image";
 import type { GoogleSettingsStatus } from "@/components/settings/google-section";
 import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
@@ -51,6 +52,27 @@ describe("blok media (10b-3, K5)", () => {
     fireEvent.click(screen.getByText("Save to Google Drive"));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0]?.[1]).toBe("Foto.png");
+  });
+
+  it("di chat: satu bingkai, Download di kepala kartu, tidak otomatis membuka panel (25b.5)", async () => {
+    const artifact = { type: "image", url: "data:image/png;base64,AAAA", title: "Foto" };
+    const onOpenPanel = vi.fn();
+    const { container } = renderWithApp(
+      <ChatArtifactBlock artifact={artifact} pending={false} onSend={() => undefined} onOpenPanel={onOpenPanel} onRespondToAction={async () => ({ ok: true })} />,
+    );
+    const download = await screen.findByRole("button", { name: "Download" });
+    expect(container.querySelectorAll("[data-chat-block]")).toHaveLength(1);
+    expect(container.querySelector("header")?.contains(download)).toBe(true);
+    expect(download.getAttribute("data-variant")).toBe("secondary");
+    fireEvent.click(screen.getByRole("button", { name: "Expand to panel" }));
+    expect(onOpenPanel).toHaveBeenCalledWith(artifact);
+    expect(isInlineArtifact(artifact)).toBe(true);
+  });
+
+  it("tanpa onExpand (panel pratinjau): tanpa bingkai dan tanpa kepala (25b.5)", async () => {
+    const { container } = renderWithApp(<ChatArtifactImage artifact={{ type: "image", url: "data:image/png;base64,AAAA", title: "Foto" }} />);
+    await screen.findByAltText("Foto");
+    expect(container.querySelector("[data-chat-block], header")).toBeNull();
   });
 
   it("tidak ada label kapital/monospace pada blok media dan data", () => {
