@@ -30,6 +30,7 @@ Akibatnya artefak gambar tidak lagi membuka panel otomatis di chat; panel dibuka
 | Button sm dan IconButton secondary: latar | --bg | surface-2 |
 | Target sentuh di 720px | 28px | 40px |
 | Tinggi baris prosa | 20.3px | 21px |
+| Tebal teks tebal di prosa | 700 | 600 (aturan repo: tanpa weight 700, `design-tokens.test.ts`) |
 | DropdownMenu: latar | terang #fff, gelap rgb(28,28,30) | terang rgb(242,242,247), gelap rgb(17,17,19) |
 | DropdownMenu: padding / padding item / font item | 4 / 6x10 / 13px | 3 / 5x8 / 12px |
 
@@ -39,5 +40,5 @@ Terlihat tetapi tidak diukur: item unduh dari `SaveMenuItems` berikon (mockup te
 
 - typecheck dan lint lulus (0 galat).
 - Vitest per berkas lulus: chat-artifact-document, chat-media-blocks, content-blocks-gate, chat-artifact-card, chat-block, controls-gate, settings/primary-buttons.
-- Electron nyata `apps/desktop/test/25b-5-dokumen-gambar-interaksi.mjs`: 51 cek lulus (terang/gelap, 1280/720, keyboard dan klik, ekspor md/pdf/docx, unduh gambar, panel pratinjau).
+- Electron nyata `apps/desktop/test/25b-5-dokumen-gambar-interaksi.mjs`: 51 cek lulus (terang/gelap, 1280/720, keyboard dan klik, ekspor md/pdf/docx, unduh gambar, panel pratinjau). Diulang setelah `main` digabung: dua run gagal acak (hover, klik menu "Request revision"), run berikutnya 51/51; dugaan masukan mouse nyata pada jendela uji, belum dipastikan.
 - Bukti: `docs/status/komparasi/bukti/fase-25b-5/` (nilai ukur di `hasil-25b-5.json`).

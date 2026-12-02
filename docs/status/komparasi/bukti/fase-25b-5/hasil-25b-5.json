@@ -567,7 +567,7 @@
         "liColor": "rgb(0, 0, 0)",
         "pTop": 0,
         "pBottom": 0,
-        "boldWeight": "700",
+        "boldWeight": "600",
         "boldColor": "rgb(0, 0, 0)"
       },
       "diffs": [
@@ -595,6 +595,11 @@
           "key": "liLine",
           "mockup": 20.3,
           "app": 21
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
         }
       ]
     },
@@ -853,7 +858,7 @@
         "liColor": "rgb(0, 0, 0)",
         "pTop": 0,
         "pBottom": 0,
-        "boldWeight": "700",
+        "boldWeight": "600",
         "boldColor": "rgb(0, 0, 0)"
       },
       "diffs": [
@@ -896,6 +901,11 @@
           "key": "liLine",
           "mockup": 20.3,
           "app": 21
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
         }
       ]
     },
@@ -1169,7 +1179,7 @@
         "liColor": "rgb(255, 255, 255)",
         "pTop": 0,
         "pBottom": 0,
-        "boldWeight": "700",
+        "boldWeight": "600",
         "boldColor": "rgb(255, 255, 255)"
       },
       "diffs": [
@@ -1197,6 +1207,11 @@
           "key": "liLine",
           "mockup": 20.3,
           "app": 21
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
         }
       ]
     },
@@ -1455,7 +1470,7 @@
         "liColor": "rgb(255, 255, 255)",
         "pTop": 0,
         "pBottom": 0,
-        "boldWeight": "700",
+        "boldWeight": "600",
         "boldColor": "rgb(255, 255, 255)"
       },
       "diffs": [
@@ -1498,6 +1513,11 @@
           "key": "liLine",
           "mockup": 20.3,
           "app": 21
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
         }
       ]
     },

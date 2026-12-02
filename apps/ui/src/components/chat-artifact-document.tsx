@@ -38,7 +38,7 @@ type DocumentArtifactData = { title?: string; content: string };
 // Isi prosa di kartu chat (mockup komponen chat tab "doc"); di panel pratinjau prosa tetap seperti semula.
 const CARD_PROSE = [
   "leading-normal prose-headings:mt-3 prose-headings:mb-1.5 prose-headings:text-headline prose-headings:font-semibold prose-headings:text-foreground",
-  "prose-strong:font-bold prose-strong:text-foreground",
+  "prose-strong:font-semibold prose-strong:text-foreground",
   "prose-p:my-0 [&_p+p]:mt-2 prose-ul:mt-0 prose-ul:mb-2 prose-ul:pl-5 prose-li:my-0 prose-li:pl-0",
   "[&>:first-child]:mt-0 [&>:last-child]:mb-0",
 ].join(" ");

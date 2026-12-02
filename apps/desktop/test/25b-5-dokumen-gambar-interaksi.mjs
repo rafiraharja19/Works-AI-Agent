@@ -207,7 +207,14 @@ try {
         const p = await ev(`(() => { const r = ${card(type)}.querySelector('h3').getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2]; })()`);
         await mouse("mouseMoved", ...p);
         await sleep(300);
-        check(`${tag}: aksi kepala ${type} tampil saat hover`, (await ev(actsOpacity(type))) === "1");
+        // Mesin sibuk atau scroll chat bisa menggeser kartu: hitung ulang posisi lalu gerakkan lagi sampai tampil.
+        const hovered = await waitFor(async () => {
+          const q = await ev(`(() => { const r = ${card(type)}.querySelector('h3').getBoundingClientRect(); return [r.x + 5, r.y + r.height / 2]; })()`);
+          await mouse("mouseMoved", ...q);
+          await sleep(200);
+          return (await ev(actsOpacity(type))) === "1";
+        }, 5000);
+        check(`${tag}: aksi kepala ${type} tampil saat hover`, hovered === true);
         await shot(`${tag}-${kind}`);
         const mk = await mockupBrowser.measure({ file: mockupFile, hash: `v=${kind}&mode=new&w=${width}&theme=${theme}&bare=1`, width, expr: `(${METRICS})(document.querySelector('#root section.ab'), "${kind}")`, shot: join(outDir, `mockup-${tag}-${kind}.png`) });
         const app = await ev(`(${METRICS})(${card(type)}, "${kind}")`);
@@ -276,6 +283,8 @@ try {
   await ev(`(() => { const li = ${card("document")}.querySelector('li'); const r = document.createRange(); r.selectNodeContents(li); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
   await ev(`${headButton("document", "More actions")}.focus()`);
   await press("Enter");
+  await waitFor(() => ev(`!!${menuItem("Request revision")}`), 5000);
+  await sleep(300); // animasi buka menu selesai sebelum posisi klik dihitung
   await click(menuItem("Request revision"));
   const composer = await waitFor(() => ev(`document.activeElement?.matches("[data-composer-input]") && document.activeElement.textContent.startsWith("Revise") ? document.activeElement.textContent : null`), 5000);
   check("Request revision mengisi komposer dengan teks terpilih dan memindah fokus", composer?.includes("Install local models"), composer ?? (await ev(focused)));
