@@ -13,6 +13,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 - Commit: `git -c user.name="RAFI RAHARJA" commit`. Repo TasKU (`D:\VSCode\TaskuBuddyWebDevelopment`) dan Supabase MCP tidak disentuh. File Python LF.
 - CI PR & `main` (2026-12-01, item 51): berjalan di GitHub cloud runner (`ubuntu-latest` untuk `changes`, `ui`, `ci-ok`, dan `keamanan.yml`; `windows-latest` untuk `backend` 4 shard dan `desktop`/Electron), rincian di [design/ci-tests.md](design/ci-tests.md).
 - Perbaikan cache `model_catalog` Windows (2026-12-02, item 54): `_atomic_write_json` membuang entri `_file_cache` setelah `os.replace` agar tulis berurutan berukuran sama pada tik mtime yang sama tidak mengembalikan salinan basi; rincian di [status/fix-model-catalog-cache.md](status/fix-model-catalog-cache.md).
+- Stabilkan tes typing Telegram (2026-12-02, item 55): `test_typing_is_refreshed_while_the_turn_runs` menunggu kondisi `sendChatAction >= 3` dengan batas waktu alih-alih 30 tik `asyncio.sleep(0)` lintas `asyncio.to_thread`; rincian di [status/fix-telegram-typing-flaky.md](status/fix-telegram-typing-flaky.md).
 
 **Gerbang global** (berlaku di setiap fase, tidak diulang di bawah):
 1. `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` → 0 gagal. Wajib memakai `.venv` proyek (Python sistem tidak punya `sqlite_vec`/`mcp` dan menghasilkan kegagalan palsu); uji loopback HTTP butuh `NO_PROXY=127.0.0.1,localhost`.

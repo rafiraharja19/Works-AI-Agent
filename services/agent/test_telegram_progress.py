@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 import unittest
 
 import channel_progress as cp
@@ -200,6 +201,13 @@ class GatewayProgressTests(unittest.IsolatedAsyncioTestCase):
     def methods(self):
         return [name for name, _ in self.client.calls]
 
+    async def wait_until(self, predicate, timeout=5.0):
+        deadline = time.monotonic() + timeout
+        ticks = 0
+        while not predicate() and time.monotonic() < deadline:
+            ticks += 1
+            await asyncio.sleep(0 if ticks < 50 else 0.001)
+
     async def test_default_is_summary_and_setting_validates(self):
         self.assertEqual(store.get_settings()["telegram_progress"], "detail")
         with self.assertRaises(ValueError):
@@ -242,11 +250,12 @@ class GatewayProgressTests(unittest.IsolatedAsyncioTestCase):
         self.layer.gate = gate
         self.layer.frames = [frame(type="token", text="hai")]
         task = asyncio.ensure_future(self.gateway.handle_update(message(OWNER, "lama")))
-        for _ in range(30):
-            await asyncio.sleep(0)
-        self.assertGreaterEqual(len(self.client.sent("sendChatAction")), 3)  # awal + pembaruan tiap 4 dtk (jam palsu)
-        gate.set()
-        await task
+        try:
+            await self.wait_until(lambda: len(self.client.sent("sendChatAction")) >= 3)
+            self.assertGreaterEqual(len(self.client.sent("sendChatAction")), 3)  # awal + pembaruan tiap 4 dtk (jam palsu)
+        finally:
+            gate.set()
+            await task
         count = len(self.client.sent("sendChatAction"))
         for _ in range(10):
             await asyncio.sleep(0)
