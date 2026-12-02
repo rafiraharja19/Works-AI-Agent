@@ -52,6 +52,9 @@ function rationaleOf(option: QuizOptionData | undefined): string | null {
   return text ? text : null;
 }
 
+const SECTION_PAD = "px-(--card-pad-x) py-(--card-pad-y)";
+const SECTION_LINE = "border-t-[0.5px] border-border";
+
 export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknown> }) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -90,27 +93,27 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
   if (finished) {
     const correctCount = questions.filter((q) => answers[q.id] === q.correct_option_id).length;
     return (
-      <div className="space-y-3">
-        <div>
+      <div className="in-data-chat-block-body:-mx-(--card-pad-x) in-data-chat-block-body:-my-(--card-pad-y) text-body">
+        <div data-quiz="scoresec" className={SECTION_PAD}>
           <p data-quiz="score" className="text-title font-semibold text-foreground">
-            {correctCount} / {questions.length}
+            {correctCount} of {questions.length}
           </p>
           <p className="text-footnote text-muted-foreground">Your score</p>
         </div>
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border-hairline">
+        <ul>
           {questions.map((question, index) => {
             const correct = question.options.find((option) => option.id === question.correct_option_id);
             const isCorrect = answers[question.id] === question.correct_option_id;
             return (
-              <li key={question.id} data-quiz="row" className="flex min-h-11 items-center gap-2.5 px-3.5 py-2.25 text-body">
+              <li key={question.id} data-quiz="row" className={`flex min-h-11 items-center gap-2.5 px-(--card-pad-x) py-2.25 text-body ${SECTION_LINE}`}>
                 {isCorrect ? (
                   <Check className="size-4 shrink-0 text-status-success" aria-hidden="true" />
                 ) : (
                   <X className="size-4 shrink-0 text-destructive-text" aria-hidden="true" />
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block text-foreground">
-                    {index + 1}. {question.prompt}
+                  <span data-quiz="rowtitle" title={question.prompt} className="block truncate text-foreground">
+                    {question.prompt}
                   </span>
                   {correct && (
                     <span data-quiz="answer" className="block text-footnote text-muted-foreground">
@@ -131,14 +134,16 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
             );
           })}
         </ul>
-        <UnstyledButton
-          type="button"
-          onClick={handleRetry}
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
-        >
-          <RotateCcw aria-hidden="true" />
-          Try again
-        </UnstyledButton>
+        <div data-quiz="foot" className={`flex gap-2 ${SECTION_PAD} ${SECTION_LINE}`}>
+          <UnstyledButton
+            type="button"
+            onClick={handleRetry}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
+            <RotateCcw aria-hidden="true" />
+            Try again
+          </UnstyledButton>
+        </div>
       </div>
     );
   }

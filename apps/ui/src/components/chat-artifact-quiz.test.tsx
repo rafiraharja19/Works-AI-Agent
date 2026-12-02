@@ -67,7 +67,10 @@ describe("ChatArtifactQuiz", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: /Two/ }));
     fireEvent.click(screen.getByRole("button", { name: "See score" }));
-    expect(screen.getByText("1 / 2")).toBeTruthy();
+    expect(screen.getByText("1 of 2")).toBeTruthy();
+    const title = screen.getByText("Second question?"); // tanpa nomor "2."
+    expect(title.getAttribute("title")).toBe("Second question?");
+    expect(title.className).toContain("truncate");
     expect(screen.getByText("git status")).toBeTruthy();
     expect(screen.getByText("Correct: One")).toBeTruthy();
     expect(screen.queryByText(/Your answer:/)).toBeNull();

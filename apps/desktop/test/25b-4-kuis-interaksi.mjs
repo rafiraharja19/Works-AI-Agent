@@ -103,13 +103,19 @@ async function waitFor(fn, timeout = 30000) {
 const MET = `(el) => { const cs = getComputedStyle(el), n = (v) => Math.round(parseFloat(v) * 10) / 10; return {
   h: n(el.getBoundingClientRect().height), padT: n(cs.paddingTop), padL: n(cs.paddingLeft), gap: cs.columnGap === "normal" ? 0 : n(cs.columnGap),
   fs: n(cs.fontSize), fw: cs.fontWeight, color: cs.color, bg: cs.backgroundColor, radius: Math.min(n(cs.borderTopLeftRadius), 999) }; }`;
-const PUT = `const M = ${MET}, out = {}, put = (p, el) => { const o = M(el); for (const k in o) out[p + "." + k] = o[k]; };`;
+// Baris selebar kartu: jarak tepi baris ke tepi kartu dan tebal garis atas.
+const PUT = `const M = ${MET}, out = {}, put = (p, el) => { const o = M(el); for (const k in o) out[p + "." + k] = o[k]; };
+  const GEO = (card, row) => { const c = card.getBoundingClientRect(), r = row.getBoundingClientRect(), n = (v) => Math.round(v * 10) / 10;
+    out.insetL = n(r.left - c.left); out.insetR = n(c.right - r.right); out.line = n(parseFloat(getComputedStyle(row).borderTopWidth)); };`;
 
 const MOCKUP_EXPR = (state) => `(() => { ${PUT}
   const root = document.querySelector('#root section.ab'); const st = ${JSON.stringify(state)};
   if (st === "score") {
     put("score", [...root.querySelectorAll('.sec div')].find((d) => d.style.fontSize === "20px"));
-    const rows = root.querySelectorAll('.r'); put("row0", rows[0]); put("row2", rows[2]); put("ans0", rows[0].querySelector('small')); put("ans2", rows[2].querySelector('small')); out.answers = [...rows].map((r) => r.querySelector('small').textContent).join(" | "); put("review", rows[2].querySelector('.btn')); put("retry", root.querySelector('.foot .btn'));
+    const rows = root.querySelectorAll('.r'); put("row0", rows[0]); put("row2", rows[2]); put("ans0", rows[0].querySelector('small')); put("ans2", rows[2].querySelector('small')); out.answers = [...rows].map((r) => r.querySelector('small').textContent).join(" | ");
+    out.scoreText = [...root.querySelectorAll('.sec div')].find((d) => d.style.fontSize === "20px").textContent;
+    out.titles = [...rows].map((r) => r.querySelector('b').textContent.replace("…", "")).join(" | ");
+    put("scoresec", root.querySelector('.sec')); put("title0", rows[0].querySelector('b')); put("foot", root.querySelector('.foot')); GEO(root, rows[0]); put("review", rows[2].querySelector('.btn')); put("retry", root.querySelector('.foot .btn'));
     return out; }
   put("qtop", root.querySelector('.qtop span')); put("bar", root.querySelector('.bar'));
   out.fill = Math.round(root.querySelector('.bar i').getBoundingClientRect().width / root.querySelector('.bar').getBoundingClientRect().width * 100);
@@ -121,7 +127,10 @@ const MOCKUP_EXPR = (state) => `(() => { ${PUT}
 const APP_EXPR = (idx, state) => `(() => { ${PUT}
   const root = document.querySelectorAll('[data-chat-block="quiz"]')[${idx}]; const st = ${JSON.stringify(state)};
   const q = (s) => root.querySelector('[data-quiz="' + s + '"]'), qa = (s) => root.querySelectorAll('[data-quiz="' + s + '"]');
-  if (st === "score") { put("score", q("score")); const rows = qa("row"); put("row0", rows[0]); put("row2", rows[2]); put("ans0", rows[0].querySelector('[data-quiz="answer"]')); put("ans2", rows[2].querySelector('[data-quiz="answer"]')); out.answers = [...rows].map((r) => r.querySelector('[data-quiz="answer"]').textContent).join(" | "); put("review", rows[2].querySelector("button")); put("retry", [...root.querySelectorAll("button")].find((b) => b.textContent.includes("Try again"))); return out; }
+  if (st === "score") { put("score", q("score")); const rows = qa("row"); put("row0", rows[0]); put("row2", rows[2]); put("ans0", rows[0].querySelector('[data-quiz="answer"]')); put("ans2", rows[2].querySelector('[data-quiz="answer"]')); out.answers = [...rows].map((r) => r.querySelector('[data-quiz="answer"]').textContent).join(" | ");
+    out.scoreText = q("score").textContent.trim();
+    out.titles = [...rows].map((r) => r.querySelector('[data-quiz="rowtitle"]').textContent.replace("…", "")).join(" | ");
+    put("scoresec", q("scoresec")); put("title0", rows[0].querySelector('[data-quiz="rowtitle"]')); put("foot", q("foot")); GEO(root, rows[0]); put("review", rows[2].querySelector("button")); put("retry", [...root.querySelectorAll("button")].find((b) => b.textContent.includes("Try again"))); return out; }
   put("qtop", q("qtop")); put("bar", q("bar"));
   out.fill = Math.round(q("bar").firstElementChild.getBoundingClientRect().width / q("bar").getBoundingClientRect().width * 100);
   put("prompt", q("prompt")); const opts = qa("option"), keys = qa("key");
@@ -137,7 +146,7 @@ const INFO = [
   [/^(qtop|score|callout)\.h$/, "line-height token skala teks (1,4/1,3) vs 1,45 bawaan mockup; token global"],
   [/^bar\.fs$/, "elemen tanpa teks"],
   [/^(callout|key0)\.bg$/, "token status global (--status-*-bg, --destructive) berbeda dari --bg-*/--danger mockup"],
-  [/^(row[02]|ans[02])\.h$/, "line-height token skala teks vs 1,45 mockup; baris salah juga tombol Review (primitif Button)"],
+  [/^(row[02]|ans[02]|title0|scoresec|foot)\.h$/, "line-height token skala teks vs 1,45 mockup; baris salah dan kaki juga primitif Button"],
 ];
 function cmp(mk, app) {
   const all = diffMetrics(mk, app);
@@ -200,6 +209,11 @@ try {
       const sc = cmp(mkScore, appScore);
       report.mockup[`${theme}-${vp.label}-score`] = { mockup: mkScore, app: appScore, hard: sc.hard, info: sc.info };
       check(`${theme}/${vp.label}: skor cocok dengan mockup tab 13`, sc.hard.length === 0, sc.hard);
+      const long = await ev(`(() => { const t = document.querySelectorAll('[data-chat-block="quiz"]')[3].querySelector('[data-quiz="rowtitle"]');
+        const prompt = t.textContent, h = t.getBoundingClientRect().height, full = t.title === prompt; t.textContent = "A very long quiz question ".repeat(12);
+        const r = { full, oneLine: t.getBoundingClientRect().height === h, clipped: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow };
+        t.textContent = prompt; return r; })()`);
+      check(`${theme}/${vp.label}: judul panjang satu baris dengan elipsis, teks penuh di title`, long.full && long.oneLine && long.clipped && long.ellipsis === "ellipsis", long);
       check(`${theme}/${vp.label}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
     }
   }
