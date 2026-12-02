@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Lightbulb, RotateCcw, X } from "lucide-react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
@@ -91,22 +91,22 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
     const correctCount = questions.filter((q) => answers[q.id] === q.correct_option_id).length;
     return (
       <div className="space-y-3">
-        <div className="rounded-xl border-hairline bg-surface-2/30 p-4 text-center">
-          <p className="text-large-title font-semibold text-foreground">
+        <div>
+          <p className="text-title font-semibold text-foreground">
             {correctCount} / {questions.length}
           </p>
           <p className="text-footnote text-muted-foreground">Your score</p>
         </div>
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border-hairline">
           {questions.map((question, index) => {
             const picked = question.options.find((option) => option.id === answers[question.id]);
             const isCorrect = answers[question.id] === question.correct_option_id;
             return (
-              <li key={question.id} className="flex items-start gap-2 text-body">
+              <li key={question.id} className="flex min-h-11 items-center gap-2.5 px-3 py-2 text-body">
                 {isCorrect ? (
-                  <Check className="mt-0.5 size-4 shrink-0 text-status-success" aria-hidden="true" />
+                  <Check className="size-4 shrink-0 text-status-success" aria-hidden="true" />
                 ) : (
-                  <X className="mt-0.5 size-4 shrink-0 text-destructive-text" aria-hidden="true" />
+                  <X className="size-4 shrink-0 text-destructive-text" aria-hidden="true" />
                 )}
                 <span className="min-w-0 flex-1 space-y-0.5">
                   <span className="block text-foreground">
@@ -122,7 +122,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                   <UnstyledButton
                     type="button"
                     onClick={() => handleReview(index)}
-                    className="shrink-0 rounded-md px-2 py-1 text-footnote font-semibold text-foreground underline underline-offset-2 hover:text-accent"
+                    className={buttonVariants({ variant: "plain", size: "sm", className: "shrink-0" })}
                   >
                     Review
                   </UnstyledButton>
@@ -134,9 +134,9 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
         <UnstyledButton
           type="button"
           onClick={handleRetry}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
-          <RotateCcw className="icon-sm" aria-hidden="true" />
+          <RotateCcw aria-hidden="true" />
           Try again
         </UnstyledButton>
       </div>
@@ -148,21 +148,16 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
   return (
     <div className="space-y-3">
       {description && <p className="text-footnote text-muted-foreground">{description}</p>}
-      <div className="flex items-center gap-2" aria-hidden="true">
-        {questions.map((item, index) => {
-          const answered = answers[item.id];
-          const tone = !answered
-            ? "bg-border"
-            : answered === item.correct_option_id
-              ? "bg-status-success"
-              : "bg-destructive-text";
-          return (
-            <span
-              key={item.id}
-              className={`h-1.5 flex-1 rounded-full ${tone} ${index === step ? "opacity-100" : "opacity-70"}`}
-            />
-          );
-        })}
+      <div>
+        <p className="mb-1.5 text-footnote text-muted-foreground">
+          {`Question ${String(step + 1)} of ${String(questions.length)}`}
+        </p>
+        <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+          <div
+            className="h-full rounded-full bg-accent"
+            style={{ width: `${String(((step + 1) / questions.length) * 100)}%` }}
+          />
+        </div>
       </div>
       <QuizQuestionStep
         key={question.id}
@@ -172,9 +167,6 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
         onNext={handleNext}
         isLast={isLast}
       />
-      <p className="text-center text-footnote text-muted-foreground">
-        {`Question ${String(step + 1)} of ${String(questions.length)}`}
-      </p>
     </div>
   );
 }
@@ -202,6 +194,22 @@ function QuizQuestionStep({
     onAnswer(optionId);
   };
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  // Angka 1-4 memilih opsi bila ada; hanya saat fokus berada di dalam kuis ini.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const option = question.options[Number(event.key) - 1];
+      if (option) pickRef.current(option.id);
+    };
+    root.addEventListener("keydown", onKey);
+    return () => root.removeEventListener("keydown", onKey);
+  }, [question.options]);
+
   const isAnswered = selectedOptionId !== null;
   const isCorrectPick = selectedOptionId === question.correct_option_id;
   const pickedOption = question.options.find((option) => option.id === selectedOptionId);
@@ -213,37 +221,41 @@ function QuizQuestionStep({
   );
 
   return (
-    <div className="space-y-3">
-      <p className="text-body font-semibold text-foreground">{question.prompt}</p>
-      <div className="flex flex-col gap-2">
-        {question.options.map((option) => {
+    <div ref={rootRef} className="space-y-3">
+      <p className="text-headline font-semibold text-foreground">{question.prompt}</p>
+      <div className="divide-y divide-border overflow-hidden rounded-lg border-hairline">
+        {question.options.map((option, index) => {
           const isPicked = option.id === selectedOptionId;
           const isCorrectOption = option.id === question.correct_option_id;
-          let stateClass = "border-border bg-surface-2/50 text-foreground hover:border-accent";
-          if (isAnswered && isCorrectOption) {
-            stateClass = "border-status-success bg-status-success-bg text-status-success-text";
-          } else if (isAnswered && isPicked && !isCorrectOption) {
-            stateClass = "border-status-danger bg-status-danger-bg text-destructive-text";
-          } else if (isAnswered) {
-            stateClass = "border-border bg-surface-2/30 text-muted-foreground";
-          }
+          const isWrongPick = isAnswered && isPicked && !isCorrectOption;
+          const rowTone = !isAnswered ? "text-foreground hover:bg-surface" : isCorrectOption || isPicked ? "text-foreground" : "text-muted-foreground";
+          const keyTone = isAnswered && isCorrectOption
+            ? "bg-status-success text-primary-foreground"
+            : isWrongPick
+              ? "bg-destructive text-destructive-foreground"
+              : "bg-surface-2";
           const inlineRationale =
             isAnswered && showOthers && !isPicked && !isCorrectOption ? rationaleOf(option) : null;
           return (
-            <div key={option.id} className="space-y-1">
+            <div key={option.id}>
               <UnstyledButton
                 type="button"
                 disabled={isAnswered}
                 aria-pressed={isPicked}
                 onClick={() => pick(option.id)}
-                className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-body transition-colors disabled:cursor-default ${stateClass}`}
+                className={`flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-body transition-colors disabled:cursor-default ${rowTone}`}
               >
-                {isAnswered && isCorrectOption && <Check className="size-4 shrink-0" aria-hidden="true" />}
-                {isAnswered && isPicked && !isCorrectOption && <X className="size-4 shrink-0" aria-hidden="true" />}
+                <kbd className={`grid size-5 shrink-0 place-items-center rounded-md font-mono text-footnote ${keyTone}`}>
+                  {index + 1}
+                </kbd>
                 <span className="min-w-0 flex-1">{option.text}</span>
+                {isAnswered && isCorrectOption && (
+                  <Check className="size-4 shrink-0 text-status-success-text" aria-label="Correct" />
+                )}
+                {isWrongPick && <X className="size-4 shrink-0 text-destructive-text" aria-label="Your answer, wrong" />}
               </UnstyledButton>
               {inlineRationale && (
-                <p className="ml-3 border-l-2 border-border pl-3 text-footnote text-muted-foreground">{inlineRationale}</p>
+                <p className="border-l-2 border-border py-1 pl-3 text-footnote text-muted-foreground">{inlineRationale}</p>
               )}
             </div>
           );
@@ -260,42 +272,35 @@ function QuizQuestionStep({
         </UnstyledButton>
       )}
       {!isAnswered && showHint && question.hint && (
-        <p className="rounded-lg border-hairline bg-surface-2/30 p-2 text-footnote text-muted-foreground">
-          {question.hint}
-        </p>
+        <p className="rounded-lg bg-surface-2 px-2.5 py-2 text-footnote text-muted-foreground">{question.hint}</p>
       )}
       <div aria-live="polite">
         {isAnswered && (
-          <div className="space-y-3">
-            <p
-              className={`flex items-center gap-1.5 text-body font-semibold ${isCorrectPick ? "text-status-success-text" : "text-destructive-text"}`}
+          <div className="space-y-2">
+            <div
+              className={`rounded-lg px-2.5 py-2 text-footnote ${isCorrectPick ? "bg-status-success-bg text-status-success-text" : "bg-status-danger-bg text-destructive-text"}`}
             >
-              {isCorrectPick ? (
-                <Check className="size-4" aria-hidden="true" />
-              ) : (
-                <X className="size-4" aria-hidden="true" />
+              <p className="font-semibold">{isCorrectPick ? "Correct!" : "Not quite"}</p>
+              {!isCorrectPick && pickedRationale && (
+                <>
+                  <p className="mt-1 font-semibold">Why your choice is not quite right</p>
+                  <p>{pickedRationale}</p>
+                </>
               )}
-              {isCorrectPick ? "Correct!" : "Not quite"}
-            </p>
-            {!isCorrectPick && pickedRationale && (
-              <div className="rounded-lg border border-status-danger bg-status-danger-bg/40 p-3">
-                <p className="text-footnote font-semibold text-destructive-text">Why your choice is not quite right</p>
-                <p className="mt-1 text-body text-foreground">{pickedRationale}</p>
-              </div>
-            )}
+            </div>
             {correctRationale && (
-              <div className="rounded-lg border border-status-success bg-status-success-bg/40 p-3">
-                <p className="text-footnote font-semibold text-status-success-text">
+              <div className="rounded-lg bg-status-success-bg px-2.5 py-2 text-footnote text-status-success-text">
+                <p className="font-semibold">
                   Why this answer is right
                   {!isCorrectPick && correctOption ? `: ${correctOption.text}` : ""}
                 </p>
-                <p className="mt-1 text-body text-foreground">{correctRationale}</p>
+                <p>{correctRationale}</p>
               </div>
             )}
             {question.explanation.trim() && question.explanation.trim() !== correctRationale && (
               <div>
                 <p className="text-footnote font-semibold text-foreground">Explanation</p>
-                <p className="mt-1 text-body text-muted-foreground">{question.explanation}</p>
+                <p className="mt-1 text-callout text-muted-foreground">{question.explanation}</p>
               </div>
             )}
             {otherOptions.length > 0 && (
@@ -312,11 +317,18 @@ function QuizQuestionStep({
                 {showOthers ? "Hide the other options" : "See why the other options are right or wrong"}
               </UnstyledButton>
             )}
-            <UnstyledButton type="button" onClick={onNext} className={buttonVariants({ variant: "primary", size: "sm", className: "px-3 py-1.5 text-footnote" })}>
-              {isLast ? "See score" : "Next"}
-            </UnstyledButton>
           </div>
         )}
+      </div>
+      <div className="flex justify-end">
+        <UnstyledButton
+          type="button"
+          disabled={!isAnswered}
+          onClick={onNext}
+          className={buttonVariants({ variant: "primary", size: "sm" })}
+        >
+          {isLast ? "See score" : "Next"}
+        </UnstyledButton>
       </div>
     </div>
   );
