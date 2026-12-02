@@ -77,7 +77,8 @@ export function ChatBlock({
 }: Common & { actions?: ReactNode; onExpand?: () => void; footer?: ReactNode; flush?: boolean; children: ReactNode }) {
   const Icon = artifactIcon(type);
   return (
-    <Card as="section" aria-label={title} className={cn("group/block w-full max-w-3xl overflow-hidden p-0 sm:p-0", className)} data-chat-block={type}>
+    // Latar --bg seperti halaman (mockup komponen chat .ab dan 25c T11 .blk); hanya kartu aksi (T10) yang memakai bg-card.
+    <Card as="section" aria-label={title} className={cn("group/block w-full max-w-3xl overflow-hidden bg-background p-0 sm:p-0", className)} data-chat-block={type}>
       <header className={cn("flex items-center gap-2", CARD_PAD)}>
         <Icon className="icon-md shrink-0 text-muted-foreground" aria-hidden="true" />
         <h3 className="min-w-0 truncate text-headline font-semibold text-foreground">{title}</h3>

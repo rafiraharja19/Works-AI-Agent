@@ -10,6 +10,7 @@ import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { diffMetrics, openMockupBrowser } from "./mockup-ukur.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -127,6 +128,28 @@ const measure = `(() => {
   };
 })()`;
 
+// Banding mockup (tab "0 Bingkai"): kunci sama di kedua sisi; angka toleransi 0,5 px, warna harus persis.
+const FRAME_METRICS = `(card, head, ic, h3, tl, body, page) => {
+  const cs = (el) => getComputedStyle(el);
+  const n = (v) => Math.round(parseFloat(v) * 10) / 10;
+  return {
+    cardBg: cs(card).backgroundColor, cardBorderW: n(cs(card).borderTopWidth), cardBorderColor: cs(card).borderTopColor, cardRadius: n(cs(card).borderTopLeftRadius),
+    headPadT: n(cs(head).paddingTop), headPadL: n(cs(head).paddingLeft), headGap: n(cs(head).columnGap),
+    iconW: n(ic.getBoundingClientRect().width), iconColor: cs(ic).color,
+    titleSize: n(cs(h3).fontSize), titleWeight: cs(h3).fontWeight, titleColor: cs(h3).color,
+    typeSize: n(cs(tl).fontSize), typeColor: cs(tl).color,
+    bodyPadT: n(cs(body).paddingTop), bodyPadL: n(cs(body).paddingLeft), bodyLineW: n(cs(body).borderTopWidth), bodyLineColor: cs(body).borderTopColor,
+    pageBg: cs(page).backgroundColor,
+  };
+}`;
+const MOCKUP_FRAME = `(() => { const card = document.querySelector('#root section.ab'), head = card.querySelector(':scope > header');
+  return (${FRAME_METRICS})(card, head, head.querySelector('.ic'), head.querySelector('h3'), head.querySelector('.tl'), card.querySelector(':scope > .sec'), document.querySelector('.stagechat')); })()`;
+// Kepala kartu kpi-card: isinya ber-padding seperti .sec mockup (tabel/grafik flush menempel tepi).
+const APP_FRAME = `(() => { const card = document.querySelector('[data-chat-block="kpi-card"]'), head = card.querySelector(':scope > header');
+  return (${FRAME_METRICS})(card, head, head.querySelector('svg'), head.querySelector('h3'), head.querySelector('h3 + span'), card.querySelector(':scope > [data-chat-block-body]'), document.body); })()`;
+const mockupBrowser = await openMockupBrowser();
+report.mockup = {};
+
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 60000);
   page = await connectPage(port);
@@ -164,6 +187,17 @@ try {
         await ev(`document.querySelector('[data-chat-block]')?.scrollIntoView({ block: "start" })`);
         await sleep(150);
         await shot(`${theme}-${vp.label}`);
+        const mk = await mockupBrowser.measure({
+          file: join(repoRoot, "docs", "design", "mockup-komponen-chat.html"),
+          hash: `v=frame&mode=new&w=${vp.label}&theme=${theme}&bare=1`,
+          width: vp.width,
+          expr: MOCKUP_FRAME,
+          shot: join(outDir, `mockup-${theme}-${vp.label}.png`),
+        });
+        const app = await ev(APP_FRAME);
+        const diffs = diffMetrics(mk, app);
+        report.mockup[`${theme}-${vp.label}`] = { mockup: mk, app, diffs };
+        check(`${theme}/${vp.label}: bingkai cocok dengan mockup tab 0 Bingkai`, diffs.length === 0, diffs);
       }
     }
   }
@@ -199,6 +233,7 @@ try {
   check("tidak ada error konsol", consoleErrors.length === 0, consoleErrors);
 } finally {
   writeFileSync(join(outDir, "hasil-25b-0.json"), JSON.stringify({ ...report, failures, consoleErrors }, null, 2));
+  mockupBrowser.close();
   try {
     electron.kill();
   } catch {

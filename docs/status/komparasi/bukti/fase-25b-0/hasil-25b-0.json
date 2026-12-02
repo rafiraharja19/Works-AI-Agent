@@ -19,7 +19,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "chart",
@@ -34,7 +34,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "kpi-card",
@@ -49,7 +49,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         }
       ]
     },
@@ -79,6 +79,10 @@
     "light/1280: tanpa scroll horizontal": {
       "ok": true
     },
+    "light/1280: bingkai cocok dengan mockup tab 0 Bingkai": {
+      "ok": true,
+      "detail": []
+    },
     "light/720: kepala 10/14, isi 10/14 di bawah garis rambut": {
       "ok": true,
       "detail": [
@@ -95,7 +99,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "chart",
@@ -110,7 +114,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "kpi-card",
@@ -125,7 +129,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         }
       ]
     },
@@ -155,6 +159,10 @@
     "light/720: tanpa scroll horizontal": {
       "ok": true
     },
+    "light/720: bingkai cocok dengan mockup tab 0 Bingkai": {
+      "ok": true,
+      "detail": []
+    },
     "dark/1280: kepala 10/14, isi 10/14 di bawah garis rambut": {
       "ok": true,
       "detail": [
@@ -171,7 +179,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "chart",
@@ -186,7 +194,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "kpi-card",
@@ -201,7 +209,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         }
       ]
     },
@@ -231,6 +239,10 @@
     "dark/1280: tanpa scroll horizontal": {
       "ok": true
     },
+    "dark/1280: bingkai cocok dengan mockup tab 0 Bingkai": {
+      "ok": true,
+      "detail": []
+    },
     "dark/720: kepala 10/14, isi 10/14 di bawah garis rambut": {
       "ok": true,
       "detail": [
@@ -247,7 +259,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "chart",
@@ -262,7 +274,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "kpi-card",
@@ -277,7 +289,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         }
       ]
     },
@@ -307,6 +319,10 @@
     "dark/720: tanpa scroll horizontal": {
       "ok": true
     },
+    "dark/720: bingkai cocok dengan mockup tab 0 Bingkai": {
+      "ok": true,
+      "detail": []
+    },
     "tasku-light/1280: kepala 10/14, isi 10/14 di bawah garis rambut": {
       "ok": true,
       "detail": [
@@ -323,7 +339,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -338,7 +354,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -353,7 +369,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ]
     },
@@ -399,7 +415,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -414,7 +430,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -429,7 +445,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ]
     },
@@ -475,7 +491,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 13,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -490,7 +506,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 13,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -505,7 +521,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 13,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ]
     },
@@ -532,7 +548,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 17,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -547,7 +563,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 17,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -562,7 +578,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 17,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ]
     },
@@ -598,7 +614,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "chart",
@@ -613,7 +629,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "kpi-card",
@@ -628,7 +644,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         }
       ],
       "fileBg": "rgb(242, 242, 247)",
@@ -651,7 +667,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "chart",
@@ -666,7 +682,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         },
         {
           "type": "kpi-card",
@@ -681,7 +697,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(242, 242, 247)"
+          "bg": "rgb(255, 255, 255)"
         }
       ],
       "fileBg": "rgb(242, 242, 247)",
@@ -704,7 +720,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "chart",
@@ -719,7 +735,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "kpi-card",
@@ -734,7 +750,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         }
       ],
       "fileBg": "rgb(44, 44, 46)",
@@ -757,7 +773,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "chart",
@@ -772,7 +788,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         },
         {
           "type": "kpi-card",
@@ -787,7 +803,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(44, 44, 46)"
+          "bg": "rgb(28, 28, 30)"
         }
       ],
       "fileBg": "rgb(44, 44, 46)",
@@ -810,7 +826,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -825,7 +841,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -840,7 +856,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ],
       "fileBg": "rgb(255, 250, 238)",
@@ -863,7 +879,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -878,7 +894,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -893,7 +909,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 15,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ],
       "fileBg": "rgb(255, 250, 238)",
@@ -916,7 +932,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 13,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -931,7 +947,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 13,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -946,7 +962,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 13,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ],
       "fileBg": "rgb(255, 250, 238)",
@@ -969,7 +985,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 17,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "chart",
@@ -984,7 +1000,7 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 17,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         },
         {
           "type": "kpi-card",
@@ -999,13 +1015,195 @@
           "bodyTopBorder": 0.8,
           "innerPad": 0,
           "title": 17,
-          "bg": "rgb(255, 250, 238)"
+          "bg": "rgb(243, 236, 220)"
         }
       ],
       "fileBg": "rgb(255, 250, 238)",
       "pageBg": "rgb(243, 236, 220)",
       "codeSize": 13,
       "hScroll": false
+    }
+  },
+  "mockup": {
+    "light-1280": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "pageBg": "rgb(255, 255, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "pageBg": "rgb(255, 255, 255)"
+      },
+      "diffs": []
+    },
+    "light-720": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "pageBg": "rgb(255, 255, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "pageBg": "rgb(255, 255, 255)"
+      },
+      "diffs": []
+    },
+    "dark-1280": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "pageBg": "rgb(28, 28, 30)"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "pageBg": "rgb(28, 28, 30)"
+      },
+      "diffs": []
+    },
+    "dark-720": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "pageBg": "rgb(28, 28, 30)"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "iconW": 16,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "bodyPadT": 10,
+        "bodyPadL": 14,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "pageBg": "rgb(28, 28, 30)"
+      },
+      "diffs": []
     }
   },
   "failures": [],
