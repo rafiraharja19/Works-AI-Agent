@@ -125,6 +125,10 @@ function readDocumentTheme(): "default" | "dark" {
 let mermaidTheme: "default" | "dark" | null = null;
 
 const INLINE_MAX_HEIGHT = 420;
+// Blok ```mermaid duduk di dalam ChatMarkdown: gaya `[&_h3]` miliknya harus kalah dari kepala kartu, dan lebar harus pasti
+// (kolom teks menyusut selebar isi, sehingga `w-full` membuat kartu dan skala diagram ikut mengecil).
+const INLINE_FRAME =
+  "not-prose w-3xl min-w-0 max-w-full [&_header>h3]:m-0 [&_header>h3]:max-w-none [&_header>h3]:text-headline [&_header>h3]:leading-(--text-headline--line-height)";
 const SELECTED_NODE_CSS =
   ".works-node-selected rect, .works-node-selected polygon, .works-node-selected circle, .works-node-selected ellipse, .works-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }";
 
@@ -368,6 +372,13 @@ export function ChatArtifactDiagram({
   const fullscreenRef = useRef<HTMLDivElement>(null);
   const exitFullscreenRef = useRef<HTMLButtonElement>(null);
   useModalPanelFocus({ active: fullscreen, modal: true, containerRef: fullscreenRef, initialFocusRef: exitFullscreenRef, onClose: () => setFullscreen(false) });
+  // Pemicu di panel di-unmount selama layar penuh, jadi hook di atas tidak bisa mengembalikan fokus ke sana.
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const wasFullscreen = useRef(false);
+  useEffect(() => {
+    if (!fullscreen && wasFullscreen.current) expandRef.current?.focus();
+    wasFullscreen.current = fullscreen;
+  }, [fullscreen]);
 
   useEffect(() => {
     const measured = measureRef.current;
@@ -565,7 +576,7 @@ export function ChatArtifactDiagram({
     const heading = title ?? label;
     const tall = !renderError && svgSize !== null && svgSize.h * Math.max(0.6, fitScale) > inlineHeight;
     return (
-      <div className="not-prose w-full min-w-0 max-w-3xl" data-chat-diagram="">
+      <div className={INLINE_FRAME} data-chat-diagram="">
         <ChatBlock
           type="diagram"
           title={heading}
@@ -648,6 +659,7 @@ export function ChatArtifactDiagram({
           {headActions}
           {!renderError && (
             <IconButton
+              ref={expandRef}
               variant="secondary"
               size="sm"
               onClick={() => {

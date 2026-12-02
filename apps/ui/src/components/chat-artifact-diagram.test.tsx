@@ -137,5 +137,6 @@ describe("panel diagram", () => {
     expect(dialog.querySelector("g.node")!.classList.contains("works-node-selected")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Expand to fullscreen" }));
   });
 });
