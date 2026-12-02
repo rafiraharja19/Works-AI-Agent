@@ -162,7 +162,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
           ))}
         </CarouselContent>
         <CarouselFooter api={api} count={count} current={current}>
-          <Button size="sm" disabled={savingTask} onClick={() => void handleSaveAsTask()}>
+          <Button variant="secondary" size="sm" disabled={savingTask} onClick={() => void handleSaveAsTask()}>
             Save as task
           </Button>
         </CarouselFooter>

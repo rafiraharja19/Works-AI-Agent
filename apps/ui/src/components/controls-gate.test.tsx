@@ -13,6 +13,7 @@ const CHECKBOX_ALLOWED: Record<string, string> = {
   "tasks/job-permissions.tsx": "daftar izin yang dicentang bersama",
   "tasks/jobs-tab.tsx": "pilihan di dalam formulir tugas terjadwal",
   "tasks/reminders-tab.tsx": "pilihan di dalam formulir pengingat",
+  "chat-artifact-carousel.tsx": "checklist langkah di slide: daftar yang dicentang pengguna, bukan sakelar pengaturan",
   "chat-export-dialog.tsx": "opsi dialog sebelum aksi Download (mockup #export: kotak centang \"Use chapters as headings\")",
 };
 
