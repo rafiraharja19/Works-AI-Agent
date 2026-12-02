@@ -22,12 +22,13 @@ export function ChatArtifactProgress({ artifact }: { artifact: Record<string, un
   }
 
   return (
-    <div className="space-y-4">
+    // Baris menempel tepi kartu, dipisah garis rambut.
+    <div className="in-data-chat-block-body:-mx-(--card-pad-x) in-data-chat-block-body:-my-(--card-pad-y)">
       {artifact.items.map((item, index) => {
         const clamped = Math.min(100, Math.max(0, item.value));
         return (
-          <div key={index}>
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-body">
+          <div key={index} className="border-border px-(--card-pad-x) py-(--card-pad-y) not-first:border-t-[0.5px]">
+            <div className="flex items-baseline justify-between gap-2 text-body">
               <span className="text-foreground">{item.label}</span>
               <span className="font-mono text-footnote text-muted-foreground">
                 {Math.round(clamped)}%
@@ -39,10 +40,10 @@ export function ChatArtifactProgress({ artifact }: { artifact: Record<string, un
               aria-valuemax={100}
               aria-valuenow={clamped}
               aria-label={item.label}
-              className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
+              className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
             >
               <div
-                className="h-full rounded-full bg-accent transition-[width] duration-(--duration-base) ease-(--ease-standard)"
+                className="h-full bg-accent transition-[width] duration-(--duration-base) ease-(--ease-standard)"
                 style={{ width: `${clamped}%` }}
               />
             </div>
