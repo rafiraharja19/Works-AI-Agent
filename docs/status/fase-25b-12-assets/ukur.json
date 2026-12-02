@@ -1,0 +1,394 @@
+{
+ "light-720": {
+  "cpv": {
+   "mockup": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(0, 0, 0)",
+    "capFont": 11,
+    "capColor": "rgba(60, 60, 67, 0.75)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 26.8,
+    "btnFont": 13,
+    "btnRadius": 8,
+    "btnColor": "rgb(0, 98, 204)"
+   },
+   "app": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(20, 24, 31)",
+    "capFont": 11,
+    "capColor": "oklab(0.20812 -0.00221881 -0.0150865 / 0.7)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 40,
+    "btnFont": 12,
+    "btnRadius": 8,
+    "btnColor": "rgb(20, 24, 31)"
+   },
+   "diffs": [
+    {
+     "key": "barColor",
+     "mockup": "rgb(0, 0, 0)",
+     "app": "rgb(20, 24, 31)"
+    },
+    {
+     "key": "capColor",
+     "mockup": "rgba(60, 60, 67, 0.75)",
+     "app": "oklab(0.20812 -0.00221881 -0.0150865 / 0.7)"
+    },
+    {
+     "key": "btnH",
+     "mockup": 26.8,
+     "app": 40
+    },
+    {
+     "key": "btnFont",
+     "mockup": 13,
+     "app": 12
+    },
+    {
+     "key": "btnColor",
+     "mockup": "rgb(0, 98, 204)",
+     "app": "rgb(20, 24, 31)"
+    }
+   ]
+  },
+  "actc": {
+   "mockup": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(60, 60, 67, 0.75)",
+    "codeFont": 12,
+    "codeColor": "rgb(0, 0, 0)",
+    "codeMono": true,
+    "chevW": 10
+   },
+   "app": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(60, 60, 67, 0.75)",
+    "codeFont": 12,
+    "codeColor": "rgb(0, 0, 0)",
+    "codeMono": true,
+    "chevW": 14
+   },
+   "diffs": [
+    {
+     "key": "chevW",
+     "mockup": 10,
+     "app": 14
+    }
+   ]
+  }
+ },
+ "light-1280": {
+  "cpv": {
+   "mockup": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(0, 0, 0)",
+    "capFont": 11,
+    "capColor": "rgba(60, 60, 67, 0.75)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 26.8,
+    "btnFont": 13,
+    "btnRadius": 8,
+    "btnColor": "rgb(0, 98, 204)"
+   },
+   "app": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(20, 24, 31)",
+    "capFont": 11,
+    "capColor": "oklab(0.20812 -0.00221881 -0.0150865 / 0.7)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 28,
+    "btnFont": 12,
+    "btnRadius": 8,
+    "btnColor": "rgb(20, 24, 31)"
+   },
+   "diffs": [
+    {
+     "key": "barColor",
+     "mockup": "rgb(0, 0, 0)",
+     "app": "rgb(20, 24, 31)"
+    },
+    {
+     "key": "capColor",
+     "mockup": "rgba(60, 60, 67, 0.75)",
+     "app": "oklab(0.20812 -0.00221881 -0.0150865 / 0.7)"
+    },
+    {
+     "key": "btnH",
+     "mockup": 26.8,
+     "app": 28
+    },
+    {
+     "key": "btnFont",
+     "mockup": 13,
+     "app": 12
+    },
+    {
+     "key": "btnColor",
+     "mockup": "rgb(0, 98, 204)",
+     "app": "rgb(20, 24, 31)"
+    }
+   ]
+  },
+  "actc": {
+   "mockup": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(60, 60, 67, 0.75)",
+    "codeFont": 12,
+    "codeColor": "rgb(0, 0, 0)",
+    "codeMono": true,
+    "chevW": 10
+   },
+   "app": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(60, 60, 67, 0.75)",
+    "codeFont": 12,
+    "codeColor": "rgb(0, 0, 0)",
+    "codeMono": true,
+    "chevW": 14
+   },
+   "diffs": [
+    {
+     "key": "chevW",
+     "mockup": 10,
+     "app": 14
+    }
+   ]
+  }
+ },
+ "dark-720": {
+  "cpv": {
+   "mockup": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(255, 255, 255)",
+    "capFont": 11,
+    "capColor": "rgba(235, 235, 245, 0.6)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 26.8,
+    "btnFont": 13,
+    "btnRadius": 8,
+    "btnColor": "rgb(77, 163, 255)"
+   },
+   "app": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(234, 236, 240)",
+    "capFont": 11,
+    "capColor": "oklab(0.942696 -0.000508726 -0.00574458 / 0.7)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 40,
+    "btnFont": 12,
+    "btnRadius": 8,
+    "btnColor": "rgb(234, 236, 240)"
+   },
+   "diffs": [
+    {
+     "key": "barColor",
+     "mockup": "rgb(255, 255, 255)",
+     "app": "rgb(234, 236, 240)"
+    },
+    {
+     "key": "capColor",
+     "mockup": "rgba(235, 235, 245, 0.6)",
+     "app": "oklab(0.942696 -0.000508726 -0.00574458 / 0.7)"
+    },
+    {
+     "key": "btnH",
+     "mockup": 26.8,
+     "app": 40
+    },
+    {
+     "key": "btnFont",
+     "mockup": 13,
+     "app": 12
+    },
+    {
+     "key": "btnColor",
+     "mockup": "rgb(77, 163, 255)",
+     "app": "rgb(234, 236, 240)"
+    }
+   ]
+  },
+  "actc": {
+   "mockup": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(235, 235, 245, 0.6)",
+    "codeFont": 12,
+    "codeColor": "rgb(255, 255, 255)",
+    "codeMono": true,
+    "chevW": 10
+   },
+   "app": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(235, 235, 245, 0.6)",
+    "codeFont": 12,
+    "codeColor": "rgb(255, 255, 255)",
+    "codeMono": true,
+    "chevW": 14
+   },
+   "diffs": [
+    {
+     "key": "chevW",
+     "mockup": 10,
+     "app": 14
+    }
+   ]
+  }
+ },
+ "dark-1280": {
+  "cpv": {
+   "mockup": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(255, 255, 255)",
+    "capFont": 11,
+    "capColor": "rgba(235, 235, 245, 0.6)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 26.8,
+    "btnFont": 13,
+    "btnRadius": 8,
+    "btnColor": "rgb(77, 163, 255)"
+   },
+   "app": {
+    "barH": 36,
+    "barPadL": 14,
+    "barPadR": 6,
+    "barGap": 8,
+    "barFont": 13,
+    "barWeight": "500",
+    "barColor": "rgb(234, 236, 240)",
+    "capFont": 11,
+    "capColor": "oklab(0.942696 -0.000508726 -0.00574458 / 0.7)",
+    "capPadL": 14,
+    "capPadT": 6,
+    "capPadB": 6,
+    "capOpacity": "1",
+    "btnH": 28,
+    "btnFont": 12,
+    "btnRadius": 8,
+    "btnColor": "rgb(234, 236, 240)"
+   },
+   "diffs": [
+    {
+     "key": "barColor",
+     "mockup": "rgb(255, 255, 255)",
+     "app": "rgb(234, 236, 240)"
+    },
+    {
+     "key": "capColor",
+     "mockup": "rgba(235, 235, 245, 0.6)",
+     "app": "oklab(0.942696 -0.000508726 -0.00574458 / 0.7)"
+    },
+    {
+     "key": "btnH",
+     "mockup": 26.8,
+     "app": 28
+    },
+    {
+     "key": "btnFont",
+     "mockup": 13,
+     "app": 12
+    },
+    {
+     "key": "btnColor",
+     "mockup": "rgb(77, 163, 255)",
+     "app": "rgb(234, 236, 240)"
+    }
+   ]
+  },
+  "actc": {
+   "mockup": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(235, 235, 245, 0.6)",
+    "codeFont": 12,
+    "codeColor": "rgb(255, 255, 255)",
+    "codeMono": true,
+    "chevW": 10
+   },
+   "app": {
+    "rowH": 26,
+    "rowGap": 8,
+    "rowFont": 13,
+    "rowColor": "rgba(235, 235, 245, 0.6)",
+    "codeFont": 12,
+    "codeColor": "rgb(255, 255, 255)",
+    "codeMono": true,
+    "chevW": 14
+   },
+   "diffs": [
+    {
+     "key": "chevW",
+     "mockup": 10,
+     "app": 14
+    }
+   ]
+  }
+ }
+}
