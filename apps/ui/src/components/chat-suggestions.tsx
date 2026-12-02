@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 const ROW =
-  "flex min-h-10 w-full items-center gap-2.5 border-t border-border px-3.5 py-2 text-left text-body transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface focus-visible:bg-surface data-[active]:bg-surface disabled:cursor-not-allowed disabled:opacity-50";
-const KEY = "flex size-5 shrink-0 items-center justify-center rounded-sm bg-surface-2 font-mono text-footnote";
+  "flex w-full items-center gap-2.5 border-t border-border px-3.5 py-2.25 text-left text-body transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface focus-visible:bg-surface data-[active]:bg-surface disabled:cursor-not-allowed disabled:opacity-50";
+const KEY = "flex size-5 shrink-0 items-center justify-center rounded-item bg-surface-2 font-mono text-footnote";
 
 /**
  * Suggestion popover shown above the composer after a file has been analysed (mockup tab 24).
@@ -122,7 +122,7 @@ export function ChatSuggestionChips({
                 setCustom(null);
                 onPick(value);
               }}
-              className="flex items-center gap-2.5 border-t border-border px-3.5 py-2"
+              className="flex items-center gap-2.5 border-t border-border px-3.5 py-2.25"
             >
               <span className={KEY}>
                 <Pencil className="icon-sm" aria-hidden />
@@ -133,7 +133,7 @@ export function ChatSuggestionChips({
                 onChange={(e) => setCustom(e.target.value)}
                 placeholder="Type your own instruction…"
                 aria-label="Something else"
-                className="h-8 min-w-0 flex-1 rounded-control border border-border-control bg-background px-2.5 text-body placeholder:text-muted-foreground focus-visible:border-muted-foreground"
+                className="h-8.5 min-w-0 flex-1 rounded-control border border-border-control bg-background px-2.5 text-body placeholder:text-muted-foreground focus-visible:border-muted-foreground"
               />
               <Button type="submit" variant="primary" size="sm" disabled={disabled || !custom.trim()}>
                 Send
