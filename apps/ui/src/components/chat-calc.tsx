@@ -351,7 +351,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           )}
         </div>
       ))}
-      <ul className="mt-4 flex flex-wrap gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
+      <ul className="mt-2.5 flex flex-wrap gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
         {variables.map((variable) => {
           const result = calc.results[variable.id];
           const isDerived = derived.has(variable.id);
@@ -444,7 +444,7 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
   };
 
   return (
-    <div className="mt-3 space-y-2 border-t-[0.5px] border-border pt-3">
+    <div className="mt-2.5 space-y-2 border-t-[0.5px] border-border pt-2.5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-footnote text-muted-foreground">
           {variable.label || variable.id} ({variable.shape ? `${variable.shape[0]}×${variable.shape[1]}` : texts.length})
@@ -491,10 +491,10 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
       <div className="flex items-center gap-2">
         {!variable.shape && (
         <>
-        <Button size="sm" disabled={texts.length >= MAX_SERIES} onClick={() => commit([...texts, ""])}>
+        <Button variant="secondary" size="sm" disabled={texts.length >= MAX_SERIES} onClick={() => commit([...texts, ""])}>
           Add data
         </Button>
-        <Button size="sm" disabled={texts.length <= 1} onClick={() => commit(texts.slice(0, -1))}>
+        <Button variant="secondary" size="sm" disabled={texts.length <= 1} onClick={() => commit(texts.slice(0, -1))}>
           Remove last data
         </Button>
         </>
@@ -507,6 +507,7 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
         <span className="flex-1" />
         {calc.dirty && (
           <Button
+            variant="secondary"
             size="sm"
             onClick={() => {
               calc.reset();
@@ -517,9 +518,7 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
             Reset
           </Button>
         )}
-        <Button variant="primary" size="sm" onClick={onDone}>
-          Apply
-        </Button>
+        <ApplyButton onDone={onDone} />
       </div>
     </div>
   );
@@ -547,7 +546,7 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
   const choices = unitChoices(variable);
 
   return (
-    <div className="mt-3 flex flex-wrap items-end gap-2 border-t-[0.5px] border-border pt-3">
+    <div className="mt-2.5 flex flex-wrap items-end gap-2 border-t-[0.5px] border-border pt-2.5">
       <label className="flex min-w-0 flex-1 flex-col gap-1 text-footnote text-muted-foreground">
         <span className="truncate">{variable.label || variable.id}</span>
         <input
@@ -599,6 +598,7 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
       <span className="flex-1" />
       {calc.dirty && (
         <Button
+          variant="secondary"
           size="sm"
           onClick={() => {
             // Reset kembali ke nilai & satuan awal model; sinkronkan kolom isian dengan nilai awal variabel ini.
@@ -610,9 +610,7 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
           Reset
         </Button>
       )}
-      <Button variant="primary" size="sm" onClick={onDone}>
-        Apply
-      </Button>
+      <ApplyButton onDone={onDone} />
       {invalid && (
         <p role="alert" className="basis-full text-footnote text-destructive-text">
           Enter a valid number.
@@ -625,4 +623,13 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
 /** Angka untuk kolom edit: tanpa pemisah ribuan, koma desimal, presisi penuh yang wajar. */
 function formatEditable(value: number): string {
   return String(Number(value.toPrecision(10)));
+}
+
+/** Satu-satunya tombol primary di berkas ini: dipakai kedua penyunting (variabel tunggal dan deret). */
+function ApplyButton({ onDone }: { onDone: () => void }) {
+  return (
+    <Button variant="primary" size="sm" onClick={onDone}>
+      Apply
+    </Button>
+  );
 }

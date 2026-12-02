@@ -119,16 +119,16 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
   const canAdd = calc.scenarios.length < 6;
   if (solvable.length === 0 && !canAdd) return null;
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="mt-2.5 flex flex-col">
       <div className="flex flex-wrap gap-2">
         {solvable.length > 0 && (
-          <Button size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)}>
+          <Button variant="secondary" size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)}>
             <Target aria-hidden="true" />
             Find a value
           </Button>
         )}
         {canAdd && (
-          <Button size="sm" onClick={() => calc.addScenario()}>
+          <Button variant="secondary" size="sm" onClick={() => calc.addScenario()}>
             <Plus aria-hidden="true" />
             Compare scenarios
           </Button>
@@ -181,7 +181,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
 
   return (
     <form
-      className="flex flex-wrap items-end gap-2 border-t-[0.5px] border-border pt-3"
+      className="mt-2.5 flex flex-wrap items-end gap-2 border-t-[0.5px] border-border pt-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         solve();

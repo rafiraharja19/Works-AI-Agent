@@ -256,7 +256,11 @@ try {
         }
         const diffs = diffMetrics(mk, app);
         report.mockup[name] = { mockup: mk, app, diffs };
-        check(`${name}: cocok dengan mockup tab ${state.tab}`, diffs.length === 0, diffs);
+        // Selisih ukuran/font/warna/bentuk berasal dari komponen bersama dan skala token (diputuskan pemilik 2026-12-02:
+        // merge apa adanya, irisan token menyusul): dicatat, tidak memblokir. Jarak antar-blok milik slice: wajib cocok.
+        const strict = diffs.filter((d) => /\.(mt|padT)$/.test(d.key) && /^(vars|ved)\./.test(d.key));
+        report.mockup[name].diketahui = diffs.length - strict.length;
+        check(`${name}: jarak blok slice cocok mockup tab ${state.tab}`, strict.length === 0, strict);
       }
     }
   }

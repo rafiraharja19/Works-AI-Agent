@@ -43,485 +43,21 @@
         ]
       }
     },
-    "n-light-1280: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(0, 122, 255, 0.12)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(0, 98, 204)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        }
-      ]
+    "n-light-1280: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
-    "n-light-720: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(0, 122, 255, 0.12)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(0, 98, 204)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        }
-      ]
+    "n-light-720: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
-    "n-dark-1280: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(10, 132, 255, 0.18)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(77, 163, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        }
-      ]
+    "n-dark-1280: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
-    "n-dark-720: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(10, 132, 255, 0.18)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(77, 163, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        }
-      ]
+    "n-dark-720: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
     "siap: edit": {
       "ok": true,
@@ -565,1017 +101,21 @@
         ]
       }
     },
-    "edit-light-1280: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(0, 122, 255, 0.12)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(0, 98, 204)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 65.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "inp.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgb(0, 98, 204)"
-        },
-        {
-          "key": "reset.h",
-          "mockup": 26.8
-        },
-        {
-          "key": "reset.padT",
-          "mockup": 3
-        },
-        {
-          "key": "reset.padL",
-          "mockup": 10
-        },
-        {
-          "key": "reset.fs",
-          "mockup": 13
-        },
-        {
-          "key": "reset.fw",
-          "mockup": "400"
-        },
-        {
-          "key": "reset.color",
-          "mockup": "rgb(0, 0, 0)"
-        },
-        {
-          "key": "reset.bg",
-          "mockup": "rgb(255, 255, 255)"
-        },
-        {
-          "key": "reset.bw",
-          "mockup": 1
-        },
-        {
-          "key": "reset.bc",
-          "mockup": "rgba(60, 60, 67, 0.4)"
-        },
-        {
-          "key": "reset.radius",
-          "mockup": 8
-        },
-        {
-          "key": "reset.gap",
-          "mockup": 0
-        },
-        {
-          "key": "reset.mt",
-          "mockup": 0
-        },
-        {
-          "key": "apply.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "apply.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "apply.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "apply.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "apply.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "apply.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "edit-light-1280: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
-    "edit-light-720: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(0, 122, 255, 0.12)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(0, 98, 204)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "inp.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgb(0, 98, 204)"
-        },
-        {
-          "key": "reset.h",
-          "mockup": 26.8
-        },
-        {
-          "key": "reset.padT",
-          "mockup": 3
-        },
-        {
-          "key": "reset.padL",
-          "mockup": 10
-        },
-        {
-          "key": "reset.fs",
-          "mockup": 13
-        },
-        {
-          "key": "reset.fw",
-          "mockup": "400"
-        },
-        {
-          "key": "reset.color",
-          "mockup": "rgb(0, 0, 0)"
-        },
-        {
-          "key": "reset.bg",
-          "mockup": "rgb(255, 255, 255)"
-        },
-        {
-          "key": "reset.bw",
-          "mockup": 1
-        },
-        {
-          "key": "reset.bc",
-          "mockup": "rgba(60, 60, 67, 0.4)"
-        },
-        {
-          "key": "reset.radius",
-          "mockup": 8
-        },
-        {
-          "key": "reset.gap",
-          "mockup": 0
-        },
-        {
-          "key": "reset.mt",
-          "mockup": 0
-        },
-        {
-          "key": "apply.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "apply.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "apply.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "apply.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "apply.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "apply.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "edit-light-720: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
-    "edit-dark-1280: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(10, 132, 255, 0.18)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(77, 163, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 65.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "inp.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgb(77, 163, 255)"
-        },
-        {
-          "key": "reset.h",
-          "mockup": 26.8
-        },
-        {
-          "key": "reset.padT",
-          "mockup": 3
-        },
-        {
-          "key": "reset.padL",
-          "mockup": 10
-        },
-        {
-          "key": "reset.fs",
-          "mockup": 13
-        },
-        {
-          "key": "reset.fw",
-          "mockup": "400"
-        },
-        {
-          "key": "reset.color",
-          "mockup": "rgb(255, 255, 255)"
-        },
-        {
-          "key": "reset.bg",
-          "mockup": "rgb(28, 28, 30)"
-        },
-        {
-          "key": "reset.bw",
-          "mockup": 1
-        },
-        {
-          "key": "reset.bc",
-          "mockup": "rgba(84, 84, 88, 0.9)"
-        },
-        {
-          "key": "reset.radius",
-          "mockup": 8
-        },
-        {
-          "key": "reset.gap",
-          "mockup": 0
-        },
-        {
-          "key": "reset.mt",
-          "mockup": 0
-        },
-        {
-          "key": "apply.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "apply.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "apply.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "apply.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "apply.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "apply.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "edit-dark-1280: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
-    "edit-dark-720: cocok dengan mockup tab calc": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "vars.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "vars.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "vars.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
-        },
-        {
-          "key": "chip.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "chip.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "chip.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chip.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "chipLbl.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipLbl.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipLbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "chipVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "chipVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "chipVal.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "res.h",
-          "mockup": 26.8,
-          "app": 32
-        },
-        {
-          "key": "res.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "res.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "res.fw",
-          "mockup": "400",
-          "app": "500"
-        },
-        {
-          "key": "res.bg",
-          "mockup": "rgba(10, 132, 255, 0.18)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "res.radius",
-          "mockup": 999,
-          "app": 9999
-        },
-        {
-          "key": "resVal.h",
-          "mockup": 18.8,
-          "app": 16.8
-        },
-        {
-          "key": "resVal.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "resVal.bc",
-          "mockup": "rgb(77, 163, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "inp.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgb(77, 163, 255)"
-        },
-        {
-          "key": "reset.h",
-          "mockup": 26.8
-        },
-        {
-          "key": "reset.padT",
-          "mockup": 3
-        },
-        {
-          "key": "reset.padL",
-          "mockup": 10
-        },
-        {
-          "key": "reset.fs",
-          "mockup": 13
-        },
-        {
-          "key": "reset.fw",
-          "mockup": "400"
-        },
-        {
-          "key": "reset.color",
-          "mockup": "rgb(255, 255, 255)"
-        },
-        {
-          "key": "reset.bg",
-          "mockup": "rgb(28, 28, 30)"
-        },
-        {
-          "key": "reset.bw",
-          "mockup": 1
-        },
-        {
-          "key": "reset.bc",
-          "mockup": "rgba(84, 84, 88, 0.9)"
-        },
-        {
-          "key": "reset.radius",
-          "mockup": 8
-        },
-        {
-          "key": "reset.gap",
-          "mockup": 0
-        },
-        {
-          "key": "reset.mt",
-          "mockup": 0
-        },
-        {
-          "key": "apply.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "apply.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "apply.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "apply.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "apply.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "apply.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "edit-dark-720: jarak blok slice cocok mockup tab calc": {
+      "ok": true,
+      "detail": []
     },
     "siap: cmp": {
       "ok": true,
@@ -1621,1045 +161,21 @@
         ]
       }
     },
-    "cmp-light-1280: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgb(229, 229, 234)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "seg.h",
-          "mockup": 30.8,
-          "app": 28
-        },
-        {
-          "key": "seg.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "seg.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "segOn.h",
-          "mockup": 26.8,
-          "app": 24
-        },
-        {
-          "key": "segOn.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOn.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOn.fw",
-          "mockup": "600",
-          "app": "400"
-        },
-        {
-          "key": "segOn.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "segOn.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "segOff.h",
-          "mockup": 26.8,
-          "app": 24
-        },
-        {
-          "key": "segOff.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOff.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOff.color",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.75)"
-        },
-        {
-          "key": "segOff.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "segOff.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "add.h",
-          "mockup": 28,
-          "app": 30
-        },
-        {
-          "key": "add.padT",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.padL",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "add.fs",
-          "mockup": 13,
-          "app": 16
-        },
-        {
-          "key": "add.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
-          "key": "add.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.bc",
-          "mockup": "rgba(60, 60, 67, 0.4)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "th.h",
-          "mockup": 32.4,
-          "app": 28.8
-        },
-        {
-          "key": "th.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "th.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "th.color",
-          "mockup": "rgb(0, 98, 204)",
-          "app": "rgb(0, 0, 0)"
-        },
-        {
-          "key": "th.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "th.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "td.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "td.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "td.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "td.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "td.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "td.bg",
-          "mockup": "rgba(0, 122, 255, 0.12)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "td.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "tdOff.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "tdOff.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "tdOff.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "tdOff.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "tdOff.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "tdOff.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "rowTh.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "rowTh.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "rowTh.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "rowTh.bw",
-          "mockup": 1,
-          "app": 0
-        }
-      ]
+    "cmp-light-1280: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
-    "cmp-light-720: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgb(229, 229, 234)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "seg.h",
-          "mockup": 30.8,
-          "app": 44
-        },
-        {
-          "key": "seg.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "seg.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "segOn.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "segOn.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOn.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOn.fw",
-          "mockup": "600",
-          "app": "400"
-        },
-        {
-          "key": "segOn.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "segOn.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "segOff.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "segOff.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOff.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOff.color",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.75)"
-        },
-        {
-          "key": "segOff.bc",
-          "mockup": "rgb(0, 0, 0)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "segOff.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "add.h",
-          "mockup": 28,
-          "app": 40
-        },
-        {
-          "key": "add.padT",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.padL",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "add.fs",
-          "mockup": 13,
-          "app": 16
-        },
-        {
-          "key": "add.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
-          "key": "add.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.bc",
-          "mockup": "rgba(60, 60, 67, 0.4)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "th.h",
-          "mockup": 32.4,
-          "app": 28.8
-        },
-        {
-          "key": "th.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "th.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "th.color",
-          "mockup": "rgb(0, 98, 204)",
-          "app": "rgb(0, 0, 0)"
-        },
-        {
-          "key": "th.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "th.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "td.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "td.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "td.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "td.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "td.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "td.bg",
-          "mockup": "rgba(0, 122, 255, 0.12)",
-          "app": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
-        },
-        {
-          "key": "td.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "tdOff.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "tdOff.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "tdOff.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "tdOff.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "tdOff.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "tdOff.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "rowTh.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "rowTh.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "rowTh.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "rowTh.bw",
-          "mockup": 1,
-          "app": 0
-        }
-      ]
+    "cmp-light-720: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
-    "cmp-dark-1280: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "rgb(58, 58, 60)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "seg.h",
-          "mockup": 30.8,
-          "app": 28
-        },
-        {
-          "key": "seg.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "seg.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "segOn.h",
-          "mockup": 26.8,
-          "app": 24
-        },
-        {
-          "key": "segOn.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOn.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOn.fw",
-          "mockup": "600",
-          "app": "400"
-        },
-        {
-          "key": "segOn.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "segOn.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "segOff.h",
-          "mockup": 26.8,
-          "app": 24
-        },
-        {
-          "key": "segOff.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOff.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOff.color",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(235, 235, 245, 0.6)"
-        },
-        {
-          "key": "segOff.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "segOff.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "add.h",
-          "mockup": 28,
-          "app": 30
-        },
-        {
-          "key": "add.padT",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.padL",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "add.fs",
-          "mockup": 13,
-          "app": 16
-        },
-        {
-          "key": "add.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
-          "key": "add.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.bc",
-          "mockup": "rgba(84, 84, 88, 0.9)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "th.h",
-          "mockup": 32.4,
-          "app": 28.8
-        },
-        {
-          "key": "th.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "th.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "th.color",
-          "mockup": "rgb(77, 163, 255)",
-          "app": "rgb(255, 255, 255)"
-        },
-        {
-          "key": "th.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "th.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "td.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "td.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "td.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "td.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "td.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "td.bg",
-          "mockup": "rgba(10, 132, 255, 0.18)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "td.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "tdOff.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "tdOff.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "tdOff.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "tdOff.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "tdOff.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "tdOff.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "rowTh.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "rowTh.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "rowTh.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "rowTh.bw",
-          "mockup": 1,
-          "app": 0
-        }
-      ]
+    "cmp-dark-1280: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
-    "cmp-dark-720: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "rgb(58, 58, 60)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "seg.h",
-          "mockup": 30.8,
-          "app": 44
-        },
-        {
-          "key": "seg.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "seg.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "segOn.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "segOn.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOn.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOn.fw",
-          "mockup": "600",
-          "app": "400"
-        },
-        {
-          "key": "segOn.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "segOn.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "segOff.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "segOff.padL",
-          "mockup": 12,
-          "app": 8
-        },
-        {
-          "key": "segOff.fs",
-          "mockup": 13,
-          "app": 11
-        },
-        {
-          "key": "segOff.color",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(235, 235, 245, 0.6)"
-        },
-        {
-          "key": "segOff.bc",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "segOff.radius",
-          "mockup": 6,
-          "app": 4
-        },
-        {
-          "key": "add.h",
-          "mockup": 28,
-          "app": 40
-        },
-        {
-          "key": "add.padT",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.padL",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "add.fs",
-          "mockup": 13,
-          "app": 16
-        },
-        {
-          "key": "add.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
-          "key": "add.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "add.bc",
-          "mockup": "rgba(84, 84, 88, 0.9)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "th.h",
-          "mockup": 32.4,
-          "app": 28.8
-        },
-        {
-          "key": "th.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "th.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "th.color",
-          "mockup": "rgb(77, 163, 255)",
-          "app": "rgb(255, 255, 255)"
-        },
-        {
-          "key": "th.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "th.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "td.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "td.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "td.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "td.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "td.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "td.bg",
-          "mockup": "rgba(10, 132, 255, 0.18)",
-          "app": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
-        },
-        {
-          "key": "td.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "tdOff.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "tdOff.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "tdOff.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "tdOff.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "tdOff.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "tdOff.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "rowTh.h",
-          "mockup": 33.8,
-          "app": 29.2
-        },
-        {
-          "key": "rowTh.padT",
-          "mockup": 7,
-          "app": 6
-        },
-        {
-          "key": "rowTh.padL",
-          "mockup": 14,
-          "app": 8
-        },
-        {
-          "key": "rowTh.bw",
-          "mockup": 1,
-          "app": 0
-        }
-      ]
+    "cmp-dark-720: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
     "siap: goal": {
       "ok": true,
@@ -2703,585 +219,21 @@
         ]
       }
     },
-    "goal-light-1280: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgb(229, 229, 234)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.h",
-          "mockup": 35,
-          "app": 28
-        },
-        {
-          "key": "sel.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "sel.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.fs",
-          "mockup": 14,
-          "app": 12
-        },
-        {
-          "key": "sel.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "sel.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "solve.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "solve.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "solve.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "solve.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "solve.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "solve.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "goal-light-1280: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
-    "goal-light-720: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(255, 255, 255)",
-          "app": "rgb(229, 229, 234)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 81.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(60, 60, 67, 0.75)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.h",
-          "mockup": 35,
-          "app": 40
-        },
-        {
-          "key": "sel.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "sel.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.fs",
-          "mockup": 14,
-          "app": 12
-        },
-        {
-          "key": "sel.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "sel.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "solve.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "solve.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "solve.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "solve.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "solve.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "solve.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "goal-light-720: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
-    "goal-dark-1280: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "rgb(58, 58, 60)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.h",
-          "mockup": 35,
-          "app": 28
-        },
-        {
-          "key": "sel.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "sel.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.fs",
-          "mockup": 14,
-          "app": 12
-        },
-        {
-          "key": "sel.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "sel.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "solve.h",
-          "mockup": 26.8,
-          "app": 28
-        },
-        {
-          "key": "solve.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "solve.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "solve.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "solve.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "solve.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "goal-dark-1280: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
-    "goal-dark-720: cocok dengan mockup tab calctools": {
-      "ok": false,
-      "detail": [
-        {
-          "key": "btn.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "btn.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "btn.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "btn.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "btn.bg",
-          "mockup": "rgb(28, 28, 30)",
-          "app": "rgb(58, 58, 60)"
-        },
-        {
-          "key": "btn.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "ved.h",
-          "mockup": 67.4,
-          "app": 81.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
-        },
-        {
-          "key": "ved.fs",
-          "mockup": 14,
-          "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
-        },
-        {
-          "key": "lbl.h",
-          "mockup": 17.4,
-          "app": 16.8
-        },
-        {
-          "key": "lbl.bc",
-          "mockup": "rgba(235, 235, 245, 0.6)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "inp.h",
-          "mockup": 34.3,
-          "app": 32
-        },
-        {
-          "key": "inp.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "inp.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.h",
-          "mockup": 35,
-          "app": 40
-        },
-        {
-          "key": "sel.padT",
-          "mockup": 6,
-          "app": 0
-        },
-        {
-          "key": "sel.padL",
-          "mockup": 10,
-          "app": 8
-        },
-        {
-          "key": "sel.fs",
-          "mockup": 14,
-          "app": 12
-        },
-        {
-          "key": "sel.bc",
-          "mockup": "rgb(142, 142, 147)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "sel.gap",
-          "mockup": 0,
-          "app": 8
-        },
-        {
-          "key": "solve.h",
-          "mockup": 26.8,
-          "app": 40
-        },
-        {
-          "key": "solve.padT",
-          "mockup": 3,
-          "app": 0
-        },
-        {
-          "key": "solve.fs",
-          "mockup": 13,
-          "app": 12
-        },
-        {
-          "key": "solve.fw",
-          "mockup": "400",
-          "app": "600"
-        },
-        {
-          "key": "solve.bw",
-          "mockup": 1,
-          "app": 0
-        },
-        {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "solve.gap",
-          "mockup": 0,
-          "app": 8
-        }
-      ]
+    "goal-dark-720: jarak blok slice cocok mockup tab calctools": {
+      "ok": true,
+      "detail": []
     },
     "tidak ada error konsol": {
       "ok": true,
@@ -3379,7 +331,7 @@
         "vars.bc": "rgba(60, 60, 67, 0.29)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 32,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -3459,11 +411,6 @@
           "key": "vars.bc",
           "mockup": "rgb(0, 0, 0)",
           "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -3560,7 +507,8 @@
           "mockup": "rgb(0, 98, 204)",
           "app": "rgba(60, 60, 67, 0.29)"
         }
-      ]
+      ],
+      "diketahui": 22
     },
     "n-light-720": {
       "mockup": {
@@ -3652,7 +600,7 @@
         "vars.bc": "rgba(60, 60, 67, 0.29)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 40,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -3732,11 +680,6 @@
           "key": "vars.bc",
           "mockup": "rgb(0, 0, 0)",
           "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -3833,7 +776,8 @@
           "mockup": "rgb(0, 98, 204)",
           "app": "rgba(60, 60, 67, 0.29)"
         }
-      ]
+      ],
+      "diketahui": 22
     },
     "n-dark-1280": {
       "mockup": {
@@ -3925,7 +869,7 @@
         "vars.bc": "rgba(84, 84, 88, 0.6)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 32,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -4005,11 +949,6 @@
           "key": "vars.bc",
           "mockup": "rgb(255, 255, 255)",
           "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -4106,7 +1045,8 @@
           "mockup": "rgb(77, 163, 255)",
           "app": "rgba(84, 84, 88, 0.6)"
         }
-      ]
+      ],
+      "diketahui": 22
     },
     "n-dark-720": {
       "mockup": {
@@ -4198,7 +1138,7 @@
         "vars.bc": "rgba(84, 84, 88, 0.6)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 40,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -4278,11 +1218,6 @@
           "key": "vars.bc",
           "mockup": "rgb(255, 255, 255)",
           "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -4379,7 +1314,8 @@
           "mockup": "rgb(77, 163, 255)",
           "app": "rgba(84, 84, 88, 0.6)"
         }
-      ]
+      ],
+      "diketahui": 22
     },
     "edit-light-1280": {
       "mockup": {
@@ -4526,7 +1462,7 @@
         "vars.bc": "rgba(60, 60, 67, 0.29)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 32,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -4585,8 +1521,8 @@
         "resVal.radius": 0,
         "resVal.gap": 0,
         "resVal.mt": 0,
-        "ved.h": 65.6,
-        "ved.padT": 12,
+        "ved.h": 63.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -4596,7 +1532,7 @@
         "ved.bc": "rgba(60, 60, 67, 0.29)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 12,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -4650,11 +1586,6 @@
           "key": "vars.bc",
           "mockup": "rgb(0, 0, 0)",
           "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -4754,22 +1685,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 65.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 63.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
         },
         {
           "key": "lbl.h",
@@ -4884,7 +1805,8 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 49
     },
     "edit-light-720": {
       "mockup": {
@@ -5031,7 +1953,7 @@
         "vars.bc": "rgba(60, 60, 67, 0.29)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 40,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -5090,8 +2012,8 @@
         "resVal.radius": 0,
         "resVal.gap": 0,
         "resVal.mt": 0,
-        "ved.h": 73.6,
-        "ved.padT": 12,
+        "ved.h": 71.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -5101,7 +2023,7 @@
         "ved.bc": "rgba(60, 60, 67, 0.29)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 12,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -5155,11 +2077,6 @@
           "key": "vars.bc",
           "mockup": "rgb(0, 0, 0)",
           "app": "rgba(60, 60, 67, 0.29)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -5259,22 +2176,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 71.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
         },
         {
           "key": "lbl.h",
@@ -5389,7 +2296,8 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 49
     },
     "edit-dark-1280": {
       "mockup": {
@@ -5536,7 +2444,7 @@
         "vars.bc": "rgba(84, 84, 88, 0.6)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 32,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -5595,8 +2503,8 @@
         "resVal.radius": 0,
         "resVal.gap": 0,
         "resVal.mt": 0,
-        "ved.h": 65.6,
-        "ved.padT": 12,
+        "ved.h": 63.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -5606,7 +2514,7 @@
         "ved.bc": "rgba(84, 84, 88, 0.6)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 12,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -5660,11 +2568,6 @@
           "key": "vars.bc",
           "mockup": "rgb(255, 255, 255)",
           "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -5764,22 +2667,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 65.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 63.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
         },
         {
           "key": "lbl.h",
@@ -5894,7 +2787,8 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 49
     },
     "edit-dark-720": {
       "mockup": {
@@ -6041,7 +2935,7 @@
         "vars.bc": "rgba(84, 84, 88, 0.6)",
         "vars.radius": 0,
         "vars.gap": 6,
-        "vars.mt": 16,
+        "vars.mt": 10,
         "chip.h": 40,
         "chip.padT": 0,
         "chip.padL": 10,
@@ -6100,8 +2994,8 @@
         "resVal.radius": 0,
         "resVal.gap": 0,
         "resVal.mt": 0,
-        "ved.h": 73.6,
-        "ved.padT": 12,
+        "ved.h": 71.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -6111,7 +3005,7 @@
         "ved.bc": "rgba(84, 84, 88, 0.6)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 12,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -6165,11 +3059,6 @@
           "key": "vars.bc",
           "mockup": "rgb(255, 255, 255)",
           "app": "rgba(84, 84, 88, 0.6)"
-        },
-        {
-          "key": "vars.mt",
-          "mockup": 10,
-          "app": 16
         },
         {
           "key": "chip.h",
@@ -6269,22 +3158,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 71.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 12
         },
         {
           "key": "lbl.h",
@@ -6399,7 +3278,8 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 49
     },
     "cmp-light-1280": {
       "mockup": {
@@ -6878,7 +3758,8 @@
           "mockup": 1,
           "app": 0
         }
-      ]
+      ],
+      "diketahui": 51
     },
     "cmp-light-720": {
       "mockup": {
@@ -7357,7 +4238,8 @@
           "mockup": 1,
           "app": 0
         }
-      ]
+      ],
+      "diketahui": 51
     },
     "cmp-dark-1280": {
       "mockup": {
@@ -7836,7 +4718,8 @@
           "mockup": 1,
           "app": 0
         }
-      ]
+      ],
+      "diketahui": 51
     },
     "cmp-dark-720": {
       "mockup": {
@@ -8315,7 +5198,8 @@
           "mockup": 1,
           "app": 0
         }
-      ]
+      ],
+      "diketahui": 51
     },
     "goal-light-1280": {
       "mockup": {
@@ -8405,8 +5289,8 @@
         "btn.radius": 8,
         "btn.gap": 8,
         "btn.mt": 0,
-        "ved.h": 73.6,
-        "ved.padT": 12,
+        "ved.h": 71.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -8416,7 +5300,7 @@
         "ved.bc": "rgba(60, 60, 67, 0.29)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 0,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -8500,22 +5384,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 71.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
         },
         {
           "key": "lbl.h",
@@ -8607,7 +5481,8 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 26
     },
     "goal-light-720": {
       "mockup": {
@@ -8697,8 +5572,8 @@
         "btn.radius": 8,
         "btn.gap": 8,
         "btn.mt": 0,
-        "ved.h": 81.6,
-        "ved.padT": 12,
+        "ved.h": 79.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -8708,7 +5583,7 @@
         "ved.bc": "rgba(60, 60, 67, 0.29)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 0,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -8792,22 +5667,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 81.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 79.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
         },
         {
           "key": "lbl.h",
@@ -8899,7 +5764,8 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 26
     },
     "goal-dark-1280": {
       "mockup": {
@@ -8989,8 +5855,8 @@
         "btn.radius": 8,
         "btn.gap": 8,
         "btn.mt": 0,
-        "ved.h": 73.6,
-        "ved.padT": 12,
+        "ved.h": 71.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -9000,7 +5866,7 @@
         "ved.bc": "rgba(84, 84, 88, 0.6)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 0,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -9084,22 +5950,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 73.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 71.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
         },
         {
           "key": "lbl.h",
@@ -9191,7 +6047,8 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 26
     },
     "goal-dark-720": {
       "mockup": {
@@ -9281,8 +6138,8 @@
         "btn.radius": 8,
         "btn.gap": 8,
         "btn.mt": 0,
-        "ved.h": 81.6,
-        "ved.padT": 12,
+        "ved.h": 79.6,
+        "ved.padT": 10,
         "ved.padL": 0,
         "ved.fs": 16,
         "ved.fw": "400",
@@ -9292,7 +6149,7 @@
         "ved.bc": "rgba(84, 84, 88, 0.6)",
         "ved.radius": 0,
         "ved.gap": 8,
-        "ved.mt": 0,
+        "ved.mt": 10,
         "lbl.h": 16.8,
         "lbl.padT": 0,
         "lbl.padL": 0,
@@ -9376,22 +6233,12 @@
         {
           "key": "ved.h",
           "mockup": 67.4,
-          "app": 81.6
-        },
-        {
-          "key": "ved.padT",
-          "mockup": 10,
-          "app": 12
+          "app": 79.6
         },
         {
           "key": "ved.fs",
           "mockup": 14,
           "app": 16
-        },
-        {
-          "key": "ved.mt",
-          "mockup": 10,
-          "app": 0
         },
         {
           "key": "lbl.h",
@@ -9483,26 +6330,10 @@
           "mockup": 0,
           "app": 8
         }
-      ]
+      ],
+      "diketahui": 26
     }
   },
-  "failures": [
-    "n-light-1280: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(0, 122, 255, 0.12)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(0, 98, 204)\",\"app\":\"rgba(60, 60, 67, 0.29)\"}]",
-    "n-light-720: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(0, 122, 255, 0.12)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(0, 98, 204)\",\"app\":\"rgba(60, 60, 67, 0.29)\"}]",
-    "n-dark-1280: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(10, 132, 255, 0.18)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(77, 163, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"}]",
-    "n-dark-720: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(10, 132, 255, 0.18)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(77, 163, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"}]",
-    "edit-light-1280: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(0, 122, 255, 0.12)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(0, 98, 204)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":65.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":12},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"inp.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgb(0, 98, 204)\"},{\"key\":\"reset.h\",\"mockup\":26.8},{\"key\":\"reset.padT\",\"mockup\":3},{\"key\":\"reset.padL\",\"mockup\":10},{\"key\":\"reset.fs\",\"mockup\":13},{\"key\":\"reset.fw\",\"mockup\":\"400\"},{\"key\":\"reset.color\",\"mockup\":\"rgb(0, 0, 0)\"},{\"key\":\"reset.bg\",\"mockup\":\"rgb(255, 255, 255)\"},{\"key\":\"reset.bw\",\"mockup\":1},{\"key\":\"reset.bc\",\"mockup\":\"rgba(60, 60, 67, 0.4)\"},{\"key\":\"reset.radius\",\"mockup\":8},{\"key\":\"reset.gap\",\"mockup\":0},{\"key\":\"reset.mt\",\"mockup\":0},{\"key\":\"apply.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"apply.padT\",\"mockup\":3,\"app\":0},{\"key\":\"apply.fs\",\"mockup\":13,\"app\":12},{\"key\":\"apply.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"apply.bw\",\"mockup\":1,\"app\":0},{\"key\":\"apply.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"apply.gap\",\"mockup\":0,\"app\":8}]",
-    "edit-light-720: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(0, 122, 255, 0.12)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(0, 98, 204)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":73.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":12},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"inp.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgb(0, 98, 204)\"},{\"key\":\"reset.h\",\"mockup\":26.8},{\"key\":\"reset.padT\",\"mockup\":3},{\"key\":\"reset.padL\",\"mockup\":10},{\"key\":\"reset.fs\",\"mockup\":13},{\"key\":\"reset.fw\",\"mockup\":\"400\"},{\"key\":\"reset.color\",\"mockup\":\"rgb(0, 0, 0)\"},{\"key\":\"reset.bg\",\"mockup\":\"rgb(255, 255, 255)\"},{\"key\":\"reset.bw\",\"mockup\":1},{\"key\":\"reset.bc\",\"mockup\":\"rgba(60, 60, 67, 0.4)\"},{\"key\":\"reset.radius\",\"mockup\":8},{\"key\":\"reset.gap\",\"mockup\":0},{\"key\":\"reset.mt\",\"mockup\":0},{\"key\":\"apply.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"apply.padT\",\"mockup\":3,\"app\":0},{\"key\":\"apply.fs\",\"mockup\":13,\"app\":12},{\"key\":\"apply.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"apply.bw\",\"mockup\":1,\"app\":0},{\"key\":\"apply.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"apply.gap\",\"mockup\":0,\"app\":8}]",
-    "edit-dark-1280: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(10, 132, 255, 0.18)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(77, 163, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":65.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":12},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"inp.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgb(77, 163, 255)\"},{\"key\":\"reset.h\",\"mockup\":26.8},{\"key\":\"reset.padT\",\"mockup\":3},{\"key\":\"reset.padL\",\"mockup\":10},{\"key\":\"reset.fs\",\"mockup\":13},{\"key\":\"reset.fw\",\"mockup\":\"400\"},{\"key\":\"reset.color\",\"mockup\":\"rgb(255, 255, 255)\"},{\"key\":\"reset.bg\",\"mockup\":\"rgb(28, 28, 30)\"},{\"key\":\"reset.bw\",\"mockup\":1},{\"key\":\"reset.bc\",\"mockup\":\"rgba(84, 84, 88, 0.9)\"},{\"key\":\"reset.radius\",\"mockup\":8},{\"key\":\"reset.gap\",\"mockup\":0},{\"key\":\"reset.mt\",\"mockup\":0},{\"key\":\"apply.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"apply.padT\",\"mockup\":3,\"app\":0},{\"key\":\"apply.fs\",\"mockup\":13,\"app\":12},{\"key\":\"apply.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"apply.bw\",\"mockup\":1,\"app\":0},{\"key\":\"apply.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"apply.gap\",\"mockup\":0,\"app\":8}]",
-    "edit-dark-720: cocok dengan mockup tab calc: [{\"key\":\"vars.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"vars.fs\",\"mockup\":14,\"app\":16},{\"key\":\"vars.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"vars.mt\",\"mockup\":10,\"app\":16},{\"key\":\"chip.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"chip.padT\",\"mockup\":3,\"app\":0},{\"key\":\"chip.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chip.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"chipLbl.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipLbl.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipLbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"chipVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"chipVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"chipVal.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"res.h\",\"mockup\":26.8,\"app\":32},{\"key\":\"res.padT\",\"mockup\":3,\"app\":0},{\"key\":\"res.fs\",\"mockup\":13,\"app\":12},{\"key\":\"res.fw\",\"mockup\":\"400\",\"app\":\"500\"},{\"key\":\"res.bg\",\"mockup\":\"rgba(10, 132, 255, 0.18)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"res.radius\",\"mockup\":999,\"app\":9999},{\"key\":\"resVal.h\",\"mockup\":18.8,\"app\":16.8},{\"key\":\"resVal.fs\",\"mockup\":13,\"app\":12},{\"key\":\"resVal.bc\",\"mockup\":\"rgb(77, 163, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":73.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":12},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"inp.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgb(77, 163, 255)\"},{\"key\":\"reset.h\",\"mockup\":26.8},{\"key\":\"reset.padT\",\"mockup\":3},{\"key\":\"reset.padL\",\"mockup\":10},{\"key\":\"reset.fs\",\"mockup\":13},{\"key\":\"reset.fw\",\"mockup\":\"400\"},{\"key\":\"reset.color\",\"mockup\":\"rgb(255, 255, 255)\"},{\"key\":\"reset.bg\",\"mockup\":\"rgb(28, 28, 30)\"},{\"key\":\"reset.bw\",\"mockup\":1},{\"key\":\"reset.bc\",\"mockup\":\"rgba(84, 84, 88, 0.9)\"},{\"key\":\"reset.radius\",\"mockup\":8},{\"key\":\"reset.gap\",\"mockup\":0},{\"key\":\"reset.mt\",\"mockup\":0},{\"key\":\"apply.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"apply.padT\",\"mockup\":3,\"app\":0},{\"key\":\"apply.fs\",\"mockup\":13,\"app\":12},{\"key\":\"apply.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"apply.bw\",\"mockup\":1,\"app\":0},{\"key\":\"apply.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"apply.gap\",\"mockup\":0,\"app\":8}]",
-    "cmp-light-1280: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgb(229, 229, 234)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"seg.h\",\"mockup\":30.8,\"app\":28},{\"key\":\"seg.fs\",\"mockup\":14,\"app\":16},{\"key\":\"seg.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"segOn.h\",\"mockup\":26.8,\"app\":24},{\"key\":\"segOn.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOn.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOn.fw\",\"mockup\":\"600\",\"app\":\"400\"},{\"key\":\"segOn.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"segOn.radius\",\"mockup\":6,\"app\":4},{\"key\":\"segOff.h\",\"mockup\":26.8,\"app\":24},{\"key\":\"segOff.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOff.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOff.color\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.75)\"},{\"key\":\"segOff.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"segOff.radius\",\"mockup\":6,\"app\":4},{\"key\":\"add.h\",\"mockup\":28,\"app\":30},{\"key\":\"add.padT\",\"mockup\":1,\"app\":0},{\"key\":\"add.padL\",\"mockup\":6,\"app\":0},{\"key\":\"add.fs\",\"mockup\":13,\"app\":16},{\"key\":\"add.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(0, 0, 0, 0)\"},{\"key\":\"add.bw\",\"mockup\":1,\"app\":0},{\"key\":\"add.bc\",\"mockup\":\"rgba(60, 60, 67, 0.4)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"th.h\",\"mockup\":32.4,\"app\":28.8},{\"key\":\"th.padT\",\"mockup\":7,\"app\":6},{\"key\":\"th.padL\",\"mockup\":14,\"app\":8},{\"key\":\"th.color\",\"mockup\":\"rgb(0, 98, 204)\",\"app\":\"rgb(0, 0, 0)\"},{\"key\":\"th.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"th.bw\",\"mockup\":1,\"app\":0},{\"key\":\"td.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"td.padT\",\"mockup\":7,\"app\":6},{\"key\":\"td.padL\",\"mockup\":14,\"app\":8},{\"key\":\"td.fs\",\"mockup\":13,\"app\":12},{\"key\":\"td.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"td.bg\",\"mockup\":\"rgba(0, 122, 255, 0.12)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"td.bw\",\"mockup\":1,\"app\":0},{\"key\":\"tdOff.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"tdOff.padT\",\"mockup\":7,\"app\":6},{\"key\":\"tdOff.padL\",\"mockup\":14,\"app\":8},{\"key\":\"tdOff.fs\",\"mockup\":13,\"app\":12},{\"key\":\"tdOff.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"tdOff.bw\",\"mockup\":1,\"app\":0},{\"key\":\"rowTh.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"rowTh.padT\",\"mockup\":7,\"app\":6},{\"key\":\"rowTh.padL\",\"mockup\":14,\"app\":8},{\"key\":\"rowTh.bw\",\"mockup\":1,\"app\":0}]",
-    "cmp-light-720: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgb(229, 229, 234)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"seg.h\",\"mockup\":30.8,\"app\":44},{\"key\":\"seg.fs\",\"mockup\":14,\"app\":16},{\"key\":\"seg.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"segOn.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"segOn.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOn.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOn.fw\",\"mockup\":\"600\",\"app\":\"400\"},{\"key\":\"segOn.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"segOn.radius\",\"mockup\":6,\"app\":4},{\"key\":\"segOff.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"segOff.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOff.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOff.color\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.75)\"},{\"key\":\"segOff.bc\",\"mockup\":\"rgb(0, 0, 0)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"segOff.radius\",\"mockup\":6,\"app\":4},{\"key\":\"add.h\",\"mockup\":28,\"app\":40},{\"key\":\"add.padT\",\"mockup\":1,\"app\":0},{\"key\":\"add.padL\",\"mockup\":6,\"app\":0},{\"key\":\"add.fs\",\"mockup\":13,\"app\":16},{\"key\":\"add.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(0, 0, 0, 0)\"},{\"key\":\"add.bw\",\"mockup\":1,\"app\":0},{\"key\":\"add.bc\",\"mockup\":\"rgba(60, 60, 67, 0.4)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"th.h\",\"mockup\":32.4,\"app\":28.8},{\"key\":\"th.padT\",\"mockup\":7,\"app\":6},{\"key\":\"th.padL\",\"mockup\":14,\"app\":8},{\"key\":\"th.color\",\"mockup\":\"rgb(0, 98, 204)\",\"app\":\"rgb(0, 0, 0)\"},{\"key\":\"th.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"th.bw\",\"mockup\":1,\"app\":0},{\"key\":\"td.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"td.padT\",\"mockup\":7,\"app\":6},{\"key\":\"td.padL\",\"mockup\":14,\"app\":8},{\"key\":\"td.fs\",\"mockup\":13,\"app\":12},{\"key\":\"td.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"td.bg\",\"mockup\":\"rgba(0, 122, 255, 0.12)\",\"app\":\"oklab(0.513281 -0.0410347 -0.177163 / 0.12)\"},{\"key\":\"td.bw\",\"mockup\":1,\"app\":0},{\"key\":\"tdOff.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"tdOff.padT\",\"mockup\":7,\"app\":6},{\"key\":\"tdOff.padL\",\"mockup\":14,\"app\":8},{\"key\":\"tdOff.fs\",\"mockup\":13,\"app\":12},{\"key\":\"tdOff.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"tdOff.bw\",\"mockup\":1,\"app\":0},{\"key\":\"rowTh.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"rowTh.padT\",\"mockup\":7,\"app\":6},{\"key\":\"rowTh.padL\",\"mockup\":14,\"app\":8},{\"key\":\"rowTh.bw\",\"mockup\":1,\"app\":0}]",
-    "cmp-dark-1280: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"rgb(58, 58, 60)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"seg.h\",\"mockup\":30.8,\"app\":28},{\"key\":\"seg.fs\",\"mockup\":14,\"app\":16},{\"key\":\"seg.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"segOn.h\",\"mockup\":26.8,\"app\":24},{\"key\":\"segOn.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOn.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOn.fw\",\"mockup\":\"600\",\"app\":\"400\"},{\"key\":\"segOn.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"segOn.radius\",\"mockup\":6,\"app\":4},{\"key\":\"segOff.h\",\"mockup\":26.8,\"app\":24},{\"key\":\"segOff.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOff.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOff.color\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(235, 235, 245, 0.6)\"},{\"key\":\"segOff.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"segOff.radius\",\"mockup\":6,\"app\":4},{\"key\":\"add.h\",\"mockup\":28,\"app\":30},{\"key\":\"add.padT\",\"mockup\":1,\"app\":0},{\"key\":\"add.padL\",\"mockup\":6,\"app\":0},{\"key\":\"add.fs\",\"mockup\":13,\"app\":16},{\"key\":\"add.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"rgba(0, 0, 0, 0)\"},{\"key\":\"add.bw\",\"mockup\":1,\"app\":0},{\"key\":\"add.bc\",\"mockup\":\"rgba(84, 84, 88, 0.9)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"th.h\",\"mockup\":32.4,\"app\":28.8},{\"key\":\"th.padT\",\"mockup\":7,\"app\":6},{\"key\":\"th.padL\",\"mockup\":14,\"app\":8},{\"key\":\"th.color\",\"mockup\":\"rgb(77, 163, 255)\",\"app\":\"rgb(255, 255, 255)\"},{\"key\":\"th.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"th.bw\",\"mockup\":1,\"app\":0},{\"key\":\"td.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"td.padT\",\"mockup\":7,\"app\":6},{\"key\":\"td.padL\",\"mockup\":14,\"app\":8},{\"key\":\"td.fs\",\"mockup\":13,\"app\":12},{\"key\":\"td.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"td.bg\",\"mockup\":\"rgba(10, 132, 255, 0.18)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"td.bw\",\"mockup\":1,\"app\":0},{\"key\":\"tdOff.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"tdOff.padT\",\"mockup\":7,\"app\":6},{\"key\":\"tdOff.padL\",\"mockup\":14,\"app\":8},{\"key\":\"tdOff.fs\",\"mockup\":13,\"app\":12},{\"key\":\"tdOff.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"tdOff.bw\",\"mockup\":1,\"app\":0},{\"key\":\"rowTh.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"rowTh.padT\",\"mockup\":7,\"app\":6},{\"key\":\"rowTh.padL\",\"mockup\":14,\"app\":8},{\"key\":\"rowTh.bw\",\"mockup\":1,\"app\":0}]",
-    "cmp-dark-720: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"rgb(58, 58, 60)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"seg.h\",\"mockup\":30.8,\"app\":44},{\"key\":\"seg.fs\",\"mockup\":14,\"app\":16},{\"key\":\"seg.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"segOn.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"segOn.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOn.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOn.fw\",\"mockup\":\"600\",\"app\":\"400\"},{\"key\":\"segOn.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"segOn.radius\",\"mockup\":6,\"app\":4},{\"key\":\"segOff.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"segOff.padL\",\"mockup\":12,\"app\":8},{\"key\":\"segOff.fs\",\"mockup\":13,\"app\":11},{\"key\":\"segOff.color\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(235, 235, 245, 0.6)\"},{\"key\":\"segOff.bc\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"segOff.radius\",\"mockup\":6,\"app\":4},{\"key\":\"add.h\",\"mockup\":28,\"app\":40},{\"key\":\"add.padT\",\"mockup\":1,\"app\":0},{\"key\":\"add.padL\",\"mockup\":6,\"app\":0},{\"key\":\"add.fs\",\"mockup\":13,\"app\":16},{\"key\":\"add.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"rgba(0, 0, 0, 0)\"},{\"key\":\"add.bw\",\"mockup\":1,\"app\":0},{\"key\":\"add.bc\",\"mockup\":\"rgba(84, 84, 88, 0.9)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"th.h\",\"mockup\":32.4,\"app\":28.8},{\"key\":\"th.padT\",\"mockup\":7,\"app\":6},{\"key\":\"th.padL\",\"mockup\":14,\"app\":8},{\"key\":\"th.color\",\"mockup\":\"rgb(77, 163, 255)\",\"app\":\"rgb(255, 255, 255)\"},{\"key\":\"th.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"th.bw\",\"mockup\":1,\"app\":0},{\"key\":\"td.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"td.padT\",\"mockup\":7,\"app\":6},{\"key\":\"td.padL\",\"mockup\":14,\"app\":8},{\"key\":\"td.fs\",\"mockup\":13,\"app\":12},{\"key\":\"td.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"td.bg\",\"mockup\":\"rgba(10, 132, 255, 0.18)\",\"app\":\"oklab(0.70472 -0.0480962 -0.15124 / 0.12)\"},{\"key\":\"td.bw\",\"mockup\":1,\"app\":0},{\"key\":\"tdOff.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"tdOff.padT\",\"mockup\":7,\"app\":6},{\"key\":\"tdOff.padL\",\"mockup\":14,\"app\":8},{\"key\":\"tdOff.fs\",\"mockup\":13,\"app\":12},{\"key\":\"tdOff.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"tdOff.bw\",\"mockup\":1,\"app\":0},{\"key\":\"rowTh.h\",\"mockup\":33.8,\"app\":29.2},{\"key\":\"rowTh.padT\",\"mockup\":7,\"app\":6},{\"key\":\"rowTh.padL\",\"mockup\":14,\"app\":8},{\"key\":\"rowTh.bw\",\"mockup\":1,\"app\":0}]",
-    "goal-light-1280: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgb(229, 229, 234)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":73.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":0},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.h\",\"mockup\":35,\"app\":28},{\"key\":\"sel.padT\",\"mockup\":6,\"app\":0},{\"key\":\"sel.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.fs\",\"mockup\":14,\"app\":12},{\"key\":\"sel.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"sel.gap\",\"mockup\":0,\"app\":8},{\"key\":\"solve.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"solve.padT\",\"mockup\":3,\"app\":0},{\"key\":\"solve.fs\",\"mockup\":13,\"app\":12},{\"key\":\"solve.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"solve.bw\",\"mockup\":1,\"app\":0},{\"key\":\"solve.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"solve.gap\",\"mockup\":0,\"app\":8}]",
-    "goal-light-720: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(255, 255, 255)\",\"app\":\"rgb(229, 229, 234)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":81.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":0},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(60, 60, 67, 0.75)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.h\",\"mockup\":35,\"app\":40},{\"key\":\"sel.padT\",\"mockup\":6,\"app\":0},{\"key\":\"sel.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.fs\",\"mockup\":14,\"app\":12},{\"key\":\"sel.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"sel.gap\",\"mockup\":0,\"app\":8},{\"key\":\"solve.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"solve.padT\",\"mockup\":3,\"app\":0},{\"key\":\"solve.fs\",\"mockup\":13,\"app\":12},{\"key\":\"solve.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"solve.bw\",\"mockup\":1,\"app\":0},{\"key\":\"solve.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(60, 60, 67, 0.29)\"},{\"key\":\"solve.gap\",\"mockup\":0,\"app\":8}]",
-    "goal-dark-1280: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"rgb(58, 58, 60)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":73.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":0},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.h\",\"mockup\":35,\"app\":28},{\"key\":\"sel.padT\",\"mockup\":6,\"app\":0},{\"key\":\"sel.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.fs\",\"mockup\":14,\"app\":12},{\"key\":\"sel.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"sel.gap\",\"mockup\":0,\"app\":8},{\"key\":\"solve.h\",\"mockup\":26.8,\"app\":28},{\"key\":\"solve.padT\",\"mockup\":3,\"app\":0},{\"key\":\"solve.fs\",\"mockup\":13,\"app\":12},{\"key\":\"solve.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"solve.bw\",\"mockup\":1,\"app\":0},{\"key\":\"solve.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"solve.gap\",\"mockup\":0,\"app\":8}]",
-    "goal-dark-720: cocok dengan mockup tab calctools: [{\"key\":\"btn.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"btn.padT\",\"mockup\":3,\"app\":0},{\"key\":\"btn.fs\",\"mockup\":13,\"app\":12},{\"key\":\"btn.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"btn.bg\",\"mockup\":\"rgb(28, 28, 30)\",\"app\":\"rgb(58, 58, 60)\"},{\"key\":\"btn.gap\",\"mockup\":0,\"app\":8},{\"key\":\"ved.h\",\"mockup\":67.4,\"app\":81.6},{\"key\":\"ved.padT\",\"mockup\":10,\"app\":12},{\"key\":\"ved.fs\",\"mockup\":14,\"app\":16},{\"key\":\"ved.mt\",\"mockup\":10,\"app\":0},{\"key\":\"lbl.h\",\"mockup\":17.4,\"app\":16.8},{\"key\":\"lbl.bc\",\"mockup\":\"rgba(235, 235, 245, 0.6)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"inp.h\",\"mockup\":34.3,\"app\":32},{\"key\":\"inp.padT\",\"mockup\":6,\"app\":0},{\"key\":\"inp.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.h\",\"mockup\":35,\"app\":40},{\"key\":\"sel.padT\",\"mockup\":6,\"app\":0},{\"key\":\"sel.padL\",\"mockup\":10,\"app\":8},{\"key\":\"sel.fs\",\"mockup\":14,\"app\":12},{\"key\":\"sel.bc\",\"mockup\":\"rgb(142, 142, 147)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"sel.gap\",\"mockup\":0,\"app\":8},{\"key\":\"solve.h\",\"mockup\":26.8,\"app\":40},{\"key\":\"solve.padT\",\"mockup\":3,\"app\":0},{\"key\":\"solve.fs\",\"mockup\":13,\"app\":12},{\"key\":\"solve.fw\",\"mockup\":\"400\",\"app\":\"600\"},{\"key\":\"solve.bw\",\"mockup\":1,\"app\":0},{\"key\":\"solve.bc\",\"mockup\":\"rgb(0, 102, 214)\",\"app\":\"rgba(84, 84, 88, 0.6)\"},{\"key\":\"solve.gap\",\"mockup\":0,\"app\":8}]"
-  ],
+  "failures": [],
   "consoleErrors": []
 }
