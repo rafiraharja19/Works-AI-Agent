@@ -3,22 +3,23 @@ import { CodeView } from "@/components/code-view";
 import { useShowLineNumbers } from "@/lib/use-code-theme";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { createPortal } from "react-dom";
+import { Check, Copy, Ellipsis, Maximize2, X } from "lucide-react";
+import { artifactTypeLabel } from "@/components/chat-artifact-card";
+import { ChatBlock } from "@/components/chat-block";
 import {
-  Check,
-  Copy,
-  Download,
-  ImageDown,
-  Maximize2,
-  Minimize2,
-  RotateCcw,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { cn } from "@/lib/utils";
 import { useDimLayer } from "@/lib/title-bar-dim";
 /** Kode rincian peristiwa visual (tidak lagi dicatat; prop onEvent dipertahankan untuk pemanggil). */
 type VisualDetail = string;
-import { SaveMenu } from "@/components/files/save-menu";
+import { SaveMenuItems } from "@/components/files/save-menu";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { Spinner } from "@/components/ui/spinner";
@@ -123,6 +124,14 @@ function readDocumentTheme(): "default" | "dark" {
 }
 let mermaidTheme: "default" | "dark" | null = null;
 
+const INLINE_MAX_HEIGHT = 420;
+// Blok ```mermaid duduk di dalam ChatMarkdown: gaya `[&_h3]` miliknya harus kalah dari kepala kartu, dan lebar harus pasti
+// (kolom teks menyusut selebar isi, sehingga `w-full` membuat kartu dan skala diagram ikut mengecil).
+const INLINE_FRAME =
+  "not-prose w-3xl min-w-0 max-w-full [&_header>h3]:m-0 [&_header>h3]:max-w-none [&_header>h3]:text-headline [&_header>h3]:leading-(--text-headline--line-height)";
+const SELECTED_NODE_CSS =
+  ".works-node-selected rect, .works-node-selected polygon, .works-node-selected circle, .works-node-selected ellipse, .works-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }";
+
 /** Sintaks Mermaid salah: tidak ada gunanya diulang, langsung tampilkan galat. */
 class MermaidSyntaxError extends Error {}
 
@@ -147,35 +156,37 @@ async function renderMermaidOnce(
           const css = getComputedStyle(document.documentElement);
           const token = (name: string) => css.getPropertyValue(name).trim();
           return {
-            fontSize: "14px",
+            fontSize: "13px",
             darkMode: theme === "dark",
             fontFamily: getComputedStyle(document.body).fontFamily,
             background: token("--bg"),
-            primaryColor: token("--bg-elev"),
+            primaryColor: token("--bg"),
             primaryTextColor: token("--fg"),
-            primaryBorderColor: token("--accent"),
+            primaryBorderColor: token("--border-strong"),
             secondaryColor: token("--bg-elev-2"),
             secondaryTextColor: token("--fg"),
-            secondaryBorderColor: token("--accent"),
+            secondaryBorderColor: token("--border-strong"),
             tertiaryColor: token("--bg-elev"),
             tertiaryTextColor: token("--fg"),
             tertiaryBorderColor: token("--border-strong"),
             textColor: token("--fg"),
             lineColor: token("--muted"),
-            mainBkg: token("--bg-elev"),
-            nodeBorder: token("--accent"),
+            mainBkg: token("--bg"),
+            nodeBorder: token("--border-strong"),
             nodeTextColor: token("--fg"),
             clusterBkg: token("--bg-elev-2"),
             clusterBorder: token("--border-strong"),
             edgeLabelBackground: token("--bg"),
-            actorBkg: token("--bg-elev"),
+            actorBkg: token("--bg"),
             actorTextColor: token("--fg"),
-            actorBorder: token("--accent"),
+            actorBorder: token("--border-strong"),
             noteBkgColor: token("--bg-elev-2"),
             noteTextColor: token("--fg"),
-            noteBorderColor: token("--accent"),
+            noteBorderColor: token("--border-strong"),
           };
         })(),
+        // Node seperti mockup: radius kontrol 8, garis rambut.
+        themeCSS: ".node rect { rx: 8px; ry: 8px; stroke-width: 0.5px; }",
         flowchart: {
           useMaxWidth: false,
           nodeSpacing: 30,
@@ -235,7 +246,7 @@ export function ChatArtifactDiagram({
   artifact: Record<string, unknown>;
   /** Regenerasi di tempat dengan hint; tidak ada = tombol perbaiki disembunyikan (mis. di panel atau pesan lama). */
   onRepair?: (failedCode: string, error?: string) => void;
-  /** `inline`: menyatu dengan alur chat (tanpa kartu/scroll vertikal); `panel`: toolbar penuh di panel/layar penuh. */
+  /** `inline`: kartu artefak di kolom chat; `panel`: tanpa bingkai, di panel pratinjau/layar penuh. */
   variant?: "inline" | "panel";
   /** Hanya varian inline: buka diagram di panel. */
   onExpand?: () => void;
@@ -262,6 +273,7 @@ export function ChatArtifactDiagram({
   const [zoom, setZoom] = useState(1);
   const [inlineFit, setInlineFit] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [showSource, setShowSource] = useState(false);
   useDimLayer(fullscreen);
   const diagramContainerRef = useRef<HTMLDivElement>(null);
   // Pembungkus selebar area tersedia (bukan kartu yang menyusut mengikuti diagram) untuk mengukur skala "muat".
@@ -350,7 +362,7 @@ export function ChatArtifactDiagram({
     };
     container.addEventListener("click", handleClick);
     return () => container.removeEventListener("click", handleClick);
-  }, [svg]);
+  }, [svg, fullscreen]);
 
   useEffect(() => {
     setSelectedNodeId(null);
@@ -360,6 +372,13 @@ export function ChatArtifactDiagram({
   const fullscreenRef = useRef<HTMLDivElement>(null);
   const exitFullscreenRef = useRef<HTMLButtonElement>(null);
   useModalPanelFocus({ active: fullscreen, modal: true, containerRef: fullscreenRef, initialFocusRef: exitFullscreenRef, onClose: () => setFullscreen(false) });
+  // Pemicu di panel di-unmount selama layar penuh, jadi hook di atas tidak bisa mengembalikan fokus ke sana.
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const wasFullscreen = useRef(false);
+  useEffect(() => {
+    if (!fullscreen && wasFullscreen.current) expandRef.current?.focus();
+    wasFullscreen.current = fullscreen;
+  }, [fullscreen]);
 
   useEffect(() => {
     const measured = measureRef.current;
@@ -375,7 +394,7 @@ export function ChatArtifactDiagram({
     container.querySelectorAll<SVGGElement>("[class~='node']").forEach((node) => {
       node.classList.toggle("works-node-selected", node.id === selectedNodeId);
     });
-  }, [selectedNodeId, svg]);
+  }, [selectedNodeId, svg, fullscreen]);
 
   useEffect(() => {
     if (!copied) return;
@@ -389,25 +408,6 @@ export function ChatArtifactDiagram({
   if (!valid) {
     return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
-  if (renderError) {
-    return (
-      <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-        <p className="text-footnote text-destructive-text">The diagram failed to render.</p>
-        <details>
-          <summary className="cursor-pointer text-footnote font-semibold text-foreground">
-            View diagram source code
-          </summary>
-          <CodeView code={content} language="mermaid" variant="compact" lineNumbers={showLineNumbers} label="View diagram source code" className="mt-2 rounded-md border-hairline" />
-        </details>
-        {onRepair && (
-          <Button variant="secondary" size="sm" onClick={() => onRepair(content, renderErrorMessage || undefined)}>
-            Ask AI to fix the diagram
-          </Button>
-        )}
-      </div>
-    );
-  }
-
   const pngFileName = `${artifact.title && typeof artifact.title === "string" ? artifact.title : "diagram"}.png`;
   const getPngBlob = () => {
     onEventRef.current?.("download_png");
@@ -425,14 +425,16 @@ export function ChatArtifactDiagram({
   const naturalWidth = svgSize?.w ?? 0;
   const fitScale =
     naturalWidth > 0 && containerWidth > 0
-      ? Math.min(1, (containerWidth - (inline ? 8 : 26)) / naturalWidth)
+      ? Math.min(1, (containerWidth - (inline ? 28 : 26)) / naturalWidth)
       : 1;
   // Inline: tidak diperkecil di bawah 0.6 supaya teks tetap terbaca; selebihnya scroll horizontal pada diagram saja.
-  const scale = inline
-    ? inlineFit
-      ? Math.min(fitScale, 420 / (svgSize?.h || 420))
-      : Math.max(0.6, fitScale)
-    : Math.max(0.1, fitScale * zoom);
+  const inlineHeight = INLINE_MAX_HEIGHT - 36; // dikurangi padding kanvas 18 atas + bawah
+  const baseScale = !inline
+    ? fitScale
+    : inlineFit
+      ? Math.min(fitScale, inlineHeight / (svgSize?.h || inlineHeight))
+      : Math.max(0.6, fitScale);
+  const scale = Math.max(0.1, baseScale * zoom);
 
   const copySource = async () => {
     try {
@@ -460,99 +462,95 @@ export function ChatArtifactDiagram({
       area.remove();
     }
   };
-  const toolbar = (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-      <SaveMenu
-        getBlob={async () => new Blob([svg ?? ""], { type: "image/svg+xml;charset=utf-8;" })}
-        name={svgFileName}
-        disabled={!svg}
-      >
-        {() => (
-          <IconButton variant="secondary"
-            label={`Save as ${"SVG"}`}
-          >
-            <Download />
-          </IconButton>
-        )}
-      </SaveMenu>
-      <SaveMenu getBlob={getPngBlob} name={pngFileName} disabled={!svg}>
-        {() => (
-          <IconButton variant="secondary"
-            label={`Save as ${"PNG"}`}
-            title={`Save as ${"PNG"}`}
-          >
-            <ImageDown />
-          </IconButton>
-        )}
-      </SaveMenu>
-      <IconButton variant="secondary"
+  const label = artifactTypeLabel("diagram");
+  const svgBlob = async () => new Blob([svg ?? ""], { type: "image/svg+xml;charset=utf-8;" });
+  const saveItem = (getBlob: () => Promise<Blob>, name: string, text: string) =>
+    svg ? <SaveMenuItems getBlob={getBlob} name={name} label={text} /> : <DropdownMenuItem disabled>{text}</DropdownMenuItem>;
+
+  const headActions = (
+    <>
+      <IconButton
+        variant="secondary"
+        size="sm"
         onClick={() => void copySource()}
         label="Copy diagram code"
         title={copied ? "✓ Copied" : "Copy diagram code"}
       >
-        {copied ? <Check /> : <Copy />}
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       </IconButton>
-      <IconButton variant="secondary"
-        onClick={() => setZoom((zoomLevel) => Math.max(0.5, zoomLevel - 0.25))}
-        label="Zoom out on diagram"
-      >
-        <ZoomOut />
-      </IconButton>
-      <IconButton variant="secondary"
-        onClick={() => setZoom((zoomLevel) => Math.min(3, zoomLevel + 0.25))}
-        label="Zoom in on diagram"
-      >
-        <ZoomIn />
-      </IconButton>
-      <IconButton variant="secondary"
-        onClick={() => setZoom(1)}
-        label="Reset zoom"
-      >
-        <RotateCcw />
-      </IconButton>
-      <IconButton variant="secondary"
-        onClick={() => {
-          if (!fullscreen) onEventRef.current?.("expand", "fullscreen");
-          setFullscreen((value) => !value);
-        }}
-        label={fullscreen ? "Exit fullscreen" : "Expand to fullscreen"}
-      >
-        {fullscreen ? <Minimize2 /> : <Maximize2 />}
-      </IconButton>
-      {fullscreen && (
-        <IconButton variant="secondary"
-          ref={exitFullscreenRef}
-          onClick={() => setFullscreen(false)}
-          label="Exit fullscreen"
-          title="Exit fullscreen"
-          className="border-accent text-foreground hover:bg-accent/10"
-        >
-          <X />
-        </IconButton>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton label="More actions" size="sm" variant="secondary">
+            <Ellipsis aria-hidden="true" />
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {!renderError && (
+            <>
+              {saveItem(svgBlob, svgFileName, "Save as SVG")}
+              {saveItem(getPngBlob, pngFileName, "Save as PNG")}
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <DropdownMenuCheckboxItem checked={showSource} onCheckedChange={setShowSource}>
+            View source
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+
+  const source = showSource ? (
+    <div
+      data-diagram-source=""
+      className={cn("max-h-80 shrink-0 overflow-auto", inline && "border-t-[0.5px] border-border px-(--card-pad-x) py-(--card-pad-y)")}
+    >
+      <CodeView code={content} language="mermaid" variant="compact" lineNumbers={showLineNumbers} label="Diagram source code" className="rounded-control border-hairline" />
+    </div>
+  ) : null;
+
+  const errorCallout = (
+    <div data-diagram-error="" className="flex items-center gap-2.5 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-status-danger-text">
+      <p className="min-w-0 flex-1">
+        <span className="font-semibold">Could not draw this diagram.</span> {renderErrorMessage}
+      </p>
+      {onRepair && (
+        <Button variant="secondary" size="sm" onClick={() => onRepair(content, renderErrorMessage || undefined)}>
+          Try to fix
+        </Button>
       )}
     </div>
+  );
+
+  const zoomButton = (name: string, text: string, onClick: () => void) => (
+    <UnstyledButton
+      type="button"
+      aria-label={name}
+      onClick={onClick}
+      className="min-h-6 min-w-6 rounded-item px-3 py-1 text-footnote tabular-nums text-foreground hover:bg-background"
+    >
+      {text}
+    </UnstyledButton>
   );
 
   // Area diagram: ukuran pembungkus = ukuran alami x skala (bukan transform), dipusatkan dengan `m-auto`,
   // sehingga tidak ada ruang kosong berlebih dan zoom tetap bisa di-scroll ke semua arah.
   const canvas = (
-    <div ref={measureRef} className={fullscreen ? "flex min-h-0 flex-1" : "flex"}>
+    <div ref={measureRef} data-diagram-canvas="" className={cn("group/dgm relative flex w-full", fullscreen && "min-h-0 flex-1")}>
       <div
         ref={diagramContainerRef}
-        className={`mx-auto flex max-w-full overflow-auto rounded-xl border-hairline bg-surface p-3 ${
-          fullscreen ? "h-full w-full" : "max-h-[70vh] min-h-24 w-fit"
-        }`}
+        className={cn(
+          "flex w-full overflow-auto",
+          inline ? "max-h-[420px] px-3.5 py-4.5" : "rounded-xl border-hairline bg-surface p-3",
+          !inline && (fullscreen ? "h-full" : "max-h-[70vh] min-h-24"),
+        )}
       >
         {fittedSvg ? (
           <>
-            <style>{`.works-node-selected rect, .works-node-selected polygon, .works-node-selected circle, .works-node-selected ellipse, .works-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }`}</style>
+            <style>{SELECTED_NODE_CSS}</style>
             <div
               className="m-auto shrink-0"
-              style={
-                svgSize
-                  ? { width: svgSize.w * scale, height: svgSize.h * scale }
-                  : { width: "100%" }
-              }
+              style={svgSize ? { width: svgSize.w * scale, height: svgSize.h * scale } : { width: "100%" }}
               dangerouslySetInnerHTML={{ __html: fittedSvg }}
             />
           </>
@@ -560,96 +558,50 @@ export function ChatArtifactDiagram({
           <Spinner label="Loading diagram…" className="m-auto text-footnote" />
         )}
       </div>
+      {fittedSvg && (
+        <div
+          role="group"
+          aria-label="Zoom"
+          className="absolute bottom-2.5 right-2.5 inline-flex gap-0.5 rounded-control bg-surface-2 p-0.5 opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/dgm:opacity-100 [@media(hover:none)]:opacity-100"
+        >
+          {zoomButton("Zoom out on diagram", "−", () => setZoom((level) => Math.max(0.5, level - 0.25)))}
+          {zoomButton("Reset zoom", `${Math.round(zoom * 100)}%`, () => setZoom(1))}
+          {zoomButton("Zoom in on diagram", "+", () => setZoom((level) => Math.min(3, level + 0.25)))}
+        </div>
+      )}
     </div>
   );
 
   if (inline) {
+    const heading = title ?? label;
+    const tall = !renderError && svgSize !== null && svgSize.h * Math.max(0.6, fitScale) > inlineHeight;
     return (
-      <div className="group relative w-full min-w-0 max-w-3xl" data-chat-diagram="">
-        <div className="absolute right-0 top-0 z-(--z-raised) flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-          {onExpand && (
-            <IconButton variant="secondary"
-              onClick={onExpand}
-              label="Expand to panel"
-              title="Expand to panel"
-              className="bg-background/80 backdrop-blur-sm"
-            >
-              <Maximize2 />
-            </IconButton>
-          )}
-          <SaveMenu
-            getBlob={async () => new Blob([svg ?? ""], { type: "image/svg+xml;charset=utf-8;" })}
-            name={svgFileName}
-            disabled={!svg}
-          >
-            {() => (
-              <IconButton variant="secondary"
-                label={`Save as ${"SVG"}`}
-                title={`Save as ${"SVG"}`}
-                className="bg-background/80 backdrop-blur-sm"
-              >
-                <Download />
-              </IconButton>
-            )}
-          </SaveMenu>
-          <SaveMenu getBlob={getPngBlob} name={pngFileName} disabled={!svg}>
-            {() => (
-              <IconButton variant="secondary"
-                label={`Save as ${"PNG"}`}
-                title={`Save as ${"PNG"}`}
-                className="bg-background/80 backdrop-blur-sm"
-              >
-                <ImageDown />
-              </IconButton>
-            )}
-          </SaveMenu>
-          <IconButton variant="secondary"
-            onClick={() => void copySource()}
-            label="Copy diagram code"
-            title={copied ? "✓ Copied" : "Copy diagram code"}
-            className="bg-background/80 backdrop-blur-sm"
-          >
-            {copied ? <Check /> : <Copy />}
-          </IconButton>
-        </div>
-        {title && <p className="mb-1 pr-32 text-footnote font-semibold text-muted-foreground">{title}</p>}
-        <div ref={measureRef} className="flex w-full">
-          <div
-            ref={diagramContainerRef}
-            className="mx-auto flex max-h-[420px] max-w-full overflow-auto py-1"
-          >
-            {fittedSvg ? (
-              <>
-                <style>{`.works-node-selected rect, .works-node-selected polygon, .works-node-selected circle, .works-node-selected ellipse, .works-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }`}</style>
-                <div
-                  className="m-auto shrink-0"
-                  style={
-                    svgSize
-                      ? { width: svgSize.w * scale, height: svgSize.h * scale }
-                      : { width: "100%" }
-                  }
-                  dangerouslySetInnerHTML={{ __html: fittedSvg }}
-                />
-              </>
-            ) : (
-              <Spinner label="Loading diagram…" className="m-auto text-footnote" />
-            )}
-          </div>
-        </div>
-        {svgSize && svgSize.h * Math.max(0.6, fitScale) > 420 && (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-2 min-h-10 text-muted-foreground"
-            onClick={() => setInlineFit((value) => !value)}
-            aria-pressed={inlineFit}
-          >
-            Fit to screen
-          </Button>
-        )}
+      <div className={INLINE_FRAME} data-chat-diagram="">
+        <ChatBlock
+          type="diagram"
+          title={heading}
+          typeLabel={heading === label ? "" : label}
+          actions={headActions}
+          onExpand={onExpand}
+          flush
+          footer={
+            tall ? (
+              <Button variant="secondary" size="sm" onClick={() => setInlineFit((value) => !value)} aria-pressed={inlineFit}>
+                Fit to screen
+              </Button>
+            ) : undefined
+          }
+          // Aksi kepala tetap tampil selagi menunya terbuka (fokus pindah ke portal).
+          className="has-[[aria-expanded=true]]:[&>header>div]:opacity-100!"
+        >
+          {renderError ? <div className="px-(--card-pad-x) py-(--card-pad-y)">{errorCallout}</div> : canvas}
+          {source}
+        </ChatBlock>
       </div>
     );
   }
+
+  const body = renderError ? errorCallout : canvas;
 
   if (fullscreen && typeof document !== "undefined") {
     // Portal ke <body>: di dalam panel kanan (transform + overflow-hidden) `fixed` terkurung/terpotong dan
@@ -666,7 +618,7 @@ export function ChatArtifactDiagram({
         onClick={() => setFullscreen(false)}
       >
         <div
-          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-2xl border-hairline bg-background p-4 shadow-popover"
+          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-xl border-hairline bg-background p-4 shadow-popover"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex shrink-0 items-start justify-between gap-3">
@@ -678,9 +630,22 @@ export function ChatArtifactDiagram({
               )}
               <p className="text-footnote text-muted-foreground">Press Esc or the exit button at the top right to go back.</p>
             </div>
-            {toolbar}
+            <div className="flex shrink-0 items-center gap-1">
+              {headActions}
+              <IconButton
+                ref={exitFullscreenRef}
+                variant="secondary"
+                size="sm"
+                onClick={() => setFullscreen(false)}
+                label="Exit fullscreen"
+                title="Exit fullscreen"
+              >
+                <X aria-hidden="true" />
+              </IconButton>
+            </div>
           </div>
-          {canvas}
+          {body}
+          {source}
         </div>
       </div>,
       document.body,
@@ -690,9 +655,26 @@ export function ChatArtifactDiagram({
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 text-footnote text-muted-foreground">Click a node to highlight it.</p>
-        {toolbar}
+        <div className="flex shrink-0 items-center gap-1">
+          {headActions}
+          {!renderError && (
+            <IconButton
+              ref={expandRef}
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                onEventRef.current?.("expand", "fullscreen");
+                setFullscreen(true);
+              }}
+              label="Expand to fullscreen"
+            >
+              <Maximize2 aria-hidden="true" />
+            </IconButton>
+          )}
+        </div>
       </div>
-      {canvas}
+      {body}
+      {source}
     </div>
   );
 }
