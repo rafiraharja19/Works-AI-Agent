@@ -1,7 +1,7 @@
 /**
  * 25b.4 Kuis: bandingkan ukuran kuis di aplikasi Electron nyata dengan mockup tab 13 (quiz), tema light dan dark, lebar 1280 dan 720.
  * WORKS_DATA_DIR terisolasi; tidak menyentuh %APPDATA%\Works\works.db.
- *   node apps/desktop/test/25b-4-kuis-interaksi.mjs docs/status/komparasi/bukti/fase-25b-4   (butuh `npm run build -w @works/ui`)
+ *   node apps/desktop/test/25b-4-kuis-interaksi.mjs docs/status/komparasi/bukti/fase-25b-14   (butuh `npm run build -w @works/ui`)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { diffMetrics, openMockupBrowser } from "./mockup-ukur.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
 const repoRoot = join(desktopDir, "..", "..");
-const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "status", "komparasi", "bukti", "fase-25b-4"));
+const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "status", "komparasi", "bukti", "fase-25b-14"));
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -54,7 +54,11 @@ def quiz(title, n):
           "options": [{"id": "a", "text": "git log"}, {"id": "b", "text": "git status"}, {"id": "c", "text": "git branch"}, {"id": "d", "text": "git fetch"}],
           "correct_option_id": "b", "explanation": "git status compares the working folder with the last commit and lists changed, staged, and new files.", "hint": "Think of the current state."})
     return {"type": "quiz", "title": title, "questions": qs}
-artifacts = [quiz("Quiz one", 4), quiz("Quiz two", 4), quiz("Quiz three", 4)]
+def score_quiz(): # soal dan jawaban = baris skor mockup; jawaban benar selalu opsi kedua
+    rows = [("Which command shows the files changed…", "git status"), ("How do you create a new branch?", "git switch -c"),
+            ("What does git fetch do?", "Downloads without merging"), ("How do you undo the last commit but keep changes?", "git reset --soft HEAD~1")]
+    return {"type": "quiz", "title": "Git basics", "questions": [{"id": f"s{i}", "prompt": p, "options": [{"id": "a", "text": "git log"}, {"id": "b", "text": a}], "correct_option_id": "b", "explanation": "x"} for i, (p, a) in enumerate(rows)]}
+artifacts = [quiz("Quiz one", 4), quiz("Quiz two", 4), quiz("Quiz three", 4), score_quiz()]
 u = db.insert("messages", {"conversation_id": cid, "role": "user", "content": "Quiz me on git"})
 asst = db.insert("messages", {"conversation_id": cid, "role": "assistant", "content": "Here you go.", "parent_id": u["id"], "artifacts": artifacts})
 db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (asst["id"], cid))
@@ -105,7 +109,7 @@ const MOCKUP_EXPR = (state) => `(() => { ${PUT}
   const root = document.querySelector('#root section.ab'); const st = ${JSON.stringify(state)};
   if (st === "score") {
     put("score", [...root.querySelectorAll('.sec div')].find((d) => d.style.fontSize === "20px"));
-    const rows = root.querySelectorAll('.r'); put("row0", rows[0]); put("row2", rows[2]); put("review", rows[2].querySelector('.btn')); put("retry", root.querySelector('.foot .btn'));
+    const rows = root.querySelectorAll('.r'); put("row0", rows[0]); put("row2", rows[2]); put("ans0", rows[0].querySelector('small')); put("ans2", rows[2].querySelector('small')); out.answers = [...rows].map((r) => r.querySelector('small').textContent).join(" | "); put("review", rows[2].querySelector('.btn')); put("retry", root.querySelector('.foot .btn'));
     return out; }
   put("qtop", root.querySelector('.qtop span')); put("bar", root.querySelector('.bar'));
   out.fill = Math.round(root.querySelector('.bar i').getBoundingClientRect().width / root.querySelector('.bar').getBoundingClientRect().width * 100);
@@ -117,7 +121,7 @@ const MOCKUP_EXPR = (state) => `(() => { ${PUT}
 const APP_EXPR = (idx, state) => `(() => { ${PUT}
   const root = document.querySelectorAll('[data-chat-block="quiz"]')[${idx}]; const st = ${JSON.stringify(state)};
   const q = (s) => root.querySelector('[data-quiz="' + s + '"]'), qa = (s) => root.querySelectorAll('[data-quiz="' + s + '"]');
-  if (st === "score") { put("score", q("score")); const rows = qa("row"); put("row0", rows[0]); put("row2", rows[2]); put("review", rows[2].querySelector("button")); put("retry", [...root.querySelectorAll("button")].find((b) => b.textContent.includes("Try again"))); return out; }
+  if (st === "score") { put("score", q("score")); const rows = qa("row"); put("row0", rows[0]); put("row2", rows[2]); put("ans0", rows[0].querySelector('[data-quiz="answer"]')); put("ans2", rows[2].querySelector('[data-quiz="answer"]')); out.answers = [...rows].map((r) => r.querySelector('[data-quiz="answer"]').textContent).join(" | "); put("review", rows[2].querySelector("button")); put("retry", [...root.querySelectorAll("button")].find((b) => b.textContent.includes("Try again"))); return out; }
   put("qtop", q("qtop")); put("bar", q("bar"));
   out.fill = Math.round(q("bar").firstElementChild.getBoundingClientRect().width / q("bar").getBoundingClientRect().width * 100);
   put("prompt", q("prompt")); const opts = qa("option"), keys = qa("key");
@@ -133,7 +137,7 @@ const INFO = [
   [/^(qtop|score|callout)\.h$/, "line-height token skala teks (1,4/1,3) vs 1,45 bawaan mockup; token global"],
   [/^bar\.fs$/, "elemen tanpa teks"],
   [/^(callout|key0)\.bg$/, "token status global (--status-*-bg, --destructive) berbeda dari --bg-*/--danger mockup"],
-  [/^row[02]\.h$/, "mockup menaruh jawaban benar di baris benar; teks UI tidak diubah di irisan ini; baris salah: line-height token + tombol Review (primitif Button)"],
+  [/^(row[02]|ans[02])\.h$/, "line-height token skala teks vs 1,45 mockup; baris salah juga tombol Review (primitif Button)"],
 ];
 function cmp(mk, app) {
   const all = diffMetrics(mk, app);
@@ -161,8 +165,8 @@ try {
       await ev(`localStorage.setItem("works.theme", ${JSON.stringify(theme)}); location.hash = ${JSON.stringify(`#/chat?c=${convId}`)}`);
       await page.send("Page.reload");
       await page.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: 1400, deviceScaleFactor: 1, mobile: false });
-      const ready = await waitFor(() => ev(`document.querySelectorAll('[data-chat-block="quiz"]').length >= 3`), 30000);
-      check(`${theme}/${vp.label}: tiga kuis tampil`, ready);
+      const ready = await waitFor(() => ev(`document.querySelectorAll('[data-chat-block="quiz"]').length >= 4`), 30000);
+      check(`${theme}/${vp.label}: empat kuis tampil`, ready);
       await ev(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}; window.works?.desktop?.setTheme?.(${JSON.stringify(theme)})`);
       for (const i of [0, 1, 2]) { // maju ke soal 2 dari 4 (mockup: "Question 2 of 4", isi bar 50%)
         await clickText(i, "git status");
@@ -181,17 +185,18 @@ try {
         report.mockup[`${theme}-${vp.label}-${st}`] = { mockup: mk, app, hard, info };
         check(`${theme}/${vp.label}: kuis "${st}" cocok dengan mockup tab 13`, hard.length === 0, hard);
       }
-      // Skor: selesaikan kuis 1 (empat soal; satu salah) lalu bandingkan.
-      for (let k = 1; k < 4; k++) {
-        await clickText(0, k === 2 ? "git log" : "git status");
-        await clickText(0, k === 3 ? "See score" : "Next");
+      // Skor: selesaikan kuis skor (empat soal; soal ketiga salah) lalu bandingkan.
+      for (let k = 0; k < 4; k++) {
+        await ev(`document.querySelectorAll('[data-chat-block="quiz"]')[3].querySelectorAll('[data-quiz="option"]')[${k === 2 ? 0 : 1}].click()`);
+        await sleep(80);
+        await clickText(3, k === 3 ? "See score" : "Next");
         await sleep(80);
       }
       await sleep(300);
-      await ev(`document.querySelectorAll('[data-chat-block="quiz"]')[0].scrollIntoView({ block: "start" })`);
+      await ev(`document.querySelectorAll('[data-chat-block="quiz"]')[3].scrollIntoView({ block: "start" })`);
       await shot(`${theme}-${vp.label}-score`);
       const mkScore = await mockupBrowser.measure({ file: mockupFile, hash: `v=quiz&mode=new&w=${vp.label}&theme=${theme}&st=score&bare=1`, width: vp.width, expr: MOCKUP_EXPR("score"), shot: join(outDir, `mockup-${theme}-${vp.label}-score.png`) });
-      const appScore = await ev(APP_EXPR(0, "score"));
+      const appScore = await ev(APP_EXPR(3, "score"));
       const sc = cmp(mkScore, appScore);
       report.mockup[`${theme}-${vp.label}-score`] = { mockup: mkScore, app: appScore, hard: sc.hard, info: sc.info };
       check(`${theme}/${vp.label}: skor cocok dengan mockup tab 13`, sc.hard.length === 0, sc.hard);
@@ -200,7 +205,7 @@ try {
   }
   check("tidak ada error konsol", consoleErrors.length === 0, consoleErrors);
 } finally {
-  writeFileSync(join(outDir, "hasil-25b-4.json"), JSON.stringify({ ...report, failures, consoleErrors }, null, 2));
+  writeFileSync(join(outDir, "hasil-25b-14.json"), JSON.stringify({ ...report, failures, consoleErrors }, null, 2));
   mockupBrowser.close();
   try {
     electron.kill();

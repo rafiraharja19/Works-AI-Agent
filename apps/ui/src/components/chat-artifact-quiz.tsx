@@ -99,7 +99,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
         </div>
         <ul className="divide-y divide-border overflow-hidden rounded-lg border-hairline">
           {questions.map((question, index) => {
-            const picked = question.options.find((option) => option.id === answers[question.id]);
+            const correct = question.options.find((option) => option.id === question.correct_option_id);
             const isCorrect = answers[question.id] === question.correct_option_id;
             return (
               <li key={question.id} data-quiz="row" className="flex min-h-11 items-center gap-2.5 px-3.5 py-2.25 text-body">
@@ -108,13 +108,13 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                 ) : (
                   <X className="size-4 shrink-0 text-destructive-text" aria-hidden="true" />
                 )}
-                <span className="min-w-0 flex-1 space-y-0.5">
+                <span className="min-w-0 flex-1">
                   <span className="block text-foreground">
                     {index + 1}. {question.prompt}
                   </span>
-                  {!isCorrect && picked && (
-                    <span className="block text-footnote text-muted-foreground">
-                      {`Your answer: ${picked.text}`}
+                  {correct && (
+                    <span data-quiz="answer" className="block text-footnote text-muted-foreground">
+                      {`${isCorrect ? "" : "Correct: "}${correct.text}`}
                     </span>
                   )}
                 </span>
