@@ -32,7 +32,7 @@ describe("ChatCalc (25b.10)", () => {
     const list = screen.getByRole("list", { name: "Formula variables" });
     const result = within(list).getByText("A").closest("span.rounded-full") as HTMLElement;
     expect(result.className).toContain("bg-accent/12");
-    expect(result.className).not.toContain("border");
+    expect(result.className).toContain("border-transparent");
   });
 
   it("memilih variabel membuka penyunting: Apply primary menutup, Reset muncul setelah ubah nilai", () => {
@@ -43,13 +43,42 @@ describe("ChatCalc (25b.10)", () => {
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
     const field = screen.getByRole("textbox") as HTMLInputElement;
     fireEvent.change(field, { target: { value: "200" } });
-    expect(within(screen.getByRole("list", { name: "Formula variables" })).getByText("= 220")).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Formula variables" })).getByText("220")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(field.value).toBe("100");
     const apply = screen.getByRole("button", { name: "Apply" });
     expect(apply.getAttribute("data-variant")).toBe("primary");
     fireEvent.click(apply);
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("urutan mockup: hasil terakhir tanpa \"=\", bilah alat lalu tab skenario lalu tabel", () => {
+    renderCalc();
+    const list = screen.getByRole("list", { name: "Formula variables" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((item) => item.firstElementChild!.firstElementChild!.textContent)).toEqual(["P", "r", "A"]);
+    expect(list.textContent).not.toContain("=");
+    const compare = screen.getByRole("button", { name: "Compare scenarios" });
+    fireEvent.click(compare);
+    const tabs = screen.getByRole("radiogroup", { name: "Scenarios" });
+    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(list, compare)).toBe(true);
+    expect(follows(compare, tabs)).toBe(true);
+    expect(follows(tabs, screen.getByRole("table"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Add scenario" }).getAttribute("data-variant")).toBe("secondary");
+  });
+
+  it("solver dan penyunting variabel saling menutup: tidak pernah dua primary", () => {
+    const { container } = renderCalc();
+    const primaries = () => container.querySelectorAll('[data-variant="primary"]').length;
+    const chip = screen.getByRole("button", { name: /^P/ });
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByRole("button", { name: "Find a value" }));
+    expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
+    expect(primaries()).toBe(1);
+    fireEvent.click(chip);
+    expect(screen.queryByRole("button", { name: "Solve" })).toBeNull();
+    expect(primaries()).toBe(1);
   });
 
   it("Compare scenarios menambah skenario: segmented + tombol + dan tabel perbandingan", () => {

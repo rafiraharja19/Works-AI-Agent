@@ -1,7 +1,7 @@
 /**
  * 25b.10 Kalkulator: banding piksel Electron nyata vs mockup tab 22 "Calc" dan 23 "Calc tools",
  * light + dark, lebar 1280 dan 720, toleransi 0,5 px (warna harus persis). WORKS_DATA_DIR terisolasi; data palsu.
- *   node apps/desktop/test/25b-10-kalkulator-interaksi.mjs docs/status/komparasi/bukti/fase-25b-10   (butuh `npm run build -w @works/ui`)
+ *   node apps/desktop/test/25b-10-kalkulator-interaksi.mjs docs/status/komparasi/bukti/fase-25b-17   (butuh `npm run build -w @works/ui`)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -118,11 +118,11 @@ const SIDES = {
     app: `(() => { const ul = document.querySelector('ul[aria-label="Formula variables"]'); const ed = ul?.parentElement?.querySelector('[class*="border-t-[0.5px]"]');
       return {
       vars: ul,
-      chip: ul?.querySelector('li:nth-child(2) button'),
-      chipLbl: ul?.querySelector('li:nth-child(2) button > span:first-child'),
-      chipVal: ul?.querySelector('li:nth-child(2) button > span:last-child'),
-      res: ul?.querySelector('li:first-child > span.rounded-full'),
-      resVal: ul?.querySelector('li:first-child > span.rounded-full > span:last-child'),
+      chip: ul?.querySelector('li:first-child button'),
+      chipLbl: ul?.querySelector('li:first-child button > span:first-child'),
+      chipVal: ul?.querySelector('li:first-child button > span:last-child'),
+      res: ul?.querySelector('li:last-child > span.rounded-full'),
+      resVal: ul?.querySelector('li:last-child > span.rounded-full > span:last-child'),
       ved: ed,
       lbl: ed?.querySelector('label span'),
       inp: ed?.querySelector('input'),
@@ -249,11 +249,6 @@ try {
           shot: join(outDir, `mockup-${name}.png`),
         });
         const app = await ev(MEASURE(SIDES[state.side].app));
-        // Pil hasil: mockup memakai border .5px transparan, app tanpa border; warna garis tidak berarti.
-        for (const k of ["res.bc", "res.bw"]) {
-          delete mk[k];
-          delete app[k];
-        }
         const diffs = diffMetrics(mk, app);
         report.mockup[name] = { mockup: mk, app, diffs };
         // Selisih ukuran/font/warna/bentuk berasal dari komponen bersama dan skala token (diputuskan pemilik 2026-12-02:
@@ -261,9 +256,59 @@ try {
         const strict = diffs.filter((d) => /\.(mt|padT)$/.test(d.key) && /^(vars|ved)\./.test(d.key));
         report.mockup[name].diketahui = diffs.length - strict.length;
         check(`${name}: jarak blok slice cocok mockup tab ${state.tab}`, strict.length === 0, strict);
+        // 25b.17 (A14): ukuran chip dan tombol tambah skenario wajib cocok; di bawah 768 tombol tetap 40 (target sentuh).
+        const touch = vp.label === "720";
+        const wajib = {
+          calc: /^(chip\.(fs|fw|padT|padL|bg|bc|radius)|res\.(h|fs|fw|padT|padL|color|bc|radius))$/, // res.bg: token app (accent-link /12), bukan --bg-accent mockup
+          cmp: /^add\.(bg|bc|bw|radius|color)$/,
+          goal: /^inp\.(padL|radius)$/,
+        }[state.side];
+        const pil = (d) => d.key.endsWith(".radius") && d.mockup >= 999 && d.app >= 999; // rounded-full = 9999
+        const meleset = diffs.filter((d) => wajib.test(d.key) && !pil(d));
+        check(`${name}: A14/A12 cocok mockup`, meleset.length === 0, meleset);
+        const key = state.side === "calc" ? "chip" : state.side === "cmp" ? "add" : null;
+        if (key) {
+          const expected = touch ? 40 : mk[`${key}.h`];
+          check(`${name}: tinggi ${key} ${expected}`, Math.abs(app[`${key}.h`] - expected) <= 0.5, app[`${key}.h`]);
+        }
+        const layout = await ev(`(() => {
+          const sec = document.querySelector('section[aria-label="Interactive formula"]');
+          const ul = sec.querySelector('ul[aria-label="Formula variables"]');
+          const bar = [...sec.querySelectorAll('button')].find((b) => b.textContent.trim() === "Compare scenarios")?.parentElement;
+          const tabs = sec.querySelector('[role=radiogroup][aria-label=Scenarios]')?.parentElement;
+          const table = sec.querySelector('table')?.parentElement;
+          const r = (el) => el.getBoundingClientRect();
+          const n = (v) => Math.round(v * 10) / 10;
+          return {
+            hasilTerakhir: !ul.lastElementChild.querySelector('button'),
+            tanpaSamaDengan: !ul.textContent.includes("="),
+            chipKeAlat: bar ? r(bar).top >= r(ul).bottom : false,
+            alatKeTab: tabs ? n(r(tabs).top - r(bar).bottom) : null,
+            tabKeTabel: tabs && table ? n(r(table).top - r(tabs).bottom) : null,
+            primary: sec.querySelectorAll('[data-variant=primary]').length,
+          };
+        })()`);
+        const urut = layout.hasilTerakhir && layout.tanpaSamaDengan && layout.chipKeAlat && layout.primary <= 1 &&
+          (state.id !== "cmp" || (Math.abs(layout.alatKeTab - 12) <= 0.5 && Math.abs(layout.tabKeTabel - 10) <= 0.5));
+        check(`${name}: urutan mockup (A10) dan maksimal satu primary`, urut, layout);
       }
     }
   }
+  // A3: penyunting variabel dan solver saling menutup, di Electron nyata.
+  await reloadChat();
+  const dua = async () => {
+    await sleep(300);
+    return ev(`(() => { const s = document.querySelector('section[aria-label="Interactive formula"]'); return [...s.querySelectorAll('[data-variant=primary]')].map((b) => b.textContent.trim()); })()`);
+  };
+  const klikR = () => STATES[1].prep();
+  await klikR();
+  await clickText("Find a value");
+  const a = await dua();
+  check("A3: membuka solver menutup penyunting", a.join() === "Solve", a);
+  await klikR();
+  const b = await dua();
+  check("A3: memilih variabel menutup solver", b.join() === "Apply", b);
+  await shot("a3-penyunting");
   check("tidak ada error konsol", consoleErrors.length === 0, consoleErrors);
 } finally {
   writeFileSync(join(outDir, "hasil-25b-10.json"), JSON.stringify({ ...report, failures, consoleErrors }, null, 2));
