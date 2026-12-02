@@ -1,12 +1,13 @@
 import { useId, useMemo, useState } from "react";
-import { Plus, Search, Target, X } from "lucide-react";
+import { Plus, Target, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useCalc, type CalcScenarioView } from "@/lib/calc/context";
 import { valueText } from "@/lib/calc/display";
 import { formatWithUnit, isIncompleteCalcInput, parseCalcInput, sanitizeCalcInput } from "@/lib/calc/format";
 import { solvableInputs, solveForInput } from "@/lib/calc/solver";
 import { cn } from "@/lib/utils";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 
 /**
@@ -23,34 +24,23 @@ function scenarioLabel(views: CalcScenarioView[], index: number): string {
   return `Scenario ${String.fromCharCode(66 + ordinal)}`;
 }
 
-const buttonClass = cn(
-  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border-hairline bg-surface px-2.5 text-footnote text-foreground transition-colors",
-  "hover:border-accent/50 ",
-);
-
 /** Tab skenario di atas kartu; hanya muncul bila ada lebih dari satu skenario. */
 export function CalcScenarioTabs() {
   const calc = useCalc();
   if (!calc || calc.scenarios.length < 2) return null;
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-1.5">
-      <div role="tablist" aria-label="Scenarios" className="flex flex-wrap gap-1.5">
-        {calc.scenarios.map((view, index) => (
-          <UnstyledButton
-            key={view.key}
-            type="button"
-            role="tab"
-            aria-selected={calc.activeScenario === index}
-            onClick={() => calc.selectScenario(index)}
-            className={cn(
-              buttonClass,
-              calc.activeScenario === index && "border-accent/60 bg-accent/10 font-semibold",
-            )}
-          >
-            {scenarioLabel(calc.scenarios, index)}
-          </UnstyledButton>
-        ))}
-      </div>
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <SegmentedControl
+        label="Scenarios"
+        value={String(calc.activeScenario)}
+        options={calc.scenarios.map((view, index) => ({ value: String(index), label: scenarioLabel(calc.scenarios, index) }))}
+        onChange={(next) => calc.selectScenario(Number(next))}
+      />
+      {calc.scenarios.length < 6 && (
+        <IconButton label="Add scenario" size="md" showTooltip onClick={() => calc.addScenario()}>
+          <Plus aria-hidden="true" />
+        </IconButton>
+      )}
       {calc.scenarios[calc.activeScenario]?.custom && (
         <IconButton label="Remove this scenario" size="md" showTooltip onClick={() => calc.removeScenario(calc.activeScenario)}>
           <X aria-hidden="true" />
@@ -92,7 +82,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
                 scope="col"
                 className={cn(
                   "px-2 py-1.5 text-right font-semibold",
-                  calc.activeScenario === index && "bg-accent/10",
+                  calc.activeScenario === index && "bg-accent/12",
                 )}
               >
                 {scenarioLabel(views, index)}
@@ -107,7 +97,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
                 {row.label}
               </th>
               {row.cells.map((cell, index) => (
-                <td key={views[index].key} className={cn("px-2 py-1.5 text-right tabular-nums", calc.activeScenario === index && "bg-accent/10")}>
+                <td key={views[index].key} className={cn("px-2 py-1.5 text-right tabular-nums", calc.activeScenario === index && "bg-accent/12")}>
                   {cell}
                 </td>
               ))}
@@ -130,18 +120,18 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
   if (solvable.length === 0 && !canAdd) return null;
   return (
     <div className="mt-3 flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {solvable.length > 0 && (
-          <UnstyledButton type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={buttonClass}>
-            <Target aria-hidden="true" className="icon-sm" />
+          <Button size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)}>
+            <Target aria-hidden="true" />
             Find a value
-          </UnstyledButton>
+          </Button>
         )}
         {canAdd && (
-          <UnstyledButton type="button" onClick={() => calc.addScenario()} className={buttonClass}>
-            <Plus aria-hidden="true" className="icon-sm" />
+          <Button size="sm" onClick={() => calc.addScenario()}>
+            <Plus aria-hidden="true" />
             Compare scenarios
-          </UnstyledButton>
+          </Button>
         )}
       </div>
       <div id={panelId}>{open && solvable.length > 0 && <SolverPanel targetIds={solvable} onApplied={onApplied} />}</div>
@@ -191,7 +181,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
 
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-lg border-hairline p-2"
+      className="flex flex-wrap items-end gap-2 border-t-[0.5px] border-border pt-3"
       onSubmit={(event) => {
         event.preventDefault();
         solve();
@@ -223,7 +213,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setGoalText(sanitizeCalcInput(event.target.value));
             setMessage(null);
           }}
-          className="h-8 w-36 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground outline-none transition-colors focus:border-accent"
+          className="h-8 w-36 rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground outline-none transition-colors focus:border-accent"
         />
       </label>
       {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}
@@ -241,10 +231,9 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
           className="min-w-24"
         />
       </label>
-      <UnstyledButton type="submit" className={cn(buttonClass, "min-h-9 border-accent/50 bg-accent/10 font-semibold")}>
-        <Search aria-hidden="true" className="icon-sm" />
-        Find
-      </UnstyledButton>
+      <Button type="submit" variant="primary" size="sm">
+        Solve
+      </Button>
       <p
         role={message?.kind === "error" ? "alert" : "status"}
         className={cn("basis-full text-footnote", message?.kind === "error" ? "text-destructive-text" : "text-muted-foreground")}

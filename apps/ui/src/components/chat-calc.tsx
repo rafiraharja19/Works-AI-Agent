@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
-import { RotateCcw } from "lucide-react";
 import { CalcScenarioTable, CalcScenarioTabs, CalcToolbar } from "@/components/chat-calc-tools";
-import { IconButton } from "@/components/icon-button";
 import { CalcContext, useCalc, type CalcContextValue, type CalcScenarioView } from "@/lib/calc/context";
 import { MAX_SERIES } from "@/lib/calc/functions";
 import { substitutionLatex } from "@/lib/calc/substitution";
@@ -22,6 +20,7 @@ import { extractCalcFence, latexVariableIds, parseCalcModel, resolveValueId } fr
 import { hasCalcMarkup, type CalcStatus } from "@/lib/calc/tokens";
 import type { CalcInputs, CalcModel } from "@/lib/calc/types";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { Select } from "@/components/ui/select";
 
@@ -358,8 +357,8 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           const isDerived = derived.has(variable.id);
           const content = (
             <>
-              <span className="text-muted-foreground">{variable.label || variable.id}</span>
-              <span className={cn("tabular-nums", result?.status !== "ok" && "text-muted-foreground")}>
+              <span className={isDerived ? undefined : "text-muted-foreground"}>{variable.label || variable.id}</span>
+              <span className={cn("font-medium tabular-nums", result?.status !== "ok" && "text-muted-foreground")}>
                 = {valueText(currentModel, variable.id, calc.inputs, result)}
               </span>
             </>
@@ -368,7 +367,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
             <li key={variable.id} style={{ listStyle: "none", margin: 0 }}>
               {isDerived ? (
                 // Hasil hitungan: hanya ditampilkan, tidak bisa diklik/diubah.
-                <span className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent/40 bg-accent/10 px-2.5 text-footnote font-semibold">
+                <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-accent/12 px-2.5 text-footnote font-medium text-accent-link">
                   {content}
                 </span>
               ) : (
@@ -378,9 +377,8 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
                   aria-controls={regionId}
                   onClick={() => setSelected((current) => (current === variable.id ? null : variable.id))}
                   className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded-lg border bg-surface px-2.5 text-footnote transition-colors",
-                    " ",
-                    selected === variable.id ? "border-accent/60 bg-accent/5" : "border-border",
+                    "inline-flex min-h-8 items-center gap-1.5 rounded-full border-hairline-strong bg-background px-2.5 text-footnote transition-colors",
+                    selected === variable.id && "ring-2 ring-ring",
                   )}
                 >
                   {content}
@@ -393,7 +391,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
       <CalcScenarioTable resultIds={targetIds} />
       <CalcToolbar targetIds={targetIds} onApplied={() => setSelected(null)} />
       <div id={regionId} aria-live="polite">
-        {selectedVariable && <VariableEditor key={`${selectedVariable.id}:${calc.activeScenario}`} variableId={selectedVariable.id} />}
+        {selectedVariable && <VariableEditor key={`${selectedVariable.id}:${calc.activeScenario}`} variableId={selectedVariable.id} onDone={() => setSelected(null)} />}
         {variables.some((variable) => calc.results[variable.id]?.status === "error") && (
           <p role="alert" className="mt-2 text-footnote text-destructive-text">
             The formula cannot be computed with these values.
@@ -408,14 +406,14 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
 }
 
 /** Editor nilai variabel MASUKAN (variabel hasil tidak bisa diubah). Ikon reset di kiri kolom isian muncul setelah ada perubahan. */
-function VariableEditor({ variableId }: { variableId: string }) {
+function VariableEditor({ variableId, onDone }: { variableId: string; onDone: () => void }) {
   const calc = useCalc();
-  if (calc?.model?.variables.find((item) => item.id === variableId)?.values) return <SeriesEditor variableId={variableId} />;
-  return <ScalarEditor variableId={variableId} />;
+  if (calc?.model?.variables.find((item) => item.id === variableId)?.values) return <SeriesEditor variableId={variableId} onDone={onDone} />;
+  return <ScalarEditor variableId={variableId} onDone={onDone} />;
 }
 
 /** Editor deret (Calc v2 2b): satu kolom per elemen; tambah/hapus elemen sampai 30 data, sel kosong = belum terisi. */
-function SeriesEditor({ variableId }: { variableId: string }) {
+function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () => void }) {
   const calc = useCalc();
   const variable = calc?.model?.variables.find((item) => item.id === variableId);
   const input = calc?.inputs[variableId];
@@ -446,22 +444,8 @@ function SeriesEditor({ variableId }: { variableId: string }) {
   };
 
   return (
-    <div className="mt-2 space-y-2 rounded-lg border-hairline p-2">
+    <div className="mt-3 space-y-2 border-t-[0.5px] border-border pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        {calc.dirty && (
-          <IconButton
-            label="Restore original values"
-            size="md"
-            showTooltip
-            onClick={() => {
-              calc.reset();
-              setTexts((variable.values ?? []).map((cell) => formatEditable(cell)));
-              setInvalidIndex(null);
-            }}
-          >
-            <RotateCcw aria-hidden="true" />
-          </IconButton>
-        )}
         <span className="text-footnote text-muted-foreground">
           {variable.label || variable.id} ({variable.shape ? `${variable.shape[0]}×${variable.shape[1]}` : texts.length})
         </span>
@@ -496,7 +480,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
               aria-label={`${variable.label || variable.id} ${index + 1}`}
               onChange={(event) => commit(texts.map((current, i) => (i === index ? sanitizeCalcInput(event.target.value) : current)))}
               className={cn(
-                "h-8 w-full rounded-md border-hairline bg-background px-2 text-body tabular-nums text-foreground",
+                "h-8 w-full rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground",
                 " outline-none transition-colors focus:border-accent",
                 invalidIndex === index && "border-destructive focus:border-destructive",
               )}
@@ -507,22 +491,12 @@ function SeriesEditor({ variableId }: { variableId: string }) {
       <div className="flex items-center gap-2">
         {!variable.shape && (
         <>
-        <UnstyledButton
-          type="button"
-          disabled={texts.length >= MAX_SERIES}
-          onClick={() => commit([...texts, ""])}
-          className="rounded-md border-hairline px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
-        >
+        <Button size="sm" disabled={texts.length >= MAX_SERIES} onClick={() => commit([...texts, ""])}>
           Add data
-        </UnstyledButton>
-        <UnstyledButton
-          type="button"
-          disabled={texts.length <= 1}
-          onClick={() => commit(texts.slice(0, -1))}
-          className="rounded-md border-hairline px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
-        >
+        </Button>
+        <Button size="sm" disabled={texts.length <= 1} onClick={() => commit(texts.slice(0, -1))}>
           Remove last data
-        </UnstyledButton>
+        </Button>
         </>
         )}
         {invalidIndex !== null && (
@@ -530,12 +504,28 @@ function SeriesEditor({ variableId }: { variableId: string }) {
             Enter a valid number.
           </p>
         )}
+        <span className="flex-1" />
+        {calc.dirty && (
+          <Button
+            size="sm"
+            onClick={() => {
+              calc.reset();
+              setTexts((variable.values ?? []).map((cell) => formatEditable(cell)));
+              setInvalidIndex(null);
+            }}
+          >
+            Reset
+          </Button>
+        )}
+        <Button variant="primary" size="sm" onClick={onDone}>
+          Apply
+        </Button>
       </div>
     </div>
   );
 }
 
-function ScalarEditor({ variableId }: { variableId: string }) {
+function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () => void }) {
   const calc = useCalc();
   const inputRef = useRef<HTMLInputElement>(null);
   const variable = calc?.model?.variables.find((item) => item.id === variableId);
@@ -557,22 +547,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
   const choices = unitChoices(variable);
 
   return (
-    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border-hairline p-2">
-      {calc.dirty && (
-        <IconButton
-          label="Restore original values"
-          size="md"
-          showTooltip
-          onClick={() => {
-            // Reset kembali ke nilai & satuan awal model; sinkronkan kolom isian dengan nilai awal variabel ini.
-            calc.reset();
-            setText(variable.value === null ? "" : formatEditable(variable.value));
-            setInvalid(false);
-          }}
-        >
-          <RotateCcw aria-hidden="true" />
-        </IconButton>
-      )}
+    <div className="mt-3 flex flex-wrap items-end gap-2 border-t-[0.5px] border-border pt-3">
       <label className="flex min-w-0 flex-1 flex-col gap-1 text-footnote text-muted-foreground">
         <span className="truncate">{variable.label || variable.id}</span>
         <input
@@ -595,7 +570,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
             if (parsed !== null) calc.setValue(variableId, parsed);
           }}
           className={cn(
-            "h-8 rounded-md border-hairline bg-background px-2 text-body tabular-nums text-foreground",
+            "h-8 rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground",
             // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
             " outline-none transition-colors focus:border-accent",
             invalid && "border-destructive focus:border-destructive",
@@ -621,6 +596,23 @@ function ScalarEditor({ variableId }: { variableId: string }) {
       ) : (
         variable.unit && <span className="pb-2 text-body text-muted-foreground">{variable.unit}</span>
       )}
+      <span className="flex-1" />
+      {calc.dirty && (
+        <Button
+          size="sm"
+          onClick={() => {
+            // Reset kembali ke nilai & satuan awal model; sinkronkan kolom isian dengan nilai awal variabel ini.
+            calc.reset();
+            setText(variable.value === null ? "" : formatEditable(variable.value));
+            setInvalid(false);
+          }}
+        >
+          Reset
+        </Button>
+      )}
+      <Button variant="primary" size="sm" onClick={onDone}>
+        Apply
+      </Button>
       {invalid && (
         <p role="alert" className="basis-full text-footnote text-destructive-text">
           Enter a valid number.
