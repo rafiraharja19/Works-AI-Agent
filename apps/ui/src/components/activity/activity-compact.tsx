@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { AppWindow, Brain, Check, ChevronRight, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Square, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
+import { AppWindow, Brain, Check, ChevronDown, ChevronRight, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Square, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { failureText, listedCount, mcpTitle, runningLabel } from "@/lib/activity/label";
@@ -9,9 +9,9 @@ const ICONS: Record<ToolKind, LucideIcon> = { shell: Terminal, read: FileText, e
 
 function Title({ item }: { item: ToolActivityItem }) {
   const target = item.target ?? item.summary;
-  const code = "font-mono text-accent-link";
+  const code = "font-mono text-footnote text-foreground";
   if (item.status === "running") return <>{runningLabel(item.kind)}</>;
-  if (item.kind === "shell") return <span className="font-mono">$ {target}</span>;
+  if (item.kind === "shell") return <span className="font-mono text-footnote text-foreground">$ {target}</span>;
   if (item.name === "list_dir") {
     const n = listedCount(item);
     return <>Listed <span className={code}>{target}</span>{n ? ` · ${n === 1 ? `${n} item` : `${n} items`}` : ""}</>;
@@ -35,10 +35,10 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
       <span data-activity-summary="" className="min-w-0 truncate"><Title item={item} /></span>
       {failed ? <span className="shrink-0 font-mono text-destructive-text">{failureText(item)}</span> : null}
       {item.status === "cancelled" ? <span className="shrink-0">Stopped</span> : null}
-      {hasBody ? <ChevronRight className={`icon-sm shrink-0 opacity-70 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden /> : null}
+      {hasBody ? (open ? <ChevronDown className="icon-sm shrink-0" aria-hidden /> : <ChevronRight className="icon-sm shrink-0" aria-hidden />) : null}
     </>
   );
-  const headClass = "flex min-w-0 items-center gap-1.5 rounded-md py-0.5 text-left activity-detail-text text-muted-foreground";
+  const headClass = "flex min-h-[26px] min-w-0 items-center gap-2 rounded-md py-0.5 text-left activity-text text-muted-foreground";
   return (
     <li data-compact-row={item.kind} data-status={item.status}>
       {hasBody ? (
@@ -49,7 +49,7 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
         <div className={headClass}>{head}</div>
       )}
       {hasBody && open ? (
-        <div id={bodyId} className="my-0.5 ml-5 border-l border-border pl-2.5">
+        <div id={bodyId} className="my-0.5 ml-[7px] border-l-[0.5px] border-border pl-3 font-mono text-footnote">
           <ActivityCardBody item={item} />
         </div>
       ) : null}
