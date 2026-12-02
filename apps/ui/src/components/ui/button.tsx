@@ -30,7 +30,7 @@ const buttonVariants = cva(
     },
     compoundVariants: [
       { size: "sm", variant: "primary", className: "border-[0.5px] border-primary" },
-      { size: "sm", variant: "destructive", className: "border-[0.5px] border-transparent" },
+      { size: "sm", variant: "destructive", className: "border-[0.5px] border-destructive bg-background text-destructive-text hover:bg-surface active:bg-surface-2" },
       { size: "sm", variant: "secondary", className: "bg-background hover:bg-surface active:bg-surface-2" },
       { size: "sm", variant: "plain", className: "border-[0.5px] border-transparent text-accent-link hover:bg-surface active:bg-surface-2" },
     ],

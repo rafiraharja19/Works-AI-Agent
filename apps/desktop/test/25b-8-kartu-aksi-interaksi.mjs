@@ -257,6 +257,18 @@ try {
     }
   }
 
+  // 25b.15: dari 768 px segmen kategori dan tombol sebaris; segmen yang tidak muat digulir dan tiap pilihan terlihat saat difokuskan.
+  for (const width of [1280, 768]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await open(ids.view);
+    await click(button(row("op-create"), "Edit"));
+    const fit = await ev(`(() => { const r = ${row("op-create")}, g = r.querySelector('[role="radiogroup"]'), done = [...r.querySelectorAll('button')].find((x) => x.textContent.trim() === "Done editing"); const mid = (x) => { const q = x.getBoundingClientRect(); return q.top + q.height / 2; }; const reach = [...g.querySelectorAll('[role="radio"]')].map((x) => { x.focus(); const q = x.getBoundingClientRect(), s = g.getBoundingClientRect(); return q.left >= s.left - 0.5 && q.right <= s.right + 0.5; }); return { sameLine: Math.abs(mid(done) - mid(g)) <= 1, reach, inside: done.getBoundingClientRect().right <= r.getBoundingClientRect().right + 0.5, vScroll: g.scrollHeight - g.clientHeight, scrollX: g.scrollWidth - g.clientWidth }; })()`);
+    check(`${width}: sunting sebaris, semua kategori terjangkau`, fit.sameLine && fit.inside && fit.reach.every(Boolean) && fit.vScroll <= 0 && (width < 1280 || fit.scrollX <= 0), fit);
+    await ev(`${CARD}.scrollIntoView({ block: "center" })`);
+    await shot(`light-${width}-edit-baris`);
+    await click(button(row("op-create"), "Done editing"));
+  }
+
   // Alur nyata ke backend: papan ketik dan klik. Satu percakapan per tema karena keputusan tersimpan permanen.
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await ev(`(async () => { localStorage.setItem("works.theme", "light"); await window.works?.desktop?.setTheme?.("light"); })()`);

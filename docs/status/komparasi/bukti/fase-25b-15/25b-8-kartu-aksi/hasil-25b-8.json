@@ -164,6 +164,40 @@
         "DeleteRemove “Old gym plan”Cancelled"
       ]
     },
+    "1280: sunting sebaris, semua kategori terjangkau": {
+      "ok": true,
+      "detail": {
+        "sameLine": true,
+        "reach": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "inside": true,
+        "vScroll": 0,
+        "scrollX": 0
+      }
+    },
+    "768: sunting sebaris, semua kategori terjangkau": {
+      "ok": true,
+      "detail": {
+        "sameLine": true,
+        "reach": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "inside": true,
+        "vScroll": 0,
+        "scrollX": 31
+      }
+    },
     "galat kirim tampil di kaki, tombol tetap ada": {
       "ok": true
     },
@@ -728,7 +762,7 @@
         "segGap": 2,
         "segRadius": 8,
         "segItemH": 26.9,
-        "segItemPadL": 12,
+        "segItemPadL": 8,
         "segItemSize": 13,
         "segItemRadius": 6,
         "segOnBg": "rgb(255, 255, 255)",
@@ -736,7 +770,7 @@
         "segOnWeight": "600",
         "segOffColor": "rgb(0, 0, 0)",
         "doneRight": 14.8,
-        "doneMidVsSeg": 36.6,
+        "doneMidVsSeg": 0,
         "doneH": 26.5,
         "donePadL": 10,
         "doneSize": 13,
@@ -800,9 +834,9 @@
           "app": 75.4
         },
         {
-          "key": "doneMidVsSeg",
-          "mockup": 0,
-          "app": 36.6
+          "key": "segItemPadL",
+          "mockup": 12,
+          "app": 8
         }
       ]
     },
@@ -2279,7 +2313,7 @@
         "segGap": 2,
         "segRadius": 8,
         "segItemH": 26.9,
-        "segItemPadL": 12,
+        "segItemPadL": 8,
         "segItemSize": 13,
         "segItemRadius": 6,
         "segOnBg": "rgb(28, 28, 30)",
@@ -2287,7 +2321,7 @@
         "segOnWeight": "600",
         "segOffColor": "rgb(255, 255, 255)",
         "doneRight": 14.8,
-        "doneMidVsSeg": 36.6,
+        "doneMidVsSeg": 0,
         "doneH": 26.5,
         "donePadL": 10,
         "doneSize": 13,
@@ -2346,9 +2380,9 @@
           "app": 75.4
         },
         {
-          "key": "doneMidVsSeg",
-          "mockup": 0,
-          "app": 36.6
+          "key": "segItemPadL",
+          "mockup": 12,
+          "app": 8
         }
       ]
     },

@@ -46,6 +46,8 @@ export function SegmentedControl<T extends string>({
           key={option.value}
           value={option.value}
           data-hit
+          // Di wadah yang digulir mendatar, peramban tidak menggeser pilihan yang baru terlihat sebagian.
+          onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
           aria-label={option.icon ? option.label : undefined}
           title={option.icon ? option.label : undefined}
           className={cn(

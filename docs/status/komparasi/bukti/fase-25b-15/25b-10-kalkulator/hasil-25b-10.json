@@ -92,7 +92,6 @@
           "Pin as chapter",
           "Read answer aloud",
           "Answer actions",
-          "Jump to latest",
           "AaStandard·</>Rules off",
           "Attach a file",
           "Manual",
@@ -211,7 +210,6 @@
           "Pin as chapter",
           "Read answer aloud",
           "Answer actions",
-          "Jump to latest",
           "AaStandard·</>Rules off",
           "Attach a file",
           "Manual",
@@ -1568,7 +1566,7 @@
         "apply.color": "rgb(255, 255, 255)",
         "apply.bg": "rgb(0, 102, 214)",
         "apply.bw": 0.8,
-        "apply.bc": "rgba(0, 0, 0, 0)",
+        "apply.bc": "rgb(0, 102, 214)",
         "apply.radius": 8,
         "apply.gap": 8,
         "apply.mt": 0
@@ -1773,17 +1771,12 @@
           "mockup": 0
         },
         {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "apply.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 44
+      "diketahui": 43
     },
     "edit-light-720": {
       "mockup": {
@@ -2034,7 +2027,7 @@
         "apply.color": "rgb(255, 255, 255)",
         "apply.bg": "rgb(0, 102, 214)",
         "apply.bw": 0.8,
-        "apply.bc": "rgba(0, 0, 0, 0)",
+        "apply.bc": "rgb(0, 102, 214)",
         "apply.radius": 8,
         "apply.gap": 8,
         "apply.mt": 0
@@ -2244,17 +2237,12 @@
           "app": 40
         },
         {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "apply.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 45
+      "diketahui": 44
     },
     "edit-dark-1280": {
       "mockup": {
@@ -2505,7 +2493,7 @@
         "apply.color": "rgb(255, 255, 255)",
         "apply.bg": "rgb(0, 102, 214)",
         "apply.bw": 0.8,
-        "apply.bc": "rgba(0, 0, 0, 0)",
+        "apply.bc": "rgb(0, 102, 214)",
         "apply.radius": 8,
         "apply.gap": 8,
         "apply.mt": 0
@@ -2710,17 +2698,12 @@
           "mockup": 0
         },
         {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "apply.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 44
+      "diketahui": 43
     },
     "edit-dark-720": {
       "mockup": {
@@ -2971,7 +2954,7 @@
         "apply.color": "rgb(255, 255, 255)",
         "apply.bg": "rgb(0, 102, 214)",
         "apply.bw": 0.8,
-        "apply.bc": "rgba(0, 0, 0, 0)",
+        "apply.bc": "rgb(0, 102, 214)",
         "apply.radius": 8,
         "apply.gap": 8,
         "apply.mt": 0
@@ -3181,17 +3164,12 @@
           "app": 40
         },
         {
-          "key": "apply.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "apply.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 45
+      "diketahui": 44
     },
     "cmp-light-1280": {
       "mockup": {
@@ -4785,7 +4763,7 @@
         "solve.color": "rgb(255, 255, 255)",
         "solve.bg": "rgb(0, 102, 214)",
         "solve.bw": 0.8,
-        "solve.bc": "rgba(0, 0, 0, 0)",
+        "solve.bc": "rgb(0, 102, 214)",
         "solve.radius": 8,
         "solve.gap": 8,
         "solve.mt": 0
@@ -4847,17 +4825,12 @@
           "app": 8
         },
         {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "solve.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 13
+      "diketahui": 12
     },
     "goal-light-720": {
       "mockup": {
@@ -5003,7 +4976,7 @@
         "solve.color": "rgb(255, 255, 255)",
         "solve.bg": "rgb(0, 102, 214)",
         "solve.bw": 0.8,
-        "solve.bc": "rgba(0, 0, 0, 0)",
+        "solve.bc": "rgb(0, 102, 214)",
         "solve.radius": 8,
         "solve.gap": 8,
         "solve.mt": 0
@@ -5075,17 +5048,12 @@
           "app": 40
         },
         {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "solve.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 15
+      "diketahui": 14
     },
     "goal-dark-1280": {
       "mockup": {
@@ -5231,7 +5199,7 @@
         "solve.color": "rgb(255, 255, 255)",
         "solve.bg": "rgb(0, 102, 214)",
         "solve.bw": 0.8,
-        "solve.bc": "rgba(0, 0, 0, 0)",
+        "solve.bc": "rgb(0, 102, 214)",
         "solve.radius": 8,
         "solve.gap": 8,
         "solve.mt": 0
@@ -5293,17 +5261,12 @@
           "app": 8
         },
         {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "solve.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 13
+      "diketahui": 12
     },
     "goal-dark-720": {
       "mockup": {
@@ -5449,7 +5412,7 @@
         "solve.color": "rgb(255, 255, 255)",
         "solve.bg": "rgb(0, 102, 214)",
         "solve.bw": 0.8,
-        "solve.bc": "rgba(0, 0, 0, 0)",
+        "solve.bc": "rgb(0, 102, 214)",
         "solve.radius": 8,
         "solve.gap": 8,
         "solve.mt": 0
@@ -5521,17 +5484,12 @@
           "app": 40
         },
         {
-          "key": "solve.bc",
-          "mockup": "rgb(0, 102, 214)",
-          "app": "rgba(0, 0, 0, 0)"
-        },
-        {
           "key": "solve.gap",
           "mockup": 0,
           "app": 8
         }
       ],
-      "diketahui": 15
+      "diketahui": 14
     }
   },
   "failures": [],

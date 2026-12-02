@@ -206,7 +206,7 @@ export function ChatArtifactAction({
 
           // Create/update: sebaris dengan kategori (mockup). Complete/delete tanpa isian: di bawah ringkasan.
           const editButtons = (
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:shrink-0 md:flex-nowrap">
               <Button variant="secondary" size="sm" disabled={locked} onClick={() => decide("reject")}>
                 Reject
               </Button>
@@ -255,13 +255,14 @@ export function ChatArtifactAction({
                       onChange={(next) => setOverride(op.id, { due_at: next ? new Date(next).toISOString() : null })}
                       className="mt-2 h-7 w-56 text-footnote"
                     />
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 md:flex-nowrap">
                       <SegmentedControl
                         label="Category"
                         value={categoryValue}
                         onChange={(next) => setOverride(op.id, { category: next })}
                         options={[{ value: "", label: "No category" }, ...CATEGORY_OPTIONS]}
-                        className="flex-wrap *:flex-auto"
+                        // Dari 768 px satu baris dengan tombol (mockup): segmen dirapatkan, digulir mendatar bila kolom lebih sempit.
+                        className="flex-wrap *:flex-auto md:min-w-0 md:flex-nowrap md:overflow-x-auto md:overflow-y-hidden md:*:px-2"
                       />
                       {editButtons}
                     </div>
