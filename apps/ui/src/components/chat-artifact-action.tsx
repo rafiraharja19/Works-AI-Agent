@@ -3,10 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
-import { UnstyledButton } from "@/components/ui/unstyled";
-import { Select } from "@/components/ui/select";
+import { ChatBlock } from "@/components/chat-block";
+import { Badge } from "@/components/kit";
+import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
-import { buttonVariants } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 type ActionOperationData = {
   id: string;
@@ -63,6 +64,11 @@ const ACTION_KIND_LABEL: Record<string, string> = {
   complete: "Complete",
   delete: "Delete",
 };
+const APPLIED_LABEL: Record<string, string> = { create: "✓ Created", update: "✓ Updated" };
+
+const FIELD_LABEL = "block pb-1 pt-2 text-footnote text-muted-foreground first:pt-0";
+const FIELD_INPUT =
+  "block w-full rounded-control border-[0.5px] border-emphasis bg-background px-2.5 py-1.5 text-body text-foreground placeholder:text-muted-foreground focus-visible:border-muted-foreground";
 
 export function ChatArtifactAction({
   artifact,
@@ -127,35 +133,57 @@ export function ChatArtifactAction({
     setBusy(false);
   };
 
-  const approveAll = async () => {
+  const submitAll = async (decision: "approve" | "reject") => {
+    // Satu operasi hapus yang tersisa tetap meminta konfirmasi, sama seperti Approve per operasi.
+    const only = pendingOps.length === 1 ? pendingOps[0] : undefined;
+    if (decision === "approve" && only?.kind === "delete") {
+      setEditingId(null);
+      setConfirmDeleteId(only.id);
+      return;
+    }
     setBusy(true);
+    setConfirmDeleteId(null);
     const decisions: ActionDecisionInput[] = pendingOps.map((op) => ({
       id: op.id,
-      decision: "approve",
-      payload_override: overrides[op.id],
+      decision,
+      payload_override: decision === "approve" ? overrides[op.id] : undefined,
     }));
     const response = await onSubmit(decisions);
     applyResponse(response);
     setBusy(false);
   };
 
+  const editingPending = pendingOps.some((op) => op.id === editingId);
+  const setOverride = (id: string, patch: Record<string, unknown>) =>
+    setOverrides((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+
   return (
-    <div className="space-y-3 rounded-xl border border-accent/30 bg-surface p-4">
-      {pendingOps.length > 1 && (
-        <UnstyledButton
-          type="button"
-          disabled={locked}
-          onClick={() => void approveAll()}
-          className={buttonVariants({ variant: "primary", size: "sm", className: "w-full text-footnote" })}
-        >
-          Approve all
-        </UnstyledButton>
-      )}
-      <div className="space-y-2">
+    <ChatBlock
+      type="action"
+      title="Proposed changes"
+      typeLabel={`${operations.length} ${operations.length === 1 ? "action" : "actions"}`}
+      className="bg-card"
+      flush
+      footer={
+        pendingOps.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {error && <p role="alert" className="mr-auto text-destructive-text">Failed to send decision, try again.</p>}
+            <Button variant="secondary" size="sm" disabled={locked} onClick={() => void submitAll("reject")}>
+              Reject all
+            </Button>
+            <Button variant="primary" size="sm" disabled={locked || editingPending} onClick={() => void submitAll("approve")}>
+              Approve all
+            </Button>
+          </div>
+        ) : null
+      }
+    >
+      <ul>
         {operations.map((op) => {
           const result = decided[op.id];
-          const isEditing = editingId === op.id;
-          const isEditable = op.kind === "create" || op.kind === "update";
+          const isEditing = !result && editingId === op.id;
+          const isConfirming = !result && confirmDeleteId === op.id;
+          const hasFields = op.kind === "create" || op.kind === "update";
           const override = overrides[op.id] ?? {};
           const titleValue =
             (override.title as string | undefined) ??
@@ -170,155 +198,126 @@ export function ChatArtifactAction({
             (op.payload.category as string | undefined) ??
             "";
           const dueAtValue = toDatetimeLocalValue(override.due_at ?? op.payload.due_at);
+          const decide = (decision: "approve" | "reject") => {
+            setEditingId(null);
+            if (decision === "approve" && op.kind === "delete") setConfirmDeleteId(op.id);
+            else void submitOne(op, decision);
+          };
+
+          // Create/update: sebaris dengan kategori (mockup). Complete/delete tanpa isian: di bawah ringkasan.
+          const editButtons = (
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              <Button variant="secondary" size="sm" disabled={locked} onClick={() => decide("reject")}>
+                Reject
+              </Button>
+              <Button variant="secondary" size="sm" disabled={locked} onClick={() => decide("approve")}>
+                Approve
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
+                Done editing
+              </Button>
+            </div>
+          );
 
           return (
-            <div key={op.id} className="space-y-2 rounded-lg border-hairline p-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-body text-foreground">{op.summary}</p>
-                <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-footnote text-muted-foreground">
-                  {ACTION_KIND_LABEL[op.kind] ?? "Create"}
-                </span>
+            <li
+              key={op.id}
+              data-action-row={op.id}
+              className="flex min-h-11 items-start gap-2.5 border-t-[0.5px] border-border px-(--card-pad-x) py-[9px] first:border-t-0"
+            >
+              <span className="mt-0.5 flex shrink-0">
+                <Badge tone={op.kind === "delete" ? "bad" : "neutral"}>{ACTION_KIND_LABEL[op.kind] ?? "Create"}</Badge>
+              </span>
+              <div className="min-w-0 flex-1">
+                {isEditing && hasFields ? (
+                  <>
+                    <span aria-hidden="true" className={FIELD_LABEL}>Title</span>
+                    <input
+                      type="text"
+                      value={titleValue}
+                      onChange={(e) => setOverride(op.id, { title: e.target.value })}
+                      placeholder="Title"
+                      aria-label="Title"
+                      className={FIELD_INPUT}
+                    />
+                    <span aria-hidden="true" className={FIELD_LABEL}>Detail (optional)</span>
+                    <textarea
+                      value={detailValue}
+                      onChange={(e) => setOverride(op.id, { detail: e.target.value })}
+                      placeholder="Detail (optional)"
+                      aria-label="Detail (optional)"
+                      rows={1}
+                      className={`${FIELD_INPUT} resize-y`}
+                    />
+                    <DateTimeField
+                      aria-label="Due date"
+                      value={dueAtValue}
+                      onChange={(next) => setOverride(op.id, { due_at: next ? new Date(next).toISOString() : null })}
+                      className="mt-2 h-7 w-56 text-footnote"
+                    />
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <SegmentedControl
+                        label="Category"
+                        value={categoryValue}
+                        onChange={(next) => setOverride(op.id, { category: next })}
+                        options={[{ value: "", label: "No category" }, ...CATEGORY_OPTIONS]}
+                        className="flex-wrap *:flex-auto"
+                      />
+                      {editButtons}
+                    </div>
+                  </>
+                ) : (
+                  <p className="break-words text-body text-foreground">{op.summary}</p>
+                )}
+                {isConfirming ? (
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                    <span className="mr-auto flex items-center gap-1 text-footnote text-destructive-text">
+                      <AlertTriangle className="icon-sm" aria-hidden="true" />
+                      Delete for sure?
+                    </span>
+                    <Button variant="destructive" size="sm" disabled={locked} onClick={() => void submitOne(op, "approve")}>
+                      Yes, delete
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => setConfirmDeleteId(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                ) : isEditing && !hasFields ? (
+                  <div className="mt-2 flex">{editButtons}</div>
+                ) : null}
               </div>
-
               {result ? (
                 <p
-                  className={`text-footnote ${
+                  className={`max-w-[45%] shrink-0 break-words text-right text-footnote ${
                     result.status === "applied"
-                      ? "text-accent-link"
+                      ? "text-success"
                       : result.status === "failed"
                         ? "text-destructive-text"
                         : "text-muted-foreground"
                   }`}
                 >
-                  {result.status === "applied" && "✓ Applied"}
+                  {result.status === "applied" && (APPLIED_LABEL[op.kind] ?? "✓ Applied")}
                   {result.status === "rejected" && "Cancelled"}
                   {result.status === "failed" && (result.detail || "Failed to process")}
                 </p>
-              ) : isEditing ? (
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    value={titleValue}
-                    onChange={(e) =>
-                      setOverrides((prev) => ({
-                        ...prev,
-                        [op.id]: { ...prev[op.id], title: e.target.value },
-                      }))
-                    }
-                    placeholder="Title"
-                    aria-label="Title"
-                    className="input-field w-full text-footnote"
-                  />
-                  <textarea
-                    value={detailValue}
-                    onChange={(e) =>
-                      setOverrides((prev) => ({
-                        ...prev,
-                        [op.id]: { ...prev[op.id], detail: e.target.value },
-                      }))
-                    }
-                    placeholder="Detail (optional)"
-                    aria-label="Detail (optional)"
-                    rows={2}
-                    className="input-field w-full text-footnote"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <Select
-                      size="sm"
-                      value={categoryValue}
-                      aria-label="Category"
-                      onValueChange={(next) =>
-                        setOverrides((prev) => ({
-                          ...prev,
-                          [op.id]: { ...prev[op.id], category: next },
-                        }))
-                      }
-                      options={[{ value: "", label: "No category" }, ...CATEGORY_OPTIONS.map((c) => ({ value: c.value, label: c.label }))]}
-                    />
-                    <DateTimeField
-                      aria-label="Due date"
-                      value={dueAtValue}
-                      onChange={(next) =>
-                        setOverrides((prev) => ({
-                          ...prev,
-                          [op.id]: {
-                            ...prev[op.id],
-                            due_at: next ? new Date(next).toISOString() : null,
-                          },
-                        }))
-                      }
-                      className="h-7 text-footnote"
-                    />
-                  </div>
-                  <UnstyledButton
-                    type="button"
-                    onClick={() => setEditingId(null)}
-                    className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full text-footnote" })}
-                  >
-                    Done editing
-                  </UnstyledButton>
-                </div>
-              ) : confirmDeleteId === op.id ? (
-                <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1 text-footnote text-destructive-text">
-                    <AlertTriangle className="icon-sm" />
-                    Delete for sure?
-                  </span>
-                  <UnstyledButton
-                    type="button"
-                    disabled={locked}
-                    onClick={() => void submitOne(op, "approve")}
-                    className={buttonVariants({ variant: "primary", size: "sm", className: "ml-auto shrink-0 px-2 py-1 text-footnote" })}
-                  >
-                    Yes, delete
-                  </UnstyledButton>
-                  <UnstyledButton
-                    type="button"
-                    onClick={() => setConfirmDeleteId(null)}
-                    className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0 px-2 py-1 text-footnote" })}
-                  >
-                    Cancel
-                  </UnstyledButton>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  {isEditable && (
-                    <UnstyledButton
-                      type="button"
-                      disabled={locked}
-                      onClick={() => setEditingId(op.id)}
-                      className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
-                    >
-                      Edit
-                    </UnstyledButton>
-                  )}
-                  <UnstyledButton
-                    type="button"
-                    disabled={locked}
-                    onClick={() =>
-                      op.kind === "delete"
-                        ? setConfirmDeleteId(op.id)
-                        : void submitOne(op, "approve")
-                    }
-                    className={buttonVariants({ variant: "primary", size: "sm", className: "px-2 py-1 text-footnote" })}
-                  >
-                    Approve
-                  </UnstyledButton>
-                  <UnstyledButton
-                    type="button"
-                    disabled={locked}
-                    onClick={() => void submitOne(op, "reject")}
-                    className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
-                  >
-                    Reject
-                  </UnstyledButton>
-                </div>
+              ) : isEditing || isConfirming ? null : (
+                <Button
+                  variant="plain"
+                  size="sm"
+                  className="shrink-0 text-accent-link"
+                  disabled={locked}
+                  onClick={() => {
+                    setConfirmDeleteId(null);
+                    setEditingId(op.id);
+                  }}
+                >
+                  Edit
+                </Button>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
-      {error && <p className="text-footnote text-destructive-text">Failed to send decision, try again.</p>}
-    </div>
+      </ul>
+    </ChatBlock>
   );
 }

@@ -203,21 +203,16 @@ async function run(theme) {
   if (edit) {
     await click(editBtn);
     await sleep(400);
-    await ev(`(${byLabel("Category")})?.scrollIntoView({ block: "center" })`);
+    const radio = (text) => `[...document.querySelectorAll('[role=radiogroup][aria-label="Category"] [role=radio]')].find((r) => r.textContent.trim() === ${JSON.stringify(text)})`;
+    await ev(`(${radio("Work")})?.scrollIntoView({ block: "center" })`);
     await sleep(300);
     await shot(`${theme}-3a-setelah-edit`);
-    check("kategori memakai Select Works", Boolean(await ev(`!!(${byLabel("Category")})`)));
+    check("kategori memakai segmented control (25b.8)", Boolean(await ev(`!!(${radio("Work")})`)));
     check("tidak ada <select> atau datetime-local bawaan", (await ev(`document.querySelectorAll("[data-chat-column] select, [data-chat-column] input[type=datetime-local]").length`)) === 0);
-    const hCat = await ev(`(${byLabel("Category")}).getBoundingClientRect().height`);
-    check("tinggi pemilih kategori 28 px", Math.abs(hCat - 28) <= 1, String(hCat));
-    await click(byLabel("Category"));
-    await waitFor(() => ev(`document.querySelectorAll('[role=listbox] [role=option]').length >= 2`), 3000);
+    await click(radio("Work"));
     await sleep(300);
-    await shot(`${theme}-3-kategori-terbuka`);
-    await click(optionByText("Work"));
-    await sleep(500);
-    check("kategori Work terpilih", (await ev(`(${byLabel("Category")}).textContent.trim()`)) === "Work");
-    check("fokus kembali ke pemicu kategori", await focusedIs(byLabel("Category")), await ev(`String(document.activeElement?.outerHTML.slice(0, 140))`));
+    await shot(`${theme}-3-kategori-terpilih`);
+    check("kategori Work terpilih", (await ev(`(${radio("Work")}).getAttribute("aria-checked")`)) === "true");
     await click(`document.querySelector('input[aria-label="Due date"]')`);
     await page.send("Input.insertText", { text: "2026-11-05 14:30" });
     await key("Tab", { code: "Tab", vk: 9 });
