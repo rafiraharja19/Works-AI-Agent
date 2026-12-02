@@ -8,12 +8,14 @@ import {
   type OfficeSheet,
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
 
 type State =
   { status: "loading" } | { status: "error" } | { status: "ready"; preview: OfficePreview };
+
+const NUMBER_CELL = /^[-+(]?[\d.,\s]+[%)]?$/;
 
 function safeThemeValue(value: string): string {
   return value.length > 0 && value.length < 80 && !/[;{}<>]/.test(value) ? value : "";
@@ -41,39 +43,31 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
   const rows = sheet.rows.slice(0, MAX_OFFICE_ROWS);
   const headers = rows[0] ?? [];
   const data = rows.slice(1);
+  const numeric = headers.map(
+    (_, c) => data.length > 0 && data.every((r) => !r[c] || NUMBER_CELL.test(r[c])),
+  );
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-lg border-hairline bg-background">
+    <div className="flex h-full min-h-0 flex-col bg-background">
       {sheets.length > 1 && (
-        <div
-          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border p-2"
-          role="tablist"
-        >
-          {sheets.map((entry, index) => (
-            <UnstyledButton
-              type="button"
-              key={entry.name}
-              role="tab"
-              aria-selected={index === sheetIndex}
-              onClick={() => setSheetIndex(index)}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-footnote font-semibold ${
-                index === sheetIndex
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-surface-2"
-              }`}
-            >
-              {entry.name}
-            </UnstyledButton>
-          ))}
+        <div className="shrink-0 overflow-x-auto border-b-[0.5px] border-border px-3 py-2">
+          <SegmentedControl
+            label="Sheets"
+            value={String(sheetIndex)}
+            options={sheets.map((entry, index) => ({ value: String(index), label: entry.name }))}
+            onChange={(next) => setSheetIndex(Number(next))}
+          />
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full border-collapse text-left text-footnote">
-          <thead className="sticky top-0 z-(--z-raised) bg-surface">
+        <table className="w-full border-collapse text-left text-body">
+          <thead className="sticky top-0 z-(--z-raised) bg-background">
             <tr>
               {headers.map((header, index) => (
                 <th
                   key={`${header}-${index}`}
-                  className="min-w-28 border-b border-border px-3 py-2 font-semibold"
+                  className={`min-w-28 whitespace-nowrap border-b-[0.5px] border-border px-3.5 py-2 text-footnote font-semibold text-muted-foreground ${
+                    numeric[index] ? "text-right" : ""
+                  }`}
                 >
                   {header || "—"}
                 </th>
@@ -82,12 +76,14 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
           </thead>
           <tbody>
             {data.map((row, rowIndex) => (
-              <tr
-                key={rowIndex}
-                className="border-b border-border/70 align-top hover:bg-surface-2/40"
-              >
+              <tr key={rowIndex} className="border-b-[0.5px] border-border align-top hover:bg-surface">
                 {headers.map((_, cellIndex) => (
-                  <td key={cellIndex} className="min-w-28 px-3 py-2 break-words">
+                  <td
+                    key={cellIndex}
+                    className={`min-w-28 px-3.5 py-2 break-words ${
+                      numeric[cellIndex] ? "text-right tabular-nums" : ""
+                    }`}
+                  >
                     {row[cellIndex] ?? ""}
                   </td>
                 ))}
@@ -100,8 +96,8 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
         )}
       </div>
       {sheet.rows.length > MAX_OFFICE_ROWS && (
-        <p className="shrink-0 border-t border-border px-3 py-2 text-footnote text-muted-foreground">
-          {`Showing ${MAX_OFFICE_ROWS} of ${sheet.rows.length} rows.`}
+        <p className="shrink-0 border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">
+          {`Showing ${MAX_OFFICE_ROWS.toLocaleString("en-US")} of ${sheet.rows.length.toLocaleString("en-US")} rows`}
         </p>
       )}
     </div>
