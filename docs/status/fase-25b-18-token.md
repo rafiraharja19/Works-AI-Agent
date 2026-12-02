@@ -2,15 +2,17 @@
 - Status: menunggu pemilik
 - Diperbarui: 2026-12-02 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: `fase-25b-18-token` di `D:/Works-AI-Agent/fase-25b-18-token`
-- Langkah terakhir selesai: kode, vitest, uji Electron, bukti; PR ke `main` dibuka.
-- Langkah berikutnya: tinjau PR; merge hanya dengan izin pemilik dan CI hijau.
-- Menunggu: izin merge. Keputusan terbuka: dua teks accent 4,39:1 dan 4,40:1 (lihat "Sisa di bawah AA").
+- Langkah terakhir selesai: merge `main` (termasuk #839); banner dan judul strip memakai `text-foreground`; kontras tint aksen gelap .18 dihitung.
+- Langkah berikutnya: tunggu keputusan tint .18, lalu terapkan, ulangi Electron 25b.18 dan 25b.10.
+- Menunggu: keputusan atas pasangan di bawah AA (lihat "Tint aksen gelap .18").
 - Rencana disetujui: laporan `docs/status/fase-25b-13-audit.md` (branch `fase-25b-13-audit`), baris irisan P3
 - Aturan khusus alur: `chat-calc.tsx` milik P2; A2 ditutup (P-2 b).
 
 ## Keputusan pemilik (diteruskan main chat, 2026-12-02)
 - (a) Latar status gelap tetap .18; teks catatan resep (`chat-artifact-recipe.tsx`) memakai `text-status-info-text`.
 - Teks accent di `subagents-section.tsx` diganti dari `text-accent` ke `text-accent-link`.
+- Banner "Subagents are turned off" dan judul strip "Suggested by Works" memakai `text-foreground`.
+- Tint aksen tema gelap naik .12 menjadi .18 (mengikuti mockup `--bg-accent`), terang tetap .12. Belum diterapkan: menunggu keputusan atas angka di bawah.
 
 ## Perubahan
 - A6: `styles.css`, empat `--status-*-bg` tema gelap .12 menjadi .18. Terang tetap .12.
@@ -45,7 +47,20 @@
 | Pilihan provider tercentang (teks utama) | 17,52 | 14,15 |
 
 ## Sisa di bawah AA
-- Banner terang 4,39:1 dan strip gelap 4,40:1 (batas 4,5). Sebelumnya `text-accent` di tempat yang sama lebih rendah (hitungan: gelap 3,35 di `--card`, terang 3,26), jadi ini perbaikan yang belum penuh. Menutupnya butuh keputusan pemilik: teks utama (`text-foreground`) di kedua baris, atau token `--accent-link` baru.
+- Banner terang 4,39:1 dan strip gelap 4,40:1 ditutup dengan `text-foreground`.
+- Koreksi: klaim sebelumnya bahwa `text-accent` di tempat itu lebih rendah (3,35 / 3,26) salah. `--color-accent` menunjuk `--accent-link`, jadi `text-accent` dan `text-accent-link` sewarna. Pergantian itu tidak mengubah tampilan, dan latar /8 ke /12 sedikit menurunkan kontras dibanding sebelum PR.
+
+## Tint aksen gelap .18 (hitungan, belum diterapkan)
+
+| Teks | Tint | `--bg` | `--card` | `--bg-elev-2` | `--pop` |
+|---|---|---|---|---|---|
+| `--accent-link` | .12 `#4da3ff` (sekarang) | 5,37 | 4,38 | 3,62 | 6,08 |
+| `--accent-link` | .18 `#4da3ff` | 4,81 | 3,94 | 3,30 | 5,45 |
+| `--accent-link` | .18 `#0a84ff` (mockup) | 5,22 | **4,32** | 3,62 | 5,87 |
+| `--muted` | .18 `#0a84ff` | 5,18 | 4,57 | 4,04 | 5,57 |
+| teks utama | .18 `#0a84ff` | 13,70 | 11,34 | 9,51 | 15,40 |
+
+- Di atas `--card`, teks `--accent-link` gagal AA pada .18 dengan warna tint mana pun. Pada .12 sekarang juga sudah 4,38.
 
 ## Beda dengan mockup (bukan milik irisan ini)
 - Callout terang: latar aplikasi `rgba(255,59,48,.12)`, mockup `rgba(215,0,21,.12)` (token terang global; sudah dicatat sejak 25b.4). Warna teks sama.
