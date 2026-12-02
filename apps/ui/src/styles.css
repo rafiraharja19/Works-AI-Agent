@@ -1203,6 +1203,47 @@ button:not(:disabled):active {
   --text-caption: 0.8125rem;
 }
 
+/*
+ * Slider grafik parametrik (25b.6): input range asli bergaya token -- trek 6, isi aksen, kenop 16. Hanya `.chart-slider`.
+ * `--fill` (0..1) diisi komponen; isi berhenti di tengah kenop (kenop bergerak dari 8px sampai lebar-8px).
+ */
+.chart-slider {
+  --fill: 0; /* ditimpa style inline komponen */
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.chart-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  margin-block: 5px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(to right, var(--accent) calc(8px + (100% - 16px) * var(--fill)), var(--bg-elev-2) 0);
+}
+.chart-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--switch-knob);
+  box-shadow: 0 0 0 0.5px var(--border-strong), 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+/* Target sentuh 40px di layar sempit tanpa mengubah tinggi baris. */
+@media (max-width: 767px) {
+  .chart-slider {
+    height: 40px;
+    margin-block: -12px;
+  }
+  .chart-slider::-webkit-slider-runnable-track {
+    margin-block: 17px;
+  }
+}
+
 /* Mobile: heading 26/22/18px; body tetap 16px. */
 @media (max-width: 767px) {
   :root {

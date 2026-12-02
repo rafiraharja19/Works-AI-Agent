@@ -70,11 +70,11 @@ describe("recipe folding", () => {
 });
 
 describe("chart legend folding", () => {
-  it("replaces the Recharts legend with a folded toggle list above 8 series", async () => {
+  it("folds the toggle legend above 6 series", async () => {
     const series = Array.from({ length: 10 }, (_, i) => ({ name: `S${i}`, values: ["1", "2"] }));
     renderWithApp(<ChatArtifactChart artifact={{ chart_kind: "line", categories: ["a", "b"], series }} />);
     const more = await screen.findByRole("button", { name: "Show more" });
-    expect(screen.getAllByRole("button", { pressed: true }).length).toBe(8);
+    expect(screen.getAllByRole("button", { pressed: true }).length).toBe(6);
     fireEvent.click(more);
     expect(screen.getAllByRole("button", { pressed: true }).length).toBe(10);
   });
