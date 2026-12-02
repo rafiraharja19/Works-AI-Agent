@@ -2,8 +2,8 @@
 - Status: menunggu pemilik
 - Diperbarui: 2026-12-02 (sesi worktree c356792b, Sonnet 5.5)
 - Branch / worktree: `fase-25b-13-audit` di `D:/Works-AI-Agent/fase-25b-13-audit`
-- Langkah terakhir selesai: audit PR #822–#836 selesai (17 temuan) dan jawaban pemilik P-1 sampai P-9 dicatat; hanya dokumen dan bukti, tidak ada kode yang diubah.
-- Langkah berikutnya: main chat membagi irisan P1–P8 di bawah ke sesi worktree.
+- Langkah terakhir selesai: audit PR #822–#836 selesai (17 temuan) dan jawaban pemilik P-1 sampai P-9 dicatat (dikoreksi dengan foto); hanya dokumen dan bukti, tidak ada kode yang diubah.
+- Langkah berikutnya: main chat membagi irisan P1–P5, P7, P8 di bawah ke sesi worktree.
 - Menunggu: izin merge PR audit (#838; pemilik: biarkan terbuka dulu)
 - Rencana disetujui: `docs/design/rencana-fase-25-34.md` baris 25b.13
 - Bahan: `docs/status/komparasi/bukti/fase-25b-13/`
@@ -31,6 +31,8 @@
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 0 | 2 | 2 | 2 | 4 | 3 | 1 | 3 | **17** |
 
+A1 dan A2 (keduanya S3) ditutup oleh keputusan pemilik; 15 temuan diperbaiki lewat irisan.
+
 ## Cakupan dan hasil uji
 
 - Berkas: semua berkas non-tes yang berubah antara `15cb4de7` (#821) dan `63fa8cc9` (#836) di `apps/ui/src/components/`, `lib/appearance.ts`, `lib/utils.ts`, dan `styles.css`.
@@ -50,9 +52,9 @@ Semua path bukti di bawah relatif terhadap `docs/status/komparasi/bukti/fase-25b
 
 ### S3
 
-**A1. Kotak centang dan slider tanpa penanda fokus.** `components/ui/checkbox.tsx:29` (input `sr-only`, kotak tiruan tanpa keadaan fokus); `styles.css:1217` (`.chart-slider`), aturan global `outline: none` sekitar `styles.css:955`. Mockup menggambar cincin fokus aksen; app tidak menampilkan apa pun. Penghapusan cincin adalah keputusan pemilik (KC-1/T7, `works-design.md:212`), dan penanganan kotak centang/slider ditunda ke 25c.2. Bukti: `spot/hasil-spot.json` (bagian `focus`). Usul: tanyakan P-1; jangan ubah tanpa jawaban.
+**A1. Kotak centang dan slider tanpa penanda fokus.** `components/ui/checkbox.tsx:29` (input `sr-only`, kotak tiruan tanpa keadaan fokus); `styles.css:1217` (`.chart-slider`), aturan global `outline: none` sekitar `styles.css:955`. Mockup menggambar cincin fokus aksen; app tidak menampilkan apa pun. Penghapusan cincin adalah keputusan pemilik (KC-1/T7, `works-design.md:212`), dan penanganan kotak centang/slider ditunda ke 25c.2. Bukti: `spot/hasil-spot.json` (bagian `focus`). Usul: tanyakan P-1; jangan ubah tanpa jawaban. **Ditutup:** penyimpangan disengaja (KC-1), jawaban P-1.
 
-**A2. Teks tautan di atas aksen .12 pada latar kartu hanya 4,38:1.** Pasangan `text-accent-link` pada `bg-accent/12` di atas `--card`, terang dan gelap (batas AA 4,5). Pemakai: `components/kit.tsx:145` (badge info). Di atas `--bg` (chip kalkulator) lulus. Mockup memakai token yang sama. Bukti: hitungan token WCAG (alpha dikomposit di atas latar). Usul: tanyakan P-2.
+**A2. Teks tautan di atas aksen .12 pada latar kartu hanya 4,38:1.** Pasangan `text-accent-link` pada `bg-accent/12` di atas `--card`, terang dan gelap (batas AA 4,5). Pemakai: `components/kit.tsx:145` (badge info). Di atas `--bg` (chip kalkulator) lulus. Mockup memakai token yang sama. Bukti: hitungan token WCAG (alpha dikomposit di atas latar). Usul: tanyakan P-2. **Ditutup:** pemilik menerima 4,38:1, jawaban P-2.
 
 ### S4
 
@@ -98,35 +100,34 @@ Semua path bukti di bawah relatif terhadap `docs/status/komparasi/bukti/fase-25b
 
 ## Irisan perbaikan
 
-Satu irisan = satu cabang = satu PR. P1–P5 dan P8 tidak berbagi berkas dan boleh paralel. P6 berjalan setelah P3 (`styles.css`). Semua irisan: vitest folder terkait `maxWorkers=2`, uji Electron terang+gelap 720/1280, uji penjaga hijau.
+Satu irisan = satu cabang = satu PR. P1–P5 dan P8 tidak berbagi berkas dan boleh paralel. P6 dibatalkan (P-1). Semua irisan: vitest folder terkait `maxWorkers=2`, uji Electron terang+gelap 720/1280, uji penjaga hijau.
 
 | Irisan | Temuan | Berkas | Selesai bila | Model / effort | Butuh pemilik |
 |---|---|---|---|---|---|
 | P1 Tombol dan kuis | A5, A7 | `ui/button.tsx` + tes, `chat-artifact-quiz.tsx` + tes, `test/25b-4-kuis-interaksi.mjs` | Review/Try again/Next cocok mockup (0,5 px dan warna), pemanggil lain diperiksa, struktur kuis sesuai mockup; alasan jawaban benar digabung ke satu callout, penjelasan opsi lain tetap di lipatan (P-4) | Sonnet high | sudah dijawab |
 | P2 Kalkulator | A3, A10, A12, A14, bagian kalkulator A13 | `chat-calc.tsx`, `chat-calc-tools.tsx` + tes, `test/25b-10-kalkulator-interaksi.mjs` | Tidak pernah dua primary; urutan dan ukuran chip sesuai mockup; solver memakai `Input`; format angka, garis substitusi, dan tombol "×" tidak diubah (P-5 ditutup) | Sonnet high | tidak |
-| P3 Token | A6, sisa A13, A2 | `styles.css`, `kit.tsx`, `icon-button.tsx`, `settings/provider-quick-add.tsx`, `settings/subagents-section.tsx` | Gelap .18; badge info di atas kartu diberi lapisan `--bg` opak di bawah tint .12 (P-2); kontras AA dihitung ulang; tidak ada opasitas di luar token pada baris yang disebut | Sonnet medium | sudah dijawab |
+| P3 Token | A6, sisa A13 | `styles.css`, `kit.tsx`, `icon-button.tsx`, `settings/provider-quick-add.tsx`, `settings/subagents-section.tsx` | Gelap .18; kontras teks status dihitung ulang; tidak ada opasitas di luar token pada baris yang disebut | Sonnet medium | tidak |
 | P4 Diagram | A4, A11 | `chat-artifact-diagram.tsx` + tes, `test/25b-7-diagram-interaksi.mjs` | Tanpa `font-display`; ruang bawah kanvas setinggi kontrol zoom, sehingga node tidak tertutup (P-3) | Sonnet medium | sudah dijawab |
-| P5 Label, saran, tombol perluas | A8, A9, A15, P-8 | `chat-artifact-card.tsx`, `chat-block.tsx`, `chat-suggestions.tsx` + tes, `test/25b-11-saran-lanjutan-interaksi.mjs` | Label dan judul sama dengan mockup; tombol perluas selalu tampil (P-8); skrip 25b-11 lulus di 720 | Sonnet medium | sudah dijawab |
-| P6 Fokus kontrol | A1 | `ui/checkbox.tsx`, `styles.css` | Penanda fokus hanya pada Checkbox dan Slider (P-1) | Sonnet medium | sudah dijawab |
-| P7 Dokumen | A16, A17 | `docs/design/works-design.md`, `docs/status/fase-25b-*.md` | Tidak ada pertentangan (termasuk pengecualian fokus P-1); papan kerja bersih | Haiku low | tidak |
-| P8 Kartu aksi + pratinjau kode | P-7, P-9 | `chat-artifact-action.tsx` + tes, `code-preview-panel.tsx` + tes, `chat-code-block.tsx` bila "Open" butuh handler, `test/25b-8-kartu-aksi-interaksi.mjs`, `test/25b-12-pratinjau-kode-ukur.mjs` | Subjudul "kategori · tenggat" (en-US, `lib/format-when.ts`), ringkasan tetap membungkus; tombol "Open" ada di bilah pratinjau | Sonnet high | perilaku "Open" (lihat catatan) |
+| P5 Label dan saran | A8, A9, A15 | `chat-artifact-card.tsx`, `chat-suggestions.tsx` + tes, `test/25b-11-saran-lanjutan-interaksi.mjs` | Label dan judul sama dengan mockup; skrip 25b-11 lulus di 720; tombol perluas tetap hover (P-8) | Sonnet medium | tidak |
+| P7 Dokumen | A16, A17 | `docs/design/works-design.md`, `docs/status/fase-25b-*.md` | Tidak ada pertentangan soal fokus; papan kerja bersih | Haiku low | tidak |
+| P8 Kartu aksi + pratinjau kode | P-6, P-7, P-9 | `chat-artifact-action.tsx` + tes, `code-preview-panel.tsx` + tes, `chat-code-block.tsx` bila "Open" butuh handler, `test/25b-8-kartu-aksi-interaksi.mjs`, `test/25b-12-pratinjau-kode-ukur.mjs` | Mode sunting hanya menampilkan "Done editing" (P-6, menggantikan permintaan tiga tombol di baris rencana 25b.8); subjudul "kategori · tenggat" (en-US, `lib/format-when.ts`), ringkasan tetap membungkus (P-7); tombol "Open" ada di bilah pratinjau (P-9) | Sonnet high | perilaku "Open" (lihat catatan) |
 
 Catatan P8: mockup hanya menggambar tombol "↗ Open", tidak menentukan apa yang dibuka. Kode pratinjau tidak tepercaya, jadi "Open" harus tetap terisolasi (sandbox tanpa `allow-same-origin`, tanpa jaringan). Sesi P8 menanyakan perilakunya ke pemilik sebelum mengimplementasikan.
 
 ## Jawaban pemilik
 
-Diteruskan main chat, 2026-12-02.
+Dijawab ulang oleh pemilik dengan foto, diteruskan main chat, 2026-12-02. Tabel ini menggantikan catatan jawaban sebelumnya.
 
 | Pertanyaan | Jawaban | Irisan |
 |---|---|---|
-| P-1 | (a) Penanda fokus hanya pada Checkbox dan Slider. | P6 |
-| P-2 | (a) Lapisan `--bg` opak di bawah tint .12. | P3 |
+| P-1 | (b) Tanpa penanda fokus; A1 ditutup sebagai penyimpangan disengaja (KC-1). | ditutup, P6 dibatalkan |
+| P-2 | (b) Terima 4,38:1; A2 ditutup. | ditutup |
 | P-3 | (a) Ruang bawah kanvas setinggi kontrol zoom. | P4 |
 | P-4 | (a) Alasan jawaban benar digabung ke satu callout; penjelasan opsi lain tetap di bagian yang bisa dilipat. | P1 |
 | P-5 | (a) Ketiganya dibiarkan. | ditutup |
-| P-6 | (a) Tetap tiga tombol. | ditutup |
+| P-6 | (b) Ikuti mockup: mode sunting hanya "Done editing" (Reject/Approve dihapus dari baris sunting). | P8 |
 | P-7 | (a) Tambah subjudul "kategori · tenggat"; ringkasan tetap membungkus. | P8 |
-| P-8 | (a) Tombol perluas selalu tampil. | P5 |
+| P-8 | (b) Tombol perluas tetap muncul saat hover. | ditutup |
 | P-9 | (a) Tambah tombol "Open" di bilah pratinjau kode. | P8 |
 
 ## Pertanyaan untuk pemilik
