@@ -1,5 +1,5 @@
 # Fase 25b.16: Tombol dan kuis (irisan P1 audit 25b.13)
-- Status: PR terbuka, menunggu tinjauan dan izin merge
+- Status: PR terbuka, menunggu tinjauan dan izin merge (https://github.com/rafiraharja19/Works-AI-Agent/pull/840)
 - Diperbarui: 2026-12-02 (sesi worktree P1, Sonnet 5.5)
 - Branch / worktree: `fase-25b-16-tombol-kuis` di `D:/Works-AI-Agent/fase-25b-16-tombol-kuis`
 - Langkah terakhir selesai: A5 (`buttonVariants()` lewat `cn()`) dan A7 (petunjuk dan keadaan terjawab kuis) selesai, diuji, PR ke `main` dibuka
