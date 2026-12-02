@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type OptionsCardOptionData = { title: string; description: string; bullets: string[] };
 type OptionsCardArtifactData = { options: OptionsCardOptionData[] };
@@ -28,48 +29,51 @@ const FOLD_BULLETS = 4;
 
 export function ChatArtifactOptionsCard({ artifact }: { artifact: Record<string, unknown> }) {
   const [expanded, setExpanded] = useState(false);
+  // Hanya keadaan tampilan: kosong saat kartu dibuat, tidak dikirim ke model.
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
   if (!isOptionsCardArtifact(artifact)) {
     return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   const foldable = artifact.options.some((option) => option.bullets.length > FOLD_BULLETS);
-  const clamp = !foldable ? "" : expanded ? "max-h-[32rem] overflow-y-auto" : "max-h-64 overflow-hidden";
 
   return (
-    <div className="space-y-2">
-    {/* Terlipat: tinggi dibatasi dan dipotong; terbuka: dibatasi lebih longgar dan bisa digulir. */}
-    <div
-      data-options-grid
-      className={`grid gap-3 sm:grid-cols-2 ${clamp}`}
-    >
-      {artifact.options.map((option, index) => (
-        <div key={index} className="space-y-2 rounded-lg bg-surface-2 p-4">
-          <h4 className="font-display text-body font-semibold text-foreground">{option.title}</h4>
-          <p className="text-footnote text-muted-foreground">{option.description}</p>
-          <ul className="space-y-1">
-            {option.bullets.map((bullet, bulletIndex) => (
-              <li key={bulletIndex} className="flex items-start gap-2 text-body text-foreground">
-                <span
-                  className="mt-0.5 icon-sm shrink-0 rounded border-hairline"
-                  aria-hidden="true"
-                />
-                {bullet}
-              </li>
-            ))}
-          </ul>
+    // Margin negatif: kolom menempel tepi kartu (mockup komponen chat tab 19); padding pindah ke tiap kolom.
+    <div className="@container -mx-(--card-pad-x) -my-(--card-pad-y) text-body">
+      <div data-options-grid className={`grid @min-[560px]:grid-cols-2 ${foldable && expanded ? "max-h-[32rem] overflow-y-auto" : ""}`}>
+        {artifact.options.map((option, index) => (
+          <div
+            key={index}
+            data-options="cell"
+            className="min-w-0 border-t-[0.5px] border-border px-(--card-pad-x) pt-(--card-pad-y) pb-3 first:border-t-0 @min-[560px]:border-l-[0.5px] @min-[560px]:odd:border-l-0 @min-[560px]:[&:nth-child(-n+2)]:border-t-0"
+          >
+            <h4 className="text-headline font-semibold text-foreground">{option.title}</h4>
+            <p className="text-footnote text-muted-foreground">{option.description}</p>
+            <ul className="mt-2">
+              {/* Butir terlipat tidak dirender, supaya kotak centang tersembunyi tidak bisa difokus. */}
+              {(expanded ? option.bullets : option.bullets.slice(0, FOLD_BULLETS)).map((bullet, bulletIndex) => {
+                const key = `${String(index)}-${String(bulletIndex)}`;
+                return (
+                  <li key={key} className="mt-1">
+                    <Checkbox
+                      checked={checked[key] ?? false}
+                      onChange={(value) => setChecked((previous) => ({ ...previous, [key]: value }))}
+                      label={<span className={checked[key] ? "text-muted-foreground line-through" : "text-foreground"}>{bullet}</span>}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {foldable && (
+        <div data-options="more" className="border-t-[0.5px] border-border px-(--card-pad-x) py-(--card-pad-y)">
+          <Button variant="plain" size="sm" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+            {expanded ? "Show less" : "Show more"}
+          </Button>
         </div>
-      ))}
-    </div>
-    {foldable && (
-      <UnstyledButton
-        type="button"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((value) => !value)}
-        className="min-h-6 text-footnote text-accent-link hover:underline"
-      >
-        {expanded ? "Show less" : "Show more"}
-      </UnstyledButton>
-    )}
+      )}
     </div>
   );
 }
