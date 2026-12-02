@@ -135,6 +135,7 @@ def _atomic_write_json(target: Path, payload: dict[str, Any]) -> None:
             handle.write(encoded)
             handle.flush()
         os.replace(tmp, target)
+        _file_cache.pop(str(target), None)
     except BaseException:
         try:
             tmp.unlink(missing_ok=True)

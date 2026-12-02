@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -281,6 +282,20 @@ class TransportAndCacheTests(CatalogBaseCase):
         # Lewat 24 jam -> berjalan lagi
         self.assertTrue(model_catalog.maybe_auto_refresh(transport=fake_transport, now=NOW + timedelta(hours=25), data_dir=self.data_dir))
         self.assertEqual(calls, 4)
+
+    def test_atomic_write_invalidates_file_cache_when_mtime_and_size_unchanged(self) -> None:
+        target = self.data_dir / "model_catalog" / "state.json"
+        fixed_ns = 1_700_000_000_000_000_000
+
+        model_catalog._atomic_write_json(target, {"last_error": "key_rejected"})
+        os.utime(target, ns=(fixed_ns, fixed_ns))
+        first = model_catalog._read_cached_json(target)
+        self.assertEqual(first, {"last_error": "key_rejected"})
+
+        model_catalog._atomic_write_json(target, {"last_error": "rate_limited"})
+        os.utime(target, ns=(fixed_ns, fixed_ns))
+        second = model_catalog._read_cached_json(target)
+        self.assertEqual(second, {"last_error": "rate_limited"})
 
 
 class ResolutionUsageAndApiTests(CatalogBaseCase):
