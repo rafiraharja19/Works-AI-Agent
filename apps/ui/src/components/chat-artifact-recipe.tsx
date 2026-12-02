@@ -89,7 +89,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
       )}
       {artifact.notes && (
         <div className={`${SECTION} py-(--card-pad-y)`}>
-          <p data-recipe="note" className="rounded-control bg-status-info-bg px-2.5 py-2 text-footnote text-accent-link">
+          <p data-recipe="note" className="rounded-control bg-status-info-bg px-2.5 py-2 text-footnote text-status-info-text">
             {artifact.notes}
           </p>
         </div>

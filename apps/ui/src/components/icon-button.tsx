@@ -56,7 +56,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
           sizes[size],
           variants[variant],
           pressed && "bg-surface text-foreground",
-          destructive && "border-destructive/40 bg-destructive/10 text-destructive-text hover:bg-destructive/20 hover:text-destructive-text",
+          destructive && "border-destructive/40 bg-status-danger-bg text-destructive-text hover:bg-destructive/20 hover:text-destructive-text",
           className,
         )}
         {...props}

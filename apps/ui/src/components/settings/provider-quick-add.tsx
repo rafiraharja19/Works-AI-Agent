@@ -14,7 +14,7 @@ import { providersApi, type LocalCatalogModel, type ProbeCatalogEntry, type Prov
 type Step = 1 | 2 | 3 | "adv";
 const SUGGESTED = 3; // probe hanya mengembalikan id model, jadi tanpa data katalog (22.2-e) yang dicentang awal = tiga pertama
 const LIST = "mt-2 rounded-control border-hairline";
-const OPTION = "flex w-full items-center gap-2 border-t-[0.5px] border-border px-2.5 py-[7px] text-left text-callout hover:bg-surface aria-checked:bg-accent/8";
+const OPTION = "flex w-full items-center gap-2 border-t-[0.5px] border-border px-2.5 py-[7px] text-left text-callout hover:bg-surface aria-checked:bg-accent/12";
 
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : "Something went wrong. Try again.");
 
