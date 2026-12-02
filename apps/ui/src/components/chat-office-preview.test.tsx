@@ -24,12 +24,12 @@ function show(preview: officePreview.OfficePreview, kind: "xlsx" | "csv" | "docx
 describe("ChatOfficePreview", () => {
   it("switches sheets with the keyboard and right-aligns numeric columns", async () => {
     show({ kind: "xlsx", sheets });
-    const orders = await screen.findByRole("radio", { name: "Orders" });
+    const orders = await screen.findByRole("tab", { name: "Orders" });
     expect(screen.getByRole("columnheader", { name: "Orders" }).className).toContain("text-right");
     expect(screen.getByRole("columnheader", { name: "City" }).className).not.toContain("text-right");
     orders.focus();
     fireEvent.keyDown(orders, { key: "ArrowRight" });
-    await waitFor(() => expect((screen.getByRole("radio", { name: "Returns" }) as HTMLInputElement).getAttribute("aria-checked")).toBe("true"));
+    await waitFor(() => expect((screen.getByRole("tab", { name: "Returns" }) as HTMLElement).getAttribute("aria-selected")).toBe("true"));
     expect(screen.getByRole("columnheader", { name: "Returns" })).toBeTruthy();
   });
 

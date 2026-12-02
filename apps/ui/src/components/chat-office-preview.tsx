@@ -8,14 +8,14 @@ import {
   type OfficeSheet,
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
 
 type State =
   { status: "loading" } | { status: "error" } | { status: "ready"; preview: OfficePreview };
 
-const NUMBER_CELL = /^[-+(]?[\d.,\s]+[%)]?$/;
+const NUMBER_CELL = /^[-+(]?(?:Rp|[$€£¥])?\s?[\d.,\s]+[%)]?$/;
 
 function safeThemeValue(value: string): string {
   return value.length > 0 && value.length < 80 && !/[;{}<>]/.test(value) ? value : "";
@@ -49,23 +49,46 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       {sheets.length > 1 && (
-        <div className="shrink-0 overflow-x-auto border-b-[0.5px] border-border px-3 py-2">
-          <SegmentedControl
-            label="Sheets"
-            value={String(sheetIndex)}
-            options={sheets.map((entry, index) => ({ value: String(index), label: entry.name }))}
-            onChange={(next) => setSheetIndex(Number(next))}
-          />
+        <div className="shrink-0 overflow-x-auto border-t-[0.5px] border-border px-3.5 py-2.5">
+          <div
+            role="tablist"
+            aria-label="Sheets"
+            className="inline-flex gap-0.5 rounded-control bg-surface-2 p-0.5"
+            onKeyDown={(event) => {
+              const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+              if (!step) return;
+              event.preventDefault();
+              const next = (sheetIndex + step + sheets.length) % sheets.length;
+              setSheetIndex(next);
+              event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+            }}
+          >
+            {sheets.map((entry, index) => (
+              <UnstyledButton
+                type="button"
+                key={entry.name}
+                role="tab"
+                aria-selected={index === sheetIndex}
+                tabIndex={index === sheetIndex ? 0 : -1}
+                onClick={() => setSheetIndex(index)}
+                className={`whitespace-nowrap rounded-item px-3 py-1 text-callout ${
+                  index === sheetIndex ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"
+                }`}
+              >
+                {entry.name}
+              </UnstyledButton>
+            ))}
+          </div>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full border-collapse text-left text-body">
-          <thead className="sticky top-0 z-(--z-raised) bg-background">
+        <table className="w-full border-collapse text-left text-callout">
+          <thead>
             <tr>
               {headers.map((header, index) => (
                 <th
                   key={`${header}-${index}`}
-                  className={`min-w-28 whitespace-nowrap border-b-[0.5px] border-border px-3.5 py-2 text-footnote font-semibold text-muted-foreground ${
+                  className={`sticky top-0 z-(--z-raised) min-w-28 whitespace-nowrap bg-background border-t-[0.5px] border-border px-3.5 py-[7px] text-footnote font-semibold text-muted-foreground ${
                     numeric[index] ? "text-right" : ""
                   }`}
                 >
@@ -76,11 +99,11 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
           </thead>
           <tbody>
             {data.map((row, rowIndex) => (
-              <tr key={rowIndex} className="border-b-[0.5px] border-border align-top hover:bg-surface">
+              <tr key={rowIndex} className="align-top hover:bg-surface">
                 {headers.map((_, cellIndex) => (
                   <td
                     key={cellIndex}
-                    className={`min-w-28 px-3.5 py-2 break-words ${
+                    className={`min-w-28 border-t-[0.5px] border-border px-3.5 py-[7px] break-words ${
                       numeric[cellIndex] ? "text-right tabular-nums" : ""
                     }`}
                   >
@@ -96,7 +119,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
         )}
       </div>
       {sheet.rows.length > MAX_OFFICE_ROWS && (
-        <p className="shrink-0 border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">
+        <p className="shrink-0 border-t-[0.5px] border-border px-3.5 py-2.5 text-footnote text-muted-foreground">
           {`Showing ${MAX_OFFICE_ROWS.toLocaleString("en-US")} of ${sheet.rows.length.toLocaleString("en-US")} rows`}
         </p>
       )}
