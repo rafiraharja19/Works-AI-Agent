@@ -1,0 +1,570 @@
+{
+  "checks": {
+    "popover saran tampil": {
+      "ok": true
+    },
+    "light/1280: keadaan terbuka cocok dengan mockup tab sugg": {
+      "ok": true,
+      "detail": []
+    },
+    "light/1280: keadaan Something else cocok dengan mockup": {
+      "ok": true,
+      "detail": []
+    },
+    "light/720: keadaan terbuka cocok dengan mockup tab sugg": {
+      "ok": false,
+      "detail": [
+        {
+          "key": "closeW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "rowH",
+          "mockup": 39.3,
+          "app": 40
+        },
+        {
+          "key": "skipH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "light/720: keadaan Something else cocok dengan mockup": {
+      "ok": false,
+      "detail": [
+        {
+          "key": "rowH",
+          "mockup": 53.3,
+          "app": 58.8
+        },
+        {
+          "key": "sendH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "dark/1280: keadaan terbuka cocok dengan mockup tab sugg": {
+      "ok": true,
+      "detail": []
+    },
+    "dark/1280: keadaan Something else cocok dengan mockup": {
+      "ok": true,
+      "detail": []
+    },
+    "dark/720: keadaan terbuka cocok dengan mockup tab sugg": {
+      "ok": false,
+      "detail": [
+        {
+          "key": "closeW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "rowH",
+          "mockup": 39.3,
+          "app": 40
+        },
+        {
+          "key": "skipH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "dark/720: keadaan Something else cocok dengan mockup": {
+      "ok": false,
+      "detail": [
+        {
+          "key": "rowH",
+          "mockup": 53.3,
+          "app": 58.8
+        },
+        {
+          "key": "sendH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "ArrowDown memindahkan fokus ke baris ke-2": {
+      "ok": true,
+      "detail": "2Turn it into a table"
+    },
+    "hanya baris aktif yang tersorot": {
+      "ok": true,
+      "detail": [
+        "2Turn it into a table"
+      ]
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "mockup": {
+    "light/1280-terbuka": {
+      "mockup": {
+        "bg": "rgb(255, 255, 255)",
+        "borderW": 1,
+        "borderColor": "rgba(60, 60, 67, 0.4)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "closeW": 28,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(0, 0, 0)",
+        "rowH": 39.3,
+        "rowBorderW": 1,
+        "rowBorderColor": "rgba(60, 60, 67, 0.29)",
+        "row1Bg": "rgb(242, 242, 247)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(229, 229, 234)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 1,
+        "hintSize": 12,
+        "hintColor": "rgba(60, 60, 67, 0.75)",
+        "skipH": 26.8,
+        "skipSize": 13
+      },
+      "app": {
+        "bg": "rgb(255, 255, 255)",
+        "borderW": 0.8,
+        "borderColor": "rgba(60, 60, 67, 0.4)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "closeW": 28,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(0, 0, 0)",
+        "rowH": 39.8,
+        "rowBorderW": 0.8,
+        "rowBorderColor": "rgba(60, 60, 67, 0.29)",
+        "row1Bg": "rgb(242, 242, 247)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(229, 229, 234)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 0.8,
+        "hintSize": 12,
+        "hintColor": "rgba(60, 60, 67, 0.75)",
+        "skipH": 26.5,
+        "skipSize": 13
+      },
+      "diffs": []
+    },
+    "light/1280-own": {
+      "mockup": {
+        "rowH": 53.3,
+        "inpH": 34.3,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 1,
+        "sendH": 26.8,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "app": {
+        "rowH": 52.8,
+        "inpH": 34,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 0.8,
+        "sendH": 26.5,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "diffs": []
+    },
+    "light/720-terbuka": {
+      "mockup": {
+        "bg": "rgb(255, 255, 255)",
+        "borderW": 1,
+        "borderColor": "rgba(60, 60, 67, 0.4)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "closeW": 28,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(0, 0, 0)",
+        "rowH": 39.3,
+        "rowBorderW": 1,
+        "rowBorderColor": "rgba(60, 60, 67, 0.29)",
+        "row1Bg": "rgb(242, 242, 247)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(229, 229, 234)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 1,
+        "hintSize": 12,
+        "hintColor": "rgba(60, 60, 67, 0.75)",
+        "skipH": 26.8,
+        "skipSize": 13
+      },
+      "app": {
+        "bg": "rgb(255, 255, 255)",
+        "borderW": 0.8,
+        "borderColor": "rgba(60, 60, 67, 0.4)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "closeW": 40,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(0, 0, 0)",
+        "rowH": 40,
+        "rowBorderW": 0.8,
+        "rowBorderColor": "rgba(60, 60, 67, 0.29)",
+        "row1Bg": "rgb(242, 242, 247)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(229, 229, 234)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 0.8,
+        "hintSize": 12,
+        "hintColor": "rgba(60, 60, 67, 0.75)",
+        "skipH": 40,
+        "skipSize": 13
+      },
+      "diffs": [
+        {
+          "key": "closeW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "rowH",
+          "mockup": 39.3,
+          "app": 40
+        },
+        {
+          "key": "skipH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "light/720-own": {
+      "mockup": {
+        "rowH": 53.3,
+        "inpH": 34.3,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 1,
+        "sendH": 26.8,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "app": {
+        "rowH": 58.8,
+        "inpH": 34,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 0.8,
+        "sendH": 40,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "diffs": [
+        {
+          "key": "rowH",
+          "mockup": 53.3,
+          "app": 58.8
+        },
+        {
+          "key": "sendH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "dark/1280-terbuka": {
+      "mockup": {
+        "bg": "rgb(28, 28, 30)",
+        "borderW": 1,
+        "borderColor": "rgba(84, 84, 88, 0.9)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "closeW": 28,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(255, 255, 255)",
+        "rowH": 39.3,
+        "rowBorderW": 1,
+        "rowBorderColor": "rgba(84, 84, 88, 0.6)",
+        "row1Bg": "rgb(44, 44, 46)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(58, 58, 60)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 1,
+        "hintSize": 12,
+        "hintColor": "rgba(235, 235, 245, 0.6)",
+        "skipH": 26.8,
+        "skipSize": 13
+      },
+      "app": {
+        "bg": "rgb(28, 28, 30)",
+        "borderW": 0.8,
+        "borderColor": "rgba(84, 84, 88, 0.9)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "closeW": 28,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(255, 255, 255)",
+        "rowH": 39.8,
+        "rowBorderW": 0.8,
+        "rowBorderColor": "rgba(84, 84, 88, 0.6)",
+        "row1Bg": "rgb(44, 44, 46)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(58, 58, 60)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 0.8,
+        "hintSize": 12,
+        "hintColor": "rgba(235, 235, 245, 0.6)",
+        "skipH": 26.5,
+        "skipSize": 13
+      },
+      "diffs": []
+    },
+    "dark/1280-own": {
+      "mockup": {
+        "rowH": 53.3,
+        "inpH": 34.3,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 1,
+        "sendH": 26.8,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "app": {
+        "rowH": 52.8,
+        "inpH": 34,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 0.8,
+        "sendH": 26.5,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "diffs": []
+    },
+    "dark/720-terbuka": {
+      "mockup": {
+        "bg": "rgb(28, 28, 30)",
+        "borderW": 1,
+        "borderColor": "rgba(84, 84, 88, 0.9)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "closeW": 28,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(255, 255, 255)",
+        "rowH": 39.3,
+        "rowBorderW": 1,
+        "rowBorderColor": "rgba(84, 84, 88, 0.6)",
+        "row1Bg": "rgb(44, 44, 46)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(58, 58, 60)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 1,
+        "hintSize": 12,
+        "hintColor": "rgba(235, 235, 245, 0.6)",
+        "skipH": 26.8,
+        "skipSize": 13
+      },
+      "app": {
+        "bg": "rgb(28, 28, 30)",
+        "borderW": 0.8,
+        "borderColor": "rgba(84, 84, 88, 0.9)",
+        "radius": 12,
+        "headPadT": 8,
+        "headPadL": 14,
+        "headPadR": 8,
+        "headGap": 8,
+        "titleSize": 13,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "closeW": 40,
+        "rowPadT": 9,
+        "rowPadL": 14,
+        "rowGap": 10,
+        "rowSize": 14,
+        "rowColor": "rgb(255, 255, 255)",
+        "rowH": 40,
+        "rowBorderW": 0.8,
+        "rowBorderColor": "rgba(84, 84, 88, 0.6)",
+        "row1Bg": "rgb(44, 44, 46)",
+        "row2Bg": "rgba(0, 0, 0, 0)",
+        "kbdW": 20,
+        "kbdH": 20,
+        "kbdRadius": 6,
+        "kbdBg": "rgb(58, 58, 60)",
+        "kbdSize": 12,
+        "footPadT": 8,
+        "footPadL": 14,
+        "footBorderW": 0.8,
+        "hintSize": 12,
+        "hintColor": "rgba(235, 235, 245, 0.6)",
+        "skipH": 40,
+        "skipSize": 13
+      },
+      "diffs": [
+        {
+          "key": "closeW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "rowH",
+          "mockup": 39.3,
+          "app": 40
+        },
+        {
+          "key": "skipH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "dark/720-own": {
+      "mockup": {
+        "rowH": 53.3,
+        "inpH": 34.3,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 1,
+        "sendH": 26.8,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "app": {
+        "rowH": 58.8,
+        "inpH": 34,
+        "inpSize": 14,
+        "inpRadius": 8,
+        "inpBorderW": 0.8,
+        "sendH": 40,
+        "sendBg": "rgb(0, 102, 214)",
+        "sendColor": "rgb(255, 255, 255)",
+        "sendSize": 13
+      },
+      "diffs": [
+        {
+          "key": "rowH",
+          "mockup": 53.3,
+          "app": 58.8
+        },
+        {
+          "key": "sendH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    }
+  },
+  "failures": [
+    "light/720: keadaan terbuka cocok dengan mockup tab sugg: [{\"key\":\"closeW\",\"mockup\":28,\"app\":40},{\"key\":\"rowH\",\"mockup\":39.3,\"app\":40},{\"key\":\"skipH\",\"mockup\":26.8,\"app\":40}]",
+    "light/720: keadaan Something else cocok dengan mockup: [{\"key\":\"rowH\",\"mockup\":53.3,\"app\":58.8},{\"key\":\"sendH\",\"mockup\":26.8,\"app\":40}]",
+    "dark/720: keadaan terbuka cocok dengan mockup tab sugg: [{\"key\":\"closeW\",\"mockup\":28,\"app\":40},{\"key\":\"rowH\",\"mockup\":39.3,\"app\":40},{\"key\":\"skipH\",\"mockup\":26.8,\"app\":40}]",
+    "dark/720: keadaan Something else cocok dengan mockup: [{\"key\":\"rowH\",\"mockup\":53.3,\"app\":58.8},{\"key\":\"sendH\",\"mockup\":26.8,\"app\":40}]"
+  ],
+  "consoleErrors": []
+}
