@@ -72,7 +72,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
                 tabIndex={index === sheetIndex ? 0 : -1}
                 onClick={() => setSheetIndex(index)}
                 className={`whitespace-nowrap rounded-item px-3 py-1 text-callout ${
-                  index === sheetIndex ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"
+                  index === sheetIndex ? "bg-background font-semibold" : "text-muted-foreground"
                 }`}
               >
                 {entry.name}
