@@ -1,12 +1,6 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from "@/components/ui/carousel";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { CAROUSEL_ROOT, CAROUSEL_SECTION, CarouselFooter, useCarouselPosition } from "@/components/chat-artifact-carousel";
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import { Button } from "@/components/ui/button";
 
 type RecommendationItemData = {
   name: string;
@@ -33,110 +27,42 @@ function isRecommendationCarouselArtifact(
   );
 }
 
-function RecommendationCarouselControls({
-  api,
-  count,
-  current,
-}: {
-  api: CarouselApi;
-  count: number;
-  current: number;
-}) {
-  if (count <= 1 || !api) return null;
-  const controlBtn =
-    "flex items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-footnote font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-40";
-  return (
-    <div className="mt-3 flex items-center justify-between gap-2">
-      <UnstyledButton
-        type="button"
-        onClick={() => api.scrollPrev()}
-        disabled={!api.canScrollPrev()}
-        className={controlBtn}
-      >
-        <ArrowLeft className="icon-sm" aria-hidden="true" />
-        Back
-      </UnstyledButton>
-      <div className="flex items-center gap-1.5">
-        {Array.from({ length: count }).map((_, index) => (
-          <span
-            key={index}
-            className={`size-1.5 rounded-full transition-colors ${index === current ? "bg-accent" : "bg-border"}`}
-          />
-        ))}
-      </div>
-      <UnstyledButton
-        type="button"
-        onClick={() => api.scrollNext()}
-        disabled={!api.canScrollNext()}
-        className={controlBtn}
-      >
-        Next
-        <ArrowRight className="icon-sm" aria-hidden="true" />
-      </UnstyledButton>
-    </div>
-  );
-}
-
 export function ChatArtifactRecommendationCarousel({
   artifact,
 }: {
   artifact: Record<string, unknown>;
 }) {
-  const [api, setApi] = useState<CarouselApi>();
-  const [current, setCurrent] = useState(0);
-  const [count, setCount] = useState(0);
-  const valid = isRecommendationCarouselArtifact(artifact);
-  const items = valid ? artifact.items : [];
+  const { api, setApi, current, count } = useCarouselPosition();
 
-  useEffect(() => {
-    if (!api) return;
-    setCount(api.scrollSnapList().length);
-    setCurrent(api.selectedScrollSnap());
-    api.on("select", () => setCurrent(api.selectedScrollSnap()));
-  }, [api]);
-
-  if (!valid) {
+  if (!isRecommendationCarouselArtifact(artifact)) {
     return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
   }
 
   return (
-    <div className="space-y-3">
+    <div className={CAROUSEL_ROOT}>
       <Carousel setApi={setApi} opts={{ align: "start" }}>
-        <CarouselContent>
-          {items.map((item, index) => (
-            <CarouselItem key={index}>
-              <div className="space-y-2 rounded-lg bg-surface-2 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-display text-body font-semibold text-foreground">{item.name}</h3>
-                    {item.subtitle && (
-                      <p className="text-footnote text-muted-foreground">{item.subtitle}</p>
-                    )}
-                  </div>
-                  {item.url && (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
-                    >
-                      <ExternalLink className="icon-sm" aria-hidden="true" />
-                      Visit
+        <CarouselContent className="ml-0">
+          {artifact.items.map((item, index) => (
+            <CarouselItem key={index} className="pl-0" inert={index !== current}>
+              <div data-carousel-slide="" className={CAROUSEL_SECTION}>
+                <h3 className="text-headline font-semibold text-foreground">{item.name}</h3>
+                {item.subtitle && <p data-carousel-meta="" className="text-footnote text-muted-foreground">{item.subtitle}</p>}
+                <p data-carousel-blurb="" className="mt-1 text-body leading-normal text-foreground">{item.blurb}</p>
+                {item.url && (
+                  <Button asChild size="sm" className="mt-2">
+                    <a href={item.url} target="_blank" rel="noopener noreferrer">
+                      <span>
+                        Visit <span aria-hidden="true">↗</span>
+                      </span>
                     </a>
-                  )}
-                </div>
-                <p className="text-body leading-relaxed text-foreground">{item.blurb}</p>
+                  </Button>
+                )}
               </div>
             </CarouselItem>
           ))}
         </CarouselContent>
-        <RecommendationCarouselControls api={api} count={count} current={current} />
+        <CarouselFooter api={api} count={count} current={current} />
       </Carousel>
-      {count > 0 && (
-        <p className="text-center text-footnote text-muted-foreground">
-          {`Recommendation ${String(current + 1)} of ${String(count)}`}
-        </p>
-      )}
     </div>
   );
 }
