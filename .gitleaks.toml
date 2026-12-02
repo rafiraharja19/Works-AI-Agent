@@ -7,4 +7,6 @@ paths = [
   '''services/agent/test_[^/]*\.py''',
   '''.*\.test\.tsx''',
   '''apps/desktop/test/.*''',
+  # Bukti ukur piksel: field "key" berisi nama metrik, bukan rahasia (izin pemilik 2026-12-02).
+  '''docs/status/komparasi/bukti/.*\.json''',
 ]
