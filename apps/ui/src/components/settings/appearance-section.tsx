@@ -36,6 +36,12 @@ const SETTINGS_SIZE_OPTIONS = [
   { value: "large", label: "Large" },
 ] as const satisfies readonly { value: Appearance["settingsSize"]; label: string }[];
 
+const CARD_SIZE_OPTIONS = [
+  { value: "small", label: "Small" },
+  { value: "default", label: "Default" },
+  { value: "large", label: "Large" },
+] as const satisfies readonly { value: Appearance["cardSize"]; label: string }[];
+
 const SANS_STACK = "var(--font-sans)";
 const SYSTEM_STACK = 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
@@ -78,6 +84,7 @@ export function AppearanceSection() {
   const [textSize, setSize] = useState<Appearance["textSize"]>(() => getAppearance().textSize);
   const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
   const [settingsSize, setSettingsSize] = useState<Appearance["settingsSize"]>(() => getAppearance().settingsSize);
+  const [cardSize, setCardSize] = useState<Appearance["cardSize"]>(() => getAppearance().cardSize);
   const [uiFont, setUiFont] = useState<Appearance["uiFont"]>(() => getAppearance().uiFont);
   const [responseFont, setResponseFont] = useState<Appearance["responseFont"]>(() => getAppearance().responseFont);
   const [codeFontSize, setCodeFontSize] = useState<Appearance["codeFontSize"]>(() => getAppearance().codeFontSize);
@@ -177,6 +184,18 @@ export function AppearanceSection() {
             onChange={(next) => {
               setAppearance({ chatWidth: next });
               setWidth(next);
+            }}
+          />
+        </Row>
+        <Row label="Card size" description="Size of cards in chat. Code blocks follow Code font size.">
+          <SegmentedControl
+            label="Card size"
+            variant="pane"
+            value={cardSize}
+            options={CARD_SIZE_OPTIONS}
+            onChange={(next) => {
+              setAppearance({ cardSize: next });
+              setCardSize(next);
             }}
           />
         </Row>

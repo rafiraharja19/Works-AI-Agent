@@ -33,6 +33,31 @@ describe("ChatBlock (K5)", () => {
     expect(onExpand).toHaveBeenCalledOnce();
   });
 
+  it("frame K-1 (25b.0): header and body share the card padding token, body sits under a hairline", async () => {
+    const { container } = renderWithApp(
+      <ChatBlock type="table" title="Rows" typeLabel="Table" footer="Showing 3 rows">
+        <p>x</p>
+      </ChatBlock>,
+    );
+    await screen.findByRole("heading", { name: "Rows" });
+    const header = container.querySelector("header")!;
+    const body = container.querySelector("[data-chat-block-body]")!;
+    expect(header.className).toContain("px-(--card-pad-x)");
+    expect(body.className).toContain("border-t-[0.5px]");
+    expect(body.className).toContain("py-(--card-pad-y)");
+    expect(container.querySelector("footer")?.textContent).toBe("Showing 3 rows");
+  });
+
+  it("flush drops the body padding for content that touches the card edge", async () => {
+    const { container } = renderWithApp(
+      <ChatBlock type="table" title="Rows" typeLabel="Table" flush>
+        <p>x</p>
+      </ChatBlock>,
+    );
+    await screen.findByRole("heading", { name: "Rows" });
+    expect(container.querySelector("[data-chat-block-body]")!.className).not.toContain("--card-pad");
+  });
+
   it("maps every known type to an icon and falls back for unknown ones", () => {
     expect(artifactIcon("table")).not.toBe(artifactIcon("nope"));
     expect(artifactIcon("nope")).toBe(artifactIcon("also-unknown"));

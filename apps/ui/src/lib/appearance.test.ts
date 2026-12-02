@@ -103,6 +103,16 @@ describe("applyAppearance / setAppearance", () => {
     setAppearance({ textSize: "md" });
     expect(root().hasAttribute("data-text-size")).toBe(false);
   });
+
+  it("Card size (25b.0): default tanpa atribut, small/large memasang data-card-size", () => {
+    expect(DEFAULT_APPEARANCE.cardSize).toBe("default");
+    setAppearance({ cardSize: "small" });
+    expect(root().getAttribute("data-card-size")).toBe("small");
+    setAppearance({ cardSize: "large" });
+    expect(root().getAttribute("data-card-size")).toBe("large");
+    setAppearance({ cardSize: "default" });
+    expect(root().hasAttribute("data-card-size")).toBe(false);
+  });
 });
 
 describe("theme-init.js ↔ applyAppearance", () => {
@@ -117,7 +127,7 @@ describe("theme-init.js ↔ applyAppearance", () => {
 
   const cases: Record<string, () => void> = {
     kosong: () => undefined,
-    "semua non-bawaan": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs", chatWidth: "narrow", settingsSize: "small", uiFont: "serif", responseFont: "sans", motion: "reduced" })),
+    "semua non-bawaan": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs", chatWidth: "narrow", settingsSize: "small", uiFont: "serif", responseFont: "sans", motion: "reduced", cardSize: "large" })),
     "code font + ukuran": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code, Menlo", codeFontSize: "16" })),
     "code font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "x;}", codeFontSize: "99" })),
     "nilai tak dikenal": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "huge", motion: 1, uiFont: "system" })),

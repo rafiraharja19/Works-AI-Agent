@@ -22,6 +22,7 @@
       responseFont: ["data-response-font", ["serif", "match", "sans", "system"]],
       motion: ["data-motion", ["system", "reduced", "full"]],
       codeFontSize: ["data-code-size", ["13", "11", "12", "14", "15", "16"]],
+      cardSize: ["data-card-size", ["default", "small", "large"]],
     };
     var stored = window.localStorage.getItem("works.appearance");
     var saved = {};

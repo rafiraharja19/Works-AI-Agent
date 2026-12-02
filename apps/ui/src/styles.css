@@ -1171,6 +1171,38 @@ button:not(:disabled):active {
   font-size: var(--code-font-size);
 }
 
+/* Card size (Settings > Appearance, 25b.0, mockup 25c T11): padding bingkai ChatBlock (kepala dan isi) dan skala teks di dalam kartu
+   chat. Default 10/14 dengan token teks apa adanya; Small/Large memetakan ulang token teks di dalam [data-chat-block] (pola .page-scale).
+   Code block tidak ikut: ukurannya --code-font-size (Code font size). */
+:root {
+  --card-pad-y: 10px;
+  --card-pad-x: 14px;
+}
+:root[data-card-size="small"] {
+  --card-pad-y: 6px;
+  --card-pad-x: 10px;
+}
+:root[data-card-size="large"] {
+  --card-pad-y: 12px;
+  --card-pad-x: 18px;
+}
+:root[data-card-size="small"] [data-chat-block] {
+  --text-title: 1rem; /* nilai besar (K-2) 16 */
+  --text-headline: 0.8125rem;
+  --text-body: 0.8125rem;
+  --text-callout: 0.75rem;
+  --text-footnote: 0.6875rem;
+  --text-caption: 0.625rem;
+}
+:root[data-card-size="large"] [data-chat-block] {
+  --text-title: 1.75rem; /* nilai besar (K-2) 28 */
+  --text-headline: 1.0625rem;
+  --text-body: 1rem;
+  --text-callout: 0.9375rem;
+  --text-footnote: 0.875rem;
+  --text-caption: 0.8125rem;
+}
+
 /* Mobile: heading 26/22/18px; body tetap 16px. */
 @media (max-width: 767px) {
   :root {

@@ -1,0 +1,1013 @@
+{
+  "checks": {
+    "tiga artefak ber-frame + kartu berkas tampil": {
+      "ok": true
+    },
+    "light/1280: kepala 10/14, isi 10/14 di bawah garis rambut": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        }
+      ]
+    },
+    "light/1280: judul 15 px (text-headline)": {
+      "ok": true,
+      "detail": [
+        15,
+        15,
+        15
+      ]
+    },
+    "light/1280: tanpa padding ganda di isi": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0
+      ]
+    },
+    "light/1280: kartu berkas bg-card beda dari latar halaman": {
+      "ok": true,
+      "detail": {
+        "fileBg": "rgb(242, 242, 247)",
+        "pageBg": "rgb(255, 255, 255)"
+      }
+    },
+    "light/1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light/720: kepala 10/14, isi 10/14 di bawah garis rambut": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        }
+      ]
+    },
+    "light/720: judul 15 px (text-headline)": {
+      "ok": true,
+      "detail": [
+        15,
+        15,
+        15
+      ]
+    },
+    "light/720: tanpa padding ganda di isi": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0
+      ]
+    },
+    "light/720: kartu berkas bg-card beda dari latar halaman": {
+      "ok": true,
+      "detail": {
+        "fileBg": "rgb(242, 242, 247)",
+        "pageBg": "rgb(255, 255, 255)"
+      }
+    },
+    "light/720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark/1280: kepala 10/14, isi 10/14 di bawah garis rambut": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        }
+      ]
+    },
+    "dark/1280: judul 15 px (text-headline)": {
+      "ok": true,
+      "detail": [
+        15,
+        15,
+        15
+      ]
+    },
+    "dark/1280: tanpa padding ganda di isi": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0
+      ]
+    },
+    "dark/1280: kartu berkas bg-card beda dari latar halaman": {
+      "ok": true,
+      "detail": {
+        "fileBg": "rgb(44, 44, 46)",
+        "pageBg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark/1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark/720: kepala 10/14, isi 10/14 di bawah garis rambut": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        }
+      ]
+    },
+    "dark/720: judul 15 px (text-headline)": {
+      "ok": true,
+      "detail": [
+        15,
+        15,
+        15
+      ]
+    },
+    "dark/720: tanpa padding ganda di isi": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0
+      ]
+    },
+    "dark/720: kartu berkas bg-card beda dari latar halaman": {
+      "ok": true,
+      "detail": {
+        "fileBg": "rgb(44, 44, 46)",
+        "pageBg": "rgb(28, 28, 30)"
+      }
+    },
+    "dark/720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "tasku-light/1280: kepala 10/14, isi 10/14 di bawah garis rambut": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ]
+    },
+    "tasku-light/1280: judul 15 px (text-headline)": {
+      "ok": true,
+      "detail": [
+        15,
+        15,
+        15
+      ]
+    },
+    "tasku-light/1280: tanpa padding ganda di isi": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tasku-light/1280: kartu berkas bg-card beda dari latar halaman": {
+      "ok": true,
+      "detail": {
+        "fileBg": "rgb(255, 250, 238)",
+        "pageBg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light/1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "tasku-light/720: kepala 10/14, isi 10/14 di bawah garis rambut": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ]
+    },
+    "tasku-light/720: judul 15 px (text-headline)": {
+      "ok": true,
+      "detail": [
+        15,
+        15,
+        15
+      ]
+    },
+    "tasku-light/720: tanpa padding ganda di isi": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tasku-light/720: kartu berkas bg-card beda dari latar halaman": {
+      "ok": true,
+      "detail": {
+        "fileBg": "rgb(255, 250, 238)",
+        "pageBg": "rgb(243, 236, 220)"
+      }
+    },
+    "tasku-light/720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "Card size small: padding 6/10, judul 13": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            6,
+            10
+          ],
+          "body": [
+            6,
+            10
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 13,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            6,
+            10
+          ],
+          "body": [
+            6,
+            10
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 13,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            6,
+            10
+          ],
+          "body": [
+            6,
+            10
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 13,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ]
+    },
+    "Card size small: --code-font-size tetap": {
+      "ok": true,
+      "detail": {
+        "base": 13,
+        "now": 13
+      }
+    },
+    "Card size large: padding 12/18, judul 17": {
+      "ok": true,
+      "detail": [
+        {
+          "type": "table",
+          "head": [
+            12,
+            18
+          ],
+          "body": [
+            12,
+            18
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 17,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            12,
+            18
+          ],
+          "body": [
+            12,
+            18
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 17,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            12,
+            18
+          ],
+          "body": [
+            12,
+            18
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 17,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ]
+    },
+    "Card size large: --code-font-size tetap": {
+      "ok": true,
+      "detail": {
+        "base": 13,
+        "now": 13
+      }
+    },
+    "theme-init memasang data-card-size setelah muat ulang": {
+      "ok": true,
+      "detail": "large"
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "geometry": {
+    "light-1280": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        }
+      ],
+      "fileBg": "rgb(242, 242, 247)",
+      "pageBg": "rgb(255, 255, 255)",
+      "codeSize": 13,
+      "hScroll": false
+    },
+    "light-720": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(242, 242, 247)"
+        }
+      ],
+      "fileBg": "rgb(242, 242, 247)",
+      "pageBg": "rgb(255, 255, 255)",
+      "codeSize": 13,
+      "hScroll": false
+    },
+    "dark-1280": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        }
+      ],
+      "fileBg": "rgb(44, 44, 46)",
+      "pageBg": "rgb(28, 28, 30)",
+      "codeSize": 13,
+      "hScroll": false
+    },
+    "dark-720": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(44, 44, 46)"
+        }
+      ],
+      "fileBg": "rgb(44, 44, 46)",
+      "pageBg": "rgb(28, 28, 30)",
+      "codeSize": 13,
+      "hScroll": false
+    },
+    "tasku-light-1280": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ],
+      "fileBg": "rgb(255, 250, 238)",
+      "pageBg": "rgb(243, 236, 220)",
+      "codeSize": 13,
+      "hScroll": false
+    },
+    "tasku-light-720": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            10,
+            14
+          ],
+          "body": [
+            10,
+            14
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 15,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ],
+      "fileBg": "rgb(255, 250, 238)",
+      "pageBg": "rgb(243, 236, 220)",
+      "codeSize": 13,
+      "hScroll": false
+    },
+    "card-small": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            6,
+            10
+          ],
+          "body": [
+            6,
+            10
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 13,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            6,
+            10
+          ],
+          "body": [
+            6,
+            10
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 13,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            6,
+            10
+          ],
+          "body": [
+            6,
+            10
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 13,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ],
+      "fileBg": "rgb(255, 250, 238)",
+      "pageBg": "rgb(243, 236, 220)",
+      "codeSize": 13,
+      "hScroll": false
+    },
+    "card-large": {
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            12,
+            18
+          ],
+          "body": [
+            12,
+            18
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 17,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "chart",
+          "head": [
+            12,
+            18
+          ],
+          "body": [
+            12,
+            18
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 17,
+          "bg": "rgb(255, 250, 238)"
+        },
+        {
+          "type": "kpi-card",
+          "head": [
+            12,
+            18
+          ],
+          "body": [
+            12,
+            18
+          ],
+          "bodyTopBorder": 0.8,
+          "innerPad": 0,
+          "title": 17,
+          "bg": "rgb(255, 250, 238)"
+        }
+      ],
+      "fileBg": "rgb(255, 250, 238)",
+      "pageBg": "rgb(243, 236, 220)",
+      "codeSize": 13,
+      "hScroll": false
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}

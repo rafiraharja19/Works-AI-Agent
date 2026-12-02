@@ -20,6 +20,7 @@ export const APPEARANCE_FIELDS = {
   responseFont: { attr: "data-response-font", values: ["serif", "match", "sans", "system"] },
   motion: { attr: "data-motion", values: ["system", "reduced", "full"] },
   codeFontSize: { attr: "data-code-size", values: ["13", "11", "12", "14", "15", "16"] },
+  cardSize: { attr: "data-card-size", values: ["default", "small", "large"] },
 } as const;
 
 type Fields = typeof APPEARANCE_FIELDS;
