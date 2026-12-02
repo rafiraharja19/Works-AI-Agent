@@ -211,7 +211,7 @@ export function BoundValue({ id, fallback = "" }: { id: string; fallback?: strin
       data-calc-value={resolvedId}
       title="This number updates when you change values in the formula."
       className={cn(
-        "rounded-sm bg-accent/10 px-1 font-semibold tabular-nums",
+        "rounded-sm bg-accent/12 px-1 font-semibold tabular-nums",
         result.status !== "ok" && "text-muted-foreground",
       )}
     >
@@ -219,6 +219,9 @@ export function BoundValue({ id, fallback = "" }: { id: string; fallback?: strin
     </span>
   );
 }
+
+/** Chip variabel (mockup `.vchip`): 13 px, 400, padding 3/10, tinggi 26,8; di bawah 768 px tombol tetap 40 (styles.css). */
+const CHIP = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-control";
 
 const VAR_REF = /@\{([a-z][a-z0-9_]{0,23})\}/g;
 
@@ -264,6 +267,12 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
   const calc = useCalc();
   const regionId = useId();
   const [selected, setSelected] = useState<string | null>(null);
+  // Solver dan penyunting variabel saling menutup: kartu tidak pernah punya dua tombol primary.
+  const [solving, setSolving] = useState(false);
+  const toggleVariable = (id: string) => {
+    setSelected((current) => (current === id ? null : id));
+    setSolving(false);
+  };
   const rootRef = useRef<HTMLElement>(null);
   const model = calc?.model ?? null;
   const equations = useMemo(
@@ -305,12 +314,15 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
   }
   const currentModel = calc.model;
   const variableIds = [...new Set(equations.flatMap((equation) => latexVariableIds(equation.latex)))];
-  const variables = variableIds.flatMap((variableId) => {
-    const variable = currentModel.variables.find((item) => item.id === variableId);
-    return variable ? [variable] : [];
-  });
-  const selectedVariable = variables.find((variable) => variable.id === selected) ?? null;
   const derived = calc.compiled.derived;
+  // Urutan mockup: variabel masukan dulu, hasil terakhir.
+  const variables = variableIds
+    .flatMap((variableId) => {
+      const variable = currentModel.variables.find((item) => item.id === variableId);
+      return variable ? [variable] : [];
+    })
+    .sort((a, b) => Number(derived.has(a.id)) - Number(derived.has(b.id)));
+  const selectedVariable = variables.find((variable) => variable.id === selected) ?? null;
   const targetIds = equations.map((equation) => equation.target);
 
   return (
@@ -323,11 +335,9 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
         const target = (event.target as HTMLElement).closest<HTMLElement>("[data-var]");
         const variableId = target?.dataset.var;
         // Variabel hasil dihitung dari rumus; tidak bisa dipilih untuk diubah.
-        if (variableId && !derived.has(variableId))
-          setSelected((current) => (current === variableId ? null : variableId));
+        if (variableId && !derived.has(variableId)) toggleVariable(variableId);
       }}
     >
-      <CalcScenarioTabs />
       {equations.map((equation, index) => (
         <div key={equation.id} data-calc-step={index + 1} className={cn(equations.length > 1 && "calc-step")}>
           {equations.length > 1 && (
@@ -351,7 +361,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           )}
         </div>
       ))}
-      <ul className="mt-2.5 flex flex-wrap gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
+      <ul className="mt-2.5 flex flex-wrap items-center gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
         {variables.map((variable) => {
           const result = calc.results[variable.id];
           const isDerived = derived.has(variable.id);
@@ -359,15 +369,15 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
             <>
               <span className={isDerived ? undefined : "text-muted-foreground"}>{variable.label || variable.id}</span>
               <span className={cn("font-medium tabular-nums", result?.status !== "ok" && "text-muted-foreground")}>
-                = {valueText(currentModel, variable.id, calc.inputs, result)}
+                {valueText(currentModel, variable.id, calc.inputs, result)}
               </span>
             </>
           );
           return (
-            <li key={variable.id} style={{ listStyle: "none", margin: 0 }}>
+            <li key={variable.id} className="flex" style={{ listStyle: "none", margin: 0 }}>
               {isDerived ? (
                 // Hasil hitungan: hanya ditampilkan, tidak bisa diklik/diubah.
-                <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-accent/12 px-2.5 text-footnote font-medium text-accent-link">
+                <span className={cn(CHIP, "border-[0.5px] border-transparent bg-accent/12 text-accent-link")}>
                   {content}
                 </span>
               ) : (
@@ -375,9 +385,10 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
                   type="button"
                   aria-pressed={selected === variable.id}
                   aria-controls={regionId}
-                  onClick={() => setSelected((current) => (current === variable.id ? null : variable.id))}
+                  onClick={() => toggleVariable(variable.id)}
                   className={cn(
-                    "inline-flex min-h-8 items-center gap-1.5 rounded-full border-hairline-strong bg-background px-2.5 text-footnote transition-colors",
+                    CHIP,
+                    "border-hairline-strong bg-background transition-colors",
                     selected === variable.id && "ring-2 ring-ring",
                   )}
                 >
@@ -388,8 +399,6 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           );
         })}
       </ul>
-      <CalcScenarioTable resultIds={targetIds} />
-      <CalcToolbar targetIds={targetIds} onApplied={() => setSelected(null)} />
       <div id={regionId} aria-live="polite">
         {selectedVariable && <VariableEditor key={`${selectedVariable.id}:${calc.activeScenario}`} variableId={selectedVariable.id} onDone={() => setSelected(null)} />}
         {variables.some((variable) => calc.results[variable.id]?.status === "error") && (
@@ -401,6 +410,16 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           <p className="mt-2 text-footnote text-muted-foreground">Click a variable to enter its value.</p>
         )}
       </div>
+      <CalcToolbar
+        targetIds={targetIds}
+        solving={solving}
+        onToggleSolver={() => {
+          setSolving(!solving);
+          setSelected(null);
+        }}
+      />
+      <CalcScenarioTabs />
+      <CalcScenarioTable resultIds={targetIds} />
     </section>
   );
 }
