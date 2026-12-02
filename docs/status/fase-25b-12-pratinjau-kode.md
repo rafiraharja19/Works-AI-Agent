@@ -19,7 +19,7 @@ Skrip: `apps/desktop/test/25b-12-pratinjau-kode-ukur.mjs` (Electron nyata, teran
 Cocok (≤0,5 px): tinggi bar 36, padding bar, gap 8, font bar 13/500, font keterangan 11 dan padding-nya; baris aktivitas tinggi 26, gap 8, font 13, warna baris, target mono 12 berwarna teks.
 
 Beda yang butuh keputusan (di luar irisan atau mockup bertentangan dengan token):
-1. Tombol: mockup `.btn.sm` 26,8 px tinggi, font 13, warna `--link`; `Button` sm app 28 px, font 12 (token), warna code-fg. Mengikuti mockup berarti mengubah `Button`.
-2. Di bawah 768 px tinggi tombol 40 px: aturan sentuh global `styles.css` (`[data-chat-page] button`), bukan irisan ini.
-3. Warna bar/keterangan: panel berada di permukaan kode bertema (`--code-bg`/`--code-fg`), mockup memakai warna halaman (fg/muted/link) tanpa tema kode. Alpha keterangan app 0,7 vs mockup muted 0,75 (terang) / 0,6 (gelap).
-4. Chevron lebar 14 px vs 10 px mockup: aturan lint ikon hanya mengizinkan 14/16/20.
+1. (diputuskan pemilik: pertahankan app, 2026-12-02) Tombol: mockup `.btn.sm` 26,8 px tinggi, font 13, warna `--link`; `Button` sm app 28 px, font 12 (token), warna code-fg. Mengikuti mockup berarti mengubah `Button`.
+2. (diputuskan pemilik: pertahankan app, 2026-12-02) Di bawah 768 px tinggi tombol 40 px: aturan sentuh global `styles.css` (`[data-chat-page] button`), bukan irisan ini.
+3. (diputuskan pemilik: pertahankan app, 2026-12-02) Warna bar/keterangan: panel berada di permukaan kode bertema (`--code-bg`/`--code-fg`), mockup memakai warna halaman (fg/muted/link) tanpa tema kode. Alpha keterangan app 0,7 vs mockup muted 0,75 (terang) / 0,6 (gelap).
+4. (diputuskan pemilik: pertahankan app, 2026-12-02) Chevron lebar 14 px vs 10 px mockup: aturan lint ikon hanya mengizinkan 14/16/20.
