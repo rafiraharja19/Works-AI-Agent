@@ -28,6 +28,9 @@ function isComparisonCardArtifact(
   );
 }
 
+const CELL = "px-(--card-pad-x) py-2 text-left align-top";
+const BODY_CELL = `${CELL} border-t-[0.5px] border-border`;
+
 export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<string, unknown> }) {
   if (!isComparisonCardArtifact(artifact)) {
     return <p className="text-footnote text-muted-foreground">{"This artifact's data is incomplete or malformed."}</p>;
@@ -36,16 +39,14 @@ export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<stri
   const labels = artifact.items[0]?.attributes.map((attr) => attr.label) ?? [];
 
   return (
-    <div className="overflow-x-auto rounded-xl border-hairline">
-      <table className="w-full border-collapse text-footnote">
+    // Tabel menempel tepi kartu; garis di atas baris kepala sudah dimiliki bingkai ChatBlock.
+    <div className="in-data-chat-block-body:-mx-(--card-pad-x) in-data-chat-block-body:-my-(--card-pad-y) overflow-x-auto">
+      <table className="w-full border-collapse text-callout">
         <thead>
           <tr>
-            <th className="border-b border-border bg-surface-2/50 px-2 py-1.5 text-left font-semibold" />
+            <td className={CELL} />
             {artifact.items.map((item, index) => (
-              <th
-                key={index}
-                className="border-b border-border bg-surface-2/50 px-2 py-1.5 text-left font-semibold"
-              >
+              <th key={index} scope="col" className={`${CELL} font-semibold text-foreground`}>
                 {item.url ? (
                   <a
                     href={item.url}
@@ -66,11 +67,11 @@ export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<stri
         <tbody>
           {labels.map((label, rowIndex) => (
             <tr key={rowIndex}>
-              <td className="border-b border-border px-2 py-1.5 align-top font-semibold text-muted-foreground">
+              <th scope="row" className={`${BODY_CELL} w-30 text-footnote font-normal text-muted-foreground`}>
                 {label}
-              </td>
+              </th>
               {artifact.items.map((item, colIndex) => (
-                <td key={colIndex} className="border-b border-border px-2 py-1.5 align-top">
+                <td key={colIndex} className={BODY_CELL}>
                   {item.attributes[rowIndex]?.value ?? ""}
                 </td>
               ))}
