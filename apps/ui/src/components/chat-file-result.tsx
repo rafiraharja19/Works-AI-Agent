@@ -34,7 +34,7 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
     <div
       data-file-result
       onClick={canPreview ? open : undefined}
-      className={`flex w-full max-w-[340px] items-center gap-2.5 rounded-xl border-hairline bg-background px-3 py-2.5 ${canPreview ? "cursor-pointer" : ""}`}
+      className={`flex w-full max-w-[340px] items-center gap-2.5 rounded-xl border-hairline bg-card px-3 py-2.5 ${canPreview ? "cursor-pointer" : ""}`}
     >
       <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
