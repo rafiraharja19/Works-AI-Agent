@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Plus, Target, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { inputClass } from "@/components/kit";
 import { useCalc, type CalcScenarioView } from "@/lib/calc/context";
 import { valueText } from "@/lib/calc/display";
 import { formatWithUnit, isIncompleteCalcInput, parseCalcInput, sanitizeCalcInput } from "@/lib/calc/format";
@@ -24,12 +25,12 @@ function scenarioLabel(views: CalcScenarioView[], index: number): string {
   return `Scenario ${String.fromCharCode(66 + ordinal)}`;
 }
 
-/** Tab skenario di atas kartu; hanya muncul bila ada lebih dari satu skenario. */
+/** Tab skenario di bawah bilah alat; hanya muncul bila ada lebih dari satu skenario. */
 export function CalcScenarioTabs() {
   const calc = useCalc();
   if (!calc || calc.scenarios.length < 2) return null;
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center gap-2">
       <SegmentedControl
         label="Scenarios"
         value={String(calc.activeScenario)}
@@ -37,7 +38,7 @@ export function CalcScenarioTabs() {
         onChange={(next) => calc.selectScenario(Number(next))}
       />
       {calc.scenarios.length < 6 && (
-        <IconButton label="Add scenario" size="md" showTooltip onClick={() => calc.addScenario()}>
+        <IconButton label="Add scenario" size="sm" variant="secondary" showTooltip onClick={() => calc.addScenario()}>
           <Plus aria-hidden="true" />
         </IconButton>
       )}
@@ -70,7 +71,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
   }, [model, resultIds, views]);
   if (!calc || views.length < 2 || rows.length === 0) return null;
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div className="mt-2.5 overflow-x-auto">
       <table className="w-full border-collapse text-control">
         <caption className="sr-only">Scenario comparison</caption>
         <thead>
@@ -110,10 +111,9 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
 }
 
 /** Tombol alat (cari nilai, bandingkan skenario) + panel solver. `targetIds` = variabel hasil yang tampil di kartu. */
-export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onApplied: () => void }) {
+export function CalcToolbar({ targetIds, solving, onToggleSolver }: { targetIds: string[]; solving: boolean; onToggleSolver: () => void }) {
   const calc = useCalc();
   const panelId = useId();
-  const [open, setOpen] = useState(false);
   if (!calc?.model || !calc.compiled) return null;
   const solvable = targetIds.filter((id) => solvableInputs(calc.compiled!, id).length > 0);
   const canAdd = calc.scenarios.length < 6;
@@ -122,7 +122,7 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
     <div className="mt-2.5 flex flex-col">
       <div className="flex flex-wrap gap-2">
         {solvable.length > 0 && (
-          <Button variant="secondary" size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)}>
+          <Button variant="secondary" size="sm" aria-expanded={solving} aria-controls={panelId} onClick={onToggleSolver}>
             <Target aria-hidden="true" />
             Find a value
           </Button>
@@ -134,14 +134,14 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
           </Button>
         )}
       </div>
-      <div id={panelId}>{open && solvable.length > 0 && <SolverPanel targetIds={solvable} onApplied={onApplied} />}</div>
+      <div id={panelId}>{solving && solvable.length > 0 && <SolverPanel targetIds={solvable} />}</div>
     </div>
   );
 }
 
 type SolveMessage = { kind: "ok" | "error"; text: string };
 
-function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied: () => void }) {
+function SolverPanel({ targetIds }: { targetIds: string[] }) {
   const calc = useCalc();
   const [targetId, setTargetId] = useState(targetIds[targetIds.length - 1]);
   const [inputId, setInputId] = useState<string | null>(null);
@@ -165,7 +165,6 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
     const outcome = solveForInput(compiled, calc.inputs, { inputId: selectedInput, targetId: target, goal: parsed });
     if (outcome.status === "ok") {
       calc.setValue(selectedInput, outcome.value);
-      onApplied();
       const unit = calc.inputs[selectedInput]?.unit ?? null;
       setMessage({
         kind: "ok",
@@ -212,7 +211,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setGoalText(sanitizeCalcInput(event.target.value));
             setMessage(null);
           }}
-          className="h-8 w-36 rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground outline-none transition-colors focus:border-accent"
+          className={cn(inputClass, "w-[120px] tabular-nums")}
         />
       </label>
       {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}
