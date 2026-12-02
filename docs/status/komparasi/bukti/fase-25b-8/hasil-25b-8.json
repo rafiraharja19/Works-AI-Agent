@@ -1,0 +1,4417 @@
+{
+  "checks": {
+    "light-1280: tema terpasang": {
+      "ok": true
+    },
+    "light-1280: menunggu — kepala, 3 baris, Edit per baris, kaki": {
+      "ok": true,
+      "detail": {
+        "title": "Proposed changes",
+        "type": "3 actions",
+        "nested": 0,
+        "rows": 3,
+        "buttons": "Edit|Edit|Edit|Reject all|Approve all",
+        "primary": 1,
+        "hscroll": false
+      }
+    },
+    "light-1280: menyunting — tombol baris, Approve all terkunci, isi di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "buttons": [
+          "Choose date and time",
+          "Reject",
+          "Approve",
+          "Done editing"
+        ],
+        "approveAll": true,
+        "segFit": true,
+        "inside": true,
+        "hscroll": false
+      }
+    },
+    "light-1280: konfirmasi hapus tampil": {
+      "ok": true
+    },
+    "light-1280: selesai — status per baris, tanpa tombol dan kaki": {
+      "ok": true,
+      "detail": [
+        "CreateBuy a birthday gift for Rina✓ Created",
+        "UpdateMove “Dentist” to 10:00 tomorrow✓ Updated",
+        "DeleteRemove “Old gym plan”Cancelled"
+      ]
+    },
+    "light-720: tema terpasang": {
+      "ok": true
+    },
+    "light-720: menunggu — kepala, 3 baris, Edit per baris, kaki": {
+      "ok": true,
+      "detail": {
+        "title": "Proposed changes",
+        "type": "3 actions",
+        "nested": 0,
+        "rows": 3,
+        "buttons": "Edit|Edit|Edit|Reject all|Approve all",
+        "primary": 1,
+        "hscroll": false
+      }
+    },
+    "light-720: menyunting — tombol baris, Approve all terkunci, isi di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "buttons": [
+          "Choose date and time",
+          "Reject",
+          "Approve",
+          "Done editing"
+        ],
+        "approveAll": true,
+        "segFit": true,
+        "inside": true,
+        "hscroll": false
+      }
+    },
+    "light-720: konfirmasi hapus tampil": {
+      "ok": true
+    },
+    "light-720: selesai — status per baris, tanpa tombol dan kaki": {
+      "ok": true,
+      "detail": [
+        "CreateBuy a birthday gift for Rina✓ Created",
+        "UpdateMove “Dentist” to 10:00 tomorrow✓ Updated",
+        "DeleteRemove “Old gym plan”Cancelled"
+      ]
+    },
+    "dark-1280: tema terpasang": {
+      "ok": true
+    },
+    "dark-1280: menunggu — kepala, 3 baris, Edit per baris, kaki": {
+      "ok": true,
+      "detail": {
+        "title": "Proposed changes",
+        "type": "3 actions",
+        "nested": 0,
+        "rows": 3,
+        "buttons": "Edit|Edit|Edit|Reject all|Approve all",
+        "primary": 1,
+        "hscroll": false
+      }
+    },
+    "dark-1280: menyunting — tombol baris, Approve all terkunci, isi di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "buttons": [
+          "Choose date and time",
+          "Reject",
+          "Approve",
+          "Done editing"
+        ],
+        "approveAll": true,
+        "segFit": true,
+        "inside": true,
+        "hscroll": false
+      }
+    },
+    "dark-1280: konfirmasi hapus tampil": {
+      "ok": true
+    },
+    "dark-1280: selesai — status per baris, tanpa tombol dan kaki": {
+      "ok": true,
+      "detail": [
+        "CreateBuy a birthday gift for Rina✓ Created",
+        "UpdateMove “Dentist” to 10:00 tomorrow✓ Updated",
+        "DeleteRemove “Old gym plan”Cancelled"
+      ]
+    },
+    "dark-720: tema terpasang": {
+      "ok": true
+    },
+    "dark-720: menunggu — kepala, 3 baris, Edit per baris, kaki": {
+      "ok": true,
+      "detail": {
+        "title": "Proposed changes",
+        "type": "3 actions",
+        "nested": 0,
+        "rows": 3,
+        "buttons": "Edit|Edit|Edit|Reject all|Approve all",
+        "primary": 1,
+        "hscroll": false
+      }
+    },
+    "dark-720: menyunting — tombol baris, Approve all terkunci, isi di dalam kartu": {
+      "ok": true,
+      "detail": {
+        "buttons": [
+          "Choose date and time",
+          "Reject",
+          "Approve",
+          "Done editing"
+        ],
+        "approveAll": true,
+        "segFit": true,
+        "inside": true,
+        "hscroll": false
+      }
+    },
+    "dark-720: konfirmasi hapus tampil": {
+      "ok": true
+    },
+    "dark-720: selesai — status per baris, tanpa tombol dan kaki": {
+      "ok": true,
+      "detail": [
+        "CreateBuy a birthday gift for Rina✓ Created",
+        "UpdateMove “Dentist” to 10:00 tomorrow✓ Updated",
+        "DeleteRemove “Old gym plan”Cancelled"
+      ]
+    },
+    "galat kirim tampil di kaki, tombol tetap ada": {
+      "ok": true
+    },
+    "keyboard: Tab ke Detail": {
+      "ok": true,
+      "detail": "Detail (optional)"
+    },
+    "keyboard: Tab ke Due date": {
+      "ok": true,
+      "detail": "Due date"
+    },
+    "keyboard: Tab ke kategori terpilih": {
+      "ok": true,
+      "detail": "Work"
+    },
+    "keyboard: panah memilih kategori Finance": {
+      "ok": true,
+      "detail": "Finance"
+    },
+    "keyboard: Done editing menutup form": {
+      "ok": true
+    },
+    "gagal: detail backend tampil di baris": {
+      "ok": true,
+      "detail": "CompleteComplete an unknown reminderreminder_id is missing."
+    },
+    "keyboard: Approve hapus meminta konfirmasi": {
+      "ok": true
+    },
+    "keyboard: Yes, delete menerapkan": {
+      "ok": true,
+      "detail": "DeleteRemove “Old gym plan”✓ Applied"
+    },
+    "keyboard: Approve all menerapkan sisanya": {
+      "ok": true
+    },
+    "kaki hilang setelah semua diputuskan": {
+      "ok": true
+    },
+    "backend: override sunting tersimpan": {
+      "ok": true,
+      "detail": {
+        "title": "Buy oat milk",
+        "category": "keuangan",
+        "due_at": "2026-12-05T07:30:00.000Z"
+      }
+    },
+    "backend: update diterapkan, hapus menghilangkan pengingat": {
+      "ok": true,
+      "detail": [
+        "Buy oat milk",
+        "Dentist at 10:00"
+      ]
+    },
+    "status tetap setelah muat ulang": {
+      "ok": true
+    },
+    "satu hapus: Approve all meminta konfirmasi dulu": {
+      "ok": true
+    },
+    "satu hapus: Reject all lewat klik": {
+      "ok": true
+    },
+    "Reject all lewat klik membatalkan semua": {
+      "ok": true
+    },
+    "backend: tidak ada perubahan setelah Reject all": {
+      "ok": true
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "mockup": {
+    "light-1280-pending": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgb(255, 255, 255)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(215, 0, 21, 0.12)",
+        "row2BadgeColor": "rgb(188, 27, 17)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(255, 255, 255)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(242, 242, 247)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 46.8,
+        "editH": 28,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(60, 60, 67, 0.29)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(171, 23, 14)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 28,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(229, 229, 234)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 28,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(60, 60, 67, 0.29)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 46.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(171, 23, 14)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        }
+      ]
+    },
+    "light-1280-edit": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgb(255, 255, 255)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(215, 0, 21, 0.12)",
+        "row2BadgeColor": "rgb(188, 27, 17)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(255, 255, 255)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(60, 60, 67, 0.75)",
+        "lblBottom": 4,
+        "inpH": 34.3,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(255, 255, 255)",
+        "inpColor": "rgb(0, 0, 0)",
+        "inpBorderW": 1,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 72.5,
+        "inpRight": 15,
+        "segBg": "rgb(229, 229, 234)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 26.8,
+        "segItemPadL": 12,
+        "segItemSize": 13,
+        "segItemRadius": 6,
+        "segOnBg": "rgb(255, 255, 255)",
+        "segOnColor": "rgb(0, 0, 0)",
+        "segOnWeight": "600",
+        "segOffColor": "rgb(0, 0, 0)",
+        "doneRight": 15,
+        "doneMidVsSeg": 0,
+        "doneH": 26.8,
+        "donePadL": 10,
+        "doneSize": 13,
+        "doneWeight": "400",
+        "doneColor": "rgb(0, 0, 0)",
+        "doneBg": "rgb(255, 255, 255)",
+        "doneBorderW": 1,
+        "doneBorderColor": "rgba(60, 60, 67, 0.4)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(242, 242, 247)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 46.8,
+        "editH": 28,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(60, 60, 67, 0.29)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(171, 23, 14)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 28,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(229, 229, 234)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 28,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(60, 60, 67, 0.29)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(60, 60, 67, 0.75)",
+        "lblBottom": 0,
+        "inpH": 34.6,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(255, 255, 255)",
+        "inpColor": "rgb(0, 0, 0)",
+        "inpBorderW": 0.8,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 79.5,
+        "inpRight": 14.8,
+        "segBg": "rgb(229, 229, 234)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 24,
+        "segItemPadL": 8,
+        "segItemSize": 11,
+        "segItemRadius": 4,
+        "segOnBg": "rgb(255, 255, 255)",
+        "segOnColor": "rgb(0, 0, 0)",
+        "segOnWeight": "400",
+        "segOffColor": "rgba(60, 60, 67, 0.75)",
+        "doneRight": 14.8,
+        "doneMidVsSeg": 0,
+        "doneH": 28,
+        "donePadL": 10,
+        "doneSize": 12,
+        "doneWeight": "600",
+        "doneColor": "rgb(0, 0, 0)",
+        "doneBg": "rgb(229, 229, 234)",
+        "doneBorderW": 0.8,
+        "doneBorderColor": "rgba(60, 60, 67, 0.4)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 46.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(171, 23, 14)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        },
+        {
+          "key": "lblBottom",
+          "mockup": 4,
+          "app": 0
+        },
+        {
+          "key": "inpLeft",
+          "mockup": 72.5,
+          "app": 79.5
+        },
+        {
+          "key": "segItemH",
+          "mockup": 26.8,
+          "app": 24
+        },
+        {
+          "key": "segItemPadL",
+          "mockup": 12,
+          "app": 8
+        },
+        {
+          "key": "segItemSize",
+          "mockup": 13,
+          "app": 11
+        },
+        {
+          "key": "segItemRadius",
+          "mockup": 6,
+          "app": 4
+        },
+        {
+          "key": "segOnWeight",
+          "mockup": "600",
+          "app": "400"
+        },
+        {
+          "key": "segOffColor",
+          "mockup": "rgb(0, 0, 0)",
+          "app": "rgba(60, 60, 67, 0.75)"
+        },
+        {
+          "key": "doneH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "doneSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "doneWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "doneBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        }
+      ]
+    },
+    "light-1280-done": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 13,
+        "row0StatusColor": "rgb(24, 112, 52)",
+        "row0StatusRight": 15,
+        "row0StatusTop": 10,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(215, 0, 21, 0.12)",
+        "row2BadgeColor": "rgb(188, 27, 17)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 13,
+        "row2StatusColor": "rgba(60, 60, 67, 0.75)",
+        "row2StatusRight": 15,
+        "row2StatusTop": 10,
+        "footButtons": 0
+      },
+      "app": {
+        "cardBg": "rgb(242, 242, 247)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 12,
+        "row0StatusColor": "rgb(24, 112, 52)",
+        "row0StatusRight": 14.8,
+        "row0StatusTop": 9,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(171, 23, 14)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 12,
+        "row2StatusColor": "rgba(60, 60, 67, 0.75)",
+        "row2StatusRight": 14.8,
+        "row2StatusTop": 9.8,
+        "footButtons": 0
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "row0StatusSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "row0StatusTop",
+          "mockup": 10,
+          "app": 9
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(171, 23, 14)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row2StatusSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "light-720-pending": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgb(255, 255, 255)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(215, 0, 21, 0.12)",
+        "row2BadgeColor": "rgb(188, 27, 17)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(255, 255, 255)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(242, 242, 247)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 58.8,
+        "editH": 40,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(60, 60, 67, 0.29)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(171, 23, 14)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 40,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(229, 229, 234)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 40,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(60, 60, 67, 0.29)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 58.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(171, 23, 14)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        }
+      ]
+    },
+    "light-720-edit": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgb(255, 255, 255)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(215, 0, 21, 0.12)",
+        "row2BadgeColor": "rgb(188, 27, 17)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(255, 255, 255)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(60, 60, 67, 0.75)",
+        "lblBottom": 4,
+        "inpH": 34.3,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(255, 255, 255)",
+        "inpColor": "rgb(0, 0, 0)",
+        "inpBorderW": 1,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 72.5,
+        "inpRight": 15,
+        "segBg": "rgb(229, 229, 234)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 26.8,
+        "segItemPadL": 12,
+        "segItemSize": 13,
+        "segItemRadius": 6,
+        "segOnBg": "rgb(255, 255, 255)",
+        "segOnColor": "rgb(0, 0, 0)",
+        "segOnWeight": "600",
+        "segOffColor": "rgb(0, 0, 0)",
+        "doneRight": 15,
+        "doneMidVsSeg": 0,
+        "doneH": 26.8,
+        "donePadL": 10,
+        "doneSize": 13,
+        "doneWeight": "400",
+        "doneColor": "rgb(0, 0, 0)",
+        "doneBg": "rgb(255, 255, 255)",
+        "doneBorderW": 1,
+        "doneBorderColor": "rgba(60, 60, 67, 0.4)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(242, 242, 247)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 58.8,
+        "editH": 40,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(0, 98, 204)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(60, 60, 67, 0.29)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(171, 23, 14)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 40,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(0, 0, 0)",
+        "rejectBg": "rgb(229, 229, 234)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(60, 60, 67, 0.4)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 40,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(60, 60, 67, 0.29)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(60, 60, 67, 0.75)",
+        "lblBottom": 0,
+        "inpH": 34.6,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(255, 255, 255)",
+        "inpColor": "rgb(0, 0, 0)",
+        "inpBorderW": 0.8,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 79.5,
+        "inpRight": 14.8,
+        "segBg": "rgb(229, 229, 234)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 40,
+        "segItemPadL": 8,
+        "segItemSize": 11,
+        "segItemRadius": 4,
+        "segOnBg": "rgb(255, 255, 255)",
+        "segOnColor": "rgb(0, 0, 0)",
+        "segOnWeight": "400",
+        "segOffColor": "rgba(60, 60, 67, 0.75)",
+        "doneRight": 14.8,
+        "doneMidVsSeg": 50,
+        "doneH": 40,
+        "donePadL": 10,
+        "doneSize": 12,
+        "doneWeight": "600",
+        "doneColor": "rgb(0, 0, 0)",
+        "doneBg": "rgb(229, 229, 234)",
+        "doneBorderW": 0.8,
+        "doneBorderColor": "rgba(60, 60, 67, 0.4)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 58.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(171, 23, 14)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(60, 60, 67, 0.29)"
+        },
+        {
+          "key": "lblBottom",
+          "mockup": 4,
+          "app": 0
+        },
+        {
+          "key": "inpLeft",
+          "mockup": 72.5,
+          "app": 79.5
+        },
+        {
+          "key": "segItemH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "segItemPadL",
+          "mockup": 12,
+          "app": 8
+        },
+        {
+          "key": "segItemSize",
+          "mockup": 13,
+          "app": 11
+        },
+        {
+          "key": "segItemRadius",
+          "mockup": 6,
+          "app": 4
+        },
+        {
+          "key": "segOnWeight",
+          "mockup": "600",
+          "app": "400"
+        },
+        {
+          "key": "segOffColor",
+          "mockup": "rgb(0, 0, 0)",
+          "app": "rgba(60, 60, 67, 0.75)"
+        },
+        {
+          "key": "doneMidVsSeg",
+          "mockup": 0,
+          "app": 50
+        },
+        {
+          "key": "doneH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "doneSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "doneWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "doneBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(229, 229, 234)"
+        }
+      ]
+    },
+    "light-720-done": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 13,
+        "row0StatusColor": "rgb(24, 112, 52)",
+        "row0StatusRight": 15,
+        "row0StatusTop": 10,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(215, 0, 21, 0.12)",
+        "row2BadgeColor": "rgb(188, 27, 17)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 13,
+        "row2StatusColor": "rgba(60, 60, 67, 0.75)",
+        "row2StatusRight": 15,
+        "row2StatusTop": 10,
+        "footButtons": 0
+      },
+      "app": {
+        "cardBg": "rgb(242, 242, 247)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(229, 229, 234)",
+        "row0BadgeColor": "rgb(0, 0, 0)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 12,
+        "row0StatusColor": "rgb(24, 112, 52)",
+        "row0StatusRight": 14.8,
+        "row0StatusTop": 9,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(60, 60, 67, 0.29)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(0, 0, 0)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(60, 60, 67, 0.29)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(171, 23, 14)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 12,
+        "row2StatusColor": "rgba(60, 60, 67, 0.75)",
+        "row2StatusRight": 14.8,
+        "row2StatusTop": 9.8,
+        "footButtons": 0
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "row0StatusSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "row0StatusTop",
+          "mockup": 10,
+          "app": 9
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(171, 23, 14)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row2StatusSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "dark-1280-pending": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgb(28, 28, 30)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(255, 69, 58, 0.18)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(28, 28, 30)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(44, 44, 46)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 46.8,
+        "editH": 28,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(84, 84, 88, 0.6)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 28,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(58, 58, 60)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 28,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(84, 84, 88, 0.6)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(44, 44, 46)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 46.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        }
+      ]
+    },
+    "dark-1280-edit": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgb(28, 28, 30)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(255, 69, 58, 0.18)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(28, 28, 30)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(235, 235, 245, 0.6)",
+        "lblBottom": 4,
+        "inpH": 34.3,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(28, 28, 30)",
+        "inpColor": "rgb(255, 255, 255)",
+        "inpBorderW": 1,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 72.5,
+        "inpRight": 15,
+        "segBg": "rgb(58, 58, 60)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 26.8,
+        "segItemPadL": 12,
+        "segItemSize": 13,
+        "segItemRadius": 6,
+        "segOnBg": "rgb(28, 28, 30)",
+        "segOnColor": "rgb(255, 255, 255)",
+        "segOnWeight": "600",
+        "segOffColor": "rgb(255, 255, 255)",
+        "doneRight": 15,
+        "doneMidVsSeg": 0,
+        "doneH": 26.8,
+        "donePadL": 10,
+        "doneSize": 13,
+        "doneWeight": "400",
+        "doneColor": "rgb(255, 255, 255)",
+        "doneBg": "rgb(28, 28, 30)",
+        "doneBorderW": 1,
+        "doneBorderColor": "rgba(84, 84, 88, 0.9)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(44, 44, 46)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 46.8,
+        "editH": 28,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(84, 84, 88, 0.6)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 28,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(58, 58, 60)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 28,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(84, 84, 88, 0.6)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(235, 235, 245, 0.6)",
+        "lblBottom": 0,
+        "inpH": 34.6,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(28, 28, 30)",
+        "inpColor": "rgb(255, 255, 255)",
+        "inpBorderW": 0.8,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 79.5,
+        "inpRight": 14.8,
+        "segBg": "rgb(58, 58, 60)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 24,
+        "segItemPadL": 8,
+        "segItemSize": 11,
+        "segItemRadius": 4,
+        "segOnBg": "rgb(28, 28, 30)",
+        "segOnColor": "rgb(255, 255, 255)",
+        "segOnWeight": "400",
+        "segOffColor": "rgba(235, 235, 245, 0.6)",
+        "doneRight": 14.8,
+        "doneMidVsSeg": 0,
+        "doneH": 28,
+        "donePadL": 10,
+        "doneSize": 12,
+        "doneWeight": "600",
+        "doneColor": "rgb(255, 255, 255)",
+        "doneBg": "rgb(58, 58, 60)",
+        "doneBorderW": 0.8,
+        "doneBorderColor": "rgba(84, 84, 88, 0.9)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(44, 44, 46)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 46.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        },
+        {
+          "key": "lblBottom",
+          "mockup": 4,
+          "app": 0
+        },
+        {
+          "key": "inpLeft",
+          "mockup": 72.5,
+          "app": 79.5
+        },
+        {
+          "key": "segItemH",
+          "mockup": 26.8,
+          "app": 24
+        },
+        {
+          "key": "segItemPadL",
+          "mockup": 12,
+          "app": 8
+        },
+        {
+          "key": "segItemSize",
+          "mockup": 13,
+          "app": 11
+        },
+        {
+          "key": "segItemRadius",
+          "mockup": 6,
+          "app": 4
+        },
+        {
+          "key": "segOnWeight",
+          "mockup": "600",
+          "app": "400"
+        },
+        {
+          "key": "segOffColor",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(235, 235, 245, 0.6)"
+        },
+        {
+          "key": "doneH",
+          "mockup": 26.8,
+          "app": 28
+        },
+        {
+          "key": "doneSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "doneWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "doneBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        }
+      ]
+    },
+    "dark-1280-done": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 13,
+        "row0StatusColor": "rgb(48, 209, 88)",
+        "row0StatusRight": 15,
+        "row0StatusTop": 10,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(255, 69, 58, 0.18)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 13,
+        "row2StatusColor": "rgba(235, 235, 245, 0.6)",
+        "row2StatusRight": 15,
+        "row2StatusTop": 10,
+        "footButtons": 0
+      },
+      "app": {
+        "cardBg": "rgb(44, 44, 46)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 12,
+        "row0StatusColor": "rgb(48, 209, 88)",
+        "row0StatusRight": 14.8,
+        "row0StatusTop": 9,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 12,
+        "row2StatusColor": "rgba(235, 235, 245, 0.6)",
+        "row2StatusRight": 14.8,
+        "row2StatusTop": 9.8,
+        "footButtons": 0
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(44, 44, 46)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "row0StatusSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "row0StatusTop",
+          "mockup": 10,
+          "app": 9
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row2StatusSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "dark-720-pending": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgb(28, 28, 30)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(255, 69, 58, 0.18)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(28, 28, 30)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(44, 44, 46)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 58.8,
+        "editH": 40,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(84, 84, 88, 0.6)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 40,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(58, 58, 60)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 40,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(84, 84, 88, 0.6)",
+        "approveRadius": 8,
+        "approveOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(44, 44, 46)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 58.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        }
+      ]
+    },
+    "dark-720-edit": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 45.8,
+        "editH": 26.8,
+        "editPadL": 10,
+        "editSize": 13,
+        "editWeight": "400",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgb(28, 28, 30)",
+        "editBorderW": 1,
+        "editBorderColor": "rgba(0, 0, 0, 0)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 15,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(255, 69, 58, 0.18)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "footLineW": 1,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 15,
+        "rejectH": 26.8,
+        "rejectPadL": 10,
+        "rejectSize": 13,
+        "rejectWeight": "400",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(28, 28, 30)",
+        "rejectBorderW": 1,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 26.8,
+        "approvePadL": 10,
+        "approveSize": 13,
+        "approveWeight": "400",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 1,
+        "approveBorderColor": "rgb(0, 102, 214)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(235, 235, 245, 0.6)",
+        "lblBottom": 4,
+        "inpH": 34.3,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(28, 28, 30)",
+        "inpColor": "rgb(255, 255, 255)",
+        "inpBorderW": 1,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 72.5,
+        "inpRight": 15,
+        "segBg": "rgb(58, 58, 60)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 26.8,
+        "segItemPadL": 12,
+        "segItemSize": 13,
+        "segItemRadius": 6,
+        "segOnBg": "rgb(28, 28, 30)",
+        "segOnColor": "rgb(255, 255, 255)",
+        "segOnWeight": "600",
+        "segOffColor": "rgb(255, 255, 255)",
+        "doneRight": 15,
+        "doneMidVsSeg": 0,
+        "doneH": 26.8,
+        "donePadL": 10,
+        "doneSize": 13,
+        "doneWeight": "400",
+        "doneColor": "rgb(255, 255, 255)",
+        "doneBg": "rgb(28, 28, 30)",
+        "doneBorderW": 1,
+        "doneBorderColor": "rgba(84, 84, 88, 0.9)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "app": {
+        "cardBg": "rgb(44, 44, 46)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 58.8,
+        "editH": 40,
+        "editPadL": 10,
+        "editSize": 12,
+        "editWeight": "600",
+        "editColor": "rgb(77, 163, 255)",
+        "editBg": "rgba(0, 0, 0, 0)",
+        "editBorderW": 0,
+        "editBorderColor": "rgba(84, 84, 88, 0.6)",
+        "editRadius": 8,
+        "editOpacity": "1",
+        "editRight": 14.8,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footGap": 8,
+        "footRight": 14.8,
+        "rejectH": 40,
+        "rejectPadL": 10,
+        "rejectSize": 12,
+        "rejectWeight": "600",
+        "rejectColor": "rgb(255, 255, 255)",
+        "rejectBg": "rgb(58, 58, 60)",
+        "rejectBorderW": 0.8,
+        "rejectBorderColor": "rgba(84, 84, 88, 0.9)",
+        "rejectRadius": 8,
+        "rejectOpacity": "1",
+        "approveH": 40,
+        "approvePadL": 10,
+        "approveSize": 12,
+        "approveWeight": "600",
+        "approveColor": "rgb(255, 255, 255)",
+        "approveBg": "rgb(0, 102, 214)",
+        "approveBorderW": 0,
+        "approveBorderColor": "rgba(84, 84, 88, 0.6)",
+        "approveRadius": 8,
+        "approveOpacity": "0.4",
+        "lblSize": 12,
+        "lblColor": "rgba(235, 235, 245, 0.6)",
+        "lblBottom": 0,
+        "inpH": 34.6,
+        "inpPadT": 6,
+        "inpPadL": 10,
+        "inpSize": 14,
+        "inpBg": "rgb(28, 28, 30)",
+        "inpColor": "rgb(255, 255, 255)",
+        "inpBorderW": 0.8,
+        "inpBorderColor": "rgb(142, 142, 147)",
+        "inpRadius": 8,
+        "inpLeft": 79.5,
+        "inpRight": 14.8,
+        "segBg": "rgb(58, 58, 60)",
+        "segPad": 2,
+        "segGap": 2,
+        "segRadius": 8,
+        "segItemH": 40,
+        "segItemPadL": 8,
+        "segItemSize": 11,
+        "segItemRadius": 4,
+        "segOnBg": "rgb(28, 28, 30)",
+        "segOnColor": "rgb(255, 255, 255)",
+        "segOnWeight": "400",
+        "segOffColor": "rgba(235, 235, 245, 0.6)",
+        "doneRight": 14.8,
+        "doneMidVsSeg": 50,
+        "doneH": 40,
+        "donePadL": 10,
+        "doneSize": 12,
+        "doneWeight": "600",
+        "doneColor": "rgb(255, 255, 255)",
+        "doneBg": "rgb(58, 58, 60)",
+        "doneBorderW": 0.8,
+        "doneBorderColor": "rgba(84, 84, 88, 0.9)",
+        "doneRadius": 8,
+        "doneOpacity": "1"
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(44, 44, 46)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row1H",
+          "mockup": 45.8,
+          "app": 58.8
+        },
+        {
+          "key": "editH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "editSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "editWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "editBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "key": "editBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "editBorderColor",
+          "mockup": "rgba(0, 0, 0, 0)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "rejectH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "rejectSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "rejectWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "rejectBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        },
+        {
+          "key": "approveH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "approveSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "approveWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "approveBorderW",
+          "mockup": 1,
+          "app": 0
+        },
+        {
+          "key": "approveBorderColor",
+          "mockup": "rgb(0, 102, 214)",
+          "app": "rgba(84, 84, 88, 0.6)"
+        },
+        {
+          "key": "lblBottom",
+          "mockup": 4,
+          "app": 0
+        },
+        {
+          "key": "inpLeft",
+          "mockup": 72.5,
+          "app": 79.5
+        },
+        {
+          "key": "segItemH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "segItemPadL",
+          "mockup": 12,
+          "app": 8
+        },
+        {
+          "key": "segItemSize",
+          "mockup": 13,
+          "app": 11
+        },
+        {
+          "key": "segItemRadius",
+          "mockup": 6,
+          "app": 4
+        },
+        {
+          "key": "segOnWeight",
+          "mockup": "600",
+          "app": "400"
+        },
+        {
+          "key": "segOffColor",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(235, 235, 245, 0.6)"
+        },
+        {
+          "key": "doneMidVsSeg",
+          "mockup": 0,
+          "app": 50
+        },
+        {
+          "key": "doneH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "doneSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "doneWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "doneBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(58, 58, 60)"
+        }
+      ]
+    },
+    "dark-720-done": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41.8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 11,
+        "row0BadgeWeight": "400",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 19.9,
+        "row0BadgeTop": 12,
+        "row0BadgeLeft": 15,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 13,
+        "row0StatusColor": "rgb(48, 209, 88)",
+        "row0StatusRight": 15,
+        "row0StatusTop": 10,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 1,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 20.3,
+        "sumTop": 10,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 1,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "rgba(255, 69, 58, 0.18)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 11,
+        "row2BadgeWeight": "400",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 19.9,
+        "row2BadgeTop": 12,
+        "row2BadgeLeft": 15,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 13,
+        "row2StatusColor": "rgba(235, 235, 245, 0.6)",
+        "row2StatusRight": 15,
+        "row2StatusTop": 10,
+        "footButtons": 0
+      },
+      "app": {
+        "cardBg": "rgb(44, 44, 46)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "headH": 41,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "typeText": "3 actions",
+        "row0PadT": 9,
+        "row0PadL": 14,
+        "row0Gap": 10,
+        "row0MinH": 44,
+        "row0Top": 0.8,
+        "row0BadgeText": "Create",
+        "row0BadgeBg": "rgb(58, 58, 60)",
+        "row0BadgeColor": "rgb(255, 255, 255)",
+        "row0BadgeSize": 12,
+        "row0BadgeWeight": "600",
+        "row0BadgePadL": 8,
+        "row0BadgeRadius": 999,
+        "row0BadgeH": 20.8,
+        "row0BadgeTop": 11,
+        "row0BadgeLeft": 14.8,
+        "row0StatusText": "✓ Created",
+        "row0StatusSize": 12,
+        "row0StatusColor": "rgb(48, 209, 88)",
+        "row0StatusRight": 14.8,
+        "row0StatusTop": 9,
+        "row1PadT": 9,
+        "row1PadL": 14,
+        "row1Gap": 10,
+        "row1MinH": 44,
+        "row1LineW": 0.8,
+        "row1LineColor": "rgba(84, 84, 88, 0.6)",
+        "sumSize": 14,
+        "sumWeight": "400",
+        "sumColor": "rgb(255, 255, 255)",
+        "sumLine": 21,
+        "sumTop": 9.8,
+        "sumGap": 10,
+        "row1H": 44,
+        "row2PadT": 9,
+        "row2PadL": 14,
+        "row2Gap": 10,
+        "row2MinH": 44,
+        "row2LineW": 0.8,
+        "row2LineColor": "rgba(84, 84, 88, 0.6)",
+        "row2BadgeText": "Delete",
+        "row2BadgeBg": "oklab(0.552884 0.200445 0.103324 / 0.15)",
+        "row2BadgeColor": "rgb(255, 122, 114)",
+        "row2BadgeSize": 12,
+        "row2BadgeWeight": "600",
+        "row2BadgePadL": 8,
+        "row2BadgeRadius": 999,
+        "row2BadgeH": 20.8,
+        "row2BadgeTop": 11.8,
+        "row2BadgeLeft": 14.8,
+        "row2StatusText": "Cancelled",
+        "row2StatusSize": 12,
+        "row2StatusColor": "rgba(235, 235, 245, 0.6)",
+        "row2StatusRight": 14.8,
+        "row2StatusTop": 9.8,
+        "footButtons": 0
+      },
+      "diffs": [
+        {
+          "key": "cardBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(44, 44, 46)"
+        },
+        {
+          "key": "headH",
+          "mockup": 41.8,
+          "app": 41
+        },
+        {
+          "key": "row0Top",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "row0BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row0BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row0BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row0BadgeTop",
+          "mockup": 12,
+          "app": 11
+        },
+        {
+          "key": "row0StatusSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "row0StatusTop",
+          "mockup": 10,
+          "app": 9
+        },
+        {
+          "key": "sumLine",
+          "mockup": 20.3,
+          "app": 21
+        },
+        {
+          "key": "row2BadgeBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "oklab(0.552884 0.200445 0.103324 / 0.15)"
+        },
+        {
+          "key": "row2BadgeSize",
+          "mockup": 11,
+          "app": 12
+        },
+        {
+          "key": "row2BadgeWeight",
+          "mockup": "400",
+          "app": "600"
+        },
+        {
+          "key": "row2BadgeH",
+          "mockup": 19.9,
+          "app": 20.8
+        },
+        {
+          "key": "row2StatusSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}

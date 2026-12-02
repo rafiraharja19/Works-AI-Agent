@@ -5,7 +5,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatArtifactAction } from "@/components/chat-artifact-action";
 import { ChatBranchControls } from "@/components/chat-branch-controls";
 import type { ConversationTree, TreeNode } from "@/lib/chat/tree";
-import { pickOption, selectedLabel } from "@/test/pick-option";
 
 /** 14b.17d: kontrol di blok chat memakai Select/DateTimeField Works, bukan kontrol bawaan peramban. */
 beforeAll(() => {
@@ -19,7 +18,7 @@ beforeAll(() => {
 afterEach(cleanup);
 
 describe("ChatArtifactAction edit form (17d)", () => {
-  it("memilih kategori lewat Select dan tenggat lewat DateTimeField masuk ke payload_override", async () => {
+  it("memilih kategori lewat segmented dan tenggat lewat DateTimeField masuk ke payload_override", async () => {
     const onSubmit = vi.fn(async () => ({ ok: true, results: [{ id: "op1", status: "applied" }] }));
     const artifact = { operations: [{ id: "op1", kind: "create", summary: "Buy milk", payload: { title: "Buy milk" } }] };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -30,14 +29,14 @@ describe("ChatArtifactAction edit form (17d)", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(container.querySelector("select, input[type=datetime-local]")).toBeNull();
-    expect(selectedLabel("Category")).toBe("No category");
-    pickOption("Category", "Work");
-    expect(selectedLabel("Category")).toBe("Work");
+    expect(screen.getByRole("radio", { name: "No category" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Work" }));
+    expect(screen.getByRole("radio", { name: "Work" }).getAttribute("aria-checked")).toBe("true");
     const due = screen.getByRole("textbox", { name: "Due date" });
     fireEvent.change(due, { target: { value: "2026-11-05 14:30" } });
     fireEvent.blur(due);
     fireEvent.click(screen.getByRole("button", { name: "Done editing" }));
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve all" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     const [decision] = (onSubmit.mock.calls[0] as unknown as [Array<{ payload_override?: Record<string, unknown> }>])[0];
     expect(decision!.payload_override?.category).toBe("pekerjaan");
