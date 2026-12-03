@@ -71,6 +71,35 @@ const FIELD_LABEL = "block pb-1 pt-2 text-footnote text-muted-foreground first:p
 const FIELD_INPUT =
   "block w-full rounded-control border-[0.5px] border-emphasis bg-background px-2.5 py-1.5 text-body text-foreground placeholder:text-muted-foreground focus-visible:border-muted-foreground";
 
+function DeleteConfirm({
+  className = "",
+  locked,
+  onConfirm,
+  onCancel,
+  focusCancel,
+}: {
+  className?: string;
+  locked: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  focusCancel?: boolean;
+}) {
+  return (
+    <div data-delete-confirm="" className={`flex flex-wrap items-center justify-end gap-2 ${className}`}>
+      <span className="mr-auto flex items-center gap-1 text-footnote text-destructive-text">
+        <AlertTriangle className="icon-sm" aria-hidden="true" />
+        Delete for sure?
+      </span>
+      <Button variant="destructive" size="sm" disabled={locked} onClick={onConfirm}>
+        Yes, delete
+      </Button>
+      <Button variant="secondary" size="sm" autoFocus={focusCancel} onClick={onCancel}>
+        Cancel
+      </Button>
+    </div>
+  );
+}
+
 export function ChatArtifactAction({
   artifact,
   messageId,
@@ -89,6 +118,8 @@ export function ChatArtifactAction({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Record<string, unknown>>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // "cancelled" mengembalikan fokus ke Approve all, karena tombol kaki dipasang ulang.
+  const [confirmAll, setConfirmAll] = useState<"idle" | "open" | "cancelled">("idle");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -130,15 +161,9 @@ export function ChatArtifactAction({
   };
 
   const submitAll = async (decision: "approve" | "reject") => {
-    // Satu operasi hapus yang tersisa tetap meminta konfirmasi.
-    const only = pendingOps.length === 1 ? pendingOps[0] : undefined;
-    if (decision === "approve" && only?.kind === "delete") {
-      setEditingId(null);
-      setConfirmDeleteId(only.id);
-      return;
-    }
     setBusy(true);
     setConfirmDeleteId(null);
+    setConfirmAll("idle");
     const decisions: ActionDecisionInput[] = pendingOps.map((op) => ({
       id: op.id,
       decision,
@@ -147,6 +172,14 @@ export function ChatArtifactAction({
     const response = await onSubmit(decisions);
     applyResponse(response);
     setBusy(false);
+  };
+
+  /** Approve all yang memuat hapus meminta konfirmasi: satu hapus tersisa di barisnya, selain itu di kaki. */
+  const approveAll = () => {
+    if (!pendingOps.some((op) => op.kind === "delete")) return void submitAll("approve");
+    setEditingId(null);
+    if (pendingOps.length === 1) setConfirmDeleteId(pendingOps[0]!.id);
+    else setConfirmAll("open");
   };
 
   const editingPending = pendingOps.some((op) => op.id === editingId);
@@ -161,17 +194,30 @@ export function ChatArtifactAction({
       className="bg-card"
       flush
       footer={
-        pendingOps.length > 0 ? (
+        pendingOps.length === 0 ? null : confirmAll === "open" ? (
+          <DeleteConfirm
+            locked={locked}
+            focusCancel
+            onConfirm={() => void submitAll("approve")}
+            onCancel={() => setConfirmAll("cancelled")}
+          />
+        ) : (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {error && <p role="alert" className="mr-auto text-destructive-text">Failed to send decision, try again.</p>}
             <Button variant="secondary" size="sm" disabled={locked} onClick={() => void submitAll("reject")}>
               Reject all
             </Button>
-            <Button variant="primary" size="sm" disabled={locked || editingPending} onClick={() => void submitAll("approve")}>
+            <Button
+              variant="primary"
+              size="sm"
+              autoFocus={confirmAll === "cancelled"}
+              disabled={locked || editingPending}
+              onClick={approveAll}
+            >
               Approve all
             </Button>
           </div>
-        ) : null
+        )
       }
     >
       <ul>
@@ -266,18 +312,12 @@ export function ChatArtifactAction({
                   </>
                 )}
                 {isConfirming ? (
-                  <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-                    <span className="mr-auto flex items-center gap-1 text-footnote text-destructive-text">
-                      <AlertTriangle className="icon-sm" aria-hidden="true" />
-                      Delete for sure?
-                    </span>
-                    <Button variant="destructive" size="sm" disabled={locked} onClick={() => void approveOne(op)}>
-                      Yes, delete
-                    </Button>
-                    <Button variant="secondary" size="sm" onClick={() => setConfirmDeleteId(null)}>
-                      Cancel
-                    </Button>
-                  </div>
+                  <DeleteConfirm
+                    className="mt-2"
+                    locked={locked}
+                    onConfirm={() => void approveOne(op)}
+                    onCancel={() => setConfirmDeleteId(null)}
+                  />
                 ) : isEditing && !hasFields ? (
                   <div className="mt-2 flex">{doneButton}</div>
                 ) : null}
@@ -304,6 +344,7 @@ export function ChatArtifactAction({
                   disabled={locked}
                   onClick={() => {
                     setConfirmDeleteId(null);
+                    setConfirmAll("idle");
                     setEditingId(op.id);
                   }}
                 >
