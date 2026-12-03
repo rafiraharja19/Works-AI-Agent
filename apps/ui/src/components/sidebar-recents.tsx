@@ -395,13 +395,15 @@ export function SidebarRecents() {
               <div className="sticky top-0 z-(--z-raised) bg-surface">
                 <SegmentedControl
                   label="Filter by channel"
+                  variant="compact"
                   value={activeFilter}
                   onChange={setFilter}
                   options={filterOptions.map((entry) => ({
                     value: entry.id,
                     label: entry.label,
+                    icon: entry.id === "all" ? undefined : <ChannelIcon id={entry.id} />,
                   }))}
-                  className="mx-1.5 mb-1.5 mt-0.5 flex [&_button]:flex-auto"
+                  className="mb-1.5 mt-0.5 flex"
                 />
               </div>
             )}
