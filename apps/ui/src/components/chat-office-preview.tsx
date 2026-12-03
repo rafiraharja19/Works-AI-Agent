@@ -35,8 +35,9 @@ function docxSource(html: string, css: string): string {
 }
 
 function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
+  // Tanpa efek reset: `sheets` baru selalu lewat keadaan loading (komponen ini dipasang ulang), dan efek mount yang
+  // tertunda pernah menimpa pilihan sheet kembali ke 0.
   const [sheetIndex, setSheetIndex] = useState(0);
-  useEffect(() => setSheetIndex(0), [sheets]);
   const sheet = sheets[sheetIndex] ?? sheets[0];
   if (!sheet)
     return <p className="p-4 text-body text-muted-foreground">There is no data to show.</p>;
