@@ -1,21 +1,27 @@
 # Fase 26c.0: ADR dan mockup kartu Connect
-- Status: berhenti (batas compact); menunggu main chat memecah sisa pekerjaan
+- Status: PR docs-only dibuka; menunggu persetujuan pemilik atas ADR dan mockup
 - Diperbarui: 2026-12-03 (sesi lanjutan 26c.0, Sonnet 5.5)
 - Branch / worktree: claude/gifted-engelbart-cccec0 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-26-6-audit-1fe8fe (cabang lama claude/fase-26c-0-adr-f3aa12 jangan dipakai lagi)
-- Langkah terakhir selesai: ADR §13 + log keputusan (commit 52e66fdd, sudah di-push); berkas mockup ditulis
-- Langkah berikutnya: lihat "Sisa pekerjaan"
-- Menunggu: main chat
+- Langkah terakhir selesai: mockup dirender dan dicek, screenshot di docs/design/screenshots/fase-26c-0/ dikirim ke pemilik, PR dibuka
+- Langkah berikutnya: pemilik meninjau; jawaban atas pilihan terbuka diterapkan ke mockup; merge hanya dengan izin pemilik dan CI hijau
+- Menunggu: pemilik
 - Rencana disetujui: docs/design/rencana-fase-26c.md
 - Bahan: docs/design/mockup-fase-26c.html, docs/ARCHITECTURE.md §13, docs/design/works-design.md §12
 - Aturan khusus alur: hanya dokumen, mockup, screenshot; berhenti di PR; jangan merge, jangan mulai 26c.1/26c.4
 
-## Sisa pekerjaan
-1. Uji mockup di browser. Yang sudah dicek hanya sintaks JS (`node`, lolos); render, klik, dan tampilan belum pernah dilihat. Hash URL: `#v=chat|inbox|kanal&state=sign_in|missing_env|approve|install&st=wait|run|ok|fail|cancel&phase=0..2&code=<kode>&details=1&osv=clean|advisories|unchecked|malware&step=review&w=720|1280&theme=light|dark&bare=1`.
-2. Pilihan yang dibuat mockup di luar 14 keputusan; periksa lalu tanyakan ke pemilik: tombol Cancel terkunci saat menyimpan/memasang/menyambung (aktif saat menunggu sign-in); tombol utama disembunyikan saat sign_in berjalan; tombol Show per field; baris "Open chat" dan lencana "Done" di Inbox; teks jawaban contoh sesudah berhasil/dibatalkan; catatan peringatan di tab Kanal.
-3. Screenshot terang+gelap ke `docs/design/screenshots/fase-26c-0/` (ADR §13 sudah menautkan folder ini; belum ada), kirim ke pemilik lewat SendUserFile, agen melihat maksimal 2 gambar scale 0.5.
-4. PR docs-only ke `main` dari cabang ini (belum dibuka), body diakhiri baris Claude Code, baca CI lewat tool ccd_pr, berhenti; merge hanya dengan izin pemilik.
+## Cek mockup
+- Render Electron: 5760 kombinasi (lebar, tampilan, keadaan, status, langkah, kode, OSV) tanpa luapan mendatar, teks "undefined", atau galat konsol; klik Sign in, Cancel, Install, Approve and connect, Retry lolos. Tidak ada perbaikan mockup.
+- Skrip render sekali pakai (di scratchpad, tidak di repo).
 
-Saran pemecahan: satu sesi untuk butir 1-4 dengan konteks "fresh", mulai dari head cabang ini. Belum dibaca: aturan kerja di `docs/PLAN.md`.
+## Pilihan terbuka (di luar 14 keputusan; belum ditanyakan ke pemilik)
+1. Cancel terkunci saat menyimpan/memasang/menyambung, aktif saat menunggu sign-in.
+2. Tombol utama disembunyikan saat sign_in berjalan.
+3. Tombol Show per field rahasia.
+4. Baris Inbox: tombol "Open chat" dan lencana "Done".
+5. Teks jawaban contoh sesudah berhasil/dibatalkan.
+6. Catatan peringatan di tab Kanal.
+
+Belum dibaca: aturan kerja di `docs/PLAN.md`.
 
 ## Hasil cek kode (services/agent)
 ### Tool MCP baru bisa dipakai di giliran yang sama sesudah resume: YA
