@@ -7,7 +7,7 @@
 - Langkah berikutnya: pemilik memilih V-6 s.d. V-11 dan menyetujui screenshot; PR #855 tidak di-merge tanpa izin pemilik.
 - Menunggu: pilihan visual V-6 s.d. V-11
 - Rencana disetujui: docs/design/rencana-fase-25-34.md §5 Fase 28, disesuaikan oleh docs/ARCHITECTURE.md §12.6
-- Bahan: docs/ARCHITECTURE.md §11 dan §12; docs/design/mockup-fase-22.html tab "Side chat"; docs/design/mockup-fase-25c.html (T12–T14); docs/design/ss-28-0/
+- Bahan: docs/ARCHITECTURE.md §11 dan §12; docs/design/mockup-fase-22.html tab "Side chat"; docs/design/mockup-fase-25c.html (T12–T14); docs/design/screenshots/fase-28-0/ (16 PNG terang dan gelap)
 - Aturan khusus alur: hanya dokumen; implementasi Fase 28 menunggu Fase 27.
 
 ## Pilihan visual yang menunggu (pilihan pertama = rekomendasi)
