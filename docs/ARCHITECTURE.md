@@ -417,3 +417,59 @@ Pilihan pertama di tiap butir adalah rekomendasi:
 | `install_failed` | The connector couldn't be installed. Try again. |
 | `connect_failed` | The server didn't respond. Check your connection or key, then try again. |
 | `package_malware` | This version is reported as malware, so Works did not install it. (tanpa Retry) |
+
+## 14. ADR Fase 26b: Gemini Decision 1 + Embedding 2
+**Status: keputusan visual dan keputusan terbuka dijawab pemilik 2026-12-03; menunggu persetujuan ADR dan mockup (PR 26b.0).** Rencana: [rencana-fase-26b.md](design/rencana-fase-26b.md). Mockup: [mockup-fase-26b.html](design/mockup-fase-26b.html); tangkapan layar: `docs/design/screenshots/fase-26b-0/`. Fakta model dan harga berasal dari §1 rencana (dokumen resmi Google); irisan 26b.0 tidak memanggil API Google.
+
+**Konteks.** Works sudah mengirim teks memori dan skill ke Google (`gemini-embedding-001`, 768 dim, sqlite-vec). Decision 1 (`gemini-decision-1`, `POST v1beta/decisions`, $0,10 per 1 juta token input, output $0) dipakai di dua titik: penilai smart approval dan penyaring pesan masuk Gmail, Telegram, dan WhatsApp. Pemilihan skill dan Embedding 2 ditunda ke Cadangan; routing giliran dibuang.
+
+### 14.1 Amandemen K4: isi berkas ke Google
+- Isi berkas (teks, PDF, gambar, audio, video) boleh dikirim ke Google **hanya** untuk folder yang dinyalakan pemilik di daftar folder terindeks.
+- Daftar itu terpisah dari izin baca/tulis, kosong secara bawaan, hanya menerima folder yang sudah diizinkan di Access, dan setiap penambahan dikonfirmasi. Mencabut folder dari Access mencabutnya juga dari daftar. Jalur terlarang dan terlindungi (§5) tidak pernah diindeks.
+- **Belum berlaku.** Fitur indeks berkas (26b.6–26b.8) ditunda; selama belum dibangun, tidak ada isi berkas yang dikirim lewat jalur ini. Berkas yang dilampirkan pemilik ke chat Gemini tidak berubah.
+- Di luar isi berkas, fase ini menambah dua aliran data ke Google, masing-masing mati secara bawaan: deskripsi tindakan (smart approval dengan Judge Gemini Decision) dan teks pesan masuk (penyaring kanal).
+
+### 14.2 Free tier dan privasi
+- Pada kunci Gemini gratis, Google boleh memakai data kiriman untuk melatih model. Tier kunci **tidak bisa dideteksi lewat API**, dan pool kunci Works bisa berisi kunci gratis. Works tidak mengklaim bisa memeriksanya.
+- UI: callout peringatan tetap di setiap kartu fitur Gemini, ditambah dialog konfirmasi sekali saat fitur Gemini pertama kali dinyalakan.
+- Teks yang dikirim ke Decision diredaksi dulu lewat `secret_redaction`. Pola yang tidak dikenali tetap bisa lolos.
+- Penyaring kanal mengirim hanya pengirim, subjek, dan teks isi sampai batas karakter. Lampiran, nama lampiran, dan media tidak dikirim.
+- Isi tidak tepercaya dikirim sebagai `input`, tidak pernah sebagai `instructions`.
+
+### 14.3 Jalur API: naik SDK `google-genai` 3.x
+| Pilihan | Untung | Rugi |
+|---|---|---|
+| REST `httpx` (usulan rencana) | SDK `generate`/embed tidak disentuh | adapter, tipe, dan pemetaan galat ditulis sendiri |
+| **Naik ke `google-genai` ≥ 3.2 (dipilih pemilik)** | tipe dan klien resmi, satu jalur klien | lompat versi mayor dari 2.28.0 bisa merusak `generate`, streaming, tool calling, embedding, gambar, dan TTS |
+
+Syarat 26b.1: kenaikan SDK dikunci di `requirements.lock`, dukungan Python 3.14 dan keberadaan API Decision di versi itu diperiksa lebih dulu (belum diverifikasi di 26b.0), suite backend penuh 0 gagal, dan pemilik menjalankan uji live `generate`, embed, dan satu `decide`. Bila SDK 3.x tidak lolos, sesi berhenti dan bertanya; tidak diam-diam pindah ke REST.
+
+### 14.4 Decision hanya menambah sinyal
+- Decision **tidak pernah** menggantikan `permissions.py` atau `approval_policy.py`. Urutan hard block → deny → allow → session tetap di depan; penilai hanya dipanggil sesudahnya, dan saringan perintah berisiko di `smart_approval.py` tetap berlaku.
+- Smart approval: `choice` low/medium/high. Hanya `low` dengan `confidence` ≥ ambang yang lolos tanpa kartu. Galat apa pun (jaringan, HTTP 400 safety, kuota, tanpa kunci) = `high`.
+- Judge dipilih pemilik di Settings: **Fast model** (bawaan, jalur `light` lama) atau **Gemini Decision**. Role `decide` terisi bukan berarti fiturnya nyala. Bila Judge = Gemini Decision tetapi role `decide` kosong, jalur `light` dipakai.
+- Ambang berupa preset: **Strict** 0,95 · **Normal** 0,85 (bawaan) · **Relaxed** 0,75. Relaxed meloloskan lebih banyak tindakan tanpa kartu daripada angka rencana semula.
+- Penyaring kanal: sakelar per kanal, mati bawaan. Di atas ambang injeksi: `mark_tainted` + label di Inbox; HTTP 400 safety = "dicurigai"; galat lain = "tidak dinilai" dan regex `injection_scan` tetap jalan. Pesan tidak pernah dibuang otomatis. Hasil bersih tidak pernah menghapus tanda untrusted yang sudah ada.
+- Biaya dicatat di `usage_calls` dan hanya ditampilkan di Usage; Settings tidak menampilkan angka biaya.
+
+### 14.5 Embedding 2: vector lock-in dan re-embed (ditunda)
+- Ruang vektor `gemini-embedding-001` dan Embedding 2 tidak kompatibel. Mengganti model berarti semua vektor (memori, skill) di-embed ulang; vektor dua model tidak boleh bercampur dalam satu pencarian.
+- Prasyarat sebelum diaktifkan: jalur re-index yang benar-benar dipanggil (`backfill_embeddings` saat ini tidak), kalibrasi ulang `DEFAULT_MAX_DISTANCE`, pencatatan token embed, splitter media/PDF (input > 8.192 token dipotong diam-diam), dan harga media yang tercatat.
+- Sampai saat itu `gemini-embedding-001` tetap dipakai. Mode luring tetap FTS5.
+
+### 14.6 Keputusan pemilik (2026-12-03)
+| # | Pertanyaan | Jawaban |
+|---|---|---|
+| P1 | Letak sakelar di Settings | Di pane terkait: smart approval dan penyaring di Approvals & safety, folder terindeks di Access |
+| P2 | Folder terindeks padahal Embedding 2 ditunda | Digambar, ditandai ditunda |
+| P3 | Peringatan free tier | Callout + konfirmasi sekali |
+| P4 | Estimasi biaya | Hanya di Usage |
+| P5 | Memilih penilai | Baris "Judge": Fast model / Gemini Decision |
+| P6 | Ambang confidence | Preset Strict / Normal / Relaxed |
+| P7 | Sakelar penyaring | Per kanal |
+| P8 | Memilih folder terindeks | Daftar sendiri |
+| P9 | Jalur API | Naik SDK 3.x (rekomendasi semula REST) |
+| P10 | Rahasia dalam teks kiriman | Redaksi dulu |
+| P11 | Isi yang dikirim penyaring | Teks saja, dipotong |
+
+Belum diputuskan: batas karakter pesan dan ambang injeksi penyaring (diusulkan 26b.3), serta tampilan label di Inbox (ditanyakan di 26b.3 sebelum digambar).
