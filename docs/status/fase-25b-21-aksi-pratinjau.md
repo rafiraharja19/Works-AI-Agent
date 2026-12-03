@@ -1,12 +1,9 @@
 # Fase 25b.21: Kartu aksi + pratinjau kode (irisan P8 audit 25b.13)
-- Status: menunggu merge (PR ke `main`)
+- Status: selesai
 - Diperbarui: 2026-12-03 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: `fase-25b-21-aksi-pratinjau` di `D:/Works-AI-Agent/fase-25b-21-aksi-pratinjau`
 - Keputusan pemilik (P-9, diteruskan main chat): opsi (a), dialog besar di dalam app dengan pratinjau yang sama. iframe `sandbox="allow-scripts"`, CSP sama, tanpa `allow-same-origin`, tanpa jaringan; SVG tetap `<img>`; komponen dialog rumah; hanya berkas UI; Esc menutup dan fokus kembali ke Open.
-- Langkah terakhir selesai: P-6, P-7, P-9 diimplementasi dan diuji; bukti di `docs/status/komparasi/bukti/fase-25b-21/`.
-- Langkah berikutnya: izin pemilik untuk merge setelah CI hijau.
-- Menunggu: izin merge. Temuan skrip pratinjau (bawah) butuh keputusan pemilik bila mau diperbaiki.
-- Rencana disetujui: `docs/design/rencana-fase-25-34.md` baris 25b.13; jawaban pemilik P-6, P-7, P-9 di laporan audit.
+- Langkah terakhir selesai: P-6, P-7, P-9 diimplementasi dan diuji; bukti di `docs/status/komparasi/bukti/fase-25b-21/`.- Rencana disetujui: `docs/design/rencana-fase-25-34.md` baris 25b.13; jawaban pemilik P-6, P-7, P-9 di laporan audit.
 - Aturan khusus alur: pratinjau tetap sandbox tanpa `allow-same-origin` dan tanpa jaringan; berhenti di PR; jangan rilis.
 
 ## Hasil uji

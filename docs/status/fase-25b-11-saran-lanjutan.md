@@ -1,11 +1,8 @@
 # Fase 25b.11 Saran lanjutan
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-02 (sesi worktree 25b.11, Sonnet)
 - Branch / worktree: fase-25b-11-saran-lanjutan di D:/Works-AI-Agent/fase-25b-11-saran-lanjutan
-- Langkah terakhir selesai: `chat-suggestions.tsx` diselaraskan ke mockup tab 24; tes baru `chat-suggestions.test.tsx` (7 kasus); typecheck, lint, vitest hijau
-- Langkah berikutnya: CI `ci-ok` hijau, putusan selisih komponen bersama, lalu merge oleh main chat setelah 25b.0
-- Menunggu: keputusan desain pemilik atas selisih `Button`/`IconButton` bersama (lihat Komparasi); merge oleh main chat
-- Rencana disetujui: [rencana-fase-25-34.md](../design/rencana-fase-25-34.md) baris 25b.11
+- Langkah terakhir selesai: `chat-suggestions.tsx` diselaraskan ke mockup tab 24; tes baru `chat-suggestions.test.tsx` (7 kasus); typecheck, lint, vitest hijau- Rencana disetujui: [rencana-fase-25-34.md](../design/rencana-fase-25-34.md) baris 25b.11
 - Aturan khusus alur: hanya `chat-suggestions.tsx` dan tesnya; tanpa `styles.css`
 
 ## Catatan

@@ -1,11 +1,8 @@
 # Fase 25b.16: Tombol dan kuis (irisan P1 audit 25b.13)
-- Status: PR terbuka, menunggu tinjauan dan izin merge (https://github.com/rafiraharja19/Works-AI-Agent/pull/840)
+- Status: selesai
 - Diperbarui: 2026-12-02 (sesi worktree P1, Sonnet 5.5)
 - Branch / worktree: `fase-25b-16-tombol-kuis` di `D:/Works-AI-Agent/fase-25b-16-tombol-kuis`
-- Langkah terakhir selesai: A5 (`buttonVariants()` lewat `cn()`) dan A7 (petunjuk dan keadaan terjawab kuis) selesai, diuji, PR ke `main` dibuka
-- Langkah berikutnya: tunggu CI dan izin pemilik untuk merge; sesudah merge, tutup sesi dan worktree
-- Menunggu: izin merge pemilik
-- Rencana disetujui: `docs/status/fase-25b-13-audit.md` di branch `fase-25b-13-audit` (PR #838), baris irisan P1 dan jawaban P-4(a)
+- Langkah terakhir selesai: A5 (`buttonVariants()` lewat `cn()`) dan A7 (petunjuk dan keadaan terjawab kuis) selesai, diuji, PR ke `main` dibuka- Rencana disetujui: `docs/status/fase-25b-13-audit.md` di branch `fase-25b-13-audit` (PR #838), baris irisan P1 dan jawaban P-4(a)
 - Bahan: `docs/status/komparasi/bukti/fase-25b-13/25b-4/` (branch audit); `docs/design/mockup-komponen-chat.html`; bukti hasil di `docs/status/komparasi/bukti/fase-25b-16/`
 - Aturan khusus alur: berhenti di PR; jangan merge, jangan rilis
 

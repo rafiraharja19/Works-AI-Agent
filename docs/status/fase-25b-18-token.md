@@ -1,11 +1,8 @@
 # Fase 25b.18: Token (irisan P3 audit 25b.13)
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-03 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: `fase-25b-18-token` di `D:/Works-AI-Agent/fase-25b-18-token`
-- Langkah terakhir selesai: tint aksen gelap .18 diterapkan, diuji, di-push ke PR #841.
-- Langkah berikutnya: tinjau PR; merge hanya dengan izin pemilik dan CI hijau.
-- Menunggu: izin merge.
-- Rencana disetujui: laporan `docs/status/fase-25b-13-audit.md` (branch `fase-25b-13-audit`), baris irisan P3
+- Langkah terakhir selesai: tint aksen gelap .18 diterapkan, diuji, di-push ke PR #841.- Rencana disetujui: laporan `docs/status/fase-25b-13-audit.md` (branch `fase-25b-13-audit`), baris irisan P3
 - Aturan khusus alur: A2 ditutup (P-2 b). `chat-calc.tsx` boleh disentuh untuk tint sesudah #839 merge.
 
 ## Keputusan pemilik (diteruskan main chat, 2026-12-02)

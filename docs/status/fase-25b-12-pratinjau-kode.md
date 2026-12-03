@@ -1,11 +1,8 @@
 # Fase 25b.12 Pratinjau kode dan aktivitas ringkas
-- Status: selesai (menunggu merge main chat setelah 25b.0)
+- Status: selesai
 - Diperbarui: 2026-12-02 (sesi fase-25b-12, Sonnet 5.5)
 - Branch / worktree: fase-25b-12-pratinjau-kode di D:/Works-AI-Agent/fase-25b-12-pratinjau-kode
-- Langkah terakhir selesai: kode, tes, uji Electron terang+gelap 720/1280 (code preview), PR dibuka
-- Langkah berikutnya: merge oleh main chat setelah CI hijau
-- Menunggu: main chat (merge)
-- Rencana disetujui: docs/design/rencana-fase-25-34.md baris 25b.12
+- Langkah terakhir selesai: kode, tes, uji Electron terang+gelap 720/1280 (code preview), PR dibuka- Rencana disetujui: docs/design/rencana-fase-25-34.md baris 25b.12
 
 ## Catatan
 - `code-preview-panel.tsx`: bar `h-9`, "Preview" 13/500 (`text-callout font-medium`), Reload/Close pakai `Button` plain sm (warna `--code-fg`), keterangan `text-caption` tanpa `opacity-70` (warna `--code-fg`/70).

@@ -1,11 +1,8 @@
 # Fase 25b.10 Kalkulator
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-02 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: fase-25b-10-kalkulator di D:/Works-AI-Agent/fase-25b-10-kalkulator
-- Langkah terakhir selesai: `chat-calc.tsx` dan `chat-calc-tools.tsx` diselaraskan ke mockup tab 22 dan 23; tes baru `chat-calc.test.tsx` (4 lulus); typecheck dan lint hijau.
-- Langkah berikutnya: PR menunggu CI hijau dan merge oleh main chat (setelah 25b.0).
-- Menunggu: main chat (merge) dan keputusan pemilik soal selisih piksel vs mockup (lihat Catatan).
-- Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 25b.10)
+- Langkah terakhir selesai: `chat-calc.tsx` dan `chat-calc-tools.tsx` diselaraskan ke mockup tab 22 dan 23; tes baru `chat-calc.test.tsx` (4 lulus); typecheck dan lint hijau.- Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 25b.10)
 - Aturan khusus alur: hanya dua berkas di baris 25b.10; tanpa ubah backend/data/styles.css.
 
 ## Catatan

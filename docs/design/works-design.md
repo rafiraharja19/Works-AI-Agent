@@ -403,7 +403,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 
 ### A8. Aksesibilitas
 - Kontras sesuai §2.2; target sentuh/klik ≥ 24 × 24 px (disarankan 32).
-- Fokus terlihat dan urutannya logis; dialog dan layar penuh memakai focus trap (`hooks/use-modal-panel-focus.ts`); `Esc` menutup.
+- Urutan fokus logis (penanda fokus tidak ada, penyimpangan disengaja: lihat baris 212); dialog dan layar penuh memakai focus trap (`hooks/use-modal-panel-focus.ts`); `Esc` menutup.
 - Setiap kontrol punya nama aksesibel (label, `aria-label`, atau `useId` + `htmlFor`).
 - `prefers-reduced-motion`: motion dikurangi menjadi perubahan opasitas atau tanpa animasi. Mode kontras tinggi OS tidak boleh merusak batas kontrol.
 - HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility).
@@ -422,7 +422,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 2. Tampilan benar di **light dan dark** (screenshot kedua tema)?
 3. Teks yang harus dibaca lolos 4.5:1 (§2.2)?
 4. Paling banyak satu tombol primary per tampilan?
-5. Semua kontrol berikon punya nama aksesibel, dan fokus terlihat?
+5. Semua kontrol berikon punya nama aksesibel, dan urutan fokus logis (tanpa penanda fokus, lihat baris 212)?
 6. Semua state ada (hover, active, focus, disabled, loading, empty, error)?
 7. Konfirmasi destruktif memakai judul pertanyaan, tombol kata kerja, default Cancel?
 8. Semua teks bahasa Inggris, sentence case, elipsis tepat?

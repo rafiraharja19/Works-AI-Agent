@@ -1,12 +1,9 @@
 # Fase 25b.15: komponen bersama mengikuti mockup
 
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-02
 - Branch / worktree: `fase-25b-15-komponen-bersama` / `D:\Works-AI-Agent\fase-25b-15-komponen-bersama`
-- Langkah terakhir selesai: tiga keputusan pemilik atas PR #836 diterapkan; vitest, typecheck, dan semua bukti Electron diambil ulang.
-- Langkah berikutnya: tunggu `ci-ok` di PR #836; merge hanya dengan izin pemilik. Sesudahnya audit 25b.13 dan rilis.
-- Menunggu: tinjauan pemilik atas PR dan catatan di bawah.
-- Rencana disetujui: keputusan pemilik 2026-12-02 ("ikuti mockup" untuk komponen bersama dan token 13 px).
+- Langkah terakhir selesai: tiga keputusan pemilik atas PR #836 diterapkan; vitest, typecheck, dan semua bukti Electron diambil ulang.- Rencana disetujui: keputusan pemilik 2026-12-02 ("ikuti mockup" untuk komponen bersama dan token 13 px).
 - Bahan: `docs/design/mockup-komponen-chat.html`, bukti di `docs/status/komparasi/bukti/fase-25b-15/`.
 - Aturan khusus alur: berkas kuis tidak disentuh (PR #835).
 

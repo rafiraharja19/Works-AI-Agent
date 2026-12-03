@@ -1,11 +1,8 @@
 # Fase 25b.0 Bingkai artefak (K-1) + Card size
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-02 WIB (main chat, Opus)
 - Branch / worktree: fase-25b-0-bingkai-artefak di D:\Works-AI-Agent\fase-25b-0-bingkai-artefak
-- Langkah terakhir selesai: implementasi, vitest, uji Electron 41/41 lulus termasuk kecocokan ukuran dengan mockup tab 0 Bingkai (light/dark, 1280/720); PR #825
-- Langkah berikutnya: ci-ok hijau → merge (izin tetap) → mulai 25b.1, 25b.2, 25b.3, 25b.5, 25b.6, 25b.7
-- Menunggu: CI
-- Rencana disetujui: docs/design/rencana-fase-25-34.md (Fase 25b, rilis 1.12.4)
+- Langkah terakhir selesai: implementasi, vitest, uji Electron 41/41 lulus termasuk kecocokan ukuran dengan mockup tab 0 Bingkai (light/dark, 1280/720); PR #825- Rencana disetujui: docs/design/rencana-fase-25-34.md (Fase 25b, rilis 1.12.4)
 - Bahan: docs/design/mockup-komponen-chat.html; bukti docs/status/komparasi/bukti/fase-25b-0/
 - Aturan khusus alur: hanya apps/ui/src/components + styles.css + berkas yang disebut baris 25b.0
 

@@ -1,11 +1,8 @@
 # Fase 25b.2 Carousel dan rekomendasi
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-02 13:40 WIB (sesi c833388c, Sonnet 5.5)
 - Branch / worktree: fase-25b-2-carousel di D:\Works-AI-Agent\fase-25b-2-carousel
-- Langkah terakhir selesai: komponen disamakan dengan mockup; vitest, typecheck, lint, uji Electron (61 cek) lulus; PR ke main dibuka
-- Langkah berikutnya: CI hijau, lalu merge dengan izin pemilik
-- Menunggu: izin merge
-- Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 25b.2)
+- Langkah terakhir selesai: komponen disamakan dengan mockup; vitest, typecheck, lint, uji Electron (61 cek) lulus; PR ke main dibuka- Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 25b.2)
 - Bahan: docs/status/komparasi/bukti/fase-25b-2/ (tangkapan aplikasi, mockup-*.png, hasil-25b-2.json)
 - Aturan khusus alur: komponen/token bersama tidak diubah; selisihnya dicatat di sini
 

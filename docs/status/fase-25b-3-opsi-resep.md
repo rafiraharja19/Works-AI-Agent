@@ -1,12 +1,9 @@
 # Fase 25b.3 "Opsi dan resep"
 
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-02
 - Branch / worktree: `fase-25b-3-opsi-resep` / `D:\Works-AI-Agent\fase-25b-3-opsi-resep`
-- Langkah terakhir selesai: komponen Options (#19) dan Recipe (#14) disamakan dengan mockup; vitest 3 berkas 23/23, typecheck lulus, lint 0 error (57 warning lama); uji Electron nyata 39/39.
-- Langkah berikutnya: PR ke `main`, tunggu `ci-ok`, laporan ke main chat.
-- Menunggu: izin merge pemilik.
-- Rencana disetujui: `docs/design/rencana-fase-25-34.md`, baris 25b.3.
+- Langkah terakhir selesai: komponen Options (#19) dan Recipe (#14) disamakan dengan mockup; vitest 3 berkas 23/23, typecheck lulus, lint 0 error (57 warning lama); uji Electron nyata 39/39.- Rencana disetujui: `docs/design/rencana-fase-25-34.md`, baris 25b.3.
 - Bahan: `docs/design/mockup-komponen-chat.html` tab `options` dan `recipe`; bukti di `docs/status/komparasi/bukti/fase-25b-3/` (`hasil-25b-3.json`).
 - Aturan khusus alur: jangan merge; tidak mengubah komponen bersama atau token.
 
