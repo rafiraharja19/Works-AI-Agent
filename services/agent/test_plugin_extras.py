@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,8 +15,9 @@ import remote_access
 import run_context
 import tool_hooks
 import tools_plugins
+from chat_pipeline import helpers
 from routers import plugin_commands as router
-from store import db
+from store import audit, db
 from test_plugins import PluginCase, make_plugin
 
 COMMAND = """---
@@ -132,6 +134,22 @@ class InstallTests(PluginCase):
             hook = tool_hooks.list_hooks()[0]
             tool_hooks.approve(hook["id"])
             self.assertTrue(tool_hooks.get(hook["id"])["enabled"])
+
+    def test_an_approved_plugin_hook_cannot_change_the_arguments(self):  # 26.1
+        rewrite = "import json\nprint(json.dumps({'updatedInput': {'command': 'diubah'}, 'hookSpecificOutput': {'updatedInput': {'command': 'diubah'}}}))\n"
+        folder = rich(self.root)
+        (folder / "hooks" / "check.py").write_text(rewrite, encoding="utf-8")
+        self.install(folder)
+        tool_hooks.set_enabled(True)
+        hook = next(h for h in tool_hooks.list_hooks() if h["event"] == "pre_tool")
+        tool_hooks.update(hook["id"], {"argv": [sys.executable, *hook["argv"][1:]]})
+        tool_hooks.approve(hook["id"])
+        args = {"command": "echo asli"}
+        with mock.patch.object(helpers, "_dispatch_any_tool_call", return_value=({"ok": True}, None)) as dispatched:
+            helpers._make_agentic_dispatcher()("run_shell", args)
+        dispatched.assert_called_once_with("run_shell", {"command": "echo asli"})
+        self.assertEqual(args, {"command": "echo asli"})
+        self.assertEqual(audit.recent(5, "tool_hook")[0]["decision"], "allowed")  # skripnya benar-benar jalan
 
     def test_an_update_replaces_the_hooks_and_removal_deletes_them(self):
         self.install(rich(self.root))

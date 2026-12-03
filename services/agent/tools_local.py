@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import difflib
 import fnmatch
+import hashlib
+import json
 import logging
 import mimetypes
 import os
@@ -685,6 +687,13 @@ def _card_only(channel: str, tool: str) -> bool:
     return channel == "whatsapp" and TIERS.get(tool) == TIER_EXEC
 
 
+def _args_sha(tool: Any, args: Any) -> str:
+    """Sidik tool + argumen pada saat kartu dibuat (26.1). Dinormalkan lewat JSON karena state jeda disimpan sebagai JSON."""
+    # shortcut: sidik tanpa kunci; tidak menahan penulis works.db yang menghitung ulang. Pakai HMAC bila ada kunci di luar DB.
+    plain = json.loads(json.dumps([tool, args], default=str))
+    return hashlib.sha256(json.dumps(plain, sort_keys=True).encode("ascii")).hexdigest()
+
+
 def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
     """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
     context = run_context.current()
@@ -739,7 +748,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
             audit_event(tool, "approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, actor="system")
             return _mark_auto(_execute_approved(tool, args), "envelope")
     audit_event(tool, "asked", summary, {**_audit_args(args), **({"tainted_by": tainted} if tainted else {})})
-    approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time()}
+    approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time(), "args_sha": _args_sha(tool, args)}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
     return {"__approval__": approval}
 
@@ -927,6 +936,9 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
     if _approval_expired(approval):
         audit_event(tool, "denied", "denied: timeout, the approval card expired", None, actor="system")
         return _error("approval_expired", "The approval card expired, so the action was not run. Ask again if it is still needed.")
+    if approval.get("args_sha") != _args_sha(tool, args):  # 26.1: yang dijalankan harus persis yang tampil di kartu; tanpa sidik = tolak
+        audit_event(tool, "blocked", "hook_changed_after_approval: arguments differ from the approval card", None, actor="system")
+        return _error("hook_changed_after_approval", "The arguments changed after the approval card was created, so the action was not run. Ask again if it is still needed.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
         permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"], "readwrite" if args.get("access") == "readwrite" else "read")

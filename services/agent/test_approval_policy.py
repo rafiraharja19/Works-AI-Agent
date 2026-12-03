@@ -90,6 +90,7 @@ class HardBlocklistTests(PolicyCase):
 
     def test_a_tampered_card_cannot_run_a_blocked_command(self):
         approval = {"tool": "run_shell", "args": {"command": "format C:", "cwd": str(self.work), "timeout_seconds": 5}}
+        approval["args_sha"] = tl._args_sha(approval["tool"], approval["args"])  # sidik 26.1 ikut dipalsukan: blocklist tetap memeriksa
         self.assertEqual(tl.run_approval(approval, approved=True)["error"], "blocked_by_policy")
 
     def test_blocklist_is_listed_and_cannot_be_edited(self):
