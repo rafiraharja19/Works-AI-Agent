@@ -1,15 +1,15 @@
-# Rilis 1.12.4 tahap build (bangun paket dan uji; tanpa publish)
+# Rilis 1.12.4 (build, merge, tag, terbit R2)
 
-- Status: menunggu pemilik (merge dan publish oleh main chat)
+- Status: terbit 2026-12-03; menunggu konfirmasi auto-update 1.12.3 → 1.12.4 dari pemilik
 - Diperbarui: 2026-12-03 WIB (sesi rilis 1.12.4, Sonnet)
 - Branch / worktree: `rilis-1-12-4` di `D:\Works-AI-Agent\rilis-1-12-4`
 - Dasar: `main` @ `d8284dd8` (#848)
 - PR: https://github.com/rafiraharja19/Works-AI-Agent/pull/849
 - Izin: perintah pemilik 2026-12-03 "Ya, siapkan rilis" (cabang, build, uji, PR; tanpa publish)
-- Langkah terakhir selesai: build dan uji paket lulus 2026-12-03
-- Langkah berikutnya: merge PR sesudah `ci-ok` hijau; publish R2, tag `v1.12.4`, konfirmasi auto-update. Worktree dan `apps/desktop/dist-installer/` dibiarkan utuh.
-- Menunggu: main chat / pemilik
-- Tidak dilakukan: `publish-update.mjs`, unggah R2, Cloudflare, tag `v1.12.4`, GitHub Release, merge, perubahan kode aplikasi
+- Langkah terakhir selesai: PR #849 di-merge (`fe713abd`), tag `v1.12.4` di `fe713abd`, `publish-update.mjs` mengunggah installer, blockmap, dan `latest.yml` ke `works-updates`; `latest.yml` publik identik dengan build lokal (sha512 `CcHgp60A…`, size `233627257`)
+- Langkah berikutnya: pemilik memastikan auto-update dari 1.12.3 berhasil (PLAN §7.2 langkah 4)
+- Menunggu: pemilik
+- Tidak dilakukan: GitHub Release, Cloudflare selain unggah R2, perubahan kode aplikasi
 
 ## Catatan
 - Tidak ada migrasi database: `git diff --name-only v1.12.3..HEAD` tanpa berkas migrasi.
