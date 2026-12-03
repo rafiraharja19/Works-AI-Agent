@@ -336,7 +336,7 @@ Pilihan pertama di tiap butir adalah rekomendasi:
   2. **Lewat env build `VITE_*`** — tidak direkomendasikan untuk aplikasi desktop lokal.
 
 ## 13. ADR Fase 26c: kartu Connect connector/MCP
-**Status: MENUNGGU PERSETUJUAN PEMILIK (irisan 26c.0, 2026-12-03).** Rencana: [rencana-fase-26c.md](design/rencana-fase-26c.md). Mockup: [mockup-fase-26c.html](design/mockup-fase-26c.html), screenshot di `docs/design/screenshots/fase-26c-0/`. Belum ada kode; irisan 26c.1–26c.6 mengikuti dokumen ini.
+**Status: DISETUJUI PEMILIK 2026-12-03 (irisan 26c.0), dengan koreksi ukuran di 13.7.** Rencana: [rencana-fase-26c.md](design/rencana-fase-26c.md). Mockup: [mockup-fase-26c.html](design/mockup-fase-26c.html), screenshot di `docs/design/screenshots/fase-26c-0/`. Belum ada kode; irisan 26c.1–26c.6 mengikuti dokumen ini.
 
 **Konteks.** Pola kartu "Works needs an API key" (26.3/26.5) diperluas ke connector MCP: saat agent butuh connector yang belum terhubung, kartu muncul di chat dan Inbox, dan pemilik menghubungkannya dengan tombol. Bahan yang sudah ada: OAuth (`routers/admin.py:243-295`, `mcp_oauth.py`), kunci env per server (`admin.py:186-200`, `mcp_secrets.py`), approve dengan cek OSV (`admin.py:149-174`), katalog (`curated_catalog.py:78-100`), dan jeda kartu `request_secret`.
 
@@ -417,6 +417,25 @@ Pilihan pertama di tiap butir adalah rekomendasi:
 | `install_failed` | The connector couldn't be installed. Try again. |
 | `connect_failed` | The server didn't respond. Check your connection or key, then try again. |
 | `package_malware` | This version is reported as malware, so Works did not install it. (tanpa Retry) |
+
+### 13.7 Persetujuan pemilik atas ADR dan mockup (2026-12-03)
+Pemilik menyetujui ADR ini dan enam pilihan mockup di luar 13.6:
+1. Cancel terkunci saat menyimpan, memasang, atau menyambung; aktif saat menunggu sign-in.
+2. Tombol utama disembunyikan saat `sign_in` berjalan.
+3. Tombol Show per field rahasia.
+4. Baris Inbox: tombol "Open chat" dan lencana "Done".
+5. Teks jawaban contoh sesudah berhasil atau dibatalkan.
+6. Catatan peringatan di tab Kanal.
+
+Koreksi pemilik: "buat kartu lebih ramping. menurut saya terlalu besar. kurangi sedikit". Ukuran baru kartu Connect (struktur, teks, dan keadaan tetap):
+
+| Bagian | Lama | Baru |
+|---|---|---|
+| Padding kartu | 14px 16px | 12px |
+| Jarak antar elemen | 10px | 8px |
+| Tinggi tombol dan field di kartu | sekitar 30–31px | 28px |
+| Lebar maksimum kartu | selebar kolom | 560px |
+| Padding blok perintah | 8px 10px | 8px |
 
 ## 14. ADR Fase 26b: Gemini Decision 1 + Embedding 2
 **Status: keputusan visual dan keputusan terbuka dijawab pemilik 2026-12-03; menunggu persetujuan ADR dan mockup (PR 26b.0).** Rencana: [rencana-fase-26b.md](design/rencana-fase-26b.md). Mockup: [mockup-fase-26b.html](design/mockup-fase-26b.html); tangkapan layar: `docs/design/screenshots/fase-26b-0/`. Fakta model dan harga berasal dari §1 rencana (dokumen resmi Google); irisan 26b.0 tidak memanggil API Google.

@@ -1,10 +1,10 @@
 # Fase 26c.0: ADR dan mockup kartu Connect
-- Status: PR docs-only dibuka; menunggu persetujuan pemilik atas ADR dan mockup
+- Status: ADR dan mockup disetujui pemilik 2026-12-03 (dengan koreksi kartu lebih ramping, sudah diterapkan); PR #866 menunggu izin merge
 - Diperbarui: 2026-12-03 (sesi lanjutan 26c.0, Sonnet 5.5)
 - Branch / worktree: claude/gifted-engelbart-cccec0 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-26-6-audit-1fe8fe (cabang lama claude/fase-26c-0-adr-f3aa12 jangan dipakai lagi)
-- Langkah terakhir selesai: mockup dirender dan dicek, screenshot di docs/design/screenshots/fase-26c-0/ dikirim ke pemilik, PR dibuka
-- Langkah berikutnya: pemilik meninjau; jawaban atas pilihan terbuka diterapkan ke mockup; merge hanya dengan izin pemilik dan CI hijau
-- Menunggu: pemilik
+- Langkah terakhir selesai: kartu dirampingkan (padding 12px, jarak 8px, tombol/field 28px, lebar maks 560px), screenshot dirender ulang (5760 kombinasi tanpa luapan atau galat konsol), 2 gambar dikirim ke pemilik
+- Langkah berikutnya: merge PR #866 hanya dengan izin pemilik dan CI hijau; lalu 26c.1 dan 26c.4 dari main chat
+- Menunggu: main chat
 - Rencana disetujui: docs/design/rencana-fase-26c.md
 - Bahan: docs/design/mockup-fase-26c.html, docs/ARCHITECTURE.md §13, docs/design/works-design.md §12
 - Aturan khusus alur: hanya dokumen, mockup, screenshot; berhenti di PR; jangan merge, jangan mulai 26c.1/26c.4
@@ -13,7 +13,7 @@
 - Render Electron: 5760 kombinasi (lebar, tampilan, keadaan, status, langkah, kode, OSV) tanpa luapan mendatar, teks "undefined", atau galat konsol; klik Sign in, Cancel, Install, Approve and connect, Retry lolos. Tidak ada perbaikan mockup.
 - Skrip render sekali pakai (di scratchpad, tidak di repo).
 
-## Pilihan terbuka (di luar 14 keputusan; belum ditanyakan ke pemilik)
+## Pilihan di luar 14 keputusan (disetujui pemilik 2026-12-03, ADR §13.7)
 1. Cancel terkunci saat menyimpan/memasang/menyambung, aktif saat menunggu sign-in.
 2. Tombol utama disembunyikan saat sign_in berjalan.
 3. Tombol Show per field rahasia.
