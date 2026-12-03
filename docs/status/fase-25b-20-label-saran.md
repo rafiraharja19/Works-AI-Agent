@@ -1,11 +1,8 @@
 # Fase 25b.20: Label dan saran (irisan P5)
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-03 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: `fase-25b-20-label-saran` di `D:/Works-AI-Agent/fase-25b-20-label-saran`
-- Langkah terakhir selesai: A8, A9, A15 diperbaiki dan diuji; PR ke `main` dibuka.
-- Langkah berikutnya: izin merge dari pemilik.
-- Menunggu: izin merge PR
-- Rencana disetujui: laporan audit 25b.13 baris P5 (branch `fase-25b-13-audit`, PR #838)
+- Langkah terakhir selesai: A8, A9, A15 diperbaiki dan diuji; PR ke `main` dibuka.- Rencana disetujui: laporan audit 25b.13 baris P5 (branch `fase-25b-13-audit`, PR #838)
 - Bahan: `docs/status/komparasi/bukti/fase-25b-20/`
 - Aturan khusus alur: tombol perluas tetap muncul saat hover (P-8); berhenti di PR.
 

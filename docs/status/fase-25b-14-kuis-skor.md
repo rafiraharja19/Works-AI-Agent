@@ -1,12 +1,9 @@
 # Fase 25b.14 Kuis skor
-- Status: menunggu pemilik
+- Status: selesai
 - Diperbarui: 2026-12-02 (sesi fase-25b-14-kuis-skor, Sonnet)
 - Branch / worktree: fase-25b-14-kuis-skor di D:/Works-AI-Agent/fase-25b-14-kuis-skor
 - Langkah terakhir selesai: layar skor kuis mengikuti mockup (termasuk 4 keputusan pemilik); vitest (kuis + 3 tes penjaga, 158 lulus), eslint, build UI, uji Electron 29 cek lulus (light/dark, 1280/720)
-- CI PR #835: `ci-ok` hijau di 22395598 (sebelum 4 keputusan pemilik); hasil untuk commit berisi berkas ini belum ada saat ditulis, baca di PR
-- Langkah berikutnya: pastikan `ci-ok` hijau di head PR #835, lalu merge oleh main chat
-- Menunggu: main chat (merge)
-- Rencana disetujui: docs/design/rencana-fase-25-34.md (lanjutan 25b.4)
+- CI PR #835: `ci-ok` hijau di 22395598 (sebelum 4 keputusan pemilik); hasil untuk commit berisi berkas ini belum ada saat ditulis, baca di PR- Rencana disetujui: docs/design/rencana-fase-25-34.md (lanjutan 25b.4)
 - Bahan: docs/status/komparasi/bukti/fase-25b-14/ (PNG app dan `mockup-*.png`, `hasil-25b-14.json`)
 - Aturan khusus alur: hanya `chat-artifact-quiz.tsx`, tesnya, dan berkas status
 

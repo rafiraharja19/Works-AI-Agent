@@ -1,12 +1,9 @@
 # Fase 25b.8: Kartu aksi (mockup komponen chat #17)
 
-- Status: selesai di branch, menunggu CI dan merge
+- Status: selesai
 - Diperbarui: 2026-12-02
 - Branch / worktree: `fase-25b-8-kartu-aksi` / `D:\Works-AI-Agent\fase-25b-8-kartu-aksi`
-- Langkah terakhir selesai: komponen disamakan dengan mockup tab `action`; vitest 6 berkas 170 tes lulus (termasuk `design-tokens`, `controls-gate`, `primary-buttons`, a11y 14-5-a); typecheck bersih; lint 0 galat (58 peringatan); uji Electron `25b-8-kartu-aksi-interaksi.mjs` 39/39; `kontrol-chat-interaksi.mjs` 36/36.
-- Langkah berikutnya: PR, `ci-ok`, lalu merge oleh main chat dengan izin pemilik.
-- Menunggu: main chat (merge; dua catatan "perlu dikonfirmasi" di bawah)
-- Rencana disetujui: `docs/design/rencana-fase-25-34.md` baris 25b.8
+- Langkah terakhir selesai: komponen disamakan dengan mockup tab `action`; vitest 6 berkas 170 tes lulus (termasuk `design-tokens`, `controls-gate`, `primary-buttons`, a11y 14-5-a); typecheck bersih; lint 0 galat (58 peringatan); uji Electron `25b-8-kartu-aksi-interaksi.mjs` 39/39; `kontrol-chat-interaksi.mjs` 36/36.- Rencana disetujui: `docs/design/rencana-fase-25-34.md` baris 25b.8
 - Aturan khusus alur: hanya `chat-artifact-action.tsx`, tesnya, uji Electron, dan berkas status ini; `styles.css` milik 25b.6; tanpa perubahan backend atau data artifact.
 
 ## Perubahan

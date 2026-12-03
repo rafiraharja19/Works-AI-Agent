@@ -1,11 +1,8 @@
 # Fase 25b.1 Kartu data sederhana
-- Status: berjalan
+- Status: selesai
 - Diperbarui: 2026-12-02 (sesi fase-25b-1-kartu-data, Sonnet)
 - Branch / worktree: fase-25b-1-kartu-data di D:/Works-AI-Agent/fase-25b-1-kartu-data
-- Langkah terakhir selesai: lima kartu (Featured, Comparison, KPI, Progress, Status) mengikuti mockup; vitest 6 berkas / 18 tes lulus, typecheck bersih, lint 0 galat (57 peringatan lama di berkas lain), uji Electron nyata 33 cek lulus (light/dark, 1280/720) termasuk banding piksel dengan mockup
-- Langkah berikutnya: CI `ci-ok` hijau, lalu merge oleh main chat
-- Menunggu: main chat (merge)
-- Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 25b.1)
+- Langkah terakhir selesai: lima kartu (Featured, Comparison, KPI, Progress, Status) mengikuti mockup; vitest 6 berkas / 18 tes lulus, typecheck bersih, lint 0 galat (57 peringatan lama di berkas lain), uji Electron nyata 33 cek lulus (light/dark, 1280/720) termasuk banding piksel dengan mockup- Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 25b.1)
 - Aturan khusus alur: hanya lima komponen kartu data (+ tes), tes Electron, dan berkas status ini; teks UI dan data artefak tidak diubah
 
 ## Catatan
