@@ -73,7 +73,7 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
 4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
 5. **Smart approval** (15.1-g, `smart_approval.py`, mati bawaan; `smart_approval` di `PUT /api/approval-policy/settings`): hanya untuk `run_shell`, `write_file`, `edit`, `apply_patch`. Perintah dengan kata kerja berisiko (`rm`, `del`, `curl`, `git push`, `sudo`, `npm install`, dst.) langsung ke kartu; selain itu model peran `light` menerima tindakan sebagai data tak tepercaya dan harus menjawab persis `{"risk":"low"}`. Jawaban lain, galat, atau tidak ada model `light` = kartu. Lolos = audit `approved` (aktor `system`, `detail.source` = `smart`). Tidak pernah melonggarkan blocklist atau aturan tolak, dan `mcp_call` tidak pernah otomatis.
-6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); jawaban hanya berupa `id` atau label Inggris itu (label Indonesia lama tidak lagi dikenali; dibersihkan setelah audit B2, 2026-11-04).
+6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); jawaban hanya berupa `id` atau label Inggris itu (label Indonesia lama tidak lagi dikenali; dibersihkan setelah audit B2, 2026-11-04). Di UI (26.4), kartu yang bisa dibuatkan aturan menampilkan Allow / Always allow… / Deny, tanpa "Allow for this chat".
 
 * **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
   `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem
@@ -83,6 +83,8 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
   atau `mcp_call` (`server:tool`). Pola dicari (`re.search`) tanpa membedakan huruf besar/kecil, maks 300 karakter, divalidasi saat dibuat. Hanya pengguna yang bisa mengubah aturan (agent tidak punya tool untuk itu).
   Aturan izinkan boleh punya `folder` (migrasi 0080; kosong = di mana saja): `run_shell` cocok hanya bila folder kerja berada di dalamnya, tool berkas hanya bila semua path di dalamnya. Aturan izinkan tidak berlaku untuk perintah shell lebih dari 2000 karakter (bagian yang terpotong tidak ikut diperiksa).
 * **Aturan dari kartu izin** (26.2, `approval_rule_card.py`, `POST /api/approvals/{pending_id}/rule`): pemilik mengirim pola glob dan cakupan, server yang menyusun regex. Wildcard shell hanya satu `*` di akhir dan tidak pernah melewati `; & | < > ` $ ( ) { }` atau baris baru. Ditolak: `*` saja, peluncur (`sudo`, `cmd`, `powershell`, `bash`, `iex`, `ssh`, `mshta`, `rundll32`, `runas`, dll.), dot-source `.`, interpreter tanpa skrip/modul tepat sesudahnya, `uv run *`/`npm exec *` tanpa sasaran, `*` pada akar drive, panggilan browser, tulis Google, `move_files` ke luar folder, argumen ber-`secrets`, hard block, perintah merusak, kartu kedaluwarsa atau argumennya berubah.
+  `GET /api/approvals/{pending_id}/rule` memberi pratinjau panel "Edit rule" (saran pola, cakupan tersedia, contoh cocok/tidak cocok) tanpa menyimpan apa pun. Cakupan `folder` ("This folder") diturunkan server: `run_shell` = folder kerja perintah; tool berkas = folder kerja percakapan bila semua target di dalamnya, selain itu induk bersama; `mcp_call` hanya `everywhere`.
+  `POST` menyimpan aturan lalu menyetujui kartu lewat jalur lanjut giliran yang sama dengan jawaban kartu (SSE). Bila persetujuan gagal, aturan dihapus lagi; kartu yang sudah dijawab = 409 `approval_already_answered`. Audit `approvals:rule`. Rute ini tidak ada di allowlist remote.
 * **Izin sesi** ("Allow for this chat", disimpan di memori proses, hilang saat aplikasi ditutup atau lewat `DELETE /api/approval-session`): per percakapan. Tool berkas (`write_file`/`edit`/`apply_patch`) satu keluarga;
   `run_shell` = folder kerja dan perintah yang sama persis; `mcp_call` = `server:tool`. Tidak pernah melewati blocklist atau aturan tolak.
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban setuju yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
@@ -188,7 +190,7 @@ Agent dapat mengirim kabar kemajuan, berkas, atau suara ke tempat percakapan itu
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
    `ask_user_question` (`kind: approval`, header "Approval"; jenis kartu dikenali dari `kind`, bukan header: opsi `approve` / `approve_session` / `deny`). Panggilan lain di giliran yang sama dijawab `deferred`.
-2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, slot kosong).
+2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, serta `request_secret` untuk kartu rahasia 26.3; slot kosong).
 3. Jawaban `approve` atau label `Allow once`/`Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.
 4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval` (Telegram memakai tombol inline di Fase 10).
@@ -304,7 +306,7 @@ disetujui) mengembalikan berkas; di atas itu kartu menyebut "tidak ada salinan u
 
 Mode percakapan `plan` (`PUT /api/conversations/{id}/mode`) = hanya meneliti dan menyusun rencana, TANPA efek samping. Tiga lapis (`plan_mode.py`):
 
-1. **Penawaran:** deklarasi tool berikut tidak dikirim ke model: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`, `execute_code`, `coding_agent`, `send_message`, `vault_fill`,
+1. **Penawaran:** deklarasi tool berikut tidak dikirim ke model: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`, `execute_code`, `coding_agent`, `send_message`, `vault_fill`, `request_secret`,
    `memory_save`, `propose_skill`/`create_skill`/`update_skill`/`delete_skill`, `create_tool`/`update_tool`/`delete_tool`/`run_tool`, `text_to_speech`, `generate_image`, pengingat tulis,
    dan tool MCP yang bukan hanya-baca di server tepercaya (termasuk browser Works) serta `dispatch_action`. Instruksi sistem menambahkan catatan MODE PLAN.
 2. **Dispatcher pusat** (`chat_pipeline/helpers._dispatch_any_tool_call`) menolak bila ada yang lolos: `{"error": "plan_mode_blocked"}`, audit `blocked` (`summary: plan_mode`). Subagen mewarisi mode induk
@@ -322,6 +324,11 @@ Mengganti mode kembali ke `manual` memulihkan semuanya. Kartu Rencana dan perset
 * Nama diambil dari state server. Menimpa nilai yang ada (tersimpan di aplikasi atau di lingkungan) perlu `overwrite: true`.
 * Hanya kanal `desktop` dan `web-remote`; kanal lain mendapat galat `secret_needs_desktop` berisi arahan untuk pengguna. Tidak tersedia untuk subagen dan mode Plan.
 * Rute isi kartu adalah satu-satunya rute rahasia yang boleh dari halaman remote.
+* Hanya ditawarkan ke model utama, dan butuh percakapan. `name` mengikuti `secret_store.NAME_RE` (huruf kecil, angka, garis bawah; maks 64; diawali huruf). `service` (maks 100) dan `reason` (maks 300) diredaksi dan dijadikan satu baris.
+* `url` opsional (tautan membuat kunci): hanya `https`, maks 300 karakter, ASCII, host biasa, tanpa kredensial; selain itu dibuang.
+* Opsi kartu: Save, atau Replace (merah) bila `secret:<name>` sudah ada, dan Cancel. Kartu tidak kedaluwarsa.
+* Galat rute isi: 404 `secret_request_not_found`, 409 `secret_request_closed`, 409 `secret_exists`, 400 `invalid_secret_value`, 503 `secret_not_saved`.
+* Penanda server dibersihkan setelah 2 hari: kartu yang diisi tetapi baru dijawab sesudahnya melapor `cancelled`. Audit hanya mencatat nama.
 
 ### Kartu Rencana (Fase 18.3)
 

@@ -9,6 +9,15 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * **Backup:** salinan cadangan (`backup.py`) tidak pernah menyertakan rahasia maupun master key.
 * **Metadata non-rahasia:** metadata konfigurasi yang tidak sensitif (seperti Google Cloud project number `google_drive.app_id` dan nama/ID folder simpan `google_drive.save_folder`) disimpan di tabel `app_settings`.
 
+### Kartu rahasia (`request_secret`, Fase 26.3 dan 26.5)
+* Nilai yang diketik di kartu dikirim UI langsung ke `POST /api/secrets/requests/{pending_id}` lalu disimpan di `secret_store`. Nilai itu tidak masuk argumen tool, jawaban kartu, state jeda, pesan, audit, log, atau event; model hanya menerima `secret:<name>` atau `cancelled`. Jaminan ini hanya untuk nilai yang diisi lewat kartu.
+* Nama diambil dari state server, bukan dari permintaan. Body dibaca manual agar galat `422` bawaan tidak memantulkan masukan. Menimpa nilai yang ada perlu `overwrite: true`.
+* Kanal selain `desktop` dan `web-remote` tidak mendapat kartu (`secret_needs_desktop`).
+
+### Risiko sisa yang diterima (Fase 26)
+* **Aturan izinkan tidak diperiksa ulang terhadap perintah merusak.** Pemeriksaan perintah merusak berlaku saat aturan dibuat dari kartu; pada perintah berikutnya hanya blocklist keras dan aturan tolak yang diperiksa ulang (rincian: `docs/design/rencana-fase-26-2-aturan-kartu.md`).
+* **Nama rahasia dipilih model** (diterima pemilik 2026-12-03): model bisa meminta penimpaan nama yang sudah ada. Mitigasi: kartu menampilkan `secret:<name>` dan tombol Replace merah.
+
 ## 2. Kredensial Google dan pemisahan grant (Fase 19.8 & 25d.5a, ADR §10)
 
 | Item | Lokasi penyimpanan | Enkripsi | Dikirim ke renderer? |
@@ -32,7 +41,7 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 ## 3. Batas akses pihak ketiga dan akses jarak jauh
 
 * **MCP & skill (`secret_patterns.py`):** nama rahasia milik Works (`WORKS_SECRET_ENV` termasuk `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `DRIVE_REFRESH_TOKEN`, `GOOGLE_PICKER_API_KEY`, serta awalan `WORKS_`, `DRIVE_`, `GOOGLE_DRIVE_`, `GOOGLE_PICKER_`) dilarang dipetakan ke `env_refs` server MCP maupun skill pihak ketiga.
-* **Gerbang remote (`remote_access.py`):** seluruh endpoint konfigurasi Google (`/api/google*`), Email (`/api/email*`), dan rahasia (`/api/secrets*`) tidak masuk daftar putih `remote_access.ALLOWED` sehingga selalu ditolak dengan `403 not_available_remotely` dari perangkat jarak jauh.
+* **Gerbang remote (`remote_access.py`):** seluruh endpoint konfigurasi Google (`/api/google*`), Email (`/api/email*`), dan rahasia (`/api/secrets*`) tidak masuk daftar putih `remote_access.ALLOWED` sehingga selalu ditolak dengan `403 not_available_remotely` dari perangkat jarak jauh. Satu pengecualian (Fase 26.3): `POST /api/secrets/requests/{pending_id}`, pengisian kartu rahasia, diizinkan dari remote. Rute pembuatan aturan dari kartu izin (`/api/approvals/{pending_id}/rule`) sengaja tidak masuk daftar putih.
 * **Electron CSP (`apps/desktop/src/csp.mjs`):** login OAuth dan Google Picker berjalan di browser sistem lewat loopback `127.0.0.1` (`shell.openExternal`, RFC 8252; ADR §10 D-1 b1; CSP halaman loopback di `drive_picker.py` dipersempit tanpa wildcard `*.google.com`), dan panggilan Drive REST diproksi backend (D-2), sehingga CSP Electron tetap ketat tanpa membuka `script-src`, `frame-src`, atau `connect-src` ke domain Google.
 
 ## 4. Redaksi log, audit, dan respons galat
