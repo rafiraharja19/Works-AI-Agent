@@ -2,7 +2,7 @@
 - Status: menunggu pemilik
 - Diperbarui: 2026-12-03 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: `fase-25b-23-konfirmasi` di `D:/Works-AI-Agent/fase-25b-23-konfirmasi`
-- Langkah terakhir selesai: pilihan B diimplementasikan dan diverifikasi; PR ke `main` dibuka.
+- Langkah terakhir selesai: pilihan B diimplementasikan dan diverifikasi; PR #847 ke `main` dibuka (https://github.com/rafiraharja19/Works-AI-Agent/pull/847).
 - Langkah berikutnya: tunggu CI dan izin merge dari pemilik. Jangan merge tanpa izin.
 - Menunggu: izin merge.
 - Rencana disetujui: `docs/design/rencana-fase-25-34.md` baris 25b.8 / 25b.13; keputusan pemilik: "Approve all" yang memuat hapus meminta konfirmasi dulu.
