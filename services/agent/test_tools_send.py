@@ -257,6 +257,7 @@ class FileTests(SendCase):
         path = self.write("a.txt")
         approval = self.call({"file_path": path})["__approval__"]
         approval["args"]["route"] = str(STRANGER)  # ID tidak ada di daftar putih
+        approval["args_sha"] = tools_local._args_sha(approval["tool"], approval["args"])  # sidik 26.1 ikut dipalsukan: daftar putih tetap memeriksa
         token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="t1", conversation_id="c1"))
         try:
             result = tools_local.run_approval(approval, True)

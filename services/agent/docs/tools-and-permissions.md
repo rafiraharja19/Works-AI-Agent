@@ -85,6 +85,8 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
   `run_shell` = folder kerja dan perintah yang sama persis; `mcp_call` = `server:tool`. Tidak pernah melewati blocklist atau aturan tolak.
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban setuju yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
+* **Argumen dikunci (26.1)**: saat kartu dibuat, sidik SHA-256 nama tool dan argumen (`args_sha`) disimpan bersama kartu. Persetujuan yang argumennya tidak lagi cocok, atau kartu tanpa sidik (termasuk kartu yang masih menunggu saat
+  aplikasi diperbarui), ditolak (`hook_changed_after_approval`, audit `blocked`), tidak ada yang dijalankan dan tidak ada izin sesi yang diberikan. Sidik tidak berkunci: tidak melindungi dari proses yang menulis langsung ke `works.db`.
 
 ### Melihat gambar (15.2-b)
 * Tool `view_image` (tingkat baca) menerima TEPAT satu dari `path` (folder yang diizinkan, `resolve_path` mode baca) atau `attachment` (`file_id` lampiran gambar di percakapan ini yang belum kedaluwarsa). Jenis ditentukan dari isi berkas (png, jpeg, gif, webp); svg dan lainnya `not_an_image`; maks 3 MB (`too_large`). Gambar menyusul sebagai part inline lewat jalur yang sama dengan gambar hasil MCP (15.2-a); byte gambar tidak ada di hasil tool tersimpan atau audit.
