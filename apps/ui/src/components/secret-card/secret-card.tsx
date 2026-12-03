@@ -188,7 +188,7 @@ export function SecretCard({
               size="sm"
               data-hit
               disabled={locked || !filled}
-              className={replace ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : "bg-foreground text-background hover:bg-foreground/90 active:bg-foreground/80"}
+              className={replace ? "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive/90" : "border-foreground bg-foreground text-background hover:bg-foreground/90 active:bg-foreground/80"}
             >
               {replace ? "Replace" : "Save"}
             </Button>
