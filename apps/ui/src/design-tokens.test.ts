@@ -140,6 +140,7 @@ const TINT_PAIRS: Array<[string, string, string]> = [
   ["bahaya", "--status-danger-text", "--status-danger-bg"],
   ["info", "--status-info-text", "--status-info-bg"],
   ["pro", "--status-pro-text", "--status-pro-bg"],
+  ["pil destruktif", "--destructive-text", "--status-danger-bg"],
 ];
 
 describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
@@ -152,6 +153,18 @@ describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
       }
     }
   }
+});
+
+it("tint status: gelap .18, terang .12 (works-design.md §2)", () => {
+  for (const name of ["success", "warning", "danger", "info"]) {
+    expect(parseColor(dark[`--status-${name}-bg`]!)[3], name).toBe(0.18);
+    expect(parseColor(light[`--status-${name}-bg`]!)[3], name).toBe(0.12);
+  }
+});
+
+it("tint aksen: gelap .18 warna --bg-accent mockup, terang tetap 12% accent-link", () => {
+  expect(parseColor(dark["--accent-soft-bg"]!)).toEqual([10, 132, 255, 0.18]);
+  for (const theme of [light, taskuLight]) expect(theme["--accent-soft-bg"]).toBe("color-mix(in oklab, var(--accent-link) 12%, transparent)");
 });
 
 describe("pil destruktif: text-destructive-text di atas bg-destructive/15 (WCAG 4.5:1)", () => {

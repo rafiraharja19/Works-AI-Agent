@@ -211,7 +211,7 @@ export function BoundValue({ id, fallback = "" }: { id: string; fallback?: strin
       data-calc-value={resolvedId}
       title="This number updates when you change values in the formula."
       className={cn(
-        "rounded-sm bg-accent/12 px-1 font-semibold tabular-nums",
+        "rounded-sm bg-accent-soft px-1 font-semibold tabular-nums",
         result.status !== "ok" && "text-muted-foreground",
       )}
     >
@@ -377,7 +377,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
             <li key={variable.id} className="flex" style={{ listStyle: "none", margin: 0 }}>
               {isDerived ? (
                 // Hasil hitungan: hanya ditampilkan, tidak bisa diklik/diubah.
-                <span className={cn(CHIP, "border-[0.5px] border-transparent bg-accent/12 text-accent-link")}>
+                <span className={cn(CHIP, "border-[0.5px] border-transparent bg-accent-soft text-accent-link")}>
                   {content}
                 </span>
               ) : (

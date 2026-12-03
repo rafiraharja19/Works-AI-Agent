@@ -31,7 +31,7 @@ describe("ChatCalc (25b.10)", () => {
     expect(input.className).not.toContain("accent/");
     const list = screen.getByRole("list", { name: "Formula variables" });
     const result = within(list).getByText("A").closest("span.rounded-full") as HTMLElement;
-    expect(result.className).toContain("bg-accent/12");
+    expect(result.className).toContain("bg-accent-soft");
     expect(result.className).toContain("border-transparent");
   });
 

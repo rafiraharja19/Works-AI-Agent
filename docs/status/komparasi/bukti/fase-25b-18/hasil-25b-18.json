@@ -1,0 +1,332 @@
+{
+  "checks": {
+    "light-720: kuis dan resep tampil": {
+      "ok": true
+    },
+    "light-720: latar callout dan catatan beralpha 0.12": {
+      "ok": true,
+      "detail": [
+        "rgba(255, 59, 48, 0.12)",
+        "rgba(0, 122, 255, 0.12)"
+      ]
+    },
+    "light-720: kontras catatan resep >= 4,5": {
+      "ok": true,
+      "detail": {
+        "bg": "rgba(0, 122, 255, 0.12)",
+        "color": "rgb(0, 90, 184)",
+        "composite": "224,239,255",
+        "contrast": 5.69
+      }
+    },
+    "light-720: baris Subagents tampil": {
+      "ok": true
+    },
+    "light-720: latar strip dan banner accent 0.12": {
+      "ok": true,
+      "detail": [
+        "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
+      ]
+    },
+    "light-720: pilihan provider berlatar accent 0.12": {
+      "ok": true,
+      "detail": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "224,236,248",
+        "contrast": 17.52
+      }
+    },
+    "light-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light-1280: kuis dan resep tampil": {
+      "ok": true
+    },
+    "light-1280: latar callout dan catatan beralpha 0.12": {
+      "ok": true,
+      "detail": [
+        "rgba(255, 59, 48, 0.12)",
+        "rgba(0, 122, 255, 0.12)"
+      ]
+    },
+    "light-1280: kontras catatan resep >= 4,5": {
+      "ok": true,
+      "detail": {
+        "bg": "rgba(0, 122, 255, 0.12)",
+        "color": "rgb(0, 90, 184)",
+        "composite": "224,239,255",
+        "contrast": 5.69
+      }
+    },
+    "light-1280: baris Subagents tampil": {
+      "ok": true
+    },
+    "light-1280: latar strip dan banner accent 0.12": {
+      "ok": true,
+      "detail": [
+        "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
+      ]
+    },
+    "light-1280: pilihan provider berlatar accent 0.12": {
+      "ok": true,
+      "detail": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "224,236,248",
+        "contrast": 17.52
+      }
+    },
+    "light-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-720: kuis dan resep tampil": {
+      "ok": true
+    },
+    "dark-720: latar callout dan catatan beralpha 0.18": {
+      "ok": true,
+      "detail": [
+        "rgba(255, 69, 58, 0.18)",
+        "rgba(10, 132, 255, 0.18)"
+      ]
+    },
+    "dark-720: kontras catatan resep >= 4,5": {
+      "ok": true,
+      "detail": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(90, 170, 255)",
+        "composite": "24,46,70",
+        "contrast": 5.68
+      }
+    },
+    "dark-720: baris Subagents tampil": {
+      "ok": true
+    },
+    "dark-720: latar strip dan banner accent 0.18": {
+      "ok": true,
+      "detail": [
+        "rgba(10, 132, 255, 0.18)",
+        "rgba(10, 132, 255, 0.18)"
+      ]
+    },
+    "dark-720: pilihan provider berlatar accent 0.18": {
+      "ok": true,
+      "detail": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
+      }
+    },
+    "dark-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-1280: kuis dan resep tampil": {
+      "ok": true
+    },
+    "dark-1280: latar callout dan catatan beralpha 0.18": {
+      "ok": true,
+      "detail": [
+        "rgba(255, 69, 58, 0.18)",
+        "rgba(10, 132, 255, 0.18)"
+      ]
+    },
+    "dark-1280: kontras catatan resep >= 4,5": {
+      "ok": true,
+      "detail": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(90, 170, 255)",
+        "composite": "24,46,70",
+        "contrast": 5.68
+      }
+    },
+    "dark-1280: baris Subagents tampil": {
+      "ok": true
+    },
+    "dark-1280: latar strip dan banner accent 0.18": {
+      "ok": true,
+      "detail": [
+        "rgba(10, 132, 255, 0.18)",
+        "rgba(10, 132, 255, 0.18)"
+      ]
+    },
+    "dark-1280: pilihan provider berlatar accent 0.18": {
+      "ok": true,
+      "detail": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
+      }
+    },
+    "dark-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "ukur": {
+    "light-720": {
+      "callout": {
+        "bg": "rgba(255, 59, 48, 0.12)",
+        "color": "rgb(188, 27, 17)",
+        "composite": "255,231,230",
+        "contrast": 5.4
+      },
+      "calloutMockup": {
+        "bg": "rgba(215, 0, 21, 0.12)",
+        "color": "rgb(188, 27, 17)",
+        "composite": "250,224,227",
+        "contrast": 5.1
+      },
+      "note": {
+        "bg": "rgba(0, 122, 255, 0.12)",
+        "color": "rgb(0, 90, 184)",
+        "composite": "224,239,255",
+        "contrast": 5.69
+      },
+      "strip": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "224,236,248",
+        "contrast": 17.52
+      },
+      "stripBg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+      "banner": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "213,225,241",
+        "contrast": 15.87
+      },
+      "provider": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "224,236,248",
+        "contrast": 17.52
+      }
+    },
+    "light-1280": {
+      "callout": {
+        "bg": "rgba(255, 59, 48, 0.12)",
+        "color": "rgb(188, 27, 17)",
+        "composite": "255,231,230",
+        "contrast": 5.4
+      },
+      "calloutMockup": {
+        "bg": "rgba(215, 0, 21, 0.12)",
+        "color": "rgb(188, 27, 17)",
+        "composite": "250,224,227",
+        "contrast": 5.1
+      },
+      "note": {
+        "bg": "rgba(0, 122, 255, 0.12)",
+        "color": "rgb(0, 90, 184)",
+        "composite": "224,239,255",
+        "contrast": 5.69
+      },
+      "strip": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "224,236,248",
+        "contrast": 17.52
+      },
+      "stripBg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+      "banner": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "213,225,241",
+        "contrast": 15.87
+      },
+      "provider": {
+        "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+        "color": "rgb(0, 0, 0)",
+        "composite": "224,236,248",
+        "contrast": 17.52
+      }
+    },
+    "dark-720": {
+      "callout": {
+        "bg": "rgba(255, 69, 58, 0.18)",
+        "color": "rgb(255, 122, 114)",
+        "composite": "68,34,34",
+        "contrast": 5.53
+      },
+      "calloutMockup": {
+        "bg": "rgba(255, 69, 58, 0.18)",
+        "color": "rgb(255, 122, 114)",
+        "composite": "68,34,34",
+        "contrast": 5.53
+      },
+      "note": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(90, 170, 255)",
+        "composite": "24,46,70",
+        "contrast": 5.68
+      },
+      "strip": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "38,60,83",
+        "contrast": 11.33
+      },
+      "stripBg": "rgba(10, 132, 255, 0.18)",
+      "banner": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
+      },
+      "provider": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
+      }
+    },
+    "dark-1280": {
+      "callout": {
+        "bg": "rgba(255, 69, 58, 0.18)",
+        "color": "rgb(255, 122, 114)",
+        "composite": "68,34,34",
+        "contrast": 5.53
+      },
+      "calloutMockup": {
+        "bg": "rgba(255, 69, 58, 0.18)",
+        "color": "rgb(255, 122, 114)",
+        "composite": "68,34,34",
+        "contrast": 5.53
+      },
+      "note": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(90, 170, 255)",
+        "composite": "24,46,70",
+        "contrast": 5.68
+      },
+      "strip": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "38,60,83",
+        "contrast": 11.33
+      },
+      "stripBg": "rgba(10, 132, 255, 0.18)",
+      "banner": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
+      },
+      "provider": {
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
+      }
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}

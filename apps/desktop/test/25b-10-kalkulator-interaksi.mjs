@@ -259,12 +259,13 @@ try {
         // 25b.17 (A14): ukuran chip dan tombol tambah skenario wajib cocok; di bawah 768 tombol tetap 40 (target sentuh).
         const touch = vp.label === "720";
         const wajib = {
-          calc: /^(chip\.(fs|fw|padT|padL|bg|bc|radius)|res\.(h|fs|fw|padT|padL|color|bc|radius))$/, // res.bg: token app (accent-link /12), bukan --bg-accent mockup
+          calc: /^(chip\.(fs|fw|padT|padL|bg|bc|radius)|res\.(h|fs|fw|padT|padL|color|bc|radius))$/,
           cmp: /^add\.(bg|bc|bw|radius|color)$/,
           goal: /^inp\.(padL|radius)$/,
         }[state.side];
         const pil = (d) => d.key.endsWith(".radius") && d.mockup >= 999 && d.app >= 999; // rounded-full = 9999
-        const meleset = diffs.filter((d) => wajib.test(d.key) && !pil(d));
+        // 25b.18: latar hasil gelap = --bg-accent mockup; terang tetap 12% accent-link (keputusan pemilik).
+        const meleset = diffs.filter((d) => (wajib.test(d.key) || (name.includes("dark") && d.key === "res.bg")) && !pil(d));
         check(`${name}: A14/A12 cocok mockup`, meleset.length === 0, meleset);
         const key = state.side === "calc" ? "chip" : state.side === "cmp" ? "add" : null;
         if (key) {

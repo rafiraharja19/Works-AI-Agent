@@ -98,7 +98,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
                 {row.label}
               </th>
               {row.cells.map((cell, index) => (
-                <td key={views[index].key} className={cn("whitespace-nowrap px-3.5 py-[7px] text-right tabular-nums", calc.activeScenario === index && "bg-accent/12")}>
+                <td key={views[index].key} className={cn("whitespace-nowrap px-3.5 py-[7px] text-right tabular-nums", calc.activeScenario === index && "bg-accent-soft")}>
                   {cell}
                 </td>
               ))}

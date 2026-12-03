@@ -109,6 +109,7 @@
   --color-status-info: var(--status-info);
   --color-status-info-text: var(--status-info-text);
   --color-status-info-bg: var(--status-info-bg);
+  --color-accent-soft: var(--accent-soft-bg);
   --color-status-pro: var(--status-pro-border);
   --color-status-pro-text: var(--status-pro-text);
   --color-status-pro-bg: var(--status-pro-bg);
@@ -230,16 +231,17 @@
   --destructive-text: #ff7a72;
   --status-success: #30d158;
   --status-success-text: #30d158;
-  --status-success-bg: rgba(48, 209, 88, 0.12);
+  --status-success-bg: rgba(48, 209, 88, 0.18);
   --status-warning: #ff9f0a;
   --status-warning-text: #ff9f0a;
-  --status-warning-bg: rgba(255, 159, 10, 0.12);
+  --status-warning-bg: rgba(255, 159, 10, 0.18);
   --status-danger: #ff453a;
   --status-danger-text: #ff7a72;
-  --status-danger-bg: rgba(255, 69, 58, 0.12);
+  --status-danger-bg: rgba(255, 69, 58, 0.18);
   --status-info: #0a84ff;
   --status-info-text: #5aaaff;
-  --status-info-bg: rgba(10, 132, 255, 0.12);
+  --status-info-bg: rgba(10, 132, 255, 0.18);
+  --accent-soft-bg: rgba(10, 132, 255, 0.18); /* --bg-accent mockup */
   --status-pro-bg: rgba(191, 90, 242, 0.2);
   --status-pro-text: #da8fff;
   --status-pro-border: #bf5af2;
@@ -311,6 +313,7 @@
   --status-info: #007aff;
   --status-info-text: #005ab8;
   --status-info-bg: rgba(0, 122, 255, 0.12);
+  --accent-soft-bg: color-mix(in oklab, var(--accent-link) 12%, transparent);
   --status-pro-bg: rgba(175, 82, 222, 0.14);
   --status-pro-text: #8944ab;
   --status-pro-border: #af52de;
@@ -382,6 +385,7 @@
   --status-info: #0e7490;
   --status-info-text: #155e75;
   --status-info-bg: rgba(14, 116, 144, 0.12);
+  --accent-soft-bg: color-mix(in oklab, var(--accent-link) 12%, transparent);
   --status-pro-bg: rgba(126, 34, 206, 0.12);
   --status-pro-text: #7e22ce;
   --status-pro-border: #7e22ce;
