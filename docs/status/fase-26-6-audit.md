@@ -1,10 +1,13 @@
-# Fase 26.6: audit keamanan Fase 26 + dokumen
-- Status: dihentikan (sesi sudah 2 kali compact); sisa perlu dipecah main chat
-- Diperbarui: 2026-12-03 (sesi fase-26-6-audit, Sonnet)
-- Branch / worktree: fase-26-6-audit di `.claude/worktrees/fase-26-6-audit-1fe8fe`
-- Langkah terakhir selesai: audit backend sebagian besar; temuan sementara disimpan di laporan (belum ada temuan tinggi)
-- Langkah berikutnya: (1) sisa review UI, Electron, kanal, middleware (daftar di laporan, bagian "Belum diperiksa"); (2) `securitymaxxing:secrets` + `securitymaxxing:authz`, verdict; (3) perbaiki temuan tinggi/sedang kecil + uji; (4) perbarui `services/agent/docs/tools-and-permissions.md`, `docs/security-model.md`, `docs/uji-kapabilitas.md`; (5) uji offline backend, `docs/PLAN.md` (baris 26.6), PR ke `main`
-- Menunggu: main chat memecah sisa; pemilik memutuskan S2 (nama rahasia dipilih model) sebelum 26c
+# Fase 26.6: audit keamanan Fase 26
+- Status: menunggu pemilik
+- Diperbarui: 2026-12-03 (sesi fase-26-6-audit-lanjut, Sonnet)
+- Branch / worktree: fase-26-6-audit di `.claude/worktrees/fase-26-6-audit-lanjut-abe0cb` (cabang lokal `claude/fase-26-6-audit-lanjut-abe0cb`)
+- Langkah terakhir selesai: audit tuntas, verdict lulus; tidak ada temuan tinggi, tidak ada patch kode, suite tidak dijalankan
+- Langkah berikutnya: PR ke `main` di-merge setelah izin pemilik; dokumen kapabilitas/keamanan di PR terpisah 26.6c
+- Menunggu: pemilik (merge; tinjauan S3: perangkat remote boleh mengisi/menimpa rahasia)
 - Rencana disetujui: docs/design/rencana-fase-26-6.md
-- Bahan: docs/design/audit-fase-26.md (parsial)
+- Bahan: docs/design/audit-fase-26.md
 - Aturan khusus alur: berhenti di PR, jangan merge
+
+## Catatan
+- 2026-12-03 pemilik: S2 diterima apa adanya sebagai risiko sisa; mitigasi cukup dari kartu.
