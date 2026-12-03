@@ -2,7 +2,7 @@
  * 25b.7 Diagram: uji interaksi Electron nyata (kepala kartu, menu ⋯, View source, zoom, gagal digambar, panel, layar penuh)
  * + banding piksel dengan mockup komponen chat tab "diagram" (tiga keadaan), tema light / dark, lebar 1280 dan 720.
  * WORKS_DATA_DIR terisolasi.
- *   node apps/desktop/test/25b-7-diagram-interaksi.mjs docs/status/komparasi/bukti/fase-25b-7   (butuh `npm run build -w @works/ui`)
+ *   node apps/desktop/test/25b-7-diagram-interaksi.mjs docs/status/komparasi/bukti/fase-25b-19   (butuh `npm run build -w @works/ui`)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { diffMetrics, openMockupBrowser } from "./mockup-ukur.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
 const repoRoot = join(desktopDir, "..", "..");
-const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "status", "komparasi", "bukti", "fase-25b-7"));
+const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "status", "komparasi", "bukti", "fase-25b-19"));
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -131,6 +131,23 @@ const STRUCTURE = `(() => [...document.querySelectorAll('[data-chat-block="diagr
   inside: [...el.querySelectorAll('[data-chat-block-body] [role="group"], [data-diagram-error] button')].every((n) => n.getBoundingClientRect().right <= el.getBoundingClientRect().right),
 })))()`;
 
+// 25b.19 (P-3): kanvas digulir sampai dasar, lalu kotak node terbawah (dan semua node) tidak boleh menyentuh grup zoom.
+const CLEARANCE = `(root) => {
+  const canvas = root.querySelector('[data-diagram-canvas] > div');
+  canvas.scrollTop = canvas.scrollHeight;
+  const z = root.querySelector('[role="group"][aria-label="Zoom"]').getBoundingClientRect();
+  const nodes = [...canvas.querySelectorAll('g.node')].map((g) => g.getBoundingClientRect());
+  const hit = (r) => r.left < z.right && r.right > z.left && r.top < z.bottom && r.bottom > z.top;
+  const lowest = nodes.reduce((a, b) => (b.bottom > a.bottom ? b : a));
+  const result = { lowestBottom: Math.round(lowest.bottom * 10) / 10, zoomTop: Math.round(z.top * 10) / 10, zoomH: Math.round(z.height * 10) / 10, lowestHit: hit(lowest), hits: nodes.filter(hit).length };
+  canvas.scrollTop = 0;
+  return result;
+}`;
+const checkClearance = async (name, root) => {
+  const r = await ev(`(${CLEARANCE})(${root})`);
+  check(name, !r.lowestHit && r.hits === 0 && r.lowestBottom <= r.zoomTop, r);
+};
+
 // Kunci sama di mockup dan aplikasi; angka toleransi 0,5 px, warna harus persis.
 const HELPERS = `const cs = (node) => getComputedStyle(node);
   const n = (v) => Math.round(parseFloat(v) * 10) / 10;
@@ -245,6 +262,7 @@ try {
       check(`${tag}: Fit to screen hanya di kaki diagram tinggi`, by["Deploy steps"]?.footer === "Fit to screen" && by["Sign-in flow"]?.footer === null, [by["Deploy steps"]?.footer, by["Sign-in flow"]?.footer]);
       check(`${tag}: keadaan gagal`, by["Broken flow"]?.error && !by["Broken flow"].drawn, by["Broken flow"]);
       check(`${tag}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
+      for (const title of ["Sign-in flow", "Deploy steps", "Diagram"]) await checkClearance(`${tag}: node "${title}" tidak di bawah kontrol zoom`, card(title));
 
       // Keadaan biasa: aksi kepala dan zoom muncul saat hover.
       await ev(`${card("Sign-in flow")}.scrollIntoView({ block: "center" })`);
@@ -365,11 +383,13 @@ try {
   const PANEL = `document.querySelector('[data-file-preview-dialog]')`;
   const panel = await waitFor(() => ev(`(() => { const d = ${PANEL}; if (!d?.querySelector('[data-diagram-canvas] g.node')) return null; return { frames: d.querySelectorAll('[data-chat-block]').length, labels: [...d.querySelectorAll('button')].map((b) => b.getAttribute("aria-label") || b.textContent.trim()) }; })()`), 15000);
   check("panel: tanpa bingkai, aksi Copy, ⋯, layar penuh, zoom", panel && panel.frames === 0 && ["Copy diagram code", "More actions", "Expand to fullscreen", "Zoom in on diagram"].every((a) => panel.labels.includes(a)), panel);
+  await checkClearance("panel: node tidak di bawah kontrol zoom", PANEL);
   await shot("light-1280-panel");
   await ev(`${buttonIn(PANEL, "Expand to fullscreen")}.focus()`);
   await press("Enter");
   const full = await waitFor(() => ev(`(() => { const d = ${FULLSCREEN}; if (!d?.querySelector('g.node')) return null; const c = d.firstElementChild; return { radius: getComputedStyle(c).borderTopLeftRadius, bg: getComputedStyle(c).backgroundColor, exits: [...d.querySelectorAll('button')].filter((b) => b.getAttribute("aria-label") === "Exit fullscreen").length, focus: ${focused} }; })()`), 10000);
   check("layar penuh lewat Enter: radius 12, satu tombol keluar, fokus di sana", full?.radius === "12px" && full.exits === 1 && full.focus === "Exit fullscreen", full);
+  await checkClearance("layar penuh: node tidak di bawah kontrol zoom", FULLSCREEN);
   await shot("light-1280-fullscreen");
   await ev(`${buttonIn(FULLSCREEN, "More actions")}.focus()`);
   await press("Enter");

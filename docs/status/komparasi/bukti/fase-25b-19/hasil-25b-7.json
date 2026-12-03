@@ -1,0 +1,2367 @@
+{
+  "checks": {
+    "empat kartu diagram tampil (dua digambar, blok mermaid, gagal)": {
+      "ok": true,
+      "detail": [
+        {
+          "title": "Diagram",
+          "head": "Diagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Sign-in flow",
+          "head": "Sign-in flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Deploy steps",
+          "head": "Deploy stepsDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": "Fit to screen",
+          "inside": true
+        },
+        {
+          "title": "Broken flow",
+          "head": "Broken flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": false,
+          "error": true,
+          "footer": null,
+          "inside": true
+        }
+      ]
+    },
+    "light-1280: satu bingkai + satu kepala per diagram": {
+      "ok": true,
+      "detail": [
+        {
+          "title": "Diagram",
+          "head": "Diagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Sign-in flow",
+          "head": "Sign-in flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Deploy steps",
+          "head": "Deploy stepsDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": "Fit to screen",
+          "inside": true
+        },
+        {
+          "title": "Broken flow",
+          "head": "Broken flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": false,
+          "error": true,
+          "footer": null,
+          "inside": true
+        }
+      ]
+    },
+    "light-1280: aksi kepala artefak": {
+      "ok": true,
+      "detail": [
+        "Copy diagram code",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "light-1280: blok mermaid berbingkai, judul sekali, tanpa Expand": {
+      "ok": true,
+      "detail": {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "light-1280: kepala blok mermaid sama dengan kartu artefak": {
+      "ok": true,
+      "detail": [
+        "48 15px 21px 0px",
+        "48 15px 21px 0px"
+      ]
+    },
+    "light-1280: blok mermaid mengisi kolom teks": {
+      "ok": true,
+      "detail": [
+        752,
+        752
+      ]
+    },
+    "light-1280: Fit to screen hanya di kaki diagram tinggi": {
+      "ok": true,
+      "detail": [
+        "Fit to screen",
+        null
+      ]
+    },
+    "light-1280: keadaan gagal": {
+      "ok": true,
+      "detail": {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "light-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light-1280: node \"Sign-in flow\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 569.9,
+        "zoomTop": 584.1,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "light-1280: node \"Deploy steps\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 1048.5,
+        "zoomTop": 1062.5,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "light-1280: node \"Diagram\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 393.1,
+        "zoomTop": 407.3,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "light-1280: zoom tersembunyi tanpa hover": {
+      "ok": true
+    },
+    "light-1280: aksi kepala dan zoom tampil saat hover": {
+      "ok": true
+    },
+    "light-1280: isi menu ⋯, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "Save as SVG|Save as PNG|View source"
+    },
+    "light-720: satu bingkai + satu kepala per diagram": {
+      "ok": true,
+      "detail": [
+        {
+          "title": "Diagram",
+          "head": "Diagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Sign-in flow",
+          "head": "Sign-in flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Deploy steps",
+          "head": "Deploy stepsDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": "Fit to screen",
+          "inside": true
+        },
+        {
+          "title": "Broken flow",
+          "head": "Broken flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": false,
+          "error": true,
+          "footer": null,
+          "inside": true
+        }
+      ]
+    },
+    "light-720: aksi kepala artefak": {
+      "ok": true,
+      "detail": [
+        "Copy diagram code",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "light-720: blok mermaid berbingkai, judul sekali, tanpa Expand": {
+      "ok": true,
+      "detail": {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "light-720: kepala blok mermaid sama dengan kartu artefak": {
+      "ok": true,
+      "detail": [
+        "60 15px 21px 0px",
+        "60 15px 21px 0px"
+      ]
+    },
+    "light-720: blok mermaid mengisi kolom teks": {
+      "ok": true,
+      "detail": [
+        648,
+        648
+      ]
+    },
+    "light-720: Fit to screen hanya di kaki diagram tinggi": {
+      "ok": true,
+      "detail": [
+        "Fit to screen",
+        null
+      ]
+    },
+    "light-720: keadaan gagal": {
+      "ok": true,
+      "detail": {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "light-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light-720: node \"Sign-in flow\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 613,
+        "zoomTop": 626.2,
+        "zoomH": 44,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "light-720: node \"Deploy steps\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 1102.6,
+        "zoomTop": 1116.6,
+        "zoomH": 44,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "light-720: node \"Diagram\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 415.1,
+        "zoomTop": 429.1,
+        "zoomH": 44,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "light-720: zoom tersembunyi tanpa hover": {
+      "ok": true
+    },
+    "light-720: aksi kepala dan zoom tampil saat hover": {
+      "ok": true
+    },
+    "light-720: isi menu ⋯, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "Save as SVG|Save as PNG|View source"
+    },
+    "dark-1280: satu bingkai + satu kepala per diagram": {
+      "ok": true,
+      "detail": [
+        {
+          "title": "Diagram",
+          "head": "Diagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Sign-in flow",
+          "head": "Sign-in flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Deploy steps",
+          "head": "Deploy stepsDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": "Fit to screen",
+          "inside": true
+        },
+        {
+          "title": "Broken flow",
+          "head": "Broken flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": false,
+          "error": true,
+          "footer": null,
+          "inside": true
+        }
+      ]
+    },
+    "dark-1280: aksi kepala artefak": {
+      "ok": true,
+      "detail": [
+        "Copy diagram code",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "dark-1280: blok mermaid berbingkai, judul sekali, tanpa Expand": {
+      "ok": true,
+      "detail": {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "dark-1280: kepala blok mermaid sama dengan kartu artefak": {
+      "ok": true,
+      "detail": [
+        "48 15px 21px 0px",
+        "48 15px 21px 0px"
+      ]
+    },
+    "dark-1280: blok mermaid mengisi kolom teks": {
+      "ok": true,
+      "detail": [
+        752,
+        752
+      ]
+    },
+    "dark-1280: Fit to screen hanya di kaki diagram tinggi": {
+      "ok": true,
+      "detail": [
+        "Fit to screen",
+        null
+      ]
+    },
+    "dark-1280: keadaan gagal": {
+      "ok": true,
+      "detail": {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "dark-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-1280: node \"Sign-in flow\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 569.9,
+        "zoomTop": 584.1,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "dark-1280: node \"Deploy steps\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 1048.5,
+        "zoomTop": 1062.5,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "dark-1280: node \"Diagram\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 393.1,
+        "zoomTop": 407.3,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "dark-1280: zoom tersembunyi tanpa hover": {
+      "ok": true
+    },
+    "dark-1280: aksi kepala dan zoom tampil saat hover": {
+      "ok": true
+    },
+    "dark-1280: isi menu ⋯, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "Save as SVG|Save as PNG|View source"
+    },
+    "dark-720: satu bingkai + satu kepala per diagram": {
+      "ok": true,
+      "detail": [
+        {
+          "title": "Diagram",
+          "head": "Diagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Sign-in flow",
+          "head": "Sign-in flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": null,
+          "inside": true
+        },
+        {
+          "title": "Deploy steps",
+          "head": "Deploy stepsDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": true,
+          "error": false,
+          "footer": "Fit to screen",
+          "inside": true
+        },
+        {
+          "title": "Broken flow",
+          "head": "Broken flowDiagram",
+          "headers": 1,
+          "nested": 0,
+          "actions": [
+            "Copy diagram code",
+            "More actions",
+            "Expand to panel"
+          ],
+          "drawn": false,
+          "error": true,
+          "footer": null,
+          "inside": true
+        }
+      ]
+    },
+    "dark-720: aksi kepala artefak": {
+      "ok": true,
+      "detail": [
+        "Copy diagram code",
+        "More actions",
+        "Expand to panel"
+      ]
+    },
+    "dark-720: blok mermaid berbingkai, judul sekali, tanpa Expand": {
+      "ok": true,
+      "detail": {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "dark-720: kepala blok mermaid sama dengan kartu artefak": {
+      "ok": true,
+      "detail": [
+        "60 15px 21px 0px",
+        "60 15px 21px 0px"
+      ]
+    },
+    "dark-720: blok mermaid mengisi kolom teks": {
+      "ok": true,
+      "detail": [
+        648,
+        648
+      ]
+    },
+    "dark-720: Fit to screen hanya di kaki diagram tinggi": {
+      "ok": true,
+      "detail": [
+        "Fit to screen",
+        null
+      ]
+    },
+    "dark-720: keadaan gagal": {
+      "ok": true,
+      "detail": {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    },
+    "dark-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-720: node \"Sign-in flow\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 613,
+        "zoomTop": 626.2,
+        "zoomH": 44,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "dark-720: node \"Deploy steps\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 1102.6,
+        "zoomTop": 1116.6,
+        "zoomH": 44,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "dark-720: node \"Diagram\" tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 415.1,
+        "zoomTop": 429.1,
+        "zoomH": 44,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "dark-720: zoom tersembunyi tanpa hover": {
+      "ok": true
+    },
+    "dark-720: aksi kepala dan zoom tampil saat hover": {
+      "ok": true
+    },
+    "dark-720: isi menu ⋯, aksi kepala tetap tampil": {
+      "ok": true,
+      "detail": "Save as SVG|Save as PNG|View source"
+    },
+    "zoom in lewat klik memperbesar diagram": {
+      "ok": true,
+      "detail": [
+        738,
+        923
+      ]
+    },
+    "keyboard: zoom tampil saat fokus": {
+      "ok": true
+    },
+    "reset zoom lewat Enter": {
+      "ok": true
+    },
+    "keyboard: Tab ke zoom in": {
+      "ok": true,
+      "detail": "Zoom in on diagram"
+    },
+    "klik node menyorot": {
+      "ok": true
+    },
+    "keyboard: aksi kepala tampil saat fokus": {
+      "ok": true
+    },
+    "keyboard: Copy lewat Enter": {
+      "ok": true
+    },
+    "keyboard: Tab ke More actions": {
+      "ok": true,
+      "detail": "More actions"
+    },
+    "keyboard: Tab ke Expand": {
+      "ok": true,
+      "detail": "Expand to panel"
+    },
+    "keyboard: menu terbuka lewat Enter": {
+      "ok": true
+    },
+    "keyboard: Escape menutup menu, fokus kembali ke ⋯": {
+      "ok": true,
+      "detail": "More actions"
+    },
+    "simpan svg": {
+      "ok": true,
+      "detail": [
+        "Sign-in flow.svg"
+      ]
+    },
+    "simpan png": {
+      "ok": true,
+      "detail": [
+        "Sign-in flow.svg",
+        "Sign-in flow.png"
+      ]
+    },
+    "View source membuka kode di bawah kanvas": {
+      "ok": true,
+      "detail": {
+        "top": 0.0000152587890625
+      }
+    },
+    "View source tercentang": {
+      "ok": true
+    },
+    "View source menutup": {
+      "ok": true
+    },
+    "Fit to screen: seluruh diagram muat 420 tanpa scroll": {
+      "ok": true,
+      "detail": {
+        "before": 641,
+        "scroll": 420,
+        "client": 420,
+        "pressed": "true"
+      }
+    },
+    "gagal: menu hanya View source": {
+      "ok": true,
+      "detail": "View source"
+    },
+    "gagal: kode sumber bisa dilihat": {
+      "ok": true
+    },
+    "Try to fix mengirim regenerasi dengan hint galat": {
+      "ok": true,
+      "detail": "http://127.0.0.1:51230/api/chat/stream"
+    },
+    "panel: tanpa bingkai, aksi Copy, ⋯, layar penuh, zoom": {
+      "ok": true,
+      "detail": {
+        "frames": 0,
+        "labels": [
+          "Copy",
+          "Export",
+          "Close",
+          "Copy diagram code",
+          "More actions",
+          "Expand to fullscreen",
+          "Zoom out on diagram",
+          "Reset zoom",
+          "Zoom in on diagram"
+        ]
+      }
+    },
+    "panel: node tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 199.9,
+        "zoomTop": 208.9,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "layar penuh lewat Enter: radius 12, satu tombol keluar, fokus di sana": {
+      "ok": true,
+      "detail": {
+        "radius": "12px",
+        "bg": "rgb(28, 28, 30)",
+        "exits": 1,
+        "focus": "Exit fullscreen"
+      }
+    },
+    "layar penuh: node tidak di bawah kontrol zoom": {
+      "ok": true,
+      "detail": {
+        "lowestBottom": 478.1,
+        "zoomTop": 812.4,
+        "zoomH": 28.8,
+        "lowestHit": false,
+        "hits": 0
+      }
+    },
+    "layar penuh: menu tampil di atas dialog": {
+      "ok": true
+    },
+    "layar penuh: Escape pertama hanya menutup menu": {
+      "ok": true
+    },
+    "layar penuh: View source lewat klik, dialog tetap": {
+      "ok": true
+    },
+    "layar penuh: Escape keluar": {
+      "ok": true
+    },
+    "layar penuh: fokus kembali ke pemicu": {
+      "ok": true,
+      "detail": "Expand to fullscreen"
+    },
+    "layar penuh: tombol keluar lewat klik": {
+      "ok": true
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "geometry": {
+    "light-1280": [
+      {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Sign-in flow",
+        "head": "Sign-in flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Deploy steps",
+        "head": "Deploy stepsDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": "Fit to screen",
+        "inside": true
+      },
+      {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    ],
+    "light-720": [
+      {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Sign-in flow",
+        "head": "Sign-in flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Deploy steps",
+        "head": "Deploy stepsDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": "Fit to screen",
+        "inside": true
+      },
+      {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    ],
+    "dark-1280": [
+      {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Sign-in flow",
+        "head": "Sign-in flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Deploy steps",
+        "head": "Deploy stepsDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": "Fit to screen",
+        "inside": true
+      },
+      {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    ],
+    "dark-720": [
+      {
+        "title": "Diagram",
+        "head": "Diagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Sign-in flow",
+        "head": "Sign-in flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": null,
+        "inside": true
+      },
+      {
+        "title": "Deploy steps",
+        "head": "Deploy stepsDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": true,
+        "error": false,
+        "footer": "Fit to screen",
+        "inside": true
+      },
+      {
+        "title": "Broken flow",
+        "head": "Broken flowDiagram",
+        "headers": 1,
+        "nested": 0,
+        "actions": [
+          "Copy diagram code",
+          "More actions",
+          "Expand to panel"
+        ],
+        "drawn": false,
+        "error": true,
+        "footer": null,
+        "inside": true
+      }
+    ]
+  },
+  "mockup": {
+    "light-1280-n": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(255, 255, 255)",
+        "nodeBorderColor": "rgba(60, 60, 67, 0.4)",
+        "nodeBorderW": 1,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(0, 0, 0)",
+        "edgeColor": "rgba(60, 60, 67, 0.75)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(229, 229, 234)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 13,
+        "zoomBtnColor": "rgb(0, 0, 0)",
+        "zoomBtnH": 26.8,
+        "zoomText": "−|100%|+"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(255, 255, 255)",
+        "nodeBorderColor": "rgba(60, 60, 67, 0.4)",
+        "nodeBorderW": 0.5,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(0, 0, 0)",
+        "edgeColor": "rgba(60, 60, 67, 0.75)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(229, 229, 234)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 12,
+        "zoomBtnColor": "rgb(0, 0, 0)",
+        "zoomBtnH": 24.8,
+        "zoomText": "−|100%|+"
+      },
+      "diffs": [
+        {
+          "key": "zoomBtnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "zoomBtnH",
+          "mockup": 26.8,
+          "app": 24.8
+        }
+      ]
+    },
+    "light-1280-menu": {
+      "mockup": {
+        "menuBg": "rgb(255, 255, 255)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(60, 60, 67, 0.29)",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(242, 242, 247)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(60, 60, 67, 0.29)",
+        "menuRightFromTrigger": -0.2,
+        "menuTopFromTrigger": 4.5
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "light-1280-err": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(215, 0, 21, 0.12)",
+        "calloutColor": "rgb(188, 27, 17)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "700",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 26.8,
+        "fixBg": "rgb(255, 255, 255)",
+        "fixBorderW": 1,
+        "fixBorderColor": "rgba(60, 60, 67, 0.4)",
+        "fixRadius": 8,
+        "fixColor": "rgb(188, 27, 17)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(255, 59, 48, 0.12)",
+        "calloutColor": "rgb(188, 27, 17)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "600",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 26.5,
+        "fixBg": "rgb(255, 255, 255)",
+        "fixBorderW": 0.8,
+        "fixBorderColor": "rgba(60, 60, 67, 0.4)",
+        "fixRadius": 8,
+        "fixColor": "rgb(0, 0, 0)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "diffs": [
+        {
+          "key": "calloutBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "rgba(255, 59, 48, 0.12)"
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
+        },
+        {
+          "key": "fixColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(0, 0, 0)"
+        }
+      ]
+    },
+    "light-720-n": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(255, 255, 255)",
+        "nodeBorderColor": "rgba(60, 60, 67, 0.4)",
+        "nodeBorderW": 1,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(0, 0, 0)",
+        "edgeColor": "rgba(60, 60, 67, 0.75)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(229, 229, 234)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 13,
+        "zoomBtnColor": "rgb(0, 0, 0)",
+        "zoomBtnH": 26.8,
+        "zoomText": "−|100%|+"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 40,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 40,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(60, 60, 67, 0.29)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(255, 255, 255)",
+        "nodeBorderColor": "rgba(60, 60, 67, 0.4)",
+        "nodeBorderW": 0.5,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(0, 0, 0)",
+        "edgeColor": "rgba(60, 60, 67, 0.75)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(229, 229, 234)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 12,
+        "zoomBtnColor": "rgb(0, 0, 0)",
+        "zoomBtnH": 40,
+        "zoomText": "−|100%|+"
+      },
+      "diffs": [
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "zoomBtnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "zoomBtnH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "light-720-menu": {
+      "mockup": {
+        "menuBg": "rgb(255, 255, 255)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(60, 60, 67, 0.29)",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(242, 242, 247)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(60, 60, 67, 0.4)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(0, 0, 0)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(60, 60, 67, 0.29)",
+        "menuRightFromTrigger": -0.2,
+        "menuTopFromTrigger": 4.1
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgb(242, 242, 247)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "light-720-err": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 28,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(215, 0, 21, 0.12)",
+        "calloutColor": "rgb(188, 27, 17)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "700",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 26.8,
+        "fixBg": "rgb(255, 255, 255)",
+        "fixBorderW": 1,
+        "fixBorderColor": "rgba(60, 60, 67, 0.4)",
+        "fixRadius": 8,
+        "fixColor": "rgb(188, 27, 17)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(0, 0, 0)",
+        "typeSize": 12,
+        "typeColor": "rgba(60, 60, 67, 0.75)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 40,
+        "iconBg": "rgb(255, 255, 255)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(60, 60, 67, 0.4)",
+        "iconRadius": 8,
+        "iconColor": "rgba(60, 60, 67, 0.75)",
+        "iconW": 40,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(255, 59, 48, 0.12)",
+        "calloutColor": "rgb(188, 27, 17)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "600",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 40,
+        "fixBg": "rgb(255, 255, 255)",
+        "fixBorderW": 0.8,
+        "fixBorderColor": "rgba(60, 60, 67, 0.4)",
+        "fixRadius": 8,
+        "fixColor": "rgb(0, 0, 0)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "diffs": [
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "calloutBg",
+          "mockup": "rgba(215, 0, 21, 0.12)",
+          "app": "rgba(255, 59, 48, 0.12)"
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
+        },
+        {
+          "key": "fixH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "fixColor",
+          "mockup": "rgb(188, 27, 17)",
+          "app": "rgb(0, 0, 0)"
+        }
+      ]
+    },
+    "dark-1280-n": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(28, 28, 30)",
+        "nodeBorderColor": "rgba(84, 84, 88, 0.9)",
+        "nodeBorderW": 1,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(255, 255, 255)",
+        "edgeColor": "rgba(235, 235, 245, 0.6)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(58, 58, 60)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 13,
+        "zoomBtnColor": "rgb(255, 255, 255)",
+        "zoomBtnH": 26.8,
+        "zoomText": "−|100%|+"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(28, 28, 30)",
+        "nodeBorderColor": "rgba(84, 84, 88, 0.9)",
+        "nodeBorderW": 0.5,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(255, 255, 255)",
+        "edgeColor": "rgba(235, 235, 245, 0.6)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(58, 58, 60)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 12,
+        "zoomBtnColor": "rgb(255, 255, 255)",
+        "zoomBtnH": 24.8,
+        "zoomText": "−|100%|+"
+      },
+      "diffs": [
+        {
+          "key": "zoomBtnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "zoomBtnH",
+          "mockup": 26.8,
+          "app": 24.8
+        }
+      ]
+    },
+    "dark-1280-menu": {
+      "mockup": {
+        "menuBg": "rgb(28, 28, 30)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(84, 84, 88, 0.6)",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(17, 17, 19)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(84, 84, 88, 0.6)",
+        "menuRightFromTrigger": -0.2,
+        "menuTopFromTrigger": 4.5
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(17, 17, 19)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "dark-1280-err": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(255, 69, 58, 0.18)",
+        "calloutColor": "rgb(255, 122, 114)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "700",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 26.8,
+        "fixBg": "rgb(28, 28, 30)",
+        "fixBorderW": 1,
+        "fixBorderColor": "rgba(84, 84, 88, 0.9)",
+        "fixRadius": 8,
+        "fixColor": "rgb(255, 122, 114)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(255, 69, 58, 0.12)",
+        "calloutColor": "rgb(255, 122, 114)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "600",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 26.5,
+        "fixBg": "rgb(28, 28, 30)",
+        "fixBorderW": 0.8,
+        "fixBorderColor": "rgba(84, 84, 88, 0.9)",
+        "fixRadius": 8,
+        "fixColor": "rgb(255, 255, 255)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "diffs": [
+        {
+          "key": "calloutBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "rgba(255, 69, 58, 0.12)"
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
+        },
+        {
+          "key": "fixColor",
+          "mockup": "rgb(255, 122, 114)",
+          "app": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    "dark-720-n": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "bodyLineW": 1,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(28, 28, 30)",
+        "nodeBorderColor": "rgba(84, 84, 88, 0.9)",
+        "nodeBorderW": 1,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(255, 255, 255)",
+        "edgeColor": "rgba(235, 235, 245, 0.6)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(58, 58, 60)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 13,
+        "zoomBtnColor": "rgb(255, 255, 255)",
+        "zoomBtnH": 26.8,
+        "zoomText": "−|100%|+"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 40,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 40,
+        "bodyLineW": 0.8,
+        "bodyLineColor": "rgba(84, 84, 88, 0.6)",
+        "canvasPadT": 18,
+        "canvasPadL": 14,
+        "canvasBg": "rgba(0, 0, 0, 0)",
+        "canvasBorderW": 0,
+        "canvasRadius": 0,
+        "nodeBg": "rgb(28, 28, 30)",
+        "nodeBorderColor": "rgba(84, 84, 88, 0.9)",
+        "nodeBorderW": 0.5,
+        "nodeRadius": 8,
+        "nodeSize": 13,
+        "nodeColor": "rgb(255, 255, 255)",
+        "edgeColor": "rgba(235, 235, 245, 0.6)",
+        "zoomRight": 10,
+        "zoomBottom": 10,
+        "zoomBg": "rgb(58, 58, 60)",
+        "zoomRadius": 8,
+        "zoomPad": 2,
+        "zoomGap": 2,
+        "zoomBtnPadT": 4,
+        "zoomBtnPadL": 12,
+        "zoomBtnRadius": 6,
+        "zoomBtnSize": 12,
+        "zoomBtnColor": "rgb(255, 255, 255)",
+        "zoomBtnH": 40,
+        "zoomText": "−|100%|+"
+      },
+      "diffs": [
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "zoomBtnSize",
+          "mockup": 13,
+          "app": 12
+        },
+        {
+          "key": "zoomBtnH",
+          "mockup": 26.8,
+          "app": 40
+        }
+      ]
+    },
+    "dark-720-menu": {
+      "mockup": {
+        "menuBg": "rgb(28, 28, 30)",
+        "menuBorderW": 1,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 4,
+        "itemPadT": 6,
+        "itemPadL": 10,
+        "itemRadius": 6,
+        "itemSize": 13,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(84, 84, 88, 0.6)",
+        "menuRightFromTrigger": 0,
+        "menuTopFromTrigger": 4
+      },
+      "app": {
+        "menuBg": "rgb(17, 17, 19)",
+        "menuBorderW": 0.8,
+        "menuBorderColor": "rgba(84, 84, 88, 0.9)",
+        "menuRadius": 12,
+        "menuPad": 3,
+        "itemPadT": 5,
+        "itemPadL": 8,
+        "itemRadius": 6,
+        "itemSize": 12,
+        "itemColor": "rgb(255, 255, 255)",
+        "items": "Save as SVG|Save as PNG|View source",
+        "sepH": 0.5,
+        "sepColor": "rgba(84, 84, 88, 0.6)",
+        "menuRightFromTrigger": -0.2,
+        "menuTopFromTrigger": 4.1
+      },
+      "diffs": [
+        {
+          "key": "menuBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgb(17, 17, 19)"
+        },
+        {
+          "key": "menuPad",
+          "mockup": 4,
+          "app": 3
+        },
+        {
+          "key": "itemPadT",
+          "mockup": 6,
+          "app": 5
+        },
+        {
+          "key": "itemPadL",
+          "mockup": 10,
+          "app": 8
+        },
+        {
+          "key": "itemSize",
+          "mockup": 13,
+          "app": 12
+        }
+      ]
+    },
+    "dark-720-err": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 1,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 15,
+        "actsCenter": 0,
+        "iconH": 28,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 1,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 28,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(255, 69, 58, 0.18)",
+        "calloutColor": "rgb(255, 122, 114)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "700",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 26.8,
+        "fixBg": "rgb(28, 28, 30)",
+        "fixBorderW": 1,
+        "fixBorderColor": "rgba(84, 84, 88, 0.9)",
+        "fixRadius": 8,
+        "fixColor": "rgb(255, 122, 114)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderW": 0.8,
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "headPadT": 10,
+        "headPadL": 14,
+        "headGap": 8,
+        "titleSize": 15,
+        "titleWeight": "600",
+        "titleColor": "rgb(255, 255, 255)",
+        "typeSize": 12,
+        "typeColor": "rgba(235, 235, 245, 0.6)",
+        "actsGap": 4,
+        "actsRight": 14.8,
+        "actsCenter": 0,
+        "iconH": 40,
+        "iconBg": "rgb(28, 28, 30)",
+        "iconBorderW": 0.8,
+        "iconBorderColor": "rgba(84, 84, 88, 0.9)",
+        "iconRadius": 8,
+        "iconColor": "rgba(235, 235, 245, 0.6)",
+        "iconW": 40,
+        "secPadT": 10,
+        "secPadL": 14,
+        "calloutBg": "rgba(255, 69, 58, 0.12)",
+        "calloutColor": "rgb(255, 122, 114)",
+        "calloutRadius": 8,
+        "calloutPadT": 8,
+        "calloutPadL": 10,
+        "calloutGap": 10,
+        "calloutSize": 12,
+        "calloutBorderW": 0,
+        "boldWeight": "600",
+        "boldText": "Could not draw this diagram.",
+        "fixH": 40,
+        "fixBg": "rgb(28, 28, 30)",
+        "fixBorderW": 0.8,
+        "fixBorderColor": "rgba(84, 84, 88, 0.9)",
+        "fixRadius": 8,
+        "fixColor": "rgb(255, 255, 255)",
+        "fixSize": 13,
+        "fixWeight": "400",
+        "fixPadL": 10,
+        "fixText": "Try to fix"
+      },
+      "diffs": [
+        {
+          "key": "iconH",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "iconW",
+          "mockup": 28,
+          "app": 40
+        },
+        {
+          "key": "calloutBg",
+          "mockup": "rgba(255, 69, 58, 0.18)",
+          "app": "rgba(255, 69, 58, 0.12)"
+        },
+        {
+          "key": "boldWeight",
+          "mockup": "700",
+          "app": "600"
+        },
+        {
+          "key": "fixH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "fixColor",
+          "mockup": "rgb(255, 122, 114)",
+          "app": "rgb(255, 255, 255)"
+        }
+      ]
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}
