@@ -1,7 +1,7 @@
 # Fase 26c.0: ADR dan mockup kartu Connect
 - Status: berhenti (batas compact); menunggu main chat memecah sisa pekerjaan
 - Diperbarui: 2026-12-03 (sesi lanjutan 26c.0, Sonnet 5.5)
-- Branch / worktree: claude/gifted-engelbart-cccec0 di D:\VSCode\Works-AI-Agent\.claude\worktreesase-26-6-audit-1fe8fe (cabang lama claude/fase-26c-0-adr-f3aa12 jangan dipakai lagi)
+- Branch / worktree: claude/gifted-engelbart-cccec0 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-26-6-audit-1fe8fe (cabang lama claude/fase-26c-0-adr-f3aa12 jangan dipakai lagi)
 - Langkah terakhir selesai: ADR §13 + log keputusan (commit 52e66fdd, sudah di-push); berkas mockup ditulis
 - Langkah berikutnya: lihat "Sisa pekerjaan"
 - Menunggu: main chat
