@@ -229,7 +229,6 @@ export function ChatMessageItem({
         <ChatSuggestionChips
           suggestions={m.suggestions}
           note={m.note}
-          fileName={m.fileNames?.[0]}
           disabled={pending}
           onPick={onSend}
         />

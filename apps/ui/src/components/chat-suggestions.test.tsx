@@ -13,14 +13,14 @@ const suggestions = [
 
 function setup(props: Partial<React.ComponentProps<typeof ChatSuggestionChips>> = {}) {
   const onPick = vi.fn();
-  render(<ChatSuggestionChips suggestions={suggestions} fileName="report.pdf" onPick={onPick} {...props} />);
+  render(<ChatSuggestionChips suggestions={suggestions} onPick={onPick} {...props} />);
   return { onPick, dialog: screen.getByRole("dialog", { name: "Suggestions" }) };
 }
 
 describe("ChatSuggestionChips", () => {
   it("renders numbered rows, the hint and Skip, with the first row highlighted", () => {
     setup();
-    expect(screen.getByText("Suggestions for report.pdf")).toBeTruthy();
+    expect(screen.getByText("What would you like to do next?")).toBeTruthy();
     expect(screen.getByText("↑↓ to move · Enter to pick")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Summarize this/ }).hasAttribute("data-active")).toBe(true);
     expect(screen.getByRole("button", { name: /Turn it into a table/ }).hasAttribute("data-active")).toBe(false);

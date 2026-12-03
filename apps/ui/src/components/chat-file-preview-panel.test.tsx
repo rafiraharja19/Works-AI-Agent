@@ -211,7 +211,7 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
     );
 
     expect(screen.getByText("Approach Options")).toBeTruthy();
-    expect(screen.getByText("Artifact · Approach Options")).toBeTruthy();
+    expect(screen.getByText("Artifact · Options")).toBeTruthy();
     expect(screen.getByText("Refactor bertahap")).toBeTruthy();
     expect(screen.getByText("Tulis ulang modul")).toBeTruthy();
     expect(document.body.textContent).not.toContain("This visual can't be shown.");

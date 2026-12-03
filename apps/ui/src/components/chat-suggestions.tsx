@@ -16,13 +16,11 @@ const KEY = "flex size-5 shrink-0 items-center justify-center rounded-item bg-su
 export function ChatSuggestionChips({
   suggestions,
   note,
-  fileName,
   disabled,
   onPick,
 }: {
   suggestions: FileSuggestion[];
   note?: string;
-  fileName?: string;
   disabled?: boolean;
   onPick: (label: string) => void;
 }) {
@@ -69,7 +67,7 @@ export function ChatSuggestionChips({
     >
       <div className="flex items-center gap-2 py-2 pl-3.5 pr-2">
         <Sparkles className="icon-md text-muted-foreground" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-callout font-semibold">{`Suggestions for ${fileName ?? "file"}`}</p>
+        <p className="min-w-0 flex-1 truncate text-callout font-semibold">What would you like to do next?</p>
         <IconButton label="Close suggestions" size="sm" onClick={() => setDismissed(true)}>
           <X aria-hidden />
         </IconButton>
