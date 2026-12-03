@@ -51,6 +51,7 @@ describe("ChatArtifactAction (25b.8)", () => {
   it("Approve all mengirim semua operasi tertunda; status per baris", async () => {
     const { row, sent } = setup();
     click("Approve all");
+    click("Yes, delete");
     await waitFor(() => expect(row("a").getByText("✓ Created")).toBeTruthy());
     expect(row("b").getByText("✓ Updated")).toBeTruthy();
     expect(row("c").getByText("✓ Applied")).toBeTruthy();
@@ -77,6 +78,7 @@ describe("ChatArtifactAction (25b.8)", () => {
     expect(row("a").queryByRole("button", { name: "Reject" })).toBeNull();
     fireEvent.click(row("a").getByRole("button", { name: "Done editing" }));
     click("Approve all");
+    click("Yes, delete");
     await waitFor(() => expect(row("a").getByText("✓ Created")).toBeTruthy());
     expect(sent()[0]![0]).toEqual({ id: "a", decision: "approve", payload_override: { detail: "2 liters" } });
   });
@@ -104,9 +106,39 @@ describe("ChatArtifactAction (25b.8)", () => {
     expect(sent()).toEqual([[{ id: "c", decision: "approve", payload_override: undefined }]]);
   });
 
+  it("Approve all tanpa hapus langsung mengirim", async () => {
+    const { sent } = setup(THREE.slice(0, 2));
+    click("Approve all");
+    expect(screen.queryByText("Delete for sure?")).toBeNull();
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]!.map((d) => d.decision)).toEqual(["approve", "approve"]);
+  });
+
+  it("Approve all memuat hapus: konfirmasi di kaki; Cancel tidak mengirim, Yes menerapkan semua", async () => {
+    const { container, row, sent } = setup();
+    click("Approve all");
+    expect(container.querySelector("[data-delete-confirm]")!.closest("[data-action-row]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve all" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject all" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+    click("Cancel");
+    expect(screen.queryByText("Delete for sure?")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Approve all" }));
+    expect(sent()).toHaveLength(0);
+    click("Approve all");
+    fireEvent.click(row("a").getByRole("button", { name: "Edit" }));
+    expect(screen.queryByText("Delete for sure?")).toBeNull();
+    click("Done editing");
+    click("Approve all");
+    click("Yes, delete");
+    await waitFor(() => expect(row("c").getByText("✓ Applied")).toBeTruthy());
+    expect(sent()).toEqual([["a", "b", "c"].map((id) => ({ id, decision: "approve", payload_override: undefined }))]);
+  });
+
   it("gagal per operasi menampilkan detail; respons gagal menampilkan galat di kaki", async () => {
     const { row } = setup(THREE, (d) => ({ ok: true, results: d.map((item) => ({ id: item.id, status: "failed", detail: "Task not found" })) }));
     click("Approve all");
+    click("Yes, delete");
     await waitFor(() => expect(row("b").getByText("Task not found").className).toContain("text-destructive-text"));
     cleanup();
     setup(THREE, () => ({ ok: false }));

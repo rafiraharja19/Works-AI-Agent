@@ -248,6 +248,18 @@ try {
       await compare("edit", theme, width);
       await click(button(row("op-create"), "Done editing"));
 
+      // 25b.23: Approve all multi-operasi yang memuat hapus meminta konfirmasi di kaki; Cancel tidak menerapkan apa pun.
+      await open(ids.view);
+      const untouched = JSON.stringify(reminders());
+      await click(foot("Approve all"));
+      const c = await ev(`(() => { const el = ${CARD}, f = el.lastElementChild, b = el.getBoundingClientRect(); return { text: f.textContent, buttons: [...f.querySelectorAll('button')].map((x) => x.textContent.trim()).join("|"), focus: ${focused}, inside: [...f.querySelectorAll('button')].every((x) => { const q = x.getBoundingClientRect(); return q.left >= b.left && q.right <= b.right + 0.5; }), hscroll: document.documentElement.scrollWidth > window.innerWidth }; })()`);
+      check(`${tag}: Approve all memuat hapus — konfirmasi di kaki`, c.text.includes("Delete for sure?") && c.buttons === "Yes, delete|Cancel" && c.focus === "Cancel" && c.inside && !c.hscroll, c);
+      await ev(`${CARD}.scrollIntoView({ block: "center" })`);
+      await shot(`${tag}-confirm-all`);
+      await click(foot("Cancel"));
+      await sleep(500);
+      check(`${tag}: Cancel mengembalikan kaki, tidak ada yang diterapkan`, (await ev(`!!${foot("Approve all")} && !!${foot("Reject all")} && ${CARD}.querySelectorAll('[data-action-row] button').length === 3`)) && JSON.stringify(reminders()) === untouched);
+
       await open(ids.single);
       await click(foot("Approve all"));
       check(`${tag}: konfirmasi hapus tampil`, (await text("op-delete")).includes("Delete for sure?"));
@@ -311,6 +323,8 @@ try {
 
   // Approve all: satu operasi gagal di backend (complete tanpa reminder_id), sisanya diterapkan.
   await enterOn(foot("Approve all"));
+  check("keyboard: Approve all memuat hapus meminta konfirmasi, fokus di Cancel", (await ev(focused)) === "Cancel" && !reminders().some((r) => r.title === "Buy oat milk"), await ev(focused));
+  await enterOn(foot("Yes, delete"));
   check("gagal: detail backend tampil di baris", await waitFor(async () => (await text("op-broken")).includes("reminder_id is missing."), 15000), await text("op-broken"));
   check("keyboard: Approve all menerapkan sisanya", await waitFor(async () => (await text("op-create")).includes("✓ Created") && (await text("op-update")).includes("✓ Updated") && (await text("op-delete")).includes("✓ Applied"), 15000));
   check("kaki hilang setelah semua diputuskan", await ev(`!${foot("Approve all")}`));
