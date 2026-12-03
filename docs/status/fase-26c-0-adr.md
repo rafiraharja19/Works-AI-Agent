@@ -1,21 +1,21 @@
 # Fase 26c.0: ADR dan mockup kartu Connect
-- Status: berhenti (2 kali compact); menunggu main chat memecah sisa pekerjaan
-- Diperbarui: 2026-12-03 (sesi 26c.0, Sonnet 5.5)
-- Branch / worktree: claude/fase-26c-0-adr-f3aa12 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-26-6c-dokumen-e20b56
-- Langkah terakhir selesai: cek kode dan semua pertanyaan teks/visual ke pemilik (hasil di bawah)
+- Status: berhenti (batas compact); menunggu main chat memecah sisa pekerjaan
+- Diperbarui: 2026-12-03 (sesi lanjutan 26c.0, Sonnet 5.5)
+- Branch / worktree: claude/gifted-engelbart-cccec0 di D:\VSCode\Works-AI-Agent\.claude\worktreesase-26-6-audit-1fe8fe (cabang lama claude/fase-26c-0-adr-f3aa12 jangan dipakai lagi)
+- Langkah terakhir selesai: ADR §13 + log keputusan (commit 52e66fdd, sudah di-push); berkas mockup ditulis
 - Langkah berikutnya: lihat "Sisa pekerjaan"
 - Menunggu: main chat
 - Rencana disetujui: docs/design/rencana-fase-26c.md
-- Bahan: apps/ui/src/components/secret-card/secret-card.tsx, docs/design/works-design.md
+- Bahan: docs/design/mockup-fase-26c.html, docs/ARCHITECTURE.md §13, docs/design/works-design.md §12
 - Aturan khusus alur: hanya dokumen, mockup, screenshot; berhenti di PR; jangan merge, jangan mulai 26c.1/26c.4
 
-## Sisa pekerjaan (belum ada yang ditulis)
-1. ADR §13 "ADR Fase 26c: kartu Connect connector/MCP" di akhir `docs/ARCHITECTURE.md`: kontrak `request_connection(server, reason)`, keadaan dari backend, `question.kind = "connect"`, resume diputuskan dari status `mcp_manager` (bukan teks jawaban), `needs_connection` untuk subagen, `requires.mcp` pada skill, kebijakan kanal, prinsip keamanan, hasil cek kode dan keputusan pemilik di bawah. Tambah satu baris di log keputusan `docs/design/works-design.md` Lampiran A (baris terakhir sekitar 575).
-2. Berkas baru `docs/design/mockup-fase-26c.html`: 4 keadaan (sign_in, missing_env, approve dengan OSV, install) × 5 status (menunggu, berjalan, berhasil, gagal + Retry, dibatalkan), chat dan Inbox, terang dan gelap, 720 dan 1280. Aturan mockup: works-design.md §12. Salin token/komponen dari `docs/design/mockup-fase-25-34.html` (CSS baris 7–293; `chatFrame` ~333; kartu rahasia ~355–364; chips dan hash URL ~485–537). Jangan ubah mockup lain.
-3. Screenshot terang+gelap ke `docs/design/screenshots/fase-26c-0/` (skrip Playwright atau `apps/desktop/test/cdp.mjs` yang menulis PNG), kirim ke pemilik lewat SendUserFile, agen melihat maksimal 2 gambar scale 0.5.
-4. PR docs-only ke `main` (body diakhiri baris Claude Code), baca CI lewat tool ccd_pr, berhenti; merge hanya dengan izin pemilik.
+## Sisa pekerjaan
+1. Uji mockup di browser. Yang sudah dicek hanya sintaks JS (`node`, lolos); render, klik, dan tampilan belum pernah dilihat. Hash URL: `#v=chat|inbox|kanal&state=sign_in|missing_env|approve|install&st=wait|run|ok|fail|cancel&phase=0..2&code=<kode>&details=1&osv=clean|advisories|unchecked|malware&step=review&w=720|1280&theme=light|dark&bare=1`.
+2. Pilihan yang dibuat mockup di luar 14 keputusan; periksa lalu tanyakan ke pemilik: tombol Cancel terkunci saat menyimpan/memasang/menyambung (aktif saat menunggu sign-in); tombol utama disembunyikan saat sign_in berjalan; tombol Show per field; baris "Open chat" dan lencana "Done" di Inbox; teks jawaban contoh sesudah berhasil/dibatalkan; catatan peringatan di tab Kanal.
+3. Screenshot terang+gelap ke `docs/design/screenshots/fase-26c-0/` (ADR §13 sudah menautkan folder ini; belum ada), kirim ke pemilik lewat SendUserFile, agen melihat maksimal 2 gambar scale 0.5.
+4. PR docs-only ke `main` dari cabang ini (belum dibuka), body diakhiri baris Claude Code, baca CI lewat tool ccd_pr, berhenti; merge hanya dengan izin pemilik.
 
-Belum dibaca: aturan kerja di `docs/PLAN.md`.
+Saran pemecahan: satu sesi untuk butir 1-4 dengan konteks "fresh", mulai dari head cabang ini. Belum dibaca: aturan kerja di `docs/PLAN.md`.
 
 ## Hasil cek kode (services/agent)
 ### Tool MCP baru bisa dipakai di giliran yang sama sesudah resume: YA
