@@ -1,0 +1,808 @@
+{
+ "pages": {
+  "settings-light-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "tasks-light-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "New scheduled task"
+   ]
+  },
+  "inbox-light-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "knowledge-light-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "Add memory"
+   ]
+  },
+  "skills-light-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "settings-light-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "tasks-light-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "New scheduled task"
+   ]
+  },
+  "inbox-light-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "knowledge-light-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "Add memory"
+   ]
+  },
+  "skills-light-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "settings-dark-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "tasks-dark-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "New scheduled task"
+   ]
+  },
+  "inbox-dark-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "knowledge-dark-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "Add memory"
+   ]
+  },
+  "skills-dark-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "settings-dark-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "tasks-dark-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "New scheduled task"
+   ]
+  },
+  "inbox-dark-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "knowledge-dark-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": [
+    "Add memory"
+   ]
+  },
+  "skills-dark-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "onboarding-light-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "onboarding-light-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "onboarding-dark-1280": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  },
+  "onboarding-dark-720": {
+   "scrollX": 0,
+   "clipped": [],
+   "twoPrimary": []
+  }
+ },
+ "errors": [],
+ "focus": [
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Chat",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgb(255, 255, 255)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Appearance",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Notifications",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Personal",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Models & keys",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Usage & budget",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Approvals & safety",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Access",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Automations",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Subagents",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Coding agents",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Browser & vault",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Remote",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Data & backups",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Desktop",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Diagnostics",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "",
+   "name": "Close",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "radio",
+   "name": "Collapsed",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "radio",
+   "name": "Standard",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "switch",
+   "name": "Show style dashboard",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgb(0, 122, 255)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "INPUT",
+   "type": "search",
+   "role": "combobox",
+   "name": "Search settings",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgb(255, 255, 255)",
+   "border": "rgba(60, 60, 67, 0.4)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Chat",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgb(255, 255, 255)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Appearance",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Notifications",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Personal",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Models & keys",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Usage & budget",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Approvals & safety",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Access",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Automations",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Subagents",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Coding agents",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Browser & vault",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Remote",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Data & backups",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Desktop",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Diagnostics",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "",
+   "name": "Close",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "radio",
+   "name": "Collapsed",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "radio",
+   "name": "Standard",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "switch",
+   "name": "Show style dashboard",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgb(0, 122, 255)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "INPUT",
+   "type": "search",
+   "role": "combobox",
+   "name": "Search settings",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgb(255, 255, 255)",
+   "border": "rgba(60, 60, 67, 0.4)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Chat",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgb(255, 255, 255)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Appearance",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Notifications",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Personal",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Models & keys",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Usage & budget",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Approvals & safety",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Access",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Automations",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Subagents",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Coding agents",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Browser & vault",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Remote",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Data & backups",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Desktop",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "A",
+   "type": "",
+   "role": "",
+   "name": "Diagnostics",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "",
+   "name": "Close",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "role": "radio",
+   "name": "Collapsed",
+   "visible": true,
+   "outline": "none",
+   "shadow": "none",
+   "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
+   "border": "rgba(60, 60, 67, 0.29)"
+  }
+ ],
+ "convs": {
+  "detail": {
+   "code": "token_required"
+  }
+ }
+}

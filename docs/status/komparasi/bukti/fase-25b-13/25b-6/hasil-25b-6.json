@@ -1,0 +1,1362 @@
+{
+  "checks": {
+    "tiga kartu grafik tampil": {
+      "ok": true
+    },
+    "light-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light-1280: satu bingkai per grafik, tanpa legenda Recharts, isi di dalam kartu": {
+      "ok": true,
+      "detail": [
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        }
+      ]
+    },
+    "light-1280: trek 6, kenop 16 (diukur dari piksel)": {
+      "ok": true,
+      "detail": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 15,
+        "fillColor": "#007aff",
+        "restColor": "#e5e5ea",
+        "knobColor": "#ffffff"
+      }
+    },
+    "light-1280: slider diseret tetikus mengubah nilai, angka, isi, dan grafik": {
+      "ok": true,
+      "detail": {
+        "before": "1.4",
+        "after": "0.5",
+        "shown": "0.50",
+        "fill": "0.25"
+      }
+    },
+    "light-1280: panah kanan menambah satu langkah dan mengubah grafik": {
+      "ok": true,
+      "detail": "0.6"
+    },
+    "light-1280: panah kiri mengurangi satu langkah": {
+      "ok": true
+    },
+    "light-1280: End/Home ke ujung": {
+      "ok": true,
+      "detail": [
+        "2",
+        "0"
+      ]
+    },
+    "light-1280: Tab pindah ke slider berikutnya": {
+      "ok": true,
+      "detail": "Frequency b"
+    },
+    "light-1280: nilai kembali 1.40": {
+      "ok": true
+    },
+    "light-1280: Show analysis membuka analisis": {
+      "ok": true,
+      "detail": {
+        "pressed": "true",
+        "text": true
+      }
+    },
+    "light-1280: Show analysis tertutup lewat Enter": {
+      "ok": true
+    },
+    "light-1280: klik legenda menyembunyikan seri": {
+      "ok": true,
+      "detail": 1
+    },
+    "light-1280: Enter menampilkan seri lagi": {
+      "ok": true,
+      "detail": 2
+    },
+    "light-1280: 10 seri dilipat jadi 6": {
+      "ok": true,
+      "detail": 6
+    },
+    "light-1280: Show more membuka 10 seri": {
+      "ok": true,
+      "detail": 10
+    },
+    "light-1280: Show less melipat lagi": {
+      "ok": true,
+      "detail": 6
+    },
+    "light-1280: tooltip popover radius 12 berbayang": {
+      "ok": true,
+      "detail": {
+        "radius": "12px",
+        "bg": "rgb(242, 242, 247)",
+        "shadow": true,
+        "size": "12px",
+        "pop": "#f2f2f7"
+      }
+    },
+    "light-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light-720: satu bingkai per grafik, tanpa legenda Recharts, isi di dalam kartu": {
+      "ok": true,
+      "detail": [
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        }
+      ]
+    },
+    "light-720: trek 6, kenop 16 (diukur dari piksel)": {
+      "ok": true,
+      "detail": {
+        "trackH": 7,
+        "restH": 7,
+        "knobW": 15,
+        "fillColor": "#007aff",
+        "restColor": "#e5e5ea",
+        "knobColor": "#ffffff"
+      }
+    },
+    "light-720: slider diseret tetikus mengubah nilai, angka, isi, dan grafik": {
+      "ok": true,
+      "detail": {
+        "before": "1.4",
+        "after": "0.5",
+        "shown": "0.50",
+        "fill": "0.25"
+      }
+    },
+    "light-720: panah kanan menambah satu langkah dan mengubah grafik": {
+      "ok": true,
+      "detail": "0.6"
+    },
+    "light-720: panah kiri mengurangi satu langkah": {
+      "ok": true
+    },
+    "light-720: End/Home ke ujung": {
+      "ok": true,
+      "detail": [
+        "2",
+        "0"
+      ]
+    },
+    "light-720: Tab pindah ke slider berikutnya": {
+      "ok": true,
+      "detail": "Frequency b"
+    },
+    "light-720: nilai kembali 1.40": {
+      "ok": true
+    },
+    "light-720: Show analysis membuka analisis": {
+      "ok": true,
+      "detail": {
+        "pressed": "true",
+        "text": true
+      }
+    },
+    "light-720: Show analysis tertutup lewat Enter": {
+      "ok": true
+    },
+    "light-720: klik legenda menyembunyikan seri": {
+      "ok": true,
+      "detail": 1
+    },
+    "light-720: Enter menampilkan seri lagi": {
+      "ok": true,
+      "detail": 2
+    },
+    "light-720: 10 seri dilipat jadi 6": {
+      "ok": true,
+      "detail": 6
+    },
+    "light-720: Show more membuka 10 seri": {
+      "ok": true,
+      "detail": 10
+    },
+    "light-720: Show less melipat lagi": {
+      "ok": true,
+      "detail": 6
+    },
+    "light-720: tooltip popover radius 12 berbayang": {
+      "ok": true,
+      "detail": {
+        "radius": "12px",
+        "bg": "rgb(242, 242, 247)",
+        "shadow": true,
+        "size": "12px",
+        "pop": "#f2f2f7"
+      }
+    },
+    "dark-1280: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-1280: satu bingkai per grafik, tanpa legenda Recharts, isi di dalam kartu": {
+      "ok": true,
+      "detail": [
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        }
+      ]
+    },
+    "dark-1280: trek 6, kenop 16 (diukur dari piksel)": {
+      "ok": true,
+      "detail": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 15,
+        "fillColor": "#0a84ff",
+        "restColor": "#3a3a3c",
+        "knobColor": "#ffffff"
+      }
+    },
+    "dark-1280: slider diseret tetikus mengubah nilai, angka, isi, dan grafik": {
+      "ok": true,
+      "detail": {
+        "before": "1.4",
+        "after": "0.5",
+        "shown": "0.50",
+        "fill": "0.25"
+      }
+    },
+    "dark-1280: panah kanan menambah satu langkah dan mengubah grafik": {
+      "ok": true,
+      "detail": "0.6"
+    },
+    "dark-1280: panah kiri mengurangi satu langkah": {
+      "ok": true
+    },
+    "dark-1280: End/Home ke ujung": {
+      "ok": true,
+      "detail": [
+        "2",
+        "0"
+      ]
+    },
+    "dark-1280: Tab pindah ke slider berikutnya": {
+      "ok": true,
+      "detail": "Frequency b"
+    },
+    "dark-1280: nilai kembali 1.40": {
+      "ok": true
+    },
+    "dark-1280: Show analysis membuka analisis": {
+      "ok": true,
+      "detail": {
+        "pressed": "true",
+        "text": true
+      }
+    },
+    "dark-1280: Show analysis tertutup lewat Enter": {
+      "ok": true
+    },
+    "dark-1280: klik legenda menyembunyikan seri": {
+      "ok": true,
+      "detail": 1
+    },
+    "dark-1280: Enter menampilkan seri lagi": {
+      "ok": true,
+      "detail": 2
+    },
+    "dark-1280: 10 seri dilipat jadi 6": {
+      "ok": true,
+      "detail": 6
+    },
+    "dark-1280: Show more membuka 10 seri": {
+      "ok": true,
+      "detail": 10
+    },
+    "dark-1280: Show less melipat lagi": {
+      "ok": true,
+      "detail": 6
+    },
+    "dark-1280: tooltip popover radius 12 berbayang": {
+      "ok": true,
+      "detail": {
+        "radius": "12px",
+        "bg": "rgb(17, 17, 19)",
+        "shadow": true,
+        "size": "12px",
+        "pop": "#111113"
+      }
+    },
+    "dark-720: tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark-720: satu bingkai per grafik, tanpa legenda Recharts, isi di dalam kartu": {
+      "ok": true,
+      "detail": [
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        },
+        {
+          "headers": 1,
+          "nested": 0,
+          "legendBoxed": false,
+          "inside": true
+        }
+      ]
+    },
+    "dark-720: trek 6, kenop 16 (diukur dari piksel)": {
+      "ok": true,
+      "detail": {
+        "trackH": 7,
+        "restH": 7,
+        "knobW": 15,
+        "fillColor": "#0a84ff",
+        "restColor": "#3a3a3c",
+        "knobColor": "#ffffff"
+      }
+    },
+    "dark-720: slider diseret tetikus mengubah nilai, angka, isi, dan grafik": {
+      "ok": true,
+      "detail": {
+        "before": "1.4",
+        "after": "0.5",
+        "shown": "0.50",
+        "fill": "0.25"
+      }
+    },
+    "dark-720: panah kanan menambah satu langkah dan mengubah grafik": {
+      "ok": true,
+      "detail": "0.6"
+    },
+    "dark-720: panah kiri mengurangi satu langkah": {
+      "ok": true
+    },
+    "dark-720: End/Home ke ujung": {
+      "ok": true,
+      "detail": [
+        "2",
+        "0"
+      ]
+    },
+    "dark-720: Tab pindah ke slider berikutnya": {
+      "ok": true,
+      "detail": "Frequency b"
+    },
+    "dark-720: nilai kembali 1.40": {
+      "ok": true
+    },
+    "dark-720: Show analysis membuka analisis": {
+      "ok": true,
+      "detail": {
+        "pressed": "true",
+        "text": true
+      }
+    },
+    "dark-720: Show analysis tertutup lewat Enter": {
+      "ok": true
+    },
+    "dark-720: klik legenda menyembunyikan seri": {
+      "ok": true,
+      "detail": 1
+    },
+    "dark-720: Enter menampilkan seri lagi": {
+      "ok": true,
+      "detail": 2
+    },
+    "dark-720: 10 seri dilipat jadi 6": {
+      "ok": true,
+      "detail": 6
+    },
+    "dark-720: Show more membuka 10 seri": {
+      "ok": true,
+      "detail": 10
+    },
+    "dark-720: Show less melipat lagi": {
+      "ok": true,
+      "detail": 6
+    },
+    "dark-720: tooltip popover radius 12 berbayang": {
+      "ok": true,
+      "detail": {
+        "radius": "12px",
+        "bg": "rgb(17, 17, 19)",
+        "shadow": true,
+        "size": "12px",
+        "pop": "#111113"
+      }
+    },
+    "tidak ada error konsol": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "geometry": {},
+  "mockup": {
+    "light-1280-chart": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 242.4,
+        "plotW": 650,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(60, 60, 67, 0.75)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(60, 60, 67, 0.75)",
+        "legendH": 27.4,
+        "itemGap": 6,
+        "itemH": 17.4,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(0, 122, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 242,
+        "plotW": 738.4,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(60, 60, 67, 0.75)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(60, 60, 67, 0.75)",
+        "legendH": 26.8,
+        "itemGap": 6,
+        "itemH": 16.8,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(0, 122, 255)"
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "plotW",
+          "mockup": 650,
+          "app": 738.4
+        },
+        {
+          "key": "legendH",
+          "mockup": 27.4,
+          "app": 26.8
+        },
+        {
+          "key": "itemH",
+          "mockup": 17.4,
+          "app": 16.8
+        }
+      ]
+    },
+    "light-1280-param": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 221,
+        "plotW": 650,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 34.4,
+        "rowLineW": 1,
+        "rowLineColor": "rgba(60, 60, 67, 0.29)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(60, 60, 67, 0.75)",
+        "controlW": 460,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(0, 0, 0)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 1,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "btnH": 26.8,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(0, 98, 204)",
+        "btnBg": "rgb(255, 255, 255)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 220,
+        "plotW": 738.4,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 33.6,
+        "rowLineW": 0.8,
+        "rowLineColor": "rgba(60, 60, 67, 0.29)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(60, 60, 67, 0.75)",
+        "controlW": 548.4,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(0, 0, 0)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "btnH": 26.5,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(0, 98, 204)",
+        "btnBg": "rgba(0, 0, 0, 0)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "boxH",
+          "mockup": 221,
+          "app": 220
+        },
+        {
+          "key": "plotW",
+          "mockup": 650,
+          "app": 738.4
+        },
+        {
+          "key": "rowH",
+          "mockup": 34.4,
+          "app": 33.6
+        },
+        {
+          "key": "controlW",
+          "mockup": 460,
+          "app": 548.4
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    "light-1280-slider": {
+      "mockup": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 14,
+        "fillColor": "#007aff",
+        "restColor": "#e5e5ea",
+        "knobColor": "#ffffff"
+      },
+      "app": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 15,
+        "fillColor": "#007aff",
+        "restColor": "#e5e5ea",
+        "knobColor": "#ffffff"
+      },
+      "diffs": []
+    },
+    "light-720-chart": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 242.4,
+        "plotW": 624,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(60, 60, 67, 0.75)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(60, 60, 67, 0.75)",
+        "legendH": 27.4,
+        "itemGap": 6,
+        "itemH": 17.4,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(0, 122, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 242,
+        "plotW": 634.4,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(60, 60, 67, 0.75)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(60, 60, 67, 0.75)",
+        "legendH": 50,
+        "itemGap": 6,
+        "itemH": 40,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(0, 122, 255)"
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "plotW",
+          "mockup": 624,
+          "app": 634.4
+        },
+        {
+          "key": "legendH",
+          "mockup": 27.4,
+          "app": 50
+        },
+        {
+          "key": "itemH",
+          "mockup": 17.4,
+          "app": 40
+        }
+      ]
+    },
+    "light-720-param": {
+      "mockup": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 221,
+        "plotW": 624,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 34.4,
+        "rowLineW": 1,
+        "rowLineColor": "rgba(60, 60, 67, 0.29)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(60, 60, 67, 0.75)",
+        "controlW": 434,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(0, 0, 0)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 1,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "btnH": 26.8,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(0, 98, 204)",
+        "btnBg": "rgb(255, 255, 255)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "app": {
+        "cardBg": "rgb(255, 255, 255)",
+        "cardBorderColor": "rgba(60, 60, 67, 0.29)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 220,
+        "plotW": 634.4,
+        "gridStroke": "rgba(60, 60, 67, 0.29)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 33.6,
+        "rowLineW": 0.8,
+        "rowLineColor": "rgba(60, 60, 67, 0.29)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(60, 60, 67, 0.75)",
+        "controlW": 444.4,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(0, 0, 0)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(60, 60, 67, 0.29)",
+        "btnH": 40,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(0, 98, 204)",
+        "btnBg": "rgba(0, 0, 0, 0)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "boxH",
+          "mockup": 221,
+          "app": 220
+        },
+        {
+          "key": "plotW",
+          "mockup": 624,
+          "app": 634.4
+        },
+        {
+          "key": "rowH",
+          "mockup": 34.4,
+          "app": 33.6
+        },
+        {
+          "key": "controlW",
+          "mockup": 434,
+          "app": 444.4
+        },
+        {
+          "key": "btnH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(255, 255, 255)",
+          "app": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    "light-720-slider": {
+      "mockup": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 14,
+        "fillColor": "#007aff",
+        "restColor": "#e5e5ea",
+        "knobColor": "#ffffff"
+      },
+      "app": {
+        "trackH": 7,
+        "restH": 7,
+        "knobW": 15,
+        "fillColor": "#007aff",
+        "restColor": "#e5e5ea",
+        "knobColor": "#ffffff"
+      },
+      "diffs": []
+    },
+    "dark-1280-chart": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 242.4,
+        "plotW": 650,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(235, 235, 245, 0.6)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(235, 235, 245, 0.6)",
+        "legendH": 27.4,
+        "itemGap": 6,
+        "itemH": 17.4,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(10, 132, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 242,
+        "plotW": 738.4,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(235, 235, 245, 0.6)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(235, 235, 245, 0.6)",
+        "legendH": 26.8,
+        "itemGap": 6,
+        "itemH": 16.8,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(10, 132, 255)"
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "plotW",
+          "mockup": 650,
+          "app": 738.4
+        },
+        {
+          "key": "legendH",
+          "mockup": 27.4,
+          "app": 26.8
+        },
+        {
+          "key": "itemH",
+          "mockup": 17.4,
+          "app": 16.8
+        }
+      ]
+    },
+    "dark-1280-param": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 221,
+        "plotW": 650,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 34.4,
+        "rowLineW": 1,
+        "rowLineColor": "rgba(84, 84, 88, 0.6)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(235, 235, 245, 0.6)",
+        "controlW": 460,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(255, 255, 255)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 1,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "btnH": 26.8,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(77, 163, 255)",
+        "btnBg": "rgb(28, 28, 30)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 220,
+        "plotW": 738.4,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 33.6,
+        "rowLineW": 0.8,
+        "rowLineColor": "rgba(84, 84, 88, 0.6)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(235, 235, 245, 0.6)",
+        "controlW": 548.4,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(255, 255, 255)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "btnH": 26.5,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(77, 163, 255)",
+        "btnBg": "rgba(0, 0, 0, 0)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "boxH",
+          "mockup": 221,
+          "app": 220
+        },
+        {
+          "key": "plotW",
+          "mockup": 650,
+          "app": 738.4
+        },
+        {
+          "key": "rowH",
+          "mockup": 34.4,
+          "app": 33.6
+        },
+        {
+          "key": "controlW",
+          "mockup": 460,
+          "app": 548.4
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    "dark-1280-slider": {
+      "mockup": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 14,
+        "fillColor": "#0a84ff",
+        "restColor": "#3a3a3c",
+        "knobColor": "#ffffff"
+      },
+      "app": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 15,
+        "fillColor": "#0a84ff",
+        "restColor": "#3a3a3c",
+        "knobColor": "#ffffff"
+      },
+      "diffs": []
+    },
+    "dark-720-chart": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 242.4,
+        "plotW": 624,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(235, 235, 245, 0.6)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(235, 235, 245, 0.6)",
+        "legendH": 27.4,
+        "itemGap": 6,
+        "itemH": 17.4,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(10, 132, 255)"
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 242,
+        "plotW": 634.4,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "axisSize": 12,
+        "axisColor": "rgba(235, 235, 245, 0.6)",
+        "legendPadT": 0,
+        "legendPadL": 14,
+        "legendPadB": 10,
+        "legendGapRow": 4,
+        "legendGapCol": 14,
+        "legendSize": 12,
+        "legendWeight": "400",
+        "legendColor": "rgba(235, 235, 245, 0.6)",
+        "legendH": 50,
+        "itemGap": 6,
+        "itemH": 40,
+        "swW": 10,
+        "swH": 3,
+        "swRadius": 2,
+        "swColor": "rgb(10, 132, 255)"
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "plotW",
+          "mockup": 624,
+          "app": 634.4
+        },
+        {
+          "key": "legendH",
+          "mockup": 27.4,
+          "app": 50
+        },
+        {
+          "key": "itemH",
+          "mockup": 17.4,
+          "app": 40
+        }
+      ]
+    },
+    "dark-720-param": {
+      "mockup": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 1,
+        "boxFromCardL": 1,
+        "boxFromHead": 0,
+        "boxH": 221,
+        "plotW": 624,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 34.4,
+        "rowLineW": 1,
+        "rowLineColor": "rgba(84, 84, 88, 0.6)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(235, 235, 245, 0.6)",
+        "controlW": 434,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(255, 255, 255)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 1,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "btnH": 26.8,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(77, 163, 255)",
+        "btnBg": "rgb(28, 28, 30)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "app": {
+        "cardBg": "rgb(28, 28, 30)",
+        "cardBorderColor": "rgba(84, 84, 88, 0.6)",
+        "cardRadius": 12,
+        "boxPadT": 12,
+        "boxPadL": 14,
+        "boxPadB": 8,
+        "boxLineW": 0.8,
+        "boxFromCardL": 0.8,
+        "boxFromHead": 0.8,
+        "boxH": 220,
+        "plotW": 634.4,
+        "gridStroke": "rgba(84, 84, 88, 0.6)",
+        "gridWidth": 0.5,
+        "rows": 2,
+        "rowPadT": 8,
+        "rowPadL": 14,
+        "rowGap": 12,
+        "rowH": 33.6,
+        "rowLineW": 0.8,
+        "rowLineColor": "rgba(84, 84, 88, 0.6)",
+        "labelW": 110,
+        "labelSize": 12,
+        "labelColor": "rgba(235, 235, 245, 0.6)",
+        "controlW": 444.4,
+        "controlLeft": 136,
+        "valueW": 56,
+        "valueSize": 12,
+        "valueColor": "rgb(255, 255, 255)",
+        "valueAlign": "right",
+        "footPadT": 10,
+        "footPadL": 14,
+        "footLineW": 0.8,
+        "footLineColor": "rgba(84, 84, 88, 0.6)",
+        "btnH": 40,
+        "btnPadL": 10,
+        "btnSize": 13,
+        "btnWeight": "400",
+        "btnColor": "rgb(77, 163, 255)",
+        "btnBg": "rgba(0, 0, 0, 0)",
+        "btnBorderColor": "rgba(0, 0, 0, 0)",
+        "btnRadius": 8
+      },
+      "diffs": [
+        {
+          "key": "boxFromHead",
+          "mockup": 0,
+          "app": 0.8
+        },
+        {
+          "key": "boxH",
+          "mockup": 221,
+          "app": 220
+        },
+        {
+          "key": "plotW",
+          "mockup": 624,
+          "app": 634.4
+        },
+        {
+          "key": "rowH",
+          "mockup": 34.4,
+          "app": 33.6
+        },
+        {
+          "key": "controlW",
+          "mockup": 434,
+          "app": 444.4
+        },
+        {
+          "key": "btnH",
+          "mockup": 26.8,
+          "app": 40
+        },
+        {
+          "key": "btnBg",
+          "mockup": "rgb(28, 28, 30)",
+          "app": "rgba(0, 0, 0, 0)"
+        }
+      ]
+    },
+    "dark-720-slider": {
+      "mockup": {
+        "trackH": 6,
+        "restH": 6,
+        "knobW": 14,
+        "fillColor": "#0a84ff",
+        "restColor": "#3a3a3c",
+        "knobColor": "#ffffff"
+      },
+      "app": {
+        "trackH": 7,
+        "restH": 7,
+        "knobW": 15,
+        "fillColor": "#0a84ff",
+        "restColor": "#3a3a3c",
+        "knobColor": "#ffffff"
+      },
+      "diffs": []
+    }
+  },
+  "failures": [],
+  "consoleErrors": []
+}
