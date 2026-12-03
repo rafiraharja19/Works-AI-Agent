@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { claimArtifactPrompt } from "@/lib/chat-foundation/artifact-draft";
 import { getChatDraftScope, isChatArtifactActive, suggestArtifactDraft } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { FRAME_HTML_MARKER, FRAME_READY_MARKER, webappFrameSrc } from "@/lib/webapp-frame";
 
 type WebAppArtifactData = { title?: string; content: string };
 
@@ -12,9 +13,6 @@ function isWebAppArtifact(artifact: Record<string, unknown>): artifact is WebApp
 
 const SEND_PROMPT_MARKER = "__works_artifact_send_prompt__";
 const REPORT_HEIGHT_MARKER = "__works_artifact_report_height__";
-// Protokol dengan public/webapp-frame.html: dokumen itu mengabari "ready", induk membalas dengan HTML widget.
-const FRAME_READY_MARKER = "__works_webapp_ready__";
-const FRAME_HTML_MARKER = "__works_webapp_html__";
 const INLINE_MIN_HEIGHT = 220;
 const INLINE_MAX_HEIGHT = 640;
 
@@ -318,9 +316,8 @@ export function ChatArtifactWebApp({
   // Tema awal dibaca SEKALI: srcDoc harus stabil (mengubahnya me-reload iframe dan
   // mereset state widget). Pergantian tema berikutnya dikirim lewat postMessage.
   const [initialThemeCss] = useState(readThemeCss);
-  // Skrip inline widget dilarang CSP dokumen utama (dan srcdoc mewarisinya), jadi widget dimuat di dokumen statis sendiri ber-CSP khusus
-  // (/webapp-frame.html) dan HTML-nya dikirim lewat postMessage setelah dokumen itu siap. Origin tetap opak (tanpa allow-same-origin).
-  const frameSrc = typeof document === "undefined" ? "webapp-frame.html" : new URL("webapp-frame.html", document.baseURI).href;
+  // HTML dikirim lewat postMessage setelah dokumen frame siap (lihat lib/webapp-frame). Origin tetap opak (tanpa allow-same-origin).
+  const frameSrc = webappFrameSrc();
   const widgetHtml = useMemo(
     () => (isWebAppArtifact(artifact) ? injectBridgeScripts(artifact.content, initialThemeCss) : ""),
     [artifact, initialThemeCss],

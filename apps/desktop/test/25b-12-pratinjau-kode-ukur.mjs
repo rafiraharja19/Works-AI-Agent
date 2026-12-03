@@ -1,11 +1,13 @@
 /**
  * 25b.12 Pratinjau kode + aktivitas ringkas: ukur piksel app (Electron nyata) vs mockup (tab cpv dan actc), terang+gelap, 720 dan 1280.
  * 25b.21: dialog "Open" (isolasi, Esc, fokus kembali). Data disemai sendiri di .tmp-works-data.
+ * 25b.22: skrip pratinjau jalan (inline, Reload, dialog) lewat /webapp-frame.html, Esc dari dalam iframe, tanpa jaringan (server lokal penghitung).
  * Aktivitas ringkas hanya tampil saat giliran berjalan, jadi diukur dari DOM berkelas persis komponen, dipasang di halaman app (CSS bundel asli).
  *   node apps/desktop/test/25b-12-pratinjau-kode-ukur.mjs <direktori-keluaran>   (butuh npm run build -w @works/ui)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,8 +23,16 @@ mkdirSync(dataDir, { recursive: true });
 mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const python = process.env.WORKS_PYTHON ?? "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe";
-// Dokumen pratinjau sendiri mencoba jaringan dan mengakses induk, lalu melaporkan hasilnya.
-const probe = `<!doctype html><html><head><title>p</title></head><body style="margin:0;font:16px sans-serif"><h1>Hello preview</h1><button>Click</button><script>(async()=>{const r={origin:self.origin};try{await fetch("https://example.com/");r.net="allowed"}catch{r.net="blocked"}try{r.parent=parent.document.title;}catch{r.parent="denied"}parent.postMessage({probe:r},"*")})()</script></body></html>`;
+// Server lokal penghitung: pratinjau tidak boleh menyentuhnya lewat jalur apa pun.
+const hits = [];
+const server = createServer((req, res) => { hits.push(req.url); res.writeHead(200, { "Access-Control-Allow-Origin": "*" }); res.end("x"); });
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const net = `http://127.0.0.1:${server.address().port}`;
+// Dokumen pratinjau mencoba jaringan dan mengakses induk saat tombol "Click" ditekan, lalu melaporkan hasilnya.
+const probe = `<!doctype html><html><head><title>p</title></head><body style="margin:0;font:16px sans-serif"><button id="go" style="position:fixed;left:0;top:0;width:120px;height:44px">Click</button><button id="nav" style="position:fixed;left:128px;top:0;width:120px;height:44px">Leave</button><h1 style="margin-top:56px">Hello preview</h1><p id="out">not clicked</p><script src="${net}/script.js"></script><img src="${net}/img.png" alt=""><script>
+document.getElementById("go").onclick=async()=>{document.getElementById("out").textContent="clicked";const r={origin:self.origin};try{await fetch("${net}/fetch");r.net="allowed"}catch{r.net="blocked"}try{await fetch("https://example.com/");r.web="allowed"}catch{r.web="blocked"}try{r.parent=parent.document.title}catch{r.parent="denied"}parent.postMessage({probe:r},"*")};
+document.getElementById("nav").onclick=()=>{location.href="${net}/nav"};
+</script></body></html>`;
 const content = "```html\n" + probe + "\n```";
 execFileSync(python, ["-c", `
 import sys, os
@@ -76,9 +86,7 @@ const waitFor = async (fn, t = 60000) => { const end = Date.now() + t; while (Da
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")));
   const page = await connectPage(port);
-  await page.send("Runtime.enable"); await page.send("Page.enable"); await page.send("Log.enable");
-  const blocked = [];
-  page.on((evt) => { const t = evt.method === "Log.entryAdded" ? evt.params.entry.text : ""; if (/Content Security Policy/i.test(t) && /inline script/i.test(t)) blocked.push(t.slice(0, 220)); });
+  await page.send("Runtime.enable"); await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   const ev = (e) => page.evaluate(e);
   await waitFor(() => ev(`typeof window.works==="object"&&!!window.works.apiBase`));
@@ -106,45 +114,65 @@ try {
     const checks = [];
     const OPEN = `document.querySelector('[data-code-preview] button[aria-label="Open"]')`;
     const DLG = `document.querySelector('[role="dialog"]')`;
+    const INLINE = `document.querySelector('[data-code-preview] iframe')`;
+    const FRAME = `${DLG}.querySelector("iframe")`;
     const mouse = (type, x, y) => page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    const clickAt = async (expr) => { const [x, y] = await ev(`(()=>{const e=${expr}; e.scrollIntoView({block:"center"}); const r=e.getBoundingClientRect(); return [r.x+r.width/2, r.y+r.height/2]})()`); await mouse("mousePressed", x, y); await mouse("mouseReleased", x, y); await sleep(500); };
+    const clickPoint = async (x, y) => { await mouse("mousePressed", x, y); await mouse("mouseReleased", x, y); await sleep(500); };
+    // Jeda sesudah scroll: hit-test iframe menyusul belakangan (dan chat bisa menggulung sendiri), klik yang terlalu cepat meleset.
+    const rect = async (expr) => { await ev(`${expr}.scrollIntoView({block:"center"})`); await sleep(700); return ev(`(()=>{const r=${expr}.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]})()`); };
+    const clickAt = async (expr) => { const [x, y, w, h] = await rect(expr); await clickPoint(x + w / 2, y + h / 2); };
+    // Tombol di dalam iframe (origin opak): koordinat relatif terhadap sudut iframe, sesuai posisi fixed di dokumen contoh.
+    const clickInFrame = async (expr, dx) => { const [x, y] = await rect(expr); const hit = await ev(`document.elementFromPoint(${x + dx}, ${y + 22})?.outerHTML.slice(0,120)`); if (!/^<iframe/.test(hit)) console.log("  INFO  titik klik bukan iframe:", x + dx, y + 22, hit); await clickPoint(x + dx, y + 22); };
+    const shot = async (name) => writeFileSync(join(outDir, name), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
     const esc = async () => { for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); await sleep(500); };
     const back = () => ev(`!${DLG} && document.activeElement === ${OPEN}`);
-    await ev(`window.__probe=[]; addEventListener("message",(e)=>{ if(e.data&&e.data.probe) window.__probe.push(e.data.probe) })`);
-    blocked.length = 0;
+    await ev(`window.__probe=[]; addEventListener("message",(e)=>{ if(e.data&&e.data.probe) { const f=[...document.querySelectorAll("iframe")].find((x)=>x.contentWindow===e.source); window.__probe.push({ ...e.data.probe, from: f ? (f.closest('[role="dialog"]') ? "dialog" : "inline") : "?" }) } })`);
+    const ran = async (frame, from) => {
+      const count = await ev(`window.__probe.length`);
+      await clickInFrame(frame, 60);
+      const p = await waitFor(() => ev(`window.__probe[${count}] ?? null`), 8000);
+      return { ok: p && p.from === from && p.origin === "null" && p.net === "blocked" && p.web === "blocked" && p.parent === "denied", p };
+    };
+    const frameAttrs = (f) => ev(`(()=>{const f=${f}; return { sandbox:f.getAttribute("sandbox"), src:f.getAttribute("src"), srcdoc:f.hasAttribute("srcdoc") }})()`);
+    const isolated = (a) => a.sandbox === "allow-scripts" && a.src.endsWith("/webapp-frame.html") && !a.srcdoc;
+
+    const ia = await frameAttrs(INLINE);
+    const inline = await ran(INLINE, "inline");
+    checks.push(check(`${tag}: inline — tombol Click menjalankan skrip; origin opak, fetch gagal, induk tak terbaca`, isolated(ia) && inline.ok, { ...ia, probe: inline.p }));
+    await shot(`app-${tag}-diklik.png`);
+    await clickAt(`[...document.querySelectorAll('[data-code-preview] button')].find((b)=>/Reload/.test(b.textContent))`);
+    await sleep(800);
+    const reloaded = await ran(INLINE, "inline");
+    checks.push(check(`${tag}: inline — sesudah Reload skrip jalan lagi`, reloaded.ok, reloaded.p));
+
     await clickAt(OPEN);
-    const d = await ev(`(()=>{const g=${DLG}; if(!g) return null; const f=g.querySelector("iframe"), r=g.getBoundingClientRect(); return { sandbox:f?.getAttribute("sandbox"), csp:!!f?.srcdoc.includes("default-src 'none'"), w:Math.round(r.width), h:Math.round(r.height), fits:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight, focusIn:g.contains(document.activeElement) }})()`);
-    checks.push(check(`${tag}: dialog Open — sandbox allow-scripts saja, CSP, muat di layar, fokus di dialog`, d && d.sandbox === "allow-scripts" && d.csp && d.fits && d.focusIn && d.w >= width * 0.8 - 8, d));
-    await sleep(1500);
-    // Dicatat apa adanya: CSP dokumen app diwarisi iframe srcdoc, jadi skrip pratinjau tidak jalan (sudah begitu di main).
-    const probed = await ev(`window.__probe[0] ?? null`);
-    checks.push(check(`${tag}: isolasi — bila skrip jalan: origin opak, jaringan diblokir, induk tak terbaca`, !probed || (probed.origin === "null" && probed.net === "blocked" && probed.parent === "denied"), { probe: probed, cspMemblokirSkripInline: blocked[0] ?? null }));
-    writeFileSync(join(outDir, `app-${tag}-dialog.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
-    await esc();
-    checks.push(check(`${tag}: Esc menutup, fokus kembali ke Open`, await back()));
-    // Keterbatasan yang dicatat: dari dalam iframe, Esc tidak sampai ke app; tombol X menutup.
-    await clickAt(OPEN);
-    await clickAt(`${DLG}.querySelector("iframe")`);
+    await sleep(800);
+    const d = await ev(`(()=>{const g=${DLG}; if(!g) return null; const r=g.getBoundingClientRect(); return { w:Math.round(r.width), h:Math.round(r.height), fits:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight, focusIn:g.contains(document.activeElement) }})()`);
+    const da = await frameAttrs(FRAME);
+    checks.push(check(`${tag}: dialog Open — sandbox allow-scripts saja, webapp-frame, muat di layar, fokus di dialog`, d && isolated(da) && d.fits && d.focusIn && d.w >= width * 0.8 - 8, { ...d, ...da }));
+    const inDialog = await ran(FRAME, "dialog");
+    checks.push(check(`${tag}: dialog — tombol Click menjalankan skrip; isolasi utuh`, inDialog.ok, inDialog.p));
+    await shot(`app-${tag}-dialog.png`);
     const inside = await ev(`document.activeElement?.tagName`);
     await esc();
-    const escInside = await ev(`!${DLG}`);
-    console.log(`  INFO  ${tag}: Esc saat fokus di dalam pratinjau menutup dialog: ${escInside}`);
-    // Tab dari dalam pratinjau harus kembali ke dialog; sesudah itu Esc bekerja lagi.
-    let tabbedOut = false;
-    for (let i = 0; i < 4 && !tabbedOut; i++) {
-      for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
-      await sleep(250);
-      tabbedOut = await ev(`!!${DLG} && ${DLG}.contains(document.activeElement) && document.activeElement.tagName !== "IFRAME"`);
-    }
-    if (tabbedOut) await esc();
-    checks.push(check(`${tag}: Tab keluar dari pratinjau, lalu Esc menutup, fokus kembali`, tabbedOut && (await back()), { tabbedOut }));
-    if (await ev(`!!${DLG}`)) await clickAt(`[...${DLG}.querySelectorAll("button")].find((b)=>b.textContent.trim()==="Close")`);
-    checks.push(check(`${tag}: setelah fokus di dalam pratinjau, dialog tertutup, fokus kembali`, inside === "IFRAME" && (await back()), { inside, escInside }));
+    checks.push(check(`${tag}: Esc dari dalam iframe menutup dialog, fokus kembali ke Open`, inside === "IFRAME" && (await back()), { inside }));
+    await clickAt(OPEN);
+    await esc();
+    checks.push(check(`${tag}: Esc dari dialog (fokus luar iframe) tetap menutup, fokus kembali`, await back()));
+    await clickAt(OPEN);
+    await sleep(800);
+    await clickInFrame(FRAME, 188);
+    await sleep(1200);
+    checks.push(check(`${tag}: nol permintaan ke server lokal (script, img, fetch, navigasi)`, hits.length === 0, hits.slice(0, 5)));
+    await clickAt(`[...${DLG}.querySelectorAll("button")].find((b)=>b.textContent.trim()==="Close")`);
+    checks.push(check(`${tag}: tombol X menutup sesudah percobaan navigasi`, await ev(`!${DLG}`)));
+    const appCsp = await ev(`(async()=>(await fetch(location.href.split("#")[0])).headers.get("content-security-policy"))()`);
+    checks.push(check(`${tag}: CSP app utama tidak dilonggarkan`, /script-src 'self' 'wasm-unsafe-eval';/.test(appCsp), appCsp?.slice(0, 120)));
     report[tag] = { checks, cpv: { mockup: mk, app, diffs: diffMetrics(mk, app) }, actc: { mockup: ma, app: appAct, diffs: diffMetrics(ma, appAct) } };
   }
 } catch (e) { report.error = String(e.stack).slice(0, 600); }
 finally {
   writeFileSync(join(outDir, "ukur.json"), JSON.stringify(report, null, 1));
   for (const [k, v] of Object.entries(report)) console.log(k, v.cpv ? `cpv ${JSON.stringify(v.cpv.diffs)} actc ${JSON.stringify(v.actc.diffs)}` : v);
-  mockup.close(); killProcessTree(electron); process.exit(report.error || failures.length ? 1 : 0);
+  server.close(); mockup.close(); killProcessTree(electron); process.exit(report.error || failures.length ? 1 : 0);
 }

@@ -1,25 +1,55 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Eye, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
 import { type PreviewKind, withPreviewCsp } from "@/lib/code-block-meta";
+import { FRAME_HTML_MARKER, FRAME_READY_MARKER, webappFrameSrc } from "@/lib/webapp-frame";
 
 /** Permukaan kode punya warna sendiri (`--code-bg`/`--code-fg`, berbeda dari latar halaman), jadi Button plain memakai `--code-fg`. */
 const PLAIN_ON_CODE = "font-medium text-[var(--code-fg)] hover:bg-[var(--code-fg)]/10 active:bg-[var(--code-fg)]/15 [&_svg]:icon-sm";
 
 const CAPTION = "Runs isolated without internet access; external resources (images, fonts, CDN scripts) are not loaded.";
 
-/** Satu-satunya tempat pratinjau dirender: panel dan dialog "Open" memakai isolasi yang sama. */
-function PreviewFrame({ kind, src, imageClass }: { kind: PreviewKind; src: string; imageClass: string }) {
-  return kind === "html" ? (
+const ESCAPE_MARKER = "__works_preview_escape__";
+
+/** Keydown di dalam frame (origin opak) tidak sampai ke app, jadi Esc diteruskan ke induk. Capture di window: jalan sebelum skrip dokumen. */
+const ESCAPE_BRIDGE_SCRIPT = `<script>window.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") window.parent.postMessage({ source: "${ESCAPE_MARKER}" }, "*");
+}, true);</script>`;
+
+function HtmlFrame({ html, onEscape }: { html: string; onEscape?: () => void }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      const frame = ref.current?.contentWindow;
+      // Origin frame opak ("null"): pengirim divalidasi lewat source.
+      if (!frame || event.source !== frame) return;
+      const source = (event.data as { source?: unknown } | null)?.source;
+      if (source === FRAME_READY_MARKER) frame.postMessage({ source: FRAME_HTML_MARKER, html }, "*");
+      else if (source === ESCAPE_MARKER) onEscape?.();
+    }
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [html, onEscape]);
+
+  return (
     <iframe
+      ref={ref}
       title="Preview"
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
-      srcDoc={src}
+      src={webappFrameSrc()}
       className="block size-full border-0 bg-paper"
     />
+  );
+}
+
+/** Satu-satunya tempat pratinjau dirender: panel dan dialog "Open" memakai isolasi yang sama. */
+function PreviewFrame({ kind, src, imageClass, onEscape }: { kind: PreviewKind; src: string; imageClass: string; onEscape?: () => void }) {
+  return kind === "html" ? (
+    // key: webapp-frame hanya menerima HTML sekali, jadi isi baru butuh frame baru.
+    <HtmlFrame key={src} html={src} onEscape={onEscape} />
   ) : (
     <img src={src} alt="SVG image preview" className={`mx-auto block max-w-full p-3 ${imageClass}`} />
   );
@@ -27,7 +57,7 @@ function PreviewFrame({ kind, src, imageClass }: { kind: PreviewKind; src: strin
 
 /**
  * Phase 211: pratinjau HTML/SVG dari code block, hanya atas klik pengguna.
- * - HTML: iframe `sandbox="allow-scripts"` tanpa allow-same-origin (origin opak, tidak bisa membaca sesi Works),
+ * - HTML: iframe /webapp-frame.html `sandbox="allow-scripts"` tanpa allow-same-origin (origin opak, tidak bisa membaca sesi Works),
  *   dengan CSP yang memblokir semua jaringan (dokumen harus mandiri).
  * - SVG: `<img>` dari data URL, sehingga skrip di dalam SVG tidak berjalan.
  */
@@ -41,14 +71,15 @@ export function CodePreviewPanel({
   onClose: () => void;
 }) {
   const [reloadKey, setReloadKey] = useState(0);
-  const srcDoc = useMemo(() => (kind === "html" ? withPreviewCsp(code) : ""), [kind, code]);
+  const [open, setOpen] = useState(false);
+  const htmlDoc = useMemo(() => (kind === "html" ? withPreviewCsp(code, ESCAPE_BRIDGE_SCRIPT) : ""), [kind, code]);
   const svgSrc = useMemo(
     () =>
       kind === "svg" ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(code.trim())}` : "",
     [kind, code],
   );
 
-  const src = kind === "html" ? srcDoc : svgSrc;
+  const src = kind === "html" ? htmlDoc : svgSrc;
 
   return (
     <section
@@ -71,7 +102,7 @@ export function CodePreviewPanel({
               <span className="hidden sm:inline">Reload</span>
             </Button>
           )}
-          <Dialog>
+          <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button variant="plain" size="sm" className={PLAIN_ON_CODE} aria-label="Open" title="Open large preview">
                 <ArrowUpRight aria-hidden />
@@ -90,9 +121,8 @@ export function CodePreviewPanel({
                 <DialogTitle>Preview</DialogTitle>
                 <DialogDescription className="mt-1 text-caption">{CAPTION}</DialogDescription>
               </div>
-              {/* shortcut: Esc tidak sampai ke app bila fokus di dalam iframe (origin opak); tombol X dan Tab tetap keluar. */}
               <div className="min-h-0 flex-1 overflow-auto bg-paper">
-                <PreviewFrame kind={kind} src={src} imageClass="max-h-full" />
+                <PreviewFrame kind={kind} src={src} imageClass="max-h-full" onEscape={() => setOpen(false)} />
               </div>
             </DialogContent>
           </Dialog>

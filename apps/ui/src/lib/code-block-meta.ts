@@ -959,10 +959,11 @@ export const PREVIEW_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:";
 
 /** Sisipkan meta CSP di awal <head> (atau buat <head>) agar dokumen pratinjau tidak bisa memuat sumber luar. */
-export function withPreviewCsp(html: string): string {
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">`;
-  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (tag) => `${tag}${meta}`);
-  if (/<html[^>]*>/i.test(html))
-    return html.replace(/<html[^>]*>/i, (tag) => `${tag}<head>${meta}</head>`);
+export function withPreviewCsp(html: string, headExtra = ""): string {
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${headExtra}`;
+  // \b: "<header>" bukan <head>.
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (tag) => `${tag}${meta}`);
+  if (/<html\b[^>]*>/i.test(html))
+    return html.replace(/<html\b[^>]*>/i, (tag) => `${tag}<head>${meta}</head>`);
   return `<head>${meta}</head>${html}`;
 }

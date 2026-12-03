@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodePreviewPanel } from "@/components/code-preview-panel";
 
@@ -34,8 +34,31 @@ describe("CodePreviewPanel (25b.12)", () => {
     const frame = dialog.querySelector("iframe")!;
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer");
-    expect(frame.getAttribute("srcdoc")).toContain("default-src 'none'");
+    expect(frame.getAttribute("src")).toMatch(/webapp-frame\.html$/);
+    expect(frame.hasAttribute("srcdoc")).toBe(false);
     fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(open));
+  });
+
+  it("mengirim HTML ber-CSP saat frame siap; Esc dari frame menutup dialog, pesan sumber lain diabaikan", async () => {
+    render(<CodePreviewPanel kind="html" code="<header>x</header><p>hi</p>" onClose={() => {}} />);
+    const open = screen.getByRole("button", { name: "Open" });
+    open.focus();
+    fireEvent.click(open);
+    const frame = screen.getByRole("dialog").querySelector("iframe")!;
+    const post = vi.spyOn(frame.contentWindow!, "postMessage");
+    const send = (source: MessageEventSource | null, marker: string) =>
+      act(() => void window.dispatchEvent(new MessageEvent("message", { source, data: { source: marker } })));
+
+    send(frame.contentWindow, "__works_webapp_ready__");
+    const { html } = post.mock.calls[0][0] as { html: string };
+    expect(html).toMatch(/^<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'/);
+    expect(html).toContain("__works_preview_escape__");
+
+    send(window, "__works_preview_escape__");
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+    send(frame.contentWindow, "__works_preview_escape__");
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(open));
   });
