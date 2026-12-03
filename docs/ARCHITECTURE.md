@@ -337,7 +337,7 @@ Pilihan pertama di tiap butir adalah rekomendasi:
 
 ## 11. ADR Fase 27.0: Web Push ke HP (asal 22.4-0)
 
-**Status: MENUNGGU KEPUTUSAN PEMILIK.** Belum ada kode produksi dan belum ada dependensi baru. 27.2 dan 27.3 baru boleh dimulai setelah keputusan di §11.9 dijawab, spike dijalankan di HP pemilik, dan Fase 26 selesai.
+**Status: KEPUTUSAN DITERIMA PEMILIK (2026-12-03, §11.9); MENUNGGU SPIKE DI HP.** Belum ada kode produksi dan belum ada dependensi baru. 27.2 dan 27.3 baru boleh dimulai setelah spike lulus di HP pemilik dan Fase 26 selesai.
 
 ### 11.1 Konteks
 Akses jarak jauh (K8, [remote.md](../services/agent/docs/remote.md)) hanya bisa dipakai saat halaman dibuka. Pekerjaan latar yang menunggu persetujuan tidak terlihat di HP kecuali lewat Telegram. Web Push memberi tahu HP walau halaman ditutup.
@@ -415,8 +415,8 @@ Data tetap di laptop, tetapi **Apple, Google, atau Mozilla menjadi pihak cloud b
 | Service worker dengan cache offline | Menyimpan data percakapan di HP; bertentangan dengan K4 dan tidak diperlukan untuk push. |
 | Tailscale Funnel atau server publik | Dilarang K8; Web Push tidak membutuhkannya karena hanya koneksi keluar. |
 
-### 11.9 Keputusan terbuka untuk pemilik
-Pilihan pertama di tiap butir adalah rekomendasi.
+### 11.9 Keputusan pemilik
+**2026-12-03: semua rekomendasi diterima** (pilihan pertama di tiap butir; disampaikan lewat sesi induk). D-1 tetap bersyarat spike lulus di HP. D-2 sekaligus menyetujui dependensi `pywebpush` 2.5.0. D-5 berlaku bila Apple menerima alamat generik. Pilihan lain disimpan sebagai catatan.
 * **D-1 (Lanjut atau tidak):**
   1. *(Rekomendasi)* Lanjut ke 27.2 dan 27.3 bila spike lulus di HP pemilik (§11.10).
   2. Batalkan 22.4-b dan -c; andalkan Telegram.
