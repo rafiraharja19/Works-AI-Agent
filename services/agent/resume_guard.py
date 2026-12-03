@@ -10,7 +10,7 @@ import provider_router
 
 def _valid_approval(approval: Any) -> bool:
     """Jeda persetujuan tool lokal: tool yang tertunda, argumennya, dan slot hasil (None) yang diisi saat resume."""
-    if not isinstance(approval, dict) or approval.get("tool") not in approval_policy.APPROVAL_TOOLS:
+    if not isinstance(approval, dict) or (approval.get("tool") not in approval_policy.APPROVAL_TOOLS and approval.get("tool") != "request_secret"):  # request_secret bukan kartu izin (26.3)
         return False
     results, slot = approval.get("results"), approval.get("slot")
     return (

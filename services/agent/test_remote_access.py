@@ -207,6 +207,7 @@ class AuthChecks(GatewayCase):
         for method, path in [
             ("POST", "/api/chat/stream"),
             ("POST", "/api/chat/ask-user-response"),
+            ("POST", "/api/secrets/requests/abc"),
             ("GET", "/api/conversations"),
             ("GET", "/api/conversations/abc/messages"),
             ("PATCH", "/api/conversations/abc"),

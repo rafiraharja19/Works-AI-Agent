@@ -314,6 +314,15 @@ Mode percakapan `plan` (`PUT /api/conversations/{id}/mode`) = hanya meneliti dan
 Tetap boleh: `list_dir`, `read_file`, `search_files`, `view_image`, `web_search`, `web_extract`, memori dan sesi (baca), `use_skill`, perhitungan, `schedule_manage` list/get, `delegate`, tool MCP hanya-baca.
 Mengganti mode kembali ke `manual` memulihkan semuanya. Kartu Rencana dan persetujuan rencana menyusul di 18.3.
 
+### Kartu rahasia (`request_secret`, Fase 26.3)
+
+`request_secret(name, service, reason)` (`tools_secret.py`) menjeda giliran dengan kartu. Nilai tidak lewat chat: UI mengirimnya langsung ke `POST /api/secrets/requests/{pending_id}` lalu `secret_store`. Model hanya menerima `secret:<name>` atau `cancelled`.
+
+* Hasil ditentukan penanda server (`pending_action_results`); jawaban kartu, termasuk teks bebas, tidak dibaca. Menjawab kartu tanpa mengisi nilai = `cancelled`.
+* Nama diambil dari state server. Menimpa nilai yang ada (tersimpan di aplikasi atau di lingkungan) perlu `overwrite: true`.
+* Hanya kanal `desktop` dan `web-remote`; kanal lain mendapat galat `secret_needs_desktop` berisi arahan untuk pengguna. Tidak tersedia untuk subagen dan mode Plan.
+* Rute isi kartu adalah satu-satunya rute rahasia yang boleh dari halaman remote.
+
 ### Kartu Rencana (Fase 18.3)
 
 Di mode Plan agent meneliti lalu memanggil `propose_plan` SATU KALI (`tools_plan.py`; hanya Plan dan agent utama, tidak untuk subagen, tidak di Manual/Auto):

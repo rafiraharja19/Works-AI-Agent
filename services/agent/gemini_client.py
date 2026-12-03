@@ -1196,6 +1196,11 @@ def resume_agentic_stream(
             import tools_plan
 
             approved_result = tools_plan.resolve(approval, (function_response or {}).get("answers"))
+        elif approval.get("tool") == "request_secret":  # kartu rahasia (26.3): hasil dari penanda server, jawaban tidak dibaca
+            import tools_secret
+
+            approved_result = tools_secret.resolve(approval, pending_id)
+            action_done = approved_result["result"] != "cancelled"
         else:
             import pending_tool_calls
             import run_context

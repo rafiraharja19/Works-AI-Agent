@@ -6,7 +6,7 @@ Gerbang ini adalah **satu-satunya** jalan masuk dari luar mesin, jadi semua kepu
 2. ``Host`` harus nama tailnet yang dikonfigurasi (atau loopback untuk uji lokal); ``Origin`` (bila ada) harus origin sendiri.
 3. Semua ``/api/*`` memerlukan token perangkat (hasil pairing; disimpan sebagai hash, kedaluwarsa, dapat dicabut) dan
    hanya rute pada daftar putih ``ALLOWED`` yang diteruskan. Pengaturan, rahasia, folder, MCP, backup, jadwal tulis, dan
-   pairing tidak tersedia dari jauh.
+   pairing tidak tersedia dari jauh. Satu pengecualian rahasia: mengisi kartu ``request_secret`` yang sedang menunggu (26.3).
 4. Yang diteruskan ke aplikasi utama diberi identitas baru: ``Host`` loopback, token sesi internal, dan kunci scope
    ``works_channel = "web-remote"`` (klien tidak dapat mengisinya karena bukan header).
 5. UI statis dilayani tanpa autentikasi (tidak memuat rahasia) dengan CSP ketat yang sama dengan aplikasi desktop.
@@ -55,6 +55,7 @@ ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (_GET, r"/api/(memories|memories/search|search|skills|skills/[^/]+)"),
         (_GET, r"/api/(models|roles|providers)"),
         (frozenset({"POST"}), r"/api/tts"),
+        (frozenset({"POST"}), rf"/api/secrets/requests/{_ID}"),  # 26.3: hanya mengisi kartu rahasia yang sedang menunggu
     )
 )
 
