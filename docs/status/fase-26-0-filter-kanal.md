@@ -2,7 +2,7 @@
 - Status: menunggu pemilik
 - Diperbarui: 2026-12-03 WIB (sesi worktree hopeful-stonebraker, Sonnet)
 - Branch / worktree: claude/fase-26-0-filter-kanal-sidebar-0db508 di D:\VSCode\Works-AI-Agent\.claude\worktrees\hopeful-stonebraker-98850d
-- Langkah terakhir selesai: perbaikan, vitest, uji Electron terang+gelap, PR ke main
+- Langkah terakhir selesai: perbaikan, vitest, uji Electron terang+gelap, PR #853 ke main
 - Langkah berikutnya: merge setelah izin pemilik dan ci-ok hijau
 - Menunggu: keputusan pemilik (merge)
 - Rencana disetujui: brief irisan 26.0 (PLAN diperbarui terpisah di PR #852)
