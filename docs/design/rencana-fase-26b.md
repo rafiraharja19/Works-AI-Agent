@@ -82,9 +82,19 @@ Urutan: 26b.0 → 26b.1 → 26b.2 ∥ 26b.3 → 26b.9.
 
 Nomor rilis ditentukan pemilik.
 
+## 5. Keputusan sesudah 26b.0 (pemilik, 2026-12-03)
+
+Rincian: [ADR §14](../ARCHITECTURE.md). Bila bertentangan dengan bagian di atas, bagian ini yang berlaku.
+
+- 26b.1: bukan REST `httpx`; `google-genai` dinaikkan ke ≥ 3.2 (suite penuh dan uji live `generate`/embed/`decide`). Bila tidak lolos, berhenti dan bertanya.
+- 26b.2: penilai dipilih lewat baris "Judge" (bawaan Fast model); ambang preset 0,95 / 0,85 (bawaan) / 0,75, bukan angka bebas.
+- 26b.3: sakelar per kanal; kirim pengirim, subjek, dan teks terpotong saja, sesudah `secret_redaction`. Redaksi juga berlaku di 26b.2.
+- Biaya hanya di Usage. Folder terindeks digambar di mockup tetapi tetap ditunda.
+
+
 ## Verifikasi
 
-- Tiap irisan backend: `run_offline_tests.py` 0 gagal, dengan klien HTTP Decision dan embedder palsu (tanpa kunci nyata).
+- Tiap irisan backend: `run_offline_tests.py` 0 gagal, dengan klien Decision dan embedder palsu (tanpa kunci nyata).
 - Uji live per irisan memakai kunci Gemini milik pemilik, dijalankan oleh pemilik:
   - 26b.1: satu panggilan `decide`.
   Kunci tidak pernah dicetak.
