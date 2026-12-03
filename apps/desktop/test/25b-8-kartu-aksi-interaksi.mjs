@@ -34,16 +34,16 @@ assert Path(db.db_path()).resolve().parent == Path(os.environ["WORKS_DATA_DIR"])
 `;
 const runPy = (code) => JSON.parse(execFileSync(python, ["-c", pyHead + code], { env: pyEnv, encoding: "utf8" }).trim().split(/\r?\n/).pop());
 
-// Teks operasi sama dengan mockup. Percakapan: view (menunggu + sunting), done (keputusan tersimpan), flow, reject, single.
+// Teks operasi sama dengan mockup. Percakapan: view (menunggu + sunting), done (keputusan tersimpan), flow, reject, single, yes.
 const ids = runPy(`
 db.reset()
 from action_decisions import claim_decision, finish_decision
 def reminder(title):
     return db.insert("personal_reminders", {"title": title})["id"]
-dentist, gym = reminder("Dentist"), reminder("Old gym plan")
+dentist, gym, old_pass = reminder("Dentist"), reminder("Old gym plan"), reminder("Old pass")
 def op(i, kind, summary, **payload):
     return {"id": i, "kind": kind, "resource": "personal_reminder", "summary": summary, "payload": payload}
-create = op("op-create", "create", "Buy a birthday gift for Rina", title="Buy a birthday gift for Rina", category="pekerjaan")
+create = op("op-create", "create", "Buy a birthday gift for Rina", title="Buy a birthday gift for Rina", category="pekerjaan", due_at="2027-11-19T10:00:00")
 update = op("op-update", "update", "Move \\u201cDentist\\u201d to 10:00 tomorrow", reminder_id=dentist, title="Dentist at 10:00")
 delete = op("op-delete", "delete", "Remove \\u201cOld gym plan\\u201d", reminder_id=gym)
 broken = op("op-broken", "complete", "Complete an unknown reminder")
@@ -62,6 +62,7 @@ for oid, decision, status in (("op-create", "approve", "applied"), ("op-update",
 out["flow"] = conv("Aksi alur", [create, update, broken, delete])[0]
 out["reject"] = conv("Aksi tolak semua", [create, update])[0]
 out["single"] = conv("Aksi satu hapus", [delete])[0]
+out["yes"] = conv("Aksi satu hapus disetujui", [op("op-delete", "delete", "Remove \\u201cOld pass\\u201d", reminder_id=old_pass)])[0]
 print(json.dumps(out))
 `);
 const reminders = () => runPy(`print(json.dumps(db.rows("SELECT title, category, due_at FROM personal_reminders ORDER BY title")))`);
@@ -179,6 +180,10 @@ const METRICS = `(el) => {
     out.footGap = n(box(approve).left - box(reject).right); out.footRight = n(box(el).right - box(approve).right);
     btn("reject", reject); btn("approve", approve);
   } else out.footButtons = footButtons.length;
+  if (!editing && el.dataset.state === "pending") {
+    const r = rows[0], b = r.querySelector(mock ? '.l b' : 'p'), small = r.querySelector(mock ? '.l small' : '[data-action-subtitle]');
+    Object.assign(out, small ? { subSize: n(cs(small).fontSize), subWeight: cs(small).fontWeight, subColor: cs(small).color, subLine: n(cs(small).lineHeight), subTop: n(box(small).top - box(r).top), subLeft: n(box(small).left - box(b).left), row0H: n(box(r).height) } : { subMissing: true });
+  }
   if (editing) {
     const r = rows[0], label = r.querySelector(mock ? '.lbl' : 'span[aria-hidden="true"].block'), input = r.querySelector('input'), seg = r.querySelector(mock ? '.seg' : '[role="radiogroup"]');
     const items = [...seg.querySelectorAll(mock ? 'button' : '[role="radio"]')];
@@ -235,15 +240,16 @@ try {
       const s = await ev(`(() => { const el = ${CARD}; return { title: el.querySelector('h3').textContent, type: el.querySelector('h3').nextElementSibling.textContent, nested: el.querySelectorAll('[data-chat-block]').length, rows: el.querySelectorAll('[data-action-row]').length, buttons: [...el.querySelectorAll('button')].map((b) => b.textContent.trim()).join("|"), primary: el.querySelectorAll('[data-variant="primary"]').length, hscroll: document.documentElement.scrollWidth > window.innerWidth }; })()`);
       check(`${tag}: menunggu — kepala, 3 baris, Edit per baris, kaki`, s.title === "Proposed changes" && s.type === "3 actions" && s.nested === 0 && s.rows === 3 && s.buttons === "Edit|Edit|Edit|Reject all|Approve all" && s.primary === 1 && !s.hscroll, s);
       await compare("pending", theme, width);
+      check(`${tag}: subjudul kategori · tenggat`, (await ev(`${row("op-create")}.querySelector('[data-action-subtitle]')?.textContent`)) === "Work · due Nov 19, 2027");
 
       await click(button(row("op-create"), "Edit"));
       const e = await ev(`(() => { const el = ${CARD}, r = ${row("op-create")}, b = r.getBoundingClientRect(); return { buttons: [...r.querySelectorAll('button:not([role=radio])')].map((x) => x.getAttribute("aria-label") || x.textContent.trim()), approveAll: ${foot("Approve all")}.disabled, segFit: [...r.querySelectorAll('[role="radio"]')].every((x) => x.scrollWidth <= x.clientWidth), inside: [...r.querySelectorAll('input, textarea, button')].every((x) => { const q = x.getBoundingClientRect(); return q.left >= b.left && q.right <= b.right + 0.5; }), hscroll: document.documentElement.scrollWidth > window.innerWidth }; })()`);
-      check(`${tag}: menyunting — tombol baris, Approve all terkunci, isi di dalam kartu`, ["Reject", "Approve", "Done editing"].every((x) => e.buttons.includes(x)) && e.approveAll && e.segFit && e.inside && !e.hscroll, e);
+      check(`${tag}: menyunting — hanya Done editing, Approve all terkunci, isi di dalam kartu`, e.buttons.includes("Done editing") && !e.buttons.includes("Reject") && !e.buttons.includes("Approve") && e.approveAll && e.segFit && e.inside && !e.hscroll, e);
       await compare("edit", theme, width);
       await click(button(row("op-create"), "Done editing"));
 
-      await click(button(row("op-delete"), "Edit"));
-      await click(button(row("op-delete"), "Approve"));
+      await open(ids.single);
+      await click(foot("Approve all"));
       check(`${tag}: konfirmasi hapus tampil`, (await text("op-delete")).includes("Delete for sure?"));
       await ev(`${CARD}.scrollIntoView({ block: "center" })`);
       await shot(`${tag}-confirm-delete`);
@@ -303,22 +309,10 @@ try {
   await enterOn(button(row("op-create"), "Done editing"));
   check("keyboard: Done editing menutup form", await ev(`!${CARD}.querySelector('input')`));
 
-  // Satu operasi gagal di backend (complete tanpa reminder_id).
-  await click(button(row("op-broken"), "Edit"));
-  await click(button(row("op-broken"), "Approve"));
-  check("gagal: detail backend tampil di baris", await waitFor(async () => (await text("op-broken")).includes("reminder_id is missing."), 15000), await text("op-broken"));
-  await ev(`${CARD}.scrollIntoView({ block: "center" })`);
-  await shot("light-1280-failed");
-
-  // Hapus: konfirmasi lalu Yes, delete lewat papan ketik.
-  await enterOn(button(row("op-delete"), "Edit"));
-  await enterOn(button(row("op-delete"), "Approve"));
-  check("keyboard: Approve hapus meminta konfirmasi", (await text("op-delete")).includes("Delete for sure?"));
-  await enterOn(button(row("op-delete"), "Yes, delete"));
-  check("keyboard: Yes, delete menerapkan", await waitFor(async () => (await text("op-delete")).includes("✓ Applied"), 15000), await text("op-delete"));
-
+  // Approve all: satu operasi gagal di backend (complete tanpa reminder_id), sisanya diterapkan.
   await enterOn(foot("Approve all"));
-  check("keyboard: Approve all menerapkan sisanya", await waitFor(async () => (await text("op-create")).includes("✓ Created") && (await text("op-update")).includes("✓ Updated"), 15000));
+  check("gagal: detail backend tampil di baris", await waitFor(async () => (await text("op-broken")).includes("reminder_id is missing."), 15000), await text("op-broken"));
+  check("keyboard: Approve all menerapkan sisanya", await waitFor(async () => (await text("op-create")).includes("✓ Created") && (await text("op-update")).includes("✓ Updated") && (await text("op-delete")).includes("✓ Applied"), 15000));
   check("kaki hilang setelah semua diputuskan", await ev(`!${foot("Approve all")}`));
   await ev(`${CARD}.scrollIntoView({ block: "center" })`);
   await shot("light-1280-flow-done");
@@ -328,6 +322,14 @@ try {
   check("backend: update diterapkan, hapus menghilangkan pengingat", after.some((r) => r.title === "Dentist at 10:00") && !after.some((r) => r.title === "Old gym plan"), after.map((r) => r.title));
   await open(ids.flow);
   check("status tetap setelah muat ulang", await waitFor(async () => (await text("op-create")).includes("✓ Created") && (await text("op-broken")).includes("reminder_id is missing."), 10000));
+
+  // Hapus tunggal: konfirmasi lalu Yes, delete lewat papan ketik.
+  await open(ids.yes);
+  await enterOn(foot("Approve all"));
+  check("keyboard: Approve all hapus meminta konfirmasi", (await text("op-delete")).includes("Delete for sure?"));
+  await enterOn(button(row("op-delete"), "Yes, delete"));
+  check("keyboard: Yes, delete menerapkan", await waitFor(async () => (await text("op-delete")).includes("✓ Applied"), 15000), await text("op-delete"));
+  check("backend: Yes, delete menghilangkan pengingat", !reminders().some((r) => r.title === "Old pass"));
 
   await open(ids.single);
   await click(foot("Approve all"));

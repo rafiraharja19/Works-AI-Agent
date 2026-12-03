@@ -1,11 +1,29 @@
 import { useMemo, useState } from "react";
-import { Eye, RotateCcw, X } from "lucide-react";
+import { ArrowUpRight, Eye, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
 import { type PreviewKind, withPreviewCsp } from "@/lib/code-block-meta";
 
 /** Permukaan kode punya warna sendiri (`--code-bg`/`--code-fg`, berbeda dari latar halaman), jadi Button plain memakai `--code-fg`. */
 const PLAIN_ON_CODE = "font-medium text-[var(--code-fg)] hover:bg-[var(--code-fg)]/10 active:bg-[var(--code-fg)]/15 [&_svg]:icon-sm";
+
+const CAPTION = "Runs isolated without internet access; external resources (images, fonts, CDN scripts) are not loaded.";
+
+/** Satu-satunya tempat pratinjau dirender: panel dan dialog "Open" memakai isolasi yang sama. */
+function PreviewFrame({ kind, src, imageClass }: { kind: PreviewKind; src: string; imageClass: string }) {
+  return kind === "html" ? (
+    <iframe
+      title="Preview"
+      sandbox="allow-scripts"
+      referrerPolicy="no-referrer"
+      srcDoc={src}
+      className="block size-full border-0 bg-paper"
+    />
+  ) : (
+    <img src={src} alt="SVG image preview" className={`mx-auto block max-w-full p-3 ${imageClass}`} />
+  );
+}
 
 /**
  * Phase 211: pratinjau HTML/SVG dari code block, hanya atas klik pengguna.
@@ -30,6 +48,8 @@ export function CodePreviewPanel({
     [kind, code],
   );
 
+  const src = kind === "html" ? srcDoc : svgSrc;
+
   return (
     <section
       className="border-t border-border text-[var(--code-fg)]"
@@ -44,13 +64,38 @@ export function CodePreviewPanel({
           <Eye className="icon-sm shrink-0" aria-hidden />
           <span className="truncate">Preview</span>
         </span>
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-2">
           {kind === "html" && (
             <Button variant="plain" size="sm" className={PLAIN_ON_CODE} onClick={() => setReloadKey((n) => n + 1)}>
               <RotateCcw aria-hidden />
               <span className="hidden sm:inline">Reload</span>
             </Button>
           )}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="plain" size="sm" className={PLAIN_ON_CODE} aria-label="Open" title="Open large preview">
+                <ArrowUpRight aria-hidden />
+                <span className="hidden sm:inline">Open</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent
+              className="flex h-[85vh] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0"
+              // Fokus ke dialog, bukan ke iframe, agar Esc langsung bekerja.
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                (event.currentTarget as HTMLElement).focus();
+              }}
+            >
+              <div className="border-b border-border py-3 pl-4 pr-14">
+                <DialogTitle>Preview</DialogTitle>
+                <DialogDescription className="mt-1 text-caption">{CAPTION}</DialogDescription>
+              </div>
+              {/* shortcut: Esc tidak sampai ke app bila fokus di dalam iframe (origin opak); tombol X dan Tab tetap keluar. */}
+              <div className="min-h-0 flex-1 overflow-auto bg-paper">
+                <PreviewFrame kind={kind} src={src} imageClass="max-h-full" />
+              </div>
+            </DialogContent>
+          </Dialog>
           <Button variant="plain" size="sm" className={PLAIN_ON_CODE} onClick={onClose} aria-label="Close preview" title="Close preview">
             <X aria-hidden />
           </Button>
@@ -60,25 +105,10 @@ export function CodePreviewPanel({
         className="bg-paper p-0"
         style={{ resize: "vertical", overflow: "auto", height: kind === "html" ? 360 : "auto" }}
       >
-        {kind === "html" ? (
-          <iframe
-            key={reloadKey}
-            title="Preview"
-            sandbox="allow-scripts"
-            referrerPolicy="no-referrer"
-            srcDoc={srcDoc}
-            className="block size-full border-0 bg-paper"
-          />
-        ) : (
-          <img
-            src={svgSrc}
-            alt="SVG image preview"
-            className="mx-auto block max-h-96 max-w-full p-3"
-          />
-        )}
+        <PreviewFrame key={reloadKey} kind={kind} src={src} imageClass="max-h-96" />
       </div>
       <p className="bg-[var(--code-bg)] px-3.5 py-1.5 text-caption text-[var(--code-fg)]/70">
-        Runs isolated without internet access; external resources (images, fonts, CDN scripts) are not loaded.
+        {CAPTION}
       </p>
     </section>
   );
