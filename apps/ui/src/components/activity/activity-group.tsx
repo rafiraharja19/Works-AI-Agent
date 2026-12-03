@@ -239,7 +239,8 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
 /** Pemanggilan memori (`memory_search`) jadi baris sendiri di atas grup; sisanya satu grup tool. */
 export function ActivityGroup({ items: all, streaming }: { items: readonly ToolActivityItem[]; streaming: boolean }) {
   // Izin yang menunggu dijawab hanya tampil sebagai kartu izin (mockup G4b), bukan grup "Waiting for your approval…".
-  const items = all.filter((item) => item.status !== "waiting_approval");
+  // 26.5: permintaan rahasia yang sudah dijawab cukup baris "Saved as"/"Key not added." (ApprovalRow).
+  const items = all.filter((item) => item.status !== "waiting_approval" && !(item.name === "request_secret" && item.approval && !item.error_code));
   const wasCompact = useRef(false);
   if (items.length === 0) return null;
   const recalled = items.filter((item) => item.name === "memory_search");

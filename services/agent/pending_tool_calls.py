@@ -111,7 +111,7 @@ def public_pending_question(pending: Any, conversation: dict, path: list[dict]) 
             "partial_text": state["partial_text"] if isinstance(state.get("partial_text"), str) else ""}
 
 
-_CARD_TEXT_LIMITS = (("summary", 400), ("tool", 100), ("target", 500), ("reason", 300), ("expires_at", 40))
+_CARD_TEXT_LIMITS = (("summary", 400), ("tool", 100), ("target", 500), ("reason", 300), ("url", 300), ("expires_at", 40))
 
 
 def _copy_card_metadata(item: dict, question: dict) -> None:
