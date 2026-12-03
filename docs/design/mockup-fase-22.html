@@ -319,11 +319,12 @@ const S = {
   devMenu: null, newCanApprove: true,
   paused: false, budget: "under", diag: "never", learn: "pending",
   chatCase: "budget", osv: "warn", phone: "paired", phoneView: false, tg: "pause", tgProgress: "detail", waProgress: "detail",
+  side: "perm", sideAt: "inline", sidePrev: "edit", sideErr: "inline", sideCard: "excerpt", sideHead: "a",
   steer: "typing", steerEng: "Works", cli: "picker", engine: { n: "Claude Code", m: "Sonnet" }, folder: null, cliChat: true, cliAuto: false,
 };
 
 const VIEWS = [
-  ["settings", "Settings"], ["chat", "Chat"], ["steer", "Steer (14c)"], ["cli", "CLI di chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
+  ["settings", "Settings"], ["chat", "Chat"], ["steer", "Steer (14c)"], ["sidechat", "Side chat"], ["cli","CLI di chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
 ];
 const PANES = [
   ["General", [["chat", "Chat", 1], ["appearance", "Appearance"], ["notifications", "Notifications"], ["personal", "Personal", 1]]],
@@ -341,6 +342,7 @@ const NOTES = {
   automations: "<b>22.6-b.</b> Sakelar Pause automations di puncak pane (K-V5). Cakupan: jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh (K-14).",
   agents: "<b>23-d, 23-e, 23-f, 23-g, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Kartu In chat: CLI sebagai mesin chat dan izinnya di jadwal/kanal (K-22, K-23). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
   view_steer: "<b>14c-0, AS-42 Steer (KI-3).</b> Composer tetap bisa diketik saat giliran berjalan; tombol kirim menjadi primary saat ada teks. Catatan tampil di transkrip dengan label Steer. Works dan Codex menyisipkannya setelah langkah berikutnya; Claude Code mengantre ke giliran berikut. Catatan yang menunggu bisa diubah atau dihapus. Stop membatalkan catatan yang belum terkirim.",
+  view_sidechat: "<b>28.0, Side chat (KS-1 s.d. KS-4; D-1 s.d. D-12, E-1 s.d. E-8, dan V-1 s.d. V-11 diputuskan pemilik 2026-12-03).</b> Side chat memakai tool, mode, dan folder yang sama dengan main chat. Hasil dikirim ke main chat hanya setelah Send, sebagai kartu From side chat tanpa jawaban main. Send saat main sibuk diantrekan di atas composer main dan masuk otomatis setelah main selesai (D-6). Selama main chat berjalan di folder yang sama, tool tulis side chat ditolak. Import browser data membuka impor bookmark dari berkas HTML (E-5). ADR: docs/ARCHITECTURE.md §11 dan §12.",
   view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
   remote: "<b>14c-7a (KI-4):</b> kartu Telegram dengan kontrol <b>Progress updates</b> (Off / Summary / Detailed, bawaan Detailed) dan pratinjau pesan di bawahnya; <b>14c-7b:</b> kartu WhatsApp memakai baris Progress updates yang sama (pratinjau identik; WhatsApp menyunting maksimal tiap 3 detik dan hanya 15 menit pertama, lalu gelembung dihapus). <b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
   diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
@@ -351,6 +353,7 @@ const NOTES = {
   view_telegram: "<b>Kanal pesan.</b> Perintah /pause dan /resume, dan jawaban saat Works dijeda (22.6-b, K-14).",
 };
 const FLAGS = {
+  view_sidechat: "<b>Diputuskan (V-6 s.d. V-11):</b> antrean di atas composer main berupa bubble teks tipis dengan Edit dan Remove; tab side chat mencatat antrean dalam satu baris; impor bookmark berjalan di halaman tab baru, dipilih per folder, dan hasilnya tampil sebagai daftar di sana.",
   diagnostics: "Koreksi atas K-V5: pane <b>Diagnostics sudah ada</b> di grup Devices (Status, Developer mode, Backend status, Capabilities). Jadi mockup ini menambah <b>kartu Health checks di pane itu</b>, bukan pane baru di grup General. Mohon konfirmasi.",
   models: "<b>Keputusan grup (disetujui pemilik 2026-11-19):</b> semua grup terbuka bila total model ≤ 8; selain itu hanya grup pertama, ditambah grup yang memuat baris terbuka. Urutan grup = urutan kartu Providers. Pencarian mencocokkan id model dan nama provider.",
   view_style: "Angka ukur hemat Terse terhadap Brief belum ada (22.3-c terbuka). Persentase di mockup hanya contoh; keadaan <b>Perkiraan Terse belum ada</b> menunjukkan tampilan bila rasio itu tidak ada. Hemat Coding rules dan biaya juga perkiraan (tidak ada pembanding per giliran).",
@@ -898,12 +901,86 @@ function telegramView() {
   return `<div class="stage"><div><h5>Percakapan Telegram (WhatsApp sama)</h5><div class="phone" style="height:420px"><div class="ph-h">Works bot</div><div class="ph-b">${b.map(([w, t]) => `<div class="bubble ${w}">${esc(t)}</div>`).join("")}</div></div></div></div>`;
 }
 
+function sideChatView() {
+  const st = S.side;
+  const head = { a: "Uses the same tools as the main chat. Nothing is sent there until you press Send.", b: "Separate from the main chat. Results go there only after you confirm.", c: "" }[S.sideHead];
+  const ask = `<div class="user">Add a test for the date helper</div><div class="act">Read 2 files</div>`;
+  let mid = "", card = "", banner = "";
+  if (st === "empty") mid = `<div class="act" style="text-align:center;padding-top:48px">Ask a side question or try something without touching the main chat.</div>`;
+  if (st === "perm") { mid = ask; card = `<section class="qcard" role="group" aria-labelledby="sp"><header><h4 id="sp">Run a command?</h4><p>In <span class="mono">D:\\Code\\invoices</span>.</p></header><pre>npm test -- invoices/date.test.ts</pre><button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Allow for this chat</button><button class="opt"><kbd>3</kbd>Deny</button></section>`; }
+  if (st === "askuser") { mid = ask; card = `<section class="qcard" role="group" aria-labelledby="sa"><header><h4 id="sa">Which test file should hold it?</h4></header><button class="opt"><kbd>1</kbd>date.test.ts</button><button class="opt"><kbd>2</kbd>New file helpers.test.ts</button><button class="opt"><kbd>3</kbd>Type your own answer</button></section>`; }
+  if (st === "send" || st === "sendbusy") {
+    mid = ask + `<div class="act">Edited 1 file · Ran <span class="mono">npm test</span></div><div class="answer">The test is added and passes.</div>`;
+    const text = "Added a test for format_date. It covers the empty value and passes.";
+    const edit = S.sidePrev === "edit";
+    const busy = st === "sendbusy";
+    card = `<section class="qcard" role="group" aria-labelledby="ss"><header><h4 id="ss">Send to the main chat?</h4><p>The main chat reads this on its next turn. It does not reply now.</p></header>
+    <div style="padding:0 14px 10px;display:flex;flex-direction:column;gap:6px">${edit
+      ? `<input class="input" aria-label="Title" value="Date helper test"><textarea class="input" aria-label="Content" rows="4">${text}</textarea>`
+      : `<b style="font-weight:500">Date helper test</b><div style="background:var(--surface);border-radius:var(--r-control);padding:8px 10px;font-size:13px">${text}</div><div><button class="btn plain">Edit</button></div>`}
+    <small class="hint">Changed files: <span class="mono">invoices/date.test.ts</span></small>${busy ? '<small class="hint">The main chat is busy. Your note is added when it finishes.</small>' : ""}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:.5px solid var(--border)"><button class="btn">Don't send</button><button class="btn primary" ${busy ? 'data-act="set:side:queued"' : ""}>Send</button></div></section>`;
+  }
+  if (st === "queued") {
+    mid = ask + `<div class="act">Edited 1 file · Ran <span class="mono">npm test</span></div><div class="answer">The test is added and passes.</div>`;
+    mid += `<div class="act">Queued for the main chat · Date helper test</div>`;
+  }
+  if (st === "queue") {
+    const text = "Added a test for format_date. It covers the empty value and passes.";
+    const acts = ["Edit", "Remove"].map(l => `<button class="btn plain" style="padding:0 6px;font-size:12px">${l}</button>`).join("");
+    const q = `<div class="user" aria-label="Queued from side chat" style="margin:0 0 6px auto;padding:6px 12px;font-size:13px;line-height:1.4"><div>Date helper test: ${text}</div><div style="display:flex;align-items:center;gap:2px"><small class="hint" style="flex:1">Queued from Side 1 · added when this finishes</small>${acts}</div></div>`;
+    return `<div class="win chat"><div class="tb">March invoices</div><div class="scroll"><div class="col"><div class="user">Fix the tax total in the March invoices</div><div class="act">Editing <span class="mono">invoices/tax.ts</span>…</div></div></div>
+    <div class="dock"><div class="col">${q}<div class="composer" style="display:flex;gap:8px;align-items:center"><span style="flex:1">Add a note to the current task…</span><button class="btn" aria-label="Stop">■</button></div></div></div></div>`;
+  }
+  if (st.startsWith("bm")) return bookmarkView(st);
+  if (st === "busy") {
+    const msg = "The main chat is working in this folder, so this side chat cannot change files or run commands. It can still read and answer.";
+    mid = ask + (S.sideErr === "inline" ? `<p class="callout bad" style="margin:0">${msg}</p><div class="answer">I read the helper. I can make the change after the main chat finishes.</div>` : `<div class="act">Tried to edit <span class="mono">invoices/date.test.ts</span> · not allowed</div><div class="answer">I read the helper. I can make the change after the main chat finishes.</div>`);
+    if (S.sideErr === "banner") banner = `<div class="strip" role="status">${msg}</div>`;
+  }
+  if (st === "main") {
+    const body = S.sideCard === "excerpt" ? `<p style="margin:0;padding:0 14px 10px;font-size:13px">Added a test for format_date. It covers the empty value and passes.</p><p class="pnote">Changed files: <span class="mono">invoices/date.test.ts</span></p>` : "";
+    return `<div class="win chat"><div class="tb">March invoices</div><div class="scroll"><div class="col"><div class="user">Fix the tax total in the March invoices</div><div class="answer">Fixed the rounding in <code>tax.ts</code>.</div>
+    <section class="qcard" aria-label="From side chat"><header><p style="margin:0">From side chat · Side 1</p><h4>Date helper test</h4></header>${body}<button class="opt" style="color:var(--link)">${S.sideCard === "excerpt" ? "Open side chat" : "Show details"}</button></section></div></div>
+    <div class="dock"><div class="col"><div class="composer">Reply to Works…</div></div></div></div>`;
+  }
+  const inDock = S.sideAt === "dock" && card;
+  return `<div class="win chat" style="width:440px;max-width:100%;margin:0 auto"><div class="tb" style="display:flex;flex-direction:column;gap:2px"><span>Side 1</span>${head ? `<small class="hint" style="font-weight:400">${head}</small>` : ""}</div>
+    <div class="scroll"><div class="col">${mid}${inDock ? "" : card}</div></div>
+    <div class="dock"><div class="col">${banner}${inDock ? card : '<div class="composer">Ask in this side chat…</div>'}</div></div></div>`;
+}
+
+// 28.7e: impor bookmark dari berkas HTML hasil ekspor (E-5).
+function bookmarkView(st) {
+  const folders = [["Bookmarks bar", 24], ["Reading", 11], ["Work", 7]];
+  const steps = {
+    bmPick: ["Import bookmarks", `<p style="margin:0;font-size:13px">Choose the HTML file you exported from your other browser. Passwords and cookies are not imported.</p>`, `<button class="btn" data-act="set:side:bmNew">Cancel</button><button class="btn primary" data-act="set:side:bmPreview">Choose file…</button>`],
+    bmPreview: ["42 bookmarks found", `<p class="hint" style="margin:0">bookmarks.html</p><div class="plist" role="group" aria-label="Folders">${folders.map(([f, n]) => `<button role="checkbox" aria-checked="true"><span class="cb">✓</span>${f}<span class="spacer"></span><span class="hint">${n}</span></button>`).join("")}</div><small class="hint">3 entries with unsupported links are skipped.</small>`, `<button class="btn" data-act="set:side:bmNew">Cancel</button><button class="btn primary" data-act="set:side:bmDone">Import</button>`],
+    bmError: ["Import bookmarks", `<p class="callout bad" style="margin:0">This file has no bookmarks. Export them as HTML from your other browser, then choose that file.</p>`, `<button class="btn" data-act="set:side:bmNew">Cancel</button><button class="btn primary" data-act="set:side:bmPreview">Choose file…</button>`],
+    bmDone: ["Imported 42 bookmarks", `<p style="margin:0;font-size:13px">They are listed on the new tab page.</p>`, `<button class="btn primary" data-act="set:side:bmShown">Done</button>`],
+  };
+  let body = `<div style="text-align:center;padding-top:40px"><button class="btn" data-act="set:side:bmPick">⇩ Import browser data</button></div>`;
+  if (st === "bmShown") body = `<div class="card"><div class="row" style="border:0"><div class="l"><b>Bookmarks</b></div></div>${[["Vite guide", "vite.dev"], ["SQLite pragma list", "sqlite.org"], ["MDN: dialog element", "developer.mozilla.org"]].map(([t, h]) => `<div class="row"><div class="l"><b>${t}</b><small>${h}</small></div></div>`).join("")}</div>`;
+  const step = steps[st];
+  if (step) body = `<section class="card" aria-label="${step[0]}" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><b>${step[0]}</b>${step[1]}<div style="display:flex;gap:8px;justify-content:flex-end">${step[2]}</div></section>`;
+  return `<div class="win chat" style="width:440px;max-width:100%;margin:0 auto;height:420px"><div class="tb">New tab</div><div style="padding:8px 12px"><input class="input" aria-label="Address" placeholder="Search or enter address"></div><div class="scroll"><div class="col">${body}</div></div></div>`;
+}
+
 // ---------- kontrol keadaan per tampilan ----------
 const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${(key === "styLv" ? (S.rules !== "off" ? "both" : S.len === "terse" ? "one" : "off") : S[key]) === v}" data-act="set:${key}:${v}">${l}</button>`).join("");
 function states() {
   const budget = chips("budget", [["under", "Di bawah batas"], ["near", "80%"], ["over", "100% terlampaui"]]);
   if (S.view === "chat") return chips("chatCase", [["budget", "Banner batas belanja"], ["agent", "Izin agent eksternal"], ["osv", "Pasang paket (cek advisori)"], ["search", "Web search cadangan"], ["style", "Dashboard gaya (22.3-d0)"]]) + (S.chatCase === "style" ? styStates() : "") +
     (S.chatCase === "osv" ? "<span>·</span>" + chips("osv", [["clean", "Bersih"], ["warn", "Ada advisori"], ["mal", "Malware"], ["off", "OSV tidak terjangkau"]]) : "<span>·</span>" + budget);
+  if (S.view === "sidechat") {
+    const card = ["perm", "askuser", "send", "sendbusy"].includes(S.side);
+    return chips("side", [["empty", "Tab kosong"], ["perm", "Kartu izin"], ["askuser", "Ask user"], ["send", "Konfirmasi Send"], ["sendbusy", "Send saat main sibuk"], ["queued", "Tab sesudah antre"], ["queue", "Antrean di main"], ["busy", "Galat KS-4"], ["main", "Kartu di main chat"]]) +
+      '<span style="flex-basis:100%;height:0"></span><span>Impor bookmark:</span>' + chips("side", [["bmNew", "Tab baru"], ["bmPick", "Pilih berkas"], ["bmPreview", "Pratinjau"], ["bmError", "Berkas salah"], ["bmDone", "Selesai"], ["bmShown", "Hasil"]]) +
+      (card ? "<span>·</span><span>V-1:</span>" + chips("sideAt", [["inline", "Di transkrip"], ["dock", "Menggantikan composer"]]) : "") +
+      (S.side.startsWith("send") ? "<span>·</span><span>V-2:</span>" + chips("sidePrev", [["edit", "Langsung bisa disunting"], ["read", "Baca dulu, tombol Edit"]]) : "") +
+      (S.side === "busy" ? "<span>·</span><span>V-3:</span>" + chips("sideErr", [["inline", "Di transkrip"], ["banner", "Banner di atas composer"]]) : "") +
+      (S.side === "queue" || S.side.startsWith("bm") ? "" : S.side === "main" ? "<span>·</span><span>V-4:</span>" + chips("sideCard", [["excerpt", "Judul dan isi"], ["title", "Judul saja"]]) : "<span>·</span><span>V-5:</span>" + chips("sideHead", [["a", "Teks A"], ["b", "Teks B"], ["c", "Tanpa teks"]]));
+  }
   if (S.view === "desktop") return chips("paused", [[false, "Berjalan"], [true, "Dijeda"]]) + "<span>·</span>" + budget;
   if (S.view === "phone") return chips("phone", [["paired", "Baru berpasangan"], ["on", "Notifikasi nyala"], ["blocked", "Diblokir browser"], ["ios", "iPhone belum dipasang"]]) + "<span>·</span>" + chips("phoneView", [[false, "Boleh menyetujui"], [true, "View only"]]);
   if (S.view === "cli") return chips("cli", [["picker", "Pemilih model"], ["folder", "Pilih folder"], ["folder-switched", "Folder diganti di tengah sesi"], ["approval", "Izin perintah dari CLI"], ["worksTool", "CLI memakai tool Works"], ["notsigned", "Belum masuk"], ["missing", "Belum terpasang"], ["quota", "Kuota habis"]]);
@@ -936,7 +1013,7 @@ function render() {
     const label = PANES.flatMap(([, ps]) => ps).find(([id]) => id === S.pane)[1];
     const wcls = S.pane === "models" ? (S.w === "720" ? " n720" : "") + (S.full ? " full" : "") : "";
     html = `<div class="win${wcls}" style="${S.pane === "models" ? "width:" + S.w + "px;max-width:100%" : ""}"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}${kDialog()}</div>`;
-  } else html = { chat: chatView, steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
+  } else html = { sidechat: sideChatView, chat: chatView,steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
   $(".mk-wrap").style.maxWidth = S.view === "settings" && S.pane === "models" ? (+S.w + 32) + "px" : "";
   const focusId = document.activeElement && document.activeElement.id;
   $("#stage").innerHTML = html;

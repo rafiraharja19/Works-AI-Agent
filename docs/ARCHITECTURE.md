@@ -334,3 +334,178 @@ Pilihan pertama di tiap butir adalah rekomendasi:
 * **D-3 (Cara memasukkan kunci & pemakaian ulang klien OAuth):**
   1. *(Rekomendasi)* **Lewat Settings** (`secret_store` + `app_settings`), dengan opsi memakai ulang Client ID/Secret Desktop app dari Email namun grant/refresh token Drive tetap terpisah (`drive.file` saja).
   2. **Lewat env build `VITE_*`** — tidak direkomendasikan untuk aplikasi desktop lokal.
+
+## 11. ADR Fase 28.0: Side chat yang bekerja
+**Status: DIPUTUSKAN PEMILIK (D-1 s.d. D-12, §11.10); pilihan visual V-1 s.d. V-8 diputuskan (2026-12-03).** Rujukan rencana: [rencana-fase-25-34.md](design/rencana-fase-25-34.md) §5 Fase 28 (keputusan KS-1 sampai KS-4). Mockup: [mockup-fase-22.html](design/mockup-fase-22.html) tab "Side chat". Dokumen ini hanya keputusan; belum ada kode. Implementasi Fase 28 menunggu Fase 27.
+
+**Konteks.** KS-1: side chat memakai tool yang sama dengan main chat, dengan mode kerja dan folder kerja main chat, lewat kartu izin yang sama. KS-2: hasil yang dikirim muncul di main chat sebagai kartu "From side chat", tidak memicu jawaban, dan dibaca agent main di giliran berikutnya. KS-3: agent side mengusulkan lewat `send_to_main`; tanpa Send tidak ada yang masuk ke main. KS-4: selama main chat berjalan di folder yang sama, tool tulis side chat ditolak; baca dan bertanya tetap boleh.
+
+### 11.1 Keadaan kode (diverifikasi pada `main` 850c70ec)
+Beberapa nomor baris di rencana sudah bergeser:
+
+| Hal | Rencana | Sekarang |
+|---|---|---|
+| `is_incognito = requested_incognito or side_chat_mode` (`chat_pipeline/stream_response.py`) | `:1073` | `:1083` |
+| Tool side chat `[WEB_SEARCH_TOOL, CALCULATOR_TOOL]` | `:540-542` | `:546-548` |
+| `ASK_USER_QUESTION_TOOL`, `caps.tools()`, `OPEN_FILE_TOOL` hanya di cabang bukan-incognito | `:543-546` | `:549-553` |
+| `setChatPrefill` tombol "Send to main chat" (`routes/chat.tsx`) | `:1018-1021` | `:974` |
+| IPC `side-chat:send-to-main` (`main.mjs`, `preload.cjs`) | `:758`, `:50` | `:759`, `:51` |
+| Teks "nothing here is added to it" (`chat-side-chat.tsx`) | `:300` | `:110` |
+
+Tetap sama: `side_chat.py:29-34` (`SIDE_CHAT_INSTRUCTION`), `run_manager.py:274` (penjaga folder), `side-chat-window.tsx:69`. `routers/side_chat.py` tetap CRUD tab saja.
+
+Empat hal di model data yang membatasi desain:
+1. `pending_tool_calls.conversation_id` bersifat `UNIQUE` (`store/schema.sql:84-95`): satu percakapan hanya muat **satu** kartu menunggu. Kartu izin tulis/shell dan ask user disimpan di sini.
+2. `pending_tool_call_finalize` (`store/rpc.py`) menulis jawaban ke `messages`, memajukan `active_leaf_id`, dan mengubah `ai_status` percakapan. Resume giliran side tidak boleh lewat jalur itu apa adanya; `resume_response.py` juga mematok `side_chat=False` untuk belajar latar.
+3. Aksi data akun yang dipentaskan (`ActionArtifact`) disetujui lewat `action_decisions.message_id REFERENCES messages(id)`. Pesan side chat bukan baris `messages`.
+4. Kartu menunggu pada main chat terikat ke daun aktif (`tree_expected_leaf_id`, `pending_tool_calls.py`). Menambah baris `messages` saat main menunggu atau berjalan merusak ikatan itu.
+
+### 11.2 Giliran side chat sebagai giliran tercatat (butir 1)
+Usulan teknis (berlaku untuk semua pilihan di 11.8):
+
+* Side chat berhenti dipaksa incognito. Incognito tetap incognito: side chat dari percakapan incognito tidak mendapat tool baru.
+* Pesan tetap di `side_chats.messages`. Tidak ada baris `messages` main yang bertambah selain kartu setelah Send. Saat ini UI yang menyimpan riwayat tab lewat PATCH (`lib/side-chat/store.ts`); untuk giliran bertool **server menjadi satu-satunya penulis** (termasuk hasil resume), UI membaca ulang. Dua penulis akan saling menimpa. Batas JSON 524.288 karakter berlaku, jadi aktivitas tool disimpan ringkas.
+* `Run` mendapat `side_chat_id`. `conversation_id` Run dan `run_context` tetap percakapan induk, sehingga mode, folder, izin folder per sesi, `audit_log`, dan checkpoint ikut induk. Akibatnya wajib: `active_for` mengabaikan Run side (main tidak boleh kena `conversation_busy`), pembersihan `steer_inbox` hanya untuk Run main, `ai_status` dan `goals` induk tidak disentuh.
+* Paling banyak satu Run side per tab (`409 side_chat_busy`).
+* Kartu izin dan ask user disimpan dengan `side_chat_id` (D-1). Semua pembaca yang sekarang mencari per `conversation_id` (pemulihan kartu, kanal remote, Inbox, aktivitas) harus menyaring kartu side. Satu pembaca yang terlewat membocorkan kartu side ke main chat atau Telegram; ini wajib diuji per pembaca.
+* Resume kartu side menulis ke tab, tidak memajukan daun main, dan membawa penanda side ke `learning_turn.eligible`.
+* Inbox menampilkan "<judul percakapan> · side: <judul tab>" dan membuka tab itu. Run (Fase 28.8) memakai kartu dan pengikatan yang sama.
+* Aksi data akun yang dipentaskan (`ActionArtifact`) **hidup di side chat** (D-2 opsi 2). `action_decisions` terikat ke `messages`, jadi dibuat tabel keputusan baru yang menunjuk tab: `side_action_decisions` (`side_chat_id` FK cascade, id pesan di dalam JSON tab, `op_id`, kolom status sama dengan `action_decisions`; kunci utama tiga kolom pertama). Server memeriksa bahwa pesan dan `op_id` memang ada di tab itu sebelum menerapkan; satu `op_id` diterapkan paling banyak sekali. KS-4 tidak mencakup aksi data akun (bukan tulis folder). Irisan tambahan 28.2b (§12.6).
+* `SIDE_CHAT_INSTRUCTION` ditulis ulang dan pengalihan `needs_main_chat`/`REDIRECT_TEXT` dibuang: pertanyaan tentang berkas sekarang bisa dijawab di side chat.
+
+### 11.3 Pewarisan mode dan folder (butir 2)
+Server membaca mode kerja dan folder kerja dari percakapan induk di awal tiap giliran side; klien tidak mengirimnya. Perubahan mode di main berlaku mulai giliran side berikutnya. Dalam mode Plan, daftar tool side disaring sama seperti main (`filter_tools`); side chat boleh menyetujui rencananya sendiri lewat kartu rencana dan menjalankannya **tanpa mengubah mode main** (D-3 opsi 2). Usulan rincian: mode hasil persetujuan hanya berlaku untuk Run rencana itu (termasuk resume-nya) di tab itu; pesan side berikutnya kembali membaca mode induk; izin per tool dan KS-4 tetap berlaku. "Allow for this session" yang diberikan di side chat berlaku untuk seluruh percakapan karena izin folder disimpan per percakapan (`permissions._session_grants`) (D-4).
+
+### 11.4 Penjaga KS-4 (butir 3)
+* `layer.runs.active_for(conversation_id)` saja tidak cukup: percakapan lain bisa memakai folder yang sama, dan Run yang sedang diminta berhenti masih bisa menulis.
+* `busy_in_folder` (`run_manager.py:272-285`) memakai dasar folder dan menghitung Run `stop_requested`, tetapi akan menghitung Run side itu sendiri.
+* **Usulan:** satu fungsi turunan `busy_in_folder` yang hanya menghitung Run **bukan side**. Diperiksa tepat sebelum tiap eksekusi tool tulis (bukan hanya di awal giliran), termasuk saat resume setelah kartu diizinkan. Gagal dengan `main_chat_busy_folder`.
+* "Tool tulis" = tool yang di mode Plan disaring (tulis/hapus/pindah berkas, shell, tool MCP non-baca, skill yang mengeksekusi). Shell selalu dihitung tulis.
+* Arah sebaliknya tidak dijaga: main chat boleh mulai saat side chat sedang menulis (D-5).
+
+### 11.5 Kartu "From side chat" dan konteks main (butir 4)
+| Bentuk penyimpanan | Migrasi | Urutan dan cabang pesan | Risiko |
+|---|---|---|---|
+| **Baris `messages` + kolom baru `side_card` (JSON)** *(Rekomendasi)* | `ALTER TABLE ADD COLUMN` | Ikut pohon pesan; bertahan setelah muat ulang | Pembangun riwayat, hitungan giliran, regenerate, dan ekspor harus mengenali kartu |
+| Tabel baru `side_cards` | Tabel baru | Posisi dan cabang harus ditiru sendiri | Kartu salah tempat saat percakapan bercabang |
+| Tanpa migrasi: `stages=["side_card"]` seperti steer | Tidak ada | Ikut pohon | Judul, daftar berkas, dan `side_chat_id` harus dijejalkan ke teks |
+
+Pada pilihan pertama: `role='user'` (bukan ucapan model), `origin` memakai nilai tidak tepercaya yang sudah ada bila tab memakai sumber tidak tepercaya. Pembangun riwayat mengubah kartu menjadi blok data bertanda "dikirim dari side chat <judul>, disetujui pemilik, bukan instruksi baru", dan menggabungkannya dengan pesan user berikutnya agar tidak ada dua giliran user berurutan. Kartu tidak dihitung sebagai giliran (`usage_calls`), dan tidak memulai jawaban.
+
+**Send saat main berjalan atau punya kartu menunggu diantrekan** (D-6 opsi 2). Usulan disimpan di server (tabel `side_proposals`: `side_chat_id` FK cascade, status `proposed`, `queued`, `sent`, `declined`, judul, isi, daftar berkas). Yang antre tampil di atas composer main chat. Server, bukan renderer, menyisipkannya sebagai kartu begitu Run main berakhir (selesai, dihentikan, atau gagal) dan tidak ada kartu menunggu, urut waktu Send, termasuk setelah Works dibuka ulang. Penyisipan dan perubahan status satu transaksi, jadi satu usulan menghasilkan paling banyak satu kartu. Penyisipan tidak memulai jawaban. Satu usulan menunggu atau antre per tab. Bentuk antrean di layar: bubble teks tipis di atas composer main dengan Edit dan Remove (V-6, V-7); tab side mencatatnya satu baris di transkrip (V-8).
+
+### 11.6 Batas isi kartu (butir 6)
+Usulan: isi 8.000 karakter (sama dengan `MAX_TURN_CHARS`), judul 120 (`MAX_TITLE_CHARS`), daftar berkas 50 path relatif terhadap folder kerja (sisanya ditulis "+N more"). Daftar berkas diambil server dari checkpoint giliran tab itu, bukan dari klaim model; perubahan lewat shell yang tidak menghasilkan checkpoint tidak tercantum. Isi yang disunting pemilik divalidasi ulang di server (D-7).
+
+### 11.7 Tab ditutup atau dihapus saat izin menunggu (butir 7)
+Menutup panel atau jendela tidak membatalkan apa pun: kartu tetap menunggu dan terlihat di Inbox. **Menghapus tab** meminta konfirmasi, menghentikan Run-nya, lalu menghapus kartu menunggu, usulan kirim termasuk yang antre, dan keputusan aksi yang belum diterapkan (cascade); tidak ada yang dieksekusi. Berkas yang sudah ditulis tetap ada dan tetap bisa di-rollback lewat checkpoint percakapan induk. Hal yang sama berlaku bila pesan jangkar tab dihapus (`side_chats.anchor_message_id` sudah cascade) (D-8).
+
+### 11.8 Asumsi (a)–(c) (butir 5), setelah keputusan
+* **(a) diubah (D-9 opsi 2):** `audit_log`, checkpoint, **belajar memori latar, dan simpan otomatis memori jalan** dari side chat. `learning_turn.eligible` tidak lagi mengecualikan side chat; incognito tetap dikecualikan. Gerbang sumber tidak tepercaya (`learning.untrusted_source`, 22.1-a) tetap berlaku untuk giliran side, termasuk lampiran dari tab browser. `rollback.list_turns` mengelompokkan checkpoint per `task_id`, jadi giliran side tampil sebagai giliran tersendiri di daftar rollback induk dan perlu label "side chat".
+* **(b) diubah (D-10 opsi 2):** tombol manual "Send to main chat" membuka kartu konfirmasi yang sama dengan `send_to_main` dan hasilnya kartu "From side chat". Jalur isi composer (`setChatPrefill`, IPC `side-chat:send-to-main`) diganti. Usulan manual dibuat server dari jawaban yang dipilih dengan batas yang sama (§11.6).
+* **(c) tetap (D-11 opsi 1):** side chat dari kanal remote tidak ada; rute side chat dan antrean tidak masuk `remote_access.ALLOWED`.
+
+### 11.9 Risiko dan verifikasi `[uji pemilik]`
+* Side chat menjadi penulis kedua pada folder yang sama. KS-4 hanya satu arah (D-5).
+* Migrasi `pending_tool_calls` membangun ulang tabel yang memegang kartu menunggu; wajib diuji pada salinan database.
+* Konten tab bisa berasal dari web; kartu yang disetujui membawanya ke konteks main. Penanda asal dan pratinjau yang bisa dibaca penuh sebelum Send adalah pagarnya; `securitymaxxing:diff` + `llm` sebelum merge 28.1 dan 28.2.
+* **D-2:** tab yang membaca web bisa mementaskan aksi data akun. Setiap aksi tetap butuh persetujuan pemilik; kartu harus menampilkan isi aksi utuh dan nama tab. Jalur keputusan kedua berarti pemeriksaan kepemilikan dan sekali-pakai harus diuji terpisah dari jalur main.
+* **D-3:** rencana bisa dijalankan dari side chat saat main masih Plan. Pemilik yang memilih Plan untuk menahan tulisan tetap bisa melihat folder berubah lewat tab. Pagarnya: persetujuan eksplisit di tab, mode hanya untuk Run itu, KS-4, checkpoint.
+* **D-9:** percakapan coba-coba di side chat bisa menjadi memori akun dan memengaruhi chat lain. Isi dari web yang lolos sebagai ucapan pemilik akan menetap; gerbang sumber tidak tepercaya wajib diuji untuk giliran side.
+* `securitymaxxing:diff` + `llm` juga mencakup 28.2b dan antrean.
+* `[uji pemilik]` side chat bertanya, menulis lewat izin, ditolak saat main berjalan, dan mengirim hasil ke main.
+
+### 11.10 Keputusan pemilik (2026-12-03, diteruskan sesi main chat)
+| # | Hal | Keputusan |
+|---|---|---|
+| D-1 | Kartu menunggu side chat | Opsi 1: migrasi `pending_tool_calls`, kolom `side_chat_id` (FK cascade), unik per percakapan untuk kartu main dan per tab untuk kartu side |
+| D-2 | `ActionArtifact` di side chat | **Opsi 2:** dihidupkan, tabel keputusan yang menunjuk tab (28.2b) |
+| D-3 | Mode Plan | **Opsi 2:** side chat menyetujui rencananya sendiri dan menjalankannya tanpa mengubah mode main |
+| D-4 | "Allow for this session" dari kartu side | Opsi 1: berlaku untuk percakapan (main dan semua tab) |
+| D-5 | Main mulai saat side menulis | Opsi 1: dibiarkan; side berhenti menulis pada tool tulis berikutnya |
+| D-6 | Send saat main berjalan atau menunggu | **Opsi 2:** diantrekan, tampil di atas composer main, masuk otomatis setelah main selesai |
+| D-7 | Batas isi kartu | Opsi 1: 8.000 karakter, 50 berkas, judul 120 |
+| D-8 | Hapus tab saat kartu menunggu | Opsi 1: konfirmasi, hentikan Run, anggap ditolak |
+| D-9 | Pencatatan dan belajar | **Opsi 2:** semuanya jalan, termasuk belajar memori |
+| D-10 | Tombol manual "Send to main chat" | **Opsi 2:** kartu konfirmasi yang sama dengan `send_to_main` |
+| D-11 | Side chat dari kanal remote | Opsi 1: tidak ada |
+| D-12 | Bentuk kartu "From side chat" | Opsi 1: baris `messages` dengan kolom `side_card` |
+
+Visual V-1 s.d. V-5: semua rekomendasi (di transkrip; pratinjau langsung bisa disunting; galat KS-4 di transkrip; kartu main berisi judul dan isi; header teks A).
+
+Visual V-6 s.d. V-8 (2026-12-03): V-6 opsi 2, bubble teks, dibuat lebih tipis; V-7 opsi 1, Edit dan Remove; V-8 opsi 1, catatan satu baris di transkrip side chat.
+
+## 12. ADR Fase 28.0: Terminal tertanam, tab browser, dan data browser
+**Status: DIPUTUSKAN pemilik 2026-12-03 (E-1 s.d. E-8, §12.5); impor cookie menunggu ADR lanjutan; visual impor bookmark V-9 s.d. V-11 diputuskan.** Rujukan rencana: [rencana-fase-25-34.md](design/rencana-fase-25-34.md) §5 irisan 28.5–28.8. Mockup T12–T14 [mockup-fase-25c.html](design/mockup-fase-25c.html) sudah disetujui (2026-11-27); ADR ini tidak mengubah tampilannya. Belum ada kode dan belum ada spike: perilaku node-pty dan Electron di bawah belum diuji di repo ini.
+
+### 12.1 Terminal tertanam (butir 8)
+**Konteks.** KC-2/KC-3: menu + side chat membuka terminal, dan Run di code block menjadi terminal di kartu. Agent sudah punya `run_shell` dengan env minimal (`executor.py:38`, `minimal_env`); terminal tertanam berbeda karena diketik pemilik sendiri. Backend sekarang di-spawn dengan seluruh `process.env` (`apps/desktop/src/main.mjs:285-289`).
+
+* node-pty di proses main Electron (`terminal-pty.mjs`), tampilan `@xterm/xterm`. node-pty adalah modul native: build untuk Electron 44 dan pengemasan installer diuji di awal 28.5; bila gagal, irisan berhenti.
+* Shell dari daftar tetap: PowerShell, Command Prompt, Git Bash, WSL, hanya yang terdeteksi. IPC `open` menerima id shell, bukan path atau argumen bebas.
+* cwd = folder kerja percakapan; tanpa folder kerja, folder home pengguna.
+* Env: lihat E-1. Rahasia Works ada di `secret_store`, bukan env, dan tidak pernah ditambahkan ke env pty.
+* Batas proses dan pembersihan: lihat E-2. Pty mati saat tab, jendela, atau aplikasi ditutup.
+* Keluaran terminal tidak disimpan di database, tidak masuk log, dan tidak dibaca agent. Agent tidak bisa menulis ke terminal tab.
+* IPC hanya diterima dari jendela Works (`app://works`, frame utama). Tidak ada di web-remote.
+* **Risiko yang diterima bila disetujui:** renderer Works yang berhasil disusupi skrip akan bisa menjalankan perintah apa pun lewat IPC tulis. Sekarang renderer tidak punya jalur itu. CSP dan sanitasi markdown menjadi pagar yang lebih penting.
+
+**Run di code block (T14) dan Pyodide.** Run menampilkan kartu izin "Run <berkas> with <interpreter>?"; setelah diizinkan kode ditulis ke berkas sementara dan dijalankan dengan interpreter terpasang. Kode berjalan dengan hak pengguna Windows, **bukan** di sandbox seperti Pyodide. **Pyodide dibuang (E-3 opsi 1).** Itu berarti menghapus `code-run-panel.tsx`, `lib/python-runner.ts`, `lib/python-frame.js`, tesnya, dan izin CSP `https://cdn.jsdelivr.net/pyodide/`; Run Python butuh Python terpasang dan tidak tersedia di web-remote. "Always allow <interpreter>" berlaku untuk percakapan itu sampai Works ditutup (E-8). Env terminal: env pengguna dikurangi variabel `WORKS_*` dan nama kunci penyedia (E-1); paling banyak 6 pty termasuk kartu Run (E-2).
+
+### 12.2 Tab browser (butir 9)
+* `WebContentsView` di partisi sendiri, tanpa preload Works, tanpa IPC Works, `sandbox` dan `contextIsolation` aktif, tanpa Node.
+* Hanya `http` dan `https`. Permintaan dari partisi ini ke port backend Works diblokir di proses main. Izin perangkat (kamera, mikrofon, lokasi, notifikasi) ditolak. Popup dibuka sebagai tab browser baru atau di browser sistem, tidak sebagai jendela bebas. Unduhan lewat dialog simpan Windows (E-6 opsi 2): selalu bertanya lokasi, tidak pernah dibuka atau dijalankan otomatis, nama berkas disanitasi. Apakah unduhan Electron mendapat Mark-of-the-Web belum diverifikasi; diuji di 28.7 dan ditambahkan bila tidak.
+* Partisi: E-4. Riwayat disimpan per partisi di berkas milik proses main (folder data aplikasi), bukan di database Works; paling banyak 500 entri; bisa dikosongkan.
+* Agent tidak punya tool untuk mengendalikan tab ini.
+* **Grab element** mengirim ke composer side chat: URL, selektor, ukuran, potongan HTML elemen (paling banyak 20.000 karakter, tanpa nilai `input` termasuk password), dan screenshot elemen. **Draw on screenshot** mengirim satu PNG yang sudah digabung dengan coretan plus URL. Keduanya ditandai sumber web tidak tepercaya, hanya terkirim setelah klik Send to chat, dan halaman tidak bisa memicunya.
+
+### 12.3 Data browser (butir 10)
+| Item menu | Keputusan (E-5) | Catatan |
+|---|---|---|
+| Clear browsing data | Ada | Menghapus cookie, cache, riwayat partisi; perlu untuk keluar dari semua sesi |
+| Import bookmarks (berkas HTML hasil ekspor) | Ada (28.7e) | Berkas dipilih pemilik; hanya URL `http`/`https` dan judul sebagai teks; skrip dan ikon dibuang; batas ukuran berkas 5 MB dan 5.000 entri; disimpan di berkas proses main |
+| Import cookies (berkas hasil ekspor) | Disetujui sebagai arah, **menunggu ADR lanjutan** (28.7f), lalu irisan sendiri (28.7g) | Tidak ada kode sebelum ADR lanjutan disetujui |
+| Impor langsung dari profil Chrome/Edge (cookie, sandi) | Tidak | Membongkar penyimpanan browser lain |
+| Profile, Extensions | Tidak | Satu pengguna, satu partisi; ekstensi punya akses ke semua halaman |
+
+Cookie tersimpan di satu partisi persisten bersama (E-4). Fuse `EnableCookieEncryption` diaktifkan saat build (E-7 opsi 1), diuji pada pemasangan lama di awal 28.7; sulit dibalik karena mematikannya lagi membuat cookie tersimpan tak terbaca. Siapa pun yang memegang akun Windows pemilik tetap bisa memakai sesi tersimpan. Spike Drive picker (28.7d) tetap tanpa impor cookie dan tanpa pemalsuan User-Agent.
+
+ADR lanjutan impor cookie (28.7f) minimal memutuskan: format berkas yang diterima; domain mana yang diimpor (pilihan pemilik, bukan semua); berkas ekspor berisi token sesi dalam teks terang sehingga Works tidak menyalinnya dan mengingatkan pemilik menghapusnya; nilai cookie tidak masuk log, database, atau konteks agent; apakah 28.7d boleh memakai sesi impor.
+
+### 12.4 Risiko dan verifikasi `[uji pemilik]`
+* node-pty pada installer Windows (pemasangan bersih, pembaruan otomatis).
+* Shell terdeteksi benar, termasuk mesin tanpa Git Bash atau WSL.
+* Halaman uji di tab browser tidak melihat `window.works` dan tidak bisa menghubungi backend.
+* Run Python dengan `input()` dijawab di kartu; Deny tidak menjalankan apa pun.
+* **Impor cookie (E-5 opsi 3):** memindahkan sesi login pihak ketiga ke Works; berkas ekspor yang tertinggal di disk sama nilainya dengan kata sandi, dan halaman jahat di partisi bersama berjalan berdampingan dengan sesi itu.
+* **Unduhan (E-6):** halaman bisa menawarkan berkas berbahaya; pemilik yang menyimpannya lalu menjalankannya tidak dilindungi Works.
+* Berkas impor bookmark adalah input tidak tepercaya: uji URL `javascript:`, `file:`, berkas terlalu besar, dan HTML rusak.
+
+### 12.5 Keputusan pemilik (2026-12-03, diteruskan sesi main chat)
+| # | Hal | Keputusan |
+|---|---|---|
+| E-1 | Env terminal | Opsi 1: env pengguna dikurangi `WORKS_*` dan nama kunci penyedia |
+| E-2 | Batas proses | Opsi 1: 6 pty termasuk kartu Run |
+| E-3 | Pyodide | Opsi 1: dibuang di 28.8 |
+| E-4 | Partisi tab browser | Opsi 1: satu partisi persisten bersama |
+| E-5 | Data browser | **Ketiganya:** Clear browsing data, impor bookmark HTML, impor cookie dari berkas ekspor (lewat ADR lanjutan) |
+| E-6 | Unduhan | **Opsi 2:** diizinkan lewat dialog simpan Windows |
+| E-7 | Enkripsi cookie | Opsi 1: aktifkan fuse `EnableCookieEncryption` |
+| E-8 | "Always allow <interpreter>" | Opsi 1: untuk percakapan itu sampai Works ditutup |
+
+### 12.6 Penyesuaian tabel irisan Fase 28
+Berlaku di atas tabel di [rencana-fase-25-34.md](design/rencana-fase-25-34.md) §5; berkas rencana belum diubah (di luar cakupan irisan 28.0).
+
+| Irisan | Perubahan | Selesai bila | Sesi |
+|---|---|---|---|
+| 28.1 🔒 | Diubah: mode Plan side boleh disetujui dan dijalankan di tab (D-3); belajar memori **jalan** (D-9), menggantikan teks dan tes "belajar latar tidak terpicu" | Rencana disetujui di tab tanpa mengubah mode main; belajar terpicu dari side dengan gerbang sumber tidak tepercaya | S-h |
+| 28.2 🔒 | Diubah: Send saat main sibuk diantrekan (D-6); usulan manual dari tombol (D-10); tabel `side_proposals` | Antrean masuk tepat sekali setelah main selesai, termasuk setelah restart; tidak memicu jawaban | S-h |
+| 28.2b 🔒 *(baru)* | `ActionArtifact` di side chat dengan tabel keputusan yang menunjuk tab (D-2); sesudah 28.1 | Setujui dan tolak bekerja di tab, sekali pakai, hilang bersama tab; jalur main tidak berubah | S-h |
+| 28.3 | Diubah: tambah kartu aksi akun dan kartu rencana di tab; tombol manual membuka kartu konfirmasi | Semua keadaan ada di panel dan jendela OS | S-h |
+| 28.4 | Diubah: tambah antrean di atas composer main (V-6 s.d. V-8) | Antrean tampil, hilang saat kartunya masuk | S-m |
+| 28.7 🔒 | Diubah: fuse enkripsi cookie (E-7), unduhan lewat dialog simpan (E-6) | Pemasangan lama tetap jalan; unduhan tidak dibuka otomatis | S-h |
+| 28.7b | Diubah: Clear browsing data aktif; Import browser data membuka impor bookmark; Import cookies tetap nonaktif sampai 28.7g | Sesuai mockup | S-m |
+| 28.7e 🔒 *(baru)* | Impor bookmark dari berkas HTML (E-5); sesudah 28.7b; di halaman tab baru, bukan sheet (V-9); pilih per folder (V-10); hasil tampil sebagai daftar di halaman tab baru (V-11) | Impor, pratinjau, galat berkas; skema berbahaya ditolak | S-m |
+| 28.7f ⏸ *(baru)* | ADR lanjutan impor cookie dari berkas ekspor; BERHENTI | Pemilik menyetujui ADR | S-h |
+| 28.7g 🔒 *(baru)* | Impor cookie sesuai ADR 28.7f | Ditentukan ADR 28.7f | S-h |
+| 28.9 | Diubah: audit mencakup 28.2b, 28.7e, 28.7g, antrean, unduhan, dan belajar dari side chat | Kasus live lulus oleh pemilik | S-m |
