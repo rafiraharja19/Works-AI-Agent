@@ -6,26 +6,26 @@ import { useAiImageUrl } from "@/lib/ai-images";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 const ARTIFACT_TYPE_LABELS: Record<string, string> = {
-  carousel: "Guide",
+  carousel: "Carousel",
   table: "Table",
   diagram: "Diagram",
   document: "Document",
   "web-app": "Interactive app",
   image: "Image",
   action: "Action",
-  "featured-card": "Recommendation",
+  "featured-card": "Featured",
   "comparison-card": "Comparison",
-  "options-card": "Approach Options",
+  "options-card": "Options",
   recipe: "Recipe",
   chart: "Chart",
   "recommendation-carousel": "Recommendations",
   quiz: "Quiz",
-  "kpi-card": "KPI Summary",
+  "kpi-card": "KPI",
   progress: "Progress",
   status: "Status",
   audio: "Audio",
   file: "File",
-  "parametric-chart": "Function Curve",
+  "parametric-chart": "Parametric chart",
 };
 
 export function artifactTypeLabel(type: string): string {

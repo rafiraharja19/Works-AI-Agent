@@ -121,6 +121,13 @@ const MOCKUP_OWN = `(() => { const d = document.querySelector('#root .sugg'); co
 const APP_OWN = `(() => { const f = ${DLG}.querySelector('form');
   return (${OWN})(f, f.querySelector('input'), f.querySelector('button[type="submit"]')); })()`;
 
+// Di bawah 768 target sentuh 40px sengaja dipertahankan app (A15): selisih akibatnya dicatat sebagai info, bukan gagal.
+const isTouch = (width, app, d) =>
+  width < 768 && d.app > d.mockup &&
+  ((["closeW", "rowH", "skipH", "sendH"].includes(d.key) && d.app === 40) ||
+    // Baris "Something else" = tombol Send 40px + padding 18px + garis.
+    (d.key === "rowH" && app.sendH === 40 && Math.abs(d.app - 58.8) <= 0.5));
+
 const mockupBrowser = await openMockupBrowser();
 const mockFile = join(repoRoot, "docs", "design", "mockup-komponen-chat.html");
 
@@ -198,8 +205,10 @@ try {
       const mk = await mockupBrowser.measure({ file: mockFile, hash: `v=sugg&mode=new&w=${vp.label}&theme=${theme}&bare=1`, width: vp.width, expr: MOCKUP_N, shot: join(outDir, `mockup-${theme}-${vp.label}.png`) });
       const app = await ev(APP_N);
       const diffs = diffMetrics(mk, app);
-      report.mockup[`${tag}-terbuka`] = { mockup: mk, app, diffs };
-      check(`${tag}: keadaan terbuka cocok dengan mockup tab sugg`, diffs.length === 0, diffs);
+      const diffsInfo = diffs.filter((d) => isTouch(vp.width, app, d));
+      const diffsFail = diffs.filter((d) => !diffsInfo.includes(d));
+      report.mockup[`${tag}-terbuka`] = { mockup: mk, app, diffs: diffsFail, info: diffsInfo };
+      check(`${tag}: keadaan terbuka cocok dengan mockup tab sugg`, diffsFail.length === 0, { gagal: diffsFail, info: diffsInfo });
 
       // Keadaan "Something else"
       await ev(`[...${DLG}.querySelectorAll('button')].find((b) => b.textContent.includes("Something else"))?.click()`);
@@ -210,8 +219,10 @@ try {
       const mko = await mockupBrowser.measure({ file: mockFile, hash: `v=sugg&mode=new&w=${vp.label}&theme=${theme}&st=own&bare=1`, width: vp.width, expr: MOCKUP_OWN, shot: join(outDir, `mockup-${theme}-${vp.label}-own.png`) });
       const appo = await ev(APP_OWN);
       const diffo = diffMetrics(mko, appo);
-      report.mockup[`${tag}-own`] = { mockup: mko, app: appo, diffs: diffo };
-      check(`${tag}: keadaan Something else cocok dengan mockup`, diffo.length === 0, diffo);
+      const diffoInfo = diffo.filter((d) => isTouch(vp.width, appo, d));
+      const diffoFail = diffo.filter((d) => !diffoInfo.includes(d));
+      report.mockup[`${tag}-own`] = { mockup: mko, app: appo, diffs: diffoFail, info: diffoInfo };
+      check(`${tag}: keadaan Something else cocok dengan mockup`, diffoFail.length === 0, { gagal: diffoFail, info: diffoInfo });
       await page.send("Page.reload");
       await sleep(1500);
       await produce();
