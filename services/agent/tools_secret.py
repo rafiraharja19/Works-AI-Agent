@@ -11,7 +11,9 @@ Kartu tidak kedaluwarsa (tanpa ``asked_at``).
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import pending_tool_calls
 import run_context
@@ -24,6 +26,7 @@ TOOL_NAME = "request_secret"
 SECRET_TOOL_NAMES = frozenset({TOOL_NAME})
 DESKTOP_CHANNELS = ("desktop", "web-remote")
 SAVE_ID, REPLACE_ID, CANCEL_ID = "save_secret", "replace_secret", "cancel"
+URL_LIMIT = 300
 
 REQUEST_SECRET = FunctionDeclaration(
     name=TOOL_NAME,
@@ -38,6 +41,7 @@ REQUEST_SECRET = FunctionDeclaration(
             "name": {"type": "STRING", "description": "Storage name: lowercase letters, digits, underscores; starts with a letter. Example: tavily_api_key."},
             "service": {"type": "STRING", "description": "Service the secret belongs to, shown to the user. Example: Tavily."},
             "reason": {"type": "STRING", "description": "Why it is needed, shown to the user."},
+            "url": {"type": "STRING", "description": "Optional https page where the user can create or copy the secret. Example: https://app.tavily.com."},
         },
         "required": ["name", "service", "reason"],
     },
@@ -61,12 +65,26 @@ def _clean(value: Any, limit: int) -> str:
     return redact_secrets(" ".join(str(value or "").split()))[:limit]  # satu baris: teks model tidak bisa menyusun ulang isi kartu
 
 
+def _https_url(value: Any) -> Optional[str]:
+    """Tautan "Get a key" dari model (tidak tepercaya): hanya https dengan host ASCII biasa, tanpa kredensial; selain itu dibuang."""
+    if not isinstance(value, str) or len(value) > URL_LIMIT or not value.isascii() or any(c <= " " or c in "\\\x7f" for c in value):
+        return None
+    try:
+        parts = urlsplit(value)
+        parts.port  # noqa: B018 -- port tidak sah melempar ValueError
+    except ValueError:
+        return None
+    if parts.scheme != "https" or "@" in parts.netloc or not re.fullmatch(r"[a-z0-9.-]+", parts.hostname or ""):
+        return None
+    return value if redact_secrets(value) == value else None
+
+
 def exists(name: str) -> bool:
     """Ada nilai yang akan tertimpa atau dikalahkan: tersimpan di aplikasi (walau tak terdekripsi) atau di lingkungan."""
     return db.scalar("SELECT 1 FROM secrets WHERE name = ?", (name,)) is not None or bool(os.getenv(name.upper()))
 
 
-def _question(name: str, service: str, reason: str, replacing: bool) -> dict[str, Any]:
+def _question(name: str, service: str, reason: str, replacing: bool, url: Optional[str] = None) -> dict[str, Any]:
     text = f"{service} needs a secret. It will be saved as secret:{name}. The model never sees the value.\n\nReason: {reason}"
     if replacing:
         text += f"\n\nA value for secret:{name} already exists. Saving replaces it."
@@ -84,6 +102,7 @@ def _question(name: str, service: str, reason: str, replacing: bool) -> dict[str
                 "target": f"secret:{name}",
                 "summary": service,
                 "reason": reason,
+                **({"url": url} if url else {}),
             }
         ]
     }
@@ -106,7 +125,7 @@ def dispatch(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
         return _error("not_available", "A secret can only be requested inside a conversation."), None
     summary = f"Secret for {service}: secret:{secret_name}"
     audit.record(TOOL_NAME, "read", "asked", summary=summary, detail={"name": secret_name}, channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id)
-    approval = {"tool": TOOL_NAME, "args": {"name": secret_name, "service": service, "reason": reason}, "tier": "read", "summary": summary, "preview": reason, "question": _question(secret_name, service, reason, exists(secret_name))}
+    approval = {"tool": TOOL_NAME, "args": {"name": secret_name, "service": service, "reason": reason}, "tier": "read", "summary": summary, "preview": reason, "question": _question(secret_name, service, reason, exists(secret_name), _https_url(args.get("url")))}
     return {"__approval__": approval}, None
 
 

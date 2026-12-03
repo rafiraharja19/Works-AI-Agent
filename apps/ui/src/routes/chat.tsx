@@ -64,6 +64,7 @@ import { closeFilePreview, openFilePreview, useFilePreview, type ArtifactEntry }
 import { isInlineArtifact } from "@/components/chat-artifact-block";
 import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { cardKind } from "@/components/question-card/card-utils";
+import { SecretCard } from "@/components/secret-card/secret-card";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import { highlightMessage } from "@/lib/highlight-message";
@@ -612,7 +613,7 @@ function BotPage() {
   const questionExpired = Boolean(activeQuestion && activeQuestion.pendingId === expiredPendingId); // 14c-4: kartu sudah Expired, bukan lagi menunggu
   const soleQuestion = activeQuestion && !questionExpired && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
   const answerTarget =
-    soleQuestion && cardKind(soleQuestion) !== "plan"
+    soleQuestion && cardKind(soleQuestion) !== "plan" && soleQuestion.tool !== "request_secret" // 26.5: rahasia tidak pernah dijawab dari composer
       ? {
           placeholder: cardKind(soleQuestion) === "approval" ? "Tell Works what to do instead" : "Type your own answer",
           onAnswer: async (text: string) => {
@@ -803,6 +804,20 @@ function BotPage() {
                     </ChatMessageViewport>
                     {activeQuestion?.botMessageId === m.id ? (
                       <div className="mt-3" data-question-host="">
+                        {activeQuestion.questions[0]?.tool === "request_secret" ? (
+                        <SecretCard
+                          key={activeQuestion.pendingId}
+                          autoFocus
+                          pendingId={activeQuestion.pendingId}
+                          question={activeQuestion.questions[0]}
+                          disabled={pending}
+                          failed={activeQuestion.sendFailed}
+                          failedCode={activeQuestion.failedCode}
+                          retryLabel={activeQuestion.failedAnswers?.[0]?.selected[0]}
+                          onResolve={(label) => submitAnswers([{ question: activeQuestion.questions[0]!.question, selected: [label] }])}
+                          onClose={() => void closeActiveQuestion()}
+                        />
+                        ) : (
                         <QuestionCard
                           questions={activeQuestion.questions}
                           disabled={pending}
@@ -818,6 +833,7 @@ function BotPage() {
                             void settleExpiredQuestion(activeQuestion.pendingId).then(() => queryClient.invalidateQueries({ queryKey: ["inbox"] }));
                           }}
                         />
+                        )}
                       </div>
                     ) : null}
                     {cancelledQuestion?.scope === getChatDraftScope() && traceHostId(cancelledQuestion.botMessageId) === m.id ? (
@@ -825,7 +841,7 @@ function BotPage() {
                         <QuestionCancelled question={cancelledQuestion.question} />
                       </div>
                     ) : null}
-                    {completedQuestions?.scope === getChatDraftScope() && traceHostId(completedQuestions.botMessageId) === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") ? (
+                    {completedQuestions?.scope === getChatDraftScope() && traceHostId(completedQuestions.botMessageId) === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") && completedQuestions.questions[0]?.tool !== "request_secret" ? (
                       <div className="mt-3">
                         <QuestionAnswered questions={completedQuestions.questions} answers={completedQuestions.answers} />
                       </div>

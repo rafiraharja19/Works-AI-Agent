@@ -18,6 +18,7 @@ import remote_access
 import run_context
 import secret_store
 import subagents
+import tool_activity
 import tools_secret
 from chat_pipeline import helpers
 from store import db
@@ -125,6 +126,33 @@ class CardAndSaveTests(SecretBase):
         pending_id, approval = self.pause()
         self.assertEqual(tools_secret.resolve(approval, pending_id), {"result": "cancelled"})
         self.assertEqual(tools_secret.resolve(approval, None), {"result": "cancelled"})
+
+
+class LinkAndTargetTests(SecretBase):
+    def test_https_link_reaches_pending_card_and_inbox(self):
+        url = "https://app.tavily.com/home?tab=keys"
+        pending_id, approval = self.pause({**ARGS, "url": url})
+        self.assertEqual(approval["question"]["questions"][0]["url"], url)
+        self.assertNotIn("url", approval["args"])
+        restored = {}
+        pending_tool_calls._copy_card_metadata(approval["question"]["questions"][0], restored)  # whitelist kartu pemulihan (muat ulang, Inbox)
+        self.assertEqual(restored["url"], url)
+
+    def test_untrusted_link_is_dropped(self):
+        bad = ["http://tavily.com", "javascript:alert(1)", "https://user:pass@tavily.com", "https://tavily.com@evil.test/", "https://tàvily.com",
+               "https://tavily.com/a b", "https://evil.test\\@tavily.com", "https://tavily.com/\x7f", "https://tavily.com\n", "https://", "https://tavily.com:99999/",
+               "https://tavily.com/" + "a" * 300, 5, None]
+        for url in bad:
+            result, _ = tools_secret.dispatch("request_secret", {**ARGS, "url": url})
+            self.assertNotIn("url", result["__approval__"]["question"]["questions"][0], repr(url))
+
+    def test_model_cannot_add_link_through_ask_user_question(self):
+        import ask_user_args
+        self.assertIn("url", ask_user_args._SYSTEM_ITEM_KEYS)
+
+    def test_activity_target_is_only_the_secret_name(self):
+        self.assertEqual(tool_activity.target_for("request_secret", {**ARGS, "url": "https://app.tavily.com"}), "secret:tavily_api_key")
+        self.assertIsNone(tool_activity.target_for("request_secret", {"name": "Bad Name", "url": "https://app.tavily.com"}))
 
 
 class ResumeTests(SecretBase):
