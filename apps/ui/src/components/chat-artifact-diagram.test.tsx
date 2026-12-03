@@ -93,6 +93,21 @@ describe("inline diagram card", () => {
     expect(box()).toBe("200px");
   });
 
+  it("keeps a bottom space as tall as the zoom group under the drawing", async () => {
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private run: () => void) {}
+      observe() { this.run(); }
+      disconnect() {}
+    });
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(30);
+    render(<ChatArtifactDiagram artifact={artifact("flowchart LR; pad-->b")} variant="inline" />);
+    await drawn();
+    const scroller = document.querySelector<HTMLElement>("[data-diagram-canvas] > div")!;
+    await waitFor(() => expect(scroller.style.paddingBottom).toBe("48px"));
+    height.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it("offers Fit to screen in the card footer for tall diagrams only", async () => {
     render(<ChatArtifactDiagram artifact={artifact("flowchart TD; tall-->b")} variant="inline" />);
     const fit = await screen.findByRole("button", { name: "Fit to screen" });

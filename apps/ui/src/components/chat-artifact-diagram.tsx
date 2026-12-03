@@ -280,6 +280,9 @@ export function ChatArtifactDiagram({
   const measureRef = useRef<HTMLDivElement>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
+  // Tinggi grup zoom: kanvas diberi ruang bawah setinggi itu supaya node tidak tertutup (ikut skala font dan target sentuh 40).
+  const zoomRef = useRef<HTMLDivElement>(null);
+  const [zoomHeight, setZoomHeight] = useState(0);
   const [theme, setTheme] = useState<"default" | "dark">(readDocumentTheme);
 
   useEffect(() => {
@@ -383,8 +386,12 @@ export function ChatArtifactDiagram({
   useEffect(() => {
     const measured = measureRef.current;
     if (!measured || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setContainerWidth(entry.contentRect.width));
+    const observer = new ResizeObserver(() => {
+      setContainerWidth(measured.clientWidth);
+      setZoomHeight(zoomRef.current?.offsetHeight ?? 0);
+    });
     observer.observe(measured);
+    if (zoomRef.current) observer.observe(zoomRef.current);
     return () => observer.disconnect();
   }, [svg, fullscreen]);
 
@@ -428,7 +435,7 @@ export function ChatArtifactDiagram({
       ? Math.min(1, (containerWidth - (inline ? 28 : 26)) / naturalWidth)
       : 1;
   // Inline: tidak diperkecil di bawah 0.6 supaya teks tetap terbaca; selebihnya scroll horizontal pada diagram saja.
-  const inlineHeight = INLINE_MAX_HEIGHT - 36; // dikurangi padding kanvas 18 atas + bawah
+  const inlineHeight = INLINE_MAX_HEIGHT - 36 - zoomHeight; // dikurangi padding kanvas 18 atas + bawah dan ruang zoom
   const baseScale = !inline
     ? fitScale
     : inlineFit
@@ -539,6 +546,7 @@ export function ChatArtifactDiagram({
     <div ref={measureRef} data-diagram-canvas="" className={cn("group/dgm relative flex w-full", fullscreen && "min-h-0 flex-1")}>
       <div
         ref={diagramContainerRef}
+        style={{ paddingBottom: (inline ? 18 : 12) + zoomHeight }}
         className={cn(
           "flex w-full overflow-auto",
           inline ? "max-h-[420px] px-3.5 py-4.5" : "rounded-xl border-hairline bg-surface p-3",
@@ -560,6 +568,7 @@ export function ChatArtifactDiagram({
       </div>
       {fittedSvg && (
         <div
+          ref={zoomRef}
           role="group"
           aria-label="Zoom"
           className="absolute bottom-2.5 right-2.5 inline-flex gap-0.5 rounded-control bg-surface-2 p-0.5 opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/dgm:opacity-100 [@media(hover:none)]:opacity-100"
@@ -624,7 +633,7 @@ export function ChatArtifactDiagram({
           <div className="flex shrink-0 items-start justify-between gap-3">
             <div className="min-w-0">
               {title && (
-                <h2 className="truncate font-display text-headline font-semibold text-foreground">
+                <h2 className="truncate text-headline font-semibold text-foreground">
                   {title}
                 </h2>
               )}
