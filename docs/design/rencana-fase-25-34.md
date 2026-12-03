@@ -85,15 +85,18 @@ Gelombang berikutnya dibuka setelah semua PR gelombang sebelumnya merge dan pemi
 | 25c · 1.12.1 | 25c.1 ∥ 25c.3 ∥ 25c.7 🔒 → 25c.2 ∥ 25c.8 → 25c.4 (setelah 25c.3, `chat-file-preview-panel.tsx`) → 25c.5 (setelah 25c.2 dan 25c.4: `styles.css`, modal pratinjau) → 25c.6 (setelah 25c.5, `files-card.tsx`) → 25c.9 |
 | 25d · 1.12.3 | 25d.1 ∥ 25d.4 ⏸ → 25d.2 (setelah 25d.1, `styles.css`) ∥ 25d.3 (setelah 25d.1, menu model) ∥ 25d.5a 🔒 (setelah 25d.4) → 25d.5 🔒 (setelah 25d.5a) → 25d.6 (setelah 25d.5) → 25d.7 |
 | 25b · 1.12.4 | 25b.0 (setelah 25d.7) → 25b.1 ∥ 25b.2 ∥ 25b.3 ∥ 25b.4 ∥ 25b.5 ∥ 25b.6 ∥ 25b.7 ∥ 25b.8 ∥ 25b.9 ∥ 25b.10 ∥ 25b.11 ∥ 25b.12 (berkas terpisah; maks 3 serentak) → 25b.13 |
-| 26 · 1.13.0 (1) | 26.1 🔒 → 26.2 🔒 ∥ 26.3 🔒 → 26.4 ∥ 26.5 → 26.6 |
+| 26 · 1.13.0 (1) | 26.0 ∥ 26.1 🔒 → 26.2 🔒 ∥ 26.3 🔒 → 26.4 ∥ 26.5 → 26.6 |
+| 26b · rilis ditentukan pemilik | 26b.0 → 26b.1 (paralel dengan Fase 27) → 26b.2 ∥ 26b.3 (26b.2 setelah 26.2 merge) → 26b.9 |
 | 27 · 1.13.0 (2) | 27.0 ⏸ ∥ 27.4 ∥ 27.5 ∥ 27.6 → 27.1 🔒 → 27.2 🔒 → 27.3 → 27.7 (sendirian) → 27.8 |
 | 28 · 1.13.1 | 28.0 ⏸ → 28.1 🔒 → 28.2 🔒 ∥ 28.3 → 28.4 → 28.5 🔒 → 28.6 → 28.7 🔒 (28.6 dan 28.7 sama-sama `chat-side-chat.tsx`) → 28.7b ∥ 28.8 🔒 → 28.7c 🔒 (setelah 28.7b, `side-chat-browser.tsx`) → 28.7d ⏸🔒 (setelah 28.7c, `browser-tab.mjs`) → 28.9 |
 | 29 · 1.14.0 | 29.0 ⏸ → 29.1 → 29.2 → 29.3 🔒 → 29.4 🔒 → 29.5 🔒 → 29.6 🔒 ∥ 29.9 🔒 → 29.7 🔒 → 29.8 🔒 → 29.10 🔒 → 29.11 → 29.12 |
-| 30 · 1.14.1 | 30.1 → 30.2 ∥ 30.3 → 30.4 |
+| 30 · 1.14.1 | 30.1 ∥ 30.3 (paralel dengan Fase 27/28) → 30.2 (setelah 29.11) → 30.4 |
 | 31 · 1.15.0 | 31.0 ⏸ → 31.1 🔒 → 31.2 🔒 → 31.3 🔒 ∥ 31.6 → 31.4 🔒 ∥ 31.7 → 31.5 🔒 → 31.8 |
 | 32 · 1.16.0 | 32.0 ⏸ → 32.1 🔒 → 32.2 ∥ 32.3 (`registry.py` berurutan) → 32.4 → 32.5 → 32.6 |
 | 33 · 1.17.0 | 33.0 ⏸ → 33.1 🔒 → 33.2 🔒 → 33.3 → 33.4 🔒 ∥ 33.5 🔒 → 33.6 🔒 → 33.7 |
 | 34 · 1.18.0 | 34.0 ⏸ → 34.1 ⏸ → 34.2 🔒 ∥ 34.3 🔒 → 34.4 🔒 → 34.5 ∥ 34.6 → 34.7 |
+
+Gelombang ADR awal (dokumen, paralel dengan implementasi Fase 26): 27.0, 28.0, 29.0, 31.0, 32.0, 33.0, dan 34.0–34.1 dikerjakan lebih dulu sebagai dokumen, supaya tinjauan pemilik tidak menghambat kode. Implementasi tiap fase tetap menunggu fase sebelumnya. 30.1 dan 30.3 jalan lebih awal, paralel dengan Fase 27/28, karena tidak menyentuh berkas composer; hanya 30.2 yang tetap sesudah 29.11. 26b.0–26b.1 paralel dengan Fase 27 (berkas berbeda); 26b.2 sesudah 26.2 merge.
 
 Berkas yang dipakai lebih dari satu irisan (alasan urutan, ditambah dari rencana-fase-22.md §4): `routers/providers.py`, `provider_admin.py` (25.2, 25.4, 25.5, lalu 25.6); `providers-section.tsx` (25.8, 25.9, lalu 32.4); `keys-section.tsx` (25.9, lalu 27.5 baris Brave Search, lalu 29.9 menghapus baris token Claude Code); `chat-dock.tsx`, `chat-section.tsx` (25.10); `approval_policy.py` (26.2, lalu 29.3); kartu izin di `components/question-card/` (26.4, 26.5, lalu 28.3, 31.7, 34.6); `tool_hooks.py` (26.1, lalu 29.4); `chat-composer.tsx`, `composer-editor.tsx` (29.11, lalu 30.2); `model-picker.tsx` (29.11 saja; profil 32.2/32.3 tampil dari data); `tools_send.py` (33.1, lalu 34.4); `whatsapp_sidecar/sidecar.py`, `whatsapp_gateway.py` (33.2, 33.3, 33.4, lalu 34.3); `telegram_gateway.py` (33.3, lalu 33.4); `chat_pipeline/stream_response.py` (28.1, 29.2, lalu 29.8).
 
@@ -251,6 +254,7 @@ Dari D6 dan D7 (KB-7). Mockup disetujui pemilik 2026-11-24: `mockup-fase-25-34.h
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
+| 26.0 *(baru, UI bug)* | **Filter kanal Recents muat di sidebar.** Bug: tombol `SegmentedControl` varian `default` (`shrink-0 px-3 whitespace-nowrap text-control`) membuat filter All / Desktop / WhatsApp / Telegram lebih lebar dari sidebar, sehingga isi Recents terdorong keluar di kiri. Pilihan visual pemilik: teks kecil dengan ikon kanal kecil di depan teks. Tanpa 🔒. | `apps/ui/src/components/ui/segmented-control.tsx`, `apps/ui/src/components/sidebar-recents.tsx`, test terkait | Kontrol tidak pernah melebihi lebar sidebar; uji Electron terang dan gelap lulus | Vitest; uji Electron terang dan gelap | S-m |
 | 26.1 🔒 *(baru, A7)* | **Hook tidak mengubah argumen diam-diam.** Audit jalur hook sebelum tool (`tool_hooks.py`, hook plugin di `plugin_extras.py`, pemanggilnya di jalur eksekusi tool): bila hook mengubah argumen, perubahan dicatat di `audit_log` (nama hook, sebelum, sesudah, rahasia tersamar) dan kartu izin menampilkan argumen sesudah hook dengan baris "Changed by script <nama>"; argumen dikunci saat kartu dibuat, perubahan setelah disetujui ditolak (`hook_changed_after_approval`). | `tool_hooks.py`, `plugin_extras.py`, jalur eksekusi tool (dipastikan audit mini) | Tidak ada jalur di mana argumen yang dijalankan berbeda dari yang tampil di kartu tanpa tercatat | Test hook mengubah argumen (tercatat, tampil); test perubahan setelah persetujuan ditolak; test hook yang tidak mengubah apa pun tidak menambah baris | S-h |
 | 26.2 🔒 *(baru, A1)* | **Aturan dari kartu izin.** `POST /api/approvals/{id}/rule` (`pattern`, `scope` = `folder` / `everywhere`) membuat aturan allow di penyimpanan aturan `approval_policy` dari target kartu, lalu menyetujui kartu itu. Server menyarankan pola (perintah dengan argumen akhir diganti `*`; path folder kerja untuk `folder`) dan menghitung "Matches" untuk pratinjau. Pola terlalu luas ditolak (`*` saja, perintah kosong, tool berisiko tinggi di luar daftar yang boleh diaturkan). Agent tidak punya tool untuk membuat aturan. Rute ditolak dari perangkat remote tanpa `can_approve` (22.4-a / 27.1). Aturan tampil dan bisa dihapus di pane Approvals & safety yang ada. | `approval_policy.py`, `routers/approvals.py` | Kartu berikutnya yang cocok tidak muncul; yang tidak cocok tetap muncul; pola terlalu luas ditolak dengan galat | Test rute (folder vs everywhere, pola ditolak, kartu ikut disetujui, perangkat tanpa izin ditolak); test kecocokan aturan | S-h |
 | 26.3 🔒 *(baru, A2)* | **Tool `request_secret`.** Argumen `name` (`[a-z0-9_]`), `service`, `reason`. Membuat kartu rahasia; nilai dikirim UI langsung ke `POST /api/secrets/requests/{id}` → `secret_store`; model hanya menerima `secret:<name>` atau `cancelled`. Nilai tidak pernah masuk `messages`, `audit_log`, log, atau SSE. Menimpa rahasia yang ada butuh konfirmasi di kartu. Dipanggil dari giliran kanal → galat `secret_needs_desktop` dan kanal mengirim arahan ke desktop atau halaman remote. Mati untuk subagen. | `tools_secret.py` *(baru)*, `secret_store.py`, `routers/secrets.py`, registrasi tool | Nilai rahasia tidak muncul di transkrip, log, atau event; kanal ditolak dengan arahan | Test pencarian string nilai di `messages`/`audit_log`/log setelah simpan; test batal; test kanal ditolak; test subagen tidak punya tool | S-h |
@@ -553,6 +557,8 @@ Fase 17 (item besar ber-ADR) tetap seperti di PLAN. Cadangan di §9.
 | 25c | Tinjauan keamanan 25c.7; izin merge tiap PR (mockup disetujui 2026-11-27) |
 | 25b | Tidak ada titik desain (mockup disetujui); izin merge tiap PR |
 | 26.1–26.3 | Tinjauan keamanan sebelum merge |
+| 26b.0, 26b.9 | ADR dan rencana 26b (dokumen); audit fase |
+| 26b.1–26b.3 | Tinjauan keamanan sebelum merge; uji live dengan kunci Gemini milik pemilik |
 | 27.0 | ADR 22.4-0 beserta spike di HP |
 | 27.1–27.3 | Tinjauan keamanan 27.1, 27.2; uji HP 27.3 |
 | 28.0 | ADR dan mockup side chat, termasuk asumsi (a)–(c); ADR terminal tertanam, tab browser, dan data browser (mockup T12–T14 disetujui 2026-11-27; T13 diperluas dan disetujui lagi 2026-11-27) |
@@ -689,6 +695,8 @@ Disalin dari rencana-fase-24-kanal-grup.md §8:
 ## 9. Cadangan (tidak dijadwalkan)
 
 Dari tujuh dokumen 2026-11-24 (KB-7): A3 simpan alur sebagai skill · A4 Test, riwayat, dan jeda per automation · A5 verifier hasil · A6 Take control browser · A8 duplikat profil.
+
+Dari rencana-fase-26b.md (pemangkasan 2026-12-03, keputusan pemilik): 26b.4 pemilihan skill (`choice` atas ringkasan skill) ditunda; 26b.6–26b.8 Embedding 2 (migrasi teks, indeks berkas, `search_files`) ditunda, dikerjakan hanya bila nanti perlu pencarian berkas. 26b.5 routing giliran dibuang: menambah latensi 200–300 ms per giliran.
 
 Disalin dari rencana-fase-22.md §8:
 
