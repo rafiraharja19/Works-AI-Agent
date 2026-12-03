@@ -44,7 +44,7 @@ Anggaran token per tugas (Pengaturan) saat ini **tidak** punya frame berkode: lo
 
 Kode di bawah dikumpulkan dengan pencarian pola `api_error(status, "kode"`, `_json(status, "kode"`, `ExplainError(status, "kode"` dan `"code": "kode"` di `services/agent` (bukan tes). Kolom Berkas hanya menunjuk satu tempat pemakaian; HTTP `—` berarti status diatur di tempat lain / variabel. Kode lain yang mungkin terlewat tetap sampai ke klien sebagai `http_<status>`.
 
-Kode khusus Explain: `explain_timeout` (504), `explain_model_failed`/`explain_invalid_output` (502), `explain_limit_reached` (409), `budget_exceeded` (429). Kode lanjutan jawaban kartu: `invalid_answer` (422), `pending_branch_changed` (409), `pending_question_unavailable` (503), `pending_resume_generation_unavailable`, `resume_in_progress` (409), `tree_disabled` (409).
+Kode khusus Explain: `explain_timeout` (504), `explain_model_failed`/`explain_invalid_output` (502), `explain_limit_reached` (409), `budget_exceeded` (429). Kode lanjutan jawaban kartu: `invalid_answer` (422), `pending_branch_changed` (409), `pending_question_unavailable` (503), `pending_resume_generation_unavailable`, `resume_in_progress` (409), `tree_disabled` (409). Kode aturan dari kartu izin (26.2, `approval_rule_card.py`, `routers/approvals.py`): `rule_pattern_rejected`, `rule_not_allowed`, `rule_pattern_mismatch` (400), `approval_not_found` (404), `approval_expired`, `approval_args_changed`, `approval_already_answered` (409).
 
 | Kode | HTTP | Berkas |
 |---|---|---|

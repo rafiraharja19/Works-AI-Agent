@@ -5,6 +5,7 @@
 - Branch / worktree: claude/fase-26-3-request-secret-167e10 (`.claude/worktrees/fase-26-3-request-secret-167e10`)
 - Langkah terakhir selesai: implementasi, `test_tools_secret.py` (12 test lulus), tinjauan `securitymaxxing:diff` dan `securitymaxxing:secrets` (tanpa temuan rahasia)
 - Suite offline penuh: 5603 test, 3 gagal (daftar dan sidik rute di `test_route_inventory.py`, plus pembungkusnya di `test_db_data_dir_guard`); sudah diperbaiki, 49 test pada modul terkait lulus. Suite penuh tidak diulang lokal, dipastikan CI.
+- `origin/main` (26.2, PR #858) di-merge ke cabang; konflik hanya sidik OpenAPI. Modul terkait lulus (224 test, 1 skip; lalu 32 test). Rute aturan 26.2 menolak kartu rahasia (ada test).
 - Langkah berikutnya: tinjauan pemilik pada PR ke `main` (jangan merge tanpa izin)
 - Menunggu: tinjauan keamanan pemilik (poin di bawah)
 - Rencana disetujui: baris 26.3 `docs/design/rencana-fase-25-34.md`

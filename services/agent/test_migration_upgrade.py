@@ -270,6 +270,33 @@ class Migration0079PriceSourceTests(unittest.TestCase):
             self.assertEqual(latest["price_source"], "none")
 
 
+class Migration0080ApprovalRuleFolderTests(unittest.TestCase):
+    """26.2: aturan lama mendapat folder '' (berlaku di mana saja)."""
+
+    def test_upgrade_from_0079_keeps_old_rules_valid_everywhere(self):
+        import shutil
+        import approval_policy
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            subset = root / "migrations-sampai-0079"
+            subset.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 79:
+                    shutil.copy(path, subset / path.name)
+            path = root / "works.db"
+            conn = sqlite3.connect(str(path), isolation_level=None)
+            self.assertEqual(migrate.migrate(conn, subset), 79)
+            conn.execute("INSERT INTO approval_rules (action, tool, pattern) VALUES ('allow', 'run_shell', '^npm test$')")
+            conn.close()
+            self.addCleanup(db.close)
+
+            db.reset(str(path))
+            [rule] = approval_policy.list_rules()
+            self.assertEqual((rule["pattern"], rule["folder"], rule["enabled"]), ("^npm test$", "", True))
+            self.assertTrue(approval_policy.rule_covers(rule, "run_shell", {"command": "npm test", "cwd": str(root)}))
+
+
 class DatabaseNewerThanAppTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

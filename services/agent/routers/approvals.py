@@ -3,11 +3,18 @@
 import asyncio
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+import approval_card
 import approval_policy as policy
+import approval_rule_card
 import permissions
+from channels import layer, principal_for
+from chat_pipeline.resume_response import _prepare_ask_user_response
+from response_segments import negotiate_protocol
+from schemas import AskUserQuestionAnswer, AskUserQuestionResponseRequest
 from store import app_settings, audit
 
 router = APIRouter()
@@ -82,6 +89,58 @@ async def remove_rule(rule_id: int) -> dict:
         raise _not_found(rule_id)
     await asyncio.to_thread(audit.record_quietly, "approvals:rule", "admin", "approved", summary=f"hapus aturan {rule_id}", detail={"id": rule_id}, actor="user")
     return {"deleted": rule_id}
+
+
+class CardRuleBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pattern: str = Field(min_length=1, max_length=policy.MAX_PATTERN_CHARS)
+    scope: Literal["folder", "everywhere"]
+
+
+def _card_error(exc: approval_rule_card.CardRuleError) -> HTTPException:
+    return HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.message})
+
+
+@router.get("/api/approvals/{pending_id}/rule")
+async def preview_card_rule(
+    pending_id: str,
+    pattern: Optional[str] = Query(default=None, max_length=policy.MAX_PATTERN_CHARS),
+    scope: Optional[Literal["folder", "everywhere"]] = None,
+) -> dict:
+    """Saran pola dan contoh cocok/tidak cocok untuk panel "Edit rule" di kartu izin (26.2)."""
+    try:
+        return await asyncio.to_thread(approval_rule_card.preview, pending_id, pattern, scope)
+    except approval_rule_card.CardRuleError as exc:
+        raise _card_error(exc) from None
+
+
+@router.post("/api/approvals/{pending_id}/rule")
+async def create_card_rule(pending_id: str, body: CardRuleBody, request: Request, x_response_protocol: str | None = Header(default=None)) -> StreamingResponse:
+    """Simpan aturan izinkan dari kartu lalu setujui kartu itu lewat jalur lanjut giliran yang sama dengan ``ask-user-response`` (SSE).
+
+    Sengaja tidak ada di ``remote_access.ALLOWED``: perangkat remote ditolak.
+    """
+    try:
+        rule = await asyncio.to_thread(approval_rule_card.create_rule, pending_id, body.pattern, body.scope)
+    except approval_rule_card.CardRuleError as exc:
+        raise _card_error(exc) from None
+    try:
+        # pertanyaan diambil dari kartu tersimpan oleh pemeriksa jawaban; isi ``question`` tidak dipakai untuk memutuskan
+        answer = AskUserQuestionAnswer(question="Approval", selected=[approval_card.APPROVE_ID])
+        pending = await asyncio.to_thread(_prepare_ask_user_response, AskUserQuestionResponseRequest(pending_id=pending_id, answers=[answer]))
+        if pending.get("receipt") is not None:
+            raise HTTPException(status_code=409, detail={"code": "approval_already_answered", "message": "This card was already answered."})
+        run = await layer.start_resume(principal_for(request), pending, [answer.model_dump()], negotiate_protocol(x_response_protocol))
+    except BaseException:  # kartu tidak jadi disetujui: aturan tidak boleh tertinggal
+        policy.delete_rule(rule["id"])
+        raise
+    await asyncio.to_thread(audit.record_quietly, "approvals:rule", "admin", "approved", summary=f"tambah aturan dari kartu izin ({body.scope})", detail={"id": rule["id"], "tool": rule["tool"], "scope": body.scope}, actor="user")
+    return StreamingResponse(
+        layer.subscribe(run.id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive", "X-Task-Id": run.id},
+    )
 
 
 @router.delete("/api/approval-session")

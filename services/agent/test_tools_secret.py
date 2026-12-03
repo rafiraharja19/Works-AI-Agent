@@ -114,6 +114,13 @@ class CardAndSaveTests(SecretBase):
         self.assertEqual(self.post(pending_id, {"value": FAKE}).status_code, 409)
         self.assertIsNone(secret_store.get("tavily_api_key"))
 
+    def test_secret_card_cannot_become_an_allow_rule(self):
+        pending_id, _ = self.pause()
+        response = self.client.post(f"/api/approvals/{pending_id}/rule", json={"pattern": "*", "scope": "everywhere"})
+        self.assertIn(response.status_code, (400, 404, 409), response.text)
+        self.assertEqual(db.rows("SELECT id FROM approval_rules"), [])
+        self.assertEqual(self.post(pending_id, {"value": FAKE}).status_code, 200)  # kartu tetap menunggu
+
     def test_cancel_and_forged_answers_give_cancelled(self):
         pending_id, approval = self.pause()
         self.assertEqual(tools_secret.resolve(approval, pending_id), {"result": "cancelled"})

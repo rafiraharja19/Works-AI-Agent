@@ -12,12 +12,13 @@ Aturan dibuat pengguna lewat API/UI; agent tidak punya tool untuk mengubahnya.
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from store import db
+from store import audit, db
 
 TOOL_FILE_FAMILY = frozenset({"write_file", "edit", "apply_patch"})
 RULE_TOOLS = ("run_shell", "file", "mcp_call")
@@ -208,14 +209,15 @@ def targets_for(tool: str, args: dict[str, Any]) -> list[str]:
 
 
 def _row_to_rule(row: dict[str, Any]) -> dict[str, Any]:
-    return {"id": row["id"], "created_at": row["created_at"], "action": row["action"], "tool": row["tool"], "pattern": row["pattern"], "note": row["note"], "enabled": bool(row["enabled"])}
+    return {"id": row["id"], "created_at": row["created_at"], "action": row["action"], "tool": row["tool"], "pattern": row["pattern"], "note": row["note"], "folder": row["folder"], "enabled": bool(row["enabled"])}
 
 
 def list_rules() -> list[dict[str, Any]]:
     return [_row_to_rule(row) for row in db.rows("SELECT * FROM approval_rules ORDER BY id")]
 
 
-def add_rule(action: str, tool: str, pattern: str, note: str = "") -> dict[str, Any]:
+def add_rule(action: str, tool: str, pattern: str, note: str = "", folder: str = "") -> dict[str, Any]:
+    """``folder`` (26.2) membatasi aturan izinkan pada folder kerja shell atau path berkas di dalamnya; ``""`` = di mana saja."""
     if action not in RULE_ACTIONS:
         raise ValueError(f"action must be one of: {', '.join(RULE_ACTIONS)}")
     if tool not in RULE_TOOLS:
@@ -228,7 +230,9 @@ def add_rule(action: str, tool: str, pattern: str, note: str = "") -> dict[str, 
         raise ValueError(f"invalid regular expression: {exc}") from None
     if not isinstance(note, str) or len(note) > MAX_NOTE_CHARS:
         raise ValueError(f"note must be at most {MAX_NOTE_CHARS} characters")
-    cursor = db.execute("INSERT INTO approval_rules (action, tool, pattern, note) VALUES (?, ?, ?, ?)", (action, tool, pattern, note.strip()))
+    if folder and (action != "allow" or tool == "mcp_call" or not os.path.isabs(folder)):
+        raise ValueError("folder is only valid as an absolute path on an allow rule for run_shell or file")
+    cursor = db.execute("INSERT INTO approval_rules (action, tool, pattern, note, folder) VALUES (?, ?, ?, ?, ?)", (action, tool, pattern, note.strip(), audit.normalize(folder) if folder else ""))
     return _row_to_rule(db.row("SELECT * FROM approval_rules WHERE id = ?", (cursor.lastrowid,)))
 
 
@@ -247,6 +251,29 @@ def _matching(rule: dict[str, Any], target: str) -> bool:
         return re.search(rule["pattern"], target, re.IGNORECASE) is not None
     except re.error:
         return False
+
+
+def rule_covers(rule: dict[str, Any], tool: str, args: dict[str, Any]) -> bool:
+    """True bila aturan izinkan mencakup SELURUH target panggilan ini (dan folder aturannya, bila ada)."""
+    targets = targets_for(tool, args)
+    # 26.2: target shell dipotong; ekor yang tidak terlihat aturan tidak boleh ikut diizinkan
+    if not targets or (tool == "run_shell" and len(str(args.get("command") or "")) > MAX_TARGET_CHARS):
+        return False
+    if not all(_matching(rule, target) for target in targets):
+        return False
+    folder = rule.get("folder")
+    if not folder:
+        return True
+    if tool == "mcp_call":
+        return False
+    paths = [args.get("cwd")] if tool == "run_shell" else targets
+    return all(isinstance(path, str) and os.path.isabs(path) and _inside(path, folder) for path in paths)
+
+
+def _inside(path: str, folder: str) -> bool:
+    import permissions
+
+    return permissions._is_within(audit.normalize(path), audit.normalize(folder))
 
 
 def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
@@ -408,11 +435,9 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
         return Verdict("ask", "A path is outside your allowed folders")
     kind = rule_tool_for(tool)
     if kind:
-        targets = targets_for(tool, args)
-        if targets:
-            for rule in _enabled_rules(kind, "allow"):
-                if all(_matching(rule, target) for target in targets):
-                    return Verdict("allow", f"Allowed by your rule: {rule['pattern']}", rule["id"])
+        for rule in _enabled_rules(kind, "allow"):
+            if rule_covers(rule, tool, args):
+                return Verdict("allow", f"Allowed by your rule: {rule['pattern']}", rule["id"])
     if _session_allows(tool, args, conversation_id):
         return Verdict("session", "Allowed for this session")
     return Verdict("ask")
