@@ -4,7 +4,7 @@
 - Diperbarui: 2026-12-03 WIB (sesi 25b.22, Sonnet)
 - Branch / worktree: fase-25b-22-pratinjau di D:\Works-AI-Agent\fase-25b-22-pratinjau
 - Langkah terakhir selesai: perbaikan skrip dan Esc, test, uji Electron, bukti
-- Langkah berikutnya: PR ke main, lalu tunggu izin merge pemilik
+- Langkah berikutnya: tunggu CI dan izin merge pemilik (PR https://github.com/rafiraharja19/Works-AI-Agent/pull/848)
 - Menunggu: izin merge pemilik
 - Rencana disetujui: tugas irisan 25b.22 (sisa P8, PR #844)
 - Bahan: docs/status/komparasi/bukti/fase-25b-22/
