@@ -193,6 +193,18 @@ describe("Recents by channel (14b.2c)", () => {
     expect(screen.getByText("Desk chat")).toBeTruthy();
   });
 
+  it("filter memakai ikon kanal dan tombol yang bisa menyusut (26.0)", async () => {
+    stubBackend(mixed);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Tele chat");
+    const telegram = screen.getByRole("radio", { name: "Telegram" });
+    expect(telegram.querySelector("svg")).not.toBeNull();
+    expect(telegram.className).toContain("min-w-0");
+    expect(telegram.className).not.toMatch(/(^| )shrink-0/);
+    expect(telegram.querySelector("span")?.className).toContain("truncate");
+    expect(screen.getByRole("radio", { name: "All" }).querySelector("svg")).toBeNull();
+  });
+
   it("stays flat with a single channel", async () => {
     stubBackend({ "GET /api/conversations": { conversations: [row("d1", "Desk chat")] } });
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
