@@ -4,6 +4,7 @@
 - Diperbarui: 2026-12-03 WIB (sesi rilis 1.12.4, Sonnet)
 - Branch / worktree: `rilis-1-12-4` di `D:\Works-AI-Agent\rilis-1-12-4`
 - Dasar: `main` @ `d8284dd8` (#848)
+- PR: https://github.com/rafiraharja19/Works-AI-Agent/pull/849
 - Izin: perintah pemilik 2026-12-03 "Ya, siapkan rilis" (cabang, build, uji, PR; tanpa publish)
 - Langkah terakhir selesai: build dan uji paket lulus 2026-12-03
 - Langkah berikutnya: merge PR sesudah `ci-ok` hijau; publish R2, tag `v1.12.4`, konfirmasi auto-update. Worktree dan `apps/desktop/dist-installer/` dibiarkan utuh.
