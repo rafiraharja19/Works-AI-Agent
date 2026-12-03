@@ -9,6 +9,15 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * **Backup:** salinan cadangan (`backup.py`) tidak pernah menyertakan rahasia maupun master key.
 * **Metadata non-rahasia:** metadata konfigurasi yang tidak sensitif (seperti Google Cloud project number `google_drive.app_id` dan nama/ID folder simpan `google_drive.save_folder`) disimpan di tabel `app_settings`.
 
+### Kartu rahasia (`request_secret`, Fase 26.3 dan 26.5)
+* Nilai yang diketik di kartu dikirim UI langsung ke `POST /api/secrets/requests/{pending_id}` lalu disimpan di `secret_store`. Nilai itu tidak masuk argumen tool, jawaban kartu, state jeda, pesan, audit, log, atau event; model hanya menerima `secret:<name>` atau `cancelled`. Jaminan ini hanya untuk nilai yang diisi lewat kartu.
+* Nama diambil dari state server, bukan dari permintaan. Body dibaca manual agar galat `422` bawaan tidak memantulkan masukan. Menimpa nilai yang ada perlu `overwrite: true`.
+* Kanal selain `desktop` dan `web-remote` tidak mendapat kartu (`secret_needs_desktop`).
+
+### Risiko sisa yang diterima (Fase 26)
+* **Aturan izinkan tidak diperiksa ulang terhadap perintah merusak.** Pemeriksaan perintah merusak berlaku saat aturan dibuat dari kartu; pada perintah berikutnya hanya blocklist keras dan aturan tolak yang diperiksa ulang (rincian: `docs/design/rencana-fase-26-2-aturan-kartu.md`).
+* **Nama rahasia dipilih model** (diterima pemilik 2026-12-03): model bisa meminta penimpaan nama yang sudah ada. Mitigasi: kartu menampilkan `secret:<name>` dan tombol Replace merah.
+
 ## 2. Kredensial Google dan pemisahan grant (Fase 19.8 & 25d.5a, ADR §10)
 
 | Item | Lokasi penyimpanan | Enkripsi | Dikirim ke renderer? |
@@ -28,15 +37,6 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * Grant Gmail (`gmail.modify`, `gmail.send`) dan grant Drive (`drive.file`) menggunakan refresh token, cache access token memori, pendengar loopback PKCE S256, `state` sekali pakai, dan penghitung generasi yang **terpisah sepenuhnya**.
 * Memutuskan sambungan Drive (`POST /api/google/drive/disconnect`) atau menghapus kunci Drive (`DELETE /api/google/drive`) tidak mencabut Gmail maupun klien OAuth bersama. Menghapus klien OAuth bersama (`DELETE /api/google/oauth-client`) mencabut dan menghapus kedua sambungan.
 * Token dan kunci Google **tidak pernah** disimpan di `localStorage` maupun `sessionStorage` renderer.
-
-### Kartu rahasia (`request_secret`, Fase 26.3 dan 26.5)
-* Nilai yang diketik di kartu dikirim UI langsung ke `POST /api/secrets/requests/{pending_id}` lalu disimpan di `secret_store`. Nilai itu tidak masuk argumen tool, jawaban kartu, state jeda, pesan, audit, log, atau event; model hanya menerima `secret:<name>` atau `cancelled`. Jaminan ini hanya untuk nilai yang diisi lewat kartu.
-* Nama diambil dari state server, bukan dari permintaan. Body dibaca manual agar galat `422` bawaan tidak memantulkan masukan. Menimpa nilai yang ada perlu `overwrite: true`.
-* Kanal selain `desktop` dan `web-remote` tidak mendapat kartu (`secret_needs_desktop`).
-
-### Risiko sisa yang diterima (Fase 26)
-* **Aturan izinkan tidak diperiksa ulang terhadap perintah merusak.** Pemeriksaan perintah merusak berlaku saat aturan dibuat dari kartu; pada perintah berikutnya hanya blocklist keras dan aturan tolak yang diperiksa ulang (rincian: `docs/design/rencana-fase-26-2-aturan-kartu.md`).
-* **Nama rahasia dipilih model** (diterima pemilik 2026-12-03): model bisa meminta penimpaan nama yang sudah ada. Mitigasi: kartu menampilkan `secret:<name>` dan tombol Replace merah.
 
 ## 3. Batas akses pihak ketiga dan akses jarak jauh
 
