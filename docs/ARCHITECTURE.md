@@ -334,3 +334,114 @@ Pilihan pertama di tiap butir adalah rekomendasi:
 * **D-3 (Cara memasukkan kunci & pemakaian ulang klien OAuth):**
   1. *(Rekomendasi)* **Lewat Settings** (`secret_store` + `app_settings`), dengan opsi memakai ulang Client ID/Secret Desktop app dari Email namun grant/refresh token Drive tetap terpisah (`drive.file` saja).
   2. **Lewat env build `VITE_*`** — tidak direkomendasikan untuk aplikasi desktop lokal.
+
+## 11. ADR Fase 27.0: Web Push ke HP (asal 22.4-0)
+
+**Status: KEPUTUSAN DITERIMA PEMILIK (2026-12-03, §11.9); MENUNGGU SPIKE DI HP.** Belum ada kode produksi dan belum ada dependensi baru. 27.2 dan 27.3 baru boleh dimulai setelah spike lulus di HP pemilik dan Fase 26 selesai.
+
+### 11.1 Konteks
+Akses jarak jauh (K8, [remote.md](../services/agent/docs/remote.md)) hanya bisa dipakai saat halaman dibuka. Pekerjaan latar yang menunggu persetujuan tidak terlihat di HP kecuali lewat Telegram. Web Push memberi tahu HP walau halaman ditutup.
+
+Temuan kode yang memengaruhi desain:
+- `notifier.py` hanya melayani job terjadwal dan anggaran. Pemberitahuan lain ditulis banyak modul langsung lewat `store/jobs.add_notification` (latar, kedaluwarsa pending, proaktif, proses, coding agent, kirim, webhook, workflow). Giliran chat interaktif yang menunggu persetujuan atau jawaban tidak memanggilnya. Jadi "menempel pada `notifier`" saja tidak cukup.
+- `revoke_device` dan `revoke_all` hanya mengisi `revoked_at`; `ON DELETE CASCADE` tidak akan terpicu. Token perangkat berakhir 30 hari setelah pairing (tidak diperpanjang oleh pemakaian).
+- CSP gateway (`remote_access.csp()`) memakai `default-src 'none'` tanpa `manifest-src`, sehingga manifest PWA akan diblokir.
+- Token perangkat disimpan di `localStorage` (`apps/ui/src/lib/api.ts`), dan halaman `/pair` tidak punya kolom isian; pairing hanya lewat tautan atau QR.
+
+### 11.2 Rancangan yang diusulkan
+```
+peristiwa (menunggu / selesai latar) -> pengirim push di backend -> layanan push vendor (Apple, Google, Mozilla) -> HP
+                                                                    (isi terenkripsi, RFC 8291)
+HP mengetuk notifikasi -> halaman remote lewat Tailscale
+```
+- **VAPID** (RFC 8292, ES256): satu pasang kunci per instalasi, dibuat saat langganan pertama. Kunci privat di `secret_store` dengan nama `webpush_vapid_private`, dan tidak boleh bisa dipetakan ke `env_refs` skill atau MCP (diperiksa di 27.2). Ganti kunci mematikan semua langganan (RFC 8292 §4), jadi bila kunci hilang (kunci induk hilang) langganan dihapus dan HP mendaftar ulang.
+- **Tabel `push_subscriptions`:** `id`, `device_id` (unik, FK `remote_devices.id`), `endpoint` (unik), `p256dh`, `auth`, `created_at`, `last_success_at`. Satu langganan per perangkat. `device_id` diambil server dari `scope["works_device"]`, tidak pernah dari body.
+- **Rute:** `POST` dan `DELETE /api/remote/push-subscription` serta pembacaan kunci publik, ditambahkan ke `ALLOWED` di `remote_access.py`.
+- **Siklus hidup:** cabut perangkat (satu atau semua) menghapus langganannya secara eksplisit. Pengirim juga menyaring perangkat yang dicabut atau kedaluwarsa. Balasan 404 atau 410 menghapus langganan.
+- **Titik kait:** satu fungsi pengirim dipanggil setelah `add_notification` berhasil menulis baris baru (`dedupe_key` yang ada mencegah kirim ulang sesudah restart), ditambah satu panggilan di titik chat interaktif berhenti menunggu pengguna. Kegagalan push tidak boleh menggagalkan pekerjaan asalnya; pengiriman berjalan di luar event loop dengan timeout.
+- **Header kirim:** `TTL` wajib; `Topic` tetap supaya notifikasi tertunda saling menggantikan; `Urgency: high`; `exp` JWT 12 jam (batas RFC dan Apple 24 jam). 429 dan 5xx dilewati sampai peristiwa berikutnya, tanpa antrean ulang.
+
+### 11.3 Isi notifikasi
+Judul tetap "Works". Badan hanya jumlah, misalnya "2 items waiting for you". Tidak ada isi pesan, judul percakapan, nama tool, path, atau nama orang. Payload berbentuk [Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/) (`"web_push": 8030`, `notification.title`, `notification.body`, `notification.navigate`): iOS 18.4+ menampilkannya tanpa bergantung pada service worker, sedangkan service worker di platform lain membaca JSON yang sama. `navigate` berisi URL halaman remote (lihat D-3). Setiap push wajib menampilkan notifikasi; Safari mencabut izin bila tidak ([dokumen Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)). Batas payload 4 KB; teks polos maksimum 3993 byte ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html)).
+
+### 11.4 Pustaka (data PyPI, diperiksa 2026-12-03)
+`cryptography`, `httpx`, `aiohttp`, `requests`, dan `pyjwt` sudah ada di `requirements.lock`.
+
+| Pilihan | Lisensi | Pemeliharaan | Tambahan ke bundel | Catatan |
+|---|---|---|---|---|
+| [`pywebpush` 2.5.0](https://pypi.org/pypi/pywebpush/json) | MPL-2.0 | Pustaka acuan [web-push-libs](https://github.com/web-push-libs/pywebpush), rilis 2026-08, empat rilis sepanjang 2026, satu pengelola, ditandai "Critical Project" | 3 paket, sekitar 51 KB unduhan: `pywebpush` 22,5 KB, [`py-vapid` 1.9.6](https://pypi.org/pypi/py-vapid/json) 19,4 KB (MPL-2.0, 2026-10), [`http-ece` 1.2.1](https://pypi.org/pypi/http-ece/json) 8,8 KB (MIT, 2024-08) | `http-ece` hanya tersedia sebagai sdist, jadi dibangun saat bundling |
+| [`webpush` 1.0.6](https://pypi.org/pypi/webpush/json) | MIT | Satu penulis, rilis terakhir 2025-10 | `webpush` (wheel 7,5 KB) ditambah `email-validator` dan turunannya | Basis pengguna jauh lebih kecil |
+| Tulis sendiri di atas `cryptography` + `pyjwt` + `httpx` | milik proyek | kita | 0 paket | Kode kripto buatan sendiri; harus diuji dengan vektor RFC 8291 §5 |
+
+**Rekomendasi: `pywebpush`**, dikunci dengan hash di `requirements.lock`. Alasan: enkripsi pesan tidak ditulis sendiri, dan pustaka ini yang dirujuk proyek web-push-libs. MPL-2.0 adalah copyleft per berkas; dipakai tanpa diubah, cukup menyertakan lisensinya di bundel. Redirect HTTP wajib dimatikan saat mengirim.
+
+### 11.5 PWA minimal tanpa cache data
+- Manifest (`display: standalone`, `start_url` halaman remote, ikon 192 dan 512 px) dan satu service worker yang **hanya** menangani `push` dan `notificationclick`. Tidak ada handler `fetch`, tidak ada Cache API, tidak ada IndexedDB, tidak ada mode offline.
+- CSP: tambah `manifest-src 'self'`. `worker-src 'self'` sudah ada. Tipe MIME manifest dipastikan benar saat disajikan `_static`.
+- Service worker hanya didaftarkan di halaman remote, tidak di jendela desktop.
+- Izin diminta hanya lewat ketukan tombol di kartu notifikasi, tidak otomatis.
+
+### 11.6 Perilaku platform
+| | iOS / iPadOS | Android (Chrome) |
+|---|---|---|
+| Syarat | 16.4+, **wajib "Tambahkan ke Layar Utama"** dengan manifest `standalone` atau `fullscreen` ([WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)) | Tidak perlu dipasang |
+| Izin | Hanya dari aksi langsung pengguna | `userVisibleOnly: true` wajib ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/PushManager/subscribe)) |
+| Layanan push | `*.push.apple.com`; tidak perlu keanggotaan Apple Developer | FCM ([web.dev](https://web.dev/articles/push-notifications-faq)) |
+| Aplikasi tertutup | Tiba lewat sistem `[uji pemilik]` | OS membangunkan browser `[uji pemilik]` |
+| Penyimpanan | Aplikasi terpasang **tidak** mewarisi `localStorage` Safari; hanya cookie yang disalin saat pemasangan ([WebKit 17.2](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)) | Sama dengan Chrome |
+
+**Akibat di iPhone:** token perangkat tidak ikut ke aplikasi terpasang. Pengguna harus pairing lagi dari dalam aplikasi itu, padahal di sana tidak ada bilah alamat dan memindai QR dengan kamera membuka Safari. 27.3 butuh jalan masuk untuk ini (D-4).
+
+Mengetuk notifikasi membuka halaman di alamat tailnet. Bila Tailscale di HP mati, notifikasi tetap tiba tetapi halamannya tidak terbuka `[uji pemilik]`.
+
+### 11.7 Risiko dan mitigasi
+- **SSRF lewat endpoint.** Endpoint dikirim klien, lalu backend melakukan `POST` ke sana. Hanya `https` ke `fcm.googleapis.com`, `*.push.apple.com`, `*.push.services.mozilla.com`, dan `*.notify.windows.com`; tolak `@`, backslash, spasi, dan port lain; jangan ikuti redirect. Browser dengan layanan push lain tidak didukung.
+- **Endpoint adalah rahasia** (siapa pun yang memegangnya beserta kunci VAPID bisa mengirim). Jangan masuk log, jejak, atau respons daftar perangkat.
+- **Perangkat dicabut masih menerima push:** hapus eksplisit ditambah saringan di pengirim.
+- **Langganan ikut mati tiap 30 hari** bersama token perangkat. Sesudah pairing ulang, kartu notifikasi harus menunjukkan "belum nyala".
+- **Layar kunci** menampilkan jumlah; tidak ada isi.
+- **Vendor mengubah perilaku** (terutama iOS). Pengiriman bersifat tambahan; kegagalannya tidak memengaruhi notifikasi desktop atau Telegram.
+- Sebelum 27.2 di-merge: tinjauan keamanan pemilik. Sebelum rilis: uji di perangkat asli.
+
+### 11.8 Dampak ke K4 (local-first) dan alternatif yang ditolak
+Data tetap di laptop, tetapi **Apple, Google, atau Mozilla menjadi pihak cloud baru** (tambahan pada daftar di §3, ditulis saat 27.2 dikerjakan, hanya bila pengguna menyalakan notifikasi). Mereka tidak bisa membaca isi (terenkripsi ujung ke ujung), tetapi melihat endpoint perangkat, waktu dan frekuensi kirim, ukuran pesan, alamat IP laptop, kunci publik VAPID, dan nilai `sub`. Karena itu `sub` tidak boleh otomatis berisi email pribadi atau nama host tailnet (D-5). Fitur mati secara bawaan.
+
+| Alternatif | Alasan ditolak |
+|---|---|
+| Telegram saja (sudah ada) | Butuh aplikasi dan akun pihak ketiga, dan isi pesan bot tidak terenkripsi ujung ke ujung. Tetap tersedia. |
+| ntfy, Pushover, atau relay sejenis | Menambah pihak ketiga atau server yang harus dirawat; di iOS tetap lewat APNs. |
+| Aplikasi native dengan FCM/APNs langsung | Butuh akun pengembang, build, dan distribusi aplikasi untuk satu pengguna. |
+| Polling atau SSE di halaman terbuka | Tidak bekerja saat halaman ditutup. |
+| Service worker dengan cache offline | Menyimpan data percakapan di HP; bertentangan dengan K4 dan tidak diperlukan untuk push. |
+| Tailscale Funnel atau server publik | Dilarang K8; Web Push tidak membutuhkannya karena hanya koneksi keluar. |
+
+### 11.9 Keputusan pemilik
+**2026-12-03: semua rekomendasi diterima** (pilihan pertama di tiap butir; disampaikan lewat sesi induk). D-1 tetap bersyarat spike lulus di HP. D-2 sekaligus menyetujui dependensi `pywebpush` 2.5.0. D-5 berlaku bila Apple menerima alamat generik. Pilihan lain disimpan sebagai catatan.
+* **D-1 (Lanjut atau tidak):**
+  1. *(Rekomendasi)* Lanjut ke 27.2 dan 27.3 bila spike lulus di HP pemilik (§11.10).
+  2. Batalkan 22.4-b dan -c; andalkan Telegram.
+* **D-2 (Pustaka):**
+  1. *(Rekomendasi)* `pywebpush` 2.5.0 (3 paket baru).
+  2. Tulis sendiri di atas dependensi yang ada, dengan uji vektor RFC 8291.
+  3. `webpush` 1.0.6.
+* **D-3 (Tujuan ketukan):**
+  1. *(Rekomendasi)* Bila tepat satu item, buka percakapannya (payload memuat rute dalam aplikasi berisi ID acak, terenkripsi); selain itu buka `/#/inbox`.
+  2. Selalu buka `/#/inbox`; payload tanpa ID apa pun.
+* **D-4 (Pairing di aplikasi terpasang iPhone):**
+  1. *(Rekomendasi)* Settings › Remote menampilkan kode pendek 8 karakter sekali pakai (5 menit, pembatas laju yang ada) dan halaman `/pair` mendapat kolom isian. Masuk tinjauan keamanan 27.2.
+  2. Kolom untuk menempel tautan pairing panjang; tanpa jenis kode baru, tetapi tautannya harus dipindahkan manual ke HP.
+  3. Pindahkan token perangkat ke cookie `HttpOnly` agar ikut tersalin saat pemasangan; mengubah model autentikasi dan butuh perlindungan CSRF.
+* **D-5 (Nilai `sub` VAPID):**
+  1. *(Rekomendasi)* Alamat generik `mailto:` pada domain contoh, bila spike menunjukkan Apple menerimanya.
+  2. Alamat yang diisi pemilik di Settings.
+* **D-6 (Peristiwa pemicu):**
+  1. *(Rekomendasi)* Menunggu persetujuan atau jawaban (latar maupun chat), dan pekerjaan latar selesai atau gagal.
+  2. Hanya yang menunggu persetujuan atau jawaban.
+  3. Hanya peristiwa latar, sesuai teks 27.2 sekarang, tanpa titik kait di chat.
+
+### 11.10 Spike
+[`scripts/manual/spike_web_push.py`](../scripts/manual/spike_web_push.py) (tidak ikut dikirim). Cara jalan dan daftar yang harus dicatat ada di kepala berkas. Berdiri sendiri, memakai port Tailscale 8443, kunci VAPID hanya di memori.
+
+**Lulus bila:** notifikasi tiba saat HP terkunci dan halaman ditutup; ketukan membuka halaman; layanan push menjawab 201 dengan `sub` bawaan; langganan yang dihapus berakhir 404 atau 410 (di iOS waktunya bisa tertunda).
+
+**Belum dibuktikan:** semua butir `[uji pemilik]`. Cek mandiri skrip sudah lulus untuk validasi dan server lokal; bagian enkripsi dan pengiriman belum dijalankan karena `pywebpush` belum diunduh di mesin ini (tanda tangan API dicocokkan dengan sumbernya).
