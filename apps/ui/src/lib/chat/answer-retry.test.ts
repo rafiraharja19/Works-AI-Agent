@@ -80,6 +80,13 @@ describe("answerError*", () => {
     ["http_503", "Couldn't send your answer.", true],
     ["pending_branch_changed", "This request is no longer valid.", false],
     ["http_404", "This request is no longer valid.", false],
+    ["rule_pattern_rejected", "This pattern can't be saved. Edit it and try again.", false],
+    ["rule_pattern_mismatch", "The pattern does not match the action on this card.", false],
+    ["rule_not_allowed", "This action can't be covered by a rule.", false],
+    ["approval_not_found", "This request is no longer valid.", false],
+    ["approval_expired", "This request is no longer valid.", false],
+    ["approval_args_changed", "This request is no longer valid.", false],
+    ["approval_already_answered", "This request is no longer valid.", false],
     [undefined, "Couldn't send your answer.", true],
   ];
   it.each(cases)("%s: teks dan ulang otomatis", (code, text, retryable) => {

@@ -5,8 +5,13 @@ export const ANSWER_RETRY_DELAY_MS = 3000;
 export type AnswerRetryResult = "sent" | "exhausted" | "stopped" | "failed";
 
 /** Kartu sudah tidak berlaku: mengulang tidak akan pernah berhasil dan tombol Retry disembunyikan. */
-const STALE_CODES = new Set(["pending_branch_changed", "invalid_answer", "http_404", "http_400", "http_409", "http_422"]);
-const PERMANENT_CODES = new Set(["provider_unconfigured", "provider_rejected", "provider_permission_denied", "model_not_found", "provider_bad_request", ...STALE_CODES]);
+const STALE_CODES = new Set(["pending_branch_changed", "invalid_answer", "http_404", "http_400", "http_409", "http_422", "approval_not_found", "approval_expired", "approval_args_changed", "approval_already_answered"]);
+const RULE_CODES: Record<string, string> = {
+  rule_pattern_rejected: "This pattern can't be saved. Edit it and try again.",
+  rule_pattern_mismatch: "The pattern does not match the action on this card.",
+  rule_not_allowed: "This action can't be covered by a rule.",
+};
+const PERMANENT_CODES = new Set(["provider_unconfigured", "provider_rejected", "provider_permission_denied", "model_not_found", "provider_bad_request", ...Object.keys(RULE_CODES), ...STALE_CODES]);
 
 /** Ulang otomatis hanya untuk galat sementara: rate_limited, provider_unavailable, network, unknown, resume_in_progress, dan 5xx. */
 export const answerErrorRetryable = (code: string): boolean => !PERMANENT_CODES.has(code);
@@ -30,7 +35,7 @@ export function answerErrorText(code: string | undefined): string {
     case "network":
       return "Couldn't reach your AI provider. Check your connection, then Retry.";
     default:
-      return answerErrorStale(code) ? "This request is no longer valid." : "Couldn't send your answer.";
+      return answerErrorStale(code) ? "This request is no longer valid." : (RULE_CODES[code ?? ""] ?? "Couldn't send your answer.");
   }
 }
 

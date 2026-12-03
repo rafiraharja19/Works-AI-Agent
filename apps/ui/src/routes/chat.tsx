@@ -21,7 +21,8 @@ import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { ChatDock } from "@/components/chat-dock";
 import { StyleDashboard } from "@/components/style-dashboard";
 import { ChatNotice } from "@/components/chat-notice";
-import { budgetApi } from "@/lib/settings-api";
+import { budgetApi, type CardRule } from "@/lib/settings-api";
+import { RuleSavedRow } from "@/components/question-card/rule-panel";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
 import { useHealth } from "@/components/settings/diagnostics-section";
 import { OpeningChatSkeleton } from "@/components/chat-skeletons";
@@ -138,6 +139,8 @@ function BotPage() {
   } | null>(null);
   // Giliran dihentikan saat kartu terbuka: kartu menciut menjadi baris "Cancelled · <pertanyaan>".
   const [cancelledQuestion, setCancelledQuestion] = useState<{ scope: string; botMessageId: string; question: string } | null>(null);
+  // Baris "Rule saved" (26.4): server tidak menyimpan keterangan aturan di riwayat, jadi hanya bertahan selama layar ini hidup.
+  const [savedRules, setSavedRules] = useState<{ scope: string; botMessageId: string; pendingId: string; rule: CardRule }[]>([]);
   const search = useSearch({ from: "/chat" });
   const navigate = useNavigate({ from: "/chat" });
   const {
@@ -591,11 +594,13 @@ function BotPage() {
     }
   };
   // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.
-  const submitAnswers = async (answers: AskUserQuestionAnswerInput[]): Promise<boolean> => {
+  const submitAnswers = async (answers: AskUserQuestionAnswerInput[], rule?: CardRule): Promise<boolean> => {
     const asked = activeQuestion;
     if (!asked) return false;
     const scope = getChatDraftScope();
-    const sent = await respondToAskUserQuestion(answers);
+    const sent = await respondToAskUserQuestion(answers, rule, () => {
+      if (rule) setSavedRules((rows) => [...rows, { scope, botMessageId: asked.botMessageId, pendingId: asked.pendingId, rule }]);
+    });
     if (sent && scope === getChatDraftScope())
       setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
     return sent;
@@ -622,7 +627,7 @@ function BotPage() {
         }
       : null;
   // Setelah jawaban, giliran dimuat ulang dari server dan id bubble sementara hilang: jejak Answered/Cancelled pindah ke pesan terakhir.
-  const traceHostId = (botMessageId: string) => (messages.some((x) => x.id === botMessageId) ? botMessageId : messages.findLast((x) => x.role === "bot")?.id ?? messages.at(-1)?.id);
+  const traceHostId = (botMessageId: string) => messages.find((x) => x.id === botMessageId || x.renderKey === botMessageId)?.id ?? messages.findLast((x) => x.role === "bot")?.id ?? messages.at(-1)?.id;
   const stopTurn = () => {
     const asked = activeQuestion;
     if (asked) {
@@ -801,9 +806,17 @@ function BotPage() {
                         }
                       />
                     </ChatMessageViewport>
+                    {savedRules.filter((row) => row.scope === getChatDraftScope() && traceHostId(row.botMessageId) === m.id).map((row) => (
+                      <div key={row.pendingId} className="mt-3">
+                        <RuleSavedRow rule={row.rule} onManage={() => void navigate({ to: "/settings", search: { section: "approvals" } })} />
+                      </div>
+                    ))}
                     {activeQuestion?.botMessageId === m.id ? (
                       <div className="mt-3" data-question-host="">
                         <QuestionCard
+                          key={activeQuestion.pendingId}
+                          pendingId={activeQuestion.pendingId}
+                          failedRule={activeQuestion.failedRule}
                           questions={activeQuestion.questions}
                           disabled={pending}
                           composerAnswers={answerTarget !== null}

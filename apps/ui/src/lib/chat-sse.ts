@@ -655,15 +655,17 @@ export class AnswerRequestError extends Error {
 export async function* streamAskUserResponse(params: {
   pendingId: string;
   answers: AskUserQuestionAnswerInput[];
+  /** "Always allow…" (26.4): server menyimpan aturan lalu menyetujui kartu; `answers` tidak dikirim. */
+  rule?: { pattern: string; scope: string };
   signal?: AbortSignal;
   onTaskId?: (taskId: string) => void;
   onReconnecting?: (reconnecting: boolean) => void;
 }): AsyncGenerator<SseFrame> {
   const headers = await getAuthHeaders();
-  const res = await fetch(ASK_USER_RESPONSE_ENDPOINT, {
+  const res = await fetch(params.rule ? `${CHAT_API_BASE}/api/approvals/${encodeURIComponent(params.pendingId)}/rule` : ASK_USER_RESPONSE_ENDPOINT, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ pending_id: params.pendingId, answers: params.answers }),
+    body: JSON.stringify(params.rule ? { pattern: params.rule.pattern, scope: params.rule.scope } : { pending_id: params.pendingId, answers: params.answers }),
     signal: params.signal,
   });
   if (!res.ok) {

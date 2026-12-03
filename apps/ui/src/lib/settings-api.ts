@@ -655,8 +655,17 @@ export type ApprovalPolicy = {
   session_allowances: number;
 };
 
+export type RuleScope = "folder" | "everywhere";
+export type RulePreview = { tool: string; scopes: RuleScope[]; scope: RuleScope; folder: string | null; suggestion: string; pattern: string; matches: string[]; excludes: string[] };
+/** Aturan yang disimpan dari kartu izin (26.4); `tool` dan `folder` hanya untuk baris "Rule saved". */
+export type CardRule = { pattern: string; scope: RuleScope; tool: string; folder: string | null };
+
 export const approvalsApi = {
   get: () => apiJson<ApprovalPolicy>("/api/approval-policy"),
+  previewCardRule: (pendingId: string, params: { pattern?: string; scope?: RuleScope } = {}) => {
+    const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+    return apiJson<RulePreview>(`/api/approvals/${enc(pendingId)}/rule${query ? `?${query}` : ""}`);
+  },
   saveTimeout: (timeout_minutes: number) => apiJson("/api/approval-policy/settings", { method: "PUT", json: { timeout_minutes } }),
   setSmart: (smart_approval: boolean) => apiJson("/api/approval-policy/settings", { method: "PUT", json: { smart_approval } }),
   addRule: (rule: Pick<ApprovalRule, "action" | "tool" | "pattern" | "note">) => apiJson<{ rule: ApprovalRule }>("/api/approval-rules", { method: "POST", json: rule }),

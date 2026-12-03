@@ -18,6 +18,7 @@ import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activ
 import { applyReasoningFrame, type ReasoningState } from "@/lib/activity/reasoning";
 import { appendToolOutput, cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
 import type { GoalState } from "@/lib/activity/run-state";
+import type { CardRule } from "./settings-api";
 import { parseBackgroundUpdate, parseGoalUpdate, parseSubagentActivity, parseTodoItems, taskStatusPatch, upsertBackground, upsertSubagent } from "@/lib/activity/run-state";
 import {
   isValidFinalFrame,
@@ -2781,6 +2782,8 @@ async function runResumeStream(params: {
  * stream ke bubble pesan bot yang sama. */
 export async function respondToAskUserQuestion(
   answers: AskUserQuestionAnswerInput[],
+  rule?: CardRule,
+  onRuleSaved?: () => void,
 ): Promise<boolean> {
   const question = state.activeQuestion;
   if (
@@ -2807,11 +2810,26 @@ export async function respondToAskUserQuestion(
   });
   patchMessage(question.botMessageId, { streaming: true, streamStatus: "generating" }); // sudah dijawab: header berjalan, bukan "Waiting for you"
   let failureCode = "unknown";
+  let ruleSaved = false;
   const result = await deliverAnswerWithRetry({
     run: () =>
       runResumeStream({
         botMessageId: question.botMessageId,
-        source: (hooks) => streamAskUserResponse({ pendingId: question.pendingId, answers, ...hooks }),
+        // Begitu server menerima aturan, kartu sudah disetujui: percobaan ulang memakai jalur jawab biasa (idempoten).
+        source: (hooks) =>
+          streamAskUserResponse({
+            pendingId: question.pendingId,
+            answers,
+            ...hooks,
+            rule: ruleSaved ? undefined : rule,
+            onTaskId: (taskId) => {
+              if (rule && !ruleSaved) {
+                ruleSaved = true;
+                onRuleSaved?.();
+              }
+              hooks.onTaskId?.(taskId);
+            },
+          }),
         onFailure: (code) => {
           failureCode = code;
         },
@@ -2837,7 +2855,9 @@ export async function respondToAskUserQuestion(
   if (result === "exhausted" || result === "failed") {
     // Tetap gagal: kartu kembali dengan "Couldn't send your answer" + Retry; pesan kembali menunggu jawaban.
     patchMessage(question.botMessageId, { ...before, streaming: false, errorMessage: undefined, streamStatus: "awaiting_input" });
-    setState({ ...state, pending: false, activeQuestion: { ...question, sendFailed: true, failedAnswers: answers, failedCode: failureCode } });
+    // Aturan belum tersimpan: Retry tidak boleh mengirim Allow tanpa aturan, jadi panel dibuka lagi dengan pola tadi.
+    const unsaved = rule && !ruleSaved ? rule : undefined;
+    setState({ ...state, pending: false, activeQuestion: { ...question, sendFailed: true, failedAnswers: unsaved ? undefined : answers, failedRule: unsaved, failedCode: failureCode } });
   }
   return result === "sent";
 }
