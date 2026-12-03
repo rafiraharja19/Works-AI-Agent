@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup Fase 26c (kartu Connect)</title>
+<style>
+/* Token dan komponen disalin dari mockup-fase-25-34.html */
+:root{--bg:#ffffff;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000000;--muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;
+--danger-text:#bc1b11;--success-text:#187034;--bg-success:rgba(52,199,89,.16);--warning:#ff9500;--bg-warning:rgba(255,149,0,.16);
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-composer:16px;color-scheme:light}
+:root[data-theme=dark]{--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--accent:#0a84ff;--link:#4da3ff;
+--danger-text:#ff7a72;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);--warning:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:12px}
+a{color:var(--link)}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0 8px 0 0}
+.mk-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.mk-tab,.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:4px 12px;font-size:13px}
+.mk-tab[aria-selected=true],.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{margin:0 auto;padding:16px}
+.mk-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.mk-note b{color:var(--fg);font-weight:600}
+.mk-states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.mk-states span{font-size:12px;color:var(--muted);min-width:64px}
+.mk-flag{border-left:3px solid var(--warning);background:var(--bg-warning);padding:8px 12px;border-radius:var(--r-control);font-size:13px;margin:0 0 12px}
+.spacer{flex:1}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden}
+.btn{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:5px 12px;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--surface)}
+.btn.dark,.btn.dark:hover{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.input{width:100%;min-width:0;border:.5px solid var(--border-emphasis);background:var(--bg);color:var(--fg);border-radius:var(--r-control);padding:6px 10px;font:12px var(--mono)}
+.spin{width:14px;height:14px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}button:active{transform:none}}
+
+/* Chat */
+.chat{height:640px;display:flex;flex-direction:column}
+.chat .tb{padding:10px 16px;border-bottom:.5px solid var(--border);font-weight:500}
+.chat .scroll{flex:1;overflow:auto;padding:16px}
+.col{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.user{align-self:flex-end;background:var(--surface);border-radius:var(--r-composer);padding:8px 14px;max-width:80%}
+.answer{font:16px/1.65 var(--serif)}
+.act{font-size:13px;color:var(--muted);margin:0}
+.act.dim{opacity:.75}
+.dock{padding:8px 16px 14px}
+.composer{border:.5px solid var(--border-strong);border-radius:var(--r-composer);padding:12px 14px;color:var(--muted)}
+
+/* Kartu Connect */
+.cc{border:.5px solid var(--border-strong);border-radius:var(--r-card);background:var(--bg);padding:12px;display:flex;flex-direction:column;gap:8px;width:100%;max-width:560px}
+.cc .btn,.cc .input{height:28px;padding-top:0;padding-bottom:0}
+.cc h4{margin:0;font-size:15px;font-weight:500}
+.cc p{margin:0}
+.cc .sub{margin-top:2px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.cc .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.cc pre{margin:0;padding:8px;background:var(--surface);border-radius:var(--r-control);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.cc .small{font-size:12px;color:var(--muted)}
+.cc .adv{font-size:13px;overflow-wrap:anywhere}
+.cc .adv.bad{color:var(--danger-text)}
+.cc .err{color:var(--danger-text)}
+.cc .field label{display:block;font:12px var(--mono);margin-bottom:4px}
+.cc .fieldrow{display:flex;gap:8px;align-items:center}
+.cc .prog{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
+.cc dl{margin:0;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.cc details{font-size:12px;color:var(--muted)}
+.cc summary{cursor:pointer;list-style:none;width:max-content}
+.cc summary::after{content:" ▾"}
+.cc details[open] summary::after{content:" ▴"}
+.cc details .mono{display:block;margin-top:4px;color:var(--fg)}
+
+/* Inbox */
+.inbox{height:640px;display:flex;flex-direction:column;background:var(--surface)}
+.inbox .tb{padding:10px 16px;border-bottom:.5px solid var(--border);font-weight:500;background:var(--bg)}
+.inbox .body{flex:1;overflow:auto;padding:12px 24px}
+.inbox .in{max-width:720px;margin:0 auto}
+.inbox h2{font-size:13px;font-weight:600;margin:0 0 6px}
+.item{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:12px 14px;margin-bottom:8px}
+.item .ic{width:30px;height:30px;border-radius:8px;background:var(--surface);display:grid;place-items:center;color:var(--muted);flex:none}
+.item .main{flex:1;min-width:0}
+.item .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:500}
+.item .when{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.item .cc{margin-top:8px}
+.item .act{margin-top:4px}
+.item .btn{margin-top:8px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--bg-success);color:var(--success-text);font-weight:400}
+
+/* Kanal */
+.stage{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+h5{margin:0 0 6px;font-size:12px;font-weight:400;color:var(--muted)}
+.phone{width:340px;height:420px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:28px;box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column}
+.phone .ph-h{padding:14px 16px;border-bottom:.5px solid var(--border);font-weight:600}
+.phone .ph-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:82%;padding:7px 12px;border-radius:16px;overflow-wrap:anywhere}
+.bubble.me{align-self:flex-end;background:var(--primary);color:#fff}
+.bubble.bot{align-self:flex-start;background:var(--surface)}
+
+.bare .mk-top,.bare .mk-note,.bare #flag,.bare .mk-states{display:none}
+.bare .mk-wrap{padding:0}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Works · mockup Fase 26c</h1>
+  <div class="mk-tabs" role="tablist" id="tabs"></div>
+  <span class="spacer"></span>
+  <button class="mk-chip" id="theme" aria-pressed="false">Gelap</button>
+</div>
+<div class="mk-wrap">
+  <p class="mk-note" id="note"></p>
+  <div id="flag"></div>
+  <div id="states"></div>
+  <div id="main"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+
+const S = { v: "chat", state: "sign_in", st: "wait", phase: "0", code: "", osv: "clean", step: "card", details: "0", w: "1280" };
+
+const VIEWS = [["chat", "Chat"], ["inbox", "Inbox"], ["kanal", "Kanal"]];
+const STATES = [["sign_in", "sign_in"], ["missing_env", "missing_env"], ["approve", "approve"], ["install", "install"]];
+const STATUS = [["wait", "Menunggu"], ["run", "Berjalan"], ["ok", "Berhasil"], ["fail", "Gagal"], ["cancel", "Dibatalkan"]];
+const PHASES = {
+  sign_in: ["Opening sign-in page…", "Waiting for you to finish signing in…", "Connecting…"],
+  missing_env: ["Saving key…", "Connecting…"],
+  approve: ["Connecting…"],
+  install: ["Installing…", "Checking advisories…", "Connecting…"],
+};
+const ERRORS = {
+  sign_in_timeout: "The sign-in timed out. Try again.",
+  sign_in_denied: "The server denied the sign-in. Try again.",
+  key_not_saved: "The key couldn't be saved. Check it and try again.",
+  install_failed: "The connector couldn't be installed. Try again.",
+  connect_failed: "The server didn't respond. Check your connection or key, then try again.",
+  package_malware: "This version is reported as malware, so Works did not install it.",
+};
+const CODES = {
+  sign_in: ["sign_in_timeout", "sign_in_denied", "connect_failed"],
+  missing_env: ["key_not_saved", "connect_failed"],
+  approve: ["connect_failed", "package_malware"],
+  install: ["install_failed", "connect_failed", "package_malware"],
+};
+/* Data contoh */
+const DATA = {
+  sign_in: { name: "Notion", host: "mcp.notion.com", reason: "To read your meeting notes.", title: "Sign in to Notion", tools: 14, chat: "Meeting notes", ask: "Summarize yesterday's meeting notes from Notion." },
+  missing_env: { name: "Linear", host: "mcp.linear.app", reason: "To list your open issues.", title: "Linear needs a key", tools: 9, chat: "Sprint planning", ask: "Which Linear issues are still open?", vars: ["LINEAR_API_KEY", "LINEAR_WORKSPACE_ID"] },
+  approve: { name: "Postgres", host: "modelcontextprotocol", reason: "To query the invoice database.", title: "Approve Postgres", tools: 4, chat: "Invoice tool", ask: "How many invoices are unpaid?", cmd: "npx -y @modelcontextprotocol/server-postgres@0.6.2", pkg: "@modelcontextprotocol/server-postgres@0.6.2" },
+  install: { name: "Notion", host: "api.notion.com", reason: "To read your meeting notes.", title: "Install Notion", tools: 14, chat: "Meeting notes", ask: "Summarize yesterday's meeting notes from Notion.", cmd: "npx -y notion-mcp@1.4.1", pkg: "notion-mcp@1.4.1" },
+};
+/* Baris sama dengan mcpAdvisoryLines() di apps/ui/src/lib/settings-api.ts */
+const OSV = {
+  clean: ["Advisories: No known advisories"],
+  advisories: ["Advisories: 2 advisories", "GHSA-xxxx-1111 · MODERATE · Query parameters are not escaped", "GHSA-xxxx-2222 · LOW · Verbose error output"],
+  unchecked: ["Advisories: Not checked", "The advisory service could not be reached. The version is pinned."],
+  malware: ["Advisories: Blocked", "MAL-0000-0000 · this version is reported as malware."],
+};
+
+const NOTES = {
+  chat: "<b>26c.0, ADR §13.</b> Satu kartu per keadaan, berpola kartu rahasia (26.5). Tombol utama netral gelap. Berhasil dan dibatalkan melipat jadi baris aktivitas. Gagal: kalimat tetap per kode dan lipatan Details berisi kode saja. Tombol Cancel terkunci saat Works sedang menyimpan, memasang, atau menyambung (pola kartu rahasia); saat menunggu sign-in tetap aktif.",
+  inbox: "<b>26c.0, ADR §13.</b> Kartu penuh yang sama dengan di chat, disarangkan di baris Inbox di bawah nama percakapan (pola 26.5). Item yang selesai mendapat lencana Done dan satu baris hasil.",
+  kanal: "<b>26c.5, ADR §13.3.</b> Dari kanal hanya sign_in yang mendapat tautan sekali pakai (10 menit). Keadaan lain diarahkan ke PC.",
+};
+
+const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${S[key] === v}" data-set="${key}:${v}">${l}</button>`).join("");
+const row = (label, html) => `<div class="mk-states"><span>${label}</span>${html}</div>`;
+
+const btn = (label, set, dark, off) => `<button class="btn${dark ? " dark" : ""}" ${off ? "disabled" : ""} ${set ? `data-set="${set}"` : ""}>${label}</button>`;
+const foot = (...b) => `<div class="foot">${b.join("")}</div>`;
+const cancel = (off) => btn("Cancel", "st:cancel", false, off);
+const head = (title, sub) => `<div><h4>${title}</h4>${sub ? `<p class="sub">${sub}</p>` : ""}</div>`;
+const card = (inner) => `<section class="cc" aria-label="Connect">${inner}</section>`;
+
+/* install sesudah klik Install (dan sesudah cek OSV) tampil sebagai kartu approve */
+const reviewing = () => S.state === "approve" || (S.state === "install" && (S.step === "review" || (S.st === "run" && S.phase === "2")));
+
+function approveBody(d) {
+  const lines = OSV[S.osv].map((l) => `<p class="adv${S.osv === "malware" ? " bad" : ""}">${l}</p>`).join("");
+  return `<pre>${d.cmd}</pre><div>${lines}</div>`;
+}
+function envFields(d, locked) {
+  return d.vars.map((v, i) => `<div class="field"><label for="f${i}">${v}</label><div class="fieldrow"><input id="f${i}" class="input" type="password" value="${S.st === "wait" && i ? "" : "example-value"}" ${locked ? "disabled" : ""}><button class="btn" aria-label="Show ${v}" ${locked ? "disabled" : ""}>Show</button></div></div>`).join("") +
+    '<p class="small">Works stores them encrypted on this computer. The model never sees the values.</p>';
+}
+function installBody(d) {
+  return `<p class="small">From the Works catalog</p><pre>${d.cmd}</pre><dl><div>Needs: <span class="mono">NOTION_TOKEN</span></div><div>Connects to: <span class="mono">api.notion.com</span></div><div>Sign-in: none</div></dl>`;
+}
+
+function connectCard() {
+  const d = DATA[S.state];
+  const sub = `${d.host} · ${d.reason}`;
+  const title = S.state === "install" && reviewing() ? `Approve ${d.name}` : d.title;
+  if (S.st === "fail") {
+    const code = CODES[S.state].includes(S.code) ? S.code : CODES[S.state][0];
+    return card(head(`Couldn't connect to ${d.name}.`, sub) +
+      `<p class="err" role="alert">${ERRORS[code]}</p>` +
+      `<details ${S.details === "1" ? "open" : ""}><summary>Details</summary><span class="mono">${code}</span></details>` +
+      foot(cancel(), code === "package_malware" ? "" : btn("Retry", "st:run", true)));
+  }
+  const running = S.st === "run";
+  const phases = PHASES[S.state];
+  const p = Math.min(+S.phase, phases.length - 1);
+  const prog = running ? `<div class="prog" role="status"><span class="spin" aria-hidden="true"></span>${phases[p]}${S.state === "sign_in" && p === 1 ? ' <a href="#" data-noop>Open the sign-in page again</a>' : ""}</div>` : "";
+  const locked = running && !(S.state === "sign_in" && p < 2);
+
+  if (S.state === "sign_in") return card(head(title, sub) + prog + foot(cancel(locked), running ? "" : btn("Sign in", "st:run", true)));
+  if (S.state === "missing_env") return card(head(title, sub) + envFields(d, running) + prog + foot(cancel(locked), btn("Save and connect", "st:run", true, running || S.st === "wait")));
+  if (reviewing()) {
+    const blocked = S.osv === "malware";
+    return card(head(title, sub) + approveBody(d) + prog + foot(cancel(locked), blocked ? "" : btn("Approve and connect", S.state === "install" ? "go:2" : "st:run", true, running)));
+  }
+  return card(head(title, sub) + installBody(d) + prog + foot(cancel(locked), btn("Install", "step:review", true, running)));
+}
+
+function chatView() {
+  const d = DATA[S.state];
+  let tail;
+  if (S.st === "ok") tail = `<p class="act">✓ ${d.name} · Connected: ${d.tools} tools</p><div class="answer">${d.name} is connected. Let me look that up…</div>`;
+  else if (S.st === "cancel") tail = `<p class="act dim">– ${d.name} · Connection cancelled</p><div class="answer">I'll continue without ${d.name}. Here is what I can tell you without it…</div>`;
+  else tail = connectCard();
+  return `<div class="win" style="width:${S.w}px;max-width:100%"><div class="chat"><div class="tb">${d.chat}</div><div class="scroll"><div class="col"><div class="user">${d.ask}</div>${tail}</div></div><div class="dock"><div class="col"><div class="composer">Reply to Works…</div></div></div></div></div>`;
+}
+
+function inboxView() {
+  const d = DATA[S.state];
+  const done = S.st === "ok" || S.st === "cancel";
+  const body = S.st === "ok" ? `<p class="act">✓ ${d.name} · Connected: ${d.tools} tools</p>`
+    : S.st === "cancel" ? `<p class="act dim">– ${d.name} · Connection cancelled</p>` : "";
+  return `<div class="win" style="width:${S.w}px;max-width:100%"><div class="inbox"><div class="tb">Inbox</div><div class="body"><div class="in"><h2>Needs your decision${done ? "" : " (1)"}</h2>
+    <div class="item"><span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span><div class="main">
+      <div class="t">${d.chat} chat${done ? '<span class="badge">Done</span>' : ""}</div><p class="when">${d.chat} chat · 2 min ago</p>${body}${done ? "" : connectCard()}
+      ${done ? "" : '<button class="btn">Open chat</button>'}
+    </div></div></div></div></div></div>`;
+}
+
+function kanalView() {
+  const phone = (label, d, reply) => `<div><h5>${label}</h5><div class="phone"><div class="ph-h">Works bot</div><div class="ph-b"><div class="bubble me">${d.ask}</div><div class="bubble bot">${reply}</div></div></div></div>`;
+  const s = DATA.sign_in, e = DATA.missing_env;
+  return `<div class="stage">${phone("sign_in", s, `Sign in to ${s.name} (one-time, 10 min, open on your PC): <a href="#" data-noop>https://mcp.notion.com/authorize?…</a>`)}${phone("missing_env, approve, install", e, `Open Works on your PC to connect ${e.name}.`)}</div>`;
+}
+
+function states() {
+  if (S.v === "kanal") return "";
+  let html = row("Keadaan", chips("state", STATES)) + row("Status", chips("st", STATUS));
+  if (S.st === "run" && PHASES[S.state].length > 1) html += row("Langkah", chips("phase", PHASES[S.state].map((t, i) => [String(i), t])));
+  if (S.st === "fail") html += row("Kode", chips("code", CODES[S.state].map((c) => [c, c]))) + row("Details", chips("details", [["0", "Tertutup"], ["1", "Terbuka"]]));
+  if (S.state === "install" && S.st === "wait") html += row("Klik", chips("step", [["card", "Kartu Install"], ["review", "Sesudah Install"]]));
+  if ((S.st === "wait" || S.st === "run") && reviewing()) html += row("OSV", chips("osv", [["clean", "Bersih"], ["advisories", "Ada advisory"], ["unchecked", "Tidak dicek"], ["malware", "Malware"]]));
+  return html + row("Lebar", chips("w", [["720", "720"], ["1280", "1280"]]));
+}
+
+function render() {
+  if (S.st === "fail" && !CODES[S.state].includes(S.code)) S.code = CODES[S.state][0];
+  if (+S.phase >= PHASES[S.state].length) S.phase = "0";
+  $("#tabs").innerHTML = VIEWS.map(([v, l]) => `<button class="mk-tab" role="tab" aria-selected="${S.v === v}" data-set="v:${v}">${l}</button>`).join("");
+  $("#note").innerHTML = NOTES[S.v];
+  $("#flag").innerHTML = S.v === "kanal" ? '<div class="mk-flag">Callback OAuth mengarah ke backend di PC, jadi tautan harus dibuka di PC.</div>' : "";
+  $("#states").innerHTML = states();
+  $(".mk-wrap").style.maxWidth = (+S.w + 32) + "px";
+  $("#main").innerHTML = { chat: chatView, inbox: inboxView, kanal: kanalView }[S.v]();
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-noop]")) { e.preventDefault(); return; }
+  const el = e.target.closest("[data-set]"); if (!el) return;
+  const [k, v] = el.dataset.set.split(":");
+  if (k === "go") { S.st = "run"; S.phase = v; }
+  else {
+    S[k] = v;
+    if (k === "state") { S.st = "wait"; S.phase = "0"; S.step = "card"; S.osv = "clean"; }
+  }
+  render();
+});
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("#theme").setAttribute("aria-pressed", t === "dark");
+  $("#theme").textContent = t === "dark" ? "Terang" : "Gelap";
+}
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+/* Pratinjau lewat URL, mis. #v=inbox&state=install&st=fail&code=connect_failed&details=1&w=720&theme=dark&bare=1 */
+function fromHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  for (const [k, v] of h) if (k in S) S[k] = v;
+  setTheme(h.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  document.body.classList.toggle("bare", h.get("bare") === "1");
+  render();
+}
+addEventListener("hashchange", () => location.reload());
+fromHash();
+</script>
+</body>
+</html>

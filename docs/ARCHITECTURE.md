@@ -335,6 +335,108 @@ Pilihan pertama di tiap butir adalah rekomendasi:
   1. *(Rekomendasi)* **Lewat Settings** (`secret_store` + `app_settings`), dengan opsi memakai ulang Client ID/Secret Desktop app dari Email namun grant/refresh token Drive tetap terpisah (`drive.file` saja).
   2. **Lewat env build `VITE_*`** — tidak direkomendasikan untuk aplikasi desktop lokal.
 
+## 13. ADR Fase 26c: kartu Connect connector/MCP
+**Status: DISETUJUI PEMILIK 2026-12-03 (irisan 26c.0), dengan koreksi ukuran di 13.7.** Rencana: [rencana-fase-26c.md](design/rencana-fase-26c.md). Mockup: [mockup-fase-26c.html](design/mockup-fase-26c.html), screenshot di `docs/design/screenshots/fase-26c-0/`. Belum ada kode; irisan 26c.1–26c.6 mengikuti dokumen ini.
+
+**Konteks.** Pola kartu "Works needs an API key" (26.3/26.5) diperluas ke connector MCP: saat agent butuh connector yang belum terhubung, kartu muncul di chat dan Inbox, dan pemilik menghubungkannya dengan tombol. Bahan yang sudah ada: OAuth (`routers/admin.py:243-295`, `mcp_oauth.py`), kunci env per server (`admin.py:186-200`, `mcp_secrets.py`), approve dengan cek OSV (`admin.py:149-174`), katalog (`curated_catalog.py:78-100`), dan jeda kartu `request_secret`.
+
+### 13.1 Kontrak `request_connection(server, reason)`
+- `server`: id connector terpasang atau id katalog (id MCP sama dengan id server, `curated_catalog.py:95-100`). `reason`: teks pendek dari model, tidak tepercaya.
+- Hanya untuk main agent. Subagen yang butuh connector mengembalikan `needs_connection` ke main agent, berpola `needs_approval` (`store/subagents.py:8`).
+- Keadaan ditentukan backend dari data server, bukan dari argumen model:
+
+| Keadaan | Arti | Aksi pemilik di kartu |
+|---|---|---|
+| `sign_in` | terpasang, butuh OAuth | `oauth/start`, buka tautan, tunggu |
+| `missing_env` | terpasang, variabel env kosong (nama saja) | isi satu field rahasia per variabel, `PUT env`, reconnect |
+| `approve` | terpasang, `pending` | lihat ringkasan OSV, lalu Approve dan connect |
+| `install` | ada di katalog, belum terpasang | Install, lalu keadaan `approve`, lalu connect |
+| `connected` | sudah terhubung | tanpa kartu; tool langsung mengembalikan hasil |
+
+- Selain `connected`, tool mengembalikan `__approval__` dengan `question.kind = "connect"`, dan namanya masuk daftar jeda (`chat_pipeline/helpers.py:84`) serta `resume_guard.py:13`.
+- Hasil saat resume: `{"connected": true, "tools": [...]}`, `cancelled`, atau `failed:<kode>`. Hasil diputuskan dari status `mcp_manager` saat resume, bukan dari teks jawaban (pola `saved_name` 26.3).
+- `mcp_manager.status()` mendapat `missing_env: [nama]` (nama saja, tanpa nilai), dipakai juga oleh `capabilities_overview` dan kartu Connectors di inspector.
+
+### 13.2 Skill `requires.mcp`
+`skill_requirements.py` mendapat jenis syarat `mcp`. Skill yang **hanya** kurang `mcp` tetap terlihat oleh model dengan tanda `[needs connect: X]`; saat `use_skill` dipanggil untuk skill itu, agent diarahkan memanggil `request_connection`. Skill yang kurang syarat lain tetap tersembunyi.
+
+### 13.3 Kebijakan kanal (Telegram, WhatsApp, Gmail)
+- Hanya `sign_in` yang bisa diteruskan: tautan OAuth sekali pakai, kedaluwarsa sekitar 10 menit. Tautan dikirim, tidak dibuka di mesin backend. Teks: "Sign in to {Name} (one-time, 10 min, open on your PC): <link>".
+- Keadaan lain menghasilkan `connect_needs_desktop` dengan teks "Open Works on your PC to connect {Name}.". Approve, Install, dan pengisian kunci tidak pernah lewat kanal.
+- Tautan tidak pernah dicatat utuh di log atau audit.
+
+### 13.4 Prinsip keamanan
+- Agent tidak pernah approve atau install sendiri; klik pemilik di kartu adalah persetujuannya, dan cek OSV tetap berjalan.
+- Nilai kunci tidak pernah sampai ke model, jawaban kartu, state React, atau log.
+- `reason` ditampilkan sebagai teks biasa, bukan tautan.
+- Server, perintah, dan URL katalog diambil dari data katalog, bukan dari argumen model.
+- Pesan mentah server tidak pernah ditampilkan; kartu memakai kalimat tetap per kode galat.
+
+### 13.5 Hasil cek kode (`services/agent`, 2026-12-03)
+**Tool MCP yang baru terhubung bisa dipakai di giliran yang sama sesudah resume: ya.**
+- `chat_pipeline/resume_response.py:208-214` membangun ulang daftar tool setiap resume (`capabilities.gather("", True).tools()`) dan meneruskannya ke `resume_agentic_stream` (`:241-249`).
+- `capabilities.py:126-153` (`:135` `mcp_manager.manager.tool()`, ditambahkan di `:97-98`); `mcp_manager.py:437-439` `tool()`, `:472-484` full tool dari `_registry`, `:405-424` `_rebuild_registry` dipanggil connect (`:370-371`) dan disconnect (`:377`). `connect` (`:342-372`) mengembalikan False bila belum approved; OAuth tanpa token dan tanpa alur menjadi `needs_sign_in`.
+- `gemini_client.py:1153` `resume_agentic_stream`, tools baru dipakai di `:1253`, loop di `:1273-1289`.
+- Tanpa jeda tidak tersedia: daftar tool tetap per loop (`gemini_client.py:874-880`; `:1008-1023` mengembalikan `tool_unavailable`). Dispatcher memeriksa nama secara dinamis (`chat_pipeline/helpers.py:62, 90-91, 145-146`).
+
+**Catatan untuk implementasi.**
+- Mode lazy (`mcp_manager.py:426-439`) hanya memberi META_TOOL.
+- `system_instruction` giliran asal dipakai ulang (`gemini_client.py:1043, 1254`), jadi petunjuk skill bisa basi (26c.4); hasil resume memuat nama tool.
+- Jeda approval tidak menaikkan `ask_round` (`:1044`, hanya `:921`); filter `MAX_ASK_ROUNDS` (`:1256-1264`) hanya membuang `ask_user_question` (`:662`); panggilan lain di batch yang sama mendapat `deferred` (`:1036-1037`).
+- Titik sentuh 26c.1: cabang `request_connection` di `gemini_client.py:1195-1227` (tiru `request_secret`, `:1199-1203`); `resume_response.py:198-206` (`waiting_item`) dan `:235` (`_local_approval_result`).
+
+**OAuth `state` sekali pakai dengan TTL: ada, tetapi 5 menit.** `mcp_oauth.py:31` `FLOW_TIMEOUT_SECONDS = 300.0`; `:141-149` satu alur menunggu per server; `:162-174` `deliver` hanya menerima bila state cocok, belum kedaluwarsa, dan belum selesai (di memori). `redirect_handler` (`:177-184`) membuka browser di mesin backend. 26c.5 harus mengirim tautan dan memakai TTL sekitar 10 menit.
+
+**Lainnya.**
+- `routers/admin.py`: `:149-162` advisory (`clean|advisories|malware|unchecked|skipped`); `:165-174` approve (malware menjadi 409 `package_malware`, audit, connect); `:186-200` PUT env lalu reconnect bila approved; `:243-269` `oauth/start` (400 `mcp_not_oauth`, 409 `mcp_not_approved`, 409 `mcp_oauth_waiting`); `:287-295` callback tanpa token, `state` wajib cocok.
+- `mcp_manager.py:490-495` `status()` berisi id, connected, tools, error, warnings, needs_sign_in; belum ada `missing_env`. `tools_capabilities.py:87-96` hanya meneruskan id, status, transport, trusted_read_only, connected, tools, jadi `needs_sign_in` dan `error` belum terbaca agent (konteks di rencana keliru di butir ini).
+- UI yang dipakai ulang: `apps/ui/src/lib/settings-api.ts:428-432, 512-522` (teks advisory dan approve), `access-section.tsx:397-404`, `describe-error.ts:94`, `lib/card-utils.ts:5` `cardKind()`.
+- Isi kartu install berasal dari `curated_catalog.py:78-92` (command, args, url, auth, `requires.env`, api_hosts, read_tools).
+
+### 13.6 Keputusan pemilik (teks dan visual, 2026-12-03)
+1. Judul: `sign_in` "Sign in to {Name}"; `missing_env` "{Name} needs a key"; `approve` "Approve {Name}"; `install` "Install {Name}".
+2. `missing_env`: satu field rahasia per variabel (label = nama variabel, tombol Show); "Save and connect" aktif bila semua terisi; petunjuk "Works stores them encrypted on this computer. The model never sees the values."; Cancel.
+3. `approve`: ringkasan OSV selalu terlihat (command/URL dalam blok mono dan baris advisory yang sama dengan dialog Approve di Settings); malware: tanpa tombol Approve; tombol Cancel dan "Approve and connect".
+4. `install`: dua klik. "Install" mengubah kartu ke keadaan `approve` dengan OSV, lalu "Approve and connect". Isi: "From the Works catalog", command/URL mono, "Needs: …", "Connects to: …", "Sign-in: …".
+5. `sign_in`: tombol awal "Sign in"; saat menunggu "Waiting for you to finish signing in…" dengan spinner, tautan "Open the sign-in page again", dan Cancel.
+6. Berhasil: kartu melipat menjadi satu baris aktivitas "✓ {Name} · Connected: N tools".
+7. Gagal: judul "Couldn't connect to {Name}.", satu kalimat tetap per kode, lipatan "Details ▾" berisi kode galat teknis, tanpa pesan mentah server; Cancel dan Retry.
+8. Dibatalkan: satu baris aktivitas redup "– {Name} · Connection cancelled"; agent lanjut tanpa connector.
+9. Subjudul: "{host atau penerbit} · {reason}".
+10. Tombol utama berwarna netral gelap, sama dengan Save pada kartu rahasia.
+11. Inbox: kartu penuh yang sama dengan di chat, di bawah nama percakapan.
+12. Teks kanal versi pendek (13.3); hanya menyebut PC.
+13. Teks berjalan: "Opening sign-in page…", "Saving key…", "Checking advisories…", "Installing…", "Connecting…".
+14. Kalimat galat:
+
+| Kode | Kalimat |
+|---|---|
+| `sign_in_timeout` | The sign-in timed out. Try again. |
+| `sign_in_denied` | The server denied the sign-in. Try again. |
+| `key_not_saved` | The key couldn't be saved. Check it and try again. |
+| `install_failed` | The connector couldn't be installed. Try again. |
+| `connect_failed` | The server didn't respond. Check your connection or key, then try again. |
+| `package_malware` | This version is reported as malware, so Works did not install it. (tanpa Retry) |
+
+### 13.7 Persetujuan pemilik atas ADR dan mockup (2026-12-03)
+Pemilik menyetujui ADR ini dan enam pilihan mockup di luar 13.6:
+1. Cancel terkunci saat menyimpan, memasang, atau menyambung; aktif saat menunggu sign-in.
+2. Tombol utama disembunyikan saat `sign_in` berjalan.
+3. Tombol Show per field rahasia.
+4. Baris Inbox: tombol "Open chat" dan lencana "Done".
+5. Teks jawaban contoh sesudah berhasil atau dibatalkan.
+6. Catatan peringatan di tab Kanal.
+
+Koreksi pemilik: "buat kartu lebih ramping. menurut saya terlalu besar. kurangi sedikit". Ukuran baru kartu Connect (struktur, teks, dan keadaan tetap):
+
+| Bagian | Lama | Baru |
+|---|---|---|
+| Padding kartu | 14px 16px | 12px |
+| Jarak antar elemen | 10px | 8px |
+| Tinggi tombol dan field di kartu | sekitar 30–31px | 28px |
+| Lebar maksimum kartu | selebar kolom | 560px |
+| Padding blok perintah | 8px 10px | 8px |
+
 ## 14. ADR Fase 26b: Gemini Decision 1 + Embedding 2
 **Status: keputusan visual dan keputusan terbuka dijawab pemilik 2026-12-03; menunggu persetujuan ADR dan mockup (PR 26b.0).** Rencana: [rencana-fase-26b.md](design/rencana-fase-26b.md). Mockup: [mockup-fase-26b.html](design/mockup-fase-26b.html); tangkapan layar: `docs/design/screenshots/fase-26b-0/`. Fakta model dan harga berasal dari §1 rencana (dokumen resmi Google); irisan 26b.0 tidak memanggil API Google.
 
