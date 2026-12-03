@@ -293,6 +293,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/secrets", "list_secrets_api_secrets_get"],
     ["DELETE", "/api/secrets/{name}", "delete_secret_api_secrets__name__delete"],
     ["PUT", "/api/secrets/{name}", "put_secret_api_secrets__name__put"],
+    ["POST", "/api/secrets/requests/{pending_id}", "fill_secret_request_api_secrets_requests__pending_id__post"],
     ["POST", "/api/secrets/{name}/test", "test_secret_api_secrets__name__test_post"],
     ["GET", "/api/settings/budget", "get_budget_api_settings_budget_get"],
     ["PUT", "/api/settings/budget", "put_budget_api_settings_budget_put"],
