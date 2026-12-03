@@ -1,10 +1,11 @@
 # Fase 26.2: aturan dari kartu izin
-- Status: menunggu pemilik
+- Status: menunggu tinjauan keamanan pemilik (PR ke main, jangan merge tanpa izin)
 - Diperbarui: 2026-12-03 (sesi 35d622f9, Sonnet 5.5)
 - Branch / worktree: claude/fase-26-2-aturan-kartu-d5b6cc di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-26-2-aturan-kartu-d5b6cc
-- Langkah terakhir selesai: audit kode approval dan rencana; belum ada kode
-- Langkah berikutnya: implementasi + test, suite penuh, securitymaxxing:diff, PR ke main (jangan merge)
-- Menunggu: keputusan pemilik soal penyimpanan cakupan "This folder" (opsi A migrasi 0080 / opsi B tanpa migrasi)
-- Rencana disetujui: docs/design/rencana-fase-26-2-aturan-kartu.md (keputusan terbuka di sana)
+- Langkah terakhir selesai: implementasi (migrasi 0080, `approval_rule_card.py`, rute GET/POST `/api/approvals/{id}/rule`), tinjauan keamanan diff dan perbaikannya
+- Uji: suite offline penuh 5607 test, 0 gagal, 12 dilewati; sesudah perbaikan pola dari tinjauan diulang hanya modul terkait (60 lolos), suite penuh diulang oleh CI
+- Langkah berikutnya: tinjauan pemilik, CI hijau, merge dengan izin
+- Menunggu: pemilik
+- Rencana disetujui: docs/design/rencana-fase-26-2-aturan-kartu.md (sisa risiko ada di sana)
 - Bahan: docs/design/rencana-fase-25-34.md baris 26.2, docs/design/mockup-fase-25-34.html tab A1
 - Aturan khusus alur: jangan sentuh tool_hooks.py, secret_store.py, routers/secrets.py (26.3 paralel)
