@@ -33,6 +33,24 @@ describe("ChatOfficePreview", () => {
     expect(screen.getByRole("columnheader", { name: "Returns" })).toBeTruthy();
   });
 
+  it("keeps a sheet switch made as soon as the tabs appear", async () => {
+    // Menekan tombol dari MutationObserver = sebelum efek pasif mount sempat jalan.
+    const pressed = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        const tab = screen.queryByRole("tab", { name: "Orders" });
+        if (!tab) return;
+        observer.disconnect();
+        fireEvent.keyDown(tab, { key: "ArrowRight" });
+        resolve();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    show({ kind: "xlsx", sheets });
+    await pressed;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Returns" }).getAttribute("aria-selected")).toBe("true"), { timeout: 1000 });
+  });
+
   it("shows the truncation footer", async () => {
     const rows = [["A"], ...Array.from({ length: 600 }, (_, i) => [String(i)])];
     show({ kind: "csv", sheets: [{ name: "s", rows }] }, "csv");
