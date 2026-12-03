@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
+import { formatWhen } from "@/lib/format-when";
 import { ChatBlock } from "@/components/chat-block";
 import { Badge } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -119,22 +120,17 @@ export function ChatArtifactAction({
     }
   };
 
-  const submitOne = async (op: ActionOperationData, decision: "approve" | "reject") => {
+  /** Hanya untuk "Yes, delete"; keputusan per operasi lain tidak ada di UI (P-6). */
+  const approveOne = async (op: ActionOperationData) => {
     setBusy(true);
     setConfirmDeleteId(null);
-    const response = await onSubmit([
-      {
-        id: op.id,
-        decision,
-        payload_override: decision === "approve" ? overrides[op.id] : undefined,
-      },
-    ]);
+    const response = await onSubmit([{ id: op.id, decision: "approve", payload_override: overrides[op.id] }]);
     applyResponse(response);
     setBusy(false);
   };
 
   const submitAll = async (decision: "approve" | "reject") => {
-    // Satu operasi hapus yang tersisa tetap meminta konfirmasi, sama seperti Approve per operasi.
+    // Satu operasi hapus yang tersisa tetap meminta konfirmasi.
     const only = pendingOps.length === 1 ? pendingOps[0] : undefined;
     if (decision === "approve" && only?.kind === "delete") {
       setEditingId(null);
@@ -197,26 +193,20 @@ export function ChatArtifactAction({
             (override.category as string | undefined) ??
             (op.payload.category as string | undefined) ??
             "";
-          const dueAtValue = toDatetimeLocalValue(override.due_at ?? op.payload.due_at);
-          const decide = (decision: "approve" | "reject") => {
-            setEditingId(null);
-            if (decision === "approve" && op.kind === "delete") setConfirmDeleteId(op.id);
-            else void submitOne(op, decision);
-          };
+          // `in`, bukan `??`: tenggat yang dikosongkan (null) tidak boleh kembali ke nilai lama.
+          const dueAtValue = toDatetimeLocalValue("due_at" in override ? override.due_at : op.payload.due_at);
+          const subtitle = [
+            CATEGORY_OPTIONS.find((c) => c.value === categoryValue)?.label ?? categoryValue,
+            dueAtValue && `due ${formatWhen(dueAtValue)}`,
+          ]
+            .filter(Boolean)
+            .join(" · ");
 
           // Create/update: sebaris dengan kategori (mockup). Complete/delete tanpa isian: di bawah ringkasan.
-          const editButtons = (
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:shrink-0 md:flex-nowrap">
-              <Button variant="secondary" size="sm" disabled={locked} onClick={() => decide("reject")}>
-                Reject
-              </Button>
-              <Button variant="secondary" size="sm" disabled={locked} onClick={() => decide("approve")}>
-                Approve
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
-                Done editing
-              </Button>
-            </div>
+          const doneButton = (
+            <Button variant="secondary" size="sm" className="ml-auto shrink-0" onClick={() => setEditingId(null)}>
+              Done editing
+            </Button>
           );
 
           return (
@@ -264,11 +254,16 @@ export function ChatArtifactAction({
                         // Dari 768 px satu baris dengan tombol (mockup): segmen dirapatkan, digulir mendatar bila kolom lebih sempit.
                         className="flex-wrap *:flex-auto md:min-w-0 md:flex-nowrap md:overflow-x-auto md:overflow-y-hidden md:*:px-2"
                       />
-                      {editButtons}
+                      {doneButton}
                     </div>
                   </>
                 ) : (
-                  <p className="break-words text-body text-foreground">{op.summary}</p>
+                  <>
+                    <p className="break-words text-body text-foreground">{op.summary}</p>
+                    {subtitle && (
+                      <p data-action-subtitle="" className="break-words text-footnote leading-[1.45] text-muted-foreground">{subtitle}</p>
+                    )}
+                  </>
                 )}
                 {isConfirming ? (
                   <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
@@ -276,7 +271,7 @@ export function ChatArtifactAction({
                       <AlertTriangle className="icon-sm" aria-hidden="true" />
                       Delete for sure?
                     </span>
-                    <Button variant="destructive" size="sm" disabled={locked} onClick={() => void submitOne(op, "approve")}>
+                    <Button variant="destructive" size="sm" disabled={locked} onClick={() => void approveOne(op)}>
                       Yes, delete
                     </Button>
                     <Button variant="secondary" size="sm" onClick={() => setConfirmDeleteId(null)}>
@@ -284,7 +279,7 @@ export function ChatArtifactAction({
                     </Button>
                   </div>
                 ) : isEditing && !hasFields ? (
-                  <div className="mt-2 flex">{editButtons}</div>
+                  <div className="mt-2 flex">{doneButton}</div>
                 ) : null}
               </div>
               {result ? (
