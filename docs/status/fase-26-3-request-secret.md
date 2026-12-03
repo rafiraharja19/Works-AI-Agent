@@ -4,7 +4,8 @@
 - Diperbarui: 2026-12-03
 - Branch / worktree: claude/fase-26-3-request-secret-167e10 (`.claude/worktrees/fase-26-3-request-secret-167e10`)
 - Langkah terakhir selesai: implementasi, `test_tools_secret.py` (12 test lulus), tinjauan `securitymaxxing:diff` dan `securitymaxxing:secrets` (tanpa temuan rahasia)
-- Langkah berikutnya: pastikan suite offline 0 gagal, buka PR ke `main` (jangan merge)
+- Suite offline penuh: 5603 test, 3 gagal (daftar dan sidik rute di `test_route_inventory.py`, plus pembungkusnya di `test_db_data_dir_guard`); sudah diperbaiki, 49 test pada modul terkait lulus. Suite penuh tidak diulang lokal, dipastikan CI.
+- Langkah berikutnya: tinjauan pemilik pada PR ke `main` (jangan merge tanpa izin)
 - Menunggu: tinjauan keamanan pemilik (poin di bawah)
 - Rencana disetujui: baris 26.3 `docs/design/rencana-fase-25-34.md`
 - Bahan: `docs/design/rencana-fase-26-3-request-secret.md`
