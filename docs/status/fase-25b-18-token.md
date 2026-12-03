@@ -1,18 +1,19 @@
 # Fase 25b.18: Token (irisan P3 audit 25b.13)
 - Status: menunggu pemilik
-- Diperbarui: 2026-12-02 (sesi worktree, Sonnet 5.5)
+- Diperbarui: 2026-12-03 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: `fase-25b-18-token` di `D:/Works-AI-Agent/fase-25b-18-token`
-- Langkah terakhir selesai: merge `main` (termasuk #839); banner dan judul strip memakai `text-foreground`; kontras tint aksen gelap .18 dihitung.
-- Langkah berikutnya: tunggu keputusan tint .18, lalu terapkan, ulangi Electron 25b.18 dan 25b.10.
-- Menunggu: keputusan atas pasangan di bawah AA (lihat "Tint aksen gelap .18").
+- Langkah terakhir selesai: tint aksen gelap .18 diterapkan, diuji, di-push ke PR #841.
+- Langkah berikutnya: tinjau PR; merge hanya dengan izin pemilik dan CI hijau.
+- Menunggu: izin merge.
 - Rencana disetujui: laporan `docs/status/fase-25b-13-audit.md` (branch `fase-25b-13-audit`), baris irisan P3
-- Aturan khusus alur: `chat-calc.tsx` milik P2; A2 ditutup (P-2 b).
+- Aturan khusus alur: A2 ditutup (P-2 b). `chat-calc.tsx` boleh disentuh untuk tint sesudah #839 merge.
 
 ## Keputusan pemilik (diteruskan main chat, 2026-12-02)
 - (a) Latar status gelap tetap .18; teks catatan resep (`chat-artifact-recipe.tsx`) memakai `text-status-info-text`.
 - Teks accent di `subagents-section.tsx` diganti dari `text-accent` ke `text-accent-link`.
 - Banner "Subagents are turned off" dan judul strip "Suggested by Works" memakai `text-foreground`.
-- Tint aksen tema gelap naik .12 menjadi .18 (mengikuti mockup `--bg-accent`), terang tetap .12. Belum diterapkan: menunggu keputusan atas angka di bawah.
+- Tint aksen tema gelap .18 dengan warna `#0a84ff` (`--bg-accent` mockup), teks tetap `--accent-link`; terang tidak berubah. Kontras 4,32:1 di `--card` diterima, sama seperti P-2.
+- Penerapan: token baru `--accent-soft-bg` (utilitas `bg-accent-soft`) menggantikan 12 pemakaian `bg-accent/12`. Terang dan `tasku-light`: `--accent-link` 12% seperti sebelumnya. Tint /8, /10, /15 tidak diubah.
 
 ## Perubahan
 - A6: `styles.css`, empat `--status-*-bg` tema gelap .12 menjadi .18. Terang tetap .12.
@@ -50,7 +51,7 @@
 - Banner terang 4,39:1 dan strip gelap 4,40:1 ditutup dengan `text-foreground`.
 - Koreksi: klaim sebelumnya bahwa `text-accent` di tempat itu lebih rendah (3,35 / 3,26) salah. `--color-accent` menunjuk `--accent-link`, jadi `text-accent` dan `text-accent-link` sewarna. Pergantian itu tidak mengubah tampilan, dan latar /8 ke /12 sedikit menurunkan kontras dibanding sebelum PR.
 
-## Tint aksen gelap .18 (hitungan, belum diterapkan)
+## Tint aksen gelap .18 (hitungan)
 
 | Teks | Tint | `--bg` | `--card` | `--bg-elev-2` | `--pop` |
 |---|---|---|---|---|---|
@@ -60,7 +61,9 @@
 | `--muted` | .18 `#0a84ff` | 5,18 | 4,57 | 4,04 | 5,57 |
 | teks utama | .18 `#0a84ff` | 13,70 | 11,34 | 9,51 | 15,40 |
 
-- Di atas `--card`, teks `--accent-link` gagal AA pada .18 dengan warna tint mana pun. Pada .12 sekarang juga sudah 4,38.
+- Yang diterapkan: baris `#0a84ff`. `--accent-link` 4,32 di `--card` diterima pemilik; chip hasil kalkulator pada uji berada di atas `--bg` (5,22). `--muted` di `--bg-elev-2` 4,04.
+- Electron gelap: strip 11,33, banner 13,83, pilihan provider 13,83 (teks utama). Terang: 17,52, 15,87, 17,52. Latar chip hasil kalkulator gelap `rgba(10,132,255,.18)`, sama dengan mockup.
+- Baris strip dan banner di tabel "Kontras terukur di Electron" adalah angka sebelum perubahan ini.
 
 ## Beda dengan mockup (bukan milik irisan ini)
 - Callout terang: latar aplikasi `rgba(255,59,48,.12)`, mockup `rgba(215,0,21,.12)` (token terang global; sudah dicatat sejak 25b.4). Warna teks sama.
@@ -72,3 +75,8 @@
 - Electron: `node apps/desktop/test/25b-18-token-interaksi.mjs docs/status/komparasi/bukti/fase-25b-18`, 29/29 cek, terang+gelap, 720+1280, `WORKS_DATA_DIR` terisolasi.
 - Pil `bad` dan IconButton destruktif tidak difoto (butuh keadaan galat nyata); dijaga `design-tokens.test.ts`.
 - Bukti: `docs/status/komparasi/bukti/fase-25b-18/`.
+
+## Uji sesudah tint .18 (2026-12-03)
+- vitest `src/design-tokens.test.ts`, `src/components` (termasuk `controls-gate`, `primary-buttons`), `src/routes/settings`: 1487/1487, `--maxWorkers=2`. Typecheck lulus, lint 0 galat (62 peringatan), build UI lulus.
+- Electron 25b.18: 29/29. Electron 25b.10: 68/68, `res.bg` gelap kini wajib cocok mockup. Terang+gelap, 720+1280.
+- Bukti: `docs/status/komparasi/bukti/fase-25b-18/` dan `.../fase-25b-18/kalkulator/`.

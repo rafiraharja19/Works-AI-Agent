@@ -235,7 +235,7 @@ function SettingsPage() {
                       onMouseEnter={() => setCursor(i)}
                       onClick={() => choose(entry)}
                       onKeyDown={() => undefined}
-                      className={cn("flex min-h-[34px] cursor-pointer items-center gap-[9px] rounded-md px-2.5 py-1 text-callout text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground", i === cursor && "bg-accent/12")}
+                      className={cn("flex min-h-[34px] cursor-pointer items-center gap-[9px] rounded-md px-2.5 py-1 text-callout text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground", i === cursor && "bg-accent-soft")}
                     >
                       <Icon aria-hidden="true" />
                       <span className="flex min-w-0 flex-col">

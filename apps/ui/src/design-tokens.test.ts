@@ -162,6 +162,11 @@ it("tint status: gelap .18, terang .12 (works-design.md §2)", () => {
   }
 });
 
+it("tint aksen: gelap .18 warna --bg-accent mockup, terang tetap 12% accent-link", () => {
+  expect(parseColor(dark["--accent-soft-bg"]!)).toEqual([10, 132, 255, 0.18]);
+  for (const theme of [light, taskuLight]) expect(theme["--accent-soft-bg"]).toBe("color-mix(in oklab, var(--accent-link) 12%, transparent)");
+});
+
 describe("pil destruktif: text-destructive-text di atas bg-destructive/15 (WCAG 4.5:1)", () => {
   for (const [themeName, theme] of [["dark", dark], ["light", light], ["tasku-light", taskuLight]] as const) {
     for (const base of ["--bg", "--bg-elev"]) {

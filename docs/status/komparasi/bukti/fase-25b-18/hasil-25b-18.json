@@ -22,14 +22,14 @@
     "light-720: baris Subagents tampil": {
       "ok": true
     },
-    "light-720: latar strip dan banner accent .12": {
+    "light-720: latar strip dan banner accent 0.12": {
       "ok": true,
       "detail": [
         "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
         "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
       ]
     },
-    "light-720: pilihan provider berlatar accent .12": {
+    "light-720: pilihan provider berlatar accent 0.12": {
       "ok": true,
       "detail": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
@@ -63,14 +63,14 @@
     "light-1280: baris Subagents tampil": {
       "ok": true
     },
-    "light-1280: latar strip dan banner accent .12": {
+    "light-1280: latar strip dan banner accent 0.12": {
       "ok": true,
       "detail": [
         "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
         "oklab(0.513281 -0.0410347 -0.177163 / 0.12)"
       ]
     },
-    "light-1280: pilihan provider berlatar accent .12": {
+    "light-1280: pilihan provider berlatar accent 0.12": {
       "ok": true,
       "detail": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
@@ -104,20 +104,20 @@
     "dark-720: baris Subagents tampil": {
       "ok": true
     },
-    "dark-720: latar strip dan banner accent .12": {
+    "dark-720: latar strip dan banner accent 0.18": {
       "ok": true,
       "detail": [
-        "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
-        "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
+        "rgba(10, 132, 255, 0.18)",
+        "rgba(10, 132, 255, 0.18)"
       ]
     },
-    "dark-720: pilihan provider berlatar accent .12": {
+    "dark-720: pilihan provider berlatar accent 0.18": {
       "ok": true,
       "detail": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
+        "bg": "rgba(10, 132, 255, 0.18)",
         "color": "rgb(255, 255, 255)",
-        "composite": "33,44,57",
-        "contrast": 14.15
+        "composite": "24,46,70",
+        "contrast": 13.83
       }
     },
     "dark-720: tanpa scroll horizontal": {
@@ -145,20 +145,20 @@
     "dark-1280: baris Subagents tampil": {
       "ok": true
     },
-    "dark-1280: latar strip dan banner accent .12": {
+    "dark-1280: latar strip dan banner accent 0.18": {
       "ok": true,
       "detail": [
-        "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
-        "oklab(0.70472 -0.0480962 -0.15124 / 0.12)"
+        "rgba(10, 132, 255, 0.18)",
+        "rgba(10, 132, 255, 0.18)"
       ]
     },
-    "dark-1280: pilihan provider berlatar accent .12": {
+    "dark-1280: pilihan provider berlatar accent 0.18": {
       "ok": true,
       "detail": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
+        "bg": "rgba(10, 132, 255, 0.18)",
         "color": "rgb(255, 255, 255)",
-        "composite": "33,44,57",
-        "contrast": 14.15
+        "composite": "24,46,70",
+        "contrast": 13.83
       }
     },
     "dark-1280: tanpa scroll horizontal": {
@@ -191,16 +191,16 @@
       },
       "strip": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
-        "color": "rgb(0, 98, 204)",
+        "color": "rgb(0, 0, 0)",
         "composite": "224,236,248",
-        "contrast": 4.84
+        "contrast": 17.52
       },
       "stripBg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
       "banner": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
-        "color": "rgb(0, 98, 204)",
+        "color": "rgb(0, 0, 0)",
         "composite": "213,225,241",
-        "contrast": 4.39
+        "contrast": 15.87
       },
       "provider": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
@@ -230,16 +230,16 @@
       },
       "strip": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
-        "color": "rgb(0, 98, 204)",
+        "color": "rgb(0, 0, 0)",
         "composite": "224,236,248",
-        "contrast": 4.84
+        "contrast": 17.52
       },
       "stripBg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
       "banner": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
-        "color": "rgb(0, 98, 204)",
+        "color": "rgb(0, 0, 0)",
         "composite": "213,225,241",
-        "contrast": 4.39
+        "contrast": 15.87
       },
       "provider": {
         "bg": "oklab(0.513281 -0.0410347 -0.177163 / 0.12)",
@@ -268,23 +268,23 @@
         "contrast": 5.68
       },
       "strip": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
-        "color": "rgb(77, 163, 255)",
-        "composite": "47,58,71",
-        "contrast": 4.4
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "38,60,83",
+        "contrast": 11.33
       },
-      "stripBg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
+      "stripBg": "rgba(10, 132, 255, 0.18)",
       "banner": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
-        "color": "rgb(77, 163, 255)",
-        "composite": "33,44,57",
-        "contrast": 5.39
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
       },
       "provider": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
+        "bg": "rgba(10, 132, 255, 0.18)",
         "color": "rgb(255, 255, 255)",
-        "composite": "33,44,57",
-        "contrast": 14.15
+        "composite": "24,46,70",
+        "contrast": 13.83
       }
     },
     "dark-1280": {
@@ -307,23 +307,23 @@
         "contrast": 5.68
       },
       "strip": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
-        "color": "rgb(77, 163, 255)",
-        "composite": "47,58,71",
-        "contrast": 4.4
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "38,60,83",
+        "contrast": 11.33
       },
-      "stripBg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
+      "stripBg": "rgba(10, 132, 255, 0.18)",
       "banner": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
-        "color": "rgb(77, 163, 255)",
-        "composite": "33,44,57",
-        "contrast": 5.39
+        "bg": "rgba(10, 132, 255, 0.18)",
+        "color": "rgb(255, 255, 255)",
+        "composite": "24,46,70",
+        "contrast": 13.83
       },
       "provider": {
-        "bg": "oklab(0.70472 -0.0480962 -0.15124 / 0.12)",
+        "bg": "rgba(10, 132, 255, 0.18)",
         "color": "rgb(255, 255, 255)",
-        "composite": "33,44,57",
-        "contrast": 14.15
+        "composite": "24,46,70",
+        "contrast": 13.83
       }
     }
   },

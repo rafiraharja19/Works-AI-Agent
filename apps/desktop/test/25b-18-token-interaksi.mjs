@@ -157,7 +157,7 @@ try {
       r.strip = await ev(`(${UKUR})(${strip}, ${strip}.querySelector("b"))`);
       r.stripBg = await ev(`getComputedStyle(${strip}).backgroundColor`);
       r.banner = await ev(`(${UKUR})(${banner}, ${banner}.querySelector("span"))`);
-      check(`${tag}: latar strip dan banner accent .12`, alpha(r.stripBg) === 0.12 && alpha(r.banner?.bg) === 0.12, [r.stripBg, r.banner?.bg]);
+      check(`${tag}: latar strip dan banner accent ${want}`, alpha(r.stripBg) === want && alpha(r.banner?.bg) === want, [r.stripBg, r.banner?.bg]);
       // Kontras dicatat apa adanya (bukan gagal-skrip): keputusan ada di berkas status.
       console.log(`  info ${tag}: kontras strip ${r.strip?.contrast}, banner ${r.banner?.contrast}, callout ${r.callout?.contrast}`);
 
@@ -171,7 +171,7 @@ try {
       await sleep(400);
       await shot(`${tag}-provider-terpilih`);
       r.provider = await ev(`(${UKUR})(document.querySelector('[data-sheet=provider] [role=radio][aria-checked=true]'))`);
-      check(`${tag}: pilihan provider berlatar accent .12`, alpha(r.provider?.bg) === 0.12, r.provider);
+      check(`${tag}: pilihan provider berlatar accent ${want}`, alpha(r.provider?.bg) === want, r.provider);
       check(`${tag}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
     }
   }

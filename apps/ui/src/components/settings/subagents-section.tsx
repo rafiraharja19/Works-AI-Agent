@@ -274,7 +274,7 @@ function SuggestionsStrip({ profiles }: { profiles: SubagentProfile[] }) {
 
   return (
     <section aria-label="Suggested profiles" className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
-      <header className="flex flex-wrap items-center gap-x-2 bg-accent/12 px-3.5 py-2 text-footnote">
+      <header className="flex flex-wrap items-center gap-x-2 bg-accent-soft px-3.5 py-2 text-footnote">
         <b className="font-semibold text-foreground">Suggested by Works</b>
         <span className="text-muted-foreground">
           {proposals.length} {proposals.length === 1 ? "suggestion" : "suggestions"} · a profile you create starts turned off
@@ -412,7 +412,7 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
         </span>
       </SegmentBar>
       {settings.enabled ? null : (
-        <div role="status" className="flex items-center gap-2 rounded-lg bg-accent/12 px-2.5 py-2 text-footnote text-foreground">
+        <div role="status" className="flex items-center gap-2 rounded-lg bg-accent-soft px-2.5 py-2 text-footnote text-foreground">
           <span className="min-w-0 flex-1">Subagents are turned off, so Works will not hand tasks to these profiles.</span>
           <Button
             size="sm"

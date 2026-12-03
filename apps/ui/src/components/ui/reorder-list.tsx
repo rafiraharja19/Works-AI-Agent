@@ -162,7 +162,7 @@ export function ReorderList<T>({ items, getId, getLabel, renderItem, onReorder, 
                 onPointerUp={() => grabbed && drop(id)}
                 onPointerCancel={() => grabbed && cancel(id)}
                 className={`inline-flex h-7 w-[22px] shrink-0 cursor-grab touch-none items-center justify-center rounded-md ${
-                  grabbed ? "bg-accent/12 text-accent" : "text-muted-foreground"
+                  grabbed ? "bg-accent-soft text-accent" : "text-muted-foreground"
                 }`}
               >
                 <GripVertical className="icon-md" aria-hidden="true" />

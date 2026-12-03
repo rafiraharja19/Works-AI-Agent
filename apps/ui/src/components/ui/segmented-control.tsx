@@ -54,7 +54,7 @@ export function SegmentedControl<T extends string>({
             "cursor-pointer whitespace-nowrap",
             (pane || inbox) && "text-muted-foreground hover:text-foreground",
             pane
-              ? "min-w-0 truncate flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent/12 data-[state=checked]:text-foreground"
+              ? "min-w-0 truncate flex min-h-7 items-center justify-center border-l-[0.5px] border-border px-[11px] py-[3px] text-footnote first:border-l-0 data-[state=checked]:bg-accent-soft data-[state=checked]:text-foreground"
               : inbox
               ? "min-w-0 truncate rounded-control border-[0.5px] border-transparent px-3 py-1 text-footnote data-[state=checked]:border-border data-[state=checked]:bg-background data-[state=checked]:text-foreground"
               : "min-h-6 flex-1 shrink-0 rounded-item px-3 py-1 text-control text-foreground data-[state=checked]:bg-background data-[state=checked]:font-semibold",
