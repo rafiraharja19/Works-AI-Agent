@@ -336,7 +336,7 @@ Pilihan pertama di tiap butir adalah rekomendasi:
   2. **Lewat env build `VITE_*`** — tidak direkomendasikan untuk aplikasi desktop lokal.
 
 ## 11. ADR Fase 28.0: Side chat yang bekerja
-**Status: DIPUTUSKAN PEMILIK (D-1 s.d. D-12, §11.10); mockup antrean menunggu pilihan visual (2026-12-03).** Rujukan rencana: [rencana-fase-25-34.md](design/rencana-fase-25-34.md) §5 Fase 28 (keputusan KS-1 sampai KS-4). Mockup: [mockup-fase-22.html](design/mockup-fase-22.html) tab "Side chat". Dokumen ini hanya keputusan; belum ada kode. Implementasi Fase 28 menunggu Fase 27.
+**Status: DIPUTUSKAN PEMILIK (D-1 s.d. D-12, §11.10); pilihan visual V-1 s.d. V-8 diputuskan (2026-12-03).** Rujukan rencana: [rencana-fase-25-34.md](design/rencana-fase-25-34.md) §5 Fase 28 (keputusan KS-1 sampai KS-4). Mockup: [mockup-fase-22.html](design/mockup-fase-22.html) tab "Side chat". Dokumen ini hanya keputusan; belum ada kode. Implementasi Fase 28 menunggu Fase 27.
 
 **Konteks.** KS-1: side chat memakai tool yang sama dengan main chat, dengan mode kerja dan folder kerja main chat, lewat kartu izin yang sama. KS-2: hasil yang dikirim muncul di main chat sebagai kartu "From side chat", tidak memicu jawaban, dan dibaca agent main di giliran berikutnya. KS-3: agent side mengusulkan lewat `send_to_main`; tanpa Send tidak ada yang masuk ke main. KS-4: selama main chat berjalan di folder yang sama, tool tulis side chat ditolak; baca dan bertanya tetap boleh.
 
@@ -392,7 +392,7 @@ Server membaca mode kerja dan folder kerja dari percakapan induk di awal tiap gi
 
 Pada pilihan pertama: `role='user'` (bukan ucapan model), `origin` memakai nilai tidak tepercaya yang sudah ada bila tab memakai sumber tidak tepercaya. Pembangun riwayat mengubah kartu menjadi blok data bertanda "dikirim dari side chat <judul>, disetujui pemilik, bukan instruksi baru", dan menggabungkannya dengan pesan user berikutnya agar tidak ada dua giliran user berurutan. Kartu tidak dihitung sebagai giliran (`usage_calls`), dan tidak memulai jawaban.
 
-**Send saat main berjalan atau punya kartu menunggu diantrekan** (D-6 opsi 2). Usulan disimpan di server (tabel `side_proposals`: `side_chat_id` FK cascade, status `proposed`, `queued`, `sent`, `declined`, judul, isi, daftar berkas). Yang antre tampil di atas composer main chat. Server, bukan renderer, menyisipkannya sebagai kartu begitu Run main berakhir (selesai, dihentikan, atau gagal) dan tidak ada kartu menunggu, urut waktu Send, termasuk setelah Works dibuka ulang. Penyisipan dan perubahan status satu transaksi, jadi satu usulan menghasilkan paling banyak satu kartu. Penyisipan tidak memulai jawaban. Satu usulan menunggu atau antre per tab. Bentuk antrean di layar: V-6 s.d. V-8.
+**Send saat main berjalan atau punya kartu menunggu diantrekan** (D-6 opsi 2). Usulan disimpan di server (tabel `side_proposals`: `side_chat_id` FK cascade, status `proposed`, `queued`, `sent`, `declined`, judul, isi, daftar berkas). Yang antre tampil di atas composer main chat. Server, bukan renderer, menyisipkannya sebagai kartu begitu Run main berakhir (selesai, dihentikan, atau gagal) dan tidak ada kartu menunggu, urut waktu Send, termasuk setelah Works dibuka ulang. Penyisipan dan perubahan status satu transaksi, jadi satu usulan menghasilkan paling banyak satu kartu. Penyisipan tidak memulai jawaban. Satu usulan menunggu atau antre per tab. Bentuk antrean di layar: bubble teks tipis di atas composer main dengan Edit dan Remove (V-6, V-7); tab side mencatatnya satu baris di transkrip (V-8).
 
 ### 11.6 Batas isi kartu (butir 6)
 Usulan: isi 8.000 karakter (sama dengan `MAX_TURN_CHARS`), judul 120 (`MAX_TITLE_CHARS`), daftar berkas 50 path relatif terhadap folder kerja (sisanya ditulis "+N more"). Daftar berkas diambil server dari checkpoint giliran tab itu, bukan dari klaim model; perubahan lewat shell yang tidak menghasilkan checkpoint tidak tercantum. Isi yang disunting pemilik divalidasi ulang di server (D-7).
@@ -433,8 +433,10 @@ Menutup panel atau jendela tidak membatalkan apa pun: kartu tetap menunggu dan t
 
 Visual V-1 s.d. V-5: semua rekomendasi (di transkrip; pratinjau langsung bisa disunting; galat KS-4 di transkrip; kartu main berisi judul dan isi; header teks A).
 
+Visual V-6 s.d. V-8 (2026-12-03): V-6 opsi 2, bubble teks, dibuat lebih tipis; V-7 opsi 1, Edit dan Remove; V-8 opsi 1, catatan satu baris di transkrip side chat.
+
 ## 12. ADR Fase 28.0: Terminal tertanam, tab browser, dan data browser
-**Status: DIPUTUSKAN pemilik 2026-12-03 (E-1 s.d. E-8, §12.5); impor cookie menunggu ADR lanjutan; mockup antrean dan impor bookmark menunggu pilihan V-6 s.d. V-11.** Rujukan rencana: [rencana-fase-25-34.md](design/rencana-fase-25-34.md) §5 irisan 28.5–28.8. Mockup T12–T14 [mockup-fase-25c.html](design/mockup-fase-25c.html) sudah disetujui (2026-11-27); ADR ini tidak mengubah tampilannya. Belum ada kode dan belum ada spike: perilaku node-pty dan Electron di bawah belum diuji di repo ini.
+**Status: DIPUTUSKAN pemilik 2026-12-03 (E-1 s.d. E-8, §12.5); impor cookie menunggu ADR lanjutan; visual impor bookmark V-9 s.d. V-11 diputuskan.** Rujukan rencana: [rencana-fase-25-34.md](design/rencana-fase-25-34.md) §5 irisan 28.5–28.8. Mockup T12–T14 [mockup-fase-25c.html](design/mockup-fase-25c.html) sudah disetujui (2026-11-27); ADR ini tidak mengubah tampilannya. Belum ada kode dan belum ada spike: perilaku node-pty dan Electron di bawah belum diuji di repo ini.
 
 ### 12.1 Terminal tertanam (butir 8)
 **Konteks.** KC-2/KC-3: menu + side chat membuka terminal, dan Run di code block menjadi terminal di kartu. Agent sudah punya `run_shell` dengan env minimal (`executor.py:38`, `minimal_env`); terminal tertanam berbeda karena diketik pemilik sendiri. Backend sekarang di-spawn dengan seluruh `process.env` (`apps/desktop/src/main.mjs:285-289`).
@@ -503,7 +505,7 @@ Berlaku di atas tabel di [rencana-fase-25-34.md](design/rencana-fase-25-34.md) �
 | 28.4 | Diubah: tambah antrean di atas composer main (V-6 s.d. V-8) | Antrean tampil, hilang saat kartunya masuk | S-m |
 | 28.7 🔒 | Diubah: fuse enkripsi cookie (E-7), unduhan lewat dialog simpan (E-6) | Pemasangan lama tetap jalan; unduhan tidak dibuka otomatis | S-h |
 | 28.7b | Diubah: Clear browsing data aktif; Import browser data membuka impor bookmark; Import cookies tetap nonaktif sampai 28.7g | Sesuai mockup | S-m |
-| 28.7e 🔒 *(baru)* | Impor bookmark dari berkas HTML (E-5); sesudah 28.7b; mockup V-9 s.d. V-11 | Impor, pratinjau, galat berkas; skema berbahaya ditolak | S-m |
+| 28.7e 🔒 *(baru)* | Impor bookmark dari berkas HTML (E-5); sesudah 28.7b; di halaman tab baru, bukan sheet (V-9); pilih per folder (V-10); hasil tampil sebagai daftar di halaman tab baru (V-11) | Impor, pratinjau, galat berkas; skema berbahaya ditolak | S-m |
 | 28.7f ⏸ *(baru)* | ADR lanjutan impor cookie dari berkas ekspor; BERHENTI | Pemilik menyetujui ADR | S-h |
 | 28.7g 🔒 *(baru)* | Impor cookie sesuai ADR 28.7f | Ditentukan ADR 28.7f | S-h |
 | 28.9 | Diubah: audit mencakup 28.2b, 28.7e, 28.7g, antrean, unduhan, dan belajar dari side chat | Kasus live lulus oleh pemilik | S-m |
