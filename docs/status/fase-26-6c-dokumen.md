@@ -1,10 +1,10 @@
 # Fase 26.6 bagian dokumen
-- Status: ditahan
+- Status: menunggu pemilik
 - Diperbarui: 2026-12-03 (sesi f3c429d6, Sonnet)
 - Branch / worktree: claude/fase-26-6c-dokumen-e20b56 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-26-6c-dokumen-e20b56
-- Langkah terakhir selesai: verifikasi kode (hampir penuh); tiga dokumen BELUM diubah, PR belum dibuka
-- Langkah berikutnya: tambah celah di tiga dokumen (daftar di bawah), commit, push, PR docs-only ke main, berhenti di PR
-- Menunggu: sesi induk (sesi ini berhenti karena sudah 2 kali compact)
+- Langkah terakhir selesai: tiga dokumen diperbarui (main chat memberi pengecualian batas compact), PR docs-only ke main
+- Langkah berikutnya: izin merge PR
+- Menunggu: pemilik
 - Rencana disetujui: docs/design/rencana-fase-25-34.md (baris 26.6)
 - Bahan: docs/design/rencana-fase-26-2-aturan-kartu.md, docs/design/rencana-fase-26-3-request-secret.md, status 26.1/26.4/26.5
 - Aturan khusus alur: hanya tiga dokumen + berkas ini; jangan sentuh docs/PLAN.md dan docs/design/audit-fase-26.md; tambah, jangan tulis ulang; jangan merge
