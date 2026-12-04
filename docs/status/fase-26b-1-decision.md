@@ -1,10 +1,10 @@
 # Fase 26b.1: adapter Gemini Decision
-- Status: 26b.1a selesai (Sisa 1–3); menunggu 26b.1b (Sisa 4–5)
+- Status: selesai di PR ke `main`; menunggu uji live pemilik dan izin merge
 - Diperbarui: 2026-12-04 (sesi 9e492ed3, Sonnet)
 - Branch / worktree: claude/suspicious-elbakyan-bc3ecf di .claude/worktrees/suspicious-elbakyan-bc3ecf (melanjutkan claude/fase-26b-1-decision-fb7ce1 @ 2cceeb3d)
-- Langkah terakhir selesai: triase empat modul, lock 3.7.0, cek kerusakan SDK 3.x
-- Langkah berikutnya: Sisa 4 (suite penuh), lalu Sisa 5 (PR)
-- Menunggu: main chat memulai 26b.1b
+- Langkah terakhir selesai: suite penuh 0 gagal, PR dibuka
+- Langkah berikutnya: ci-ok hijau, uji live pemilik (daftar di badan PR), merge dengan izin pemilik
+- Menunggu: pemilik
 - Rencana disetujui: docs/design/rencana-fase-26b.md (§4 baris 26b.1, §5); docs/ARCHITECTURE.md §14
 - Bahan: -
 - Aturan khusus alur: berhenti di PR. Jangan ubah blok approval/resume `gemini_client.py` (±1030-1260), `resume_response.py` (26c.1), `skill_requirements.py`, `skills_store.py`, `store/subagents.py`, `mcp_manager.py` (26c.4). SDK 3.x tidak lolos = berhenti dan tanya, jangan pindah ke REST.
@@ -47,5 +47,5 @@
 1. ~~Triase uji~~ selesai (26b.1a).
 2. ~~`requirements.txt`, `requirements.lock`, `deployment.md`~~ selesai (26b.1a).
 3. ~~Cek kerusakan SDK 3.x~~ selesai (26b.1a).
-4. Suite penuh `--shard 1/2` dan `--shard 2/2`, 0 gagal (26b.1b).
-5. Status, baris 26b di `docs/PLAN.md`, PR ke `main` dengan daftar uji live pemilik (`generate`, embed, satu `decide`), CI hijau. Jangan merge (26b.1b).
+4. ~~Suite penuh~~ selesai (26b.1b): shard 1/2 modul=193, test=2924, skip=3; shard 2/2 modul=192, test=2706, skip=9; 0 failure, 0 error, 0 koneksi non-loopback.
+5. Status, baris 26b di `docs/PLAN.md`, PR ke `main` dengan daftar uji live pemilik (`generate`, embed, satu `decide`), CI hijau. Jangan merge.
