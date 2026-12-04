@@ -196,6 +196,11 @@ def _format_results(title: str, items: list[tuple[str, dict[str, Any]]]) -> str:
             parts.append(f"_The helper wanted to do something that needs your approval, so it did not run:_ {outcome.get('request') or ''}".strip())
             if outcome.get("result"):
                 parts.append(str(outcome["result"]))
+        elif status == "needs_connection":
+            servers = ", ".join(sorted({item["server"] for item in outcome.get("needs_connection") or []}))
+            parts.append(f"_The helper needs a connector that is not connected: {servers}._")
+            if outcome.get("result"):
+                parts.append(str(outcome["result"]))
         elif outcome.get("error") == "dependency_failed":
             parts.append("_Skipped: the helper it was waiting for did not finish._")
         else:
@@ -236,8 +241,9 @@ def start_delegate(
                 return
             text = _format_results(row["title"], outcomes)
             conversation_id = _write_conversation(row, text)
-            any_waiting = any(outcome.get("status") == "needs_approval" for _i, outcome in outcomes)
-            all_failed = all(outcome.get("status") not in ("completed", "needs_approval") for _i, outcome in outcomes)
+            waiting = ("needs_approval", "needs_connection")  # keduanya menunggu pemilik
+            any_waiting = any(outcome.get("status") in waiting for _i, outcome in outcomes)
+            all_failed = all(outcome.get("status") not in ("completed", *waiting) for _i, outcome in outcomes)
             status = "failed" if all_failed else ("needs_approval" if any_waiting else "completed")
             _finish(row["id"], status, conversation_id=conversation_id, notify_body=text[:300], error="no_result" if all_failed else None)
         except Exception as exc:  # noqa: BLE001 - tugas latar tidak boleh menjatuhkan aplikasi

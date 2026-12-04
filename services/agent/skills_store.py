@@ -593,7 +593,7 @@ def prompt_block(user_message: str = "", embedder: Optional[Callable[[list[str]]
         ranked = rank(rows, user_message, embedder)
         hidden = len(ranked) - MAX_LISTED_SKILLS
         rows = [row for _, row in ranked[:MAX_LISTED_SKILLS]]
-    lines = [f"- {r['name']}: {r['description'][:240]}" for r in rows]
+    lines = [f"- {r['name']}: {r['description'][:240]}" + (f" [needs connect: {', '.join(r['needs_connect'])}]" if r.get("needs_connect") else "") for r in rows]
     more = f"\n(Ada {hidden} skill lain yang tidak tercantum; cari yang cocok dengan tool find_skill(query).)" if hidden > 0 else ""
     return (
         "SKILL TERSEDIA (prosedur yang sudah disetujui pengguna). Bila tugas cocok dengan salah satunya, panggil tool use_skill(name) untuk "
@@ -614,8 +614,19 @@ def requirements_status(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def model_visible_skills() -> list[dict[str, Any]]:
-    """Skill yang boleh ditawarkan ke model: aktif, tidak berubah di luar persetujuan, tidak ``disable-model-invocation``, dan prasyaratnya terpenuhi di komputer ini (19.3)."""
-    return [r for r in list_skills() if r["enabled"] and not r["tampered"] and not r.get("disable_model_invocation") and requirements_status(r)["met"]]
+    """Skill yang boleh ditawarkan ke model: aktif, tidak berubah di luar persetujuan, tidak ``disable-model-invocation``, dan prasyaratnya terpenuhi di komputer ini (19.3).
+
+    Skill yang HANYA kurang connector MCP tetap ikut, dengan ``needs_connect`` = nama connectornya (26c.4)."""
+    visible: list[dict[str, Any]] = []
+    for row in list_skills():
+        if not row["enabled"] or row["tampered"] or row.get("disable_model_invocation"):
+            continue
+        needs = requirements_status(row)
+        if needs["met"]:
+            visible.append(row)
+        elif connectors := skill_requirements.missing_connectors(needs):
+            visible.append({**row, "needs_connect": connectors})
+    return visible
 
 
 def rank(rows: list[dict[str, Any]], message: str, embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> list[tuple[float, dict[str, Any]]]:
@@ -636,4 +647,7 @@ def search(query: str, limit: int = 5, embedder: Optional[Callable[[list[str]], 
     if not rows or not (query or "").strip():
         return []
     ranked = [(score, row) for score, row in rank(rows, query, embedder) if score > 0]
-    return [{"name": row["name"], "description": row["description"][:240], "score": round(score, 3), "revision": row["revision"]} for score, row in ranked[: max(1, min(int(limit), 10))]]
+    return [
+        {"name": row["name"], "description": row["description"][:240], "score": round(score, 3), "revision": row["revision"], **({"needs_connect": row["needs_connect"]} if row.get("needs_connect") else {})}
+        for score, row in ranked[: max(1, min(int(limit), 10))]
+    ]

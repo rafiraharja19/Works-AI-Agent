@@ -8,11 +8,15 @@ from pathlib import Path
 from unittest import mock
 
 import curated_catalog
+import mcp_manager
+import run_context
 import skill_requirements as sr
 import skills_store as ss
+import subagents
 import tools_skills as ts
 from routers import skills as router
 from store import app_settings, db
+from store import subagents as subagent_store
 from test_skills import write_skill
 
 BIN = "fakebin-xyz"
@@ -199,6 +203,73 @@ class GatingTests(SkillCase):
         self.assertIsNone(ss.get("pdf-tools")["requirements"])
         with self.which(set()):
             self.assertFalse(ss.requirements_status(ss.get("pdf-tools"))["met"])
+
+
+class ConnectorTests(SkillCase):
+    """26c.4: ``requires.mcp``."""
+
+    NEEDS_MCP = "requires: {mcp: [acme-mail]}\n"
+
+    def servers(self, *connected):
+        return mock.patch.object(mcp_manager.manager, "status", return_value=[{"id": name, "connected": True} for name in connected])
+
+    def test_both_frontmatter_forms_are_read(self):
+        for frontmatter in ({"requires": {"mcp": ["acme-mail"]}}, {"metadata": {"openclaw": {"requires": {"mcp": "acme-mail"}}}}):
+            self.assertEqual(sr.parse(frontmatter)["mcp"], ["acme-mail"])
+
+    def test_a_skill_missing_only_a_connector_is_offered_with_a_tag_until_it_connects(self):
+        self.install(extra=self.NEEDS_MCP)
+        with self.servers():
+            self.assertIn("[needs connect: acme-mail]", ss.prompt_block("pdf"))
+            self.assertEqual(ss.search("PDF")[0]["needs_connect"], ["acme-mail"])
+            result, _ = ts.dispatch_skill_tool_call("use_skill", {"name": "pdf-tools"})
+        self.assertEqual((result["error"], result["servers"]), ("needs_connection", ["acme-mail"]))
+        self.assertIn("request_connection", result["message"])
+        self.assertNotIn("instructions", result)
+        with self.servers("acme-mail"):  # tanpa recheck: status connector tidak di-cache
+            self.assertNotIn("needs connect", ss.prompt_block("pdf"))
+            loaded, _ = ts.dispatch_skill_tool_call("use_skill", {"name": "pdf-tools"})
+        self.assertIn("instructions", loaded)
+
+    def test_a_skill_also_missing_a_program_or_on_another_os_stays_hidden(self):
+        self.install(extra=self.NEEDS_MCP + GatingTests.NEEDS_BIN)
+        self.install(name="apple-mail", extra=self.NEEDS_MCP + 'metadata: {"openclaw": {"os": ["darwin"]}}\n', description="Surat Apple. Gunakan saat surat.")
+        self.install(name="env-mail", extra=self.NEEDS_MCP + 'metadata: {"openclaw": {"requires": {"env": ["WORKS_TEST_VAR_UNSET"]}}}\n', description="Surat env. Gunakan saat surat.")
+        with self.servers(), self.which(set()):
+            self.assertEqual(ss.model_visible_skills(), [])
+            result, _ = ts.dispatch_skill_tool_call("use_skill", {"name": "pdf-tools"})
+        self.assertEqual(result["error"], "requirements_unmet")
+
+    def run_helper(self, profile, runner):
+        parent = run_context.RunContext(channel="desktop", task_id="parent-1", conversation_id="c1")
+        return subagents.run_subagent(profile, "baca surat", parent, runner=runner)
+
+    def test_a_subagent_that_hits_the_missing_connector_passes_needs_connection_to_the_parent(self):
+        self.install(extra=self.NEEDS_MCP)
+        profile = subagent_store.create_profile("surat", {"name": "Surat", "instruction": "x", "tools": ["use_skill"]})
+
+        def runner(**kwargs):
+            kwargs["tool_dispatcher"]("use_skill", {"name": "pdf-tools"})
+            yield "Butuh connector surat."
+
+        with self.servers():
+            outcome = self.run_helper(profile, runner)
+        self.assertEqual(outcome["status"], "needs_connection", outcome)
+        self.assertEqual([item["server"] for item in outcome["needs_connection"]], ["acme-mail"])
+        self.assertIn("pdf-tools", outcome["needs_connection"][0]["reason"])
+        self.assertIn("request_connection", outcome["note"])
+        self.assertEqual(outcome["result"], "Butuh connector surat.")
+        (row,) = subagent_store.list_runs("parent-1")
+        self.assertEqual((row["status"], row["error"]), ("needs_approval", "needs_connection"))
+
+    def test_a_profile_skill_without_its_connector_returns_before_the_model_runs(self):
+        self.install(extra=self.NEEDS_MCP)
+        profile = subagent_store.create_profile("surat", {"name": "Surat", "instruction": "x", "skills": ["pdf-tools"]})
+        runner = mock.Mock()
+        with self.servers():
+            outcome = self.run_helper(profile, runner)
+        self.assertEqual((outcome["status"], outcome["needs_connection"][0]["server"]), ("needs_connection", "acme-mail"))
+        runner.assert_not_called()
 
 
 class RouteTests(SkillCase):
