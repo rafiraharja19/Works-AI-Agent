@@ -99,6 +99,13 @@ def _stdio_env(server: dict[str, Any]) -> tuple[dict[str, str], list[tuple[str, 
     return values, missing
 
 
+def missing_env(server: dict[str, Any]) -> list[str]:
+    """Nama env server stdio yang belum punya nilai. Hanya nama, tidak pernah nilai atau ref."""
+    if server.get("transport") != "stdio":
+        return []
+    return [name for name, _ in _stdio_env(server)[1]]
+
+
 def _redaction_values(server: dict[str, Any]) -> list[str]:
     """Nilai yang tidak boleh kembali ke model: env milik server ini dan rahasia aplikasi."""
     import secret_store
@@ -489,10 +496,46 @@ class McpManager:
 
     def status(self) -> list[dict[str, Any]]:
         with self._lock:
-            return [
+            rows = [
                 {"id": sid, "connected": c.client is not None, "tools": len(c.tools), "error": c.error, "warnings": list(c.warnings), "needs_sign_in": c.error == "needs_sign_in"}
                 for sid, c in sorted(self._connections.items())
             ]
+        for row in rows:  # di luar lock: membaca DB dan penyimpanan rahasia; baris segar agar kunci yang baru disimpan langsung terlihat
+            server = mcp_store.get(row["id"])
+            row["missing_env"] = missing_env(server) if server else []
+        return rows
+
+    def tools_of(self, server_id: str) -> list[str]:
+        """Nama tool (seperti yang ditawarkan ke model) milik satu server yang tersambung."""
+        with self._lock:
+            return sorted(declared for declared, (sid, _) in self._registry.items() if sid == server_id)
+
+    def forget_attempt(self, server_id: str) -> None:
+        """Lupakan alur sign-in dari percobaan sambungan yang tidak berhasil."""
+        with self._lock:
+            connection = self._connections.get(server_id)
+            if connection is not None and connection.client is None:
+                connection.flow = None
+
+    def failure(self, server_id: str, *, sign_in: bool = False) -> Optional[str]:
+        """Kode percobaan sambungan terakhir yang gagal (ADR §13.6), atau None bila tidak ada. ``sign_in``: hanya percobaan ber-alur yang dihitung."""
+        with self._lock:
+            connection = self._connections.get(server_id)
+            if connection is None or connection.client is not None:
+                return None
+            flow, error = connection.flow, connection.error
+        if not sign_in:
+            return "connect_failed" if error else None
+        if flow is None:
+            return None
+        result = flow.result
+        if result.cancelled():  # asyncio.wait_for di callback_handler membatalkannya saat habis waktu
+            return "sign_in_timeout"
+        if result.done() and result.exception() is not None:
+            return "sign_in_denied"
+        if error == "timeout" or (not result.done() and flow.expired):
+            return "sign_in_timeout"
+        return "connect_failed" if error else None
 
     # --- panggilan -------------------------------------------------------------------------------------------------
 

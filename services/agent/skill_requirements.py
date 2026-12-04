@@ -3,11 +3,12 @@
 Format yang dikenali (semuanya hanya DIBACA; tidak ada yang dieksekusi):
 
 * OpenClaw: ``metadata.openclaw.requires.{bins, anyBins, env, config}`` dan ``metadata.openclaw.os``.
+* Works (26c.4): ``requires.mcp`` (atau ``metadata.openclaw.requires.mcp``): id connector MCP yang harus tersambung.
 * Hermes: ``platforms``, ``required_environment_variables`` (teks atau ``{name: ...}``), ``prerequisites.{commands, env_vars}``, dan ``metadata.hermes.requires_tools``.
 
 ``parse`` menghasilkan *spec* (disimpan di ``agent_skills.requirements`` saat disetujui); ``evaluate``/``status`` memeriksa spec itu terhadap komputer ini: program di PATH (``shutil.which``), variabel lingkungan,
 Windows termasuk platform yang didukung, dan tool bawaan Works yang disebut. Hasil yang belum terpenuhi memuat alasan dan petunjuk instalasi Windows (winget/scoop), bukan Homebrew. Hasil di-cache 5 menit
-per skill dan isi; ``recheck`` mengosongkan cache (tombol Recheck). Prasyarat tidak pernah menambah izin; ia hanya menentukan apakah skill ditawarkan ke model.
+per skill dan isi (kecuali ``mcp``, yang selalu dibaca langsung agar sambungan baru segera terlihat); ``recheck`` mengosongkan cache (tombol Recheck). Prasyarat tidak pernah menambah izin; ia hanya menentukan apakah skill ditawarkan ke model.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from typing import Any, Callable, Optional
 
 import skill_format
 
-SPEC_KEYS = ("bins", "any_bins", "env", "os", "tools", "config")
+SPEC_KEYS = ("bins", "any_bins", "env", "os", "tools", "config", "mcp")
 TTL_SECONDS = 300
 MAX_ITEMS = 40
 
@@ -97,6 +98,8 @@ def parse(frontmatter: dict[str, Any]) -> dict[str, list[str]]:
     spec["any_bins"] += _names(requires.get("anyBins"))
     spec["env"] += _names(requires.get("env"))
     spec["config"] += _names(requires.get("config"))
+    connectors = _names(_as_mapping(frontmatter.get("requires")).get("mcp")) + _names(requires.get("mcp"))
+    spec["mcp"] += [" ".join(name.split()) for name in connectors]  # masuk ke prompt sebagai tanda satu baris
     spec["os"] += _names(openclaw.get("os")) + _names(requires.get("os"))
     hermes = _as_mapping(metadata.get("hermes"))
     spec["os"] += _names(frontmatter.get("platforms")) + _names(hermes.get("platforms"))
@@ -149,6 +152,22 @@ def _tool_names() -> frozenset[str]:
     return tool_registry.all_names()
 
 
+def _unmet_connectors(servers: list[str]) -> list[dict[str, Any]]:
+    """Connector MCP yang diminta tetapi tidak ``connected`` (belum terpasang, belum disetujui, atau terputus)."""
+    if not servers:
+        return []
+    import mcp_manager  # lambat dimuat: hanya perlu bila ada skill yang menyebut connector
+
+    connected = {item["id"] for item in mcp_manager.manager.status() if item["connected"]}
+    return [{"kind": "mcp", "name": server, "message": f"The connector '{server}' is not connected.", "hint": None} for server in servers if server not in connected]
+
+
+def missing_connectors(result: dict[str, Any]) -> list[str]:
+    """Nama connector bila HANYA itu yang kurang (skill tetap ditawarkan dengan tanda "needs connect"); selain itu daftar kosong."""
+    unmet = result.get("unmet") or []
+    return [item["name"] for item in unmet] if all(item.get("kind") == "mcp" for item in unmet) else []
+
+
 def evaluate(spec: dict[str, Any], hints: Optional[dict[str, str]] = None, env_lookup: Optional[Callable[[str], bool]] = None) -> dict[str, Any]:
     """Periksa spec terhadap komputer ini. ``{"met": bool, "unmet": [{kind, name, message, hint}]}``; tidak mengubah apa pun.
 
@@ -172,6 +191,7 @@ def evaluate(spec: dict[str, Any], hints: Optional[dict[str, str]] = None, env_l
         for tool in mapped:
             if tool not in known:
                 unmet.append({"kind": "tool", "name": tool, "message": f"The Works tool '{tool}' is not available.", "hint": None})
+    unmet += _unmet_connectors(list(spec.get("mcp") or []))
     return {"met": not unmet, "unmet": unmet}
 
 
@@ -182,10 +202,12 @@ def status(spec: dict[str, Any], *, key: Optional[tuple[str, str]] = None, hints
     now = _clock()
     cached = _cache.get(key)
     if cached is not None and now - cached[0] < TTL_SECONDS:
-        return cached[1]
-    result = evaluate(spec, hints, env_lookup)
-    _cache[key] = (now, result)
-    return result
+        result = cached[1]
+    else:
+        result = evaluate({**(spec or {}), "mcp": []}, hints, env_lookup)
+        _cache[key] = (now, result)
+    connectors = _unmet_connectors(list((spec or {}).get("mcp") or []))
+    return {"met": False, "unmet": [*result["unmet"], *connectors]} if connectors else result
 
 
 def recheck() -> None:

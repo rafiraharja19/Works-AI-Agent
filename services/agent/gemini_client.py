@@ -1203,6 +1203,11 @@ def resume_agentic_stream(
 
             approved_result = tools_secret.resolve(approval, pending_id)
             action_done = approved_result["result"] != "cancelled"
+        elif approval.get("tool") == "request_connection":  # kartu Connect (26c.1): hasil dari status server, jawaban tidak dibaca
+            import tools_connect
+
+            approved_result = tools_connect.resolve(approval)
+            action_done = bool(approved_result.get("connected"))
         else:
             import pending_tool_calls
             import run_context

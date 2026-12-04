@@ -53,6 +53,7 @@ from schemas import AskUserQuestionResponseRequest
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 import capabilities
 import plan_mode
+import tools_connect
 import tools_plan
 import tools_secret
 from tools_calculator import CALCULATOR_TOOL
@@ -90,7 +91,7 @@ def _local_approval_result(approval: dict, answers: list, pending_id: Optional[s
 
     Penjaga: bila tool SUDAH jalan (hasil tersimpan, mis. Allow lalu model gagal lalu Deny), jangan diselesaikan sebagai ditolak.
     ``run_approval`` tidak menjalankan tool pada penolakan maupun kedaluwarsa."""
-    if not isinstance(approval, dict) or not approval.get("tool") or approval.get("tool") in ("propose_plan", "request_secret"):  # bukan jeda izin: jalur model biasa
+    if not isinstance(approval, dict) or not approval.get("tool") or approval.get("tool") in ("propose_plan", "request_secret", "request_connection"):  # bukan jeda izin: jalur model biasa
         return None
     stored = load_action_result(pending_id)
     if stored is not None and stored.get("error") != "approval_expired":
@@ -200,6 +201,8 @@ async def _stream_ask_user_response(
         if waiting_item is not None:  # G4c: jawaban izin tersimpan pada tool call yang memintanya (bukan di memori UI)
             if saved_approval.get("tool") == "request_secret":  # 26.3: terisi atau batal ditentukan penanda server
                 decision = "allow_once" if await asyncio.to_thread(tools_secret.saved_name, saved_approval, pending_id) else "deny"
+            elif saved_approval.get("tool") == "request_connection":  # 26c.1: tersambung atau tidak ditentukan status server
+                decision = "allow_once" if await asyncio.to_thread(tools_connect.is_connected, saved_approval) else "deny"
             else:
                 decision = {"approve": "allow_once", "session": "allow_chat"}.get(tools_local.approval_choice(answers), "deny")
             finalizer.remember_call(saved_approval.get("call_id"), saved_approval.get("tool"), saved_approval.get("args"))  # 14c-5: argumen penuh untuk checkpoint Retry
