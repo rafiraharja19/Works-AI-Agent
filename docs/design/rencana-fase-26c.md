@@ -86,6 +86,36 @@ Yang belum ada:
 
 Urutan: 26c.0, lalu (26c.1 ∥ 26c.4), lalu 26c.2, lalu (26c.3 ∥ 26c.5), lalu 26c.6. 26c.3 menunggu kontrak payload dari 26c.1 dan 26c.2.
 
+## Kontrak payload 26c.1 (untuk UI 26c.3)
+
+Backend: `services/agent/tools_connect.py`. Keadaan `approve` dan `install` belum memunculkan kartu (26c.2).
+
+**Kartu** (item `questions[0]` pada jeda `ask_user_question`; hanya kanal `desktop`):
+
+| Field | Isi |
+|---|---|
+| `kind` | `"connect"` |
+| `tool` | `"request_connection"` |
+| `header` | `"Connect"` |
+| `question` | `"Sign in to {Name}"` (`sign_in`) atau `"{Name} needs a key"` (`missing_env`) |
+| `options` | `{id:"connect", label:"Sign in" \| "Save and connect", tone:"primary"}`, `{id:"cancel", label:"Cancel", tone:"neutral"}` |
+| `target` | `"mcp:<id>"` |
+| `summary` | nama connector |
+| `reason` | alasan dari agent: teks untrusted, tampilkan sebagai teks biasa |
+| `connect` | `{server, name, host, state: "sign_in" \| "missing_env", missing_env: [nama variabel]}` (`missing_env` kosong untuk `sign_in`) |
+
+**Aksi UI** (kartu tidak punya rute sendiri; pakai rute yang ada):
+
+- `sign_in`: `POST /api/mcp/servers/{id}/oauth/start` (400 `mcp_not_oauth`, 409 `mcp_not_approved`, 409 `mcp_oauth_waiting`), lalu pantau `GET /api/mcp/servers`: `oauth.{signed_in, waiting, authorization_url}` dan `runtime.{connected, tools, error, missing_env}` (`runtime` bisa `null`; `tools` di sini jumlah).
+- `missing_env`: `PUT /api/mcp/servers/{id}/env/{variable}` body `{value}` per variabel; jawaban `{env, reconnected}`. Server yang disetujui disambung ulang otomatis.
+- Sesudah berhasil, gagal akhir, atau Cancel: jawab kartu lewat `POST /api/chat/ask-user-response`. Isi jawaban tidak dibaca backend; hasil ditentukan status server saat itu.
+
+**Hasil tool ke model saat resume:** `{"connected": true, "tools": [nama]}`, `{"result": "cancelled"}`, atau `{"result": "failed:sign_in_denied" | "failed:sign_in_timeout" | "failed:connect_failed"}`. Keputusan pada aktivitas tool: `allow_once` bila tersambung, selain itu `deny`.
+
+**Hasil langsung tanpa kartu:** `{"connected": true, "tools": [...]}` bila sudah tersambung; atau `{"error": kode, "message"}` dengan kode `not_available`, `invalid_arguments`, `unknown_server`, `connector_disabled`, `connect_needs_desktop`, `not_supported_yet`, `connect_failed`.
+
+**Belum ada di UI (26c.3):** `kind: "connect"` dan field `connect` di `apps/ui/src/lib/chat-sse.ts` (ditulis tangan); `run_status.pending_kind` masih memetakan `connect` ke `question`. Kalimat galat untuk pemilik: `docs/ARCHITECTURE.md` §13.
+
 ## Langkah sekarang (setelah rencana ini disetujui)
 
 1. Sesi Haiku untuk dokumen: salin rencana ini ke `docs/design/rencana-fase-26c.md`, tambahkan baris "26c Belum (disetujui pemilik 2026-12-03)" di `docs/PLAN.md` sesudah 26b, lalu buat PR khusus dokumen.
