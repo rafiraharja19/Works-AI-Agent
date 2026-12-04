@@ -13,7 +13,8 @@ from typing import Any, Optional
 KIND_QUESTION = "question"
 KIND_APPROVAL = "approval"
 KIND_PLAN = "plan"
-KINDS = (KIND_QUESTION, KIND_APPROVAL, KIND_PLAN)
+KIND_CONNECT = "connect"  # 26c: kartu Connect untuk connector MCP
+KINDS = (KIND_QUESTION, KIND_APPROVAL, KIND_PLAN, KIND_CONNECT)
 
 APPROVE_ID = "approve"
 SESSION_ID = "approve_session"

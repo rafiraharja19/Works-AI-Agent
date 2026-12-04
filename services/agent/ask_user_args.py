@@ -68,7 +68,7 @@ def sanitize_ask_args(args: Any) -> dict:
 
 
 # Field yang hanya boleh diisi sistem (kartu izin/rencana); isian model dibuang agar pertanyaan model tidak bisa menyamar sebagai kartu izin.
-_SYSTEM_ITEM_KEYS = ("kind", "summary", "tool", "target", "reason", "expires_at", "detail", "diff", "url")
+_SYSTEM_ITEM_KEYS = ("kind", "summary", "tool", "target", "reason", "expires_at", "detail", "diff", "url", "connect")
 
 
 def sanitize_model_ask_args(args: Any) -> dict:

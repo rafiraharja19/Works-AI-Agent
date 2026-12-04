@@ -190,7 +190,7 @@ Agent dapat mengirim kabar kemajuan, berkas, atau suara ke tempat percakapan itu
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
    `ask_user_question` (`kind: approval`, header "Approval"; jenis kartu dikenali dari `kind`, bukan header: opsi `approve` / `approve_session` / `deny`). Panggilan lain di giliran yang sama dijawab `deferred`.
-2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, serta `request_secret` untuk kartu rahasia 26.3; slot kosong).
+2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, serta `request_secret` untuk kartu rahasia 26.3 dan `request_connection` untuk kartu Connect 26c.1; slot kosong).
 3. Jawaban `approve` atau label `Allow once`/`Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.
 4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval` (Telegram memakai tombol inline di Fase 10).
@@ -306,7 +306,7 @@ disetujui) mengembalikan berkas; di atas itu kartu menyebut "tidak ada salinan u
 
 Mode percakapan `plan` (`PUT /api/conversations/{id}/mode`) = hanya meneliti dan menyusun rencana, TANPA efek samping. Tiga lapis (`plan_mode.py`):
 
-1. **Penawaran:** deklarasi tool berikut tidak dikirim ke model: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`, `execute_code`, `coding_agent`, `send_message`, `vault_fill`, `request_secret`,
+1. **Penawaran:** deklarasi tool berikut tidak dikirim ke model: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`, `execute_code`, `coding_agent`, `send_message`, `vault_fill`, `request_secret`, `request_connection`,
    `memory_save`, `propose_skill`/`create_skill`/`update_skill`/`delete_skill`, `create_tool`/`update_tool`/`delete_tool`/`run_tool`, `text_to_speech`, `generate_image`, pengingat tulis,
    dan tool MCP yang bukan hanya-baca di server tepercaya (termasuk browser Works) serta `dispatch_action`. Instruksi sistem menambahkan catatan MODE PLAN.
 2. **Dispatcher pusat** (`chat_pipeline/helpers._dispatch_any_tool_call`) menolak bila ada yang lolos: `{"error": "plan_mode_blocked"}`, audit `blocked` (`summary: plan_mode`). Subagen mewarisi mode induk
@@ -329,6 +329,10 @@ Mengganti mode kembali ke `manual` memulihkan semuanya. Kartu Rencana dan perset
 * Opsi kartu: Save, atau Replace (merah) bila `secret:<name>` sudah ada, dan Cancel. Kartu tidak kedaluwarsa.
 * Galat rute isi: 404 `secret_request_not_found`, 409 `secret_request_closed`, 409 `secret_exists`, 400 `invalid_secret_value`, 503 `secret_not_saved`.
 * Penanda server dibersihkan setelah 2 hari: kartu yang diisi tetapi baru dijawab sesudahnya melapor `cancelled`. Audit hanya mencatat nama.
+
+### Kartu Connect (`request_connection`, Fase 26c.1)
+
+`request_connection(server, reason)` (`tools_connect.py`) menjeda giliran dengan kartu untuk keadaan `sign_in` dan `missing_env`; hasil saat resume (`{connected, tools}`, `cancelled`, `failed:<kode>`) dibaca dari status server, bukan dari jawaban kartu. Hanya agen utama di kanal `desktop`, tidak di mode Plan; `approve`/`install` menyusul di 26c.2. Audit hanya mencatat server dan keadaan, tidak pernah nilai env.
 
 ### Kartu Rencana (Fase 18.3)
 

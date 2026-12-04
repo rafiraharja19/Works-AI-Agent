@@ -75,6 +75,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/permissions/folders` | Bearer | Cabut izin folder (`?path=`) | 401, 404 |
 | `GET /api/audit` | Bearer | Log audit append-only (`?limit=`, `?tool=`) | 401 |
 | `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime + `manifest` (perintah, paket, env terisi/belum, peringatan, penilaian katalog) untuk kartu persetujuan | 401 |
+| `GET /api/mcp/servers` (kartu Connect, 26c.1) | Bearer | Status runtime tiap server memuat `missing_env` (nama variabel saja); kartu `request_connection` tidak punya rute sendiri, memakai `oauth/start` dan `PUT env` di bawah | 401 |
 | `POST /api/mcp/servers` | Bearer | Daftarkan server MCP (status `pending`, belum dijalankan; `auth: "oauth"` untuk server http yang memakai OAuth) | 400, 401, 409, 422 |
 | `POST /api/mcp/import` | Bearer | Impor `claude_desktop_config.json` / `.mcp.json` (`config`, objek `mcpServers`, maks 20): tiap server didaftarkan `pending` (tidak ada yang dijalankan), `npx`/`uvx` wajib versi persis, nilai env literal dibuang dan tidak dikembalikan (hanya namanya di `dropped_env`), SSE dan tipe lain dilewati dengan alasan | 400, 401, 422 |
 | `POST /api/mcp/servers/{server_id}/advisory` | Bearer | Cek advisori OSV paket npx/uvx (22.6-a): `status` clean, advisories, malware, unchecked, skipped; dicatat di audit | 401, 404 |

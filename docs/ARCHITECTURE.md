@@ -364,6 +364,7 @@ Pilihan pertama di tiap butir adalah rekomendasi:
 - Hanya `sign_in` yang bisa diteruskan: tautan OAuth sekali pakai, kedaluwarsa sekitar 10 menit. Tautan dikirim, tidak dibuka di mesin backend. Teks: "Sign in to {Name} (one-time, 10 min, open on your PC): <link>".
 - Keadaan lain menghasilkan `connect_needs_desktop` dengan teks "Open Works on your PC to connect {Name}.". Approve, Install, dan pengisian kunci tidak pernah lewat kanal.
 - Tautan tidak pernah dicatat utuh di log atau audit.
+- Keputusan pemilik 2026-12-04: kartu Connect hanya untuk kanal `desktop`; `web-remote` mendapat `connect_needs_desktop` karena remote tidak bisa mengelola MCP (`services/agent/docs/remote.md`).
 
 ### 13.4 Prinsip keamanan
 - Agent tidak pernah approve atau install sendiri; klik pemilik di kartu adalah persetujuannya, dan cek OSV tetap berjalan.

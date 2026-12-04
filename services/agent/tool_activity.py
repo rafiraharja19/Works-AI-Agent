@@ -13,6 +13,7 @@ from typing import Any, Callable, Optional
 
 from secret_redaction import redact_secrets
 from secret_store import NAME_RE
+from store.mcp import valid_id
 
 KINDS = ("shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other", "steer")
 STATUSES = ("running", "waiting_approval", "ok", "error", "cancelled")
@@ -58,6 +59,9 @@ def target_for(name: str, args: dict[str, Any]) -> Optional[str]:
     if name == "request_secret":  # hanya nama rahasia; argumen lain (mis. url) tidak pernah jadi sasaran
         secret = args.get("name")
         return f"secret:{secret}" if isinstance(secret, str) and NAME_RE.match(secret) else None
+    if name == "request_connection":  # hanya id server yang sah
+        server = args.get("server")
+        return f"mcp:{server}" if valid_id(server) else None
     for key in ("command", "path", "file_path", "url", "query", "pattern", "directory", "dir", "key", "title"):
         value = args.get(key)
         if isinstance(value, str) and value.strip():

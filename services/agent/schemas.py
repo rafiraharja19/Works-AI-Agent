@@ -207,6 +207,16 @@ class AskUserQuestionDetail(BaseModel):
     text: str = Field(max_length=100_000)
 
 
+class AskUserQuestionConnect(BaseModel):
+    """Data kartu Connect (26c). Hanya nama env, tidak pernah nilainya."""
+
+    server: str = Field(max_length=32)
+    name: str = Field(max_length=64)
+    host: str = Field(max_length=100)
+    state: Literal["sign_in", "missing_env", "approve", "install"]
+    missing_env: List[str] = Field(default_factory=list)
+
+
 class AskUserQuestionItem(BaseModel):
     question: str
     header: str = Field(max_length=12)
@@ -219,13 +229,14 @@ class AskUserQuestionItem(BaseModel):
     input_type: Optional[Literal["text", "number", "date"]] = None
     options: List[AskUserQuestionOption] = Field(default_factory=list, max_length=4)
     # 14b.B2a: metadata kartu. Hanya sistem yang mengisinya (kartu izin/rencana); isian dari model dibuang oleh `sanitize_model_ask_args`.
-    kind: Optional[Literal["question", "approval", "plan"]] = None
+    kind: Optional[Literal["question", "approval", "plan", "connect"]] = None
     summary: Optional[str] = Field(default=None, max_length=400)
     tool: Optional[str] = Field(default=None, max_length=100)
     target: Optional[str] = Field(default=None, max_length=500)
     reason: Optional[str] = Field(default=None, max_length=300)
     expires_at: Optional[str] = Field(default=None, max_length=40)
     detail: Optional[AskUserQuestionDetail] = None
+    connect: Optional[AskUserQuestionConnect] = None
 
     @model_validator(mode="after")
     def _check_shape(self):
