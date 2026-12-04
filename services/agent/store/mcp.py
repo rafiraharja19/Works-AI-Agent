@@ -13,6 +13,10 @@ from store import db
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 
 
+def valid_id(server_id: Any) -> bool:
+    return isinstance(server_id, str) and _ID.fullmatch(server_id) is not None
+
+
 def add_server(
     server_id: str,
     transport: str,

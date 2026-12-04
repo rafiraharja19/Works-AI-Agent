@@ -19,6 +19,7 @@ import tools_coding_agent
 import tools_execute_code
 import tools_browser
 import tools_capabilities
+import tools_connect
 import tools_plugins
 import tools_subagent_profiles
 import tools_vault
@@ -55,6 +56,7 @@ class Capabilities:
     browser_manage: bool = False  # browser_manage: nyalakan/atur browser Works lewat chat dengan kartu (19.10a)
     vault: bool = False  # vault_list/vault_fill: browser Works menyala dan brankas berisi entri (15.7-b)
     secret_request: bool = False  # request_secret: kartu rahasia (26.3); hanya model utama
+    connect_request: bool = False  # request_connection: kartu Connect (26c); hanya model utama
     skills_block: str = ""
     memory_block: str = ""  # memori relevan yang disisipkan otomatis (Fase 6 sisa)
     personal_block: str = ""  # About me + Persona (15.4-e)
@@ -78,6 +80,8 @@ class Capabilities:
             extra.append(tools_send.SEND_TOOL)
         if self.secret_request:
             extra.append(tools_secret.SECRET_TOOL)
+        if self.connect_request:
+            extra.append(tools_connect.CONNECT_TOOL)
         if self.coding_agent:
             extra.append(tools_coding_agent.CODING_AGENT_TOOL)
         if self.vault:
@@ -138,6 +142,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "") -> C
         schedule=True,
         send=True,
         secret_request=True,
+        connect_request=True,
         coding_agent=tools_coding_agent.available(),
         vault=tools_vault.available(),
         execute_code=tools_execute_code.available(),

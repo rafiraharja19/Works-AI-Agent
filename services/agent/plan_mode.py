@@ -25,6 +25,7 @@ BLOCKED_NAMES = frozenset({
     "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
     "about_me_update", "todo",  # 21.6-1 (B-F3): menulis profil pengguna / daftar tugas bukan penelitian
     "request_secret",  # 26.3: mengubah penyimpanan rahasia
+    "request_connection",  # 26c: berujung menyambung connector
 })
 PROCESS_WRITE_ACTIONS = frozenset({"stop"})
 SCHEDULE_WRITE_ACTIONS = frozenset({"pause", "resume", "run_now", "delete"})

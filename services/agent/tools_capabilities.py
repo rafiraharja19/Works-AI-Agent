@@ -92,7 +92,7 @@ def _mcp() -> dict[str, Any]:
     servers = []
     for server in mcp_store.list_servers()[:LIST_LIMIT]:
         live = runtime.get(server["id"], {})
-        servers.append({"id": server["id"], "status": server["status"], "transport": server["transport"], "trusted_read_only": server.get("trust") == "read", "connected": bool(live.get("connected")), "tools": live.get("tools", 0)})
+        servers.append({"id": server["id"], "status": server["status"], "transport": server["transport"], "trusted_read_only": server.get("trust") == "read", "connected": bool(live.get("connected")), "tools": live.get("tools", 0), "missing_env": mcp_manager.missing_env(server)})
     return {"servers": servers, "note": "Tool MCP yang bukan hanya-baca selalu lewat kartu; tool dari server yang tidak tersambung tidak tersedia."}
 
 

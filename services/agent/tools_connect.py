@@ -11,6 +11,7 @@ import ntpath
 from typing import Any, Optional
 from urllib.parse import urlsplit
 
+import approval_card
 import mcp_manager
 import mcp_pin
 import run_context
@@ -21,7 +22,7 @@ from store import mcp as mcp_store
 
 TOOL_NAME = "request_connection"
 CONNECT_TOOL_NAMES = frozenset({TOOL_NAME})
-DESKTOP_CHANNELS = ("desktop", "web-remote")
+DESKTOP_CHANNELS = ("desktop",)  # keputusan pemilik 2026-12-04: web-remote tidak bisa mengelola MCP
 CARD_STATES = ("sign_in", "missing_env")
 LATER_STATES = ("approve", "install")  # kartu keadaan ini dikerjakan di 26c.2
 CONNECT_ID, CANCEL_ID = "connect", "cancel"
@@ -115,7 +116,7 @@ def _question(server: dict[str, Any], state: str, reason: str) -> dict[str, Any]
                 "header": "Connect",
                 "multiSelect": False,
                 "options": [{"id": CONNECT_ID, "label": primary, "tone": "primary"}, {"id": CANCEL_ID, "label": "Cancel", "tone": "neutral"}],
-                "kind": "connect",
+                "kind": approval_card.KIND_CONNECT,
                 "tool": TOOL_NAME,
                 "target": f"mcp:{server['id']}",
                 "summary": name,
