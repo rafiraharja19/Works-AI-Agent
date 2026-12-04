@@ -4,10 +4,16 @@ import asyncio
 import json
 import os
 import unittest
+from types import SimpleNamespace
 from unittest import mock
+
+from fastapi.testclient import TestClient
+from google.genai import types
 
 import ask_user_args
 import capabilities
+import gemini_client
+import main
 import mcp_manager
 import mcp_oauth
 import pending_tool_calls
@@ -19,8 +25,10 @@ import subagents
 import tool_activity
 import tools_capabilities
 import tools_connect
+from chat_pipeline import helpers
 from store import db
 from store import mcp as mcp_store
+from test_tools_local import MODEL, FakeModels, call_stream, chunk
 
 FAKE = "fake-env-value-26c-zzqx"
 ENV = {"TEST26C_PRESENT": FAKE}
@@ -37,6 +45,9 @@ class FakeManager:
         return set()
 
     def full_tool(self):
+        return None
+
+    def tool(self):
         return None
 
     def tools_of(self, server_id):
@@ -176,6 +187,61 @@ class PlumbingTests(Base):
         servers = tools_capabilities.overview("mcp")["mcp"]["servers"]
         self.assertEqual(servers[0]["missing_env"], ["OTHER_TOKEN"])
         self.assertNotIn(FAKE, json.dumps(servers))
+
+
+class ResumeTests(Base):
+    """Ujung ke ujung: model memanggil tool, jeda, status server berubah (atau tidak), kartu dijawab lewat /api/chat/ask-user-response."""
+
+    def run_card(self, server, answer_text, after_pause=lambda: None):
+        fake = FakeModels([call_stream(("request_connection", {"server": server, "reason": "Needed for the task."})), [chunk(types.Part(text="Selesai."), finish=True)]])
+        patcher = mock.patch.object(gemini_client, "client", SimpleNamespace(models=fake))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        items = list(gemini_client.generate_agentic_stream(contents=[{"role": "user", "text": "cek tugas"}], model=MODEL, tool_dispatcher=helpers._dispatch_any_tool_call, tools=[tools_connect.CONNECT_TOOL]))
+        _, tool_name, card, state = [i for i in items if isinstance(i, tuple) and i[0] == "__paused__"][0]
+        state["system_instruction"] = state["system_instruction"] or ""
+        state["tool_activity"] = [{"id": state["approval"]["call_id"], "tool": "request_connection", "kind": "other", "status": "waiting_approval"}]  # diisi pipeline chat saat jeda
+        pending_id = pending_tool_calls.save_pending_tool_call(self.conversation, tool_name, state)
+        after_pause()
+        answer = {"question": card["questions"][0]["question"], "selected": [answer_text], "other_text": "typed-in-chat"}
+        response = TestClient(main.app, base_url="http://127.0.0.1").post("/api/chat/ask-user-response", json={"pending_id": pending_id, "answers": [answer]})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("Selesai.", response.text)
+        result = fake.received[1][-1].parts[0].function_response
+        self.assertEqual(result.name, "request_connection")
+        return dict(result.response), response.text, str(fake.received)
+
+    def connect(self, server):
+        self.fake.live = [{"id": server, "connected": True, "error": None}]
+
+    def test_connected_server_wins_over_cancel_answer(self):
+        self.oauth()
+        result, events, _ = self.run_card("notion", "Cancel", lambda: self.connect("notion"))
+        self.assertEqual(result, {"connected": True, "tools": ["notion__search"]})
+        self.assertIn("allow_once", events)
+
+    def test_unconnected_server_is_cancelled_whatever_the_answer(self):
+        self.oauth()
+        result, events, _ = self.run_card("notion", "Sign in")
+        self.assertEqual(result, {"result": "cancelled"})
+        self.assertNotIn("allow_once", events)
+
+    def test_failed_attempt_reports_code(self):
+        self.oauth()
+        result, _, _ = self.run_card("notion", "Sign in", lambda: setattr(self.fake, "code", "sign_in_denied"))
+        self.assertEqual(result, {"result": "failed:sign_in_denied"})
+
+    def test_env_value_never_reaches_model_events_or_audit(self):
+        self.keyed()
+
+        def fill():
+            os.environ["TEST26C_ABSENT"] = FAKE
+            self.connect("tracker")
+
+        result, events, received = self.run_card("tracker", "Save and connect", fill)
+        self.assertTrue(result["connected"])
+        self.assertEqual(len(db.rows("SELECT * FROM audit_log WHERE tool = 'request_connection'")), 2)
+        self.assertNotIn(FAKE, events + received + self.dump())
 
 
 class ManagerTests(unittest.TestCase):
