@@ -43,6 +43,17 @@ class ProviderError(RuntimeError):
         self.kind = kind or classify_error(self)
 
 
+DECISION_BLOCK_CODES = frozenset({"safety", "prohibited_content", "blocklist", "image_safety", "content_blocked"})
+
+
+class DecisionBlocked(ProviderError):
+    """Decision API menolak input lewat filter keamanan (26b.1). ``reason``: kode blokir; bukan galat kunci atau kuota, jadi tidak diulang."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"the decision input was blocked by the provider ({reason})", status=400, kind="permanent")
+        self.reason = reason
+
+
 MODEL_UNFIT_STATUS = {404, 413}
 
 

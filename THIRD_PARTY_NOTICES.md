@@ -36,7 +36,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | frozenlist | 1.8.0 | Apache-2.0 |
 | google-api-core | 2.41.0 | Apache Software License |
 | google-auth | 2.60.0 | Apache Software License |
-| google-genai | 2.28.0 | Apache-2.0 |
+| google-genai | 3.7.0 | Apache-2.0 |
 | googleapis-common-protos | 1.75.5 | Apache-2.0 |
 | h11 | 0.16.0 | MIT License |
 | html5lib | 1.1 | MIT License |

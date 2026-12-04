@@ -223,7 +223,7 @@ class BenchmarkClient:
         # Client ini hanya hidup di proses benchmark; client produksi tidak diubah.
         gemini_client.client = genai.Client(
             api_key=GEMINI_API_KEY,
-            http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+            http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS, api_version="v1beta"),
         )
         self.build_context = build_context
         self.build_prompt = build_prompt

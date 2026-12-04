@@ -50,6 +50,14 @@ class GenerateResult:
     parsed: Any = None  # hasil terstruktur bila ``response_schema`` diminta
 
 
+@dataclass
+class DecisionResult:
+    """Jawaban Decision API (26b.1): ``answers`` per id pertanyaan (``noul``/``choice``/``score``); ``raw`` hanya untuk telemetri."""
+
+    answers: dict[str, dict[str, Any]]
+    raw: Any = None
+
+
 class ProviderAdapter(ABC):
     name: str = "provider"
 
@@ -64,3 +72,7 @@ class ProviderAdapter(ABC):
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         """Embedding teks (``dimensions`` dimensi). Tidak semua provider mendukungnya."""
         raise NotImplementedError(f"{self.name} tidak mendukung embedding")
+
+    def decide(self, model: str, input: Any, questions: dict[str, Any]) -> DecisionResult:
+        """Pertanyaan keputusan terstruktur atas satu ``input``. Hanya Gemini (26b.1)."""
+        raise NotImplementedError(f"{self.name} tidak mendukung decision")
