@@ -250,7 +250,7 @@ def run_judge(
         raise RuntimeError("GEMINI_API_KEY tidak tersedia untuk blind judge")
     client = genai.Client(
         api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=JUDGE_REQUEST_TIMEOUT_MS),
+        http_options=types.HttpOptions(timeout=JUDGE_REQUEST_TIMEOUT_MS, api_version="v1beta"),
     )
 
     generations = list(load_checkpoint(generation_path).values())

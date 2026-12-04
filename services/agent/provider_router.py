@@ -525,7 +525,7 @@ def _failure_status(exc: BaseException) -> Optional[int]:
     return None
 
 
-# Klien Gemini pool HARUS disimpan: google-genai 2.28.0 memanggil ``Client.close()`` di ``__del__``, jadi ``Client`` yang
+# Klien Gemini pool HARUS disimpan: google-genai (2.28.0 dan 3.x) memanggil ``Client.close()`` di ``__del__``, jadi ``Client`` yang
 # dibuang (adapter hanya memegang ``.models``) menutup httpx sebelum stream jalan ("client has been closed").
 # Isi: ref -> (sidik jari kunci, klien). Kunci plaintext tidak disimpan; sidik jari = SHA-256.
 _gemini_clients: dict[str, tuple[str, Any]] = {}
@@ -555,7 +555,7 @@ def _gemini_client_for(ref: str, base_url: Optional[str] = None) -> Any:
         cached = _gemini_clients.get(ref)
         if cached is not None and cached[0] == fingerprint:
             return cached[1]
-        http_options: dict[str, Any] = {"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS, "retry_options": {"attempts": 1}}
+        http_options: dict[str, Any] = {"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS, "api_version": "v1beta", "retry_options": {"attempts": 1}}
         if effective_base_url:
             http_options["base_url"] = effective_base_url
         client = genai.Client(api_key=key, http_options=http_options)

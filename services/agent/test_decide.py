@@ -10,11 +10,11 @@ from unittest import mock
 import httpx2
 from google import genai
 
-import db
 import gemini_client
 import key_pool
 import provider_router
 from providers.errors import DecisionBlocked, ProviderError
+from store import db
 
 KEYS = {"GEMINI_API_KEY": "decide-key-a", "KEY_B": "decide-key-b"}
 QUESTIONS = {"safe": {"type": "noul", "instructions": "Is this safe?"}}

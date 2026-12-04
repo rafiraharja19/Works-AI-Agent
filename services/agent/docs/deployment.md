@@ -23,7 +23,7 @@ offline lulus. File ini mengunci versi dependensi langsung dan transitif dari
 baseline yang teruji; isinya tidak diperbarui pada Phase 252. `requirements.txt`
 masih memuat sejumlah dependensi tanpa pin, sehingga instalasi baru dapat menarik
 versi berbeda. Contohnya, lock memakai `fastapi==0.142.2` dan
-`google-genai==2.28.0`, sedangkan venv pengembangan sebelumnya memakai
+`google-genai==3.7.0`, sedangkan venv pengembangan sebelumnya memakai
 `fastapi==0.141.1` dan `google-genai==2.24.0`.
 
 Alternatif `pip install -r Backend/ai/requirements.txt` digunakan saat sengaja

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from unittest import mock
 
 import httpx
+import httpx2
 from fastapi.testclient import TestClient
 
 import key_pool
@@ -620,7 +621,7 @@ class KeyMetricsAndPublicKeysTests(PoolCase):
 
 
 class GeminiPoolClientTests(unittest.TestCase):
-    """Regresi bug google-genai 2.28.0: ``_gemini_client_for`` tidak boleh membiarkan ``Client.__del__`` menutup httpx."""
+    """Regresi bug google-genai (``Client.__del__``): ``_gemini_client_for`` tidak boleh membiarkan ``Client.__del__`` menutup httpx."""
 
     def setUp(self):
         db.reset(":memory:")
@@ -640,18 +641,19 @@ class GeminiPoolClientTests(unittest.TestCase):
 
     @staticmethod
     def _gemini_transport(seen_keys: list[str]):
-        def handle_request(self_transport, request: httpx.Request) -> httpx.Response:
+        def handle_request(self_transport, request: httpx2.Request) -> httpx2.Response:
             seen_keys.append(request.headers.get("x-goog-api-key", ""))
             path = request.url.path
+            assert path.startswith("/v1beta/"), path  # SDK 3.x bawaannya v1
             if "streamGenerateContent" in path:
                 payload = {"candidates": [{"content": {"role": "model", "parts": [{"text": "halo pool"}]}, "finishReason": "STOP"}]}
                 body = f"data: {json.dumps(payload)}\n\n".encode("utf-8")
-                return httpx.Response(200, content=body, headers={"content-type": "text/event-stream"}, request=request)
+                return httpx2.Response(200, content=body, headers={"content-type": "text/event-stream"}, request=request)
             if "mbedContent" in path or "atchEmbed" in path:
                 payload = {"embeddings": [{"values": [0.25, 0.75]}]}
-                return httpx.Response(200, json=payload, request=request)
+                return httpx2.Response(200, json=payload, request=request)
             payload = {"candidates": [{"content": {"role": "model", "parts": [{"text": "ok pool"}]}, "finishReason": "STOP"}]}
-            return httpx.Response(200, json=payload, request=request)
+            return httpx2.Response(200, json=payload, request=request)
 
         return handle_request
 
@@ -676,7 +678,7 @@ class GeminiPoolClientTests(unittest.TestCase):
         seen_keys: list[str] = []
         req = TurnRequest(model="gemini-3.5-flash-lite", messages=[msg.message("user", [msg.text_part("hai")])])
 
-        with mock.patch.object(httpx.HTTPTransport, "handle_request", self._gemini_transport(seen_keys)):
+        with mock.patch.object(httpx2.HTTPTransport, "handle_request", self._gemini_transport(seen_keys)):
             adapter = provider_router.adapter_for_model("gemini-3.5-flash-lite", lambda: None)
             deltas = list(adapter.stream(req))
             self.assertTrue(any(d.text == "halo pool" for d in deltas))
@@ -695,7 +697,7 @@ class GeminiPoolClientTests(unittest.TestCase):
         seen_keys: list[str] = []
         req = TurnRequest(model="gemini-kedua-flash", messages=[msg.message("user", [msg.text_part("hai")])])
 
-        with mock.patch.object(httpx.HTTPTransport, "handle_request", self._gemini_transport(seen_keys)):
+        with mock.patch.object(httpx2.HTTPTransport, "handle_request", self._gemini_transport(seen_keys)):
             adapter = provider_router.adapter_for_model("gemini-kedua-flash", lambda: None)
             self.assertEqual(adapter.generate(req).text, "ok pool")
         self.assertEqual(seen_keys, [key_second])
