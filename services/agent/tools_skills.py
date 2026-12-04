@@ -22,6 +22,7 @@ import yaml
 import artifacts
 import run_context
 import skill_format
+import skill_requirements
 import skill_sandbox
 import skills_store
 import tool_authoring
@@ -194,6 +195,14 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
                 return _error("model_invocation_disabled", "This skill is marked disable-model-invocation, so the model cannot load it."), None
             if row is not None:  # 19.3: prasyarat (program, env, OS) belum terpenuhi di komputer ini: jelaskan, jangan muat instruksinya
                 needs = skills_store.requirements_status(row)
+                if connectors := skill_requirements.missing_connectors(needs):  # 26c.4: hanya kurang connector, bisa disambungkan pemilik
+                    _audit("use_skill", "read", "blocked", f"{skill}: needs connect")
+                    advice = (
+                        "You are a subagent and cannot connect it: report that this connector is needed."
+                        if run_context.current().subagent
+                        else "Call request_connection(server, reason) for it, then call use_skill again."
+                    )
+                    return {**_error("needs_connection", f"This skill needs a connector that is not connected: {', '.join(connectors)}. {advice}"), "skill": skill, "servers": connectors}, None
                 if not needs["met"]:
                     _audit("use_skill", "read", "blocked", f"{skill}: requirements unmet")
                     names = ", ".join(item["name"] for item in needs["unmet"])

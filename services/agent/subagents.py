@@ -6,7 +6,7 @@ Prinsip (semua nilai yang bisa diubah ada di ``store.subagents`` dan diatur peng
   ringkasan, dan hitungan sederhana. Tool subagent = checklist ``profile.tools`` ∩ katalog yang boleh dipilih ∩ yang tersedia bagi induk
   (izin subagent tidak pernah melebihi induk).
 * Tindakan berisiko (tulis file, shell, tool MCP non-baca) tidak pernah dijalankan otomatis oleh subagent: hasilnya ``needs_approval`` dan
-  induk meneruskannya ke pengguna. Subagent tidak punya ``ask_user_question``, tidak bisa membuat subagent lagi, dan tidak bisa membuat artifact.
+  induk meneruskannya ke pengguna. Connector MCP yang dibutuhkan skill tetapi belum tersambung menghasilkan ``needs_connection`` (26c.4). Subagent tidak punya ``ask_user_question``, tidak bisa membuat subagent lagi, dan tidak bisa membuat artifact.
 * Paralel dengan batas pengguna (``max_parallel``, ``max_per_task``, ``max_items_per_call``); tiap subagent punya anggaran waktu dan langkah
   sendiri dan berhenti bila tugas induk dibatalkan (``RunContext.cancel_event``).
 * Hasil dikembalikan ke induk sebagai teks ringkas yang ditandai data tidak tepercaya.
@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
 import run_context
+import skill_requirements
 import tool_registry
 import untrusted
 from tool_activity import ActivityTracker
@@ -366,7 +367,7 @@ def run_batch(
     base_context: Optional[contextvars.Context] = None,
 ) -> list[dict[str, Any]]:
     """Jalankan ``items`` = [(profil, instruksi, after)] (``after`` = posisi item lain). Semua baris dibuat dulu: yang punya ``after`` berstatus
-    ``waiting`` sampai sumbernya ``completed``; bila sumber gagal/batal/butuh persetujuan, dependen ``failed`` (``dependency_failed``)."""
+    ``waiting`` sampai sumbernya ``completed``; bila sumber gagal/batal/butuh persetujuan atau connector, dependen ``failed`` (``dependency_failed``)."""
     rows: dict[int, dict[str, Any]] = {}
     while len(rows) < len(items):  # sumber dibuat lebih dulu supaya id-nya ada untuk waiting_for_run_id
         for index, (profile, instruction, after) in enumerate(items):
@@ -481,6 +482,9 @@ def profile_warnings(profile: dict[str, Any]) -> list[dict[str, str]]:
         except Exception:  # noqa: BLE001 - peringatan tidak boleh menjatuhkan daftar profil
             status = None
         if isinstance(status, dict) and status.get("met") is False:
+            if connectors := skill_requirements.missing_connectors(status):
+                warnings.append({"code": "skill_requirements_unmet", "message": f"Skill '{name}' needs a connector that is not connected: {', '.join(connectors)}."})
+                continue
             warnings.append({"code": "skill_requirements_unmet", "message": f"Skill '{name}' has unmet requirements, so it is hidden from the main agent."})
     available = set(selectable_tool_names())
     for tool in profile.get("tools") or []:
@@ -492,6 +496,40 @@ def profile_warnings(profile: dict[str, Any]) -> list[dict[str, str]]:
 
 
 MAX_PROPOSED_CONTENT_CHARS = 8000
+
+CONNECTION_NOTE = (
+    "Subagent butuh connector yang belum tersambung. Bila sub-tugas masih diperlukan, panggil request_connection(server, reason) untuk tiap server di "
+    "needs_connection, lalu delegasikan ulang sub-tugas ini."
+)
+
+
+def _connection_needs(skill: str, servers: list[str]) -> list[dict[str, str]]:
+    return [{"server": server, "reason": f"The skill '{skill}' needs this connector."} for server in servers]
+
+
+def _profile_connection_needs(profile: dict[str, Any]) -> list[dict[str, str]]:
+    """Connector yang kurang untuk skill yang dipasang pada profil. Skill yang mati, rusak, atau juga kurang syarat lain tidak dihitung."""
+    import skills_store
+
+    needs: list[dict[str, str]] = []
+    for name in (n for n in (profile.get("skills") or []) if isinstance(n, str)):
+        row = skills_store.get(name)
+        if row and row["enabled"] and not row["tampered"]:
+            needs += _connection_needs(name, skill_requirements.missing_connectors(skills_store.requirements_status(row)))
+    return needs
+
+
+def _watch_connections(dispatch: Callable[[str, dict], Any], needs: list[dict[str, str]]) -> Callable[[str, dict], Any]:
+    """Catat ``needs_connection`` dari ``use_skill``. Hanya tool itu yang dipercaya: hasil tool MCP atau web bisa memalsukan bentuk yang sama."""
+
+    def watched(name: str, args: dict):
+        result = dispatch(name, args)
+        payload = result[0] if isinstance(result, tuple) else result
+        if name == "use_skill" and isinstance(payload, dict) and payload.get("error") == "needs_connection":
+            needs.extend(item for item in _connection_needs(str(payload.get("skill")), payload.get("servers") or []) if item not in needs)
+        return result
+
+    return watched
 
 
 def _proposed_action(state: Any) -> Optional[dict[str, Any]]:
@@ -568,7 +606,10 @@ def prepare_run(profile: dict[str, Any], instruction: str, parent: run_context.R
 def run_subagent(
     profile: dict[str, Any], instruction: str, parent: run_context.RunContext, runner: Optional[Callable[..., Any]] = None, run_row: Optional[dict[str, Any]] = None
 ) -> dict[str, Any]:
-    """Jalankan satu subagent sampai selesai. Tidak melempar; mengembalikan {profile, status, result?, error?, request?}."""
+    """Jalankan satu subagent sampai selesai. Tidak melempar; mengembalikan {profile, status, result?, error?, request?, needs_connection?}.
+
+    Status ``needs_connection`` disimpan di DB sebagai ``needs_approval`` dengan ``error='needs_connection'`` (CHECK ``subagent_runs.status``).
+    """
     tool_names = effective_tools(profile)
     model, fallback = choose_models(profile)
     row = run_row or prepare_run(profile, instruction, parent)
@@ -585,6 +626,11 @@ def run_subagent(
     telemetry = ResponseTelemetry(enabled=True)
     token_limit = _token_limit(store.get_settings(), parent)
     try:
+        connections = _profile_connection_needs(profile)
+        if connections:  # skill wajib profil tidak bisa jalan: kembalikan sebelum memakai model
+            outcome.update(status="needs_connection", needs_connection=connections, note=CONNECTION_NOTE)
+            store.finish_run(row["id"], "needs_approval", None, "needs_connection")
+            return outcome
         index = _declaration_index()
         declarations = [index[name] for name in tool_names if name in index]
         tools = [Tool(function_declarations=declarations)] if declarations else None
@@ -594,7 +640,7 @@ def run_subagent(
         stream = (runner or _default_runner)(
             contents=contents,
             model=model,
-            tool_dispatcher=_profile_guard(_make_agentic_dispatcher(user_message=instruction), tool_names),
+            tool_dispatcher=_profile_guard(_watch_connections(_make_agentic_dispatcher(user_message=instruction), connections), tool_names),
             system_instruction=profile["instruction"] + SAFETY_SUFFIX + skill_instructions(profile),
             tools=tools,
             temperature=0.3,
@@ -642,9 +688,15 @@ def run_subagent(
                 "Subagent TIDAK menjalankan tindakan ini. Bila tindakan itu masih diperlukan, laksanakan sendiri dengan tool yang sama dan argumen di "
                 "proposed_action (pengguna akan diminta persetujuan), lalu lanjutkan memakai temuan subagent di 'result'."
             )
+        stored, error = status, None
+        if connections:
+            outcome["needs_connection"] = connections
+            if status == "completed":  # jeda persetujuan, batal, atau anggaran habis tetap melaporkan statusnya sendiri
+                outcome.update(status="needs_connection", note=CONNECTION_NOTE)
+                stored, error = "needs_approval", "needs_connection"
         used = tokens_used(telemetry)
         outcome["tokens"] = used or None
-        store.finish_run(row["id"], status, text, None, used or None)
+        store.finish_run(row["id"], stored, text, error, used or None)
     except Exception as exc:  # noqa: BLE001
         logger.warning("subagent %s gagal: %s", profile["id"], type(exc).__name__)
         outcome.update(status="failed", error=type(exc).__name__)
