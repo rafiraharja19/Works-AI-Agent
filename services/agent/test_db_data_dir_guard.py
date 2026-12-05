@@ -31,6 +31,7 @@ class DataDirGuardTests(unittest.TestCase):
             ("C:/Python/Lib/site-packages/pytest/__main__.py", True),
             ("D:/repo/test_route_inventory.py", True),
             ("C:/Python/Scripts/pytest.exe", True),
+            ("-c", True),
             ("main.py", False),
             ("D:/app/resources/agent/main.py", False),
             ("", False),
