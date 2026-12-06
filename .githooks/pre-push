@@ -1,7 +1,15 @@
 #!/bin/sh
-# Pre-push cepat untuk berkas UI yang berubah: lint + design-tokens + a11y-14-5-a.
-# Pasang (opsional): cp .githooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"
-# Tanpa node_modules: dilewati dengan pesan, tidak pernah gagal karenanya. Lewati sekali: git push --no-verify
+# Pre-push: tolak push langsung ke main + cek cepat berkas UI yang berubah.
+# Pasang: git config core.hooksPath .githooks
+# Lewati sekali: git push --no-verify
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: dilarang push langsung ke main. Buka PR dari cabang fase-N-M-slug atau fix-<slug>." >&2
+    exit 1
+  fi
+done
+
 root=$(git rev-parse --show-toplevel) || exit 0
 cd "$root" || exit 0
 if [ ! -d node_modules ]; then echo "pre-push: node_modules tidak ada, cek UI dilewati (npm ci untuk mengaktifkan)"; exit 0; fi

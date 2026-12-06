@@ -196,7 +196,10 @@ def error_frame_code(exc: BaseException) -> str:
     try:
         from routers.inbox import setup_status
 
-        configured = bool(setup_status()["ready"])
+        try:
+            configured = bool(setup_status(check_docker=False)["ready"])
+        except TypeError:
+            configured = bool(setup_status()["ready"])
     except Exception:  # noqa: BLE001 - gagal membaca status tidak boleh menutupi galat aslinya
         configured = True
     return answer_error_code(exc, configured)

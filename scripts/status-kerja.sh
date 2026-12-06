@@ -40,5 +40,5 @@ for f in "${!sha_of[@]}"; do
   echo "$body" | head -14
 done
 [ "$n" -eq 0 ] && echo "  (tidak ada berkas docs/status yang aktif)"
-echo "Lanjutkan alur: baca berkas status lengkap (git show <ref>:docs/status/<slug>.md), lalu bahan yang ditunjuknya. Aturan: CLAUDE.md bagian 'Kerja tahan putus'."
+echo "Lanjutkan alur: baca berkas status lengkap (git show <ref>:docs/status/<slug>.md), lalu bahan yang ditunjuknya. Aturan: AGENTS.md & docs/contracts/git-ci-release.md."
 exit 0

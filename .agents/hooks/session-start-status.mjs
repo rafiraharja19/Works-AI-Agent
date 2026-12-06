@@ -146,7 +146,7 @@ function buildStatusBoard(repoDir) {
     lines.push(`... (+${activeCount - shownCount} berkas status aktif lainnya)`);
   }
   lines.push(
-    "Lanjutkan alur: baca berkas status lengkap (git show <ref>:docs/status/<slug>.md), lalu bahan yang ditunjuknya. Aturan: GEMINI.md bagian 'Kerja tahan putus'.",
+    "Lanjutkan alur: baca berkas status lengkap (git show <ref>:docs/status/<slug>.md), lalu bahan yang ditunjuknya. Aturan: AGENTS.md & docs/contracts/git-ci-release.md.",
   );
   const joined = lines.join('\n');
   return joined.length > MAX_CHARS ? joined.slice(0, MAX_CHARS) + '\n... (dipotong)' : joined;

@@ -222,7 +222,10 @@ class SetupStatusTests(InboxCase):
         import provider_router
         from providers.errors import ProviderError, error_frame_code
 
-        with mock.patch("provider_router.resolve_secret", return_value=None):
+        with (
+            mock.patch("provider_router.resolve_secret", return_value=None),
+            mock.patch("routers.inbox.executor.docker_available", side_effect=AssertionError("error_frame_code tidak boleh memanggil docker")),
+        ):
             self.assertEqual(error_frame_code(ConnectionError("connection refused")), "provider_unconfigured")
             provider_router.upsert_provider("ollama", "openai_compat", "Ollama", "http://localhost:11434/v1", None, True)
             self.assertEqual(error_frame_code(ConnectionError("connection refused")), "network")
