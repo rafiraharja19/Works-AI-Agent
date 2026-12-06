@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import unittest
@@ -154,6 +155,19 @@ class RepoHygieneTests(unittest.TestCase):
             with self.subTest(file=path.relative_to(REPO_ROOT).as_posix()):
                 text = path.read_text(encoding="utf-8")
                 self.assertEqual(injection_scan.injection_lines(text), [], str(path))
+
+    def test_claude_settings_disables_auto_memory_and_denies_memory_writes(self) -> None:
+        cfg = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        self.assertIs(cfg.get("autoMemoryEnabled"), False)
+        self.assertEqual(cfg.get("env", {}).get("CLAUDE_CODE_DISABLE_AUTO_MEMORY"), "1")
+        deny = cfg.get("permissions", {}).get("deny", [])
+        self.assertTrue(any("D--VSCode-Works-AI-Agent/memory" in rule for rule in deny))
+
+    def test_session_start_hooks_include_memory_bloat_check(self) -> None:
+        sh = (REPO_ROOT / "scripts" / "status-kerja.sh").read_text(encoding="utf-8")
+        mjs = (REPO_ROOT / ".agents" / "hooks" / "session-start-status.mjs").read_text(encoding="utf-8")
+        self.assertIn("PERINGATAN MEMORI BENGKAK", sh)
+        self.assertIn("PERINGATAN MEMORI BENGKAK", mjs)
 
 
 if __name__ == "__main__":
