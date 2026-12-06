@@ -1,5 +1,5 @@
 # Perbaikan 25c.7 Hardening (TOCTOU & tes jalur resume)
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 19:42 WIB (worker Antigravity, Gemini 4 Neon High — Works Backend)
 - Branch / worktree: `fix-25c-7-hardening` di `D:\Works-AI-Agent\fix-25c-7-hardening`
 - Langkah terakhir selesai: implementasi penutupan TOCTOU + tes TOCTOU + tes jalur resume + sinkronisasi `security-model.md`, semua gerbang uji lokal hijau (terfokus + 2 shard penuh: 5525 tes, 0 gagal), tinjauan pra-PR selesai

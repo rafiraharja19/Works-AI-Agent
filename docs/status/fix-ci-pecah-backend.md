@@ -1,5 +1,5 @@
 # Pecah job CI `backend` menjadi dua shard (`fix-ci-pecah-backend`)
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 (sesi Works Ops)
 - Branch / worktree: fix-ci-pecah-backend di D:\Works-AI-Agent\fix-ci-pecah-backend
 - Langkah terakhir selesai: kode, tes (6 lulus), dokumen, dan ukuran kedua shard penuh di mesin ini (lihat Ukuran). Code-review medium ditindaklanjuti (test-all.mjs menolak `--shard` tanpa backend).

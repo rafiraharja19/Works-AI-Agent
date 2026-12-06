@@ -1,4 +1,5 @@
 # Status: fase 25b.5 Dokumen dan gambar
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 - Diperbarui: 2026-12-02
 - Branch: `fase-25b-5-dokumen-gambar` · Worktree: `D:\Works-AI-Agent\fase-25b-5-dokumen-gambar`

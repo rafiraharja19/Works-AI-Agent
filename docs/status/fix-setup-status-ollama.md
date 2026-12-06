@@ -1,5 +1,5 @@
 # Perbaikan `setup_status()` untuk pengguna hanya-provider lokal (`fix-setup-status-ollama`)
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 07:12 WIB (sesi Works Debugger, Gemini 4 Neon)
 - Branch / worktree: fix-setup-status-ollama di D:\Works-AI-Agent\fix-setup-status-ollama
 - Langkah terakhir selesai: keputusan pemilik diterima (A1 + B2 + C1); reproduksi gagal terkonfirmasi; tambalan backend (`routers/inbox.py`, `providers/errors.py`), UI (`inbox-api.ts`, `setup-banner.tsx`, `provider-quick-add.tsx`, `providers-section.tsx`), tes backend + UI, dan sinkronisasi dokumen selesai; semua uji terarah + UI lint/typecheck/375 Vitest + 5408/5409 `run_offline_tests.py` + `test_secret_store` ulang lulus.

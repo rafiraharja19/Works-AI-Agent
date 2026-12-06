@@ -11,7 +11,7 @@ One job: govern all UI, styling, mockup, screenshot, and Electron verification d
 Do NOT load: `docs/contracts/backend-db.md`, `services/agent/docs/`, or `docs/history/`.
 
 ## Design & Visual Judgment Calls
-1. **HIG & design truth:** [docs/design/works-design.md](../design/works-design.md) (Apple HIG desktop) wins over older plans (`apple-design.md` was retired 2026-11-24). Record new UI decisions in Lampiran A §11 instead of creating new plans.
+1. **HIG & design truth:** [docs/design/works-design.md](../design/works-design.md) is the sole UI design truth (wins over older plans). Record new UI decisions in Lampiran A §11 instead of creating new plans.
 2. **Mockup parity:** HTML mockups (`docs/design/mockup-*.html`) are visual & behavioral truth unless overridden by the owner or `works-design.md`. Features not drawn in any mockup require an insert mockup approved by the owner before implementation.
 3. **Owner visual gates:** Ask the owner for every visual choice via multiple-choice with the recommended option first (`(Recommended)`). For numbered feedback + images, number `N` always maps strictly to attached photo `N` by order; verify if counts mismatch.
 4. **Enforced by linter (do not duplicate in prose):** Token-only classes, forbidden raw colors/palette/sizes/radii/`transition-all`/`z-*`/focus-rings, raw `<button>`/`<select>`/`<pre>`, `window.alert/confirm/prompt`, `i18n`, and direct `sonner` imports are enforced mechanically by `apps/ui/eslint.config.js` and `apps/ui/src/design-tokens.test.ts`.

@@ -1,5 +1,5 @@
 # 25.5 Katalog dan unduh model Ollama (backend, KL-5)
-- Status: PR #763 terbuka, head 83adeb78 (merge origin/main 19aed3c6, memuat 25.4 dan PR #764); CI hijau di run 45769592972: `ci-ok` pass, `backend (shard 1/2)` 24m27s, `backend (shard 2/2)` 19m25s, `ui-desktop` 7m25s; siap merge dengan izin pemilik
+- Status: selesai (sebelumnya: PR #763 terbuka, head 83adeb78 (merge origin/main 19aed3c6, memuat 25.4 dan PR #764); CI hijau di run 45769592972: `ci-ok` pass, `backend (shard 1/2)` 24m27s, `backend (shard 2/2)` 19m25s, `ui-desktop` 7m25s; siap merge dengan izin pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 (worker lanjutan 25.5: merge origin/main + CI dua shard)
 - Branch / worktree: fase-25-5-katalog-ollama di D:\Works-AI-Agent\fase-25-5-katalog-ollama
 - Langkah terakhir selesai: katalog 10 entri terverifikasi dari halaman resmi ollama.com (2026-11-26), `local_models.py`, tiga rute (blok terpisah di akhir `routers/providers.py`), 50 test di `test_local_models.py`, inventaris rute + kontrak OpenAPI, dokumen (api-endpoints, error-handling, providers, environment, code-map); perbaikan tinjauan kode (batal saat menyambung = `pull_cancelled`, `START_TIMEOUT`, cek disk memperhitungkan model terpasang, path dibuang dari teks galat Ollama)

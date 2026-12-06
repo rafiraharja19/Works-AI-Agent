@@ -1,5 +1,5 @@
 # 22.2-f0 Mockup unduh model lokal
-- Status: mockup DISETUJUI pemilik 2026-11-24 (PR 748)
+- Status: selesai (sebelumnya: mockup DISETUJUI pemilik 2026-11-24 (PR 748); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-24 (Works Planner)
 - Branch / worktree: fase-22-2-f0-mockup-unduh di D:\Works-AI-Agent\fase-22-2-f0-mockup-unduh
 - Langkah terakhir selesai: kartu "Get Ollama models", ConfirmDialog unduh, keadaan katalog, langkah 3 sheet Ollama, menu LM Studio, dan grup Cloud ditambahkan ke `docs/design/mockup-fase-22.html` (Settings › Models & keys, tata letak 22.2-r)

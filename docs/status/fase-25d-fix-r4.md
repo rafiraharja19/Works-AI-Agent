@@ -1,6 +1,6 @@
 # Status: Fase 25d perbaikan R-4 (warna hex di luar token)
 
-- Status: menunggu CI `ci-ok` (PR #811 dibuka; merge menunggu koordinator/pemilik)
+- Status: selesai (sebelumnya: menunggu CI `ci-ok` (PR #811 dibuka; merge menunggu koordinator/pemilik); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-01 (worker Orca Antigravity)
 - Branch / worktree: `fix-25d-r4` di `D:\Works-AI-Agent\fix-25d-r4`
 - Rujukan: `docs/status/audit-fase-25d.md` (temuan R-4), `docs/design/works-design.md` §13 & Lampiran A §11.

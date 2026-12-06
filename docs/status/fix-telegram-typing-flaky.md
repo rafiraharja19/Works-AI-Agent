@@ -1,6 +1,6 @@
 # Status: Stabilkan tes `test_typing_is_refreshed_while_the_turn_runs` (`fix-telegram-typing-flaky`)
 
-- Status: siap PR (menunggu CI `ci-ok` dan merge pemilik)
+- Status: selesai (sebelumnya: siap PR (menunggu CI `ci-ok` dan merge pemilik); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-02 07:36 WIB (worker Orca Works Backend, Antigravity)
 - Branch / worktree: `fix-telegram-typing-flaky` di `D:\Works-AI-Agent\fix-telegram-typing-flaky`
 - Rujukan: CI `main` merah di `0b086734` (run 46777327331, backend shard 3/4), persetujuan pemilik 2026-12-02 (item 55).

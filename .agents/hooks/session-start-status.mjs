@@ -147,10 +147,18 @@ function buildStatusBoard(repoDir) {
     lines.push(`  ... (+${worktrees.length - MAX_WORKTREES} worktree lainnya)`);
   }
 
-  // One git log call for latest commit touching each docs/status/*.md across all refs (newest first).
+  // Scan only HEAD and refs NOT yet merged into origin/main (avoids hundreds of ghost statuses from merged branches).
+  const baseRef = git(repoDir, ['rev-parse', '--verify', 'origin/main']) ? 'origin/main' : 'HEAD';
+  const unmergedRefs = git(
+    repoDir,
+    ['for-each-ref', '--no-merged', baseRef, '--format=%(refname)', 'refs/heads', 'refs/remotes/origin'],
+    8000,
+  )
+    .split(/\r?\n/)
+    .filter(Boolean);
   const logOut = git(
     repoDir,
-    ['log', '--all', '--diff-filter=AMR', '--name-only', '--format=C %H\t%D', '--', 'docs/status/'],
+    ['log', 'HEAD', ...unmergedRefs, '--diff-filter=AMR', '--name-only', '--format=C %H\t%D', '--', 'docs/status/'],
     10000,
   );
   const latestByFile = new Map();

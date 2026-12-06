@@ -1,5 +1,5 @@
 # Orca hemat token
-- Status: menunggu pemilik (PR terbuka, menunggu merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, menunggu merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 (sesi worktree chore-orca-hemat-token, Sonnet 5.5)
 - Branch / worktree: chore-orca-hemat-token di D:\VSCode\Works-AI-Agent\.claude\worktrees\chore-orca-hemat-token-4559d0
 - Langkah terakhir selesai: orca-workflow.md §2 + subbagian Hemat token, orca-bot-profiles.md matriks + salinan live SOUL/MEMORY (Planner, orchestrator-2, backup)

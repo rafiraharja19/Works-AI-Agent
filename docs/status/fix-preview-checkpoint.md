@@ -1,6 +1,6 @@
 # Perbaikan pratinjau berkas checkpoint & view diff khusus (`fix-preview-checkpoint`, irisan 3 UI)
 
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 23:16 WIB (worker Antigravity `orca_session_id:62823f9f`, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fix-preview-checkpoint` di `D:\Works-AI-Agent\fix-preview-checkpoint`
 - Langkah terakhir selesai: implementasi A1 (pratinjau visual checkpoint via `GET /api/checkpoints/{id}/content`), B1 (`DiffPreviewModal` khusus memakai `ChatDiffView` tanpa `ChatArtifactDocument`), perbaikan hunk header `invertRestoreDiff()`, unit test Vitest baru `checkpoint-preview.test.ts`, verifikasi `typecheck`/`lint`/Vitest/build, dan uji Electron nyata 3 tema (`light`, `dark`, `tasku-light`) + 2 ukuran (`1280x800`, `720x800`)

@@ -1,5 +1,5 @@
 # CI keamanan (gitleaks + audit dependency)
-- Status: menunggu pemilik (merge)
+- Status: selesai (sebelumnya: menunggu pemilik (merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-30 (sesi worktree fix-ci-keamanan, Sonnet 5.5)
 - Branch / worktree: fix-ci-keamanan di D:\VSCode\Works-AI-Agent\.claude\worktrees\fix-ci-keamanan-269e02
 - Langkah terakhir selesai: allowlist dipasang; run pull_request 46376517135 HIJAU (gitleaks: no leaks found, 1886 commit; audit selesai)

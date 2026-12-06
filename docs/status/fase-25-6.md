@@ -1,5 +1,5 @@
 # 25.6 Key pool: batas 50, impor, metrik per kunci (backend, D1, KB-1)
-- Status: siap commit & buka PR (implementasi, 33 tes `test_key_pool`, 7 tes `test_logging_privacy`, sinkronisasi dokumen, kontrak OpenAPI, serta tinjauan kode & keamanan selesai)
+- Status: selesai (sebelumnya: siap commit & buka PR (implementasi, 33 tes `test_key_pool`, 7 tes `test_logging_privacy`, sinkronisasi dokumen, kontrak OpenAPI, serta tinjauan kode & keamanan selesai); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 (worker Antigravity, Gemini 4 Neon High)
 - Branch / worktree: fase-25-6-key-pool di D:\Works-AI-Agent\fase-25-6-key-pool
 - Langkah terakhir selesai: menyelesaikan batas 50 kunci (`MAX_KEYS = 50`, `MAX_EXTRA_KEYS = 49`), `POST /api/providers/{provider_id}/keys/import` (pembacaan streaming terbatas 513 KiB / 128 KiB teks, pola per `kind`, dedupe tersimpan + dalam kiriman, atomik via `secret_store.atomic()`, `409 key_limit`), metrik proses per kunci di `public_keys()` (`hint` `…abcd`, `calls`, `tokens`, `last_error_code`, `cooldown_until`, `cooldown_seconds`), pembersihan memori saat kunci/provider dihapus, 33 tes `test_key_pool.py`, 7 tes `test_logging_privacy.py`, sinkronisasi `api-endpoints.md`, `error-handling.md`, `providers.md`, `code-map.md`, dan `test_route_inventory.py` (SHA `be84b17e9fee96043ce33cc7384990bb866bc54dccad1045e8d83b8e573bbfe7`)

@@ -1,5 +1,5 @@
 # 14b 7.9a Explain
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-10 (sesi p7-9-explain, Sonnet 5.5)
 - Branch / worktree: fase-14b-p7-9-explain di .claude/worktrees/fase-14b-p7-9-explain-10564e
 - Langkah terakhir selesai: 7.9a dikerjakan dan diuji (penanda Highlight API, popover, toolbar Copy, DELETE catatan); PR dibuka ke main.

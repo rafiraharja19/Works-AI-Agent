@@ -1,4 +1,5 @@
 # L9.5b/L9.5c — pembersihan disk dan branch (status)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Sesi: `claude/fase-14b-l9-5-bersih-f979e2`. Tanggal inventaris: 2026-11-17 (fetch `origin` sesudah rilis 1.10.0).
 **Berhenti atas arahan main chat** (L9.6 dikerjakan dulu). Tahap 2 baru sebagian: hanya worktree; Temp, cache, branch BELUM disentuh.

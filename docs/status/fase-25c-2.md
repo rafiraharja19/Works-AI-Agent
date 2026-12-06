@@ -1,6 +1,6 @@
 # 25c.2 Fokus tanpa cahaya (UI)
 
-- Status: implementasi, tes lokal, dan uji Electron nyata selesai (23/23 lulus); siap commit, push, dan buka PR
+- Status: selesai (sebelumnya: implementasi, tes lokal, dan uji Electron nyata selesai (23/23 lulus); siap commit, push, dan buka PR; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 (worker Antigravity, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fase-25c-2-fokus-tanpa-cahaya` di `D:\Works-AI-Agent\fase-25c-2-fokus-tanpa-cahaya`
 - Langkah terakhir selesai:

@@ -1,5 +1,5 @@
 # 14b 7.7 Chapters UI
-- Status: menunggu pemilik (PR terbuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-10 (sesi p7-7-chapters, Sonnet)
 - Branch / worktree: fase-14b-p7-7-chapters di .claude/worktrees/fase-14b-p7-7-chapters-72f28d
 - Langkah terakhir selesai: komponen, tes unit, uji Electron 60/60, screenshot di docs/status/uji-14b/p7-7/

@@ -1,5 +1,5 @@
 # 14b-L L6.2 skeleton, keadaan kosong, banner offline
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-16 (sesi l6-2-skeleton-offline, Sonnet)
 - Branch / worktree: fase-14b-l6-2-skeleton-offline di .claude/worktrees/fase-14b-l6-2-skeleton-offline-c55e61
 - Langkah terakhir selesai: implementasi + uji (vitest per berkas, Electron 18/18 + activity 100/100); PR dibuka

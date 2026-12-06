@@ -1,5 +1,5 @@
 # 14b 7.1 Activity stream (K4)
-- Status: menunggu pemilik (PR terbuka)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-10 (sesi p7-1-activity, Sonnet 5.5)
 - Branch / worktree: fase-14b-p7-1-activity di .claude/worktrees/fase-14b-p7-1-activity-124835
 - Langkah terakhir selesai: styling baris/kartu activity disamakan dengan mockup; tes vitest diperbarui

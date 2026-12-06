@@ -1,5 +1,5 @@
 # Dependency rentan (temuan audit keamanan.yml)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-30 (sesi worktree fix-dependency-rentan, Sonnet 5.5)
 - Branch / worktree: fix-dependency-rentan di D:\VSCode\Works-AI-Agent\.claude\worktrees\elated-kowalevski-0e0070
 - Langkah terakhir selesai: `requirements.lock` dinaikkan; pip-audit 71 -> 0 temuan

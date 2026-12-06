@@ -1,6 +1,6 @@
 # L9.3 Uji manual Electron: daftar gabungan (tahap A)
 
-- Status: tahap B selesai; triase L9.3b: dari 43 gagal, 41 lulus setelah skrip diperbarui/dijalankan ulang, 1 cek tersisa = cacat C1, 1 usang tidak diperbarui ([keputusan-l8/l9-3b.md](keputusan-l8/l9-3b.md)); uji tangan (H) ditunda ke pemilik.
+- Status: selesai (sebelumnya: tahap B selesai; triase L9.3b: dari 43 gagal, 41 lulus setelah skrip diperbarui/dijalankan ulang, 1 cek tersisa = cacat C1, 1 usang tidak diperbarui ([keputusan-l8/l9-3b.md](keputusan-l8/l9-3b.md)); uji tangan (H) ditunda ke pemilik.; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-16 (sesi l9-3-uji-manual, Sonnet 5.5)
 - Branch: `fase-14b-l9-3-uji-manual` (base `origin/fase-14b-l8-integrasi` @ 3c961b9a)
 - Rencana: [rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md) §L9.3; sumber butir "uji manual Electron" tiap sub-fase: [rencana-14b.md](../design/rencana-14b.md) §3.2 butir 5

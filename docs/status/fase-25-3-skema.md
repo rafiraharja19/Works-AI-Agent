@@ -1,5 +1,5 @@
 # 25.3 Skema `usage_calls.price_source` (DISETUJUI pemilik 2026-11-26)
-- Status: DISETUJUI pemilik 2026-11-26; migrasi dan kode belum dibuat (kode = 25.4)
+- Status: selesai (sebelumnya: DISETUJUI pemilik 2026-11-26; migrasi dan kode belum dibuat (kode = 25.4); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26
 - Branch / worktree: fase-25-3-katalog-model
 - Berikutnya: 25.4 (kode) setelah pemilik memerintahkan; migrasi `0079` ditulis di 25.4

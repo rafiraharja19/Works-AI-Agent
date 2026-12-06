@@ -55,7 +55,7 @@ Disalin dari rencana-fase-22.md §3 tanpa ubah isi, dengan tiga penyesuaian: cab
 > - Tiap irisan dibuka dengan **audit mini** (≤ 30 menit, hanya baca): memastikan nama berkas dan fungsi di kolom Berkas masih benar pada `main` saat itu. Nama berkas di sini diambil pada HEAD `477c0327`; 14c akan mengubah sebagian. Bila berbeda jauh, sesi berhenti dan melapor.
 > - Uji: bertahap ringan. Backend lewat `run_offline_tests.py` per berkas test yang disentuh; UI lewat vitest per folder (`maxWorkers=2`); suite penuh di CI. Irisan UI diuji di Electron nyata, terang dan gelap, lebar 720/1280/1920, semua keadaan yang ada di mockup. Paling banyak tiga uji Electron bersamaan.
 > - Skrip tidak pernah menyentuh database aplikasi; uji memakai `WORKS_DATA_DIR` sementara.
-> - UI: token dan komponen bersama saja, teks Inggris sentence case, satu tombol primary per pane, teks tampil dibuat klien dari `kind`/`code` (K6). Kasus baru dicatat di `apple-design.md` §11 oleh irisan yang membuatnya.
+> - UI: token dan komponen bersama saja, teks Inggris sentence case, satu tombol primary per pane, teks tampil dibuat klien dari `kind`/`code` (K6). Kasus baru dicatat di `works-design.md` Lampiran A §11 oleh irisan yang membuatnya.
 > - Fitur berisiko mati bawaan. Irisan keamanan (bertanda 🔒) diaudit dengan skill yang disebut sebelum PR dibuka.
 > - Migrasi: nomor kosong berikutnya saat dokumen ini ditulis adalah `0076`; nomor pasti diambil saat irisan dimulai.
 > - **Teks UI baru di semua irisan** (Fase 22, 22U, 23) sudah mengikuti keputusan teks: agen disebut "Works" (KT-1); tanggal lewat pembantu `formatWhen()` dari U-0, tidak `toLocaleString()` tanpa locale; "…" bukan "..."; sentence case; istilah ramah dari kamus berikut (KU-1):

@@ -1,5 +1,5 @@
 # 11.2a Audit masukan demo pemilik
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-14 (sesi p11-2a, Sonnet)
 - Branch / worktree: fase-14b-p11-2a-audit-masukan di .claude/worktrees/fase-14b-p11-2a-audit-masukan-634a03
 - Langkah terakhir selesai: audit 6 butir + laporan + PNG Electron 1280 terang/gelap (PR laporan terbuka)

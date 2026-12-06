@@ -1,6 +1,6 @@
 # Fase 25b.22: skrip dan Esc di pratinjau HTML
 
-- Status: menunggu merge
+- Status: selesai (sebelumnya: menunggu merge; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-03 WIB (sesi 25b.22, Sonnet)
 - Branch / worktree: fase-25b-22-pratinjau di D:\Works-AI-Agent\fase-25b-22-pratinjau
 - Langkah terakhir selesai: perbaikan skrip dan Esc, test, uji Electron, bukti

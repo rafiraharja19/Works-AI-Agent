@@ -1,5 +1,5 @@
 # 25.8 UI katalog accordion dan progress bar (asal 22.2-g)
-- Status: implementasi, tes lokal, dan uji Electron nyata selesai; siap commit, push, dan buka PR
+- Status: selesai (sebelumnya: implementasi, tes lokal, dan uji Electron nyata selesai; siap commit, push, dan buka PR; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 (worker Antigravity, Gemini 4 Neon Medium)
 - Branch / worktree: fase-25-8-ui-katalog-ollama di D:\Works-AI-Agent\fase-25-8-ui-katalog-ollama
 - Langkah terakhir selesai: implementasi `local-model-catalog.tsx`, integrasi di `provider-quick-add.tsx` dan `providers-section.tsx`, klien SSE `settings-api.ts` + `describe-error.ts`, varian `info` di `Badge` (`kit.tsx`) & slot detail di `ConfirmDialog`, IPC desktop `local-app:open-lm-studio` (`path-ipc.mjs`, `main.mjs`, `preload.cjs`, `api.ts`, `open-path.test.mjs`), pembaruan `works-design.md` Lampiran A §11, Vitest (`local-model-catalog.test.tsx`, `provider-quick-add.test.tsx`, `models-keys-pane.test.tsx`, `primary-buttons.test.ts`, `design-tokens.test.ts`, seluruh folder `settings`), `test_docs_sync` (4/4), unit test desktop (84/84), serta uji interaksi Electron nyata dengan Ollama nyata (20/20 lulus, light & dark, 720/1280/1920, unduh `nomic-embed-text:v1.5` sampai terpasang & terdaftar; bukti di `docs/status/komparasi/bukti/fase-25-8/`).

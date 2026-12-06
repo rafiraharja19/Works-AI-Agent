@@ -1,5 +1,5 @@
 # Perbaikan tes email race (21.6-8)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-19 (sesi fix-tes-email-race, Sonnet)
 - Branch / worktree: claude/fix-tes-email-race-6ac569 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fix-tes-email-race-6ac569
 - Langkah terakhir selesai: tes diubah deterministik; PR dibuka

@@ -1,5 +1,5 @@
 # Insiden DB setelah update 1.9.7 → 1.10.0 (2026-11-17)
-- Status: menunggu pemilik (langkah manual penempatan berkas pulihan)
+- Status: selesai (sebelumnya: menunggu pemilik (langkah manual penempatan berkas pulihan); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-17 02:00 WIB (sesi insiden-db, Sonnet)
 - Branch / worktree: claude/insiden-db-1-10-0-72e0c8 di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-l-ci-1-percepat-ci-f6da48
 - Langkah terakhir selesai: pemulihan ke berkas baru, verifikasi backend 1.10.0 pada salinan, analisis akar masalah, perbaikan backup 0 byte

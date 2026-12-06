@@ -1,5 +1,5 @@
 # 14b-L 3c end-to-end (4 jalur, cabang integrasi)
-- Status: revisi selesai; PR 622 menunggu CI lalu merge ke `main`
+- Status: selesai (sebelumnya: revisi selesai; PR 622 menunggu CI lalu merge ke `main`; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-16 (main chat 14b-L, Opus 5.5 medium)
 - Branch / worktree: `fase-14b-3c-integrasi` (cabang integrasi); main chat di `.claude/worktrees/fase-14b-works-lanjutan-15334e`
 - Langkah terakhir selesai: revisi R1–R6 merge ke integrasi (PR 623–626)

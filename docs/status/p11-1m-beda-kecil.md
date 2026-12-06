@@ -1,5 +1,5 @@
 # 14b 11.1m Beda Kecil sisa ikut mockup
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-13 (sesi p11-1m, Sonnet 5.5)
 - Branch / worktree: fase-14b-p11-1m-beda-kecil (PR dibuka) di .claude/worktrees/fase-14b-p11-1m-beda-kecil-0970d1
 - Langkah terakhir selesai: T1, ST6/T5, SB5, SR4, N3, SB3, G6, G7 dikerjakan; tes backend 5061 OK, vitest 1340 lulus, typecheck dan lint bersih; sapuan gerbang 7 seksi 0 galat konsol

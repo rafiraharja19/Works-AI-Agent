@@ -1,5 +1,5 @@
 # 14b 10.3 Kartu download dan submit (15.7e)
-- Status: menunggu pemilik (PR dibuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR dibuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-11 (sesi p10-3-kartu-download-submit, Sonnet 5.5)
 - Branch / worktree: fase-14b-p10-3-kartu-download-submit di .claude/worktrees/clever-heyrovsky-d4c32e
 - Langkah terakhir selesai: `browser_control.risk_of/risk_card` + `plan()` wajib kartu untuk unduhan dan submit di semua mode; tes `test_browser_risk.py`

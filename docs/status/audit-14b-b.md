@@ -1,5 +1,5 @@
 # Audit retroaktif 14b kelompok B (blok konten dan side chat)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-04 20:50 WIB (sesi audit-b, Sonnet)
 - Branch / worktree: fase-14b-audit-b di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-audit-b-17a0aa
 - Langkah terakhir selesai: laporan 14b-10b (N14b-60..66) dan 14b-10c (N14b-67..70) di `docs/status/komparasi/`; PR draf dibuka

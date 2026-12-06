@@ -1,6 +1,6 @@
 # 14b 8.2a Nav Settings (5C)
 
-- Status: menunggu pemilik (PR dibuka, tidak di-merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR dibuka, tidak di-merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-10 (sesi p8-2a-nav-settings, claude-haiku-5-5)
 - Branch / worktree: fase-14b-p8-2a-nav-settings di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p8-2a-nav-settings-5a9153
 - Langkah terakhir selesai: nav sesuai keputusan pemilik; tes pane, typecheck, lint, Electron 84/84 (1280/1712/1024/760, terang+gelap)

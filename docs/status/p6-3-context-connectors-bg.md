@@ -1,5 +1,5 @@
 # 14b 6.3 Context, Connectors, Background
-- Status: menunggu pemilik (PR dibuka, belum di-merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR dibuka, belum di-merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-09 (sesi p6-3-context-connectors-bg, claude-haiku-5-5)
 - Branch / worktree: claude/fase-14b-p6-3-context-connectors-bg-1f9a1a di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p6-3-context-connectors-bg-1f9a1a
 - Langkah terakhir selesai: gaya kartu Context, Connectors, Background; uji typecheck, lint, vitest, Electron 28/28

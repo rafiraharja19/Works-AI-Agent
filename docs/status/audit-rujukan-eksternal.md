@@ -1,5 +1,5 @@
 # Audit Works + 6 repo rujukan, rencana adopsi
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-17
 - Branch / worktree: claude/works-audit-adoption-plan-86b24f di D:\VSCode\Works-AI-Agent\.claude\worktrees\works-audit-adoption-plan-86b24f
 - Langkah terakhir selesai: temuan terbuka dibahas dengan pemilik (KI-1..KI-4, KT-15..KT-17, waktu K-10). 14c dipindah ke rencana-fase-22.md §5 (14c-0..14c-8, gelombang GC1-GC7, R0); L10 di rencana-14b-lanjutan ditandai pindah; mockup steer 14c-0 (tab "Steer (14c)") disetujui pemilik

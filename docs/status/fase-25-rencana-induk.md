@@ -1,5 +1,5 @@
 # Fase 25 Rencana induk 25–34 + mockup UI
-- Status: Tahap B selesai + Fase 25b (komponen chat) dilebur; PR dokumen siap ditinjau; BERHENTI menunggu izin merge
+- Status: selesai (sebelumnya: Tahap B selesai + Fase 25b (komponen chat) dilebur; PR dokumen siap ditinjau; BERHENTI menunggu izin merge; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-24 (Works Planner)
 - Branch / worktree: fase-25-rencana-induk di D:\Works-AI-Agent\fase-25-rencana-induk
 - Langkah terakhir selesai: audit 7 dokumen, keputusan KB-1..9, pilihan visual mockup (di bawah), revisi mockup ke acuan desain Works (PR 750, 2026-11-24)

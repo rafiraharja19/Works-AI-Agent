@@ -1,5 +1,5 @@
 # 14b 9.9a Permukaan kode chat (kartu izin dan diff)
-- Status: menunggu pemilik (PR terbuka, menunggu CI dan merge oleh main chat)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, menunggu CI dan merge oleh main chat); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-12 (sesi p9-9a-permukaan-chat, Sonnet)
 - Branch / worktree: claude/fase-14b-p9-9a-permukaan-chat-213226 di .claude/worktrees/fase-14b-p9-9a-permukaan-chat-213226
 - Langkah terakhir selesai: `CodeView` diperluas (`unifiedDiff`, varian `card`, `onScroll`); `DiffBlock`, `CommandBlock`, dan `ChatDiffView` memakainya; tema kode punya `diffAddMark`/`diffRemoveMark`; vitest 170 berkas / 1279 tes hijau; Electron `p9-9a-permukaan-chat-interaksi.mjs` 68/68.

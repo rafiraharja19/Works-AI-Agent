@@ -1,6 +1,6 @@
 # Status: Perbaikan R-2 dan R-3 Fase 25d (skrip uji Electron)
 
-- Status: siap PR (menunggu CI `ci-ok` dan merge pemilik)
+- Status: selesai (sebelumnya: siap PR (menunggu CI `ci-ok` dan merge pemilik); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-01 (worker Orca Antigravity)
 - Branch / worktree: `fix-25d-r23` di `D:\Works-AI-Agent\fix-25d-r23`
 - Rujukan: `docs/status/audit-fase-25d.md` (temuan rendah R-2 dan R-3), persetujuan pemilik 2026-12-01 (item 48).

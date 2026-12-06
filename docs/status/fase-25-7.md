@@ -1,5 +1,5 @@
 # 25.7 Statistik gaya, backend (asal 22.3-d, migrasi 0078)
-- Status: PR dibuka (lihat PR); gerbang lokal hijau kecuali 1 gagal lama
+- Status: selesai (sebelumnya: PR dibuka (lihat PR); gerbang lokal hijau kecuali 1 gagal lama; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-25 (sesi Orca, Sonnet)
 - Branch / worktree: fase-25-7-statistik-gaya di D:\Works-AI-Agent\fase-25-7-statistik-gaya
 - Langkah terakhir selesai: migrasi 0078 (DDL identik dengan docs/status/fase-22-3d0.md), `store/usage_calls.record()` menulis baris gaya di transaksi yang sama, `style_stats.py`, `GET /api/usage/style`, `test_style_stats.py`, dokumen sinkron

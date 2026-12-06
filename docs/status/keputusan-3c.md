@@ -1,4 +1,5 @@
 # Keputusan 3c untuk ditinjau pemilik
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Alur: [rencana-3c-jalur.md](../design/rencana-3c-jalur.md). Sesi menambah baris di sini setiap memilih opsi rekomendasi tanpa bertanya. Pemilik meninjau saat revisi akhir.
 

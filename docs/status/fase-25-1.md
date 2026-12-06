@@ -1,5 +1,5 @@
 # 25.1 Preset model gratis (KL-6)
-- Status: PR dibuka, menunggu CI/merge
+- Status: selesai (sebelumnya: PR dibuka, menunggu CI/merge; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-25 (sesi lanjutan worker 25.1)
 - Branch / worktree: fase-25-1-preset-gratis di D:\Works-AI-Agent\fase-25-1-preset-gratis
 - Langkah terakhir selesai: audit mini loader 22.2-a, verifikasi dokumentasi resmi OpenRouter (:free) dan Nous Portal (2026-11-25), tabel sumber di docs/design/verifikasi-preset-provider.md; main digabung (termasuk perbaikan curator 0dac4e1e); uji terarah 30/30
