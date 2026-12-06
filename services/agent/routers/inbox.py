@@ -189,7 +189,7 @@ def _is_local_provider(item: dict[str, Any], local_hosts: tuple[str, ...]) -> bo
     return parts.scheme in ("http", "https") and (parts.hostname or "").lower() in local_hosts
 
 
-def setup_status() -> dict[str, Any]:
+def setup_status(*, check_docker: bool = True) -> dict[str, Any]:
     import provider_admin
 
     providers = provider_admin.list_providers()
@@ -200,7 +200,7 @@ def setup_status() -> dict[str, Any]:
         if item["enabled"] and (item["has_key"] or _is_local_provider(item, provider_admin.LOCAL_HOSTS))
     ]
     folders = len(audit.list_folders())
-    docker = executor.docker_available()
+    docker = executor.docker_available() if check_docker else False
     steps = [
         {"id": "provider", "done": bool(ready_providers), "required": True},
         {"id": "folders", "done": folders > 0, "required": False},
