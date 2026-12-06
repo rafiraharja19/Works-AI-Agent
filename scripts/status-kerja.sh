@@ -40,7 +40,10 @@ done
 echo "-- Worktree:"
 git worktree list 2>/dev/null | sed 's/^/  /'
 
-# Satu panggilan git untuk semua branch: commit terbaru yang menyentuh tiap berkas status.
+# Pindai hanya HEAD/main dan ref yang BELUM di-merge ke main (cegah status hantu dari ratusan branch lama).
+base_ref="HEAD"
+git rev-parse --verify origin/main >/dev/null 2>&1 && base_ref="origin/main"
+mapfile -t active_refs < <(git for-each-ref --no-merged "$base_ref" --format='%(refname)' refs/heads refs/remotes/origin 2>/dev/null)
 declare -A sha_of
 cur=""
 while read -r line; do
@@ -51,7 +54,7 @@ while read -r line; do
       [ -z "${sha_of[$line]}" ] && sha_of[$line]=$cur
       ;;
   esac
-done < <(git log --all --diff-filter=AMR --name-only --format='C %H' -- docs/status/ 2>/dev/null)
+done < <(git log HEAD "${active_refs[@]}" --diff-filter=AMR --name-only --format='C %H' -- docs/status/ 2>/dev/null)
 
 echo "-- Alur kerja belum selesai:"
 n=0

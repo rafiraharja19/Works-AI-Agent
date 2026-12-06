@@ -1,6 +1,6 @@
 # Status: Fase 25d.5b Picker Drive di dalam Works
 
-- Status: **digantikan oleh `fix-picker-drive-modal` (2026-12-01, keputusan pemilik Opsi A: kembali ke browser sistem ADR §10 D-1 b1)** — riwayat PR #803 (merge 2026-11-28) dipertahankan di bawah; kode modal dan skrip `25d-5b-picker-modal.mjs` telah dihapus bersih. Lihat `docs/status/fix-picker-drive-modal.md`.
+- Status: selesai (sebelumnya: **digantikan oleh `fix-picker-drive-modal` (2026-12-01, keputusan pemilik Opsi A: kembali ke browser sistem ADR §10 D-1 b1)** — riwayat PR #803 (merge 2026-11-28) dipertahankan di bawah; kode modal dan skrip `25d-5b-picker-modal.mjs` telah dihapus bersih. Lihat `docs/status/fix-picker-drive-modal.md`.; ditutup batch hygiene 2026-12-06)
 - Branch: `fase-25d-5b-picker-dalam-works` (dari `main` setelah #800). Keputusan pemilik 2026-11-28: opsi A, jendela Picker di dalam Works.
 
 ## Perubahan

@@ -1,5 +1,5 @@
 # Fase 25b.23: Konfirmasi hapus pada Approve all
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-03 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: `fase-25b-23-konfirmasi` di `D:/Works-AI-Agent/fase-25b-23-konfirmasi`
 - Langkah terakhir selesai: pilihan B diimplementasikan dan diverifikasi; PR #847 ke `main` dibuka (https://github.com/rafiraharja19/Works-AI-Agent/pull/847).

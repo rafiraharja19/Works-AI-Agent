@@ -1,5 +1,5 @@
 # 14b 10.8 Katalog bertanda (PR 127)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-12 (sesi p10-8, Sonnet)
 - Branch / worktree: katalog-manifes-bertanda (PR 127), dikerjakan dari claude/fase-14b-p10-8-katalog-bertanda-0130df
 - Langkah terakhir selesai: origin/main digabung; kunci Ed25519 dibuat atas izin pemilik; kunci publik dipasang di `PUBLIC_KEYS_B64`; verifikasi lulus untuk manifes bertanda dan gagal untuk yang diubah.

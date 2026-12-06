@@ -1,5 +1,5 @@
 # Perbaikan tes curator bergantung jam (fix-tes-curator-jam)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-25 (sesi fix-tes-curator-jam, Sonnet, Works Debugger)
 - Branch / worktree: fix-tes-curator-jam di D:\Works-AI-Agent\fix-tes-curator-jam
 - Langkah terakhir selesai: tes `ApiTests` membekukan jam curator di `NOW`; PR #753 dibuka

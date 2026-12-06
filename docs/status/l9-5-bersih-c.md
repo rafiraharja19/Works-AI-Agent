@@ -1,4 +1,5 @@
 # L9.5c — inventaris temp/cache disk C: (hanya daftar)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Diukur 2026-11-17, hanya baca (tidak ada berkas C: yang dihapus/dipindah/diubah). C: terpakai 151,3 GB, bebas 30,5 GB.
 Aturan pemilik: berkas di C: dihapus hanya dengan izin per kandidat. Kolom "aman?" = ya (cache dapat dibangun ulang), tanya (perlu izin/keputusan pemilik), tidak.

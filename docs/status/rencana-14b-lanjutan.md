@@ -1,5 +1,5 @@
 # Rencana lanjutan 14b (L0–L10)
-- Status: berjalan; L0–L7 selesai (3c lewat PR 622); L8 berjalan lewat cabang integrasi `fase-14b-l8-integrasi`
+- Status: selesai (sebelumnya: berjalan; L0–L7 selesai (3c lewat PR 622); L8 berjalan lewat cabang integrasi `fase-14b-l8-integrasi`; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-16 (main chat 14b-L, Opus 5.5 medium)
 - Branch / worktree: satu branch per sub-phase `fase-14b-l<id>-<slug>` dari `origin/main`; main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`
 - Langkah terakhir selesai: 3c (L3–L7) + revisi R1–R6 merge ke `main` lewat PR 622 (`5c2fb4e4`), CI main hijau (run 43776989424)

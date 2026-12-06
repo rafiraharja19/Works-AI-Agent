@@ -1,5 +1,5 @@
 # 14b T8 Tes timing test_stream_offload
-- Status: berjalan (PR dibuka, menunggu CI dan merge pemilik)
+- Status: selesai (sebelumnya: berjalan (PR dibuka, menunggu CI dan merge pemilik); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-10 (sesi t8-stream-offload, Sonnet 5.5)
 - Branch / worktree: fase-14b-t8-stream-offload di .claude/worktrees/fase-14b-t8-stream-offload-b5e741
 - Langkah terakhir selesai: tes `test_stream_offload` diubah dari ambang waktu dinding ke bukti urutan

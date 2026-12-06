@@ -1,4 +1,5 @@
 # Status: fase-25c-perbaikan-ui
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 ## Posisi (2026-11-27)
 - Tahap A selesai: mockup `docs/design/mockup-fase-25c.html` T1 sampai T14 disetujui pemilik (item Orca 22).

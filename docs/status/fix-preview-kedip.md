@@ -1,6 +1,6 @@
 # Perbaikan kartu pratinjau berkas berkedip (Irisan 1, UI)
 
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 22:14 WIB (worker Antigravity `orca_session_id:2880088f`, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fix-preview-kedip` di `D:\Works-AI-Agent\fix-preview-kedip`
 - Langkah terakhir selesai: perbaikan UI selesai (`chat-artifact-document.tsx`, `chat-store.ts`, `chat-file-preview-panel.tsx`, `chat.tsx`), unit test Vitest + `typecheck` + `lint` hijau, dan uji Electron nyata 3 tema (`light`, `dark`, `tasku-light`) >10 detik lulus 0 remount & gulir utuh

@@ -168,6 +168,32 @@ class RepoHygieneTests(unittest.TestCase):
         mjs = (REPO_ROOT / ".agents" / "hooks" / "session-start-status.mjs").read_text(encoding="utf-8")
         self.assertIn("PERINGATAN MEMORI BENGKAK", sh)
         self.assertIn("PERINGATAN MEMORI BENGKAK", mjs)
+        self.assertIn("--no-merged", sh)
+        self.assertIn("--no-merged", mjs)
+
+    def test_active_rules_and_code_do_not_mention_retired_apple_design(self) -> None:
+        self_path = Path(__file__).resolve()
+        active_docs = [REPO_ROOT / rel for rel in _CONTRACT_FILES]
+        hits: list[str] = []
+        for path in active_docs:
+            if "apple-design.md" in path.read_text(encoding="utf-8", errors="replace").lower():
+                hits.append(path.relative_to(REPO_ROOT).as_posix())
+        for base, patterns in (
+            (REPO_ROOT / "services" / "agent", ("*.py",)),
+            (REPO_ROOT / "apps" / "ui" / "src", ("*.ts", "*.tsx")),
+            (REPO_ROOT / "apps" / "desktop" / "src", ("*.js", "*.mjs", "*.cjs")),
+        ):
+            if not base.is_dir():
+                continue
+            for pat in patterns:
+                for fp in base.rglob(pat):
+                    if fp.resolve() == self_path:
+                        continue
+                    if any(part in {".venv", "node_modules", "dist", "__pycache__"} for part in fp.parts):
+                        continue
+                    if "apple-design.md" in fp.read_text(encoding="utf-8", errors="replace").lower():
+                        hits.append(fp.relative_to(REPO_ROOT).as_posix())
+        self.assertEqual(hits, [], f"Rujukan apple-design.md (pensiun) masih ada di aturan aktif/kode: {hits}")
 
 
 if __name__ == "__main__":

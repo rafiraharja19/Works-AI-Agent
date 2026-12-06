@@ -1,4 +1,5 @@
 # Audit Fase 25c dan Persiapan Rilis 1.12.1 (25c.9)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Tanggal audit: **2026-11-27**  
 Head diaudit: `cc32b63b` (`main`, setelah seluruh PR 25c.1–25c.8 di-merge; terakhir PR #780).  

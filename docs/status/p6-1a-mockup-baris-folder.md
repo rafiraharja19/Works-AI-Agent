@@ -1,5 +1,5 @@
 # 14b 6.1a Mockup baris folder kartu Environment
-- Status: menunggu pemilik (varian B dipilih; PR 358 disesuaikan)
+- Status: selesai (sebelumnya: menunggu pemilik (varian B dipilih; PR 358 disesuaikan); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-09 (sesi p6-1a-mockup-baris-folder, Sonnet 5.5)
 - Branch / worktree: fase-14b-p6-1a-mockup-baris-folder di .claude/worktrees/fase-14b-p6-1a-mockup-baris-folder-e25782
 - Langkah terakhir selesai: pemilik memilih B; varian A dan C dihapus dari mockup, gerbang, dan PNG; spec + PNG dibangun ulang, tes spec, test_docs_sync, audit CDP OK

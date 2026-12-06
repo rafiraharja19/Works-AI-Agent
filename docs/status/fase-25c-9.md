@@ -1,6 +1,6 @@
 # 25c.9 Audit fase 25c dan persiapan rilis 1.12.1
 
-- Status: audit fase 25c selesai, tangkapan layar tiga tema T1–T9 lengkap, dan berkas persiapan rilis 1.12.1 siap di PR
+- Status: selesai (sebelumnya: audit fase 25c selesai, tangkapan layar tiga tema T1–T9 lengkap, dan berkas persiapan rilis 1.12.1 siap di PR; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 (worker Antigravity, Gemini 4 Neon High — Works Auditor + Works Ops)
 - Branch / worktree: `fase-25c-9-audit-rilis` di `D:\Works-AI-Agent\fase-25c-9-audit-rilis`
 - Langkah terakhir selesai:

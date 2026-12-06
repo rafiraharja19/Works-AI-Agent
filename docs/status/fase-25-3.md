@@ -1,5 +1,5 @@
 # 25.3 Katalog model: skema price_source
-- Status: skema disetujui; 25.3 selesai setelah PR ini merge; kode = 25.4 (belum dimulai, tunggu perintah pemilik)
+- Status: selesai (sebelumnya: skema disetujui; 25.3 selesai setelah PR ini merge; kode = 25.4 (belum dimulai, tunggu perintah pemilik); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 (sesi worker, Haiku 5.5)
 - Branch / worktree: fase-25-3-katalog-model di D:\Works-AI-Agent\fase-25-3-katalog-model
 - Langkah terakhir selesai: keputusan skema disetujui pemilik 2026-11-26 (item 10); dokumen skema ditandai DISETUJUI di [fase-25-3-skema.md](fase-25-3-skema.md). Tidak ada berkas migrasi, tidak ada kode, tidak ada perubahan di `services/agent/`.

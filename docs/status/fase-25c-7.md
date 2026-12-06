@@ -1,5 +1,5 @@
 # Fase 25c.7 🔒 Chip berkas setelah `run_shell` (backend)
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 (sesi Orca task_e7d01f055c6a, Sonnet 5.5)
 - Branch / worktree: fase-25c-7-chip-berkas-run-shell di D:\Works-AI-Agent\fase-25c-7-chip-berkas-run-shell
 - Langkah terakhir selesai: implementasi + test lokal hijau (`test_shell_file_artifact_25c7`, 20 test, 2 skip symlink tanpa hak admin; test terkait hijau lewat `run_offline_tests.py -k`); `code-review` medium sudah diterapkan (daftar ekstensi jadi allowlist, baca satu `open` dengan batas, salinan dict di resume)

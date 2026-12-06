@@ -1,5 +1,5 @@
 # Orca penyempurnaan: dokumen repo + profil 8 bot
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-24 (sesi worktree, Sonnet 5.5)
 - Branch / worktree: claude/chore-orca-penyempurnaan-902884 di D:\VSCode\Works-AI-Agent\.claude\worktrees\chore-orca-penyempurnaan-902884
 - Langkah terakhir selesai: bagian C (SOUL/MEMORY 8 bot dipangkas, di luar git) dan bagian B (workflow, profil, CLAUDE/AGENTS/GEMINI) di PR ini

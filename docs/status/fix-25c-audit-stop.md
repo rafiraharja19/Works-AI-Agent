@@ -1,5 +1,5 @@
 # Perbaikan L-25c-4: Audit log saat stop proses latar
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 21:44 WIB (worker Antigravity, Gemini 4 Neon High — Works Backend)
 - Branch / worktree: `fix-25c-audit-stop` di `D:\Works-AI-Agent\fix-25c-audit-stop`
 - Langkah terakhir selesai: implementasi pencatatan `audit_log` pada `POST /api/background/processes/{process_id}/stop` (`routers/background.py`), tambah 2 unit test di `test_background_processes_api.py`, sinkronisasi `services/agent/docs/api-endpoints.md`, dan verifikasi lokal (`test_background*` 41/41, `test_docs_sync` 4/4, `test_route_inventory` 3/3, `test_process_manager` + `test_remote_access` hijau, LF 0 CRLF, `rg -i "supabase|tasku"` 0 temuan)

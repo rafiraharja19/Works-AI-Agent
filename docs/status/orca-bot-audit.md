@@ -1,5 +1,5 @@
 # Audit setelan 8 bot Orca
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-24 (sesi chore-orca-bot-audit, Sonnet)
 - Branch / worktree: claude/chore-orca-bot-audit-24d8e1 di D:\VSCode\Works-AI-Agent\.claude\worktrees\chore-orca-bot-audit-24d8e1
 - Langkah terakhir selesai: SOUL (<=200 kata) + MEMORY `lanjut` live; doc disinkronkan; PR dibuka

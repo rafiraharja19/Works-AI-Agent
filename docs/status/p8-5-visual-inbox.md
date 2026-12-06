@@ -1,5 +1,5 @@
 # 14b 8.5 Visual Inbox
-- Status: menunggu pemilik (PR terbuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-12 (sesi p8-5, Sonnet 5.5)
 - Branch / worktree: fase-14b-p8-5-visual-inbox di .claude/worktrees/fase-14b-p8-5-visual-inbox-c3361d
 - Langkah terakhir selesai: item Inbox = `.item` mockup (hairline, radius 12, 12px 14px, ikon 30px r8 surface, judul 13/500, deskripsi 12, "From …" 11, tombol 12px), judul seksi `.sec`, "Updates" sebagai daftar `.ln`; gerbang 1.2 terang+gelap 1280/1712

@@ -1,5 +1,5 @@
 # 25.0 Pensiun apple-design.md (KB-10)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-25 08:37 WIB (sesi Works UI / Antigravity)
 - Branch / worktree: fase-25-0-pensiun-apple-design di D:\Works-AI-Agent\fase-25-0-pensiun-apple-design
 - Langkah terakhir selesai: `desktop-commands.test.ts` dan `settings-panes.test.tsx` dipindah ke `works-design.md` Lampiran A (`A5`, `A3.1`); rujukan aktif di `apps/ui`, `apps/desktop`, root docs, dan `docs/` diperbarui ke `works-design.md`; `docs/design/apple-design.md` dihapus; typecheck, lint, Vitest terdampak, `@works/desktop`, dan `test_docs_sync.py` lulus

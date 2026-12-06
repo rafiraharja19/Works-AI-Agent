@@ -1,6 +1,6 @@
 # Perbaikan CI UI: kerapuhan waktu `chat-16-lanjut-interaksi.mjs`
 
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 23:05 WIB (worker Antigravity `orca_session_id:4a1963e3`, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fix-ci-chat16` di `D:\Works-AI-Agent\fix-ci-chat16`
 - Langkah terakhir selesai: investigasi akar masalah + perbandingan pra/pasca PR #788 + penguatan `apps/desktop/test/chat-16-lanjut-interaksi.mjs` + verifikasi lokal (Vitest, typecheck, lint, desktop unit test, 5/5 `chat-16-lanjut-interaksi`, dan `fix-preview-kedip-interaksi`)

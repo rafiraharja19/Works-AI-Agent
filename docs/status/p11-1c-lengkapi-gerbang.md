@@ -1,5 +1,5 @@
 # 14b P11 · 11.1c Lengkapi gerbang mockup
-- Status: menunggu pemilik (PR terbuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-13 (sesi Sonnet 5.5, worktree 11.1c)
 - Branch / worktree: fase-14b-p11-1c-lengkapi-gerbang di D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-14b-p11-1c-lengkapi-gerbang-3e5ae7
 - Langkah terakhir selesai: 7 seksi gerbang + seed (`--demo`, `--gerbang`) + rekaman konsol/crash + keadaan crash-185; sweep penuh 11 seksi × 4 lebar × 2 tema; laporan dan PNG berdampingan di `docs/status/uji-14b/p11-1c/`.

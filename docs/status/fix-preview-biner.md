@@ -1,6 +1,6 @@
 # Perbaikan deteksi biner diff checkpoint, ketahanan FileArtifact, & endpoint konten checkpoint (`fix-preview-biner`, irisan 2 backend)
 
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 22:40 WIB (worker Antigravity `orca_session_id:2944febf`, Gemini 4 Neon High — Works Backend)
 - Branch / worktree: `fix-preview-biner` di `D:\Works-AI-Agent\fix-preview-biner`
 - Langkah terakhir selesai: implementasi 4 komponen backend, seluruh tes terfokus hijau (85/85 + `test_docs_sync` 4/4 + `test_route_inventory` 3/3 + `test_logging_privacy` + `test_run_rollback_21_6_10` + `test_shell_file_artifact_25c7`), suite penuh 2 shard lokal (shard 1/2: 2530/2530 lulus 0 gagal; shard 2/2: 3013/3014 lulus, 1 gagal pra-eksis pada `test_model_catalog` akibat resolusi `mtime_ns` NTFS pada panjang string error sama), sinkronisasi dokumen selesai

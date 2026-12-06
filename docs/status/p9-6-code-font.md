@@ -1,5 +1,5 @@
 # 14b 9.6 Code font dan Code font size
-- Status: menunggu pemilik (PR terbuka, CI runner offline; merge oleh main chat)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, CI runner offline; merge oleh main chat); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-11 (sesi p9-6-code-font, Sonnet 5.5)
 - Branch / worktree: claude/fase-14b-p9-6-code-font-ca4664 di .claude/worktrees/fase-14b-p9-6-code-font-ca4664
 - Langkah terakhir selesai: `--code-font-size` dan `--font-code`/`--font-code-user` menggantikan `CODE_TEXT_SIZE`/`BODY_TEXT_SIZE`/`CODE_FONT`; kartu Code font dan Code font size di Appearance; sapuan `code-size`; foto di docs/status/uji-14b/p9-6/.

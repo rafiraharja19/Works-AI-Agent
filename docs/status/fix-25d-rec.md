@@ -1,6 +1,6 @@
 # Status: Perbaikan Rekomendasi Audit Pasca-25d (`fix-25d-rec`, REC-1 sampai REC-4)
 
-- Status: **siap PR (menunggu CI `ci-ok` dan merge pemilik)**
+- Status: selesai (sebelumnya: **siap PR (menunggu CI `ci-ok` dan merge pemilik)**; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-01 (worker Orca Works Backend, Antigravity)
 - Branch / worktree: `fix-25d-rec` di `D:\Works-AI-Agent\fix-25d-rec`
 - Rujukan: `docs/status/audit-fase-25d-pasca.md` (REC-1 sampai REC-4), persetujuan pemilik 2026-12-01 (item 48).

@@ -1,5 +1,5 @@
 # 14b 6.6 Kartu Subagen di rail
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-09 (sesi p6-6-subagen, Sonnet)
 - Branch / worktree: claude/fase-14b-p6-6-subagen-5845fb di `.claude/worktrees/fase-14b-p6-6-subagen-5845fb`
 - Langkah terakhir selesai: kartu `subagents-card.tsx` terpasang di rail, tes vitest 7/7, Electron 36/36 (terang+gelap, 1280/1712)

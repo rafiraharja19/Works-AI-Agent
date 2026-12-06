@@ -1,5 +1,5 @@
 # 14b 7.9b-2 UI Explain dari seleksi + versi
-- Status: menunggu pemilik (PR dibuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR dibuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-12 (sesi p7-9b-2-ui-explain, Sonnet 5.5)
 - Branch / worktree: fase-14b-p7-9b-2-ui-explain di .claude/worktrees/fase-14b-p7-9b-2-ui-explain-6781da
 - Langkah terakhir selesai: UI lengkap (tombol Explain di toolbar seleksi, popover memuat/hasil/galat, Explain again, navigasi versi, batas 20 catatan, galat budget_exceeded); vitest 1328 lulus, typecheck dan lint 0 galat; Electron 109/109 di 1280/1488/1712 terang+gelap tanpa galat halaman.

@@ -1,4 +1,5 @@
 # fix-gemini-pool-client
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Branch `fix-gemini-pool-client`. Disetujui pemilik 2026-11-28 (item 50).
 

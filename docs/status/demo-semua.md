@@ -1,4 +1,5 @@
 # Daftar periksa demo hidup Works (semua perubahan Fase 14b di main)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Dipakai pemilik saat membuka demo hidup. Tiap baris = satu sub-fase atau irisan Fase 14b yang sudah merge ke `main` (sampai PR [#282](https://github.com/rafiraharja19/Works-AI-Agent/pull/282)). Kolom terakhir kosong: pemilik mengisi `terlihat` atau `tertinggal`.
 

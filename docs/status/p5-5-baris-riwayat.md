@@ -1,4 +1,5 @@
 # 14b 5.5 Baris riwayat terpilih dan titik status
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 - Branch: `claude/fase-14b-p5-5-baris-riwayat-fb5cb5` (worktree dari `origin/main` 5a47324c)
 - Brief: `docs/status/penugasan/p5-5-baris-riwayat.md` (branch `fase-14b-g4b-catatan`)

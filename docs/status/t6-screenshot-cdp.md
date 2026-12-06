@@ -1,5 +1,5 @@
 # 14b T6 Timeout CDP Page.captureScreenshot
-- Status: menunggu pemilik (PR terbuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-10 (sesi t6-screenshot-cdp, Sonnet 5.5)
 - Branch / worktree: fase-14b-t6-screenshot-cdp di .claude/worktrees/fase-14b-t6-screenshot-cdp-897475
 - Langkah terakhir selesai: akar ditemukan, helper `apps/desktop/test/cdp.mjs` diperbaiki, uji activity 3x dan p6-4 3x lulus
