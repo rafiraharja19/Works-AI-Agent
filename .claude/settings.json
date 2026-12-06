@@ -1,8 +1,16 @@
 {
+  "autoMemoryEnabled": false,
   "autoCompactWindow": 200000,
   "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
     "PONYTAIL_MAP": "0",
     "GRAPHIFY_BACKEND": "off"
+  },
+  "permissions": {
+    "deny": [
+      "Write(~/.claude/projects/D--VSCode-Works-AI-Agent/memory/**)",
+      "Edit(~/.claude/projects/D--VSCode-Works-AI-Agent/memory/**)"
+    ]
   },
   "hooks": {
     "SessionStart": [
