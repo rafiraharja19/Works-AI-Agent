@@ -24,6 +24,7 @@ TOOL_NAME = "request_connection"
 CONNECT_TOOL_NAMES = frozenset({TOOL_NAME})
 ALLOWED_ARGS = frozenset({"server", "reason"})
 DESKTOP_CHANNELS = ("desktop",)  # keputusan pemilik 2026-12-04: web-remote tidak bisa mengelola MCP
+SIGN_IN_LINK_CHANNELS = ("telegram", "whatsapp", "email")  # 26c.5: kanal pesan hanya meneruskan tautan sign-in OAuth sekali pakai
 CARD_STATES = ("sign_in", "missing_env", "approve", "install")
 CONNECT_ID, CANCEL_ID = "connect", "cancel"
 
@@ -248,8 +249,9 @@ def dispatch(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
         return _error("unknown_server", "There is no installed or catalog connector with that id."), None
     if state == "disabled":
         return _error("connector_disabled", f"The user turned {label} off. Ask them to enable it in Settings if the task needs it."), None
-    if context.channel not in DESKTOP_CHANNELS:  # 26c.5 meneruskan tautan sign_in
-        return _error("connect_needs_desktop", f"Open Works on your PC to connect {label}."), None
+    if context.channel not in DESKTOP_CHANNELS:
+        if not (context.channel in SIGN_IN_LINK_CHANNELS and state == "sign_in"):
+            return _error("connect_needs_desktop", f"Open Works on your PC to connect {label}."), None
     if state not in CARD_STATES or target is None:
         return _error("connect_failed", f"{label} is set up but not responding. Ask the user to check it in Settings."), None
     if not context.conversation_id:

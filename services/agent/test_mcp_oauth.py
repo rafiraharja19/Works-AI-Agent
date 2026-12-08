@@ -197,6 +197,50 @@ class McpOAuthTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mcp_store.add_server("aneh", "http", url="https://x.example/mcp", auth="basic")
 
+    def test_channel_flow_ttl_is_ten_minutes_single_use_and_never_opens_browser(self):
+        self.assertEqual(mcp_oauth.FLOW_TIMEOUT_SECONDS, 600.0)
+        now = [1000.0]
+        mcp_oauth.set_browser_opener(lambda url: self.fail("kanal tidak boleh membuka browser backend"))
+        url = mcp_oauth.start_channel_sign_in(
+            SERVER_ID,
+            redirect_uri=self.redirect_uri,
+            clock=lambda: now[0],
+            manager=self.manager,
+        )
+        self.assertTrue(mcp_oauth.safe_authorization_url(url))
+        state = parse_qs(urlparse(url).query)["state"][0]
+        # Masih berlaku di menit ke-9,59
+        now[0] += 599.0
+        self.assertFalse(mcp_oauth.current(SERVER_ID).expired)
+        # Lewat 10 menit: callback ditolak 400 dan token tidak tersimpan
+        now[0] += 2.0
+        self.assertTrue(mcp_oauth.current(SERVER_ID).expired)
+        expired_resp = self.api.get(mcp_oauth.CALLBACK_PATH, params={"code": "k", "state": state})
+        self.assertEqual(expired_resp.status_code, 400)
+        self.assertFalse(mcp_oauth.has_tokens(SERVER_ID))
+        mcp_oauth.finish(SERVER_ID)
+
+        # Alur baru: sekali pakai berhasil, pengulangan dengan state sama ditolak 400
+        now[0] = 2000.0
+        url2 = mcp_oauth.start_channel_sign_in(
+            SERVER_ID,
+            redirect_uri=self.redirect_uri,
+            clock=lambda: now[0],
+            manager=self.manager,
+        )
+        response = httpx.get(url2, follow_redirects=False, timeout=10)
+        target = urlparse(response.headers["location"])
+        params = {k: v[0] for k, v in parse_qs(target.query).items()}
+        first = self.api.get(target.path, params=params)
+        self.assertEqual(first.status_code, 200, first.text)
+        replay = self.api.get(target.path, params=params)
+        self.assertEqual(replay.status_code, 400)
+        # Tunggu thread connect menyelesaikan penyimpanan token secara deterministik
+        deadline = time.monotonic() + 10.0
+        while not mcp_oauth.has_tokens(SERVER_ID) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(mcp_oauth.has_tokens(SERVER_ID))
+
 
 if __name__ == "__main__":
     unittest.main()

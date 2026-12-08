@@ -87,7 +87,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/mcp/servers/{server_id}` | Bearer | Hapus server MCP (token OAuth-nya ikut dihapus) | 401, 404 |
 | `POST /api/mcp/servers/{server_id}/oauth/start` | Bearer | Mulai masuk OAuth server MCP jarak jauh (membuka browser sistem; hasil lewat `GET /api/mcp/servers` -> `oauth`) | 400, 401, 404, 409 |
 | `DELETE /api/mcp/servers/{server_id}/oauth` | Bearer | Keluar: putus server, hapus token dan data klien OAuth | 401, 404 |
-| `GET /api/mcp/oauth/callback` | publik (hanya `state` yang cocok diterima) | Tujuan pengalihan browser setelah login OAuth; halaman statis, tidak memantulkan parameter | 400, 422 |
+| `GET /api/mcp/oauth/callback` | publik (hanya `state` yang cocok diterima) | Tujuan pengalihan browser setelah login OAuth (sekali pakai, TTL 10 menit, desktop maupun tautan kanal 26c.5); halaman statis, tidak memantulkan parameter | 400, 422 |
 | `GET /api/conversations` | Bearer | Daftar percakapan: `?archived=` (bawaan false), `?q=` (judul, tanpa huruf besar/kecil), `?limit=` (1-100, bawaan 30), `?offset=`, `?channel=` (`desktop`/`web-remote`/`telegram`/`whatsapp`/`email`/`scheduler`/`webhook`, menyaring `origin_channel`); urut `updated_at` lalu `id` menurun; `has_more`; setiap baris memuat `origin_channel`; percakapan tanpa pesan tidak ditampilkan | 401, 422 |
 | `GET /api/conversations/latest` | Bearer | Percakapan tidak terarsip dengan pesan terbaru, atau `null` | 401 |
 | `GET /api/conversations/titles` | Bearer | Cari judul di semua percakapan (termasuk arsip): `?q=`, `?limit=` | 401, 422 |
