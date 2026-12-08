@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { APPEARANCE_STORAGE_KEY } from "@/lib/appearance";
 import { newTab } from "@/lib/side-chat/model";
 import { __devSeedSideChat } from "@/lib/side-chat/store";
 import { writeWindowHandoff } from "@/lib/side-chat/window-bridge";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { UI_SIZE_STORAGE_KEY } from "@/lib/ui-size";
 
 vi.mock("@/lib/conversations", () => ({ getConversation: vi.fn().mockResolvedValue({ id: "c1", title: "Rencana pekan" }) }));
 import { SideChatWindow } from "@/components/side-chat-window";
@@ -24,11 +27,16 @@ beforeEach(() => {
     ],
   };
   writeWindowHandoff("tab-1", { conversationId: "c1", tab });
-});
+});
 afterEach(() => {
   cleanup();
   __devSeedSideChat(null);
   localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-ui-size");
+  document.documentElement.removeAttribute("data-text-size");
+  document.documentElement.removeAttribute("data-ui-font");
+  document.documentElement.style.colorScheme = "";
   delete (window as unknown as { works?: unknown }).works;
   vi.clearAllMocks();
 });
@@ -52,4 +60,30 @@ test("tanpa serah-terima (rute dibuka manual): hanya pesan kosong, tanpa galat",
   localStorage.clear();
   render(<Page />);
   expect(await screen.findByText(/side chat/i)).toBeTruthy();
+});
+
+test("sinkron Appearance lewat event storage dan bersih saat unmount", async () => {
+  let rendered!: ReturnType<typeof render>;
+  await act(async () => {
+    rendered = render(<Page />);
+  });
+  expect(await screen.findByText("jawaban WAL")).toBeTruthy();
+
+  localStorage.setItem(THEME_STORAGE_KEY, "dark");
+  window.dispatchEvent(new StorageEvent("storage", { key: THEME_STORAGE_KEY, storageArea: window.localStorage }));
+  expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+
+  localStorage.setItem(UI_SIZE_STORAGE_KEY, "large");
+  window.dispatchEvent(new StorageEvent("storage", { key: UI_SIZE_STORAGE_KEY, storageArea: window.localStorage }));
+  expect(document.documentElement.getAttribute("data-ui-size")).toBe("large");
+
+  localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "lg", uiFont: "serif" }));
+  window.dispatchEvent(new StorageEvent("storage", { key: APPEARANCE_STORAGE_KEY, storageArea: window.localStorage }));
+  expect(document.documentElement.getAttribute("data-text-size")).toBe("lg");
+  expect(document.documentElement.getAttribute("data-ui-font")).toBe("serif");
+
+  rendered.unmount();
+  localStorage.setItem(THEME_STORAGE_KEY, "light");
+  window.dispatchEvent(new StorageEvent("storage", { key: THEME_STORAGE_KEY, storageArea: window.localStorage }));
+  expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
 });

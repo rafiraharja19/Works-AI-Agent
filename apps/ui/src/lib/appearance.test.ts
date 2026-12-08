@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  APPEARANCE_EVENT,
   APPEARANCE_FIELDS,
   APPEARANCE_STORAGE_KEY,
   CODE_FONT_ATTR,
@@ -15,7 +16,10 @@ import {
   getAppearance,
   normalizeAppearance,
   setAppearance,
+  subscribeAppearanceStorage,
 } from "./appearance";
+import { THEME_STORAGE_KEY } from "./theme";
+import { UI_SIZE_STORAGE_KEY } from "./ui-size";
 
 const root = () => document.documentElement;
 const attrs = () => Object.values(APPEARANCE_FIELDS).map((f) => f.attr);
@@ -180,5 +184,99 @@ describe("code theme (light/dark)", () => {
     setAppearance({ codeThemeDark: "dracula" });
     expect(getAppearance().codeThemeDark).toBe("dracula");
     expect(getAppearance().codeThemeLight).toBe("claude-light");
+  });
+});
+
+describe("subscribeAppearanceStorage", () => {
+  const fireStorage = (key: string | null, storageArea: Storage = window.localStorage) => {
+    window.dispatchEvent(new StorageEvent("storage", { key, storageArea }));
+  };
+
+  beforeEach(() => {
+    root().removeAttribute("data-theme");
+    root().style.colorScheme = "";
+    root().removeAttribute("data-ui-size");
+  });
+
+  it("menerapkan ulang tema, ukuran, dan font saat storage berubah lalu berhenti setelah dilepas", () => {
+    const onAppearance = vi.fn();
+    window.addEventListener(APPEARANCE_EVENT, onAppearance);
+    const stop = subscribeAppearanceStorage();
+
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+      fireStorage(THEME_STORAGE_KEY);
+      expect(root().getAttribute("data-theme")).toBe("dark");
+      expect(root().style.colorScheme).toBe("dark");
+
+      window.localStorage.setItem(UI_SIZE_STORAGE_KEY, "large");
+      fireStorage(UI_SIZE_STORAGE_KEY);
+      expect(root().getAttribute("data-ui-size")).toBe("large");
+
+      window.localStorage.setItem(
+        APPEARANCE_STORAGE_KEY,
+        JSON.stringify({ textSize: "lg", uiFont: "serif", responseFont: "sans", codeFont: "Fira Code" }),
+      );
+      fireStorage(APPEARANCE_STORAGE_KEY);
+      expect(root().getAttribute("data-text-size")).toBe("lg");
+      expect(root().getAttribute("data-ui-font")).toBe("serif");
+      expect(root().getAttribute("data-response-font")).toBe("sans");
+      expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe('"Fira Code"');
+      expect(onAppearance).toHaveBeenCalledTimes(1);
+
+      // Kunci lain dan sessionStorage diabaikan
+      window.localStorage.setItem(THEME_STORAGE_KEY, "light");
+      fireStorage("works.other");
+      fireStorage(THEME_STORAGE_KEY, window.sessionStorage);
+      expect(root().getAttribute("data-theme")).toBe("dark");
+
+      // clear() dari jendela lain (key === null) mereset semua
+      window.localStorage.clear();
+      fireStorage(null);
+      expect(root().getAttribute("data-theme")).toBe("light");
+      expect(root().hasAttribute("data-ui-size")).toBe(false);
+      expect(root().hasAttribute("data-text-size")).toBe(false);
+      expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(false);
+      expect(onAppearance).toHaveBeenCalledTimes(2);
+
+      // Setelah dilepas (termasuk panggil ulang), listener tidak lagi aktif
+      stop();
+      stop();
+      window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+      fireStorage(THEME_STORAGE_KEY);
+      expect(root().getAttribute("data-theme")).toBe("light");
+    } finally {
+      stop();
+      window.removeEventListener(APPEARANCE_EVENT, onAppearance);
+    }
+  });
+
+  it("dua pelanggan hanya memasang satu listener aktif sampai keduanya dilepas", () => {
+    const onAppearance = vi.fn();
+    window.addEventListener(APPEARANCE_EVENT, onAppearance);
+    const stopA = subscribeAppearanceStorage();
+    const stopB = subscribeAppearanceStorage();
+
+    try {
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "sm" }));
+      fireStorage(APPEARANCE_STORAGE_KEY);
+      expect(onAppearance).toHaveBeenCalledTimes(1);
+
+      stopA();
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "lg" }));
+      fireStorage(APPEARANCE_STORAGE_KEY);
+      expect(root().getAttribute("data-text-size")).toBe("lg");
+      expect(onAppearance).toHaveBeenCalledTimes(2);
+
+      stopB();
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs" }));
+      fireStorage(APPEARANCE_STORAGE_KEY);
+      expect(root().getAttribute("data-text-size")).toBe("lg");
+      expect(onAppearance).toHaveBeenCalledTimes(2);
+    } finally {
+      stopA();
+      stopB();
+      window.removeEventListener(APPEARANCE_EVENT, onAppearance);
+    }
   });
 });
