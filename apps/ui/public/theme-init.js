@@ -66,6 +66,21 @@
       root.style.setProperty("--settings-shift", "0px");
       root.style.setProperty("--settings-room", "calc(var(--window-controls-h) + 16px)");
     }
+    // UI font kustom/OS (Fase 28.3): logika sama dengan applyAppearance di src/lib/appearance.ts.
+    var uf = saved.uiFontFamily;
+    if (typeof uf === "string" && uf.length <= 120 && /^[A-Za-z0-9 ,"'-]*$/.test(uf)) {
+      var uiCss = uf
+        .split(",")
+        .map(function (p) { return p.trim().replace(/^["']|["']$/g, ""); })
+        .filter(Boolean)
+        .map(function (n) { return '"' + n + '"'; })
+        .join(", ");
+      if (uiCss) {
+        root.setAttribute("data-ui-font-custom", "");
+        root.style.setProperty("--font-sans", uiCss + ', "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif');
+        root.style.setProperty("--font-display", "var(--font-sans)");
+      }
+    }
     // Code font: logika sama dengan codeFontCss/CODE_FONT_PATTERN di src/lib/appearance.ts.
     var cf = saved.codeFont;
     if (typeof cf === "string" && cf.length <= 120 && /^[A-Za-z0-9 ,"'-]*$/.test(cf)) {

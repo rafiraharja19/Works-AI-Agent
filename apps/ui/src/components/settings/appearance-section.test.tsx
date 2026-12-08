@@ -24,6 +24,13 @@ beforeEach(() => {
   for (const v of ["--settings-w", "--settings-h", "--settings-top", "--settings-shift", "--settings-room"]) {
     document.documentElement.style.removeProperty(v);
   }
+  document.documentElement.removeAttribute("data-ui-font-custom");
+  document.documentElement.style.removeProperty("--font-sans");
+  document.documentElement.style.removeProperty("--font-display");
+  document.documentElement.removeAttribute("data-code-font");
+  document.documentElement.style.removeProperty("--font-code-user");
+  delete window.works;
+  resetLocalFontsCache();
   stubOs(false);
 });
 
@@ -197,6 +204,43 @@ describe("fonts and motion", () => {
     expect(box.textContent).toBe("Fira Code");
     fireEvent.click(box);
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Fira Code"]);
+  });
+
+  it("Interface font: OS font from IPC applies live to --font-sans, persists, and missing OS font falls back to default", async () => {
+    resetLocalFontsCache();
+    window.works = {
+      desktop: {
+        listSystemFonts: async () => ["Arial", "Segoe UI"],
+      } as never,
+    };
+    render(<AppearanceSection />);
+    const box = screen.getByRole("combobox", { name: "Interface font" });
+    await waitFor(() => {
+      fireEvent.click(box);
+      expect(screen.getByRole("option", { name: "Segoe UI" })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("option", { name: "Segoe UI" }));
+    expect(html.hasAttribute("data-ui-font-custom")).toBe(true);
+    expect(html.style.getPropertyValue("--font-sans")).toContain('"Segoe UI"');
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").uiFontFamily).toBe("Segoe UI");
+
+    // Simulasikan restart dengan font tersimpan yang sudah dicabut dari OS -> jatuh kembali ke bawaan tanpa galat
+    cleanup();
+    resetLocalFontsCache();
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "Removed Font", codeFont: "Removed Mono" }));
+    window.works = {
+      desktop: {
+        listSystemFonts: async () => ["Arial", "Segoe UI"],
+      } as never,
+    };
+    render(<AppearanceSection />);
+    await waitFor(() => {
+      const saved = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}");
+      expect(saved.uiFontFamily).toBe("");
+      expect(saved.codeFont).toBe("");
+    });
+    expect(html.hasAttribute("data-ui-font-custom")).toBe(false);
+    expect(html.hasAttribute("data-code-font")).toBe(false);
   });
 
   it("Motion defaults to System; Reduced and Full set data-motion, System removes it", () => {

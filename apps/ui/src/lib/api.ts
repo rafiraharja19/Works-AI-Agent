@@ -51,6 +51,8 @@ export type DesktopBridge = {
   setTheme(choice: "system" | "light" | "dark" | "tasku-light"): Promise<"system" | "light" | "dark" | "tasku-light">;
   /** Strip tombol jendela ikut redup selama ada lapisan redup (lihat `useDimLayer`). */
   setTitleBarDim(dim: boolean): Promise<void>;
+  /** Daftar nama keluarga font OS dari proses utama (Fase 28.3); tanpa argumen, hanya nama keluarga aman. */
+  listSystemFonts?(): Promise<string[]>;
   quit(): Promise<void>;
   /** Notifikasi OS kejadian chat; `true` bila ditampilkan. Argumen divalidasi proses utama (daftar putih kategori dan rute). */
   notify(request: { title: string; body: string; category: "response_done" | "needs_answer" | "needs_approval" | "background_done"; route?: string }): Promise<boolean>;
