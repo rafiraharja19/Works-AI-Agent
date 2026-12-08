@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppearanceSection } from "@/components/settings/appearance-section";
-import { APPEARANCE_STORAGE_KEY, applyAppearance } from "@/lib/appearance";
+import { APPEARANCE_STORAGE_KEY, TEXT_SIZE_VAR, applyAppearance, setAppearance } from "@/lib/appearance";
 import { resetLocalFontsCache } from "@/lib/local-fonts";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
@@ -19,6 +19,11 @@ beforeEach(() => {
   window.localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-text-size");
+  document.documentElement.style.removeProperty(TEXT_SIZE_VAR);
+  document.documentElement.removeAttribute("data-settings-size");
+  for (const v of ["--settings-w", "--settings-h", "--settings-top", "--settings-shift", "--settings-room"]) {
+    document.documentElement.style.removeProperty(v);
+  }
   stubOs(false);
 });
 
@@ -55,8 +60,45 @@ describe("Appearance pane", () => {
   it("choosing Large sets the reading text size and stores it", () => {
     render(<AppearanceSection />);
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Large" }));
-    expect(document.documentElement.dataset.textSize).toBe("lg");
-    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe("lg");
+    expect(document.documentElement.dataset.textSize).toBe("18");
+    expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("18px");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe(18);
+  });
+
+  it("Custom transcript text size steps by 1 px, accepts numeric input, and syncs live from Ctrl+Scroll/setAppearance", () => {
+    render(<AppearanceSection />);
+    const group = screen.getByRole("radiogroup", { name: "Transcript text size" });
+    fireEvent.click(within(group).getByRole("radio", { name: "Custom" }));
+    const input = screen.getByRole("spinbutton", { name: "Custom transcript text size" }) as HTMLInputElement;
+    expect(input.value).toBe("16");
+
+    fireEvent.click(screen.getByRole("button", { name: "Increase transcript text size" }));
+    expect(input.value).toBe("17");
+    expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("17px");
+
+    fireEvent.change(input, { target: { value: "21" } });
+    expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("21px");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe(21);
+
+    fireEvent.click(screen.getByRole("button", { name: "Decrease transcript text size" }));
+    expect(input.value).toBe("20");
+
+    // Perubahan dari luar (mis. Ctrl+Scroll) langsung menyinkronkan tampilan
+    act(() => {
+      setAppearance({ textSize: 15 });
+    });
+    expect(input.value).toBe("15");
+    expect(within(group).getByRole("radio", { name: "Custom" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("choosing Full screen sets fullscreen Settings size and stores it", () => {
+    render(<AppearanceSection />);
+    const group = screen.getByRole("radiogroup", { name: "Settings size" });
+    fireEvent.click(within(group).getByRole("radio", { name: "Full screen" }));
+    expect(document.documentElement.dataset.settingsSize).toBe("fullscreen");
+    expect(document.documentElement.style.getPropertyValue("--settings-w")).toBe("100vw");
+    expect(document.documentElement.style.getPropertyValue("--settings-h")).toBe("100vh");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").settingsSize).toBe("fullscreen");
   });
 
   it("choosing Wide sets the transcript width and stores it", () => {

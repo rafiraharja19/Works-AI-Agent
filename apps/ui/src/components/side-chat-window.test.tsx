@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { APPEARANCE_STORAGE_KEY } from "@/lib/appearance";
+import { APPEARANCE_STORAGE_KEY, TEXT_SIZE_VAR } from "@/lib/appearance";
 import { newTab } from "@/lib/side-chat/model";
 import { __devSeedSideChat } from "@/lib/side-chat/store";
 import { writeWindowHandoff } from "@/lib/side-chat/window-bridge";
@@ -35,6 +35,7 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-ui-size");
   document.documentElement.removeAttribute("data-text-size");
+  document.documentElement.style.removeProperty(TEXT_SIZE_VAR);
   document.documentElement.removeAttribute("data-ui-font");
   document.documentElement.style.colorScheme = "";
   delete (window as unknown as { works?: unknown }).works;
@@ -79,8 +80,14 @@ test("sinkron Appearance lewat event storage dan bersih saat unmount", async () 
 
   localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "lg", uiFont: "serif" }));
   window.dispatchEvent(new StorageEvent("storage", { key: APPEARANCE_STORAGE_KEY, storageArea: window.localStorage }));
-  expect(document.documentElement.getAttribute("data-text-size")).toBe("lg");
+  expect(document.documentElement.getAttribute("data-text-size")).toBe("18");
+  expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("18px");
   expect(document.documentElement.getAttribute("data-ui-font")).toBe("serif");
+
+  localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 15, uiFont: "serif" }));
+  window.dispatchEvent(new StorageEvent("storage", { key: APPEARANCE_STORAGE_KEY, storageArea: window.localStorage }));
+  expect(document.documentElement.getAttribute("data-text-size")).toBe("15");
+  expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("15px");
 
   rendered.unmount();
   localStorage.setItem(THEME_STORAGE_KEY, "light");
