@@ -88,7 +88,7 @@ Seluruh nilai referensi di bawah diekstrak langsung dari aplikasi Orca yang terp
 
 #### 2.1.2 Pemetaan ke token Works (blok tema gelap `apps/ui/src/styles.css`)
 
-Kolom **Nilai usulan (target 28.1)** adalah acuan tunggal hasil keputusan pemilik 2026-12-09 (`K28-1` Opsi A, `K28-2` Opsi B, `K28-3` Opsi A, `K28-4` Opsi A, `K28-5` Opsi A; rincian di §2.1.4). Seluruh opsi yang tidak dipilih sudah disingkirkan dari tabel ini.
+Kolom **Nilai usulan (target 28.1)** adalah acuan tunggal hasil keputusan pemilik 2026-12-09 (`K28-1` Opsi A, `K28-2` Opsi B, `K28-3` Opsi A, `K28-4` Opsi A, `K28-5` Opsi C; rincian di §2.1.4). Seluruh opsi yang tidak dipilih sudah disingkirkan dari tabel ini.
 
 | Token Works (`styles.css` dark) | Nilai Orca Dark | Nilai saat ini | Nilai usulan (target 28.1) |
 |---|---|---|---|
@@ -102,7 +102,7 @@ Kolom **Nilai usulan (target 28.1)** adalah acuan tunggal hasil keputusan pemili
 | `--grouped-card` | `var(--card)` | `var(--card)` | `var(--card)` (`#171717`) |
 | `--fg` | `#f0f0f0` (`--foreground`) | `#ffffff` | `#f0f0f0` |
 | `--muted` | `#acacac` (`--muted-foreground`) | `rgba(235, 235, 245, 0.6)` | `#acacac` |
-| `--tertiary` | — (tidak ada token khusus; `--chat-hint-mix` 67%) | `rgba(235, 235, 245, 0.3)` | `rgba(240, 240, 240, 0.45)` (hanya ikon/teks besar ≥ 3:1; dilarang untuk teks normal wajib baca; K28-5 Opsi A) |
+| `--tertiary` | `67%` `--foreground` (`--chat-hint-mix`, `≈ #a4a4a4` di `#0a0a0a`) | `rgba(235, 235, 245, 0.3)` | `rgba(240, 240, 240, 0.67)` (setara Orca `--chat-hint-mix`; efektif ≈ `#a4a4a4`–`#b2b2b2`; lulus AA teks normal ≥ 4.5:1 & non-teks ≥ 3:1 di seluruh permukaan gelap; K28-5 Opsi C) |
 | `--border` | `#ffffff12` (`rgba(255,255,255,0.071)`) | `rgba(84, 84, 88, 0.6)` | `rgba(255, 255, 255, 0.08)` (pemisah dekoratif) |
 | `--border-strong` | `#ffffff24`–`#ffffff26` (`--floating-border-default` / `--input`) | `rgba(84, 84, 88, 0.9)` | `rgba(255, 255, 255, 0.16)` (garis kartu & tombol sekunder) |
 | `--border-emphasis` | `#737373` (`--ring`) | `#8e8e93` | `#737373` (≥ 3:1 di semua permukaan; K28-4 Opsi A) |
@@ -146,7 +146,7 @@ Kolom **Nilai usulan (target 28.1)** adalah acuan tunggal hasil keputusan pemili
 | Teks utama (`--fg`) | `#f0f0f0` | **17.37:1** | **15.73:1** | **13.28:1** | **13.28:1** | **10.76:1** | Lulus AA (semua) |
 | Teks sekunder (`--muted`) | `#acacac` | **8.72:1** | **7.90:1** | **6.67:1** | **6.67:1** | **5.40:1** | Lulus AA (semua) |
 | Teks redup (`--tertiary`, nilai lama) | `rgba(235,235,245,0.3)` | 2.37:1 | 2.47:1 | 2.46:1 | 2.46:1 | 2.33:1 | **Gagal** (< 3:1 & < 4.5:1; alasan K28-5) |
-| Teks redup (`--tertiary`, K28-5 Opsi A) | `rgba(240,240,240,0.45)` | 4.09:1 | 4.10:1 | 3.88:1 | 3.88:1 | 3.51:1 | Lulus AA besar/non-teks; **Gagal** teks normal (dilarang untuk teks wajib baca per A2.2) |
+| Teks redup (`--tertiary`, K28-5 Opsi C) | `rgba(240,240,240,0.67)` *(efektif ≈ `#a4a4a4` / `#a8a8a8` / `#adadad` / `#adadad` / `#b2b2b2`)* | **7.95:1** | **7.57:1** | **6.77:1** | **6.77:1** | **5.80:1** | Lulus AA teks normal (≥ 4.5:1) & non-teks (≥ 3:1) di semua permukaan gelap *(melonggarkan larangan lama A2.2 khusus tema gelap)* |
 | Teks nonaktif (`--disabled-fg`) | `#9e9e9e` | **7.39:1** | **6.69:1** | **5.65:1** | **5.65:1** | **4.58:1** | Lulus AA (semua) |
 
 **B. Tombol (primer, sekunder, destruktif — K28-1 Opsi A & K28-2 Opsi B)**
@@ -197,7 +197,7 @@ Kolom **Nilai usulan (target 28.1)** adalah acuan tunggal hasil keputusan pemili
 |---|---|---|---|---|
 | 1 | Orca `--input` (`#ffffff26`) & `--border` (`#ffffff12`) dipakai sebagai batas kontrol interaktif | 1.15–1.57:1 (< 3:1) | Opasitas putih terlalu tipis untuk WCAG 1.4.11 | Pakai `#737373` (K28-4 Opsi A: 3.19–4.18:1) untuk `--border-emphasis`; batasi `--border` (`rgba(255,255,255,0.08)`) hanya untuk pemisah dekoratif. |
 | 2 | `--switch-knob` putih (`#ffffff`) di atas `--switch-on` monokrom (`#e5e5e5`) | 1.26:1 (< 3:1) | Knob putih menyatu dengan trek terang | Ubah `--switch-knob` dark menjadi `#171717` (14.23:1 di trek nyala, 3.78:1 di trek mati `#737373`) dan sesuaikan `design-tokens.test.ts` agar membandingkan `--switch-knob` terhadap `--switch-on` (bukan `#ffffff` tetap). |
-| 3 | `--tertiary` lama (`rgba(235,235,245,0.3)`) di semua permukaan Orca Dark | 2.33–2.47:1 (< 3:1) | Opasitas 0.30 di atas latar hitam pekat terlalu redup | Naikkan ke `rgba(240,240,240,0.45)` (K28-5 Opsi A: 3.51–4.10:1, lulus non-teks/ikon/teks besar) sambil mempertahankan larangan A2.2 untuk teks normal wajib baca (yang harus memakai `--muted` `#acacac`). |
+| 3 | `--tertiary` lama (`rgba(235,235,245,0.3)`) di semua permukaan Orca Dark | 2.33–2.47:1 (< 3:1) | Opasitas 0.30 di atas latar hitam pekat terlalu redup | Naikkan ke `rgba(240,240,240,0.67)` (K28-5 Opsi C, setara Orca `--chat-hint-mix`: efektif ≈ `#a4a4a4`–`#b2b2b2`, **5.80–7.95:1** di `#0a0a0a`–`#353535`). Lulus AA untuk teks normal (≥ 4.5:1) maupun ikon/non-teks (≥ 3:1) di semua permukaan gelap, sehingga larangan lama A2.2 memakai `--tertiary` untuk teks normal dilonggarkan khusus tema gelap (tema terang tetap mengikuti A2.2). |
 | 4 | Tautan monokrom `#e5e5e5` tanpa garis bawah di samping teks `#f0f0f0` | 1.11:1 (< 3:1 WCAG 1.4.1) | Tautan tidak bisa dibedakan hanya dari warna | Terapkan garis bawah permanen (`underline underline-offset-2`) pada tautan teks inline sesuai K28-1 Opsi A. |
 | 5 | Keadaan `active` tombol destruktif (`active:bg-destructive/80` di `button.tsx`: `#450a0a` di atas `#ff6568` 80% pada `#0a0a0a`/`#171717`/`#262626`) akibat K28-2 Opsi B | 3.83–4.11:1 (< 4.5:1) | Alfa 80% melarutkan `#ff6568` ke latar gelap sehingga kontras terhadap teks gelap `#450a0a` turun di bawah AA | Tanpa mengubah token pilihan pemilik (`#ff6568`/`#450a0a`): di `button.tsx`, jaga alfa `active` tombol destruktif minimal `/90` (≥ 4.67:1) atau andalkan `scale-[.98]` tanpa menurunkan alfa di bawah 90%. Pastikan juga tidak ada komponen memakai `text-white` di atas `bg-destructive` (`#ffffff` di `#ff6568` hanya 2.87:1). |
 | 6 | Token isi `--destructive` (`#ff6568`) bila dipakai langsung sebagai warna teks di atas permukaan `selected` (`#353535`) | 4.27:1 (< 4.5:1) | Merah koral terang kehilangan kontras di atas abu `selected` | Tegakkan aturan A2.2: teks bahaya wajib memakai `--destructive-text` (`#ff7a72`: 4.84:1 di `#353535`, 5.97–7.80:1 di `#0a0a0a`–`#262626`), bukan `--destructive`. |
@@ -224,8 +224,9 @@ Keputusan di bawah ditetapkan pemilik pada **2026-12-09** dan menjadi acuan tung
    - **[Tidak dipilih] Opsi B — `#8a8a8a`.**
 
 5. **K28-5 — Token `--tertiary` di tema gelap:**
-   - **[DIPILIH 2026-12-09] Opsi A — `rgba(240, 240, 240, 0.45)`:** lulus ≥ 3:1 untuk ikon non-esensial & teks besar di semua permukaan (3.51–4.10:1); tetap dilarang untuk teks normal wajib baca sesuai A2.2.
-   - **[Tidak dipilih] Opsi B — `rgba(240, 240, 240, 0.30)`.**
+   - **[Tidak dipilih] Opsi A — `rgba(240, 240, 240, 0.45)`:** lulus ≥ 3:1 untuk ikon/teks besar (3.51–4.10:1), tetapi gagal AA teks normal (< 4.5:1).
+   - **[Tidak dipilih] Opsi B — `rgba(240, 240, 240, 0.30)`:** gagal < 3:1 di seluruh permukaan.
+   - **[DIPILIH 2026-12-09] Opsi C — `rgba(240, 240, 240, 0.67)` (setara Orca `--chat-hint-mix`, 67% foreground):** efektif ≈ `#a4a4a4` di `#0a0a0a` (**7.95:1**), `#a8a8a8` di `#171717` (**7.57:1**), `#adadad` di `#262626` (**6.77:1**), dan `#b2b2b2` di `#353535` (**5.80:1**). Lulus WCAG 2.x AA untuk teks normal (≥ 4.5:1) maupun ikon/non-teks (≥ 3:1) di semua permukaan gelap, sehingga larangan lama A2.2 memakai `--tertiary` untuk teks normal dilonggarkan khusus tema gelap (tema terang tetap terlarang sesuai A2.2).
 
 ## 3. Tipografi
 
@@ -404,7 +405,7 @@ Nilai murni Apple tidak semuanya lolos 4.5:1 untuk teks, sehingga dokumen ini me
 | Merah `#ff453a` sebagai teks di atas `#2c2c2e` | 4.09 | `destructive-text` dark `#ff7a72` → 5.49 |
 
 - WAJIB: teks yang harus dibaca ≥ 4.5:1 (≥ 3:1 untuk teks ≥ 18.66px tebal dan untuk ikon/garis penting).
-- JANGAN: memakai `tertiary` atau `accent`/`destructive`/`success`/`warning` (varian isi) sebagai warna teks.
+- JANGAN: memakai `tertiary` (di tema terang; di tema gelap Orca Dark 28.1 dilonggarkan per §2.1.4 `K28-5` Opsi C karena `rgba(240, 240, 240, 0.67)` mencapai 5.80–7.95:1 ≥ 4.5:1 di seluruh permukaan gelap) atau `accent`/`destructive`/`success`/`warning` (varian isi) sebagai warna teks.
 - Pasangan di tabel di atas dihitung ulang oleh `apps/ui/src/design-tokens.test.ts` *(baru, 14.1-b)*; bila hasil hitung berbeda dari tabel, test yang benar dan tabel ini diperbarui di commit yang sama (catat di §11).
 - Teks di atas `surface-2` memakai `foreground`; label sekunder tidak dipakai di atasnya.
 
@@ -750,3 +751,4 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-03 | 26c.0 kartu Connect connector/MCP (ADR `docs/ARCHITECTURE.md` §13, mockup `docs/design/mockup-fase-26c.html`): satu kartu per keadaan (`sign_in`, `missing_env`, `approve`, `install`) di chat dan Inbox, berpola `SecretCard`. Tombol utama netral gelap; berhasil dan dibatalkan melipat jadi baris aktivitas; gagal = kalimat tetap per kode + lipatan "Details" berisi kode, dengan Cancel dan Retry (malware tanpa Retry); `install` dua klik dengan ringkasan OSV sebelum "Approve and connect". Teks lengkap di ADR §13.6. | HIG Alerts, Buttons, Disclosure controls; §10 (kartu keputusan di tempat) | Keputusan pemilik 2026-12-03. Persetujuan dan pemasangan hanya lewat klik pemilik; pesan mentah server tidak ditampilkan. |
 | 2026-12-03 | Fase 26c.0: pemilik menyetujui ADR §13 dan enam pilihan mockup kartu Connect, dengan koreksi "kartu lebih ramping": padding 12px, jarak 8px, tombol dan field 28px, lebar maksimum 560px (`docs/ARCHITECTURE.md` §13.7). | §4 (spasi grid 4/8; target klik minimum 28px) | Keputusan pemilik 2026-12-03: "menurut saya terlalu besar. kurangi sedikit". |
 | 2026-12-08 | Fase 28.0 ⏸ (dokumen saja): mencatat palet Orca Dark monokrom penuh dari Orca `1.4.297` (`client-B8lHIa83.css`), pemetaan lengkap ke token gelap `apps/ui/src/styles.css`, matriks kontras WCAG 2.x terhitung (rumus sRGB/luminansi relatif), daftar 5 pasangan gagal + usulan perbaikan, serta 5 butir "Keputusan untuk pemilik" (`K28-1`–`K28-5`) di §2.1. Tanpa perubahan kode produk; menunggu persetujuan pemilik sebelum 28.1. | §2, Lampiran A A2.2, `docs/design/rencana-fase-27-36.md` §3 G1 & §5 Fase 28 (28.0 ⏸) | Tema terang dan `tasku-light` tidak diubah. Rincian progres: `docs/status/fase-28-0-kontras-wcag.md`. |
+| 2026-12-09 | Fase 28.0 (finalisasi keputusan pemilik di §2.1, PR #886, dokumen saja): menetapkan `K28-1` Opsi A (monokrom penuh), `K28-2` Opsi B (`#ff6568`/`#450a0a`, 5.62:1), `K28-3` Opsi A (`#353535`), `K28-4` Opsi A (`#737373`), dan `K28-5` Opsi C (`--tertiary` = `rgba(240, 240, 240, 0.67)`, setara Orca `--chat-hint-mix`, efektif ≈ `#a4a4a4`–`#b2b2b2`, 5.80–7.95:1 di `#0a0a0a`–`#353535`). Melonggarkan larangan lama A2.2 memakai `--tertiary` untuk teks normal khusus tema gelap. | Keputusan pemilik 2026-12-09 (§2.1.4), WCAG 2.x AA (4.5:1 teks normal, 3:1 non-teks) | Acuan tunggal implementasi irisan 28.1 setelah PR #886 merge; tema terang dan `tasku-light` tetap tidak diubah. |
