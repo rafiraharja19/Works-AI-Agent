@@ -53,6 +53,181 @@ Aturan:
 - Tema gelap lewat `data-theme` dan `prefers-color-scheme`, keduanya didukung. Tidak ada warna yang hanya didefinisikan di blok gelap.
 - Gelap: nilai latar lembut dinaikkan sedikit (.18–.2) agar terbaca; seragamkan ke **.18** di aplikasi.
 
+### 2.1 Palet Tema Gelap Orca Dark & Matriks Kontras WCAG 2.x (Fase 28.0 — disetujui pemilik 2026-12-09)
+
+> **Status: DISETUJUI pemilik 2026-12-09 (acuan tunggal implementasi 28.1 setelah PR #886 merge).** Ruang lingkup hanya blok tema gelap (`:root, :root[data-theme="dark"]` dan blok gelap `data-contrast="more"` di `apps/ui/src/styles.css`, butir G1). Tema terang (`light`) dan `tasku-light` tidak diubah. Nilai di tabel §2 di atas tetap berlaku di aplikasi sampai irisan 28.1 diterapkan.
+
+#### 2.1.1 Palet Orca Dark (monokrom penuh) dan sumbernya
+
+Seluruh nilai referensi di bawah diekstrak langsung dari aplikasi Orca yang terpasang pada mesin kerja ini (**Orca `1.4.297`**, berkas `C:\Users\user\AppData\Local\Programs\orca\resources\app.asar.unpacked\out\renderer\assets\client-B8lHIa83.css`, selektor `.dark` dan `.dark, .native-chat-appearance[data-native-chat-scheme=dark]`; diperiksa 2026-12-08). Tidak ada nilai yang dikarang.
+
+| Kelompok | Token Orca Dark | Nilai mentah | Keterangan / asal selektor |
+|---|---|---|---|
+| Permukaan | `--background` | `#0a0a0a` | Latar aplikasi utama (`.dark`) |
+| Permukaan | `--card`, `--popover`, `--sidebar` | `#171717` | Kartu, popover, sidebar utama (`.dark`) |
+| Permukaan | `--editor-surface` | `#1e1e1e` | Permukaan editor/kode (`.dark`) |
+| Permukaan | `--secondary`, `--muted`, `--sidebar-accent` | `#262626` | Permukaan elevasi tingkat 2, tombol sekunder, sorot item (`.dark`) |
+| Permukaan | `--worktree-sidebar` | `#2a2a2a` | Sidebar sekunder/worktree (`.dark`) |
+| Permukaan | `--worktree-sidebar-accent` | `#353535` | Item terpilih/sorot di worktree sidebar (`.dark`) |
+| Permukaan | `--accent` | `#404040` | Permukaan aksen/terpilih netral (`.dark`) |
+| Permukaan | `--floating-surface` | `#000000b8` (`rgba(0,0,0,0.72)`) | Lapisan melayang/scrim (`.dark`) |
+| Permukaan | `--dialog-surface` | `#171717f5` (`rgba(23,23,23,0.96)`) | Permukaan dialog (`.dark`) |
+| Teks | `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground`, `--sidebar-foreground` | `#f0f0f0` | Teks utama monokrom lembut (`.dark`) |
+| Teks | `--muted-foreground` | `#acacac` | Teks sekunder (`.dark`) |
+| Teks | `--chat-hint-mix` | `67%` `--foreground` di atas `--background` (`≈ #a4a4a4`) | Teks petunjuk redup di chat (`.dark`) |
+| Tombol primer | `--primary` / `--primary-foreground` | `#e5e5e5` / `#171717` | Tombol primer monokrom terang berteks gelap (`.dark`) |
+| Garis & fokus | `--border`, `--sidebar-border` | `#ffffff12` (`rgba(255,255,255,0.071)`) | Garis pemisah dekoratif sangat halus (`.dark`) |
+| Garis & fokus | `--menu-border-default` / `--menu-separator-default` | `#ffffff17` / `#ffffff1a` | Garis tepi & pemisah menu (`.dark`) |
+| Garis & fokus | `--floating-border-default` | `#ffffff24` (`rgba(255,255,255,0.141)`) | Garis panel melayang (`.dark`) |
+| Garis & fokus | `--input` | `#ffffff26` (`rgba(255,255,255,0.149)`) | Garis kotak input (`.dark`) |
+| Garis & fokus | `--ring` / `--sidebar-ring` | `#737373` / `#525252` | Cincin fokus / batas penekanan netral (`.dark`) |
+| Status | `--destructive` / `--destructive-foreground` | `#ff6568` / `#450a0a` | Aksi destruktif (`.dark, .native-chat-appearance[data-native-chat-scheme=dark]`) |
+| Status | `--status-success` | `#86efac` | Status berhasil (`.dark, .native-chat-appearance[data-native-chat-scheme=dark]`) |
+| Status | `--status-warning` | `#eab308` | Status peringatan (`.dark, .native-chat-appearance[data-native-chat-scheme=dark]`) |
+| Info / penanda | `--unread`, `--terminal-pane-locate` | `var(--color-blue-400)` (`#60a5fa`) | Penanda biru terbatas untuk status belum dibaca / lokasi pane (`.dark`) |
+
+#### 2.1.2 Pemetaan ke token Works (blok tema gelap `apps/ui/src/styles.css`)
+
+Kolom **Nilai usulan (target 28.1)** adalah acuan tunggal hasil keputusan pemilik 2026-12-09 (`K28-1` Opsi A, `K28-2` Opsi B, `K28-3` Opsi A, `K28-4` Opsi A, `K28-5` Opsi C; rincian di §2.1.4). Seluruh opsi yang tidak dipilih sudah disingkirkan dari tabel ini.
+
+| Token Works (`styles.css` dark) | Nilai Orca Dark | Nilai saat ini | Nilai usulan (target 28.1) |
+|---|---|---|---|
+| `--bg` | `#0a0a0a` (`--background`) | `#1c1c1e` | `#0a0a0a` |
+| `--bg-elev` | `#171717` (`--card`, `--sidebar`) | `#2c2c2e` | `#171717` |
+| `--bg-elev-2` | `#262626` (`--secondary`, `--muted`) | `#3a3a3c` | `#262626` |
+| `--card` | `#171717` (`--card`) | `#2c2c2e` | `#171717` |
+| `--pop` | `#171717` (`--popover`) | `#111113` | `#171717` |
+| `--pop-hl` | `#262626` (`--secondary`) / `#353535` (`--worktree-sidebar-accent`) | `#26262a` | `#262626` (hover); permukaan `selected` memakai `#353535` (K28-3 Opsi A) |
+| `--grouped-bg` | `var(--bg)` | `var(--bg)` | `var(--bg)` (`#0a0a0a`) |
+| `--grouped-card` | `var(--card)` | `var(--card)` | `var(--card)` (`#171717`) |
+| `--fg` | `#f0f0f0` (`--foreground`) | `#ffffff` | `#f0f0f0` |
+| `--muted` | `#acacac` (`--muted-foreground`) | `rgba(235, 235, 245, 0.6)` | `#acacac` |
+| `--tertiary` | `67%` `--foreground` (`--chat-hint-mix`, `≈ #a4a4a4` di `#0a0a0a`) | `rgba(235, 235, 245, 0.3)` | `rgba(240, 240, 240, 0.67)` (setara Orca `--chat-hint-mix`; efektif ≈ `#a4a4a4`–`#b2b2b2`; lulus AA teks normal ≥ 4.5:1 & non-teks ≥ 3:1 di seluruh permukaan gelap; K28-5 Opsi C) |
+| `--border` | `#ffffff12` (`rgba(255,255,255,0.071)`) | `rgba(84, 84, 88, 0.6)` | `rgba(255, 255, 255, 0.08)` (pemisah dekoratif) |
+| `--border-strong` | `#ffffff24`–`#ffffff26` (`--floating-border-default` / `--input`) | `rgba(84, 84, 88, 0.9)` | `rgba(255, 255, 255, 0.16)` (garis kartu & tombol sekunder) |
+| `--border-emphasis` | `#737373` (`--ring`) | `#8e8e93` | `#737373` (≥ 3:1 di semua permukaan; K28-4 Opsi A) |
+| `--switch-on` | `#e5e5e5` (`--primary`) | `var(--accent)` (`#0a84ff`) | `var(--accent)` (`#e5e5e5`; K28-1 Opsi A) |
+| `--switch-off` | `#737373` (`--ring`) | `#8e8e93` | `#737373` (≥ 3:1 di `#0a0a0a` & `#171717`; K28-4 Opsi A) |
+| `--switch-knob` | `#171717` (`--primary-foreground`) | `#ffffff` | `#171717` (K28-1 Opsi A; `#ffffff` gagal 1.26:1 di atas `#e5e5e5`) |
+| `--accent` | `#e5e5e5` (aksen aktif) | `#0a84ff` | `#e5e5e5` (K28-1 Opsi A, monokrom penuh) |
+| `--accent-link` | `#e5e5e5` (monokrom) | `#4da3ff` | `#e5e5e5` + garis bawah permanen (K28-1 Opsi A) |
+| `--accent-foreground` | `#171717` (`--primary-foreground`) | `#000000` | `#171717` |
+| `--accent-rgb` | `229, 229, 229` | `10, 132, 255` | `229, 229, 229` (K28-1 Opsi A) |
+| `--accent-soft-bg` | `rgba(255, 255, 255, 0.12)` | `rgba(10, 132, 255, 0.18)` | `rgba(255, 255, 255, 0.12)` (K28-1 Opsi A) |
+| `--primary` | `#e5e5e5` (`--primary`) | `#0066d6` | `#e5e5e5` (K28-1 Opsi A) |
+| `--primary-foreground` | `#171717` (`--primary-foreground`) | `#ffffff` | `#171717` (K28-1 Opsi A) |
+| `--destructive` | `#ff6568` (`--destructive`) | `#d70015` | `#ff6568` (K28-2 Opsi B, ikuti Orca Dark) |
+| `--destructive-foreground` | `#450a0a` (`--destructive-foreground`) | `#ffffff` | `#450a0a` (K28-2 Opsi B, 5.62:1 di atas `#ff6568`) |
+| `--destructive-text` | `#ff6568` (`--destructive`) | `#ff7a72` | `#ff7a72` (dipertahankan; 4.84–7.80:1 di `#0a0a0a`–`#353535`, 5.75–6.57:1 di pil `bg-destructive/15`) |
+| `--status-success` / `-text` / `-bg` | `#86efac` / — / 10% | `#30d158` / `#30d158` / `rgba(48,209,88,0.18)` | Dipertahankan (semua ≥ 6.31:1 di atas tint `.18` pada `#0a0a0a`/`#171717`) |
+| `--status-warning` / `-text` / `-bg` | `#eab308` / mix 70% / 10% | `#ff9f0a` / `#ff9f0a` / `rgba(255,159,10,0.18)` | Dipertahankan (≥ 6.20:1 di atas tint `.18`) |
+| `--status-danger` / `-text` / `-bg` | `#ff6568` | `#ff453a` / `#ff7a72` / `rgba(255,69,58,0.18)` | Dipertahankan (≥ 5.75:1 di atas tint `.18`) |
+| `--status-info` / `-text` / `-bg` | `#60a5fa` (`--unread`) | `#0a84ff` / `#5aaaff` / `rgba(10,132,255,0.18)` | Dipertahankan (≥ 5.96:1 di atas tint `.18`) |
+| `--status-pro-*` | — | `rgba(191,90,242,0.2)` / `#da8fff` / `#bf5af2` | Dipertahankan (≥ 6.20:1) |
+| `--overlay` | `#000000b8` (`--floating-surface`) | `rgba(0, 0, 0, 0.6)` | `rgba(0, 0, 0, 0.72)` (selaras `--floating-surface`) |
+| `--disabled-fg` / `--disabled-bg` | — | `#98989f` / `#2c2c2e` | `#9e9e9e` (netral achromatic) / `#171717` (`6.69:1`) |
+| `--code-bg` / `--code-fg` | `#1e1e1e` (`--editor-surface`) / `#f0f0f0` | `#0d0d0f` / `#f2f2f7` | `#111111` / `#f0f0f0` (`16.57:1`) |
+| `--chart-1..5` | Tailwind blue 300–800 | `#0a84ff`, `#ff9f0a`, `#30d158`, `#bf5af2`, `#ff375f` | Dipertahankan (multi-seri grafik butuh pembeda rona) |
+| `data-contrast="more"` dark (`--muted`, `--border`, `--border-strong`, `--border-emphasis`, `--disabled-fg`) | — | `#d1d1d6`, `#98989d`, `#b5b5ba`, `#e5e5ea`, `#d1d1d6` | Dinetralkan tanpa tint biru: `#d4d4d4`, `#9e9e9e`, `#b8b8b8`, `#e5e5e5`, `#d4d4d4` |
+
+#### 2.1.3 Matriks kontras WCAG 2.x
+
+**Rumus perhitungan (WCAG 2.x, sama dengan `apps/ui/src/design-tokens.test.ts`):**
+1. Komposisi alfa sRGB bila warna depan memiliki opasitas $\alpha < 1$: $C_{\text{out}} = \alpha \cdot C_{\text{fg}} + (1 - \alpha) \cdot C_{\text{bg}}$ untuk setiap kanal $R, G, B \in [0, 255]$.
+2. Linearisasi tiap kanal $c = C / 255$: $C_{\text{lin}} = c / 12.92$ bila $c \le 0.04045$, selain itu $((c + 0.055) / 1.055)^{2.4}$. *(Catatan: `design-tokens.test.ts` memakai ambang WCAG 2.0 `0.03928`; seluruh angka di bawah diverifikasi menghasilkan rasio identik hingga 2 desimal pada kedua ambang.)*
+3. Luminansi relatif: $L = 0.2126 R_{\text{lin}} + 0.7152 G_{\text{lin}} + 0.0722 B_{\text{lin}}$.
+4. Rasio kontras: $CR = (\max(L_1, L_2) + 0.05) / (\min(L_1, L_2) + 0.05)$.
+5. Ambang kelulusan **WCAG 2.x AA**: teks normal **≥ 4.5:1**; teks besar (≥ 18.66 px tebal atau ≥ 24 px normal) dan komponen UI/grafik non-teks (batas input, switch, ikon informatif, fokus) **≥ 3.0:1**.
+
+**A. Teks di atas lima permukaan gelap Orca Dark (`selected` = `#353535`, K28-3 Opsi A)**
+
+| Peran teks | Nilai | `background` (`#0a0a0a`) | `surface` (`#171717`) | `surface-2` (`#262626`) | `hover` (`#262626`) | `selected` (`#353535`) | Status AA |
+|---|---|---|---|---|---|---|---|
+| Teks utama (`--fg`) | `#f0f0f0` | **17.37:1** | **15.73:1** | **13.28:1** | **13.28:1** | **10.76:1** | Lulus AA (semua) |
+| Teks sekunder (`--muted`) | `#acacac` | **8.72:1** | **7.90:1** | **6.67:1** | **6.67:1** | **5.40:1** | Lulus AA (semua) |
+| Teks redup (`--tertiary`, nilai lama) | `rgba(235,235,245,0.3)` | 2.37:1 | 2.47:1 | 2.46:1 | 2.46:1 | 2.33:1 | **Gagal** (< 3:1 & < 4.5:1; alasan K28-5) |
+| Teks redup (`--tertiary`, K28-5 Opsi C) | `rgba(240,240,240,0.67)` *(efektif ≈ `#a4a4a4` / `#a8a8a8` / `#adadad` / `#adadad` / `#b2b2b2`)* | **7.95:1** | **7.57:1** | **6.77:1** | **6.77:1** | **5.80:1** | Lulus AA teks normal (≥ 4.5:1) & non-teks (≥ 3:1) di semua permukaan gelap *(melonggarkan larangan lama A2.2 khusus tema gelap)* |
+| Teks nonaktif (`--disabled-fg`) | `#9e9e9e` | **7.39:1** | **6.69:1** | **5.65:1** | **5.65:1** | **4.58:1** | Lulus AA (semua) |
+
+**B. Tombol (primer, sekunder, destruktif — K28-1 Opsi A & K28-2 Opsi B)**
+
+| Pasangan | Warna depan | Warna latar | Rasio | Ambang AA | Status |
+|---|---|---|---|---|---|
+| Tombol primer (K28-1 Opsi A) | `#171717` | `#e5e5e5` | **14.23:1** | 4.5:1 (teks) | Lulus AA |
+| Isi tombol primer vs `background` / `surface` | `#e5e5e5` | `#0a0a0a` / `#171717` | **15.72:1** / **14.23:1** | 3.0:1 (non-teks) | Lulus AA |
+| Tombol sekunder (di atas `surface-2` / `card`) | `#f0f0f0` | `#262626` / `#171717` | **13.28:1** / **15.73:1** | 4.5:1 (teks) | Lulus AA |
+| Tombol destruktif normal (K28-2 Opsi B) | `#450a0a` | `#ff6568` | **5.62:1** | 4.5:1 (teks) | Lulus AA |
+| Tombol destruktif `hover` (`bg-destructive/90`) di `bg` / `surface` / `surface-2` | `#450a0a` | `#ff6568` 90% di `#0a0a0a` / `#171717` / `#262626` | **4.67:1** / **4.74:1** / **4.82:1** | 4.5:1 (teks) | Lulus AA |
+| Tombol destruktif `active` (`bg-destructive/80`) di `bg` / `surface` / `surface-2` | `#450a0a` | `#ff6568` 80% di `#0a0a0a` / `#171717` / `#262626` | 3.83:1 / 3.96:1 / 4.11:1 | 4.5:1 (teks) | **Gagal AA** *(lihat tabel E #5)* |
+| Isi tombol destruktif (`--destructive`) vs `bg` / `surface` / `surface-2` / `selected` | `#ff6568` | `#0a0a0a` / `#171717` / `#262626` / `#353535` | **6.89:1** / **6.24:1** / **5.27:1** / **4.27:1** | 3.0:1 (non-teks) | Lulus AA |
+| Teks bahaya (`--destructive-text`) di `bg` / `surface` / `surface-2` / `selected` | `#ff7a72` | `#0a0a0a` / `#171717` / `#262626` / `#353535` | **7.80:1** / **7.07:1** / **5.97:1** / **4.84:1** | 4.5:1 (teks) | Lulus AA |
+| Teks destruktif memakai `--destructive` (`#ff6568`) di `bg` / `surface` / `surface-2` / `selected` | `#ff6568` | `#0a0a0a` / `#171717` / `#262626` / `#353535` | **6.89:1** / **6.24:1** / **5.27:1** / 4.27:1 | 4.5:1 (teks) | Lulus di `#0a0a0a`–`#262626`; **Gagal** di `#353535` *(lihat tabel E #6; tetap pakai `--destructive-text` per A2.2)* |
+
+**C. Ikon, Switch, batas kontrol, dan border fokus/galat (non-teks 3:1 — WCAG 1.4.11)**
+
+| Pasangan | Warna elemen | Latar | Rasio | Ambang AA | Status |
+|---|---|---|---|---|---|
+| Ikon sekunder (`--muted` `#acacac`) di `bg` / `surface` / `surface-2` / `selected #353535` | `#acacac` | `#0a0a0a` / `#171717` / `#262626` / `#353535` | **8.72** / **7.90** / **6.67** / **5.40:1** | 3.0:1 | Lulus AA |
+| Garis pemisah Orca mentah (`--border` `#ffffff12`) | `#ffffff12` | `#0a0a0a` / `#171717` | 1.15:1 / 1.21:1 | 3.0:1 (bila kontrol) | **Gagal** untuk batas kontrol (hanya sah untuk pemisah dekoratif) |
+| Garis input Orca mentah (`--input` `#ffffff26`) | `#ffffff26` | `#0a0a0a` / `#171717` | 1.47:1 / 1.57:1 | 3.0:1 | **Gagal** WCAG 1.4.11 untuk batas input |
+| Batas kontrol & fokus (`--border-emphasis`, K28-4 Opsi A) | `#737373` | `#0a0a0a` / `#171717` / `#262626` | **4.18** / **3.78** / **3.19:1** | 3.0:1 | Lulus AA *(catatan: cincin fokus global tetap nonaktif per KC-1 / §14)* |
+| Border galat input (`border-destructive`, K28-2 Opsi B) | `#ff6568` | `#0a0a0a` / `#171717` / `#262626` / `#353535` | **6.89** / **6.24** / **5.27** / **4.27:1** | 3.0:1 | Lulus AA |
+| Switch trek nyala (`--switch-on` `#e5e5e5`) di `bg` / `surface` | `#e5e5e5` | `#0a0a0a` / `#171717` | **15.72:1** / **14.23:1** | 3.0:1 | Lulus AA |
+| Switch trek mati (`--switch-off` `#737373`, K28-4 Opsi A) di `bg` / `surface` | `#737373` | `#0a0a0a` / `#171717` | **4.18:1** / **3.78:1** | 3.0:1 | Lulus AA |
+| Switch knob putih lama (`#ffffff`) di atas trek monokrom (`#e5e5e5`) | `#ffffff` | `#e5e5e5` | 1.26:1 | 3.0:1 | **Gagal** (tidak terbaca; alasan ubah ke `#171717`) |
+| Switch knob gelap (`#171717`, K28-1 Opsi A) di atas trek nyala (`#e5e5e5`) & mati (`#737373`) | `#171717` | `#e5e5e5` / `#737373` | **14.23:1** / **3.78:1** | 3.0:1 | Lulus AA |
+
+**D. Tautan & teks status di atas tint (`0.18` / `0.15` / `0.10` alfa)**
+
+| Pasangan | Warna depan | Latar / tint | Rasio | Ambang AA | Status |
+|---|---|---|---|---|---|
+| Tautan monokrom (K28-1 Opsi A `#e5e5e5`) di `bg` / `surface` / `surface-2` | `#e5e5e5` | `#0a0a0a` / `#171717` / `#262626` | **15.72** / **14.23** / **12.01:1** | 4.5:1 | Lulus AA *(wajib garis bawah permanen per WCAG 1.4.1 karena kontras terhadap teks `#f0f0f0` hanya 1.11:1)* |
+| Teks di atas `--accent-soft-bg` (K28-1 Opsi A `#f0f0f0` di `rgba(255,255,255,0.12)`) | `#f0f0f0` | di atas `#0a0a0a` / `#171717` | **13.04:1** / **11.11:1** | 4.5:1 | Lulus AA |
+| Status `success` (`#30d158` di `rgba(48,209,88,0.18)`) | `#30d158` | di atas `#0a0a0a` / `#171717` | **7.29:1** / **6.31:1** | 4.5:1 | Lulus AA |
+| Status `warning` (`#ff9f0a` di `rgba(255,159,10,0.18)`) | `#ff9f0a` | di atas `#0a0a0a` / `#171717` | **7.17:1** / **6.20:1** | 4.5:1 | Lulus AA |
+| Status `danger` (`#ff7a72` di `rgba(255,69,58,0.18)`) | `#ff7a72` | di atas `#0a0a0a` / `#171717` | **6.51:1** / **5.75:1** | 4.5:1 | Lulus AA |
+| Status `info` (`#5aaaff` di `rgba(10,132,255,0.18)`) | `#5aaaff` | di atas `#0a0a0a` / `#171717` | **6.78:1** / **5.96:1** | 4.5:1 | Lulus AA |
+| Status `pro` (`#da8fff` di `rgba(191,90,242,0.20)`) | `#da8fff` | di atas `#0a0a0a` / `#171717` | **7.07:1** / **6.20:1** | 4.5:1 | Lulus AA |
+| Pil destruktif (`#ff7a72` di `bg-destructive/15` = `rgba(255,101,104,0.15)`, K28-2 Opsi B) | `#ff7a72` | di atas `#0a0a0a` / `#171717` / `#262626` | **6.57:1** / **5.75:1** / **4.81:1** | 4.5:1 | Lulus AA |
+| Hover baris destruktif (`#ff7a72` di `bg-destructive/10` = `rgba(255,101,104,0.10)`, K28-2 Opsi B) | `#ff7a72` | di atas `#0a0a0a` / `#171717` / `#262626` | **7.06:1** / **6.22:1** / **5.20:1** | 4.5:1 | Lulus AA |
+
+**E. Ringkasan pasangan yang gagal & usulan perbaikan untuk 28.1**
+
+| # | Pasangan yang gagal | Rasio | Penyebab | Perbaikan untuk 28.1 |
+|---|---|---|---|---|
+| 1 | Orca `--input` (`#ffffff26`) & `--border` (`#ffffff12`) dipakai sebagai batas kontrol interaktif | 1.15–1.57:1 (< 3:1) | Opasitas putih terlalu tipis untuk WCAG 1.4.11 | Pakai `#737373` (K28-4 Opsi A: 3.19–4.18:1) untuk `--border-emphasis`; batasi `--border` (`rgba(255,255,255,0.08)`) hanya untuk pemisah dekoratif. |
+| 2 | `--switch-knob` putih (`#ffffff`) di atas `--switch-on` monokrom (`#e5e5e5`) | 1.26:1 (< 3:1) | Knob putih menyatu dengan trek terang | Ubah `--switch-knob` dark menjadi `#171717` (14.23:1 di trek nyala, 3.78:1 di trek mati `#737373`) dan sesuaikan `design-tokens.test.ts` agar membandingkan `--switch-knob` terhadap `--switch-on` (bukan `#ffffff` tetap). |
+| 3 | `--tertiary` lama (`rgba(235,235,245,0.3)`) di semua permukaan Orca Dark | 2.33–2.47:1 (< 3:1) | Opasitas 0.30 di atas latar hitam pekat terlalu redup | Naikkan ke `rgba(240,240,240,0.67)` (K28-5 Opsi C, setara Orca `--chat-hint-mix`: efektif ≈ `#a4a4a4`–`#b2b2b2`, **5.80–7.95:1** di `#0a0a0a`–`#353535`). Lulus AA untuk teks normal (≥ 4.5:1) maupun ikon/non-teks (≥ 3:1) di semua permukaan gelap, sehingga larangan lama A2.2 memakai `--tertiary` untuk teks normal dilonggarkan khusus tema gelap (tema terang tetap mengikuti A2.2). |
+| 4 | Tautan monokrom `#e5e5e5` tanpa garis bawah di samping teks `#f0f0f0` | 1.11:1 (< 3:1 WCAG 1.4.1) | Tautan tidak bisa dibedakan hanya dari warna | Terapkan garis bawah permanen (`underline underline-offset-2`) pada tautan teks inline sesuai K28-1 Opsi A. |
+| 5 | Keadaan `active` tombol destruktif (`active:bg-destructive/80` di `button.tsx`: `#450a0a` di atas `#ff6568` 80% pada `#0a0a0a`/`#171717`/`#262626`) akibat K28-2 Opsi B | 3.83–4.11:1 (< 4.5:1) | Alfa 80% melarutkan `#ff6568` ke latar gelap sehingga kontras terhadap teks gelap `#450a0a` turun di bawah AA | Tanpa mengubah token pilihan pemilik (`#ff6568`/`#450a0a`): di `button.tsx`, jaga alfa `active` tombol destruktif minimal `/90` (≥ 4.67:1) atau andalkan `scale-[.98]` tanpa menurunkan alfa di bawah 90%. Pastikan juga tidak ada komponen memakai `text-white` di atas `bg-destructive` (`#ffffff` di `#ff6568` hanya 2.87:1). |
+| 6 | Token isi `--destructive` (`#ff6568`) bila dipakai langsung sebagai warna teks di atas permukaan `selected` (`#353535`) | 4.27:1 (< 4.5:1) | Merah koral terang kehilangan kontras di atas abu `selected` | Tegakkan aturan A2.2: teks bahaya wajib memakai `--destructive-text` (`#ff7a72`: 4.84:1 di `#353535`, 5.97–7.80:1 di `#0a0a0a`–`#262626`), bukan `--destructive`. |
+
+#### 2.1.4 Keputusan pemilik (2026-12-09)
+
+Keputusan di bawah ditetapkan pemilik pada **2026-12-09** dan menjadi acuan tunggal saat mengubah blok gelap `apps/ui/src/styles.css`, `apps/ui/src/design-tokens.test.ts`, dan penyesuaian terkait pada irisan 28.1.
+
+1. **K28-1 — Arah aksen & tombol primer tema gelap (`--primary`, `--accent`, `--accent-link`, `--switch-on`):**
+   - **[DIPILIH 2026-12-09] Opsi A — Monokrom penuh ala Orca Dark:** tombol primer `#e5e5e5` berteks `#171717` (14.23:1), Switch nyala `#e5e5e5` ber-knob `#171717` (14.23:1), tautan `#e5e5e5` bergaris bawah permanen, tint lembut `rgba(255,255,255,0.12)`; warna kromatik hanya muncul pada status (`success`/`warning`/`danger`/`info`/`pro`), aksi destruktif, dan grafik. *(Catatan: melonggarkan aturan "aksen tunggal biru" §2 khusus tema gelap; tema terang tetap `systemBlue`.)*
+   - **[Tidak dipilih] Opsi B — Permukaan & teks monokrom Orca Dark, aksen biru Works dipertahankan:** `--primary` `#0066d6`, `--accent` `#0a84ff`, `--accent-link` `#4da3ff`.
+   - **[Tidak dipilih] Opsi C — Hibrida:** tombol primer `#e5e5e5`/`#171717`, tautan `#4da3ff`, Switch nyala `#0a84ff`.
+
+2. **K28-2 — Warna tombol destruktif (`--destructive` / `--destructive-foreground`):**
+   - **[Tidak dipilih] Opsi A — Pertahankan Works:** `#d70015` berteks `#ffffff` (5.38:1).
+   - **[DIPILIH 2026-12-09] Opsi B — Ikuti Orca Dark:** `--destructive` `#ff6568` berteks `--destructive-foreground` `#450a0a` (5.62:1). Pil `bg-destructive/15` + `--destructive-text` `#ff7a72` tetap lulus AA (5.75–6.57:1) dan border galat `border-destructive` lulus AA (4.27–6.89:1); untuk keadaan tekan `active:bg-destructive/80` yang turun ke 3.83–4.11:1, terapkan perbaikan §2.1.3 E #5 pada 28.1 tanpa mengubah nilai token pilihan pemilik.
+
+3. **K28-3 — Permukaan baris/item `selected` (sidebar, daftar, dropdown):**
+   - **[DIPILIH 2026-12-09] Opsi A — `#353535` (dari Orca `--worktree-sidebar-accent`):** beda jelas dari `hover` (`#262626`) dan seluruh teks sekunder (`5.40:1`), nonaktif (`4.58:1`), serta `--destructive-text` (`4.84:1`) lulus WCAG AA.
+   - **[Tidak dipilih] Opsi B — `#404040` (dari Orca `--accent`):** menggagalkan `--disabled-fg` (`3.87:1`).
+
+4. **K28-4 — Batas kontrol interaktif (`--border-emphasis` dan `--switch-off`):**
+   - **[DIPILIH 2026-12-09] Opsi A — `#737373` (langsung dari Orca `--ring`):** tetap tenang secara visual dan lulus WCAG 1.4.11 ≥ 3:1 di seluruh permukaan (`4.18:1` di `#0a0a0a`, `3.78:1` di `#171717`, `3.19:1` di `#262626`).
+   - **[Tidak dipilih] Opsi B — `#8a8a8a`.**
+
+5. **K28-5 — Token `--tertiary` di tema gelap:**
+   - **[Tidak dipilih] Opsi A — `rgba(240, 240, 240, 0.45)`:** lulus ≥ 3:1 untuk ikon/teks besar (3.51–4.10:1), tetapi gagal AA teks normal (< 4.5:1).
+   - **[Tidak dipilih] Opsi B — `rgba(240, 240, 240, 0.30)`:** gagal < 3:1 di seluruh permukaan.
+   - **[DIPILIH 2026-12-09] Opsi C — `rgba(240, 240, 240, 0.67)` (setara Orca `--chat-hint-mix`, 67% foreground):** efektif ≈ `#a4a4a4` di `#0a0a0a` (**7.95:1**), `#a8a8a8` di `#171717` (**7.57:1**), `#adadad` di `#262626` (**6.77:1**), dan `#b2b2b2` di `#353535` (**5.80:1**). Lulus WCAG 2.x AA untuk teks normal (≥ 4.5:1) maupun ikon/non-teks (≥ 3:1) di semua permukaan gelap, sehingga larangan lama A2.2 memakai `--tertiary` untuk teks normal dilonggarkan khusus tema gelap (tema terang tetap terlarang sesuai A2.2).
+
 ## 3. Tipografi
 
 | Token | Ukuran / tinggi baris / tebal | Dipakai untuk |
@@ -230,7 +405,7 @@ Nilai murni Apple tidak semuanya lolos 4.5:1 untuk teks, sehingga dokumen ini me
 | Merah `#ff453a` sebagai teks di atas `#2c2c2e` | 4.09 | `destructive-text` dark `#ff7a72` → 5.49 |
 
 - WAJIB: teks yang harus dibaca ≥ 4.5:1 (≥ 3:1 untuk teks ≥ 18.66px tebal dan untuk ikon/garis penting).
-- JANGAN: memakai `tertiary` atau `accent`/`destructive`/`success`/`warning` (varian isi) sebagai warna teks.
+- JANGAN: memakai `tertiary` (di tema terang; di tema gelap Orca Dark 28.1 dilonggarkan per §2.1.4 `K28-5` Opsi C karena `rgba(240, 240, 240, 0.67)` mencapai 5.80–7.95:1 ≥ 4.5:1 di seluruh permukaan gelap) atau `accent`/`destructive`/`success`/`warning` (varian isi) sebagai warna teks.
 - Pasangan di tabel di atas dihitung ulang oleh `apps/ui/src/design-tokens.test.ts` *(baru, 14.1-b)*; bila hasil hitung berbeda dari tabel, test yang benar dan tabel ini diperbarui di commit yang sama (catat di §11).
 - Teks di atas `surface-2` memakai `foreground`; label sekunder tidak dipakai di atasnya.
 
@@ -575,3 +750,5 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-03 | 26.4 UI Always allow / Edit rule (`question-card.tsx`, `rule-panel.tsx`): kartu izin yang boleh dibuatkan aturan (ditentukan pratinjau server) menampilkan Allow / Always allow… / Deny, tanpa "Allow for this chat"; kartu lain tetap Allow once / Allow for this chat / Deny. "Always allow…" membuka panel Edit rule di dalam kartu (pola, segmen This folder / Everywhere, pratinjau Matches, Cancel + satu primary "Save rule and allow"). Simpan gagal membuka panel lagi tanpa Retry. Sesudahnya baris aktivitas "Allowed · Rule saved" dengan tautan ke Approvals & safety; baris ini hanya di memori UI (hilang saat muat ulang). | Mockup `mockup-fase-25-34.html` tab A1, §8, `rencana-fase-25-34.md` 26.4 (menggantikan "tanpa Always" pada K2 dan baris 2026-11-02) | Retry setelah simpan gagal akan mengirim Allow polos, bukan aturan |
 | 2026-12-03 | 26c.0 kartu Connect connector/MCP (ADR `docs/ARCHITECTURE.md` §13, mockup `docs/design/mockup-fase-26c.html`): satu kartu per keadaan (`sign_in`, `missing_env`, `approve`, `install`) di chat dan Inbox, berpola `SecretCard`. Tombol utama netral gelap; berhasil dan dibatalkan melipat jadi baris aktivitas; gagal = kalimat tetap per kode + lipatan "Details" berisi kode, dengan Cancel dan Retry (malware tanpa Retry); `install` dua klik dengan ringkasan OSV sebelum "Approve and connect". Teks lengkap di ADR §13.6. | HIG Alerts, Buttons, Disclosure controls; §10 (kartu keputusan di tempat) | Keputusan pemilik 2026-12-03. Persetujuan dan pemasangan hanya lewat klik pemilik; pesan mentah server tidak ditampilkan. |
 | 2026-12-03 | Fase 26c.0: pemilik menyetujui ADR §13 dan enam pilihan mockup kartu Connect, dengan koreksi "kartu lebih ramping": padding 12px, jarak 8px, tombol dan field 28px, lebar maksimum 560px (`docs/ARCHITECTURE.md` §13.7). | §4 (spasi grid 4/8; target klik minimum 28px) | Keputusan pemilik 2026-12-03: "menurut saya terlalu besar. kurangi sedikit". |
+| 2026-12-08 | Fase 28.0 ⏸ (dokumen saja): mencatat palet Orca Dark monokrom penuh dari Orca `1.4.297` (`client-B8lHIa83.css`), pemetaan lengkap ke token gelap `apps/ui/src/styles.css`, matriks kontras WCAG 2.x terhitung (rumus sRGB/luminansi relatif), daftar 5 pasangan gagal + usulan perbaikan, serta 5 butir "Keputusan untuk pemilik" (`K28-1`–`K28-5`) di §2.1. Tanpa perubahan kode produk; menunggu persetujuan pemilik sebelum 28.1. | §2, Lampiran A A2.2, `docs/design/rencana-fase-27-36.md` §3 G1 & §5 Fase 28 (28.0 ⏸) | Tema terang dan `tasku-light` tidak diubah. Rincian progres: `docs/status/fase-28-0-kontras-wcag.md`. |
+| 2026-12-09 | Fase 28.0 (finalisasi keputusan pemilik di §2.1, PR #886, dokumen saja): menetapkan `K28-1` Opsi A (monokrom penuh), `K28-2` Opsi B (`#ff6568`/`#450a0a`, 5.62:1), `K28-3` Opsi A (`#353535`), `K28-4` Opsi A (`#737373`), dan `K28-5` Opsi C (`--tertiary` = `rgba(240, 240, 240, 0.67)`, setara Orca `--chat-hint-mix`, efektif ≈ `#a4a4a4`–`#b2b2b2`, 5.80–7.95:1 di `#0a0a0a`–`#353535`). Melonggarkan larangan lama A2.2 memakai `--tertiary` untuk teks normal khusus tema gelap. | Keputusan pemilik 2026-12-09 (§2.1.4), WCAG 2.x AA (4.5:1 teks normal, 3:1 non-teks) | Acuan tunggal implementasi irisan 28.1 setelah PR #886 merge; tema terang dan `tasku-light` tetap tidak diubah. |
