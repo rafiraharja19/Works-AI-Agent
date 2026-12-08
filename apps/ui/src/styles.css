@@ -200,34 +200,34 @@
 
 /* === THEME VARIABLES === */
 
-/* Dark (bawaan) */
+/* Dark (bawaan — palet Orca Dark, works-design.md §2.1, keputusan pemilik K28-1..K28-5) */
 :root,
 :root[data-theme="dark"] {
-  --bg: #1c1c1e;
-  --bg-elev: #2c2c2e;
-  --bg-elev-2: #3a3a3c;
-  --card: #2c2c2e;
-  --pop: #111113; /* latar kartu dropdown & daftar Select (25d.1, mockup D7) */
-  --pop-hl: #26262a; /* sorot baris kartu dropdown & daftar Select */
+  --bg: #0a0a0a;
+  --bg-elev: #171717;
+  --bg-elev-2: #262626;
+  --card: #171717;
+  --pop: #171717; /* latar kartu dropdown & daftar Select (25d.1, mockup D7) */
+  --pop-hl: #262626; /* sorot hover dropdown & Select; permukaan selected memakai #353535 (K28-3 Opsi A) */
   --grouped-bg: var(--bg); /* Apple grouped (P24): latar halaman Settings/Tasks/Knowledge/Inbox */
   --grouped-card: var(--card); /* kartu sedikit lebih terang dari latar */
-  --fg: #ffffff;
-  --muted: rgba(235, 235, 245, 0.6);
-  --tertiary: rgba(235, 235, 245, 0.3);
-  --border: rgba(84, 84, 88, 0.6);
-  --border-strong: rgba(84, 84, 88, 0.9);
-  --border-emphasis: #8e8e93; /* batas kontrol interaktif >= 3:1 */
-  --switch-on: var(--accent); /* trek Switch nyala, >= 3:1 (WCAG 1.4.11) */
-  --switch-off: #8e8e93; /* trek Switch mati, nilai tetap */
-  --switch-knob: #ffffff; /* bulatan Switch, putih di kedua tema (mockup) */
-  --accent: #0a84ff; /* systemBlue: cincin fokus, seleksi, ikon aktif */
-  --accent-link: #4da3ff; /* teks/tautan dan tint, kontras >= 4.5:1 di atas surface */
-  --accent-foreground: #000000;
-  --accent-rgb: 10, 132, 255;
-  --primary: #0066d6; /* isi tombol primary */
-  --primary-foreground: #ffffff;
-  --destructive: #d70015;
-  --destructive-foreground: #ffffff;
+  --fg: #f0f0f0;
+  --muted: #acacac;
+  --tertiary: rgba(240, 240, 240, 0.67); /* setara Orca --chat-hint-mix (K28-5 Opsi C, >= 4.5:1 di semua permukaan gelap) */
+  --border: rgba(255, 255, 255, 0.08); /* pemisah dekoratif */
+  --border-strong: rgba(255, 255, 255, 0.16); /* garis kartu & tombol sekunder */
+  --border-emphasis: #737373; /* batas kontrol interaktif >= 3:1 (K28-4 Opsi A) */
+  --switch-on: var(--accent); /* trek Switch nyala, >= 3:1 (WCAG 1.4.11; K28-1 Opsi A) */
+  --switch-off: #737373; /* trek Switch mati, >= 3:1 di #0a0a0a & #171717 (K28-4 Opsi A) */
+  --switch-knob: #171717; /* bulatan Switch gelap di atas trek #e5e5e5 / #737373 (K28-1 Opsi A) */
+  --accent: #e5e5e5; /* aksen monokrom penuh Orca Dark (K28-1 Opsi A) */
+  --accent-link: #e5e5e5; /* tautan monokrom dengan garis bawah permanen (K28-1 Opsi A) */
+  --accent-foreground: #171717;
+  --accent-rgb: 229, 229, 229;
+  --primary: #e5e5e5; /* isi tombol primary (K28-1 Opsi A) */
+  --primary-foreground: #171717;
+  --destructive: #ff6568; /* K28-2 Opsi B */
+  --destructive-foreground: #450a0a;
   --destructive-text: #ff7a72;
   --status-success: #30d158;
   --status-success-text: #30d158;
@@ -241,7 +241,7 @@
   --status-info: #0a84ff;
   --status-info-text: #5aaaff;
   --status-info-bg: rgba(10, 132, 255, 0.18);
-  --accent-soft-bg: rgba(10, 132, 255, 0.18); /* --bg-accent mockup */
+  --accent-soft-bg: rgba(255, 255, 255, 0.12); /* tint lembut monokrom (K28-1 Opsi A) */
   --status-pro-bg: rgba(191, 90, 242, 0.2);
   --status-pro-text: #da8fff;
   --status-pro-border: #bf5af2;
@@ -251,7 +251,7 @@
   --warning-bg: var(--status-warning-bg);
   --info: var(--status-info-text);
   --info-bg: var(--status-info-bg);
-  --overlay: rgba(0, 0, 0, 0.6);
+  --overlay: rgba(0, 0, 0, 0.72);
   --paper: #ffffff; /* permukaan putih tetap di kedua tema: kode QR, pratinjau dokumen, favicon */
   --scrim: #000000; /* latar hitam tetap di belakang video dan tombol di atasnya */
   --chart-1: #0a84ff;
@@ -261,10 +261,10 @@
   --chart-5: #ff375f;
   --chart-axis: var(--muted);
   --chart-grid: var(--border);
-  --disabled-fg: #98989f;
-  --disabled-bg: #2c2c2e;
-  --code-bg: #0d0d0f;
-  --code-fg: #f2f2f7;
+  --disabled-fg: #9e9e9e;
+  --disabled-bg: #171717;
+  --code-bg: #111111;
+  --code-fg: #f0f0f0;
   --code-match-bg: rgba(250, 204, 21, 0.3);
   --code-match-active-bg: #facc15;
   --code-match-active-fg: #1a1610;
@@ -419,14 +419,14 @@
 
 /* Mode kontras lebih (OS atau fixture dev): menguatkan teks sekunder, aksen, dan seluruh batas kontrol. */
 :root[data-contrast="more"]:not([data-theme="light"], [data-theme="tasku-light"]) {
-  --muted: #d1d1d6;
-  --accent: #409cff;
-  --accent-link: #70b8ff;
-  --accent-rgb: 64, 156, 255;
-  --border: #98989d;
-  --border-strong: #b5b5ba;
-  --border-emphasis: #e5e5ea;
-  --disabled-fg: #d1d1d6;
+  --muted: #d4d4d4;
+  --accent: #ffffff;
+  --accent-link: #ffffff;
+  --accent-rgb: 255, 255, 255;
+  --border: #9e9e9e;
+  --border-strong: #b8b8b8;
+  --border-emphasis: #e5e5e5;
+  --disabled-fg: #d4d4d4;
 }
 
 :root[data-theme="tasku-light"][data-contrast="more"] {
@@ -453,14 +453,14 @@
 
 @media (prefers-contrast: more) {
   :root:not([data-theme="light"], [data-theme="tasku-light"]) {
-    --muted: #d1d1d6;
-    --accent: #409cff;
-    --accent-link: #70b8ff;
-    --accent-rgb: 64, 156, 255;
-    --border: #98989d;
-    --border-strong: #b5b5ba;
-    --border-emphasis: #e5e5ea;
-    --disabled-fg: #d1d1d6;
+    --muted: #d4d4d4;
+    --accent: #ffffff;
+    --accent-link: #ffffff;
+    --accent-rgb: 255, 255, 255;
+    --border: #9e9e9e;
+    --border-strong: #b8b8b8;
+    --border-emphasis: #e5e5e5;
+    --disabled-fg: #d4d4d4;
   }
 
   :root[data-theme="tasku-light"] {
@@ -1318,6 +1318,11 @@ button:not(:disabled):active {
 }
 .chat-prose a {
   overflow-wrap: anywhere;
+}
+/* K28-1 Opsi A (works-design.md §2.1.3 E #4): tautan monokrom #e5e5e5 di tema gelap wajib bergaris bawah permanen (WCAG 1.4.1). */
+:root:not([data-theme="light"], [data-theme="tasku-light"]) :is(.chat-prose a, a.text-accent-link) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 /* Heading tujuan TOC/tautan jangan tertutup header sticky. */
 .chat-prose :is(h1, h2, h3) {

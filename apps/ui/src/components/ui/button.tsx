@@ -17,7 +17,7 @@ const variantClasses = cva(
         primary: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
         secondary: "border-hairline-strong bg-surface-2 text-foreground hover:bg-border active:bg-border-strong",
         plain: "text-foreground hover:bg-surface-2 active:bg-border",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/90",
       },
       size: {
         md: "h-8 px-3.5",
