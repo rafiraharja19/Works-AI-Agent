@@ -598,20 +598,22 @@ function FilePreviewModal({
   } else if (kind === "image") {
     actions = (
       <>
-        <span className="px-1 text-footnote tabular-nums text-muted-foreground">{zoom}%</span>
         <IconButton
           label="Zoom out"
           size="sm"
-          variant="plain"
+          variant="secondary"
+          className="border-emphasis bg-surface text-foreground hover:bg-surface-2"
           disabled={!ready || zoomIndex <= 0}
           onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
         >
           <Minus aria-hidden="true" />
         </IconButton>
+        <span className="min-w-10 px-1 text-center text-footnote tabular-nums text-foreground">{zoom}%</span>
         <IconButton
           label="Zoom in"
           size="sm"
-          variant="plain"
+          variant="secondary"
+          className="border-emphasis bg-surface text-foreground hover:bg-surface-2"
           disabled={!ready || zoomIndex >= ZOOM_STEPS.length - 1}
           onClick={() => setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
         >
