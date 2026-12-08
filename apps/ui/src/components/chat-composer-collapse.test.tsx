@@ -25,7 +25,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = class {};
+  vi.stubGlobal("MediaRecorder", class { static isTypeSupported = () => true; });
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn() } });
   stubBackend({
     "GET /api/conversations/c1/mode": { mode: "manual", last_mode: "manual", modes: ["manual", "plan", "auto"] },
     "GET /api/conversations/c1/model": { model: null, available: [] },
@@ -35,7 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
 });
 
 const setup = (props: Partial<React.ComponentProps<typeof ChatComposer>> = {}) => {

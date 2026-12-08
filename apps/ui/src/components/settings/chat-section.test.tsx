@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { VOICE_SETTINGS_STORAGE_KEY } from "@/components/chat-composer";
 import { ChatSection } from "@/components/settings/chat-section";
 import { STYLE_DASHBOARD_STORAGE_KEY } from "@/components/style-dashboard";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -11,6 +12,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 afterEach(() => {
   cleanup();
   window.localStorage.removeItem(STYLE_DASHBOARD_STORAGE_KEY);
+  window.localStorage.removeItem(VOICE_SETTINGS_STORAGE_KEY);
 });
 
 type Pref = { key: string; label: string; value: string; version: number; updated_at?: string; source_conversation_id?: string | null };
@@ -94,5 +96,32 @@ describe("ChatSection (L3.4)", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(window.localStorage.getItem(STYLE_DASHBOARD_STORAGE_KEY)).toBeNull();
+  });
+
+  it("Voice & Input: menampilkan pengaturan bahasa, auto-send, dan keterangan privasi Gemini (27.5)", async () => {
+    setup("collapsed");
+    expect(await screen.findByText("Voice & Input")).toBeTruthy();
+    expect(screen.getByText(/Audio is sent to Google Gemini for transcription and is not stored by Works\./)).toBeTruthy();
+
+    const languageTrigger = screen.getByRole("combobox", { name: "Voice language" });
+    expect(languageTrigger.textContent).toContain("Auto-detect");
+
+    const autoSend = screen.getByRole("switch", { name: "Auto-send after transcription" });
+    expect(autoSend.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(languageTrigger);
+    fireEvent.click(await screen.findByRole("option", { name: "Indonesian" }));
+    expect(languageTrigger.textContent).toContain("Indonesian");
+    expect(JSON.parse(window.localStorage.getItem(VOICE_SETTINGS_STORAGE_KEY) ?? "{}")).toEqual({
+      language: "id",
+      autoSend: false,
+    });
+
+    fireEvent.click(autoSend);
+    expect(autoSend.getAttribute("aria-checked")).toBe("true");
+    expect(JSON.parse(window.localStorage.getItem(VOICE_SETTINGS_STORAGE_KEY) ?? "{}")).toEqual({
+      language: "id",
+      autoSend: true,
+    });
   });
 });
