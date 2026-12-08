@@ -1,10 +1,10 @@
 # Fase 26c.1: backend `request_connection`
-- Status: 26c.1a dan 26c.1b selesai; dua shard hijau, PR dibuka, menunggu ci-ok dan merge
-- Diperbarui: 2026-12-04 WIB (sesi 26c.1b, Sonnet)
+- Status: **selesai, merge ke `main` (PR #869)**
+- Diperbarui: 2026-12-08 (Works Planner, penutupan status); sebelumnya 2026-12-04 WIB (sesi 26c.1b, Sonnet)
 - Branch / worktree: `claude/heuristic-kare-86909d` di `D:\VSCode\Works-AI-Agent\.claude\worktrees\fase-26-6-audit-lanjut-abe0cb` (lanjutan `claude/festive-lovelace-e1862f`, `origin/main` 8a7fd761 sudah di-merge)
 - Langkah terakhir selesai: jeda/resume disambungkan, `ResumeTests` (`-k test_tools_connect` 20 uji, 0 gagal), dokumen, bagian "Kontrak payload 26c.1" di rencana
-- Langkah berikutnya: ci-ok hijau, lalu merge oleh main chat dengan izin pemilik
-- Menunggu: ci-ok dan izin merge
+- Langkah berikutnya: 26c.2 (approve/install); 26c.3 sesudah Fase 29 (renumber 2026-12-08)
+- Menunggu: -
 - Rencana disetujui: `docs/design/rencana-fase-26c.md`, `docs/ARCHITECTURE.md` §13
 - Aturan khusus alur: jangan sentuh `requirements*`, `providers/`, `key_pool.py`, `provider_router.py` (26b.1) serta `skill_requirements.py`, `skills_store.py`, `store/subagents.py` (26c.4); `approve`/`install` = 26c.2; di `gemini_client.py` hanya cabang approval/resume; berhenti di PR
 
