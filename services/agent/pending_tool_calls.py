@@ -179,6 +179,9 @@ def save_pending_tool_call(
     task_id = run_context.current().task_id
     if task_id and not state.get("task_id"):
         state = {**state, "task_id": task_id}  # resume memakai id tugas yang sama (21.7-7, AB-07-14)
+    tainted_by = run_context.tainted_by()
+    if tainted_by and not (isinstance(state.get("tainted_by"), str) and state["tainted_by"].strip()):
+        state = {**state, "tainted_by": tainted_by}  # taint giliran (web/penyaring kanal) bertahan lewat jeda & resume (26b.9b S1)
     try:
         row = rpc.pending_tool_call_replace(
             conversation_id, tool_name, state, questions if questions is not None else extract_questions(state),

@@ -310,16 +310,31 @@ def _load_labels() -> list[dict[str, Any]]:
     return [item for item in data if isinstance(item, dict) and str(item.get("created_at") or "") >= cutoff]
 
 
+def is_flagged(item: ScreeningResult | dict[str, Any]) -> bool:
+    """True bila hasil/entri penyaring menandai risiko (injection, suspicious, atau tainted)."""
+    if isinstance(item, ScreeningResult):
+        return item.status in (STATUS_INJECTION, STATUS_SUSPICIOUS) or bool(item.tainted)
+    if not isinstance(item, dict):
+        return False
+    return item.get("status") in (STATUS_INJECTION, STATUS_SUSPICIOUS) or bool(item.get("tainted"))
+
+
 def record_label(result: ScreeningResult, *, conversation_id: Optional[str] = None) -> dict[str, Any]:
-    """Simpan data label penyaring untuk Inbox (terbatas 50 entri / 7 hari, tanpa isi pesan atau rahasia)."""
+    """Simpan data label penyaring bertanda untuk Inbox (terbatas 50 entri / 7 hari, tanpa isi pesan atau rahasia).
+
+    Entri bersih (tidak bertanda) tidak disimpan ke ring buffer agar tidak menggeser label berbahaya maupun
+    menutupi peringatan pada kartu izin percakapan yang sama (26b.9b S2).
+    """
     entry = {
         "id": db.new_id(),
         "conversation_id": conversation_id,
         "created_at": db.now_iso(),
         **result.as_inbox_data(),
     }
+    if not is_flagged(result):
+        return entry
     with db.transaction():
-        items = _load_labels()
+        items = [item for item in _load_labels() if is_flagged(item)]
         items.insert(0, entry)
         items = items[:_LABELS_MAX_ITEMS]
         db.execute(
@@ -330,12 +345,12 @@ def record_label(result: ScreeningResult, *, conversation_id: Optional[str] = No
 
 
 def recent_labels(limit: int = _LABELS_MAX_ITEMS) -> list[dict[str, Any]]:
-    return _load_labels()[:limit]
+    return [item for item in _load_labels() if is_flagged(item)][:limit]
 
 
 def latest_for_conversation(conversation_id: str) -> Optional[dict[str, Any]]:
     for item in _load_labels():
-        if item.get("conversation_id") == conversation_id:
+        if item.get("conversation_id") == conversation_id and is_flagged(item):
             return item
     return None
 

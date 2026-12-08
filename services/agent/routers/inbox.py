@@ -157,9 +157,9 @@ def _screening_items() -> list[dict[str, Any]]:
     channel_names = {"email": "Gmail", "telegram": "Telegram", "whatsapp": "WhatsApp"}
     items = []
     for entry in channel_screening.recent_labels(MAX_PER_KIND):
-        status = entry.get("status")
-        if status not in (channel_screening.STATUS_INJECTION, channel_screening.STATUS_SUSPICIOUS) and not entry.get("tainted"):
+        if not channel_screening.is_flagged(entry):
             continue
+        status = entry.get("status")
         channel = str(entry.get("channel") or "")
         channel_title = channel_names.get(channel, channel.capitalize() or "Channel")
         label = str(entry.get("label") or status or "flagged")
