@@ -126,6 +126,7 @@ from routers.plugin_commands import router as plugin_commands_router
 from routers.tools_catalog import router as tools_catalog_router
 from routers.external_agents import router as external_agents_router
 from routers.tasks import router as tasks_router
+from routers.stt import router as stt_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
 
@@ -450,6 +451,7 @@ app.include_router(side_chat_router)
 app.include_router(ui_settings_router)
 app.include_router(chat_actions_router)
 app.include_router(health_router)
+app.include_router(stt_router)
 app.include_router(tts_router)
 app.include_router(exports_router)
 app.include_router(files_router)

@@ -352,3 +352,16 @@ Phase 303 (Side Chat): `400 side_chat_unsupported` menolak `side_chat_of` bersam
 # Fase 25.6 — impor pool kunci
 
 `POST /api/providers/{provider_id}/keys/import`: `413 body_too_large` (badan HTTP melampaui batas byte `MAX_IMPORT_CHARS * 4 + 1024`, ditolak dari `Content-Length` maupun saat membaca stream), `422` (JSON tidak valid, kolom `text` hilang/bukan string, atau kolom tak dikenal; detail dibangun dengan `include_input=False` agar nilai kunci tidak pernah terpantul), `400` (`len(text) > 131072` karakter atau galat penyimpanan rahasia `SecretError` tanpa nilai kunci), `404 not_found` (provider tidak terdaftar), dan `409 key_limit` (dengan `{code, message, found, duplicates, invalid, total}` bila `total > 50`; seluruh impor dibatalkan secara atomik tanpa menyimpan rahasia atau mengubah `providers`). Tidak ada nilai kunci atau baris masukan yang masuk respons, log, maupun `audit_log`.
+
+# Fase 27.4 — transkripsi suara (`POST /api/stt`)
+
+`POST /api/stt` memvalidasi masukan di batas kepercayaan sebelum menyentuh penyedia dan memproses audio murni di memori (tanpa `SpooledTemporaryFile` atau berkas sementara):
+- **429 `rate_limited`** (`Retry-After: 60`): melebihi 20 permintaan/menit per sumber (`KeyedLimiter`).
+- **415 `unsupported_media_type`**: `Content-Type` permintaan atau bagian `audio` bukan `audio/webm` atau `audio/ogg`.
+- **413 `audio_too_large`**: ukuran melebihi 5 MB (ditolak dari `Content-Length`, saat streaming chunked, maupun saat parsing multipart di memori).
+- **400**: `audio_required` (bagian `audio` hilang), `audio_empty` (0 byte), `invalid_multipart`/`invalid_request` (multipart rusak atau bidang tak dikenal), `invalid_language` (bukan tag BCP-47), `invalid_duration` (bukan angka non-negatif berhingga), `invalid_audio` (magic bytes / header EBML `DocType=webm` / halaman Ogg Opus/Vorbis tidak sah), `audio_too_long` (durasi klaim atau hasil pembacaan wadah > 120 detik).
+- **503**: `stt_no_api_key` (tidak ada kunci Gemini terisi di pool), `stt_provider_disabled` (provider Gemini dimatikan), `stt_provider_unavailable` (provider bukan Gemini atau galat 5xx sementara), `stt_network_error` (gagal sambungan).
+- **429 `stt_rate_limited`** (dengan `Retry-After` bila tersedia): kuota/rate limit penyedia atau semua kunci di pool sedang cooldown.
+- **502**: `stt_provider_rejected` (kunci ditolak atau semua kunci pool nonaktif), `stt_provider_denied` (wilayah/izin proyek ditolak), `stt_model_unavailable` (model tidak tersedia), `stt_provider_error` (galat penyedia lain — tidak pernah 500).
+- **504 `stt_timeout`**: batas waktu permintaan penyedia terlampaui.
+Audio, nama berkas, transkrip, kunci API, dan isi teks galat mentah tidak pernah ditulis ke disk, DB, log, atau respons galat.

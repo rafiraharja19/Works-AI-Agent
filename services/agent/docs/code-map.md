@@ -14,6 +14,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `app_logging.py` | `_log_exception_frames`: traceback tanpa pesan exception | [error-handling.md](error-handling.md) |
 | `routers/health.py` | Endpoint `GET /` dan `GET /health` (status, commit build, mode tanda tangan URI; `blocked` bila DB lebih baru dari aplikasi) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tts.py` | Endpoint `POST /api/tts` | [api-endpoints.md](api-endpoints.md) |
+| `routers/stt.py` | Endpoint `POST /api/stt` (27.4 🔒): transkripsi `audio/webm` & `audio/ogg` murni di memori (batas 5 MB / 120 dtk, validasi wadah EBML/Ogg, batas laju) lewat Gemini Flash + `provider_router`/`key_pool`; audio tidak pernah disimpan ke disk/DB/log | [api-endpoints.md](api-endpoints.md), [error-handling.md](error-handling.md) |
 | `routers/exports.py` | Endpoint `POST /api/export/document` dan `/api/export/table` + nama berkas/Content-Disposition | [api-endpoints.md](api-endpoints.md) |
 | `routers/files.py` | `GET /api/files/{path}`: sajikan `ai-generated/` dan `chat-uploads/` dari folder files lewat `chat_files.blob_path` (menolak traversal) | [api-endpoints.md](api-endpoints.md) |
 | `routers/reminders.py` | Endpoint `POST /api/reminders/quick-create` | [api-endpoints.md](api-endpoints.md) |
