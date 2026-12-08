@@ -13,7 +13,9 @@
 2. **`apps/ui/src/components/ui/button.tsx` (1 baris perbaikan §2.1.3 E #5):**
    - Mengubah `active:bg-destructive/80` menjadi `active:bg-destructive/90` pada varian `destructive` agar kontras `#450a0a` di atas `#ff6568` 90% tetap ≥ 4.67:1 (AA) di seluruh permukaan gelap (sebelumnya 3.83–4.11:1).
    - Pemeriksaan §2.1.3 E #6 mengonfirmasi tidak ada pemakaian `text-destructive` mentah (seluruh teks bahaya sudah memakai `text-destructive-text`) maupun `text-white` di atas `bg-destructive`.
-3. **`apps/ui/src/design-tokens.test.ts`:**
+3. **`apps/desktop/src/theme.mjs` & `apps/desktop/test/units.test.mjs` (sinkronisasi tema gelap jendela desktop):**
+   - Menyelaraskan `THEME_COLORS.dark` (`#0a0a0a` / `#f0f0f0` / `#acacac`) dan `DIM_ALPHA.dark` (`0.72`, dikunci tes terhadap `--overlay` `styles.css`) agar krom jendela, titleBarOverlay, dan splash desktop cocok dengan palet Orca Dark tanpa kilatan warna lama.
+4. **`apps/ui/src/design-tokens.test.ts`:**
    - Memperbarui uji tint aksen gelap (`rgba(255, 255, 255, 0.12)`) dan uji `Switch` agar membandingkan `--switch-knob` terhadap `--switch-on` (bukan `#ffffff` tetap).
    - Menambahkan suite `Orca Dark (Fase 28.1, works-design.md §2.1)` yang memverifikasi seluruh 30 nilai token §2.1.2, seluruh pasangan matriks kontras WCAG 2.x §2.1.3 A–D (termasuk permukaan `selected` `#353535`, `destructive/90`, `destructive/15`, `destructive/10`, non-teks ≥ 3:1), pagar perbaikan E #5–#6, dan paritas blok `data-contrast="more"` gelap.
 

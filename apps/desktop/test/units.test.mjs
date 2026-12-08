@@ -522,19 +522,19 @@ test("tema: pilihan valid, bawaan System, dan resolusi mengikuti OS hanya untuk 
   assert.equal(resolveTheme("dark", false), "dark");
 });
 
-test("tema: warna latar jendela sama dengan token UI (dark #1c1c1e, light #ffffff)", () => {
-  assert.equal(THEME_COLORS.dark.background, "#1c1c1e");
+test("tema: warna latar jendela sama dengan token UI (dark #0a0a0a, light #ffffff)", () => {
+  assert.equal(THEME_COLORS.dark.background, "#0a0a0a");
   assert.equal(THEME_COLORS.light.background, "#ffffff");
-  assert.equal(windowBackground("dark", false), "#1c1c1e");
+  assert.equal(windowBackground("dark", false), "#0a0a0a");
   assert.equal(windowBackground("light", true), "#ffffff");
-  assert.equal(windowBackground("system", true), "#1c1c1e");
+  assert.equal(windowBackground("system", true), "#0a0a0a");
   assert.equal(windowBackground("system", false), "#ffffff");
 });
 
 test("tema: splash memakai warna token dan men-escape pesan", () => {
   const dark = splashHtml("Starting Works…", "detail", "dark");
   assert.ok(dark.startsWith("data:text/html"));
-  assert.match(decodeURIComponent(dark), /background:#1c1c1e/);
+  assert.match(decodeURIComponent(dark), /background:#0a0a0a/);
   assert.match(decodeURIComponent(splashHtml("x", "y", "light")), /background:#ffffff/);
   const hostile = decodeURIComponent(splashHtml("<img src=x onerror=alert(1)>", "<b>&", "dark"));
   assert.ok(!hostile.includes("<img"));
@@ -595,7 +595,7 @@ test("jendela: bilah judul bawaan Windows disembunyikan dan tombol jendela asli 
   assert.equal(TOOLBAR_HEIGHT, 48); // sama dengan min-h-12 pada AppToolbar di UI
   const dark = windowChrome("win32", "dark");
   assert.equal(dark.titleBarStyle, "hidden");
-  assert.deepEqual(dark.titleBarOverlay, { color: "#1c1c1e", symbolColor: "#ffffff", height: 48 });
+  assert.deepEqual(dark.titleBarOverlay, { color: "#0a0a0a", symbolColor: "#f0f0f0", height: 48 });
   const light = windowChrome("win32", "light");
   assert.deepEqual(light.titleBarOverlay, { color: "#ffffff", symbolColor: "#000000", height: 48 });
 });
@@ -944,7 +944,7 @@ test("jendela: overlay redup = campuran solid dengan hitam beralfa --overlay (te
   const alphas = [...css.matchAll(/--overlay:\s*rgba\(0,\s*0,\s*0,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
   assert.deepEqual(alphas, [DIM_ALPHA.dark, DIM_ALPHA.light, DIM_ALPHA["tasku-light"]]); // urutan blok di berkas: dark, light, tasku-light
   assert.deepEqual(titleBarOverlay("light", true), { color: "#999999", symbolColor: "#000000", height: 48 });
-  assert.deepEqual(titleBarOverlay("dark", true), { color: "#0b0b0c", symbolColor: "#666666", height: 48 });
+  assert.deepEqual(titleBarOverlay("dark", true), { color: "#030303", symbolColor: "#434343", height: 48 });
   assert.deepEqual(titleBarOverlay("dark", false), titleBarOverlay("dark"));
 });
 
