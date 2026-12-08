@@ -9,27 +9,43 @@ import {
   CODE_FONT_ATTR,
   CODE_FONT_VAR,
   DEFAULT_APPEARANCE,
+  DEFAULT_TEXT_SIZE,
   LEGACY_TEXT_SIZE_KEY,
+  TEXT_SIZE_ATTR,
+  TEXT_SIZE_MAX,
+  TEXT_SIZE_MIN,
+  TEXT_SIZE_VAR,
   applyAppearance,
+  clampTextSize,
   codeFontCss,
   motionConfigValue,
   getAppearance,
   normalizeAppearance,
+  parseTextSize,
   setAppearance,
+  stepTextSize,
   subscribeAppearanceStorage,
+  textSizePresetFor,
 } from "./appearance";
 import { THEME_STORAGE_KEY } from "./theme";
 import { UI_SIZE_STORAGE_KEY } from "./ui-size";
 
+const SETTINGS_VARS = ["--settings-w", "--settings-h", "--settings-top", "--settings-shift", "--settings-room"] as const;
 const root = () => document.documentElement;
 const attrs = () => Object.values(APPEARANCE_FIELDS).map((f) => f.attr);
 const snapshot = () => ({
   ...Object.fromEntries(attrs().map((a) => [a, root().getAttribute(a)])),
+  [TEXT_SIZE_ATTR]: root().getAttribute(TEXT_SIZE_ATTR),
+  [TEXT_SIZE_VAR]: root().style.getPropertyValue(TEXT_SIZE_VAR) || null,
+  ...Object.fromEntries(SETTINGS_VARS.map((v) => [v, root().style.getPropertyValue(v) || null])),
   [CODE_FONT_ATTR]: root().getAttribute(CODE_FONT_ATTR),
   [CODE_FONT_VAR]: root().style.getPropertyValue(CODE_FONT_VAR) || null,
 });
 const clearAttrs = () => {
   attrs().forEach((a) => root().removeAttribute(a));
+  root().removeAttribute(TEXT_SIZE_ATTR);
+  root().style.removeProperty(TEXT_SIZE_VAR);
+  SETTINGS_VARS.forEach((v) => root().style.removeProperty(v));
   root().removeAttribute(CODE_FONT_ATTR);
   root().style.removeProperty(CODE_FONT_VAR);
 };
@@ -46,7 +62,45 @@ describe("normalizeAppearance", () => {
     expect(normalizeAppearance("lg")).toEqual(DEFAULT_APPEARANCE);
   });
   it("nilai valid dipertahankan, sisanya bawaan", () => {
-    expect(normalizeAppearance({ textSize: "xs", motion: "reduced", uiFont: "nope" })).toEqual({ ...DEFAULT_APPEARANCE, textSize: "xs", motion: "reduced" });
+    expect(normalizeAppearance({ textSize: "xs", motion: "reduced", uiFont: "nope" })).toEqual({ ...DEFAULT_APPEARANCE, textSize: 12, motion: "reduced" });
+    expect(normalizeAppearance({ textSize: 15, settingsSize: "fullscreen" })).toEqual({ ...DEFAULT_APPEARANCE, textSize: 15, settingsSize: "fullscreen" });
+  });
+});
+
+describe("parseTextSize & clampTextSize (28.4)", () => {
+  it("parsing angka px, string angka/px, dan preset lama; batas min/maks terjepit", () => {
+    expect(parseTextSize(15)).toBe(15);
+    expect(parseTextSize(15.6)).toBe(16);
+    expect(parseTextSize("17")).toBe(17);
+    expect(parseTextSize(" 19px ")).toBe(19);
+    expect(parseTextSize("xs")).toBe(12);
+    expect(parseTextSize("sm")).toBe(14);
+    expect(parseTextSize("md")).toBe(16);
+    expect(parseTextSize("lg")).toBe(18);
+    expect(parseTextSize("small")).toBe(14);
+    expect(parseTextSize("default")).toBe(16);
+    expect(parseTextSize("large")).toBe(18);
+    expect(parseTextSize(4)).toBe(TEXT_SIZE_MIN);
+    expect(parseTextSize(99)).toBe(TEXT_SIZE_MAX);
+    expect(parseTextSize("5px")).toBe(TEXT_SIZE_MIN);
+    expect(parseTextSize("120")).toBe(TEXT_SIZE_MAX);
+    expect(clampTextSize(0)).toBe(TEXT_SIZE_MIN);
+    expect(clampTextSize(100)).toBe(TEXT_SIZE_MAX);
+  });
+
+  it("masukan tak valid jatuh ke bawaan 16 px", () => {
+    for (const bad of [null, undefined, "", "huge", "-5", 0, -10, Number.NaN, Number.POSITIVE_INFINITY, {}]) {
+      expect(parseTextSize(bad)).toBe(DEFAULT_TEXT_SIZE);
+    }
+  });
+
+  it("textSizePresetFor mengenali 12/14/16/18 dan null untuk Custom", () => {
+    expect(textSizePresetFor(12)).toBe("xs");
+    expect(textSizePresetFor(14)).toBe("sm");
+    expect(textSizePresetFor(16)).toBe("md");
+    expect(textSizePresetFor(18)).toBe("lg");
+    expect(textSizePresetFor(15)).toBeNull();
+    expect(textSizePresetFor(22)).toBeNull();
   });
 });
 
@@ -81,31 +135,47 @@ describe("getAppearance", () => {
 });
 
 describe("migrasi works.textSize", () => {
-  for (const [old, next] of [["small", "sm"], ["default", "md"], ["large", "lg"], ["huge", "md"]] as const) {
+  for (const [old, next] of [["small", 14], ["default", 16], ["large", 18], ["huge", 16]] as const) {
     it(`${old} → ${next}`, () => {
       window.localStorage.setItem(LEGACY_TEXT_SIZE_KEY, old);
       expect(getAppearance().textSize).toBe(next);
     });
   }
+  it("works.appearance dengan preset lama xs/sm/md/lg bermigrasi aman ke px", () => {
+    for (const [old, next] of [["xs", 12], ["sm", 14], ["md", 16], ["lg", 18]] as const) {
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: old }));
+      expect(getAppearance().textSize).toBe(next);
+    }
+  });
   it("works.appearance menang atas kunci lama; setAppearance menghapus kunci lama", () => {
     window.localStorage.setItem(LEGACY_TEXT_SIZE_KEY, "large");
     window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs" }));
-    expect(getAppearance().textSize).toBe("xs");
+    expect(getAppearance().textSize).toBe(12);
     setAppearance({ motion: "full" });
     expect(window.localStorage.getItem(LEGACY_TEXT_SIZE_KEY)).toBeNull();
   });
 });
 
 describe("applyAppearance / setAppearance", () => {
-  it("bawaan = tanpa atribut; selain bawaan = atribut", () => {
+  it("bawaan = tanpa atribut; selain bawaan = atribut & CSS var", () => {
     applyAppearance(DEFAULT_APPEARANCE);
     expect(Object.values(snapshot()).every((v) => v === null)).toBe(true);
-    setAppearance({ textSize: "lg", chatWidth: "wide", settingsSize: "large" });
-    expect(root().getAttribute("data-text-size")).toBe("lg");
+    setAppearance({ textSize: 18, chatWidth: "wide", settingsSize: "large" });
+    expect(root().getAttribute("data-text-size")).toBe("18");
+    expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("18px");
     expect(root().getAttribute("data-chat-width")).toBe("wide");
     expect(root().getAttribute("data-settings-size")).toBe("large");
-    setAppearance({ textSize: "md" });
+    setAppearance({ textSize: 15, settingsSize: "fullscreen" });
+    expect(root().getAttribute("data-text-size")).toBe("15");
+    expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("15px");
+    expect(root().getAttribute("data-settings-size")).toBe("fullscreen");
+    expect(root().style.getPropertyValue("--settings-w")).toBe("100vw");
+    expect(root().style.getPropertyValue("--settings-h")).toBe("100vh");
+    setAppearance({ textSize: 16, settingsSize: "medium" });
     expect(root().hasAttribute("data-text-size")).toBe(false);
+    expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("");
+    expect(root().hasAttribute("data-settings-size")).toBe(false);
+    expect(root().style.getPropertyValue("--settings-w")).toBe("");
   });
 
   it("Card size (25b.0): default tanpa atribut, small/large memasang data-card-size", () => {
@@ -132,6 +202,10 @@ describe("theme-init.js ↔ applyAppearance", () => {
   const cases: Record<string, () => void> = {
     kosong: () => undefined,
     "semua non-bawaan": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs", chatWidth: "narrow", settingsSize: "small", uiFont: "serif", responseFont: "sans", motion: "reduced", cardSize: "large" })),
+    "textSize custom 15 px + fullscreen": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 15, settingsSize: "fullscreen" })),
+    "textSize di luar batas terjepit": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 99 })),
+    "textSize string px": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "21px" })),
+    "textSize bawaan 16": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 16 })),
     "code font + ukuran": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code, Menlo", codeFontSize: "16" })),
     "code font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "x;}", codeFontSize: "99" })),
     "nilai tak dikenal": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "huge", motion: 1, uiFont: "system" })),
@@ -215,10 +289,13 @@ describe("subscribeAppearanceStorage", () => {
 
       window.localStorage.setItem(
         APPEARANCE_STORAGE_KEY,
-        JSON.stringify({ textSize: "lg", uiFont: "serif", responseFont: "sans", codeFont: "Fira Code" }),
+        JSON.stringify({ textSize: 19, settingsSize: "fullscreen", uiFont: "serif", responseFont: "sans", codeFont: "Fira Code" }),
       );
       fireStorage(APPEARANCE_STORAGE_KEY);
-      expect(root().getAttribute("data-text-size")).toBe("lg");
+      expect(root().getAttribute("data-text-size")).toBe("19");
+      expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("19px");
+      expect(root().getAttribute("data-settings-size")).toBe("fullscreen");
+      expect(root().style.getPropertyValue("--settings-w")).toBe("100vw");
       expect(root().getAttribute("data-ui-font")).toBe("serif");
       expect(root().getAttribute("data-response-font")).toBe("sans");
       expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe('"Fira Code"');
@@ -236,6 +313,9 @@ describe("subscribeAppearanceStorage", () => {
       expect(root().getAttribute("data-theme")).toBe("light");
       expect(root().hasAttribute("data-ui-size")).toBe(false);
       expect(root().hasAttribute("data-text-size")).toBe(false);
+      expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("");
+      expect(root().hasAttribute("data-settings-size")).toBe(false);
+      expect(root().style.getPropertyValue("--settings-w")).toBe("");
       expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(false);
       expect(onAppearance).toHaveBeenCalledTimes(2);
 
@@ -263,20 +343,67 @@ describe("subscribeAppearanceStorage", () => {
       expect(onAppearance).toHaveBeenCalledTimes(1);
 
       stopA();
-      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "lg" }));
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 18 }));
       fireStorage(APPEARANCE_STORAGE_KEY);
-      expect(root().getAttribute("data-text-size")).toBe("lg");
+      expect(root().getAttribute("data-text-size")).toBe("18");
       expect(onAppearance).toHaveBeenCalledTimes(2);
 
       stopB();
-      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs" }));
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 12 }));
       fireStorage(APPEARANCE_STORAGE_KEY);
-      expect(root().getAttribute("data-text-size")).toBe("lg");
+      expect(root().getAttribute("data-text-size")).toBe("18");
       expect(onAppearance).toHaveBeenCalledTimes(2);
     } finally {
       stopA();
       stopB();
       window.removeEventListener(APPEARANCE_EVENT, onAppearance);
+    }
+  });
+
+  it("Ctrl+Scroll mengubah ukuran teks per 1 px sampai batas min/maks tanpa mengganggu scroll biasa", () => {
+    const stop = subscribeAppearanceStorage();
+    try {
+      // Scroll biasa tanpa Ctrl tidak dicegah dan tidak mengubah ukuran
+      const plain = new WheelEvent("wheel", { deltaY: -100, ctrlKey: false, cancelable: true });
+      window.dispatchEvent(plain);
+      expect(plain.defaultPrevented).toBe(false);
+      expect(getAppearance().textSize).toBe(16);
+
+      // Ctrl+Scroll atas (+1 px)
+      const up = new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, cancelable: true });
+      window.dispatchEvent(up);
+      expect(up.defaultPrevented).toBe(true);
+      expect(getAppearance().textSize).toBe(17);
+      expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("17px");
+
+      // Ctrl+Scroll bawah (-1 px) kembali ke bawaan 16
+      const down = new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, cancelable: true });
+      window.dispatchEvent(down);
+      expect(down.defaultPrevented).toBe(true);
+      expect(getAppearance().textSize).toBe(16);
+      expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("");
+
+      // Mentok di TEXT_SIZE_MIN dan TEXT_SIZE_MAX
+      setAppearance({ textSize: TEXT_SIZE_MIN });
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, cancelable: true }));
+      expect(getAppearance().textSize).toBe(TEXT_SIZE_MIN);
+
+      setAppearance({ textSize: TEXT_SIZE_MAX });
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, cancelable: true }));
+      expect(getAppearance().textSize).toBe(TEXT_SIZE_MAX);
+
+      // stepTextSize juga menjepit batas
+      expect(stepTextSize(5)).toBe(TEXT_SIZE_MAX);
+      expect(stepTextSize(-50)).toBe(TEXT_SIZE_MIN);
+
+      // Setelah dilepas, Ctrl+Scroll tidak lagi mengubah ukuran
+      stop();
+      const after = new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, cancelable: true });
+      window.dispatchEvent(after);
+      expect(after.defaultPrevented).toBe(false);
+      expect(getAppearance().textSize).toBe(TEXT_SIZE_MIN);
+    } finally {
+      stop();
     }
   });
 });

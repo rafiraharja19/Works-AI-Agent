@@ -1,11 +1,26 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Monitor, Moon, Sun, Sunrise } from "lucide-react";
+import { Minus, Monitor, Moon, Plus, Sun, Sunrise } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { PaneCard, PaneHeading, Row } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { APPEARANCE_FIELDS, CODE_FONT_PATTERN, codeFontCss, getAppearance, setAppearance, type Appearance } from "@/lib/appearance";
+import {
+  APPEARANCE_EVENT,
+  APPEARANCE_FIELDS,
+  CODE_FONT_PATTERN,
+  TEXT_SIZE_MAX,
+  TEXT_SIZE_MIN,
+  TEXT_SIZE_PRESETS,
+  clampTextSize,
+  codeFontCss,
+  getAppearance,
+  setAppearance,
+  textSizePresetFor,
+  type Appearance,
+  type TextSizePreset,
+} from "@/lib/appearance";
 import { loadMonospaceFonts } from "@/lib/local-fonts";
 import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
@@ -17,12 +32,15 @@ const THEME_OPTIONS = [
   { value: "tasku-light", label: "Tasku light", icon: <Sunrise aria-hidden="true" className="size-4" /> },
 ] as const satisfies readonly { value: ThemeChoice; label: string; icon: ReactNode }[];
 
+type TextSizeSegment = TextSizePreset | "custom";
+
 const TEXT_SIZE_OPTIONS = [
   { value: "xs", label: "Very small" },
   { value: "sm", label: "Small" },
   { value: "md", label: "Medium" },
   { value: "lg", label: "Large" },
-] as const satisfies readonly { value: Appearance["textSize"]; label: string }[];
+  { value: "custom", label: "Custom" },
+] as const satisfies readonly { value: TextSizeSegment; label: string }[];
 
 const CHAT_WIDTH_OPTIONS = [
   { value: "narrow", label: "Narrow" },
@@ -34,6 +52,7 @@ const SETTINGS_SIZE_OPTIONS = [
   { value: "small", label: "Small" },
   { value: "medium", label: "Medium" },
   { value: "large", label: "Large" },
+  { value: "fullscreen", label: "Full screen" },
 ] as const satisfies readonly { value: Appearance["settingsSize"]; label: string }[];
 
 const CARD_SIZE_OPTIONS = [
@@ -81,7 +100,9 @@ const SELECT_CLASS = "min-w-40 text-footnote";
 export function AppearanceSection() {
   const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice);
   const [uiSize, setUi] = useState<UiSize>(getUiSize);
-  const [textSize, setSize] = useState<Appearance["textSize"]>(() => getAppearance().textSize);
+  const [textSize, setSize] = useState<number>(() => getAppearance().textSize);
+  const [customOpen, setCustomOpen] = useState(() => textSizePresetFor(getAppearance().textSize) === null);
+  const [customDraft, setCustomDraft] = useState(() => String(getAppearance().textSize));
   const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
   const [settingsSize, setSettingsSize] = useState<Appearance["settingsSize"]>(() => getAppearance().settingsSize);
   const [cardSize, setCardSize] = useState<Appearance["cardSize"]>(() => getAppearance().cardSize);
@@ -91,6 +112,37 @@ export function AppearanceSection() {
   const [codeFont, setCodeFont] = useState(() => getAppearance().codeFont);
   const [showLineNumbers, setShowLineNumbers] = useState(() => getAppearance().showLineNumbers);
   const [installedFonts, setInstalledFonts] = useState<string[]>([]);
+  useEffect(() => {
+    const sync = () => {
+      const next = getAppearance();
+      setSize(next.textSize);
+      setCustomDraft(String(next.textSize));
+      if (textSizePresetFor(next.textSize) === null) setCustomOpen(true);
+      setWidth(next.chatWidth);
+      setSettingsSize(next.settingsSize);
+      setCardSize(next.cardSize);
+      setUiFont(next.uiFont);
+      setResponseFont(next.responseFont);
+      setCodeFontSize(next.codeFontSize);
+      setCodeFont(next.codeFont);
+      setShowLineNumbers(next.showLineNumbers);
+      setMotion(next.motion);
+    };
+    window.addEventListener(APPEARANCE_EVENT, sync);
+    return () => window.removeEventListener(APPEARANCE_EVENT, sync);
+  }, []);
+  const applyCustomSize = (px: number) => {
+    const clamped = clampTextSize(px);
+    setAppearance({ textSize: clamped });
+    setSize(clamped);
+    setCustomDraft(String(clamped));
+  };
+  const commitDraft = () => {
+    const parsed = Number(customDraft.trim());
+    if (Number.isFinite(parsed) && parsed > 0) applyCustomSize(parsed);
+    else setCustomDraft(String(textSize));
+  };
+  const textSizeSegment: TextSizeSegment = customOpen || textSizePresetFor(textSize) === null ? "custom" : textSizePresetFor(textSize)!;
   useEffect(() => {
     let live = true;
     void loadMonospaceFonts().then((fonts) => live && setInstalledFonts(fonts));
@@ -163,17 +215,78 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-        <Row label="Transcript text size" description="Answers, your messages and the composer: 12, 14, 16 or 18 px.">
-          <SegmentedControl
-            label="Transcript text size"
-            variant="pane"
-            value={textSize}
-            options={TEXT_SIZE_OPTIONS}
-            onChange={(next) => {
-              setAppearance({ textSize: next });
-              setSize(next);
-            }}
-          />
+        <Row label="Transcript text size" description={`Answers, your messages and the composer (${TEXT_SIZE_MIN}–${TEXT_SIZE_MAX} px). Hold Ctrl and scroll to adjust by 1 px.`}>
+          <div className="flex flex-col items-end gap-1.5">
+            <SegmentedControl
+              label="Transcript text size"
+              variant="pane"
+              value={textSizeSegment}
+              options={TEXT_SIZE_OPTIONS}
+              onChange={(next) => {
+                if (next === "custom") {
+                  setCustomOpen(true);
+                  setCustomDraft(String(textSize));
+                  return;
+                }
+                const px = TEXT_SIZE_PRESETS[next];
+                setCustomOpen(false);
+                setAppearance({ textSize: px });
+                setSize(px);
+                setCustomDraft(String(px));
+              }}
+            />
+            {textSizeSegment === "custom" ? (
+              <div className="flex items-center gap-1.5">
+                <IconButton
+                  label="Decrease transcript text size"
+                  variant="secondary"
+                  size="sm"
+                  disabled={textSize <= TEXT_SIZE_MIN}
+                  onClick={() => applyCustomSize(textSize - 1)}
+                >
+                  <Minus aria-hidden="true" />
+                </IconButton>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={TEXT_SIZE_MIN}
+                    max={TEXT_SIZE_MAX}
+                    step={1}
+                    aria-label="Custom transcript text size"
+                    value={customDraft}
+                    onChange={(event) => {
+                      const raw = event.target.value;
+                      setCustomDraft(raw);
+                      const parsed = Number(raw);
+                      if (raw.trim() !== "" && Number.isInteger(parsed) && parsed >= TEXT_SIZE_MIN && parsed <= TEXT_SIZE_MAX) {
+                        setAppearance({ textSize: parsed });
+                        setSize(parsed);
+                      }
+                    }}
+                    onBlur={commitDraft}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        commitDraft();
+                      }
+                    }}
+                    className="h-7 w-14 rounded-control border-[0.5px] border-(--border-strong) bg-background px-1.5 text-center text-footnote tabular-nums text-foreground outline-none"
+                  />
+                  <span className="text-footnote text-muted-foreground">px</span>
+                </div>
+                <IconButton
+                  label="Increase transcript text size"
+                  variant="secondary"
+                  size="sm"
+                  disabled={textSize >= TEXT_SIZE_MAX}
+                  onClick={() => applyCustomSize(textSize + 1)}
+                >
+                  <Plus aria-hidden="true" />
+                </IconButton>
+              </div>
+            ) : null}
+          </div>
         </Row>
         <Row label="Transcript width" description="Message column, dock and composer: 672, 768 or 896 px.">
           <SegmentedControl
@@ -199,7 +312,7 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-        <Row label="Settings size" description="Settings window: 760 × 520, 900 × 600 or 1100 × 760 px.">
+        <Row label="Settings size" description="Settings window: 760 × 520, 900 × 600, 1100 × 760 px or full screen.">
           <SegmentedControl
             label="Settings size"
             variant="pane"

@@ -15,9 +15,8 @@ export const LEGACY_TEXT_SIZE_KEY = "works.textSize";
 
 /** Nilai pertama = bawaan. Atribut `data-<attr>` dipasang hanya bila nilainya bukan bawaan. */
 export const APPEARANCE_FIELDS = {
-  textSize: { attr: "data-text-size", values: ["md", "xs", "sm", "lg"] },
   chatWidth: { attr: "data-chat-width", values: ["medium", "narrow", "wide"] },
-  settingsSize: { attr: "data-settings-size", values: ["medium", "small", "large"] },
+  settingsSize: { attr: "data-settings-size", values: ["medium", "small", "large", "fullscreen"] },
   uiFont: { attr: "data-ui-font", values: ["default", "system", "serif"] },
   responseFont: { attr: "data-response-font", values: ["serif", "match", "sans", "system"] },
   motion: { attr: "data-motion", values: ["system", "reduced", "full"] },
@@ -25,8 +24,37 @@ export const APPEARANCE_FIELDS = {
   cardSize: { attr: "data-card-size", values: ["default", "small", "large"] },
 } as const;
 
+export const TEXT_SIZE_MIN = 10;
+export const TEXT_SIZE_MAX = 28;
+export const DEFAULT_TEXT_SIZE = 16;
+export const TEXT_SIZE_ATTR = "data-text-size";
+export const TEXT_SIZE_VAR = "--chat-body-size";
+
+export const TEXT_SIZE_PRESETS = { xs: 12, sm: 14, md: 16, lg: 18 } as const;
+export type TextSizePreset = keyof typeof TEXT_SIZE_PRESETS;
+
+const LEGACY_TEXT_SIZE_MAP: Record<string, number> = {
+  xs: TEXT_SIZE_PRESETS.xs,
+  sm: TEXT_SIZE_PRESETS.sm,
+  md: TEXT_SIZE_PRESETS.md,
+  lg: TEXT_SIZE_PRESETS.lg,
+  small: TEXT_SIZE_PRESETS.sm,
+  default: TEXT_SIZE_PRESETS.md,
+  large: TEXT_SIZE_PRESETS.lg,
+};
+
+const FULLSCREEN_SETTINGS_VARS: readonly (readonly [string, string])[] = [
+  ["--settings-w", "100vw"],
+  ["--settings-h", "100vh"],
+  ["--settings-top", "calc(var(--window-controls-h) + 8px)"],
+  ["--settings-shift", "0px"],
+  ["--settings-room", "calc(var(--window-controls-h) + 16px)"],
+];
+
 type Fields = typeof APPEARANCE_FIELDS;
 export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] } & {
+  /** Ukuran teks baca transkrip dalam px (10–28, bawaan 16). */
+  textSize: number;
   /** Nama font kode pilihan pengguna ("" = bawaan JetBrains Mono). Hanya nilai lolos CODE_FONT_PATTERN yang disimpan. */
   codeFont: string;
   /** Nomor baris di CodeView (Settings > Appearance > Show line numbers); bawaan menyala. Tanpa atribut <html>. */
@@ -41,6 +69,36 @@ export const CODE_FONT_PATTERN = /^[A-Za-z0-9 ,"'-]*$/;
 export const CODE_FONT_ATTR = "data-code-font";
 export const CODE_FONT_VAR = "--font-code-user";
 
+export function clampTextSize(px: number): number {
+  return Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(px)));
+}
+
+/** Ubah nilai textSize (angka px, string angka/"14px", atau preset/kunci lama) menjadi angka px valid; tak dikenal -> bawaan. */
+export function parseTextSize(raw: unknown): number {
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_TEXT_SIZE;
+    return clampTextSize(raw);
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim().toLowerCase();
+    if (trimmed in LEGACY_TEXT_SIZE_MAP) return LEGACY_TEXT_SIZE_MAP[trimmed]!;
+    const match = /^(\d+(?:\.\d+)?)\s*(?:px)?$/.exec(trimmed);
+    if (match) {
+      const parsed = Number(match[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return clampTextSize(parsed);
+    }
+  }
+  return DEFAULT_TEXT_SIZE;
+}
+
+/** Cocokkan ukuran px dengan preset (xs/sm/md/lg), atau null bila ukuran Custom. */
+export function textSizePresetFor(px: number): TextSizePreset | null {
+  for (const [preset, size] of Object.entries(TEXT_SIZE_PRESETS) as [TextSizePreset, number][]) {
+    if (size === px) return preset;
+  }
+  return null;
+}
+
 /** "Fira Code, Menlo" -> `"Fira Code", "Menlo"`: tiap nama dikutip agar nama berawalan angka tetap sah di font-family. */
 export function codeFontCss(value: string): string {
   return value
@@ -51,11 +109,10 @@ export function codeFontCss(value: string): string {
     .join(", ");
 }
 
-const LEGACY_TEXT_SIZE: Record<string, Appearance["textSize"]> = { small: "sm", default: "md", large: "lg" };
-
 export const DEFAULT_APPEARANCE = Object.fromEntries(
   Object.entries(APPEARANCE_FIELDS).map(([key, f]) => [key, f.values[0]]),
-) as Omit<Appearance, "codeFont" | "showLineNumbers" | "codeThemeLight" | "codeThemeDark"> as Appearance;
+) as Omit<Appearance, "textSize" | "codeFont" | "showLineNumbers" | "codeThemeLight" | "codeThemeDark"> as Appearance;
+DEFAULT_APPEARANCE.textSize = DEFAULT_TEXT_SIZE;
 DEFAULT_APPEARANCE.codeFont = "";
 DEFAULT_APPEARANCE.showLineNumbers = true;
 DEFAULT_APPEARANCE.codeThemeLight = DEFAULT_CODE_THEME.light;
@@ -71,6 +128,7 @@ export function normalizeAppearance(raw: unknown): Appearance {
     const values: readonly unknown[] = APPEARANCE_FIELDS[key].values;
     if (values.includes(src[key])) out[key] = src[key];
   }
+  out.textSize = parseTextSize(src.textSize);
   if (typeof src.codeFont === "string" && CODE_FONT_PATTERN.test(src.codeFont) && src.codeFont.length <= 120) out.codeFont = src.codeFont.trim();
   if (typeof src.showLineNumbers === "boolean") out.showLineNumbers = src.showLineNumbers;
   out.codeThemeLight = resolveCodeThemeMeta(src.codeThemeLight, "light").id;
@@ -83,7 +141,7 @@ export function getAppearance(): Appearance {
     const stored = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
     if (stored !== null) return normalizeAppearance(JSON.parse(stored));
     const legacy = window.localStorage.getItem(LEGACY_TEXT_SIZE_KEY);
-    if (legacy !== null) return { ...DEFAULT_APPEARANCE, textSize: LEGACY_TEXT_SIZE[legacy] ?? "md" };
+    if (legacy !== null) return { ...DEFAULT_APPEARANCE, textSize: parseTextSize(legacy) };
   } catch {
     // penyimpanan diblokir atau JSON rusak: bawaan
   }
@@ -97,6 +155,18 @@ export function applyAppearance(appearance: Appearance = getAppearance()): void 
     const { attr, values } = APPEARANCE_FIELDS[key];
     if (appearance[key] === values[0]) root.removeAttribute(attr);
     else root.setAttribute(attr, appearance[key]);
+  }
+  if (appearance.textSize === DEFAULT_TEXT_SIZE) {
+    root.removeAttribute(TEXT_SIZE_ATTR);
+    root.style.removeProperty(TEXT_SIZE_VAR);
+  } else {
+    root.setAttribute(TEXT_SIZE_ATTR, String(appearance.textSize));
+    root.style.setProperty(TEXT_SIZE_VAR, `${appearance.textSize}px`);
+  }
+  if (appearance.settingsSize === "fullscreen") {
+    for (const [prop, val] of FULLSCREEN_SETTINGS_VARS) root.style.setProperty(prop, val);
+  } else {
+    for (const [prop] of FULLSCREEN_SETTINGS_VARS) root.style.removeProperty(prop);
   }
   const css = codeFontCss(appearance.codeFont);
   if (css) {
@@ -121,8 +191,23 @@ export function setAppearance(patch: Partial<Appearance>): Appearance {
   return next;
 }
 
-/** Dikirim setelah setAppearance; dipakai `useMotionPreference` agar MotionConfig ikut berubah. */
+/** Dikirim setelah setAppearance; dipakai `useMotionPreference` dan `AppearanceSection` agar ikut berubah live. */
 export const APPEARANCE_EVENT = "works:appearance";
+
+/** Geser ukuran teks baca ±1 px (terjepit ke [TEXT_SIZE_MIN, TEXT_SIZE_MAX]). */
+export function stepTextSize(delta: number): number {
+  const current = getAppearance().textSize;
+  const next = clampTextSize(current + delta);
+  if (next !== current) setAppearance({ textSize: next });
+  return next;
+}
+
+/** Ctrl+Scroll mengubah ukuran teks per 1 px tanpa mengganggu scroll biasa. */
+export function handleTextSizeWheel(event: WheelEvent): void {
+  if (!event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented || event.deltaY === 0) return;
+  event.preventDefault();
+  stepTextSize(event.deltaY < 0 ? 1 : -1);
+}
 
 let storageSubscribers = 0;
 
@@ -137,16 +222,22 @@ function handleAppearanceStorage(event: StorageEvent): void {
   }
 }
 
-/** Sinkronkan tema, ukuran antarmuka, dan preferensi Appearance antar-jendela lewat event `storage`. Mengembalikan fungsi pelepas. */
+/** Sinkronkan tema, ukuran antarmuka, preferensi Appearance antar-jendela (event `storage`), dan Ctrl+Scroll ukuran teks. Mengembalikan fungsi pelepas. */
 export function subscribeAppearanceStorage(): () => void {
-  if (storageSubscribers === 0) window.addEventListener("storage", handleAppearanceStorage);
+  if (storageSubscribers === 0) {
+    window.addEventListener("storage", handleAppearanceStorage);
+    window.addEventListener("wheel", handleTextSizeWheel, { passive: false });
+  }
   storageSubscribers += 1;
   let active = true;
   return () => {
     if (!active) return;
     active = false;
     storageSubscribers -= 1;
-    if (storageSubscribers === 0) window.removeEventListener("storage", handleAppearanceStorage);
+    if (storageSubscribers === 0) {
+      window.removeEventListener("storage", handleAppearanceStorage);
+      window.removeEventListener("wheel", handleTextSizeWheel);
+    }
   };
 }
 
