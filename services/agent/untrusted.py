@@ -19,13 +19,34 @@ NOTICE = (
 )
 
 
+CHANNEL_SCREEN_PREFIX = "channel_screen:"
+CHANNEL_TAINT_STATUSES = frozenset({"injection", "suspicious", "regex"})
+
+
 def _is_web_source(source: str) -> bool:
     return source == "web_search" or source.startswith("web:") or source == "mcp:playwright-browser"  # = approval_policy.BROWSER_SERVER_ID
 
 
+def _is_taint_source(source: str) -> bool:
+    return _is_web_source(source) or source.startswith(CHANNEL_SCREEN_PREFIX)
+
+
+def channel_taint_source(channel: str, status: str) -> str | None:
+    """Nama sumber taint untuk hasil penyaring kanal (26b.3). Status bersih/tidak dinilai mengembalikan None dan tidak pernah menghapus taint yang ada."""
+    if status not in CHANNEL_TAINT_STATUSES or not channel:
+        return None
+    return f"{CHANNEL_SCREEN_PREFIX}{channel}:{status}"
+
+
+def mark_tainted(source: str) -> None:
+    """Tandai giliran aktif tercemar (26b.3). Hanya menambah tanda; tidak pernah menghapus taint yang sudah ada."""
+    if source:
+        run_context.mark_tainted(source)
+
+
 def mark(response: Any, source: str) -> Any:
-    """Tambahkan penanda ke hasil tool (dict). Hasil non-dict dibungkus. Sumber web/browser juga menandai giliran tercemar (10.1)."""
-    if _is_web_source(source):
+    """Tambahkan penanda ke hasil tool (dict). Hasil non-dict dibungkus. Sumber web/browser/penyaring kanal juga menandai giliran tercemar (10.1, 26b.3)."""
+    if _is_taint_source(source):
         run_context.mark_tainted(source)
     if isinstance(response, dict):
         marked = dict(response)

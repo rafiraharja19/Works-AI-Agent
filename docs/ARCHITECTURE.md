@@ -492,4 +492,4 @@ Syarat 26b.1: kenaikan SDK dikunci di `requirements.lock`, dukungan Python 3.14 
 | P10 | Rahasia dalam teks kiriman | Redaksi dulu |
 | P11 | Isi yang dikirim penyaring | Teks saja, dipotong |
 
-Belum diputuskan: batas karakter pesan dan ambang injeksi penyaring (diusulkan 26b.3), serta tampilan label di Inbox (ditanyakan di 26b.3 sebelum digambar).
+Keputusan lanjutan 26b.3 (pemilik, 2026-12-08): batas teks penyaring 2.000 karakter (sesudah redaksi), ambang injeksi `noul` 0,70, kontrak data Inbox memakai item `kind: "screening"` (`actionable: false`) untuk pesan ditandai plus field `screening` (`status`, `label`, `urgency`) pada item kartu izin percakapan terkait, disimpan di `app_settings` tanpa tabel baru. Tampilan visual label di UI (`apps/ui`) tetap ditahan sampai irisan UI disetujui.

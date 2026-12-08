@@ -9,6 +9,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+import channel_screening
 import google_oauth
 import secret_store
 from api_errors import api_error
@@ -22,6 +23,7 @@ class EmailSettings(BaseModel):
 
     email_enabled: Optional[bool] = None
     email_allowed_senders: Optional[list[str]] = None
+    email_screening: Optional[bool] = None
 
 
 class OAuthClient(BaseModel):
@@ -42,7 +44,7 @@ async def _status(request: Request) -> dict:
     settings = await asyncio.to_thread(remote.get_settings)
     oauth = await asyncio.to_thread(google_oauth.status)
     service = request.app.state.email_service
-    return {"enabled": settings["email_enabled"], "allowed_senders": settings["email_allowed_senders"], "google": oauth, **service.status()}
+    return {"enabled": settings["email_enabled"], "allowed_senders": settings["email_allowed_senders"], "screening": settings["email_screening"], "screening_last_error": channel_screening.last_error("email"), "google": oauth, **service.status()}
 
 
 @router.get("/api/email")

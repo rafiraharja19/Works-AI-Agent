@@ -25,6 +25,7 @@ from email.message import EmailMessage
 from typing import Any, Awaitable, Callable, Optional
 
 import automation_pause
+import channel_screening
 import google_oauth
 import injection_scan
 from channels import CHANNEL_EMAIL, Principal, layer as default_layer
@@ -332,7 +333,14 @@ class EmailGateway:
             await asyncio.to_thread(remote.set_email_conversation, sender, None)
             await self._reply(message, sender, "New conversation started.")
             return
-        await self._chat(message, sender, instruction)
+        screening: Optional[channel_screening.ScreeningResult] = None
+        if await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_EMAIL):
+            body, _ = body_and_attachments(message)  # lampiran dan nama lampiran tidak pernah dikirim ke penyaring (ADR §14.2)
+            subject = " ".join(first_header(message, "Subject").split())[:200]
+            screening = await asyncio.to_thread(channel_screening.screen_message, CHANNEL_EMAIL, sender=sender, text=body, subject=subject)
+            decision = "failed" if screening.status == channel_screening.STATUS_UNRATED else ("asked" if screening.tainted else "allowed")
+            await asyncio.to_thread(self._audit, "screening", decision, channel_screening.audit_summary(screening))
+        await self._chat(message, sender, instruction, screening=screening)
 
     async def _unknown_sender(self, message: dict[str, Any], sender: str) -> None:
         body, _ = body_and_attachments(message)
@@ -365,7 +373,7 @@ class EmailGateway:
         self._recent[sender] = recent
         return False
 
-    async def _chat(self, message: dict[str, Any], sender: str, instruction: str) -> None:
+    async def _chat(self, message: dict[str, Any], sender: str, instruction: str, *, screening: Optional[channel_screening.ScreeningResult] = None) -> None:
         if sender in self.active or sender in self._starting:
             await self._reply(message, sender, "Still working on your previous email. I will answer it first.")
             return
@@ -373,9 +381,12 @@ class EmailGateway:
         try:
             principal = Principal(CHANNEL_EMAIL, sender)
             conversation_id = await asyncio.to_thread(remote.get_email_conversation, sender)
-            run = await self.layer.receive_message(principal, instruction, conversation_id=conversation_id, protocol="1")
+            extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
+            run = await self.layer.receive_message(principal, instruction, conversation_id=conversation_id, protocol="1", **extra)
             if run.conversation_id:
                 await asyncio.to_thread(remote.set_email_conversation, sender, run.conversation_id)
+            if screening is not None:
+                await asyncio.to_thread(channel_screening.record_label, screening, conversation_id=run.conversation_id)
             self.active[sender] = run
         finally:
             self._starting.discard(sender)
