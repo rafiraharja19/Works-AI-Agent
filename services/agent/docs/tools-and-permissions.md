@@ -330,9 +330,9 @@ Mengganti mode kembali ke `manual` memulihkan semuanya. Kartu Rencana dan perset
 * Galat rute isi: 404 `secret_request_not_found`, 409 `secret_request_closed`, 409 `secret_exists`, 400 `invalid_secret_value`, 503 `secret_not_saved`.
 * Penanda server dibersihkan setelah 2 hari: kartu yang diisi tetapi baru dijawab sesudahnya melapor `cancelled`. Audit hanya mencatat nama.
 
-### Kartu Connect (`request_connection`, Fase 26c.1)
+### Kartu Connect (`request_connection`, Fase 26c.1–26c.2)
 
-`request_connection(server, reason)` (`tools_connect.py`) menjeda giliran dengan kartu untuk keadaan `sign_in` dan `missing_env`; hasil saat resume (`{connected, tools}`, `cancelled`, `failed:<kode>`) dibaca dari status server, bukan dari jawaban kartu. Hanya agen utama di kanal `desktop`, tidak di mode Plan; `approve`/`install` menyusul di 26c.2. Audit hanya mencatat server dan keadaan, tidak pernah nilai env.
+`request_connection(server, reason)` (`tools_connect.py`) menjeda giliran dengan kartu untuk keempat keadaan: `sign_in`, `missing_env`, `approve`, dan `install`. Hanya menerima argumen `server` (id server terpasang atau id item `kind == "mcp"` di katalog terkurasi) dan `reason`; argumen tambahan ditolak (`invalid_arguments`, audit `blocked`), dan seluruh perintah/URL/host diambil dari data server atau katalog. Tanpa klik pemilik tidak ada perubahan; aksi kartu memakai ulang rute admin (`/advisory`, `/approve`, `/oauth/start`, `PUT /env`) dan katalog (`/recommended/{id}/install`, `/{item_id}/approve`) dengan cek OSV tetap berjalan (`409 package_malware` menolak pemasangan dan resume melapor `failed:package_malware`). Hasil saat resume (`{connected, tools}`, `cancelled`, `failed:<kode>`) dibaca dari status server dan cache OSV, bukan dari jawaban kartu. Hanya agen utama di kanal `desktop`, tidak di mode Plan. Audit hanya mencatat server dan keadaan, tidak pernah nilai env.
 
 ### Kartu Rencana (Fase 18.3)
 

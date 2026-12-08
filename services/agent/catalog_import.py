@@ -35,6 +35,10 @@ SKIP_DIRS = {"node_modules", "__pycache__", "venv", ".venv"}
 class CatalogError(ValueError):
     """Operasi katalog ditolak (kuota, status, integritas)."""
 
+    def __init__(self, message: str, *, code: Optional[str] = None) -> None:
+        super().__init__(message)
+        self.code = code
+
 
 class CatalogNotFound(CatalogError):
     """Item katalog tidak ada (router memetakannya ke 404)."""
@@ -209,7 +213,7 @@ def _approve_mcp(item: dict[str, Any], *, actor: str = "user", connect: bool = T
     audit.record_quietly(f"mcp:{server_id}", "admin", osv_check.audit_decision(advisory), summary=osv_check.audit_summary(advisory), detail=osv_check.audit_detail(advisory), actor=actor)
     if advisory["status"] == "malware":  # K-13: MAL- selalu menolak, juga untuk persetujuan otomatis
         mcp_store.delete(server_id)
-        raise CatalogError("This package version is reported as malware, so Works did not install it.")
+        raise CatalogError("This package version is reported as malware, so Works did not install it.", code="package_malware")
     try:
         mcp_store.set_status(server_id, "approved")
         audit.record(f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)

@@ -215,6 +215,13 @@ class AskUserQuestionConnect(BaseModel):
     host: str = Field(max_length=100)
     state: Literal["sign_in", "missing_env", "approve", "install"]
     missing_env: List[str] = Field(default_factory=list)
+    transport: Optional[Literal["stdio", "http"]] = None
+    command: Optional[str] = Field(default=None, max_length=2048)
+    auth: Optional[Literal["none", "oauth"]] = None
+    env: Optional[List[str]] = None
+    api_hosts: Optional[List[str]] = None
+    source: Optional[Literal["catalog", "installed"]] = None
+    reapproval: Optional[bool] = None
 
 
 class AskUserQuestionItem(BaseModel):

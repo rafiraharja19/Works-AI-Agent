@@ -351,11 +351,13 @@ def _url_host(url: str) -> str:
 
 
 def _install_mcp(entry: dict[str, Any]) -> dict[str, Any]:
+    from store import mcp as mcp_store
+
     scan, summary = _mcp_scan(entry)
     item = catalog.record(
         "mcp", entry["id"], None, source="git", url=entry["repo"], subdir=entry["path"] or None, commit_sha=entry["commit_sha"], license=entry["license"], tree_hash=entry["tree_hash"], scan=scan, summary=summary
     )
-    if item["review_status"] == "new":
+    if item["review_status"] in ("new", "rejected") or (item["review_status"] == "approved" and mcp_store.get(entry["id"]) is None):
         catalog.set_review_status(item["id"], "queued")
         item = catalog.get(item["id"]) or item
     copy = catalog_import.cache_dir(item["id"])
