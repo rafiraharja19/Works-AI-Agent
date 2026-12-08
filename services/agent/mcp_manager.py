@@ -330,8 +330,9 @@ class McpManager:
                 connection.ready.set()  # type: ignore[union-attr]
                 await connection.stop.wait()  # type: ignore[union-attr]
         except Exception as exc:  # noqa: BLE001 - server rusak tidak boleh menjatuhkan aplikasi
-            connection.error = "needs_sign_in" if _is_oauth_failure(exc) else type(exc).__name__
-            logger.warning("server MCP %s gagal: %s", connection.server["id"], connection.error)
+            if connection.error is None:  # jangan timpa alasan penolakan yang sudah ditetapkan (mis. tools_changed) bila teardown stdio melempar ExceptionGroup
+                connection.error = "needs_sign_in" if _is_oauth_failure(exc) else type(exc).__name__
+                logger.warning("server MCP %s gagal: %s", connection.server["id"], connection.error)
         finally:
             connection.client = None
             connection.ready.set()  # type: ignore[union-attr]

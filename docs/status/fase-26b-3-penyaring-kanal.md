@@ -27,6 +27,7 @@ Semua jalur kode relatif `services/agent/`.
 | ✅ `email_gateway.py`, `telegram_gateway.py`, `whatsapp_gateway.py` | Saring pesan terautentikasi saat sakelar kanal nyala (tanpa lampiran/nama lampiran/media), propagasi `tainted_by`, catat label Inbox + audit tanpa isi/rahasia; saat mati = perilaku lama; pesan tidak pernah dibuang otomatis |
 | ✅ `routers/inbox.py` | Tambah `_screening_items()` (`kind: "screening"`, `actionable: false`) untuk pesan ditandai dan tempel field `screening` pada item `question` percakapan terkait |
 | ✅ `test_channel_screening.py` (baru) | 18 uji per kanal + jalur SDK HTTP palsu (`httpx2.MockTransport`), 400 safety = `dicurigai`, fitur mati = perilaku lama, pesan tidak terbuang, redaksi sebelum potong, `injection_scan` fallback, kontrak Inbox, propagasi `RunManager` taint |
+| ✅ `mcp_manager.py` (perbaikan CI) | Jangan timpa `connection.error` yang sudah ditetapkan (mis. `tools_changed`) saat teardown stdio melempar `ExceptionGroup` di runner Windows (`test_mcp_pin` shard 1/4) |
 | ✅ `services/agent/docs/{code-map,api-endpoints,remote}.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md` | Sinkronisasi modul, kontrak API/Inbox, dan keputusan 26b.3 |
 
 ## Kontrak data label Inbox (`GET /api/inbox`, untuk irisan UI nanti)
