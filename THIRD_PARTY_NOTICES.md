@@ -109,12 +109,16 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | xhtml2pdf | 0.2.20 | Apache Software License |
 | yarl | 1.25.1 | Apache-2.0 |
 
-## npm (47 paket langsung)
+## npm (51 paket langsung)
 
 | Paket | Versi | Lisensi |
 |---|---|---|
+| @fontsource-variable/fira-code | 5.3.1 | OFL-1.1 |
+| @fontsource-variable/geist | 5.3.1 | OFL-1.1 |
+| @fontsource-variable/geist-mono | 5.3.1 | OFL-1.1 |
 | @fontsource-variable/inter | 5.3.0 | OFL-1.1 |
 | @fontsource-variable/jetbrains-mono | 5.3.0 | OFL-1.1 |
+| @fontsource/noto-sans-symbols-2 | 5.3.1 | OFL-1.1 |
 | @radix-ui/react-alert-dialog | 1.2.1 | MIT |
 | @radix-ui/react-dialog | 1.3.1 | MIT |
 | @radix-ui/react-dropdown-menu | 2.2.1 | MIT |
@@ -205,6 +209,44 @@ Snapshot `services/agent/catalog/models_dev.json.gz` (diunduh dari `https://mode
 MIT License
 
 Copyright (c) 2025 models.dev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Paket font lokal (28.2, bundel offline)
+
+Lima keluarga font tambahan dibundel lokal (tanpa CDN, hanya subset latin/simbol yang dipakai) pada 2026-12-09. JetBrains Mono (`@fontsource-variable/jetbrains-mono`), Inter (`@fontsource-variable/inter`), Source Serif 4 (`apps/ui/public/fonts/source-serif-4.woff2`), dan Works Diagram Mono (`apps/ui/public/fonts/works-diagram-mono.woff2`) tetap dipertahankan.
+
+| Font / berkas | Versi | Sumber resmi | Lisensi | Tanggal |
+|---|---|---|---|---|
+| Geist (`@fontsource-variable/geist`, `files/geist-latin-wght-normal.woff2`) | 5.3.1 | npm `@fontsource-variable/geist` (`https://github.com/fontsource/font-files`, hulu `https://github.com/vercel/geist-font`) | SIL OFL-1.1 | 2026-12-09 |
+| Geist Mono (`@fontsource-variable/geist-mono`, `files/geist-mono-latin-wght-normal.woff2`) | 5.3.1 | npm `@fontsource-variable/geist-mono` (`https://github.com/fontsource/font-files`, hulu `https://github.com/vercel/geist-font`) | SIL OFL-1.1 | 2026-12-09 |
+| Fira Code (`@fontsource-variable/fira-code`, `files/fira-code-latin-wght-normal.woff2`) | 5.3.1 | npm `@fontsource-variable/fira-code` (`https://github.com/fontsource/font-files`, hulu `https://github.com/tonsky/FiraCode`) | SIL OFL-1.1 | 2026-12-09 |
+| Noto Sans Symbols 2 (`@fontsource/noto-sans-symbols-2`, `files/noto-sans-symbols-2-symbols-400-normal.woff2`) | 5.3.1 | npm `@fontsource/noto-sans-symbols-2` (`https://github.com/fontsource/font-files`, hulu `https://github.com/notofonts/symbols`) | SIL OFL-1.1 | 2026-12-09 |
+| Symbols Nerd Font Mono (`apps/ui/public/fonts/symbols-nerd-font-mono.woff2`, dikompres dari `SymbolsNerdFontMono-Regular.ttf`) | v3.5.1 | GitHub Release `ryanoasis/nerd-fonts` (`https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1`, arsip `NerdFontsSymbolsOnly.zip`, sha256 `fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc`; hasil woff2 sha256 `b9e4e6812ea40d1a4679ecc349a74d38792acc8382f235c30b69a820bfef4109`) | MIT (salinan lengkap di `apps/ui/public/fonts/LICENSE-NerdFonts.txt`) | 2026-12-09 |
+
+Lisensi MIT untuk `Symbols Nerd Font Mono` (`ryanoasis/nerd-fonts` v3.5.1):
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2014 Ryan L McIntyre
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
