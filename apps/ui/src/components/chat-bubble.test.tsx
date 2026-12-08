@@ -64,7 +64,11 @@ describe("ChatComposer suara (14b.10a-6)", () => {
   });
 
   it("dengan dukungan suara: mikrofon berdiri sendiri di samping tombol kirim (14b.10a-R)", async () => {
-    vi.stubGlobal("webkitSpeechRecognition", class {});
+    vi.stubGlobal("MediaRecorder", class { static isTypeSupported = () => true; });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn() },
+    });
     renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
     const editor = await screen.findByRole("textbox");
     expect(screen.getByRole("button", { name: "Voice input" })).toBeTruthy();
@@ -73,5 +77,6 @@ describe("ChatComposer suara (14b.10a-6)", () => {
     fireEvent.input(editor);
     await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByRole("button", { name: "Voice input" })).toBeTruthy();
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
   });
 });
