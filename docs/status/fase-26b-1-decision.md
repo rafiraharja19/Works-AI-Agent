@@ -1,10 +1,10 @@
 # Fase 26b.1: adapter Gemini Decision
-- Status: selesai di PR ke `main`; menunggu uji live pemilik dan izin merge
-- Diperbarui: 2026-12-04 (sesi 9e492ed3, Sonnet)
+- Status: **selesai, merge ke `main` (PR #868)**. Uji live pemilik (`generate`, embed, satu `decide`) belum dicatat.
+- Diperbarui: 2026-12-08 (Works Planner, penutupan status); sebelumnya 2026-12-04 (sesi 9e492ed3, Sonnet)
 - Branch / worktree: claude/suspicious-elbakyan-bc3ecf di .claude/worktrees/suspicious-elbakyan-bc3ecf (melanjutkan claude/fase-26b-1-decision-fb7ce1 @ 2cceeb3d)
 - Langkah terakhir selesai: suite penuh 0 gagal, PR #868 dibuka; `main` (sesudah #869, 26c.1) di-merge ke cabang, uji terarah 163 uji 0 gagal (decide, key_pool, provider_router, event_loop, tools_connect, skill_requirements, resume_guard, docs_sync)
-- Langkah berikutnya: ci-ok hijau, uji live pemilik (daftar di badan PR), merge dengan izin pemilik
-- Menunggu: pemilik
+- Langkah berikutnya: 26b.2 ∥ 26b.3 (status baru per irisan)
+- Menunggu: uji live pemilik saja
 - Rencana disetujui: docs/design/rencana-fase-26b.md (§4 baris 26b.1, §5); docs/ARCHITECTURE.md §14
 - Bahan: -
 - Aturan khusus alur: berhenti di PR. Jangan ubah blok approval/resume `gemini_client.py` (±1030-1260), `resume_response.py` (26c.1), `skill_requirements.py`, `skills_store.py`, `store/subagents.py`, `mcp_manager.py` (26c.4). SDK 3.x tidak lolos = berhenti dan tanya, jangan pindah ke REST.

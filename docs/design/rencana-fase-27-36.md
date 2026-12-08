@@ -1,0 +1,236 @@
+# Rencana Fase 27–31 dan 33–36: bug, design system, polish, workspace tab, Bot, settings pendukung
+
+Status: **disetujui pemilik 2026-12-08** (arah rencana, renumber, dan keputusan KP-1..KP-8). Sumber: catatan pemilik "Daftar Prompt PLAN (Audited)" (51 butir A1–I5, vault Obsidian pemilik, 2026-12-08) beserta mockup interaktif yang ditautkan di sana; acuan visual utama `mockup-works-unified.html`. Dokumen ini melengkapi [rencana-fase-25-34.md](rencana-fase-25-34.md); bila berbeda untuk Fase 27–31 dan 33–36, dokumen ini yang berlaku.
+
+Path backend tanpa awalan berada di `services/agent/`; path UI tanpa awalan berada di `apps/ui/src/`. Nomor baris diaudit pada `main` @ 8a4c106a (2026-12-08); audit mini tiap irisan memperbaikinya bila bergeser.
+
+## 1. Tujuan dan batas
+
+- Menutup empat bug yang ditemukan pemilik (A1–A4) sebelum rilis 1.13.0.
+- Memasang fondasi design system (token warna, font, primitif UI) **sebelum** polish permukaan, workspace tab, dan Bot, supaya permukaan tidak dikerjakan dua kali.
+- Mengganti drawer side chat (`SidePanel`) dengan tab workspace (Full Replacement). Isi lama Fase 28 menjadi jenis tab di Fase 34.
+- Menambah Bot (adaptasi pola Bot Orca, 3 lapis) dan settings pendukung.
+- Riset E1, E2, C2, dan I5 hanya menghasilkan dokumen (fase R).
+- Di luar batas: perubahan tema terang dan `tasku-light` (G1 hanya tema gelap); STT lokal (A4 memakai backend Gemini, PLAN "STT lokal tidak termasuk" tetap berlaku); adopsi tujuh kelompok fitur Orca yang dilarang I5.
+
+## 2. Keputusan pemilik
+
+| ID | Keputusan |
+|---|---|
+| KP-1 | **Renumber semua mulai 27** (2026-12-08). Fase baru 27–31 = bug, token & font, primitif UI, polish, fitur mandiri. 32 = Fase 27 lama. 33 = workspace shell. 34 = isi Fase 28 lama sebagai tab. 35 = Bot inti. 36 = settings pendukung. 37–42 = Fase 29–34 lama. R = riset. |
+| KP-2 | Fase 27–31 ikut rilis **1.13.0**, yang dirilis di 32.8 (dulu 27.8). 33–34 = 1.13.1. Rilis 35 dan 36 ditentukan pemilik nanti. 37 = 1.14.0 … 42 = 1.18.0 (tidak berubah). |
+| KP-3 | **Full Replacement:** `SidePanel` dipensiunkan; side chat, terminal, browser, berkas, dan Bot menjadi jenis tab di `WorkspaceTabBar`. Keputusan D-1..D-12 dan E-1..E-8 di ADR PR #855 tetap; hanya bagian tata letak yang direvisi di 33.0. |
+| KP-4 | Side chat tetap bisa dilepas ke jendela OS lewat ContextMenu tab ("Pop out to window"); `apps/desktop/src/side-chat-window.mjs` dipertahankan. |
+| KP-5 | Lebar `AppSidebar` bawaan **280 px**, rentang tarik **200–440 px**. |
+| KP-6 | Bot memakai **3 lapis**: Bot (profil + kebijakan) → `dispatch_bot` (sesi worktree, memperluas Fase 39) → subagent. `nestedWorkerMaxDepth=1`. Kebijakan Bot `inherit_global=0`: Bot hanya memakai tool, skill, dan MCP yang di-whitelist. |
+| KP-7 | Kartu Editor & Diff masuk `Settings > Appearance` (I2). |
+| KP-8 | `mockup-works-unified.html` menjadi acuan visual utama; `mockup-bot-works-v5.html` basi untuk tata letak (masih memakai drawer 290 px). |
+
+## 3. Riset per butir
+
+Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 8a4c106a.
+
+| Butir | Temuan | Ke mana |
+|---|---|---|
+| A1 zoom gambar | `chat-file-preview-panel.tsx:601`: label persen dirender sebelum tombol −/+; kontras tombol rendah di tema gelap | 27.1 |
+| A2 izin WhatsApp menggantung | `whatsapp_gateway.py:475-500` berbeda dari Telegram dalam tiga hal: pending di-pop sebelum validasi, tidak melewati item yang sedang `active`, dan balasan tak terbaca atau kedaluwarsa menjadi deny diam-diam. Telegram memakai pola claim → finalize | 27.2 🔒 |
+| A3 Appearance tidak sinkron | Tidak ada listener `storage` untuk kunci appearance (`lib/appearance.ts`, `main.tsx:16`); jendela side chat (`side-chat-window`) membaca nilai sekali saat dibuka | 27.3 |
+| A4 STT `network` | `chat-composer.tsx:420-429` memakai `webkitSpeechRecognition`, yang butuh layanan Google dan gagal di Electron. Belum ada endpoint STT di backend | 27.4 🔒, 27.5 |
+| B1 | `routes/settings.tsx:68` memasang bar `PaneNav` khusus pane Access | 30.1 |
+| B2 | `routes/chat.tsx:912` selalu merender `AppToolbar` + `ChatToolbarActions`, juga di New Chat | 30.2 |
+| B3 | `components/settings/kit.tsx:75-77` (garis luar `PaneCard`) | 30.1 |
+| B4 | `SessionRail` memakai latar yang sama dengan transkrip | 30.2 |
+| B5 | Judul dan kolom cari Settings ikut tergulir | 30.1 |
+| B6 | `chat-dock.tsx:41`: composer di bawah transkrip, bukan mengambang | 30.2 |
+| B7 | `components/settings/personal-section.tsx:5` mengimpor `RemembersCard` | 30.1 |
+| B8 | `FileTypeIcon` sudah ada; `ChatFileResult` masih `FileText` | 30.4 |
+| B9 | `AttachmentSquare` persegi besar tanpa nama berkas | 30.4 |
+| B10, B11 | Kartu izin dan artifact terlalu besar/menyatu dengan latar | 30.3 (setelah primitif 29) |
+| B12 | `chat-actions.tsx:132` `-ml-2` memotong ikon kiri | 30.2 |
+| B13 | `app-sidebar.tsx:165`: resize tepi hilang; Bots/Recents belum accordion | 30.6 |
+| C1 | Belum ada aset logo pihak ketiga terpusat; aturan `PROVENANCE` (sumber dan lisensi tiap logo) wajib | 30.5 |
+| C2 | Pratinjau DOCX/XLSX asli butuh pustaka render; perlu spike lisensi dan ukuran | R.3 |
+| C3 | Belum ada mode margin di transkrip; perlu mockup dulu | 30.8 ⏸ |
+| C4 | `external_agents.py:65-84` hanya mendeteksi versi, tanpa cek terbaru atau pembaruan | 31.3 🔒, 31.4 |
+| C5 | `context_usage.py:55` hanya memberi `used`/`limit`, tanpa rincian per sumber | 31.1 🔒, 31.2 |
+| C6 | `ChatCalc` menampilkan semua chip variabel sekaligus | 30.7 |
+| C7 | `apps/desktop/src/tray-menu.mjs`; daftar menu baru perlu disetujui pemilik | 31.5 ⏸ |
+| C8 | `textSize` hanya preset; belum ada Ctrl+Scroll dan Custom | 28.4 |
+| D1–D4 | Fase 28 lama belum punya kode (`terminal-pty.mjs`, `browser-tab.mjs` belum ada), jadi bisa ditulis ulang tanpa membuang kode. D4: `sources-card.tsx:126-127` membuka browser sistem; `browser_control.py` dan `browser-section.tsx` sudah ada | 34.3, 33.4, 34.7, 34.8 |
+| E1, E2 | Dokumen saja | R.1, R.2 |
+| F1–F6 | Belum ada tabel `bots`; migrasi tertinggi `0080`. `subagent_profiles` (0008) dan `routers/usage.py` sudah ada dan dipakai ulang | 35.x, 37.11b, 39.5b, 40.5b |
+| G1 | Blok tema gelap `styles.css` L204-274; tema terang tidak disentuh | 28.0 ⏸, 28.1 |
+| G2–G4 | `components/ui/button.tsx` hanya md/sm/page/icon; menu, dialog, popover, toast belum seragam | 29.1–29.4 |
+| G5 | Font sekarang hanya Inter dan JetBrains Mono | 28.2 🔒, 28.3 |
+| H1–H4 | Belum ada model tata letak tab; `settingsSize` belum punya `fullscreen` | 33.x, 28.4 |
+| I1–I4 | Belum ada pane Terminal, Shortcuts, Bots; Knowledge baru punya Memory dan "Skills & tools" | 36.x |
+| I5 | Computer Use butuh ADR keamanan; tujuh kelompok fitur Orca "jangan diadopsi" dicatat sebagai pagar | R.4 |
+
+## 4. Aturan kerja
+
+- Aturan [rencana-fase-25-34.md](rencana-fase-25-34.md) §3 berlaku: satu irisan satu PR, berhenti di PR, ⏸ = berhenti menunggu pemilik, 🔒 = tinjauan keamanan pemilik sebelum merge.
+- Urutan fondasi ke permukaan: 27 (bug) → 28 (token, font) → 29 (primitif) → 30–31 (permukaan) → 33 (shell) → 34 (isi tab) → 35 (Bot) → 36 (settings). Irisan permukaan wajib memakai token dan primitif baru; jangan menambah gaya lokal yang menduplikasi primitif.
+- 26c.3 (UI kartu Connect) dikerjakan setelah Fase 29 supaya langsung memakai primitif baru. Jalur backend 26c.2 → 26c.5 dan 26b.2 ∥ 26b.3 → 26b.9 berjalan paralel dengan 27–31 (berkas berbeda).
+- Irisan UI: uji Electron terang dan gelap, lebar 720/1280/1920, oleh worker. Planner tidak menjalankan tes.
+- Logo pihak ketiga (30.5) hanya dari sumber resmi; tiap berkas dicatat di `PROVENANCE.md` (sumber, lisensi, tanggal).
+
+## 5. Fase dan irisan
+
+### Fase 27 Bug kritis (rilis 1.13.0)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 27.1 | **A1 zoom gambar.** Urutan −, persen, +; kontras tombol memakai token | `components/chat-file-preview-panel.tsx` | Urutan dan kontras sesuai mockup di terang dan gelap | Vitest urutan tombol | S-l |
+| 27.2 🔒 | **A2 izin WhatsApp.** Pola claim → finalize seperti `telegram_gateway.py`: validasi sebelum pop, lewati item `active`, balasan tak terbaca atau kedaluwarsa dibalas pesan jelas (bukan deny diam-diam) | `whatsapp_gateway.py` | Balasan `1` menyetujui kartu dan giliran lanjut | `test_whatsapp.py`: allow, deny, balasan tak dikenal, kedaluwarsa, dua kartu | S-m |
+| 27.3 | **A3 sinkron Appearance.** Listener `storage` menerapkan ulang tema, ukuran, dan font di semua jendela, termasuk side chat | `lib/appearance.ts`, `main.tsx`, `side-chat-window.tsx` | Ubah Appearance di Settings langsung berlaku di jendela side chat | Vitest listener | S-l |
+| 27.4 🔒 | **A4 backend STT.** `POST /api/stt` (audio webm/ogg, batas ukuran dan durasi) → transkrip lewat Gemini Flash memakai key pool; tanpa simpan audio | `routers/stt.py` *(baru)*, `provider_router.py` (pemakaian saja), `docs/api-endpoints.md` | Rekaman uji menjadi teks | Test endpoint: format, batas ukuran, tanpa kunci, galat penyedia | S-m |
+| 27.5 | **A4 UI.** `MediaRecorder` menggantikan `webkitSpeechRecognition`; `Settings > Chat > Voice & Input` (bahasa, kirim otomatis) | `components/chat-composer.tsx`, `components/settings/chat-section.tsx` | Mikrofon berfungsi di Electron | Vitest; uji Electron | S-m |
+| 27.9 | **Audit fase.** Uji live pemilik: izin dari WhatsApp, STT | dokumen | Lulus oleh pemilik | — | S-l |
+
+### Fase 28 Token warna dan font (rilis 1.13.0)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 28.0 ⏸ | **Tabel kontras WCAG + `works-design.md`.** Palet Orca Dark (monokrom penuh) dipetakan ke token Works; matriks kontras teks/latar, BERHENTI untuk persetujuan | `docs/design/works-design.md` | Pemilik menyetujui tabel | — | S-l |
+| 28.1 | **Palet tema gelap.** Hanya blok gelap `styles.css`; terang dan `tasku-light` tidak berubah | `styles.css`, `design-tokens.test.ts` | Semua token gelap sesuai tabel 28.0 | `design-tokens.test.ts` (kontras minimum) | S-m |
+| 28.2 🔒 | **Paket font.** Geist, Geist Mono, Fira Code, Symbols Nerd Font Mono, Noto Sans Symbols 2 (JetBrains Mono tetap) dibundel lokal, lisensi dicatat | `apps/ui/package.json`, `styles.css`, `THIRD_PARTY_NOTICES.md` | Font termuat offline | Vitest pemuatan; cek lisensi | S-m |
+| 28.3 | **Font sistem.** IPC daftar font OS + `FontAutocomplete` dengan pratinjau langsung di Appearance | `apps/desktop/src/main.mjs`, `preload.cjs`, `components/settings/font-autocomplete.tsx` *(baru)* | Font OS bisa dipilih dan langsung berlaku | Test IPC; Vitest | S-m |
+| 28.4 | **Ukuran teks.** `textSize` per 1 px + preset Custom; Ctrl+Scroll mengubah ukuran; `settingsSize` mendapat `fullscreen` (H4); `theme-init.js` ikut supaya tanpa kedip | `lib/appearance.ts`, `components/settings/appearance-section.tsx`, `public/theme-init.js` | Ctrl+Scroll mengubah ukuran per 1 px; Full Screen Settings berfungsi | Vitest | S-m |
+| 28.9 | **Audit fase.** | dokumen | — | — | S-l |
+
+### Fase 29 Primitif UI (rilis 1.13.0)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 29.1 | **Tombol.** `Button`, `IconButton`, `ToolbarButton`, `ButtonGroup` skala 24/28/32/36 px | `components/ui/button.tsx` dan pemakai | Semua tombol memakai skala baru | Vitest varian | S-m |
+| 29.2 | **Kontrol pilihan.** `Switch` (+ `pending`), `Checkbox` (+ `indeterminate`), `RadioGroup`, `Select`, `SegmentedControl` | `components/ui/*` | Settings memakai primitif ini | Vitest; aksesibilitas keyboard | S-m |
+| 29.3 | **Menu, ContextMenu, popover, tooltip.** Menu tiga kepadatan, popover empat nada, tooltip terbalik | `components/ui/*` | Menu dan popover yang ada beralih ke primitif | Vitest | S-m |
+| 29.4 | **Dialog dan toast.** `Dialog` tunggal; toast kanan bawah | `components/ui/*` | Dialog dan toast yang ada beralih | Vitest | S-m |
+| 29.9 | **Audit fase.** Uji Electron terang dan gelap | dokumen | — | — | S-l |
+
+### Fase 30 Polish permukaan (rilis 1.13.0)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 30.1 | **Settings:** B1 hapus `PaneNav` Access, B3 garis kartu lebih lembut, B5 judul dan cari sticky, B7 hapus `RemembersCard` | `routes/settings.tsx`, `components/settings/kit.tsx`, `personal-section.tsx` | Sesuai mockup | Vitest | S-m |
+| 30.2 | **Shell chat:** B2 toolbar disembunyikan di New Chat, B4 latar `SessionRail`, B6 composer mengambang + fade, B12 `ChatActionBar` tanpa `-ml-2` | `routes/chat.tsx`, `components/chat-dock.tsx`, `chat-actions.tsx` | Sesuai mockup | Vitest; uji Electron | S-m |
+| 30.3 | **Kartu chat:** B10 ramping `QuestionCard`, `ApprovalBlocks`, `RulePanel`; B11 latar `chat-artifact-*` | `components/question-card/*`, `components/chat-artifact-*.tsx` | Sesuai mockup | Vitest | S-m |
+| 30.4 | **Berkas:** B8 `FileTypeIcon` di `ChatFileResult`; B9 tile lampiran persegi panjang + nama + klik pratinjau | `components/chat-file-result.tsx`, `AttachmentSquare` | Sesuai mockup | Vitest | S-m |
+| 30.5 | **Logo pihak ketiga (C1)** di kiri nama pada mention, kartu, dan heading; aturan `PROVENANCE` | `assets/logos/*`, `PROVENANCE.md`, komponen logo | Semua penyedia punya logo resmi | Vitest pemetaan | S-m |
+| 30.6 | **Sidebar (B13):** resize tepi 280 px bawaan, 200–440 px (KP-5), tersimpan; Bots/Recents accordion | `components/app-sidebar.tsx` | Lebar tersimpan; accordion berfungsi | Vitest | S-m |
+| 30.7 | **ChatCalc (C6):** chip variabel tersembunyi sampai simbol rumus diklik | `components/chat-calc*.tsx` | Sesuai mockup | Vitest | S-l |
+| 30.8 ⏸ | **Margin Explain (C3).** Langkah 1 mockup BERHENTI; langkah 2 kartu catatan margin + toggle di menu ⋯ | mockup, komponen transkrip | Pemilik menyetujui mockup, lalu fitur berfungsi | Vitest | S-m |
+| 30.9 | **Audit fase.** | dokumen | — | — | S-l |
+
+### Fase 31 Fitur mandiri (rilis 1.13.0)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 31.1 🔒 | **Rincian konteks (C5) backend.** `context_usage.py` memberi rincian per sumber (sistem, tool, riwayat, lampiran, memori) | `context_usage.py`, skema respons | Rincian berjumlah sama dengan `used` | Test rincian | S-m |
+| 31.2 | **ContextCard stacked bar.** | `components/context-card.tsx` | Sesuai mockup | Vitest | S-m |
+| 31.3 🔒 | **Cek versi + updater (C4) backend.** Versi terbaru CLI/runtime dari sumber resmi; perintah pembaruan hanya atas klik pemilik, path dipin, tercatat di `audit_log` | `external_agents.py`, router terkait | Versi dan status pembaruan tampil benar | Test tanpa jaringan, versi lama/baru | S-m |
+| 31.4 | **UI Settings > Desktop.** | `components/settings/desktop-section.tsx` | Sesuai mockup | Vitest | S-m |
+| 31.5 ⏸ | **Tray (C7).** Daftar menu disetujui pemilik dulu, lalu `tray-menu.mjs` | `apps/desktop/src/tray-menu.mjs` | Menu baru berfungsi | Test unit menu | S-m |
+| 31.9 | **Audit fase.** Lalu rilis 1.13.0 di 32.8 | dokumen | — | — | S-l |
+
+### Fase 33 Workspace shell (rilis 1.13.1)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 33.0 ⏸ | **Revisi ADR PR #855.** Tata letak = tab workspace (KP-3, KP-4); D-1..D-12 dan E-1..E-8 tetap. Mockup acuan `mockup-works-unified.html` | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
+| 33.1 | **`WorkspaceLayoutModel` murni.** Tujuh jenis tab, `TabGroupLayoutNode`, MRU `recentTabIds[]`, simpan/restore aman (terminal tidak dijalankan ulang, browser tidak memuat ulang otomatis) | `lib/workspace/*` *(baru)* | Model lulus uji tanpa UI | Vitest model: buka, tutup, pindah, split, restore | S-m |
+| 33.2 | **`WorkspaceTabBar` dasar.** Home tersemat, strip, tutup (klik tengah), urut ulang, Ctrl+Tab | `components/workspace/*` *(baru)* | Tab bisa dibuka, ditutup, diurutkan | Vitest; uji Electron | S-m |
+| 33.3 | **Split dan kolase (F5).** Drag-to-split, resize tepi, preset 4×1, 2×2, 1+3, 2×1, 1×2 (1–4 pane) | `components/workspace/*` | Sesuai mockup | Vitest | S-m |
+| 33.4 | **Menu `+` tiga lapis (D2, H3).** Omnibox (tab, URL, berkas, Bot), baris ikon Create yang bisa diatur, konteks Bot; berbasis registry jenis tab | `components/workspace/new-tab-menu.tsx` | Semua jenis tab terdaftar diluncurkan dari menu | Vitest registry | S-m |
+| 33.5 | **Hover card, ContextMenu tab, warna tab.** Termasuk "Pop out to window" untuk side chat (KP-4) | `components/workspace/*` | Sesuai mockup | Vitest | S-m |
+| 33.6 | **`ChatLandingState`.** | `components/chat-landing-state.tsx` | Sesuai mockup | Vitest | S-l |
+| 33.9 | **Audit fase.** | dokumen | — | — | S-l |
+
+### Fase 34 Isi tab workspace (rilis 1.13.1)
+
+Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan isi; perbedaannya: semua UI menjadi tab di `WorkspaceTabBar`, bukan panel `chat-side-chat.tsx`.
+
+| Irisan | Isi | Asal | Sesi |
+|---|---|---|---|
+| 34.1 🔒 | Tool penuh di side chat (KS-1, KS-4) | lama 28.1 | S-h |
+| 34.2 🔒 | `send_to_main` + kartu "From side chat" + ActionArtifact (PR #855) | lama 28.2, 28.2b | S-h |
+| 34.3 | Side chat sebagai jenis tab; drawer `SidePanel` dipensiunkan; pop out ke jendela OS tetap (D1, KP-4) | lama 28.3, 28.4 | S-m |
+| 34.4 🔒 | Mesin terminal desktop `node-pty` | lama 28.5 | S-h |
+| 34.5 | Tab terminal xterm | lama 28.6 | S-m |
+| 34.6 🔒 | Tab browser `WebContentsView` | lama 28.7 | S-h |
+| 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) | lama 28.7b | S-m |
+| 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`sources-card.tsx:126-127`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | baru | S-h |
+| 34.9 🔒 | Grab element + Draw on screenshot | lama 28.7c | S-h |
+| 34.10 🔒 | Impor bookmark (PR #855) | lama 28.7e | S-m |
+| 34.11 🔒 | Run code block = terminal di kartu | lama 28.8 | S-h |
+| 34.12 ⏸🔒 | Spike Picker Google Drive di tab browser | lama 28.7d | S-h |
+| 34.13 ⏸ | ADR impor cookie (PR #855) | lama 28.7f | S-m |
+| 34.14 🔒 | Impor cookie (PR #855) | lama 28.7g | S-h |
+| 34.15 | Audit + dokumen + uji live + rilis 1.13.1 | lama 28.9 | S-m |
+
+### Fase 35 Bot inti (rilis ditentukan pemilik)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 35.0 ⏸ | **ADR Bot + skema.** 3 lapis (KP-6), audit 8 pilar Bot Orca (F1), skema `bots`, `bot_docs`, `bot_doc_versions` | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
+| 35.1 🔒 | **Migrasi `0081_bots`** + avatar store | `store/migrations/0081_bots.sql`, `store/bots.py` *(baru)* | Migrasi naik/turun | `test_migration_upgrade.py` | S-m |
+| 35.2 🔒 | **`bot_policy` ditegakkan** (`inherit_global=0`, whitelist tool/skill/MCP, preset izin) di pipeline chat | `bot_policy.py` *(baru)*, `chat_pipeline/` | Bot tidak bisa memakai tool di luar whitelist | Test kebijakan, injeksi | S-h |
+| 35.3 🔒 | **API CRUD**, SOUL/MEMORY hibrida (DB + `.md`), ekspor/impor `.md`, impor `~/.orca/bots` | `routers/bots.py` *(baru)* | CRUD dan impor berfungsi | Test API, path traversal impor | S-h |
+| 35.4 🔒 | **`bot_id` di jobs, webhooks, workflows** + filter Inbox | store terkait, `routers/inbox.py` | Pekerjaan tercatat per Bot | Test | S-m |
+| 35.5 | **Accordion Bots** + avatar + chip status `[Status][Logo Provider]` | `components/app-sidebar.tsx` | Sesuai mockup | Vitest | S-m |
+| 35.6 | **`CreateBotModal` + `BotFirstScreen`** (H4) | `components/bots/*` *(baru)* | Sesuai mockup | Vitest | S-m |
+| 35.7 | **Settings > Bots + tab ⚙ Bot** vertikal; Duplicate Bot (Cadangan A8) | `components/settings/bots-section.tsx` *(baru)* | Sesuai mockup | Vitest | S-m |
+| 35.8 | **Popover Usage · all agents** (F6) | `components/usage-popover.tsx`, `routers/usage.py` (pakai) | Sesuai mockup | Vitest | S-m |
+| 35.9 | **Audit fase.** Audit `securitymaxxing:llm` untuk kebijakan Bot | dokumen | — | — | S-m |
+
+### Fase 36 Settings pendukung (rilis ditentukan pemilik)
+
+| Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
+|---|---|---|---|---|---|
+| 36.1 | **Settings > Terminal** + Quick Commands (I1) | `components/settings/terminal-section.tsx` *(baru)* | Sesuai mockup | Vitest | S-m |
+| 36.2 🔒 | **Settings > Shortcuts:** registry, remap, deteksi konflik (I1) | `lib/shortcuts/*` *(baru)*, pane baru | Remap berlaku; konflik ditolak | Vitest | S-m |
+| 36.3 | **Perluasan 5 pane (I2):** Appearance (Workspace & Tabs, sidebar nav, Editor & Diff KP-7), Chat, Bots, Browser & vault, Desktop | pane terkait | Sesuai mockup | Vitest | S-m |
+| 36.4 | **Galeri Artifacts di Knowledge (I3)** | `routes/knowledge.tsx` | Artifact lintas chat tampil | Vitest | S-m |
+| 36.5 | **Stats / Activity Insights** di Usage & budget (I4) | pane Usage | Sesuai mockup | Vitest | S-m |
+| 36.6 | **Setup checklist** di Diagnostics (I4; butuh 32.4) | pane Diagnostics | Sesuai mockup | Vitest | S-m |
+| 36.7 🔒 | **Privacy & Security Guard** di Approvals & safety (I4) | pane Approvals & safety | Sesuai mockup | Vitest | S-m |
+| 36.9 | **Audit fase.** | dokumen | — | — | S-l |
+
+### Fase R Riset (dokumen saja, kapan saja)
+
+| Irisan | Isi | Hasil |
+|---|---|---|
+| R.1 | Audit kelayakan 68 API Google Console/Workspace/MCP (E1) | Daftar adopsi/tolak → Cadangan atau fase baru |
+| R.2 | Evaluasi supermemory untuk memori Works (E2) | Rekomendasi |
+| R.3 | Spike pratinjau DOCX/XLSX asli (C2): pustaka, lisensi, ukuran | Rekomendasi |
+| R.4 | ADR Computer Use + daftar 7 kelompok fitur Orca "jangan diadopsi" (I5) | ADR, BERHENTI |
+
+### Tambahan Bot di fase lama
+
+37.11b engine CLI per Bot, 39.5b 🔒 `dispatch_bot` + Worktree Cleanup, 40.5b Bot di profil mesin. Rinciannya di [rencana-fase-25-34.md](rencana-fase-25-34.md).
+
+## 6. Peta nomor
+
+| Lama | Baru |
+|---|---|
+| draf 26d, 26e, 26f, 26g, 26h | 27, 28, 29, 30, 31 |
+| Fase 27 (27.0–27.8) | Fase 32 (32.0–32.8) |
+| Fase 28 | Fase 33 (shell) + 34 (isi tab) |
+| 28.0 | 33.0 |
+| 28.1, 28.2, 28.2b | 34.1, 34.2, 34.2 |
+| 28.3, 28.4 | 34.3 |
+| 28.5, 28.6, 28.7, 28.7b | 34.4, 34.5, 34.6, 34.7 |
+| 28.7c, 28.7d, 28.7e, 28.7f, 28.7g | 34.9, 34.12, 34.10, 34.13, 34.14 |
+| 28.8, 28.9 | 34.11, 34.15 |
+| Fase 29–34 | Fase 37–42 (nomor irisan sama, mis. 29.11 → 37.11) |
+
+Tidak diganti: dokumen di `docs/history/`, berkas status yang sudah ditutup, dan komentar kode di `services/` serta `apps/` yang menyebut nomor lama. Bacalah dengan peta ini. PR #854 (dulu 27.0, kini 32.0) dan #855 (dulu 28.0, kini 33.0) tetap di cabangnya.
+
+## 7. Risiko dan asumsi
+
+- PR #854 dan #855 sama-sama menambah §11 di `ARCHITECTURE.md`; yang merge belakangan harus menomori ulang bagiannya.
+- `mockup-bot-works-v5.html` basi soal drawer 290 px (KP-8).
+- Bot dengan `dispatch_bot` memperbanyak sesi latar yang menjalankan tool tulis; pagarnya kebijakan Bot, kartu izin, `nestedWorkerMaxDepth=1`, batas serentak sesi worktree Fase 39.
+- STT mengirim audio ke Google (Gemini); tidak disimpan oleh Works. Pemilik melihat keterangan ini di Voice & Input.
+- Updater (31.3) menjalankan program pihak ketiga atas klik pemilik, seperti KL-1.
+- Asumsi planner, bukan keputusan pemilik: urutan irisan dalam 30 dan 36 boleh ditukar bila berkasnya terpisah.

@@ -8,7 +8,7 @@ Sumber: baris 26.2 di [rencana-fase-25-34.md](rencana-fase-25-34.md), mockup `mo
 - `GET` pada kartu yang sama: saran pola dan pratinjau "Matches" untuk UI 26.4.
 - Pola dari kartu berbentuk glob; server mengubahnya menjadi regex berjangkar. `*` tidak boleh melewati pemisah shell (`; | & \n`, redirect, backtick, `$(`).
 - Ditolak: `*` saja, kosong, tool di luar `run_shell` / `file` / `mcp_call`, panggilan browser, tulis Google, `move_files` ke luar folder, argumen ber-`secrets`, hard block dan perintah merusak, kartu kedaluwarsa, `args_sha` tidak cocok, pola yang tidak cocok dengan target kartu itu sendiri.
-- Rute tidak dimasukkan ke `remote_access.ALLOWED`, jadi semua perangkat remote ditolak sampai `can_approve` ada (27.1).
+- Rute tidak dimasukkan ke `remote_access.ALLOWED`, jadi semua perangkat remote ditolak sampai `can_approve` ada (32.1).
 - Agent tidak mendapat tool baru.
 
 ## Tinjauan keamanan diff (securitymaxxing:diff, 2026-12-03)

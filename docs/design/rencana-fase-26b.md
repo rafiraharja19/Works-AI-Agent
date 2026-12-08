@@ -77,7 +77,7 @@ Pemangkasan 2026-12-03 (keputusan pemilik):
 - Dibuang: 26b.5 (routing giliran), karena menambah latensi 200–300 ms per giliran.
 
 Urutan: 26b.0 → 26b.1 → 26b.2 ∥ 26b.3 → 26b.9.
-- 26b.1 berjalan paralel dengan Fase 27 (berkas berbeda).
+- 26b.1 berjalan paralel dengan Fase 32 (berkas berbeda).
 - 26b.2 menunggu 26.2 merge, karena 26.2 menyentuh `approval_policy`.
 
 Nomor rilis ditentukan pemilik.
