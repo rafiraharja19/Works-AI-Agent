@@ -123,7 +123,10 @@ class ChannelLayer:
     async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
         from chat_pipeline.resume_response import _stream_ask_user_response
 
-        inherited = (pending.get("state") or {}).get("task_id")  # penghitung per tugas (memory_save, skill) berlanjut sesudah kartu (21.7-7, AB-07-14)
+        state = pending.get("state") if isinstance(pending.get("state"), dict) else {}
+        inherited = state.get("task_id")  # penghitung per tugas (memory_save, skill) berlanjut sesudah kartu (21.7-7, AB-07-14)
+        raw_tainted = state.get("tainted_by")
+        tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None  # taint bertahan lewat jeda & lintas kanal (26b.9b S1)
         return await self.runs.start(
             "resume",
             _stream_ask_user_response(pending=pending, answers=answers, protocol_version=protocol_version),
@@ -131,6 +134,7 @@ class ChannelLayer:
             channel=principal.channel,
             route=principal.id,
             task_id=inherited if isinstance(inherited, str) and 0 < len(inherited) <= 64 else None,
+            tainted_by=tainted_by,
         )
 
     # --- mengikuti dan menghentikan --------------------------------------------------------------------------------
