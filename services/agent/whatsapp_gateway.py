@@ -28,6 +28,7 @@ from typing import Any, Awaitable, Callable, Optional
 
 import automation_pause
 import channel_screening
+import mcp_oauth
 import secret_store
 import whatsapp_install
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
@@ -464,6 +465,9 @@ class WhatsAppGateway:
     async def _ask(self, number: str, event: dict[str, Any], *, preface: str = "") -> None:
         questions = event.get("questions") or []
         first = questions[0] if questions else {}
+        if first.get("kind") == "connect":
+            await self._send_connect_question(number, first, preface=preface)
+            return
         raw_options = [option for option in first.get("options") or [] if isinstance(option, dict)]
         labels = [str(option.get("label", "")) for option in raw_options]
         is_approval = first.get("kind") == "approval"
@@ -480,6 +484,27 @@ class WhatsAppGateway:
         self.pending[number] = {"pending_id": str(event.get("pending_id", "")), "expires_at": self.clock() + APPROVAL_TTL_SECONDS, "options": options, "answers": answers, "deny_index": denies[0] if denies else len(options) - 1, "question": str(first.get("question", "")), "conversation_id": conversation_id}
         menu = "\n".join(f"{index}. {label}" for index, label in enumerate(options, start=1))
         await self._send(number, f"{split_text(body)[0]}\n\n{menu}\n\nReply with the number within 2 minutes.\nAny other reply cancels it.")
+
+    async def _send_connect_question(self, number: str, first: dict[str, Any], *, preface: str = "") -> None:
+        """Kartu Connect di WhatsApp (26c.5): hanya ``sign_in`` yang mengirim tautan OAuth sekali pakai; keadaan lain diarahkan ke PC."""
+        state, server_id, name = mcp_oauth.connect_question_target(first)
+        conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
+        head = preface.strip()
+        if state != "sign_in" or not server_id:
+            await asyncio.to_thread(self._audit, "connect", "blocked", f"connect butuh desktop: {server_id or 'unknown'}", conversation_id)
+            await self._send(number, (head + "\n\n" if head else "") + mcp_oauth.format_desktop_connect(name))
+            return
+        try:
+            url = await asyncio.to_thread(mcp_oauth.start_channel_sign_in, server_id)
+        except mcp_oauth.OAuthError as exc:
+            await asyncio.to_thread(self._audit, "connect", "failed", f"tautan sign-in gagal: {server_id}", conversation_id)
+            await self._send(number, (head + "\n\n" if head else "") + str(exc))
+            return
+        line = mcp_oauth.format_channel_sign_in(name, url)
+        room = MAX_MESSAGE_CHARS - len(line) - 2
+        body = f"{head[:room].rstrip()}\n\n{line}" if head and room > 0 else line
+        await asyncio.to_thread(self._audit, "connect", "asked", f"tautan sign-in dikirim: {server_id}", conversation_id)
+        await self._send(number, body)
 
     async def _answer_pending(self, number: str, text: str) -> None:
         pending = self.pending.pop(number, None)

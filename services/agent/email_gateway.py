@@ -28,6 +28,7 @@ import automation_pause
 import channel_screening
 import google_oauth
 import injection_scan
+import mcp_oauth
 from channels import CHANNEL_EMAIL, Principal, layer as default_layer
 from gmail_client import GmailClient, GmailError, HistoryExpired
 from store import audit, remote
@@ -408,9 +409,17 @@ class EmailGateway:
         finally:
             self.active.pop(sender, None)
         if question is not None:
+            questions = question.get("questions") or []
+            first = questions[0] if questions and isinstance(questions[0], dict) else {}
             self.layer.stop(run.id)  # persetujuan tidak bisa dijawab lewat email
-            await asyncio.to_thread(self._audit, "approval", "blocked", "kartu persetujuan tidak dijawab lewat email; tugas dihentikan", run.conversation_id)
-            answer = (text.rstrip() + "\n\n" if text.strip() else "") + APPROVAL_NOTE
+            if first.get("kind") == "connect":
+                body = await self._connect_reply(first, run.conversation_id)
+                head = text.rstrip()
+                room = MAX_REPLY_CHARS - len(body) - 2
+                answer = f"{head[:room].rstrip()}\n\n{body}" if head and room > 0 else body
+            else:
+                await asyncio.to_thread(self._audit, "approval", "blocked", "kartu persetujuan tidak dijawab lewat email; tugas dihentikan", run.conversation_id)
+                answer = (text.rstrip() + "\n\n" if text.strip() else "") + APPROVAL_NOTE
         else:
             answer = text.strip() or failure or "I have no answer for that."
         await self._reply(message, sender, answer)
@@ -418,6 +427,20 @@ class EmailGateway:
             await self.client.mark_read(str(message.get("id") or ""))
         except GmailError:
             pass
+
+    async def _connect_reply(self, first: dict[str, Any], conversation_id: Optional[str]) -> str:
+        """Kartu Connect di Email (26c.5): hanya ``sign_in`` yang mengirim tautan OAuth sekali pakai; keadaan lain diarahkan ke PC."""
+        state, server_id, name = mcp_oauth.connect_question_target(first)
+        if state != "sign_in" or not server_id:
+            await asyncio.to_thread(self._audit, "connect", "blocked", f"connect butuh desktop: {server_id or 'unknown'}", conversation_id)
+            return mcp_oauth.format_desktop_connect(name)
+        try:
+            url = await asyncio.to_thread(mcp_oauth.start_channel_sign_in, server_id)
+        except mcp_oauth.OAuthError as exc:
+            await asyncio.to_thread(self._audit, "connect", "failed", f"tautan sign-in gagal: {server_id}", conversation_id)
+            return str(exc)
+        await asyncio.to_thread(self._audit, "connect", "asked", f"tautan sign-in dikirim: {server_id}", conversation_id)
+        return mcp_oauth.format_channel_sign_in(name, url)
 
     async def _reply(self, message: dict[str, Any], sender: str, text: str) -> None:
         raw = build_reply(
