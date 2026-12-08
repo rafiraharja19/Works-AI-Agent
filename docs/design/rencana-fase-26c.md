@@ -86,35 +86,40 @@ Yang belum ada:
 
 Urutan: 26c.0, lalu (26c.1 ∥ 26c.4), lalu 26c.2, lalu (26c.3 ∥ 26c.5), lalu 26c.6. 26c.3 menunggu kontrak payload dari 26c.1 dan 26c.2.
 
-## Kontrak payload 26c.1 (untuk UI 26c.3)
+## Kontrak payload 26c.1–26c.2 (final untuk UI 26c.3)
 
-Backend: `services/agent/tools_connect.py`. Keadaan `approve` dan `install` belum memunculkan kartu (26c.2).
+Backend: `services/agent/tools_connect.py`, `services/agent/routers/admin.py`, `services/agent/routers/catalog.py`, `services/agent/curated_catalog.py`, `services/agent/catalog_import.py`. Keempat keadaan (`sign_in`, `missing_env`, `approve`, `install`) sudah memunculkan kartu.
 
-**Kartu** (item `questions[0]` pada jeda `ask_user_question`; hanya kanal `desktop`):
+**Kartu** (item `questions[0]` pada jeda `ask_user_question`; hanya kanal `desktop`, hanya agen utama):
 
 | Field | Isi |
 |---|---|
 | `kind` | `"connect"` |
 | `tool` | `"request_connection"` |
 | `header` | `"Connect"` |
-| `question` | `"Sign in to {Name}"` (`sign_in`) atau `"{Name} needs a key"` (`missing_env`) |
-| `options` | `{id:"connect", label:"Sign in" \| "Save and connect", tone:"primary"}`, `{id:"cancel", label:"Cancel", tone:"neutral"}` |
+| `question` | `"Sign in to {Name}"` (`sign_in`), `"{Name} needs a key"` (`missing_env`), `"Approve {Name}"` (`approve`), atau `"Install {Name}"` (`install`) |
+| `options` | `{id:"connect", label:"Sign in" \| "Save and connect" \| "Approve and connect" \| "Install", tone:"primary"}`, `{id:"cancel", label:"Cancel", tone:"neutral"}` |
 | `target` | `"mcp:<id>"` |
 | `summary` | nama connector |
 | `reason` | alasan dari agent: teks untrusted, tampilkan sebagai teks biasa |
-| `connect` | `{server, name, host, state: "sign_in" \| "missing_env", missing_env: [nama variabel]}` (`missing_env` kosong untuk `sign_in`) |
+| `connect` | Lima field inti (semua keadaan; identik dengan 26c.1 untuk `sign_in`/`missing_env`): `{server, name, host, state: "sign_in" \| "missing_env" \| "approve" \| "install", missing_env: [nama variabel]}`. Field tambahan opsional (26c.2): `approve` menambahkan `{transport: "stdio" \| "http", command, auth: "none" \| "oauth", env: [nama variabel], source: "installed", reapproval: bool}`; `install` menambahkan `{transport, command, auth, env: [nama variabel], api_hosts: [host], source: "catalog"}`. Semua field tambahan ikut selamat lewat muat ulang `pending-question` (`pending_tool_calls._copy_card_metadata`) dan dibuang bila dipalsukan model (`ask_user_args._SYSTEM_ITEM_KEYS`). |
 
-**Aksi UI** (kartu tidak punya rute sendiri; pakai rute yang ada):
+**Aksi UI** (kartu tidak punya rute sendiri; memakai ulang rute admin & katalog yang ada):
 
 - `sign_in`: `POST /api/mcp/servers/{id}/oauth/start` (400 `mcp_not_oauth`, 409 `mcp_not_approved`, 409 `mcp_oauth_waiting`), lalu pantau `GET /api/mcp/servers`: `oauth.{signed_in, waiting, authorization_url}` dan `runtime.{connected, tools, error, missing_env}` (`runtime` bisa `null`; `tools` di sini jumlah).
 - `missing_env`: `PUT /api/mcp/servers/{id}/env/{variable}` body `{value}` per variabel; jawaban `{env, reconnected}`. Server yang disetujui disambung ulang otomatis.
-- Sesudah berhasil, gagal akhir, atau Cancel: jawab kartu lewat `POST /api/chat/ask-user-response`. Isi jawaban tidak dibaca backend; hasil ditentukan status server saat itu.
+- `approve`: muat ringkasan OSV lewat `POST /api/mcp/servers/{id}/advisory` (`status`: `clean` \| `advisories` \| `malware` \| `unchecked` \| `skipped`, `package`, `advisories`). Bila `malware`, tombol Approve disembunyikan. Saat pemilik klik "Approve and connect": `POST /api/mcp/servers/{id}/approve` (cek OSV ulang; 409 `package_malware` bila malware; mengembalikan `{id, status: "approved", connected}`).
+- `install` (dua klik):
+  1. Pemilik klik "Install": `POST /api/catalog/recommended/{id}/install` (202; mengembalikan `queued[0].id` sebagai `catalog_id`; belum mendaftarkan atau menyambung server di `mcp_servers`; item katalog yang pernah `rejected` atau dihapus dari `mcp_servers` diantrekan ulang).
+  2. Cek advisori OSV: `POST /api/mcp/servers/{id}/advisory` (membaca definisi `mcp.json` item katalog `queued` yang hash-nya cocok dengan `tree_hash`), lalu kartu beralih ke tampilan `approve` ("Approve {Name}"). Bila `malware`, tombol Approve disembunyikan.
+  3. Pemilik klik "Approve and connect": `POST /api/catalog/{catalog_id}/approve` (memverifikasi hash `mcp.json`, cek OSV ulang; 409 `package_malware` bila malware tanpa meninggalkan baris di `mcp_servers`; mendaftarkan server `trust=ask` dengan pin, menyetujui, dan menyambung; mengembalikan `{..., review_status: "approved", connected}`).
+- Sesudah berhasil, gagal akhir, atau Cancel: jawab kartu lewat `POST /api/chat/ask-user-response`. Isi jawaban tidak dibaca backend; hasil ditentukan status server (dan cache OSV) saat itu.
 
-**Hasil tool ke model saat resume:** `{"connected": true, "tools": [nama]}`, `{"result": "cancelled"}`, atau `{"result": "failed:sign_in_denied" | "failed:sign_in_timeout" | "failed:connect_failed"}`. Keputusan pada aktivitas tool: `allow_once` bila tersambung, selain itu `deny`.
+**Hasil tool ke model saat resume:** `{"connected": true, "tools": [nama]}`, `{"result": "cancelled"}`, atau `{"result": "failed:sign_in_denied" | "failed:sign_in_timeout" | "failed:connect_failed" | "failed:package_malware"}`. Keputusan pada aktivitas tool: `allow_once` bila tersambung, selain itu `deny`.
 
-**Hasil langsung tanpa kartu:** `{"connected": true, "tools": [...]}` bila sudah tersambung; atau `{"error": kode, "message"}` dengan kode `not_available`, `invalid_arguments`, `unknown_server`, `connector_disabled`, `connect_needs_desktop`, `not_supported_yet`, `connect_failed`.
+**Hasil langsung tanpa kartu:** `{"connected": true, "tools": [...]}` bila sudah tersambung; atau `{"error": kode, "message"}` dengan kode `not_available`, `invalid_arguments` (termasuk argumen tambahan di luar `server`/`reason`, dicatat audit `blocked`), `unknown_server` (id tidak terpasang dan bukan item `kind == "mcp"` di katalog terkurasi), `connector_disabled`, `connect_needs_desktop`, `connect_failed`.
 
-**Belum ada di UI (26c.3):** `kind: "connect"` dan field `connect` di `apps/ui/src/lib/chat-sse.ts` (ditulis tangan); `run_status.pending_kind` masih memetakan `connect` ke `question`. Kalimat galat untuk pemilik: `docs/ARCHITECTURE.md` §13.
+**Belum ada di UI (26c.3):** `kind: "connect"` dan field `connect` (termasuk field opsional `approve`/`install`) di `apps/ui/src/lib/chat-sse.ts` (ditulis tangan); `run_status.pending_kind` masih memetakan `connect` ke `question`. Kalimat galat untuk pemilik: `docs/ARCHITECTURE.md` §13.
 
 ## Langkah sekarang (setelah rencana ini disetujui)
 

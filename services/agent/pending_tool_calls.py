@@ -130,7 +130,11 @@ def _copy_card_metadata(item: dict, question: dict) -> None:
         question["diff"] = item["diff"][:approval_card.DETAIL_MAX_CHARS]
     connect = item.get("connect")
     if item.get("kind") == approval_card.KIND_CONNECT and isinstance(connect, dict):
-        question["connect"] = {key: connect[key] for key in ("server", "name", "host", "state", "missing_env") if key in connect}
+        question["connect"] = {
+            key: connect[key]
+            for key in ("server", "name", "host", "state", "missing_env", "transport", "command", "auth", "env", "api_hosts", "source", "reapproval")
+            if key in connect
+        }
 
 
 def extract_questions(state: Any) -> Optional[list]:
