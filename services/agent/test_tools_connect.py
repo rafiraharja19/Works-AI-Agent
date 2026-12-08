@@ -226,13 +226,24 @@ class StateTests(Base):
         self.assertEqual(mcp_store.get("notes")["status"], "pending")
         self.assertEqual(catalog.list_items(), [])
 
-    def test_only_desktop_gets_a_card(self):
+    def test_channel_policy_allows_only_sign_in_on_messaging_channels(self):
         self.oauth()
+        self.keyed()
         mcp_store.add_server("notes", "stdio", command="npx", args=["-y", "notes-mcp@1.4.1"])
-        for channel in ("web-remote", "telegram", "whatsapp", "email"):
+        for channel in ("web-remote", "scheduler", "webhook"):
             self.context(channel)
-            for server in ("notion", "notes", "google-workspace"):
+            for server in ("notion", "tracker", "notes", "google-workspace"):
                 self.assertEqual(self.call(server)["error"], "connect_needs_desktop", (channel, server))
+        for channel in ("telegram", "whatsapp", "email"):
+            self.context(channel)
+            for server in ("tracker", "notes", "google-workspace"):
+                result = self.call(server)
+                self.assertEqual(result["error"], "connect_needs_desktop", (channel, server))
+                self.assertIn("Open Works on your PC to connect", result["message"])
+            approval, question = self.card("notion")
+            self.assertEqual((question["kind"], question["connect"]["state"], question["connect"]["server"]), ("connect", "sign_in", "notion"))
+            self.assertNotIn("http://", json.dumps(approval))
+            self.assertNotIn("https://", json.dumps(approval))
 
     def test_resolve_reads_server_state(self):
         self.oauth()
