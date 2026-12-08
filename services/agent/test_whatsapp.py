@@ -12,6 +12,8 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+from fastapi import HTTPException
+
 import permissions
 import secret_store
 import whatsapp_gateway as wg
@@ -202,35 +204,214 @@ class ApprovalTests(Case):
         self.deliver(gateway, dm("1"))
         self.assertEqual(self.layer.answers[0][2][0]["selected"], ["approve"])
         self.assertEqual(self.layer.answers[0][1], "p1")
+        self.assertEqual(self.texts()[-1], "Selesai.")
         self.assertNotIn(OWNER, gateway.pending)
+        entry = db.row("SELECT decision, channel FROM audit_log WHERE tool = 'whatsapp_approval' ORDER BY id DESC LIMIT 1")
+        self.assertEqual((entry["decision"], entry["channel"]), ("approved", CHANNEL_WHATSAPP))
+
         gateway, pending = self.start_approval()
         self.deliver(gateway, dm(" 2 "))
         self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["deny"])
+        self.assertEqual(self.texts()[-1], "Selesai.")
+        self.assertNotIn(OWNER, gateway.pending)
+        entry = db.row("SELECT decision, channel FROM audit_log WHERE tool = 'whatsapp_approval' ORDER BY id DESC LIMIT 1")
+        self.assertEqual((entry["decision"], entry["channel"]), ("denied", CHANNEL_WHATSAPP))
 
-    def test_anything_else_denies(self):
+    def test_unrecognized_reply_keeps_pending_and_allows_followup_number(self):  # 27.2
         for reply in ("ya", "1 K7QX", "setuju!!!", "3", "0", "11"):
             with self.subTest(reply=reply):
                 gateway, pending = self.start_approval()
                 self.deliver(gateway, dm(reply))
-                self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["deny"])
-                self.assertIn("Cancelled.", self.texts())
+                self.assertEqual(self.layer.answers, [])  # bukan deny diam-diam
+                self.assertIs(gateway.pending.get(OWNER), pending)  # kartu tetap terbuka
+                self.assertIn("Unrecognized reply", self.texts()[-1])
+                self.assertIn("1 or 2", self.texts()[-1])
+                # Balasan angka sesudahnya tetap menyetujui kartu dan melanjutkan giliran
+                self.deliver(gateway, dm("1"))
+                self.assertEqual(self.layer.answers[0][2][0]["selected"], ["approve"])
+                self.assertEqual(self.texts()[-1], "Selesai.")
+                self.assertNotIn(OWNER, gateway.pending)
 
     def test_a_stale_card_is_not_answered(self):
         gateway, pending = self.start_approval()
         self.layer.pending = {"id": "p-lain", "questions": []}
         self.deliver(gateway, dm("1"))
         self.assertEqual(self.layer.answers, [])
+        self.assertNotIn(OWNER, gateway.pending)
         self.assertIn("That question is no longer open.", self.texts())
 
-    def test_a_number_after_two_minutes_is_denied(self):  # 21.8
+    def test_a_number_after_two_minutes_expires_without_silent_deny(self):  # 21.8, 27.2
         now = [100.0]
         gateway = self.gateway([{"type": "token", "text": "Saya akan menulis."}, APPROVAL], clock=lambda: now[0])
         self.deliver(gateway, dm("tulis berkas"))
         self.assertEqual(gateway.pending[OWNER]["expires_at"], 100.0 + wg.APPROVAL_TTL_SECONDS)
         now[0] += wg.APPROVAL_TTL_SECONDS + 1
         self.deliver(gateway, dm("1"))
-        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["deny"])
-        self.assertIn("That approval expired and was denied.", self.texts())
+        self.assertEqual(self.layer.answers, [])  # bukan deny diam-diam ke layer
+        self.assertNotIn(OWNER, gateway.pending)
+        self.assertIn("expired", self.texts()[-1].lower())
+        # Pesan berikutnya diperlakukan sebagai chat biasa karena pending sudah dibersihkan
+        self.deliver(gateway, dm("halo lagi"))
+        self.assertEqual(self.layer.calls[-1][1], "halo lagi")
+
+    def test_active_turn_skips_pending_without_popping_and_stop_still_works(self):  # 27.2
+        gateway, pending = self.start_approval()
+        gateway.active[OWNER] = FakeRun("r-busy")
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(self.layer.answers, [])
+        self.assertIs(gateway.pending.get(OWNER), pending)
+        # /stop tetap bisa menghentikan tugas yang sedang aktif
+        self.deliver(gateway, dm("/stop"))
+        self.assertEqual(self.layer.stopped, ["r-busy"])
+        # Setelah active selesai, balasan "1" menyetujui kartu yang sama
+        gateway.active.pop(OWNER, None)
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(self.layer.answers[0][2][0]["selected"], ["approve"])
+        self.assertNotIn(OWNER, gateway.pending)
+
+    def test_concurrent_replies_claim_once_and_skip_second(self):  # 27.2
+        gateway, pending = self.start_approval()
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original_answer = self.layer.answer_approval
+
+        async def gated_answer(principal, pending_id, answers, protocol=None):
+            entered.set()
+            await release.wait()
+            return await original_answer(principal, pending_id, answers, protocol=protocol)
+
+        self.layer.answer_approval = gated_answer
+
+        async def go():
+            first = asyncio.create_task(gateway.handle_message(dm("1")))
+            await entered.wait()
+            # Selama klaim pertama berlangsung, balasan kedua dilewati tanpa mengacak pending
+            await gateway.handle_message(dm("2"))
+            self.assertIs(gateway.pending.get(OWNER), pending)
+            release.set()
+            await first
+
+        asyncio.run(go())
+        self.assertEqual(len(self.layer.answers), 1)
+        self.assertEqual(self.layer.answers[0][2][0]["selected"], ["approve"])
+        self.assertNotIn(OWNER, gateway.pending)
+        self.assertNotIn(OWNER, gateway._starting)
+
+    def test_two_cards_simultaneously_for_two_numbers_and_chained_cards(self):  # 27.2
+        second = "628987654321"
+        second_chat = f"{second}@s.whatsapp.net"
+        wa_store.update_settings({"whatsapp_allowed_numbers": [OWNER, second]})
+        approval_2 = {**APPROVAL, "pending_id": "p2"}
+
+        class MultiCardLayer:
+            def __init__(self):
+                self.calls = []
+                self.answers = []
+                self.pending_by_conv = {}
+                self.run_frames = {}
+
+            async def receive_message(self, principal, text, **kwargs):
+                self.calls.append((principal.id, text))
+                if principal.id == OWNER:
+                    self.pending_by_conv["conv-a"] = {"id": "p1", "questions": APPROVAL["questions"]}
+                    self.run_frames["r-a1"] = [{"type": "token", "text": "A1"}, APPROVAL]
+                    return FakeRun("r-a1", "conv-a")
+                self.pending_by_conv["conv-b"] = {"id": "p2", "questions": approval_2["questions"]}
+                self.run_frames["r-b1"] = [{"type": "token", "text": "B1"}, approval_2]
+                return FakeRun("r-b1", "conv-b")
+
+            async def subscribe(self, run_id):
+                for frame in self.run_frames.get(run_id, [{"type": "token", "text": "Selesai."}]):
+                    yield "data: " + json.dumps(frame) + "\n\n"
+
+            def stop(self, run_id):
+                pass
+
+            async def pending_approval(self, conversation_id):
+                return self.pending_by_conv.get(conversation_id)
+
+            async def answer_approval(self, principal, pending_id, answers, protocol=None):
+                self.answers.append((principal.id, pending_id, answers[0]["selected"]))
+                if pending_id == "p1":
+                    # Kartu berantai: setelah p1 disetujui, giliran memunculkan kartu p3
+                    approval_3 = {**APPROVAL, "pending_id": "p3"}
+                    self.pending_by_conv["conv-a"] = {"id": "p3", "questions": approval_3["questions"]}
+                    self.run_frames["r-a2"] = [approval_3]
+                    return FakeRun("r-a2", "conv-a")
+                self.pending_by_conv.pop("conv-a" if principal.id == OWNER else "conv-b", None)
+                return FakeRun(f"done-{pending_id}", "conv-a" if principal.id == OWNER else "conv-b")
+
+        layer = MultiCardLayer()
+        sidecar = FakeSidecar()
+
+        async def no_sleep(_):
+            return None
+
+        gateway = wg.WhatsAppGateway(channel_layer=layer, sleep=no_sleep)
+        gateway.sidecar = sidecar
+        self.deliver(gateway, dm("aksi A"))
+        self.deliver(gateway, dm("aksi B", sender=second_chat, chat=second_chat))
+        self.assertEqual((gateway.pending[OWNER]["pending_id"], gateway.pending[second]["pending_id"]), ("p1", "p2"))
+
+        # Balasan tak dikenal dan status active pada OWNER tidak mengganggu kartu SECOND
+        self.deliver(gateway, dm("apa ini"))
+        self.assertEqual(gateway.pending[OWNER]["pending_id"], "p1")
+        gateway.active[OWNER] = FakeRun("r-busy")
+        self.deliver(gateway, dm("1", sender=second_chat, chat=second_chat))
+        self.assertNotIn(second, gateway.pending)
+        self.assertEqual(layer.answers, [(second, "p2", ["approve"])])
+
+        # Setelah OWNER tidak lagi active, setujui p1 -> muncul kartu berantai p3 -> tolak p3
+        gateway.active.pop(OWNER, None)
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(gateway.pending[OWNER]["pending_id"], "p3")
+        self.deliver(gateway, dm("2"))
+        self.assertNotIn(OWNER, gateway.pending)
+        self.assertEqual(layer.answers, [(second, "p2", ["approve"]), (OWNER, "p1", ["approve"]), (OWNER, "p3", ["deny"])])
+
+    def test_answer_failure_keeps_pending_on_transient_error_and_clears_on_404(self):  # 27.2
+        gateway, pending = self.start_approval()
+        original_answer = self.layer.answer_approval
+
+        async def fail_503(*args, **kwargs):
+            raise HTTPException(status_code=503, detail="busy")
+
+        self.layer.answer_approval = fail_503
+        self.deliver(gateway, dm("1"))
+        self.assertIs(gateway.pending.get(OWNER), pending)  # tetap tersimpan untuk dicoba ulang
+        self.assertNotIn(OWNER, gateway._starting)
+        self.assertIn("try again", self.texts()[-1].lower())
+
+        # Coba ulang setelah backend pulih -> berhasil
+        self.layer.answer_approval = original_answer
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(self.layer.answers[0][2][0]["selected"], ["approve"])
+        self.assertNotIn(OWNER, gateway.pending)
+
+        # Galat 404 membersihkan kartu basi
+        gateway, _ = self.start_approval()
+
+        async def fail_404(*args, **kwargs):
+            raise HTTPException(status_code=404, detail="gone")
+
+        self.layer.answer_approval = fail_404
+        self.deliver(gateway, dm("1"))
+        self.assertNotIn(OWNER, gateway.pending)
+        self.assertIn("That question is no longer open.", self.texts()[-1])
+
+    def test_unauthenticated_sender_cannot_answer_pending_card(self):  # 27.2 🔒
+        gateway, pending = self.start_approval()
+        before = len(self.sidecar.sent)
+        for event in (
+            dm("1", sender="6281999999999@s.whatsapp.net", chat="6281999999999@s.whatsapp.net"),
+            dm("1", is_group=True),
+            dm("1", from_me=True),
+            dm("1", sender=f"{OWNER}@lid", chat=CHAT),
+        ):
+            self.deliver(gateway, event)
+        self.assertEqual(self.layer.answers, [])
+        self.assertIs(gateway.pending.get(OWNER), pending)
+        self.assertEqual(len(self.sidecar.sent), before)
 
     def test_a_number_just_inside_the_window_approves(self):
         now = [100.0]
