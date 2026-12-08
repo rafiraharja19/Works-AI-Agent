@@ -70,3 +70,19 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
   * **Redaksi heuristik:** `redact_secrets` hanya menangkap pola yang dikenal (rahasia tanpa pola/awalan tetap bisa lolos, dan env rollback `AI_SECRET_REDACTION_ENABLED=false` menonaktifkannya).
   * **Temuan sedang pasca-audit 26b.9 (ditutup di 26b.9b):** (S1) `tainted_by` kini dipersistensikan di `pending_tool_calls.state` dan dipulihkan di `ChannelLayer.start_resume` (termasuk perpindahan kanal Email → Desktop dan re-pause berantai); (S2) ring buffer `channel_screening_labels` (50 entri / 7 hari) dan `latest_for_conversation` hanya menyimpan/memilih entri bertanda (`is_flagged`) sehingga pesan `clean` susulan tidak menutupi metadata `screening` kartu izin maupun menggeser entri bertanda.
 
+## 6. Persetujuan WhatsApp (`claim → finalize`) dan Input Suara STT (Fase 27, audit 27.9)
+
+* **Persetujuan bernomor WhatsApp (`whatsapp_gateway.py`, Fase 27.2):**
+  * Hanya DM E.164 dari nomor di daftar putih `wa_store.number_allowed` (di luar grup/`from_me`, batas 30 pesan/jam) yang dapat menjangkau kartu izin; opsi `approve_session` tidak pernah ditawarkan.
+  * Pola `claim → finalize` (sejajar Telegram): melewati nomor yang sedang `active` atau `_starting`, memvalidasi kedaluwarsa (`APPROVAL_TTL_SECONDS = 120` detik) dan angka sah sebelum klaim atomik `_starting`, memverifikasi ulang `pending_id` di server (`layer.pending_approval`), serta baru menghapus `pending` berbasis identitas objek (`_clear_pending`) dan mengisi `active[number]` sesudah `answer_approval` berhasil.
+  * Tidak ada deny diam-diam: balasan tak dikenal dibalas petunjuk angka sah dan kartu tetap terbuka; kartu kedaluwarsa dibersihkan dengan audit `blocked` tanpa memanggil `answer_approval`.
+* **Backend & UI input suara STT (`routers/stt.py`, `chat-composer.tsx`, Fase 27.4 & 27.5):**
+  * `POST /api/stt` dilindungi `LocalAccessMiddleware` (Host loopback, Origin, `Authorization: Bearer <WORKS_API_TOKEN>`, gagal tertutup 503), tidak masuk `remote_access.ALLOWED` (ditolak `403 not_available_remotely` dari `web-remote`), dan dibatasi 20 permintaan/menit (`KeyedLimiter`).
+  * Validasi di batas kepercayaan: hanya `audio/webm` dan `audio/ogg`, batas keras 5 MB (`Content-Length` + streaming), batas durasi 120 detik (klaim + probe wadah biner di memori), field multipart whitelist, dan tag bahasa BCP-47.
+  * **Tanpa simpan audio:** multipart diurai langsung di memori (`MultipartParser`, tanpa `SpooledTemporaryFile`), tidak ditulis ke disk/DB/`audit_log`, dan log galat hanya mencatat kode/nama kelas serta token diagnostik aman (`upstream_diagnostic`), tanpa kunci API, audio, atau transkrip. Di klien, array potongan `MediaRecorder` langsung dikosongkan dan track mikrofon dimatikan saat selesai/unmount; izin `"media"` di Electron hanya diberikan ke origin tepercaya (`permissions.mjs`).
+  * Transkripsi memanggil Gemini Flash (`gemini-3.5-flash-lite`) lewat `provider_router` + `key_pool` tanpa tools (`temperature=0.0`, instruksi sistem melarang mengikuti perintah lisan); semua galat penyedia dipetakan ke status non-500 tanpa membocorkan kunci/isi galat.
+* **Risiko sisa dan catatan audit 27.9 ([docs/design/audit-fase-27.md](design/audit-fase-27.md)):**
+  * **Kunci Gemini free tier & `Auto-send`:** audio dikirim ke Google Gemini (diperingatkan di `Settings > Chat > Voice & Input`); kunci free tier tunduk pada kebijakan pelatihan Google. Opsi `Auto-send after transcription` mati bawaan agar pemilik meninjau transkrip sebelum kirim.
+  * **Catatan rendah `R1`–`R4`:** `/pause`/`/new` tertahan saat kartu izin WhatsApp `pending` (`R1`), probe durasi wadah biner bersifat *best-effort* pada berkas manipulatif yang sudah tertahan token lokal + 5 MB + 20/mnt (`R2`), tombol Mic tampil di `web-remote` dan margin auto-stop 120 dtk (`R3`), serta klik ganda saat `getUserMedia` pending (`R4`).
+
+
