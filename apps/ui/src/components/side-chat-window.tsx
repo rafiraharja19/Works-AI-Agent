@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Eye, Pin } from "lucide-react";
 import { SideChatTabBody } from "@/components/chat-side-chat";
 import { IconButton } from "@/components/icon-button";
+import { applyAppearance, subscribeAppearanceStorage } from "@/lib/appearance";
 import { getConversation } from "@/lib/conversations";
 import { tabTitle } from "@/lib/side-chat/model";
 import { getSideChat, seedSideChatWindow, sendSideChat, useSideChat } from "@/lib/side-chat/store";
 import { readWindowHandoff, writeWindowHandoff } from "@/lib/side-chat/window-bridge";
+import { applyTheme, getThemeChoice } from "@/lib/theme";
+import { applyUiSize } from "@/lib/ui-size";
 
 /**
  * Isi jendela OS side chat (L5.5): satu tab dengan composer varian side. Tab diserahkan jendela utama lewat localStorage
@@ -16,6 +19,13 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   const [onTop, setOnTop] = useState(false);
   const [ready, setReady] = useState(false);
   const [title, setTitle] = useState<string | null>(null);
+
+  useEffect(() => {
+    applyTheme(getThemeChoice());
+    applyAppearance();
+    applyUiSize();
+    return subscribeAppearanceStorage();
+  }, []);
 
   useEffect(() => {
     const handoff = tabId ? readWindowHandoff(tabId) : null;
