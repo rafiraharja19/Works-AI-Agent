@@ -6,6 +6,8 @@
  */
 
 import { DEFAULT_CODE_THEME, resolveCodeThemeMeta } from "./code-themes";
+import { THEME_STORAGE_KEY, applyTheme, getThemeChoice } from "./theme";
+import { UI_SIZE_STORAGE_KEY, applyUiSize } from "./ui-size";
 
 export const APPEARANCE_STORAGE_KEY = "works.appearance";
 /** Kunci lama (Small/Default/Large) milik text-size.ts; dimigrasi sekali lalu dihapus. */
@@ -121,6 +123,32 @@ export function setAppearance(patch: Partial<Appearance>): Appearance {
 
 /** Dikirim setelah setAppearance; dipakai `useMotionPreference` agar MotionConfig ikut berubah. */
 export const APPEARANCE_EVENT = "works:appearance";
+
+let storageSubscribers = 0;
+
+function handleAppearanceStorage(event: StorageEvent): void {
+  if (event.storageArea && event.storageArea !== window.localStorage) return;
+  const { key } = event;
+  if (key === null || key === THEME_STORAGE_KEY) applyTheme(getThemeChoice());
+  if (key === null || key === UI_SIZE_STORAGE_KEY) applyUiSize();
+  if (key === null || key === APPEARANCE_STORAGE_KEY || key === LEGACY_TEXT_SIZE_KEY) {
+    applyAppearance();
+    window.dispatchEvent(new Event(APPEARANCE_EVENT));
+  }
+}
+
+/** Sinkronkan tema, ukuran antarmuka, dan preferensi Appearance antar-jendela lewat event `storage`. Mengembalikan fungsi pelepas. */
+export function subscribeAppearanceStorage(): () => void {
+  if (storageSubscribers === 0) window.addEventListener("storage", handleAppearanceStorage);
+  storageSubscribers += 1;
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    storageSubscribers -= 1;
+    if (storageSubscribers === 0) window.removeEventListener("storage", handleAppearanceStorage);
+  };
+}
 
 /** Kode di luar CSS/framer yang perlu tahu "kurangi gerak": pilihan Motion menang atas OS. */
 export function prefersReducedMotion(): boolean {

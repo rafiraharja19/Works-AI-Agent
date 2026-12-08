@@ -8,13 +8,14 @@ import { routeTree } from "./routeTree.gen";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
-import { applyAppearance } from "@/lib/appearance";
+import { applyAppearance, subscribeAppearanceStorage } from "@/lib/appearance";
 import { applyUiSize } from "@/lib/ui-size";
 import { initTheme } from "@/lib/theme";
 
 initTheme();
 applyAppearance();
 applyUiSize();
+window.addEventListener("pagehide", subscribeAppearanceStorage(), { once: true });
 
 // Gangguan sesaat (backend restart) tidak boleh membuat halaman macet sampai reload: coba ulang ringan, segarkan saat jendela kembali.
 // Token ditolak (401) tidak diulang: percuma sampai pengguna menyambung ulang.
