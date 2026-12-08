@@ -262,7 +262,10 @@ class ApiTests(PolicyCase):
     def test_policy_rules_settings_and_session_endpoints(self):  # C12-08
         client = TestClient(main.app)
         view = client.get("/api/approval-policy").json()
-        self.assertEqual((view["settings"], view["rules"], view["session_allowances"]), ({"timeout_minutes": 10, "smart_approval": False}, [], 0))
+        self.assertEqual(
+            (view["settings"], view["rules"], view["session_allowances"]),
+            ({"timeout_minutes": 10, "smart_approval": False, "smart_approval_judge": "fast", "smart_approval_strictness": "normal"}, [], 0),
+        )
         self.assertGreaterEqual(len(view["blocklist"]), 10)
         created = client.post("/api/approval-rules", json={"action": "allow", "tool": "run_shell", "pattern": "^ls$", "note": "daftar"})
         self.assertEqual(created.status_code, 201)

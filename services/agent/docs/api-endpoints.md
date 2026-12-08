@@ -215,8 +215,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/tool-hooks/{hook_id}/disable` | Bearer | Matikan hook | 404 |
 | `POST /api/tool-hooks/{hook_id}/test` | Bearer | Body `{tool?}`: jalankan hook dengan contoh masukan dan tampilkan keputusannya tanpa menjalankan tool; hanya hook yang disetujui | 404, 409 |
 | `DELETE /api/tool-hooks/{hook_id}` | Bearer | Hapus hook (berkas skrip tidak disentuh) | 404 |
-| `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
-| `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
+| `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false; `smart_approval_judge`, `fast`/`decision`, bawaan `fast`; `smart_approval_strictness`, `strict`/`normal`/`relaxed`, bawaan `normal`), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
+| `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440), `smart_approval` (bool, mati bawaan), `smart_approval_judge` (`fast`/`decision`), dan/atau `smart_approval_strictness` (`strict` 0,95 / `normal` 0,85 / `relaxed` 0,75; bukan angka bebas): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |
 | `PATCH /api/approval-rules/{rule_id}` | Bearer | Body `{enabled}`: aktifkan atau nonaktifkan aturan; dicatat di audit | 404, 422 |
 | `DELETE /api/approval-rules/{rule_id}` | Bearer | Hapus aturan; dicatat di audit | 404 |
