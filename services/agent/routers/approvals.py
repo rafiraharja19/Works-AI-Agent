@@ -40,6 +40,8 @@ class PolicySettingsBody(BaseModel):
 
     timeout_minutes: Optional[int] = Field(default=None, ge=policy.TIMEOUT_BOUNDS[0], le=policy.TIMEOUT_BOUNDS[1])
     smart_approval: Optional[bool] = None
+    smart_approval_judge: Optional[Literal["fast", "decision"]] = None
+    smart_approval_strictness: Optional[Literal["strict", "normal", "relaxed"]] = None
 
 
 def _not_found(rule_id: int) -> HTTPException:

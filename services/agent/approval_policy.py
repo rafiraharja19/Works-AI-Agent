@@ -29,8 +29,19 @@ MAX_TARGET_CHARS = 2000
 
 SETTING_KEY = "approval_timeout_minutes"
 SMART_KEY = "smart_approval_enabled"
+SMART_JUDGE_KEY = "smart_approval_judge"
+SMART_STRICTNESS_KEY = "smart_approval_strictness"
 DEFAULT_TIMEOUT_MINUTES = 10  # PLAN 3.4
 TIMEOUT_BOUNDS = (1, 1440)
+SMART_JUDGES = ("fast", "decision")
+DEFAULT_SMART_JUDGE = "fast"
+SMART_STRICTNESS_THRESHOLDS: dict[str, float] = {
+    "strict": 0.95,
+    "normal": 0.85,
+    "relaxed": 0.75,
+}
+SMART_STRICTNESS_LEVELS = tuple(SMART_STRICTNESS_THRESHOLDS)
+DEFAULT_SMART_STRICTNESS = "normal"
 
 
 # --- blocklist keras --------------------------------------------------------------------------------------------------
@@ -446,6 +457,28 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
 # --- pengaturan (batas waktu kartu) ----------------------------------------------------------------------------------
 
 
+def _read_choice(key: str, allowed: tuple[str, ...], default: str) -> str:
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (key,))
+    if not row:
+        return default
+    raw = row["value"]
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, str):
+                raw = parsed
+        except ValueError:
+            pass
+    return raw if isinstance(raw, str) and raw in allowed else default
+
+
+def _write_setting(key: str, value: Any) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (key, json.dumps(value), db.now_iso()),
+    )
+
+
 def get_settings() -> dict[str, Any]:
     row = db.row("SELECT value FROM app_settings WHERE key = ?", (SETTING_KEY,))
     minutes = DEFAULT_TIMEOUT_MINUTES
@@ -457,11 +490,16 @@ def get_settings() -> dict[str, Any]:
         except ValueError:
             pass
     smart = db.row("SELECT value FROM app_settings WHERE key = ?", (SMART_KEY,))
-    return {"timeout_minutes": minutes, "smart_approval": bool(smart) and str(smart["value"]).strip().lower() == "true"}
+    return {
+        "timeout_minutes": minutes,
+        "smart_approval": bool(smart) and str(smart["value"]).strip().lower() == "true",
+        "smart_approval_judge": _read_choice(SMART_JUDGE_KEY, SMART_JUDGES, DEFAULT_SMART_JUDGE),
+        "smart_approval_strictness": _read_choice(SMART_STRICTNESS_KEY, SMART_STRICTNESS_LEVELS, DEFAULT_SMART_STRICTNESS),
+    }
 
 
 def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
-    unknown = set(changes) - {"timeout_minutes", "smart_approval"}
+    unknown = set(changes) - {"timeout_minutes", "smart_approval", "smart_approval_judge", "smart_approval_strictness"}
     if unknown:
         raise ValueError(f"unknown setting: {sorted(unknown)[0]}")
     value = changes.get("timeout_minutes")
@@ -469,18 +507,22 @@ def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
     if value is not None:
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
             raise ValueError(f"timeout_minutes must be an integer from {low} to {high}")
-        db.execute(
-            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-            (SETTING_KEY, json.dumps(value), db.now_iso()),
-        )
+        _write_setting(SETTING_KEY, value)
     smart = changes.get("smart_approval")
     if smart is not None:
         if not isinstance(smart, bool):
             raise ValueError("smart_approval must be true or false")
-        db.execute(
-            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-            (SMART_KEY, json.dumps(smart), db.now_iso()),
-        )
+        _write_setting(SMART_KEY, smart)
+    judge = changes.get("smart_approval_judge")
+    if judge is not None:
+        if not isinstance(judge, str) or judge not in SMART_JUDGES:
+            raise ValueError(f"smart_approval_judge must be one of: {', '.join(SMART_JUDGES)}")
+        _write_setting(SMART_JUDGE_KEY, judge)
+    strictness = changes.get("smart_approval_strictness")
+    if strictness is not None:
+        if not isinstance(strictness, str) or strictness not in SMART_STRICTNESS_LEVELS:
+            raise ValueError(f"smart_approval_strictness must be one of: {', '.join(SMART_STRICTNESS_LEVELS)}")
+        _write_setting(SMART_STRICTNESS_KEY, strictness)
     return get_settings()
 
 
