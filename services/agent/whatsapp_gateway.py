@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
 import automation_pause
+import channel_screening
 import secret_store
 import whatsapp_install
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
@@ -406,9 +407,17 @@ class WhatsAppGateway:
         try:
             principal = Principal(CHANNEL_WHATSAPP, number)
             conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
-            run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
+            screening: Optional[channel_screening.ScreeningResult] = None
+            if await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_WHATSAPP):
+                screening = await asyncio.to_thread(channel_screening.screen_message, CHANNEL_WHATSAPP, sender=number, text=text)
+                decision = "failed" if screening.status == channel_screening.STATUS_UNRATED else ("asked" if screening.tainted else "allowed")
+                await asyncio.to_thread(self._audit, "screening", decision, channel_screening.audit_summary(screening), conversation_id)
+            extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
+            run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", **extra)
             if run.conversation_id:
                 await asyncio.to_thread(wa_store.set_conversation, number, run.conversation_id)
+            if screening is not None:
+                await asyncio.to_thread(channel_screening.record_label, screening, conversation_id=run.conversation_id)
             self.active[number] = run  # diisi sebelum `_starting` dilepas; `_follow` mengisinya lagi dengan nilai sama
         finally:
             self._starting.discard(number)

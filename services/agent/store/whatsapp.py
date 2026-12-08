@@ -10,7 +10,7 @@ from store import db
 
 E164_DIGITS = re.compile(r"^[1-9][0-9]{7,14}$")
 MAX_NUMBERS = 5
-DEFAULTS: dict[str, Any] = {"whatsapp_enabled": False, "whatsapp_acknowledged": False, "whatsapp_allowed_numbers": [], "whatsapp_progress": "detail"}
+DEFAULTS: dict[str, Any] = {"whatsapp_enabled": False, "whatsapp_acknowledged": False, "whatsapp_allowed_numbers": [], "whatsapp_progress": "detail", "whatsapp_screening": False}
 _MAP_KEY = "whatsapp_conversations"
 
 
@@ -49,7 +49,7 @@ def get_settings() -> dict[str, Any]:
 def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
     clean: dict[str, Any] = {}
     for key, value in changes.items():
-        if key in ("whatsapp_enabled", "whatsapp_acknowledged"):
+        if key in ("whatsapp_enabled", "whatsapp_acknowledged", "whatsapp_screening"):
             if not isinstance(value, bool):
                 raise ValueError(f"{key} must be true or false")
             clean[key] = value

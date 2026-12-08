@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter
 
 import background
+import channel_screening
 import executor
 import plugin_store
 import skills_store
@@ -91,6 +92,9 @@ def _questions() -> list[dict[str, Any]]:
         decision = _decision(row["id"], first, row.get("job_id")) if len(questions) == 1 else None
         if decision:
             item["decision"] = decision
+        screening = channel_screening.latest_for_conversation(row["conversation_id"])
+        if screening:
+            item["screening"] = {k: screening[k] for k in ("channel", "status", "label", "urgency", "injection_score", "regex_hits", "tainted") if k in screening}
         items.append(item)
     return items
 
@@ -148,6 +152,27 @@ def _background() -> list[dict[str, Any]]:
     return items
 
 
+def _screening_items() -> list[dict[str, Any]]:
+    """Item Inbox untuk pesan kanal yang ditandai penyaring (26b.3). ``actionable=False`` agar tidak menaikkan jumlah kartu izin."""
+    channel_names = {"email": "Gmail", "telegram": "Telegram", "whatsapp": "WhatsApp"}
+    items = []
+    for entry in channel_screening.recent_labels(MAX_PER_KIND):
+        status = entry.get("status")
+        if status not in (channel_screening.STATUS_INJECTION, channel_screening.STATUS_SUSPICIOUS) and not entry.get("tainted"):
+            continue
+        channel = str(entry.get("channel") or "")
+        channel_title = channel_names.get(channel, channel.capitalize() or "Channel")
+        label = str(entry.get("label") or status or "flagged")
+        urgency = entry.get("urgency")
+        detail = f"Label: {label}" + (f" · Urgency: {urgency}" if urgency else "")
+        conversation_id = entry.get("conversation_id")
+        link = {"route": "chat", "conversation": conversation_id} if conversation_id else {"route": "tasks", "tab": "activity"}
+        item = _item("screening", str(entry.get("id") or ""), f"{channel_title} message flagged: {label}", detail, created_at=str(entry.get("created_at") or ""), actionable=False, **link)
+        item["screening"] = {k: entry[k] for k in ("channel", "status", "label", "urgency", "injection_score", "regex_hits", "tainted") if k in entry}
+        items.append(item)
+    return items
+
+
 def collect() -> dict[str, Any]:
     items: list[dict[str, Any]] = []
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
@@ -166,6 +191,7 @@ def collect() -> dict[str, Any]:
     items += _done_questions()
     items += _rejected_requests()
     items += _background()
+    items += _screening_items()
     items.sort(key=lambda item: item["created_at"], reverse=True)
     return {"count": sum(1 for item in items if item["actionable"]), "items": items}
 

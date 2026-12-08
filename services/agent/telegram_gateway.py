@@ -34,6 +34,7 @@ from fastapi import HTTPException
 from starlette.datastructures import Headers, UploadFile
 
 import automation_pause
+import channel_screening
 import secret_store
 import upload_limits
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
@@ -356,7 +357,7 @@ class TelegramGateway:
             return
         upload = UploadFile(file=io.BytesIO(data), size=len(data), filename=attachment["name"], headers=Headers({"content-type": attachment["mime"]}))
         await asyncio.to_thread(self._audit, "attachment", "allowed", f"lampiran {attachment['kind']} diterima ({len(data)} byte)")
-        await self._chat_claimed(chat_id, compose_text(attachment["kind"], caption), [upload], from_voice=attachment["kind"] == "voice")
+        await self._chat_claimed(chat_id, compose_text(attachment["kind"], caption), [upload], from_voice=attachment["kind"] == "voice", screen_text=caption)
 
     async def _unknown_sender(self, sender: int, text: str) -> None:
         """ID di luar daftar putih: tidak dibalas, kecuali ``/pair KODE`` yang valid. Kejadian dicatat paling sering sekali per 10 menit per ID."""
@@ -456,20 +457,29 @@ class TelegramGateway:
         finally:
             self._starting.discard(chat_id)
 
-    async def _chat_claimed(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False) -> None:
+    async def _chat_claimed(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False, screen_text: Optional[str] = None) -> None:
         principal = Principal(CHANNEL_TELEGRAM, str(chat_id))
         conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
+        to_screen = text if screen_text is None else screen_text
+        screening: Optional[channel_screening.ScreeningResult] = None
+        if to_screen and await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_TELEGRAM):
+            screening = await asyncio.to_thread(channel_screening.screen_message, CHANNEL_TELEGRAM, sender=str(chat_id), text=to_screen)
+            decision = "failed" if screening.status == channel_screening.STATUS_UNRATED else ("asked" if screening.tainted else "allowed")
+            await asyncio.to_thread(self._audit, "screening", decision, channel_screening.audit_summary(screening), conversation_id)
+        extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
         await self.client.call("sendChatAction", chat_id=chat_id, action="typing")
         try:
             if files:
-                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", files=files)
+                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", files=files, **extra)
             else:
-                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
+                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", **extra)
         except HTTPException:
             await self._send(chat_id, "That file can't be used here. Try a smaller file or a different type.")
             return
         if run.conversation_id:
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, run.conversation_id)
+        if screening is not None:
+            await asyncio.to_thread(channel_screening.record_label, screening, conversation_id=run.conversation_id)
         await self._follow(chat_id, run, from_voice=from_voice)
 
     def _progress_bubble(self, chat_id: int) -> ProgressBubble:

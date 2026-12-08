@@ -9,6 +9,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
+import channel_screening
 import whatsapp_install
 from api_errors import api_error
 from store import audit
@@ -24,6 +25,7 @@ class WhatsAppSettings(BaseModel):
     whatsapp_acknowledged: Optional[bool] = None
     whatsapp_allowed_numbers: Optional[list[str]] = None
     whatsapp_progress: Optional[Literal["off", "summary", "detail"]] = None
+    whatsapp_screening: Optional[bool] = None
 
 
 def _audit(summary: str, detail: Optional[dict] = None) -> None:
@@ -42,6 +44,8 @@ async def _status(request: Request) -> dict:
         "acknowledged": settings["whatsapp_acknowledged"],
         "allowed_numbers": settings["whatsapp_allowed_numbers"],
         "progress": settings["whatsapp_progress"],
+        "screening": settings["whatsapp_screening"],
+        "screening_last_error": channel_screening.last_error("whatsapp"),
         "supported": ok,
         "unsupported_reason": reason or None,
         "component_installed": have,
