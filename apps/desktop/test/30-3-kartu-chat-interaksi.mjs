@@ -125,11 +125,19 @@ async function suite(theme, width, ids) {
   await waitFor(() => ev(`!!document.querySelector("[data-rule-toggle]")`));
   const h = await ev(`Math.round(${card}.getBoundingClientRect().height)`);
   check(`kartu izin ${tag}: tinggi ${h}px, tanpa gulir mendatar`, (await noHScroll()) && h < 330, String(h));
+  if (theme === "dark") {
+    const [cardBg, optBg] = await ev(`[getComputedStyle(${card}).backgroundColor, getComputedStyle(${card}.querySelector("[data-option]")).backgroundColor]`);
+    check(`kartu izin ${tag}: latar tombol = latar kartu`, cardBg === optBg, `${optBg} vs ${cardBg}`);
+  }
   await reveal(card);
   await shot(`01-kartu-izin-${tag}`);
   await ev(`document.querySelector("[data-rule-toggle]").click()`);
   await waitFor(() => ev(`!!${panel} && /Matches:/.test(${panel}.innerText)`));
   check(`rule panel ${tag}: tanpa gulir mendatar`, await noHScroll());
+  if (theme === "dark") {
+    const [panelBg, cancelBg] = await ev(`[getComputedStyle(${panel}).backgroundColor, getComputedStyle([...${panel}.querySelectorAll("button")].find((b) => b.innerText.trim() === "Cancel")).backgroundColor]`);
+    check(`rule panel ${tag}: latar Cancel = latar panel`, panelBg === cancelBg, `${cancelBg} vs ${panelBg}`);
+  }
   await reveal(panel);
   await shot(`02-rule-panel-${tag}`);
 

@@ -184,7 +184,7 @@ export function RulePanel({
         {scope === "folder" ? `Only in ${initial.folder}.` : initial.tool === "mcp_call" ? "In every chat." : "In every folder Works may use."} You can change or remove rules in Approvals &amp; safety.
       </p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size={24} data-hit onClick={onCancel}>
+        <Button variant="secondary" size={24} data-hit className="dark:bg-surface dark:hover:bg-surface-2" onClick={onCancel}>
           Cancel
         </Button>
         <Button variant="primary" size={24} data-hit disabled={!ready} onClick={save} aria-keyshortcuts="Control+Enter">
