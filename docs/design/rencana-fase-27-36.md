@@ -129,7 +129,7 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 |---|---|---|---|---|---|
 | 31.1 🔒 | **Rincian konteks (C5) backend.** `context_usage.py` memberi rincian per sumber (sistem, tool, riwayat, lampiran, memori) | `context_usage.py`, skema respons | Rincian berjumlah sama dengan `used` | Test rincian | S-m |
 | 31.2 | **ContextCard stacked bar.** | `components/context-card.tsx` | Sesuai mockup | Vitest | S-m |
-| 31.3 🔒 | **Cek versi + updater (C4) backend.** Versi terbaru CLI/runtime dari sumber resmi; perintah pembaruan hanya atas klik pemilik, path dipin, tercatat di `audit_log` | `external_agents.py`, router terkait | Versi dan status pembaruan tampil benar | Test tanpa jaringan, versi lama/baru | S-m |
+| 31.3 🔒 | **Cek versi + updater (C4) backend.** *(2026-12-09, KO-12: salin pola Orca `src/main/agent-cli-update/` (rilis terbaru, syarat versi, kartu/toast/dialog gagal); dipakai ulang oleh 37.11c dan 36.1.)* Versi terbaru CLI/runtime dari sumber resmi; perintah pembaruan hanya atas klik pemilik, path dipin, tercatat di `audit_log` | `external_agents.py`, router terkait | Versi dan status pembaruan tampil benar | Test tanpa jaringan, versi lama/baru | S-m |
 | 31.4 | **UI Settings > Desktop.** | `components/settings/desktop-section.tsx` | Sesuai mockup | Vitest | S-m |
 | 31.5 ⏸ | **Tray (C7).** Daftar menu disetujui pemilik dulu, lalu `tray-menu.mjs` | `apps/desktop/src/tray-menu.mjs` | Menu baru berfungsi | Test unit menu | S-m |
 | 31.9 | **Audit fase.** Lalu rilis 1.13.0 di 32.8 | dokumen | — | — | S-l |
@@ -158,6 +158,8 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.3 | Side chat sebagai jenis tab; drawer `SidePanel` dipensiunkan; pop out ke jendela OS tetap (D1, KP-4) | lama 28.3, 28.4 | S-m |
 | 34.4 🔒 | Mesin terminal desktop `node-pty` | lama 28.5 | S-h |
 | 34.5 | Tab terminal xterm | lama 28.6 | S-m |
+| 34.5b 🔒 | Server hook + status agent di terminal (KO-2) | baru 2026-12-09 | S-h |
+| 34.5c | Agent CLI (Claude Code, Codex, Antigravity) di tab terminal + chip status (KO-2) | baru 2026-12-09 | S-m |
 | 34.6 🔒 | Tab browser `WebContentsView` | lama 28.7 | S-h |
 | 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) | lama 28.7b | S-m |
 | 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`sources-card.tsx:126-127`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | baru | S-h |
