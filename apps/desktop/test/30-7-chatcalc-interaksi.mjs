@@ -101,6 +101,7 @@ async function suite(theme, width) {
   await setTheme(theme);
   await view(width);
   await page.send("Page.reload");
+  await sleep(2500); // tanpa jeda, waitFor bisa lulus di DOM lama sebelum muat ulang berlaku
   await waitFor(() => ev(`!!document.querySelector("section[data-calc-equation]")`), 60_000);
   await sleep(600);
   check(`${tag}: tema ${theme}`, (await ev(`document.documentElement.dataset.theme ?? document.documentElement.className`)).includes(theme));
@@ -124,6 +125,9 @@ async function suite(theme, width) {
   check(`${tag}: klik simbol rumus membuka chip dan penyunting`, s2.exp === "true" && s2.chips && (await ev(`!!document.querySelector("section[data-calc-equation] input")`)), JSON.stringify(s2));
   await shot(`${tag}-3-klik-simbol`);
   const col = await ev(`(() => { const fg = getComputedStyle(document.body).color; const c = (el) => el && getComputedStyle(el).color; const root = document.querySelector("section[data-calc-equation]"); const chipVals = [...root.querySelectorAll('ul[aria-label="Formula variables"] li > * > span:last-child')]; return { fg, sub: c(root.querySelector(".calc-substitution")), chips: chipVals.map(c) }; })()`);
+  const clk = await ev(`(() => { const c = (el) => el && getComputedStyle(el).color; const root = document.querySelector("section[data-calc-equation]"); return { sym: c(root.querySelector('[data-var="r"]')), label: c(root.querySelector("[data-calc-chip-label]")), derived: c(root.querySelector('ul[aria-label="Formula variables"] li:last-child > span > span')), line: getComputedStyle(root.querySelector('[data-var="r"]')).borderBottomStyle }; })()`);
+  const green = "rgb(48, 209, 88)";
+  check(`${tag}: simbol rumus dan label chip yang bisa diklik ${theme === "dark" ? "hijau" : "bukan hijau"} (${clk.sym}), garis bawah tetap ${clk.line}`, theme === "dark" ? clk.sym === green && clk.label === green && clk.line !== "none" : clk.sym !== green && clk.label !== green, JSON.stringify(clk));
   check(`${tag}: angka dinamis (substitusi + nilai chip) berwarna foreground utama ${col.fg}`, col.sub === col.fg && col.chips.length > 0 && col.chips.every((x) => x === col.fg), JSON.stringify(col));
 }
 

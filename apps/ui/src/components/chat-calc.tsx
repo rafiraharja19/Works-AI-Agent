@@ -376,7 +376,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           const isDerived = derived.has(variable.id);
           const content = (
             <>
-              <span className={isDerived ? undefined : "text-muted-foreground"}>{variable.label || variable.id}</span>
+              <span {...(isDerived ? {} : { "data-calc-chip-label": "" })}>{variable.label || variable.id}</span>
               <span className={cn("font-medium tabular-nums", result?.status === "ok" ? "text-foreground" : "text-muted-foreground")}>
                 {valueText(currentModel, variable.id, calc.inputs, result)}
               </span>

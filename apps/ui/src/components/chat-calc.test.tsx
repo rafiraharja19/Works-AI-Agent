@@ -60,6 +60,9 @@ describe("ChatCalc (25b.10)", () => {
     // revisi pemilik: angka dinamis (hasil dan nilai variabel) berkontras penuh, bukan muted.
     expect(result.lastElementChild!.className).toContain("text-foreground");
     expect(input.lastElementChild!.className).toContain("text-foreground");
+    // revisi pemilik: hanya label yang bisa diklik membawa penanda hijau (dark); chip hasil tidak.
+    expect(input.firstElementChild!.hasAttribute("data-calc-chip-label")).toBe(true);
+    expect(result.firstElementChild!.hasAttribute("data-calc-chip-label")).toBe(false);
   });
 
   it("memilih variabel membuka penyunting: Apply primary menutup, Reset muncul setelah ubah nilai", () => {
