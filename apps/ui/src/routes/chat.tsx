@@ -8,6 +8,7 @@ import { ChatMessageViewport, VIRTUALIZE_AFTER } from "@/components/chat-message
 import { ChatMessageItem } from "@/components/chat-message-item";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
+import { marginCardsAllowed, useMarginExplain, visibleChatCount } from "@/lib/margin-explain";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { BrowserActivityCard } from "@/components/inspector/browser-activity-card";
@@ -379,6 +380,7 @@ function BotPage() {
     writeRailOpen(true);
   }, [citeSeq]);
   const previewFile = useFilePreview();
+  const marginExplain = useMarginExplain();
   // Stream percakapan yang ditinggalkan hanya dilanjutkan selama pengguna masih di /bot.
   useEffect(() => abortDetachedRuns, []);
   const artifactEntries: ArtifactEntry[] = messages.flatMap((m) =>
@@ -881,7 +883,7 @@ function BotPage() {
             </div>
           </div>
           <FeatureBoundary label="explain">
-            <ChatExplainMarkers messages={messages} contentRef={contentRef} />
+            <ChatExplainMarkers messages={messages} contentRef={contentRef} margin={marginCardsAllowed({ enabled: marginExplain, railOpen: railShown, sidePanelOpen: Boolean(sideChatState?.panelOpen) || Boolean(previewFile), areaWidth, chatCount: visibleChatCount() })} />
           </FeatureBoundary>
           <div ref={dockRef} data-chat-dock="" className="absolute inset-x-0 bottom-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} onRaiseLimit={() => void navigate({ to: "/settings", search: { section: "usage" } })} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined} styleBar={<StyleDashboard conversationId={incognito ? null : conversationId} onOpenSettings={() => void navigate({ to: "/settings", search: { section: "chat" } })} />}>

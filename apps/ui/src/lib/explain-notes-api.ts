@@ -62,3 +62,14 @@ export const createExplainNote = (messageId: string, quote: string) => postNote(
 /** Explain again: versi baru (maks 5) untuk catatan yang ada. */
 export const againExplainNote = (messageId: string, noteId: string) =>
   postNote(`/api/messages/${encodeURIComponent(messageId)}/explain-notes/${encodeURIComponent(noteId)}/again`);
+
+/** Pin/unpin (30.8a): `PATCH …/explain-notes/{id}` body `{pinned}` -> catatan terbarui; 404 `explain_note_not_found`. */
+export async function pinExplainNote(messageId: string, noteId: string, pinned: boolean): Promise<ExplainResult> {
+  try {
+    const body = await apiJson<{ note?: unknown } & Record<string, unknown>>(`/api/messages/${encodeURIComponent(messageId)}/explain-notes/${encodeURIComponent(noteId)}`, { method: "PATCH", json: { pinned } });
+    const [parsed] = parseExplainNotes([body.note ?? body]);
+    return parsed ? { ok: true, note: parsed } : { ok: false, code: "invalid_response" };
+  } catch (error) {
+    return { ok: false, code: error instanceof ApiError ? (error.code ?? error.kind) : "offline" };
+  }
+}
