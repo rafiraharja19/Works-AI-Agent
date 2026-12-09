@@ -6,8 +6,8 @@ import { readTextPreview } from "@/lib/files/preview";
 import type { ChatAttachment, MessageAttachment } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
-/** Bentuk tunggal tile lampiran (14b.10e-4): persegi 80 px untuk semua jenis file. Isi: foto (gambar),
- * baris awal (teks/kode), atau ikon ekstensi. Nama hanya di tooltip dan aria-label; X per item saat hover/fokus. */
+/** Tile lampiran persegi panjang (Fase 30.4 B9): thumbnail 40 px (foto, baris awal teks, atau ikon ekstensi)
+ * di kiri, nama berkas di kanan; klik membuka pratinjau bila `onOpen` ada. X per item saat hover/fokus. */
 function AttachmentSquare({
   name,
   mimeType,
@@ -53,19 +53,22 @@ function AttachmentSquare({
             },
           }
         : {})}
-      className={`group relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-left text-foreground ${onOpen ? "cursor-pointer " : ""}${
+      className={`group relative flex h-14 w-52 shrink-0 items-center gap-2 overflow-hidden rounded-xl border p-2 text-left text-foreground ${onOpen ? "cursor-pointer " : ""}${
         error ? "border-destructive bg-destructive/10" : "border-emphasis bg-surface"
       }`}
     >
-      {showImage ? (
-        <img src={previewUrl} alt={name} className="absolute inset-0 size-full object-cover" onError={() => setImageFailed(true)} />
-      ) : kind === "text" ? (
-        <pre aria-label={name} className="absolute inset-0 overflow-hidden whitespace-pre-wrap break-all p-1.5 font-mono text-caption leading-tight text-muted-foreground">
-          {previewText}
-        </pre>
-      ) : (
-        <FileTypeIcon name={name} mimeType={mimeType} className="h-10 w-auto shrink-0" />
-      )}
+      <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+        {showImage ? (
+          <img src={previewUrl} alt={name} className="absolute inset-0 size-full object-cover" onError={() => setImageFailed(true)} />
+        ) : kind === "text" ? (
+          <pre aria-label={name} className="absolute inset-0 overflow-hidden whitespace-pre-wrap break-all font-mono text-caption leading-tight text-muted-foreground">
+            {previewText}
+          </pre>
+        ) : (
+          <FileTypeIcon name={name} mimeType={mimeType} className="h-8 w-auto shrink-0" />
+        )}
+      </div>
+      <span className="min-w-0 flex-1 truncate text-callout">{name}</span>
       {error ? (
         <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-destructive px-1 py-0.5 text-center text-caption font-semibold leading-tight text-destructive-foreground">{error}</span>
       ) : busy ? (

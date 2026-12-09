@@ -67,7 +67,7 @@ describe("ChatComposer variant=side (R6, N14b-47/55)", () => {
     const file = new File(["x"], "a.pdf", { type: "application/pdf" });
     const { container } = setup({ attachments: [{ file, url: null, name: "a.pdf" }], onRemoveAttachment });
     await screen.findByRole("textbox");
-    expect(container.querySelector("[data-attachment-kind]")?.className).toContain("size-20");
+    expect(container.querySelector("[data-attachment-kind]")?.className).toContain("w-52");
     fireEvent.click(screen.getByRole("button", { name: "Remove attachment: a.pdf" }));
     expect(onRemoveAttachment).toHaveBeenCalledWith(0);
     expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
