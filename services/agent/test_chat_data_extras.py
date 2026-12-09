@@ -191,6 +191,28 @@ class ExplainSelectionApiTests(ApiCase):
         self.assertEqual([n["id"] for n in listed], ["n1", "n2"])
         self.assertEqual((listed[0]["origin"], listed[0]["current"], listed[0]["versions"][0]["body"]), ("auto", 0, "Isi lama"))
 
+    def test_pin_patch_payload_again_and_errors(self):
+        note = self.create().json()["note"]
+        self.assertIs(note["pinned"], False)
+        url = f"{self.url}/{note['id']}"
+        done = self.client.patch(url, json={"pinned": True})
+        self.assertEqual((done.status_code, done.json()["pinned"], done.json()["id"]), (200, True, note["id"]))
+        listed = self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid]
+        self.assertIs(listed[0]["pinned"], True)
+        again = self.client.post(f"{url}/again").json()["note"]
+        self.assertEqual((again["pinned"], len(again["versions"])), (True, 2))
+        self.assertIs(self.client.patch(url, json={"pinned": False}).json()["pinned"], False)
+        missing = self.client.patch(f"{self.url}/n99", json={"pinned": True})
+        self.assertEqual((missing.status_code, missing.json()["detail"]["code"]), (404, "explain_note_not_found"))
+        self.assertEqual(self.client.patch(f"/api/messages/tidak-ada/explain-notes/n1", json={"pinned": True}).status_code, 404)
+        for bad in ({}, {"pinned": "ya"}, {"pinned": 1}, {"pinned": True, "x": 1}):
+            self.assertEqual(self.client.patch(url, json=bad).status_code, 422)
+
+    def test_old_note_without_pinned_reads_false(self):
+        db.insert("message_explain_notes", {"message_id": self.mid, "notes": [{"id": "n1", "title": "Lama"}]})
+        listed = self.client.get("/api/messages/explain-notes", params={"ids": self.mid}).json()["notes"][self.mid]
+        self.assertIs(listed[0]["pinned"], False)
+
     def test_quote_must_exist_and_message_must_be_an_answer(self):
         self.assertEqual(self.create("tidak ada di sini").json()["detail"]["code"], "quote_not_in_message")
         self.assertEqual(self.create("ab").json()["detail"]["code"], "invalid_quote")
