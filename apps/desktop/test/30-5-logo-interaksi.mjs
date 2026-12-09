@@ -87,14 +87,17 @@ async function suite(theme, width) {
   await view(width);
   await page.send("Page.reload");
   await sleep(2500);
-  await waitFor(() => ev(`document.querySelectorAll("[data-provider-logo]").length >= 3`), 60_000);
+  await waitFor(() => ev(`document.querySelectorAll("[data-provider-logo]").length >= 5`), 60_000);
   await sleep(600);
   check(`${tag}: tema ${theme}`, (await ev(`document.documentElement.dataset.theme ?? document.documentElement.className`)).includes(theme));
   check(`${tag}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
   const logos = await ev(LOGOS);
   const by = Object.fromEntries(logos.map((l) => [l.id, l]));
   check(`${tag}: openrouter dan ollama logo resmi (svg)`, by.openrouter?.kind === "svg" && by.ollama?.kind === "svg" && by.openrouter.svg && by.ollama.svg, JSON.stringify(logos));
-  check(`${tag}: anthropic ikon generik`, by.anthropic?.kind === "generic" && by.anthropic.svg);
+  check(`${tag}: anthropic svg berwarna, gemini img, openai svg, groq generik`, by.anthropic?.kind === "svg" && by.gemini?.kind === "img" && by.openai?.kind === "svg" && by.groq?.kind === "generic");
+  check(`${tag}: gambar gemini termuat`, await ev(`(() => { const i = document.querySelector('[data-provider-logo="gemini"] img'); return !!i && i.complete && i.naturalWidth > 0; })()`));
+  check(`${tag}: warna anthropic tetap oranye merek`, await ev(`(() => { const p = document.querySelector('[data-provider-logo="anthropic"] path'); return !!p && getComputedStyle(p).fill === "rgb(217, 119, 87)"; })()`));
+  check(`${tag}: openai mengikuti warna teks tema`, by.openai?.color === (await ev(`getComputedStyle(document.body).color`)));
   check(`${tag}: logo 16 px`, logos.every((l) => l.w === 16), JSON.stringify(logos.map((l) => l.w)));
   const fg = await ev(`getComputedStyle(document.body).color`);
   check(`${tag}: logo resmi mengikuti warna teks tema`, by.openrouter?.color === fg, `${by.openrouter?.color} vs ${fg}`);
@@ -113,7 +116,7 @@ try {
   });
   await page.send("Page.bringToFront").catch(() => {});
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
-  for (const [id, kind, name, base] of [["openrouter", "openai_compat", "OpenRouter", "https://openrouter.ai/api/v1"], ["ollama", "openai_compat", "Ollama", "http://127.0.0.1:11434/v1"], ["anthropic", "anthropic", "Anthropic", null]]) {
+  for (const [id, kind, name, base] of [["openrouter", "openai_compat", "OpenRouter", "https://openrouter.ai/api/v1"], ["ollama", "openai_compat", "Ollama", "http://127.0.0.1:11434/v1"], ["anthropic", "anthropic", "Anthropic", null], ["groq", "openai_compat", "Groq", "https://api.groq.com/openai/v1"], ["openai", "openai_compat", "OpenAI", "https://api.openai.com/v1"]]) {
     const res = await ev(`(async () => (await fetch(window.works.apiBase + "/api/providers/${id}", { method: "PUT", headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: JSON.stringify({ kind: ${JSON.stringify(kind)}, name: ${JSON.stringify(name)}, base_url: ${JSON.stringify(base)}, api_key_ref: null, enabled: true, daily_request_limit: null }) })).status)()`);
     check(`seed provider ${id}`, res === 200, String(res));
   }

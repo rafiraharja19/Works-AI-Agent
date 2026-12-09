@@ -1,7 +1,12 @@
 import { Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
+import anthropicSvg from "@/assets/logos/anthropic.svg?raw";
+import geminiPng from "@/assets/logos/gemini.png";
+import mistralPng from "@/assets/logos/mistral.png";
 import ollamaSvg from "@/assets/logos/ollama.svg?raw";
+import openaiSvg from "@/assets/logos/openai.svg?raw";
 import openrouterSvg from "@/assets/logos/openrouter.svg?raw";
+import xaiSvg from "@/assets/logos/xai.svg?raw";
 
 /** Nama tampilan grup provider untuk judul kelompok di menu model (25d.3, mockup D4). */
 const PROVIDER_LABELS: Record<string, string> = {
@@ -68,10 +73,20 @@ export function hasProviderSvg(providerId: string): boolean {
   return KNOWN_SET.has(normalizeProviderId(providerId));
 }
 
-/** Logo resmi monokrom (`currentColor`, mengikuti tema). Sumber dan lisensi tiap berkas: `assets/logos/PROVENANCE.md` (30.5). */
-export const OFFICIAL_LOGOS: Partial<Record<(typeof KNOWN_PROVIDER_LOGOS)[number], string>> = {
-  ollama: ollamaSvg,
-  openrouter: openrouterSvg,
+/**
+ * Logo lokal per provider (sumber/lisensi: `assets/logos/PROVENANCE.md`, 30.5). `svg` disisipkan inline; `src` berupa PNG.
+ * `colored`: warna merek ada di dalam berkas (aset, bukan gaya komponen); selain itu berkas wajib `currentColor` agar
+ * mengikuti tema terang/gelap.
+ */
+export type OfficialLogo = { colored: boolean; svg: string; src?: undefined } | { colored: true; src: string; svg?: undefined };
+export const OFFICIAL_LOGOS: Partial<Record<(typeof KNOWN_PROVIDER_LOGOS)[number], OfficialLogo>> = {
+  anthropic: { colored: true, svg: anthropicSvg },
+  gemini: { colored: true, src: geminiPng },
+  mistral: { colored: true, src: mistralPng },
+  openai: { colored: false, svg: openaiSvg },
+  xai: { colored: false, svg: xaiSvg },
+  ollama: { colored: false, svg: ollamaSvg },
+  openrouter: { colored: false, svg: openrouterSvg },
 };
 
 /**
@@ -82,6 +97,13 @@ export function ProviderLogo({ providerId, className }: { providerId: string; cl
   const normalized = normalizeProviderId(providerId);
   const base = "inline-grid icon-md shrink-0 place-items-center";
   const official = KNOWN_SET.has(normalized) ? OFFICIAL_LOGOS[normalized as keyof typeof OFFICIAL_LOGOS] : undefined;
+  if (official?.src) {
+    return (
+      <span data-provider-logo={normalized} data-provider-logo-kind="img" aria-hidden="true" className={cn(base, className)}>
+        <img src={official.src} alt="" draggable={false} className="size-full object-contain" />
+      </span>
+    );
+  }
   if (official) {
     return (
       <span
@@ -89,7 +111,7 @@ export function ProviderLogo({ providerId, className }: { providerId: string; cl
         data-provider-logo-kind="svg"
         aria-hidden="true"
         className={cn(base, "text-foreground [&>svg]:size-full", className)}
-        dangerouslySetInnerHTML={{ __html: official }}
+        dangerouslySetInnerHTML={{ __html: (official.svg ?? "").replace(/>\s+</g, "><").trim() }}
       />
     );
   }

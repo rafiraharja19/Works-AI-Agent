@@ -71,8 +71,8 @@ describe("ModelPicker (14b.10a-2 & 25d.3)", () => {
     ]);
 
     // Ikon untuk provider dikenal, cadangan huruf awal untuk provider tanpa SVG
-    expect(items[1]!.querySelector('[data-provider-logo="gemini"][data-provider-logo-kind="generic"] svg')).not.toBeNull();
-    expect(items[3]!.querySelector('[data-provider-logo="anthropic"][data-provider-logo-kind="generic"] svg')).not.toBeNull();
+    expect(items[1]!.querySelector('[data-provider-logo="gemini"][data-provider-logo-kind="img"] img')).not.toBeNull();
+    expect(items[3]!.querySelector('[data-provider-logo="anthropic"][data-provider-logo-kind="svg"] svg')).not.toBeNull();
     expect(items[4]!.querySelector('[data-provider-logo="acme-proxy"][data-provider-logo-kind="fallback"]')?.textContent).toBe("A");
 
     // Centang hanya pada model aktif (direct child svg di DropdownMenuItem)

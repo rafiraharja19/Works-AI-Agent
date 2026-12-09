@@ -12,11 +12,9 @@ describe("ProviderLogo (25d.3)", () => {
       const { container, unmount } = render(<ProviderLogo providerId={id} />);
       const root = container.firstElementChild as HTMLElement;
       expect(root.getAttribute("data-provider-logo")).toBe(id);
-      expect(root.getAttribute("data-provider-logo-kind")).toBe(id in OFFICIAL_LOGOS ? "svg" : "generic");
+      expect(root.getAttribute("data-provider-logo-kind")).toBe(OFFICIAL_LOGOS[id] ? (OFFICIAL_LOGOS[id]!.src ? "img" : "svg") : "generic");
       expect(root.getAttribute("aria-hidden")).toBe("true");
-      const svg = root.querySelector("svg");
-      expect(svg).not.toBeNull();
-      expect(root.querySelector("img")).toBeNull();
+      expect(root.querySelector("svg, img")).not.toBeNull();
       unmount();
     }
   });
@@ -25,14 +23,16 @@ describe("ProviderLogo (25d.3)", () => {
     const { container } = render(<ProviderLogo providerId="  Gemini  " />);
     const root = container.firstElementChild as HTMLElement;
     expect(root.getAttribute("data-provider-logo")).toBe("gemini");
-    expect(root.getAttribute("data-provider-logo-kind")).toBe("generic");
-    expect(root.querySelector("svg")).not.toBeNull();
+    expect(root.getAttribute("data-provider-logo-kind")).toBe("img");
+    expect(root.querySelector("img")?.getAttribute("src")).toBeTruthy();
+    expect(render(<ProviderLogo providerId="groq" />).container.firstElementChild?.getAttribute("data-provider-logo-kind")).toBe("generic");
   });
 
-  it("logo resmi memakai currentColor tanpa hex", () => {
-    for (const svg of Object.values(OFFICIAL_LOGOS)) {
-      expect(svg).toContain("currentColor");
-      expect(svg).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  it("logo monokrom memakai currentColor tanpa hex; logo berwarna membawa warna merek di berkasnya", () => {
+    for (const [id, logo] of Object.entries(OFFICIAL_LOGOS)) {
+      if (logo.colored || !logo.svg) continue;
+      expect(logo.svg, id).toContain("currentColor");
+      expect(logo.svg, id).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     }
   });
 
