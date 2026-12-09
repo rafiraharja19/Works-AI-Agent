@@ -22,6 +22,8 @@ Personal desktop agent (Electron + React + FastAPI + local SQLite; single user, 
 | Worktrees, commits, PRs, CI, R2 releases | [docs/contracts/git-ci-release.md](docs/contracts/git-ci-release.md) | `rtk gh pr checks <PR>` (`ci-ok` green) |
 | Multi-agent slicing, `graphify`, skills | [docs/contracts/orchestration.md](docs/contracts/orchestration.md) | [docs/contracts/CONTEXT.md](docs/contracts/CONTEXT.md) |
 
+UI work: read the latest mockups via the vault pointers in [docs/design/mockup-acuan.md](docs/design/mockup-acuan.md) (vault wins over old copies in `docs/design/`).
+
 Do NOT load unrelated domain contracts (keep step context < 8,000 tokens).
 
 ## Runtime Adapters & Local Skills

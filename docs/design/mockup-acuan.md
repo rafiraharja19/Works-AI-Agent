@@ -1,0 +1,32 @@
+# Acuan Mockup Terbaru (Vault Obsidian)
+
+Penunjuk ke mockup TERBARU milik pemilik. Berkas HTML **tidak disalin** ke repo (salinan cepat basi); baca langsung dari path mutlak di bawah.
+
+## Aturan baca
+1. Baca mockup langsung dari path vault. Untuk mockup, **vault menang**: jangan andalkan salinan lama `docs/design/mockup-*.html` bila bertentangan.
+2. Path hanya ada di komputer pemilik. Bila path tidak terjangkau, berhenti dan tanya orkestrator; jangan menebak isi mockup.
+3. Hierarki sumber desain: (1) mockup vault + [docs/PLAN.md](../PLAN.md); (2) repo https://github.com/stablyai/orca, hanya bila keduanya diam; (3) bila dua sumber bertentangan, tanya pemilik.
+4. Fitur yang tidak tergambar di mockup mana pun tetap butuh mockup sisipan yang disetujui pemilik ([ui-design.md](../contracts/ui-design.md)).
+
+## Daftar mockup
+
+| Peran dan cakupan | Berkas (path mutlak) | Grup |
+|---|---|---|
+| Prototipe gabungan utuh Works (**ACUAN UTAMA**): Orca Dark/Light, AppSidebar (New chat..Tasks di atas accordion Bots/Recents), popover Usage · all agents, Browser-Tab Workspace + Split Groups + Drag-Edge Resize + Snap Collage 1-4, Menu + 3-Lapis, Tab ContextMenu, Settings Full Screen (menggantikan drawer SidePanel terpisah di `mockup-bot-works-v5.html`) | `D:\Obsidian-Vaults\mockup-works-unified.html` | D1-D4, F1-F6, G1-G5, H1-H4 |
+| Design system, palet Dark/Light, WCAG, kontrol UI (5 tab): token warna, matriks kontras WCAG 2.1, font Geist/Geist Mono/Fira Code/JetBrains Mono, playground 21 primitif kontrol | `D:\Obsidian-Vaults\mockup-design-system-orca-works.html` | G1-G5 |
+| Simulator fokus Browser-Tab Workspace dan Split Groups: 7 jenis tab, Pinned Home, Menu + 3-Lapis, ChatLandingState/BotFirstScreen, Settings size Full Screen | `D:\Obsidian-Vaults\mockup-workspace-tabs-orca-works.html` | H1-H4 |
+| Detail UI Bot v5.3: CreateBotModal, Settings > Bots, avatar/identitas Bot, chip Lampu Status dan Logo Provider, popover Usage · all agents (tata letak SidePanel sudah disatukan ke `mockup-works-unified.html`) | `D:\Obsidian-Vaults\mockup-bot-works-v5.html` | F1-F6 |
+| Lampiran audit 4 kategori (39 seksi Settings + 7 halaman AppRail Orca lawan Works) | `D:\Obsidian-Vaults\Works\08 - Audit Halaman & Pengaturan Orca vs Works.md` | I1-I5 |
+
+## Selisih terbuka mockup vault lawan keputusan merge
+
+Status: **MENUNGGU KEPUTUSAN PEMILIK** (kode tidak diubah oleh dokumen ini). Angka vault diverifikasi langsung di berkas pada 2026-12-09.
+
+| Hal | Mockup vault | Keputusan/kondisi merge | Status |
+|---|---|---|---|
+| Lebar sidebar | 245 px, rentang 190-360 (`mockup-works-unified.html`: `sidebarWidth: 245`, `Math.max(190, Math.min(360, next))`) | belum ikut mockup | Sudah diputuskan pemilik: ikut mockup, diterapkan di Fase 30.6 |
+| Radius dialog | 10 px (`mockup-design-system-orca-works.html`: `rounded-[10px]`) | 16 px (`works-design.md` bagian Radius: dialog, keputusan pemilik 2026-12-10) | Menunggu keputusan pemilik |
+| Switch | 34×18 (`mockup-design-system-orca-works.html`) | 32×18 (`works-design.md` tabel kontrol) | Menunggu keputusan pemilik |
+| Tinggi tombol footer dialog | 32 px (`mockup-design-system-orca-works.html`, `dialogCancelBtn`/`dialogConfirmBtn`) | belum ikut mockup | Sudah diputuskan pemilik untuk Fase 29.9c |
+
+Bila pemilik memutuskan, perbarui baris ini dan catat di `works-design.md` Lampiran A §11.
