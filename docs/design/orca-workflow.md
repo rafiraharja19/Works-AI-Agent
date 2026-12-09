@@ -40,7 +40,7 @@ Tanpa berkas `HANDOFF.md`; konteks lintas bot selalu lewat repo (`docs/status/<s
 
 ### Aturan `--spec-file` Worker
 Worker yang di-spawn `worker-start` tidak otomatis memuat `SOUL.md`/`MEMORY.md` bot. Setiap `--spec-file` wajib memuat:
-1. Pointer ke `AGENTS.md` + **satu** kontrak domain di `docs/contracts/` yang relevan (plus [git-ci-release.md](../contracts/git-ci-release.md)) dan baris peran di [orca-bot-profiles.md](orca-bot-profiles.md). Spec worker UI wajib menyebut mockup vault di [mockup-acuan.md](mockup-acuan.md) (baca dari path vault, bukan salinan lama).
+1. Pointer ke `AGENTS.md` + **satu** kontrak domain di `docs/contracts/` yang relevan (plus [git-ci-release.md](../contracts/git-ci-release.md)) dan baris peran di [orca-bot-profiles.md](orca-bot-profiles.md). Spec worker UI wajib menyebut mockup vault di [mockup-acuan.md](mockup-acuan.md) (baca dari path vault, bukan salinan lama). Elemen yang menyebut penyedia/produk pihak ketiga wajib berlogo ([ui-design.md](../contracts/ui-design.md) butir 6).
 2. Bahasa Indonesia untuk laporan/chat (kode/perintah/path/error persis), target berkas, kriteria selesai, dan titik berhenti di PR.
 3. Hanya memakai `orchestration` untuk `ask` dan `worker_done` (tanpa `task-update`/`send` berkala).
 

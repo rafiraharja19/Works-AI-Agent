@@ -2,6 +2,8 @@
 
 Dokumen ini mendaftar semua tempat UI yang menampilkan nama penyedia/model dan apakah `ProviderLogo` (`apps/ui/src/components/provider-logo.tsx`) dipasang di sana. Dasar batas: `docs/design/rencana-fase-27-36.md` C1 dan baris 30.5 ("di kiri nama pada mention, kartu, dan heading"), `docs/PLAN.md` Fase 30, kontrak `docs/contracts/ui-design.md`, dan mockup v5.3 di vault (`providerLogo(...)` dipakai di menu model dan kartu penyedia). Tidak ada fitur atau layar baru; hanya penempatan logo pada elemen yang sudah menampilkan nama penyedia. Nomor baris mengacu pada `origin/main` d95a79d1.
 
+**Aturan wajib:** setiap elemen baru/yang diubah yang menyebut penyedia atau produk pihak ketiga harus berlogo; lihat butir 6 di [ui-design.md](../contracts/ui-design.md). PR yang menambah elemen semacam itu memperbarui daftar ini.
+
 ## (a) Sudah memakai logo
 
 | # | File:baris | Komponen | Konteks |
