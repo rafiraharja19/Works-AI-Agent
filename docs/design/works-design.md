@@ -261,7 +261,7 @@ Tebal hanya 400, 500, 600. Tidak ada huruf kapital semua; tidak ada letter-spaci
 | Kolom chat | `--chat-column-width` (± 680 px) |
 | Nav Settings | 220 px |
 
-**Radius:** 4 (kode inline), 6 (item menu, tombol dalam segmented), **8** (kontrol, callout, input), 10 (kotak ikon 40 px), **12** (kartu, sheet, dialog, popover), **16 (composer; keputusan pemilik 2026-11-24, bukan 20 seperti mockup 22)**, 999 (badge, chip, switch). Bingkai ponsel 28 hanya di mockup.
+**Radius:** 4 (kode inline), 6 (item menu, tombol dalam segmented), **8** (kontrol, callout, input), 10 (kotak ikon 40 px), **12** (kartu, sheet, popover), **16** (dialog, keputusan pemilik 2026-12-10; composer 16 juga), **16 (composer; keputusan pemilik 2026-11-24, bukan 20 seperti mockup 22)**, 999 (badge, chip, switch). Bingkai ponsel 28 hanya di mockup.
 
 **Garis:** semua garis 0,5 px. `border` untuk pemisah, `border-strong` untuk kontrol, `border-emphasis` untuk input.
 

@@ -97,7 +97,7 @@ try {
       check(`dialog ${tag}: terbuka`, !!dlg, dlg ? JSON.stringify(dlg) : "");
       if (dlg) {
         check(`dialog ${tag}: aria-modal + labelledby + fokus di dalam`, dlg.modal === "true" && dlg.lb && dlg.inside);
-        check(`dialog ${tag}: radius 12 dan muat layar`, dlg.radius === "12px" && dlg.fitsX);
+        check(`dialog ${tag}: radius 16 dan muat layar`, dlg.radius === "16px" && dlg.fitsX);
         await sleep(300);
         await shot(`dialog-${theme}-${width}`);
       }

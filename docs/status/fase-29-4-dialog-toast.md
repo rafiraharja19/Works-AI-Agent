@@ -4,7 +4,7 @@ Status: PR terbuka (menunggu persetujuan screenshot pemilik). Cabang `fase-29-4-
 
 ## Hasil
 - `components/ui/dialog-styles.ts` (baru): konstanta bersama (ukuran, scrim, permukaan, kepala, kaki, judul, deskripsi).
-- `dialog.tsx`: prop `size` (`sm` 400, `md` 480 bawaan, `lg` 672, `xl` 1024), radius 12, permukaan `bg-popover` + `border-hairline-strong` + `shadow-popover`, `aria-modal="true"`, tombol tutup memakai `Button` 28 px (skala 29.1). Esc, klik latar, jebakan fokus, pengembalian fokus, `aria-labelledby`/`describedby` dari Radix.
+- `dialog.tsx`: prop `size` (`sm` 400, `md` 480 bawaan, `lg` 672, `xl` 1024), radius 16 (`rounded-2xl`, keputusan pemilik 2026-12-10), permukaan `bg-popover` + `border-hairline-strong` + `shadow-popover`, `aria-modal="true"`, tombol tutup memakai `Button` 28 px (skala 29.1). Esc, klik latar, jebakan fokus, pengembalian fokus, `aria-labelledby`/`describedby` dari Radix.
 - `alert-dialog.tsx`: varian konfirmasi dari konstanta yang sama (role `alertdialog`, tanpa X, tanpa tutup klik latar), lebar bawaan sm 400, `AlertDialogAction` menerima `variant` (`primary` | `destructive`).
 - `app-toaster.tsx`: `bottom-right`, kartu 330 px, radius 12, lencana tutup, aksi = `Button` primary 24 px, `aria-live` dari Sonner, maks 3 terlihat. Durasi tak berubah (galat 4 dtk, Undo/aksi 5 dtk).
 - Migrasi: semua pemakai `Dialog`/`AlertDialog`/`PromptDialog`/`ConfirmDialog` mewarisi primitif (18 berkas, tanpa ubah teks atau perilaku; `className` lebar lokal tetap menang). Semua toast lewat `AppToaster` (notify + Settings).
