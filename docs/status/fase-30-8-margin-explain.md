@@ -19,7 +19,7 @@ Branch `fase-30-8-margin-explain-mockup`. Hanya mockup HTML + screenshot + dokum
 - Penumpukan: urut menurut posisi frasa; `top = max(yFrasa - 22, bawahKartuSebelumnya + 8)`; garis penunjuk menjadi siku (horizontal, vertikal, horizontal) bila kartu bergeser; kartu tidak pernah saling menimpa.
 - Catatan panjang: tinggi kartu dibatasi 260 px, isi digulir di dalam kartu.
 - Copy: ikon berganti centang 1,5 detik + tooltip "Copied" (tanpa toast).
-- Tanpa CSS/token baru: semua warna dari variabel token; radius 12 (kartu), Button/IconButton 24, Switch 32x18.
+- Tanpa CSS/token baru: semua warna dari variabel token; radius 12 (kartu), Button/IconButton 24, Switch size sm 28x16 (menu).
 
 ## Keputusan untuk pemilik
 Tiap butir: pilihan (Recommended) lebih dulu. Jawab per nomor.

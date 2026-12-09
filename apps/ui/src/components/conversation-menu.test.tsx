@@ -158,8 +158,15 @@ describe("ConversationMenu (14b.5g)", () => {
 
   it("Margin Explain: sakelar default On, menu tetap terbuka, pilihan disimpan per perangkat (30.8b)", async () => {
     window.localStorage.removeItem("works.marginExplain");
+    (window as unknown as { works: unknown }).works = {
+      desktop: { getSettings: async () => ({ settings: { keepAwake: false } }), setSettings: vi.fn() },
+    };
     setup();
     const item = await screen.findByRole("menuitemcheckbox", { name: /Margin Explain/ });
+    // sakelar menu semua ukuran sm (28x16), sama dengan Keep computer awake
+    const sizes = screen.getAllByRole("menuitemcheckbox").flatMap((el) => [...el.querySelectorAll("[data-size]")].map((sw) => sw.getAttribute("data-size")));
+    expect(sizes).toHaveLength(2);
+    expect(sizes.every((s) => s === "sm")).toBe(true);
     expect(item.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(item);
     await waitFor(() => expect(item.getAttribute("aria-checked")).toBe("false"));
