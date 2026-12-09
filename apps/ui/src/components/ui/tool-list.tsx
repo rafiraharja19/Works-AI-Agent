@@ -1,7 +1,8 @@
-import { ChevronDown, ChevronRight, Minus } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 
 import { ListToolbar } from "@/components/ui/list-toolbar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -151,7 +152,7 @@ export function ToolList({
                   </button>
                   {readOnly || names.length === 0 ? null : (
                     <>
-                      <Box checked={count === names.length} mixed={count > 0 && count < names.length} onChange={(on) => setMany(names, on)} label={`Select all in ${group.label}`} />
+                      <Checkbox checked={count === names.length} indeterminate={count > 0 && count < names.length} onChange={(on) => setMany(names, on)} aria-label={`Select all in ${group.label}`} />
                       <TextAction onClick={() => setMany(names, true)} label={`Select all in ${group.label}`}>Select all</TextAction>
                       <TextAction muted onClick={() => setMany(names, false)} label={`Clear ${group.label}`}>Clear</TextAction>
                     </>
@@ -202,7 +203,7 @@ function ToolRow({ item, checked, onChange, readOnly }: { item: ToolListItem; ch
   const name = <span className="min-w-0 max-w-[40%] shrink-0 truncate font-mono text-footnote">{clipToolName(shownName)}</span>;
   return (
     <label className={cn("flex h-[30px] items-center gap-2 pl-8 pr-2.5 text-footnote", item.disabled ? "cursor-not-allowed text-muted-foreground" : readOnly ? "" : "cursor-pointer")}>
-      {readOnly ? null : <Box checked={item.disabled ? false : checked} onChange={onChange} label={item.name} bare disabled={item.disabled} describedBy={item.disabled && item.description ? reasonId : undefined} />}
+      {readOnly ? null : <Checkbox checked={item.disabled ? false : checked} onChange={onChange} aria-label={item.name} bare disabled={item.disabled} aria-describedby={item.disabled && item.description ? reasonId : undefined} />}
       {shownName.length > SHORT_NAME ? (
         <Tooltip>
           <TooltipTrigger asChild>{name}</TooltipTrigger>
@@ -222,32 +223,4 @@ function TextAction({ children, onClick, label, muted, className }: { children: 
       {children}
     </button>
   );
-}
-
-/** Kotak centang 16 px (gaya `Checkbox`) dengan keadaan campuran; input asli disembunyikan (`sr-only`). `bare` = label baris yang membungkusnya. */
-function Box({ checked, mixed, onChange, label, bare, disabled, describedBy }: { checked: boolean; mixed?: boolean; onChange: (on: boolean) => void; label: string; bare?: boolean; disabled?: boolean; describedBy?: string }) {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = !!mixed;
-  }, [mixed]);
-  const on = checked || !!mixed;
-  const box = (
-    <>
-      <input ref={ref} type="checkbox" aria-label={label} aria-describedby={describedBy} disabled={disabled} className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span
-        aria-hidden="true"
-        data-checkbox-box=""
-        className={cn("inline-flex size-4 shrink-0 items-center justify-center rounded-sm border text-primary-foreground", disabled ? "border-border bg-surface opacity-60" : on ? "border-primary bg-primary" : "border-border-strong bg-background")}
-      >
-        {mixed ? (
-          <Minus className="icon-sm" />
-        ) : checked ? (
-          <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 8.5l2.5 2.5L12 5.5" />
-          </svg>
-        ) : null}
-      </span>
-    </>
-  );
-  return bare ? <span className="inline-flex">{box}</span> : <label className="inline-flex cursor-pointer">{box}</label>;
 }

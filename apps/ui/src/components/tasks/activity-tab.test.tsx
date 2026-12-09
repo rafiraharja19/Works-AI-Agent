@@ -36,7 +36,7 @@ describe("Activity tab", () => {
     expect(screen.getByText(/Stopped by a restart/)).toBeTruthy();
     expect(screen.getByText("New")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open conversation" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Waiting (1)" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Waiting (1)" })).toBeTruthy();
   });
 
   it("shows a friendly sentence for an approval, never the tool id", async () => {
@@ -50,10 +50,10 @@ describe("Activity tab", () => {
     stubBackend({ "GET /api/activity": feed([item({ id: "t1", status: "done", title: "Finished one" }), item({ id: "t2", status: "failed", title: "Broken one" })]) });
     renderWithApp(<ActivityTab />);
     expect(await screen.findByText("Finished one")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Failed" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Failed" }));
     expect(screen.queryByText("Finished one")).toBeNull();
     expect(screen.getByText("Broken one")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Running" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Running" }));
     expect(screen.getByText("Nothing here right now.")).toBeTruthy();
   });
 
@@ -138,7 +138,7 @@ describe("Activity tab", () => {
       await pickType("Coding agents");
       expect(screen.queryByText("Refactor export")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("1 of 5");
-      fireEvent.click(screen.getByRole("button", { name: "Failed" }));
+      fireEvent.click(screen.getByRole("radio", { name: "Failed" }));
       expect(screen.getByText("No results")).toBeTruthy();
     });
     it("says No results when nothing matches the search", async () => {
