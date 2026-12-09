@@ -19,7 +19,7 @@ import {
 export type ConversationMenuProps = {
   /** Percakapan tersimpan; `null` (landing atau incognito) menonaktifkan item yang butuh percakapan. */
   conversation: { id: string; title: string | null; updated_at: string; archived: boolean } | null;
-  onBackgroundTasks: () => void;
+  onBackgroundTasks?: () => void;
   onPlan: () => void;
   onSetGoal: (text: string) => void;
   onRename: (title: string) => void;
@@ -84,7 +84,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             Side chat
             <DropdownMenuShortcut>Ctrl+;</DropdownMenuShortcut>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onBackgroundTasks}>
+          <DropdownMenuItem disabled={!onBackgroundTasks} onSelect={() => onBackgroundTasks?.()}>
             <Play aria-hidden="true" />
             Background tasks
           </DropdownMenuItem>

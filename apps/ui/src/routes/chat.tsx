@@ -348,7 +348,17 @@ function BotPage() {
   const [railAutoClosed, setRailAutoClosed] = useState(false);
   const [areaWidth, setAreaWidth] = useState(0);
   const chatAreaRef = useRef<HTMLDivElement>(null);
-  const railShown = railOpen && !railAutoClosed;
+  const dockRef = useRef<HTMLDivElement>(null);
+  // Dock mengambang: transkrip menyisakan ruang setinggi dock lewat --dock-h pada halaman chat.
+  useEffect(() => {
+    const dock = dockRef.current;
+    const page = dock?.closest<HTMLElement>("[data-chat-page]");
+    if (!dock || !page) return;
+    const observer = new ResizeObserver(() => page.style.setProperty("--dock-h", `${dock.offsetHeight}px`));
+    observer.observe(dock);
+    return () => observer.disconnect();
+  });
+  const railWanted = railOpen && !railAutoClosed;
   const toggleRail = () => {
     // Rail tertutup otomatis: toggle membukanya lagi (pilihan tersimpan sudah "buka").
     if (railAutoClosed) {
@@ -413,6 +423,9 @@ function BotPage() {
     }
   }, [messages, artifactEntries, conversationId, previewFile]);
   const isLanding = messages.length === 0 && !chatStreaming ;
+  // New Chat (landing): seluruh inspector (rail, kartu, toggle, menu Background tasks) mati; hidup lagi setelah pesan pertama.
+  const inspectorOff = isLanding && !openingConversation;
+  const railShown = railWanted && !inspectorOff;
   // Landing -> percakapan (L4.1): composer turun dari posisi tengah, sapaan memudar; reduced motion tanpa animasi.
   const wasLandingRef = useRef(isLanding);
   const [greetingGhost, setGreetingGhost] = useState<typeof landingSnapshot.greeting>(null);
@@ -775,7 +788,7 @@ function BotPage() {
               ref={contentRef}
               data-chat-column
               style={{ minHeight: turnMinHeight }}
-              className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-16"
+              className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-[calc(var(--dock-h,0px)+1rem)]"
             >
               {messages.map((m, index) => {
                 // Divider di atas giliran yang di-pin: sebelum pertanyaan pengguna yang mendahului jawaban itu.
@@ -870,7 +883,7 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <div data-chat-dock="" className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
+          <div ref={dockRef} data-chat-dock="" className="absolute inset-x-0 bottom-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} onRaiseLimit={() => void navigate({ to: "/settings", search: { section: "usage" } })} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined} styleBar={<StyleDashboard conversationId={incognito ? null : conversationId} onOpenSettings={() => void navigate({ to: "/settings", search: { section: "chat" } })} />}>
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
@@ -909,7 +922,7 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-      <AppToolbar
+      {(!isLanding || openingConversation || incognito) && <AppToolbar
         bare
         titleFade={waitingForAnswer}
         title={incognito || !activeConversation ? "Chat" : activeConversation.title || "New conversation"}
@@ -923,13 +936,13 @@ function BotPage() {
           <ChatToolbarActions
             conversationId={incognito ? null : conversationId}
             railOpen={railShown}
-            onToggleRail={toggleRail}
+            onToggleRail={inspectorOff ? undefined : toggleRail}
             running={chatStreaming}
             menu={
               <>
             <ConversationMenu
               conversation={incognito || !activeConversation ? null : activeConversation}
-              onBackgroundTasks={() => {
+              onBackgroundTasks={inspectorOff ? undefined : () => {
                 setRailOpen(true);
                 setRailAutoClosed(false);
                 writeRailOpen(true);
@@ -952,7 +965,7 @@ function BotPage() {
             }
           />
         }
-      />
+      />}
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
         <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
@@ -962,7 +975,7 @@ function BotPage() {
               main={
                 <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
                   {centerColumn}
-              <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
+              {!inspectorOff && <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
                 <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
@@ -989,7 +1002,7 @@ function BotPage() {
                 />
                 <SourcesCard messages={messages} />
                 <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
-              </SessionRail>
+              </SessionRail>}
                 </div>
               }
               panel={

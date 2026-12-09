@@ -126,10 +126,10 @@ export function ChatActionBar({
 
   return (
     <div className="space-y-1.5">
-      {/* Mockup `.acts`: gap 2, margin 4px 0 6px -8px; tombol 28px (IconButton sm), ikon 15px. */}
+      {/* Mockup `.acts`: gap 2, margin 4px 0 6px 0 (B12: tanpa offset -8px, ikon kiri tidak terpotong); tombol 28px (IconButton sm), ikon 15px. */}
       <div
         data-message-actions=""
-        className={`mt-1 mr-0 mb-1.5 -ml-2 flex max-w-full flex-wrap items-center gap-0.5 transition-opacity duration-(--duration-fast) [@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover/message:opacity-100`}
+        className={`mt-1 mr-0 mb-1.5 ml-0 flex max-w-full flex-wrap items-center gap-0.5 transition-opacity duration-(--duration-fast) [@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover/message:opacity-100`}
       >
         {/* Urutan mockup: Copy, Retry, Pin as chapter, Read aloud, More. */}
         <IconButton

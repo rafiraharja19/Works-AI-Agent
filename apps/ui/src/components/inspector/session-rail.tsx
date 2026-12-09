@@ -137,7 +137,7 @@ export function SessionRail({ open, docked = true, onDismiss, resetKey, children
 export function InspectorCard({ title, summary, icon: Icon, defaultOpen = false, action, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; action?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-xl border-rail bg-background">
+    <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-xl border-rail bg-surface">
       <div className="relative">
       <UnstyledButton
         type="button"
