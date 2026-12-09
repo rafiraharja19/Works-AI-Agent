@@ -63,6 +63,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
   const current = draft ? pending : (state.data?.model ?? null);
   const auto = "Auto";
   const label = current ?? auto;
+  const currentProvider = current === null ? undefined : available.find((item) => item.id === current)?.provider_id;
   const choose = async (next: string | null) => {
     if (draft) return setPendingModel(next);
     if (!conversationId || busy || next === current) return;
@@ -87,6 +88,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
           aria-label={`Model: ${label}`}
           className="inline-flex h-7 max-w-40 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote text-composer-muted transition-colors hover:bg-surface hover:text-composer-foreground disabled:cursor-not-allowed disabled:opacity-60"
         >
+          {currentProvider === undefined ? null : <ProviderLogo providerId={currentProvider} />}
           <span className="min-w-0 truncate">{label}</span>
           <ChevronDown className="icon-sm shrink-0" aria-hidden />
         </UnstyledButton>
