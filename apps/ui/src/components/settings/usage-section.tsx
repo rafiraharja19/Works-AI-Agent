@@ -281,7 +281,7 @@ function MonthCards() {
           <p className="border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">No model calls this month yet.</p>
         ) : (
           [...byModel.values()].map((entry) => (
-            <PaneRow key={`${entry.provider}/${entry.model}`} label={entry.model} hint={providerName(entry.provider)}>
+            <PaneRow key={`${entry.provider}/${entry.model}`} label={entry.model} hint={providerName(entry.provider)} icon={<ProviderLogo providerId={entry.provider} />}>
               <span className="tabular-nums text-foreground">
                 {number.format(entry.requests)} requests · {entry.priced ? dollars(entry.cost) : "No price"}
               </span>

@@ -10,6 +10,7 @@ import { LocalModelCatalog, useLocalPullState } from "@/components/settings/loca
 import { StartLocalButton } from "@/components/settings/start-local-button";
 import { isRemoteBrowser } from "@/lib/api";
 import { providersApi, type LocalCatalogModel, type ProbeCatalogEntry, type Provider, type ProviderPreset } from "@/lib/settings-api";
+import { ProviderLogo } from "@/components/provider-logo";
 
 type Step = 1 | 2 | 3 | "adv";
 const SUGGESTED = 3; // probe hanya mengembalikan id model, jadi tanpa data katalog (22.2-e) yang dicentang awal = tiga pertama
@@ -213,6 +214,7 @@ export function ProviderSheet({
               .filter((preset) => preset.group === group)
               .map((preset) => (
                 <UnstyledButton key={preset.id} type="button" role="radio" aria-checked={pickId === preset.id} onClick={() => choose(preset)} className={OPTION}>
+                  <ProviderLogo providerId={preset.id} />
                   {preset.name}
                   <span className="ml-auto">{preset.local ? <Badge>Local</Badge> : preset.free_tier ? <Badge tone="good">Free tier</Badge> : null}</span>
                 </UnstyledButton>

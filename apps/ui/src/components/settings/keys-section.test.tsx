@@ -44,6 +44,9 @@ describe("Key groups (22.2-r)", () => {
     renderWithApp(<KeysSection />);
     const ai = await screen.findByRole("group", { name: "AI models" });
     expect(within(ai).getByText("Google Gemini")).toBeTruthy();
+    // 30.5b: kunci milik penyedia model berlogo; layanan pencarian dan token agen tidak
+    expect(within(ai).getByText("Google Gemini").querySelector('[data-provider-logo="gemini"]')).not.toBeNull();
+    expect(document.querySelectorAll("[data-provider-logo]")).toHaveLength(1);
     expect(within(ai).getByText("openrouter_api_key")).toBeTruthy(); // kunci buatan sendiri masuk AI models
     expect(within(screen.getByRole("group", { name: "Web search" })).getByText("Tavily")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Coding agents" })).getByText("Claude Code token")).toBeTruthy();
@@ -296,6 +299,7 @@ describe("Import keys sheet (25.9)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Import keys" }));
     const dialog = await screen.findByRole("dialog");
     const box = within(dialog).getByLabelText("Keys, one per line") as HTMLTextAreaElement;
+    expect(dialog.querySelector('[data-provider-logo="gemini"]')).not.toBeNull(); // 30.5b: logo di judul dialog
     expect(box.placeholder).toContain("AIza…");
     expect(box.placeholder).toContain("AQ.…");
     expect(dialog.textContent).toContain("Works accepts both Gemini key forms: AIza… and AQ.…");

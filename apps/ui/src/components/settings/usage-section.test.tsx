@@ -47,6 +47,9 @@ describe("Usage pane", () => {
     expect(within(rows[1]!).getByText("$0.02")).toBeTruthy();
     expect(within(rows[2]!).getByText("No price")).toBeTruthy();
     expect(screen.getByText(/of 20 calls used today/)).toBeTruthy();
+    // 30.5b: logo di tabel harian dan di ringkasan per model
+    expect(document.querySelectorAll('[data-provider-logo="anthropic"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-provider-logo="gemini"]')).toHaveLength(2);
   });
 
   it("14c-3: segmen By tool memuat Tool, Calls, Tokens, Cost dengan nama ramah dan '(no tool)'", async () => {

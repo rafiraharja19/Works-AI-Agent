@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { textareaClass } from "@/components/kit";
 import { describeError } from "@/lib/describe-error";
 import { KeyLimitError, providersApi, type KeyImportCounts, type Provider, type ProviderKind } from "@/lib/settings-api";
+import { ProviderLogo } from "@/components/provider-logo";
 
 export const MAX_PROVIDER_KEYS = 50;
 export const MAX_IMPORT_CHARS = 128 * 1024;
@@ -162,7 +163,10 @@ export function KeyImportDialog({
       {provider && preview ? (
         <DialogContent className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-xl border-hairline-strong p-0">
           <div className="px-4 pb-2 pt-3.5 pr-10">
-            <DialogTitle className="text-headline font-semibold">Import {provider.name} keys</DialogTitle>
+            <DialogTitle className="inline-flex items-center gap-2 text-headline font-semibold">
+              <ProviderLogo providerId={provider.id} />
+              Import {provider.name} keys
+            </DialogTitle>
             <DialogDescription className="mt-0.5 text-footnote text-muted-foreground">
               Paste one key per line. Works checks the format; it does not call {provider.name} yet.
             </DialogDescription>

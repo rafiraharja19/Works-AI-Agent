@@ -632,6 +632,7 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
                   className="flex w-full items-center gap-2 border-t-[0.5px] border-border bg-surface px-3.5 py-1.5 text-left text-callout hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-surface"
                 >
                   {expanded ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+                  <ProviderLogo providerId={group.id} />
                   <span className="font-medium">{group.name}</span>
                   <small className="text-footnote text-muted-foreground">{needle ? `${group.rows.length} of ${group.total}` : `${group.rows.length} ${group.rows.length === 1 ? "model" : "models"}`}</small>
                 </UnstyledButton>
