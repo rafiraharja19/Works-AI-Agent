@@ -120,6 +120,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | @fontsource-variable/jetbrains-mono | 5.3.0 | OFL-1.1 |
 | @fontsource/noto-sans-symbols-2 | 5.3.1 | OFL-1.1 |
 | @radix-ui/react-alert-dialog | 1.2.1 | MIT |
+| @radix-ui/react-context-menu | 2.4.4 | MIT |
 | @radix-ui/react-dialog | 1.3.1 | MIT |
 | @radix-ui/react-dropdown-menu | 2.2.1 | MIT |
 | @radix-ui/react-popover | 1.3.1 | MIT |
