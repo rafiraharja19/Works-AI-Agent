@@ -125,8 +125,8 @@ async function suite(theme, width) {
   check(`${tag}: B2 kartu penyedia di Keys berlogo`, okLogos(cards, ["anthropic"]), JSON.stringify(cards));
   const secrets = await ev(`[...document.querySelectorAll("li")].filter((li) => /Google Gemini|Groq/.test(li.innerText) && li.querySelector("[data-provider-logo]")).map((li) => li.querySelector("[data-provider-logo]").dataset.providerLogo)`);
   check(`${tag}: B3 kunci bawaan Gemini/Groq/Anthropic berlogo`, secrets.includes("gemini"), JSON.stringify(secrets));
-  const none = await ev(`[...document.querySelectorAll("li")].filter((li) => /Tavily|Brave Search|Claude Code token/.test(li.innerText.split("\\n")[0]) && li.querySelector("[data-provider-logo]")).length`);
-  check(`${tag}: layanan pencarian/token agen tanpa logo`, none === 0, String(none));
+  const svc = await ev(`[...document.querySelectorAll("li")].filter((li) => /Tavily|Brave Search|Claude Code token/.test(li.innerText.split("\\n")[0])).map((li) => li.querySelector("[data-provider-logo]")?.dataset.providerLogo ?? null)`);
+  check(`${tag}: B9/C14 Tavily, Brave, token Claude Code berlogo`, svc.length >= 2 && svc.every(Boolean), JSON.stringify(svc));
   check(`${tag}: tanpa scroll horizontal (keys)`, await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
   await shot(`${tag}-3-kartu-keys`);
 
@@ -155,6 +155,52 @@ async function suite(theme, width) {
   await shot(`${tag}-5-usage`);
 }
 
+// Halaman produk/layanan pihak ketiga (perluasan 2026-12-09): [nama, hash, id logo yang wajib ada, ukuran px]
+const BRAND_PAGES = [
+  ["c1-access-mcp", "#/settings?section=access", ["github"], 16],
+  ["c7-c8-remote", "#/settings?section=remote", ["telegram", "whatsapp"], 16],
+  ["c9-notifications", "#/settings?section=notifications", ["telegram"], 16],
+  ["c11-google", "#/settings?section=models&seg=google", ["google"], 16],
+  ["c13-external-agents", "#/settings?section=external-agents", ["claude"], 16],
+  ["c16-browser", "#/settings?section=browser", ["playwright"], 16],
+];
+async function suiteBrands(theme, width) {
+  const tag = `${theme}-${width}`;
+  console.log(`\n== brands ${tag} ==`);
+  await setTheme(theme);
+  await view(width);
+  for (const [name, hash, ids] of BRAND_PAGES) {
+    await go(hash);
+    await waitFor(() => ev(`!!document.querySelector("[data-provider-logo]")`), 30_000).catch(() => null);
+    const logos = await ev(LOGOS_IN(`document`));
+    check(`${tag}: ${name} berlogo (${ids.join(", ")})`, okLogos(logos, ids), JSON.stringify(logos.map((l) => `${l.id}:${l.w}x${l.h}`)));
+    check(`${tag}: ${name} tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+    await ev(`(() => { const el = document.querySelector("[data-provider-logo]"); if (el && el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({ block: "center" }); })()`);
+    await sleep(300);
+    await shot(`${tag}-${name}`);
+  }
+  // B7: judul "Connect {provider}" di quick-add langkah 2
+  await go("#/settings?section=models&seg=pm");
+  await clickEl(`[...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "Add provider")`);
+  await waitFor(() => ev(`!!document.querySelector('[role="radio"] [data-provider-logo]')`), 30_000);
+  await clickEl(`[...document.querySelectorAll('[role="radio"]')].find((r) => /OpenAI/.test(r.innerText))`);
+  await clickEl(`[...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "Continue")`);
+  const b7 = await waitFor(() => ev(`(() => { const t = [...document.querySelectorAll('[role="dialog"] h2')].find((h) => /^Connect /.test(h.innerText)); const l = t?.querySelector("[data-provider-logo]"); return l ? { id: l.dataset.providerLogo, w: Math.round(l.getBoundingClientRect().width), text: t.innerText } : null; })()`), 10_000);
+  check(`${tag}: B7 judul Connect berlogo`, !!b7 && b7.w === 16, JSON.stringify(b7));
+  await sleep(400);
+  await shot(`${tag}-b7-connect`);
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await sleep(300);
+  // B8: kartu "Get Ollama models" (hanya bila penyedia Ollama ada; dicek bila kartu tampil)
+  await go("#/settings?section=models&seg=pm");
+  const card = await ev(`(() => { const c = document.querySelector("#ollama-catalog-card"); const l = c?.querySelector("[data-provider-logo]"); return c ? { id: l?.dataset.providerLogo ?? null, w: l ? Math.round(l.getBoundingClientRect().width) : 0 } : "absent"; })()`);
+  if (card !== "absent") {
+    check(`${tag}: B8 kartu Get Ollama models berlogo`, card.id === "ollama" && card.w === 16, JSON.stringify(card));
+    await shot(`${tag}-b8-ollama`);
+  } else console.log("  (kartu Get Ollama models tidak tampil di seed ini)");
+}
+
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
   page = await connectPage(port);
@@ -170,12 +216,19 @@ try {
     const res = await put(`/api/providers/${id}`, { kind, name, base_url: base, api_key_ref: null, enabled: true, daily_request_limit: null });
     check(`seed provider ${id}`, res === 200, String(res));
   }
+  const mcp = await ev(`(async () => (await fetch(window.works.apiBase + "/api/mcp/servers", { method: "POST", headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: JSON.stringify({ id: "github", transport: "stdio", command: "echo", args: [], cwd: null, url: null, env_refs: {}, trust: "ask" }) })).status)()`);
+  const brMode = await put("/api/browser", { mode: "personal" });
+  check("seed browser mode personal", brMode === 200, String(brMode));
+  check("seed MCP github", mcp === 200 || mcp === 201, String(mcp));
   for (const [model, provider] of [["claude-x", "anthropic"], ["or-model", "openrouter"]]) {
     const res = await put(`/api/models/${model}`, { provider_id: provider, remote_name: model, capabilities: {}, input_usd_per_mtok: null, output_usd_per_mtok: null });
     check(`seed model ${model}`, res === 200, String(res));
   }
   execFileSync(python, ["-c", usageCode], { env: { ...process.env, WORKS_DATA_DIR: dataDir, NO_PROXY: "127.0.0.1,localhost" }, encoding: "utf8" });
-  for (const theme of ["light", "dark"]) for (const width of [720, 1280, 1920]) await suite(theme, width);
+  for (const theme of ["light", "dark"]) for (const width of [720, 1280, 1920]) {
+    await suite(theme, width);
+    await suiteBrands(theme, width);
+  }
   check("tanpa galat halaman", pageErrors.length === 0, pageErrors.join(" | "));
 } catch (error) {
   check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));

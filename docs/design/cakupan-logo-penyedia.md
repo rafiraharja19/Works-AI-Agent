@@ -63,6 +63,6 @@ Pemilik memperluas cakupan (item 90): B7, B8, B9 kini MASUK, ditambah produk/lay
 
 ## Ringkasan
 
-- MASUK (diimplementasikan di PR ini): B1–B6; B7–B9 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (tahap kode dan logo baru menyusul).
+- MASUK (diimplementasikan di PR ini): B1–B6; B7–B9 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (terpasang lewat `BrandLogo`; id MCP/plugin/katalog tak dikenal tanpa logo, bukan ikon `Plug`). Tidak dipasang karena nama hanya ada di kalimat: Edge/Chrome (C16), `style-dashboard` Claude Code/Codex (C13). Developer-section (C15): hanya baris impor, `openclaw`/`hermes` berlogo dari Orca.
 - TIDAK PERLU: B10–B12, C12, C19–C21 dan semua tempat non-Settings.
 - DI LUAR PLAN (hanya dicatat): C22.

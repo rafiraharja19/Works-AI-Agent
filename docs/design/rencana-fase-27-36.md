@@ -49,6 +49,7 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 | B12 | `chat-actions.tsx:132` `-ml-2` memotong ikon kiri | 30.2 |
 | B13 | `app-sidebar.tsx:165`: resize tepi hilang; Bots/Recents belum accordion | 30.6 |
 | C1 | Belum ada aset logo pihak ketiga terpusat; aturan `PROVENANCE` (sumber dan lisensi tiap logo) wajib | 30.5 |
+| C1 (catatan) | Cakupan diperluas pemilik 2026-12-09 ke produk pihak ketiga (MCP, plugin, konektor, kartu Connect, layanan pencarian/token); lihat `docs/design/cakupan-logo-penyedia.md` bagian (d) | 30.5b |
 | C2 | Pratinjau DOCX/XLSX asli butuh pustaka render; perlu spike lisensi dan ukuran | R.3 |
 | C3 | Belum ada mode margin di transkrip; perlu mockup dulu | 30.8 ⏸ |
 | C4 | `external_agents.py:65-84` hanya mendeteksi versi, tanpa cek terbaru atau pembaruan | 31.3 🔒, 31.4 |
