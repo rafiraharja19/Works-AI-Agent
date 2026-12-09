@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup sisipan 30.8 Margin Explain (menunggu persetujuan pemilik)</title>
+<!--
+  MOCKUP SISIPAN FASE 30.8 (butir C3), MENUNGGU PERSETUJUAN PEMILIK.
+  Hanya gambar; tidak ada kode fitur. Langkah 2 (implementasi) baru boleh jalan setelah pemilik menyetujui berkas ini.
+  Gaya, variabel CSS, dan primitif mengikuti docs/design/mockup-komponen-chat.html dan works-design.md (token Fase 28, primitif Fase 29):
+  Button/IconButton 24 dan 28, Switch 32x18, radius kontrol 8 / kartu-popover 12, tanpa hex baru di komponen kartu (hex hanya di blok token :root, salinan mockup-komponen-chat.html).
+  Perilaku fallback digambar dari kode nyata: apps/ui/src/components/chat-explain-markers.tsx (garis bawah titik-titik pada frasa + penanda ikon + popover 300 px) dan explain-rich-text.tsx (hanya **tebal**, *miring*, `kode`, $rumus$).
+  Pakai ?state=<id>&theme=light|dark&w=720|1280|1920&shot=1 untuk membuka satu keadaan tanpa bingkai (dipakai untuk screenshot).
+-->
+<style>
+:root{--bg:#ffffff;--surface:#f2f2f7;--surface-2:#e5e5ea;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--primary:#0066d6;--link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--danger:#d70015;--danger-text:#bc1b11;--bg-danger:rgba(215,0,21,.12);--success:#34c759;--success-text:#187034;--bg-success:rgba(52,199,89,.16);
+--warning:#ff9500;--warning-text:#a84b00;--bg-warning:rgba(255,149,0,.16);--switch-on:#007aff;--switch-off:#86868b;--overlay:rgba(0,0,0,.4);
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-composer:16px;--ease-standard:cubic-bezier(.2,0,0,1);color-scheme:light}
+:root[data-theme=dark]{--danger:#ff453a;--bg:#1c1c1e;--surface:#2c2c2e;--surface-2:#3a3a3c;--fg:#ffffff;--muted:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);
+--border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--accent:#0a84ff;--link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--danger-text:#ff7a72;--bg-danger:rgba(255,69,58,.18);--success:#30d158;--success-text:#30d158;--bg-success:rgba(48,209,88,.16);
+--warning:#ff9f0a;--warning-text:#ff9f0a;--bg-warning:rgba(255,159,10,.16);--switch-on:#0a84ff;--switch-off:#8e8e93;--overlay:rgba(0,0,0,.6);--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--surface-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:12px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.sm{width:14px;height:14px}
+svg.i.fill{fill:currentColor}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0}
+.mk-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mk-grp>span{font-size:12px;color:var(--muted);margin-right:2px}
+.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:4px 12px;font-size:13px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.mk-flag{border-left:3px solid var(--warning);background:var(--bg-warning);padding:8px 12px;border-radius:var(--r-control);font-size:13px;max-width:1120px}
+.mk-mode{display:flex;gap:8px;align-items:center;font-size:13px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface);white-space:nowrap}
+.badge.good{background:var(--bg-success);color:var(--success-text)}
+.badge.info{background:var(--bg-accent);color:var(--link)}
+.badge.warn{background:var(--bg-warning);color:var(--warning-text)}
+.mk-doc{max-width:1120px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;width:100%}
+.mk-doc section{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:12px 14px;font-size:13px}
+.mk-doc h2{font-size:14px;font-weight:600;margin:0 0 6px}
+.mk-doc p,.mk-doc li{margin:0 0 4px;color:var(--muted)}
+.mk-doc ul,.mk-doc ol{margin:0;padding-left:18px}
+.mk-doc b{color:var(--fg);font-weight:600}
+.mk-doc table{border-collapse:collapse;width:100%;font-size:12px}
+.mk-doc td,.mk-doc th{border-top:.5px solid var(--border);padding:4px 6px;text-align:left;color:var(--muted)}
+.mk-doc th{font-weight:600;color:var(--fg)}
+.pinflow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin:6px 0}
+.pinflow code{background:var(--surface);padding:2px 6px;border-radius:6px}
+
+/* Jendela Works */
+.win{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);overflow:hidden;position:relative;display:flex;flex-direction:column;height:720px;flex:none}
+.tb{height:40px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px 0 16px;border-bottom:.5px solid var(--border);background:var(--bg)}
+.tb h1{font-size:14px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:var(--r-control);background:none;color:var(--muted);position:relative}
+.ib:hover{background:var(--surface)}
+.ib[aria-pressed=true],.ib[aria-expanded=true]{background:var(--bg-accent);color:var(--link)}
+.ib.s24{width:24px;height:24px}
+.ib.s24[aria-pressed=true]{background:none;color:var(--link)}
+.body{position:relative;flex:1;min-height:0}
+.sc{position:absolute;inset:0;overflow:hidden;padding:20px 16px 0}
+.col{position:relative;max-width:680px;margin:0 auto}
+.user{margin-left:auto;width:fit-content;max-width:80%;background:var(--surface);border-radius:var(--r-composer);padding:8px 14px;margin-bottom:20px}
+.answer{font:16px/1.65 var(--serif)}
+.answer p{margin:0 0 14px}
+.ph{text-decoration:underline dotted 1.5px var(--link);text-underline-offset:3px}
+.ph.on{background:var(--bg-accent);border-radius:3px}
+.mk-ic{display:inline-grid;vertical-align:text-bottom;margin-left:2px}
+
+/* Rail dan Side Chat melayang (K3): area gulir diberi padding-right, kolom tidak bergeser lewat transform */
+.float{position:absolute;top:8px;bottom:8px;right:8px;background:var(--surface);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);z-index:6;display:flex;flex-direction:column;overflow:hidden}
+.float>header{padding:10px 14px;font-weight:600;font-size:13px;border-bottom:.5px solid var(--border)}
+.float .sk{height:9px;border-radius:999px;background:var(--surface-2);margin:10px 14px}
+
+/* Kartu margin (usulan) */
+.mc{position:absolute;left:calc(100% + 32px);width:248px;background:var(--surface-2);border:.5px solid var(--border-strong);border-radius:var(--r-card);padding:6px 12px 10px;font:13px/1.5 var(--sans);color:var(--fg)}
+.mc.pinned{border-color:var(--accent)}
+.mc>header{display:flex;align-items:center;gap:6px;height:28px;color:var(--muted);font-size:12px}
+.mc>header .k{flex:1;display:flex;align-items:center;gap:6px}
+.mc h3{margin:2px 0 2px;font-size:13px;font-weight:600;line-height:1.35}
+.mc .tx{max-height:var(--bodymax,none);overflow:auto;color:var(--muted);font-size:13px;line-height:1.55;scrollbar-width:thin;overscroll-behavior:contain}
+.mc .tx strong{font-weight:600;color:var(--fg)}
+.mc .tx em{font-style:italic;color:var(--fg)}
+.mc .ft{margin-top:6px;font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mc .acts{display:none;gap:6px;margin-top:6px}
+.mc.hov .acts,.mc:hover .acts,.mc:focus-within .acts{display:flex}
+.mc.long{max-height:268px;display:flex;flex-direction:column}
+.mc.long .tx{flex:1}
+.mc.long .fade{height:14px;margin-top:-14px;background:linear-gradient(transparent,var(--surface-2));pointer-events:none;flex:none}
+.dot{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--border-emphasis);margin:-3px 0 0 -3px}
+.ln{position:absolute;border:0 solid var(--border-emphasis);pointer-events:none}
+.btn24{height:24px;border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:0 10px;font-size:12px;white-space:nowrap}
+.btn24:hover{background:var(--surface)}
+.tip{position:absolute;z-index:8;background:var(--fg);color:var(--bg);font-size:11px;line-height:1;padding:5px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.ok{color:var(--success-text)}
+
+/* Popover fallback (CardShell, 300 px) */
+.pop{position:absolute;z-index:5;width:300px;background:var(--surface-2);border:.5px solid var(--border-strong);border-radius:var(--r-card);padding:12px 14px 13px;font-size:14px;line-height:1.55}
+.pop h3{margin:0 0 4px;font-size:14px;font-weight:600}
+.pop .tx{color:var(--muted)}
+.pop .tx strong{color:var(--fg);font-weight:600}
+.pop .tx em{color:var(--fg)}
+.pop .ft{margin-top:8px;font-size:12px;color:var(--muted)}
+.pop .acts{display:flex;gap:6px;margin-top:10px}
+
+/* Menu ⋯ (DropdownMenu, ConversationMenu) */
+.menu{position:absolute;top:38px;right:8px;width:268px;background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px;z-index:9;font-size:13px}
+.menu .it{display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 10px;border-radius:6px}
+.menu .it small{display:block;font-size:11px;color:var(--muted)}
+.menu .it .l{flex:1}
+.menu hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.menu .new{outline:1.5px dashed var(--accent);outline-offset:-1px;background:var(--bg-accent)}
+.sw{position:relative;width:32px;height:18px;border-radius:999px;border:0;background:var(--switch-off);flex:none;pointer-events:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw[aria-checked=true]{background:var(--switch-on)}
+.sw[aria-checked=true]::after{left:16px}
+.tag{font-size:10px;font-weight:600;color:var(--link);margin-left:4px}
+
+body.shot .mk-top,body.shot .mk-doc,body.shot .mk-flag,body.shot .mk-mode{display:none}
+body.shot .mk-wrap{padding:0}
+body.shot .win{border-radius:0;border:0;box-shadow:none}
+</style>
+</head>
+<body>
+<header class="mk-top">
+  <h1>Margin Explain (C3) · mockup sisipan 30.8</h1>
+  <div class="mk-grp" id="g-state"><span>Keadaan</span></div>
+  <div class="mk-grp" id="g-theme"><span>Tema</span></div>
+  <div class="mk-grp" id="g-w"><span>Lebar</span></div>
+</header>
+<main class="mk-wrap">
+  <p class="mk-flag"><b>Mockup sisipan 30.8, menunggu persetujuan pemilik.</b> Tanpa kode fitur. Gambar ini hanya usulan; ikon, Pin, ambang lebar, dan penumpukan ada di bagian “Keputusan untuk pemilik” (docs/status/fase-30-8-margin-explain.md).</p>
+  <div class="mk-mode" id="mode"></div>
+  <div id="stage"></div>
+  <div class="mk-doc" id="doc"></div>
+</main>
+<script>
+/* Ikon: set lucide yang sudah dipakai app (Lightbulb, Sparkles, Copy, Pin, Check, Ellipsis, PanelRight, MessageSquare). */
+const P={
+ Lightbulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+ Sparkles:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
+ Copy:'<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+ Pin:'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+ Check:'<path d="M20 6 9 17l-5-5"/>',
+ Ellipsis:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+ PanelRight:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
+ Chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'};
+const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const KIND={reason:['Why','Lightbulb'],fun_fact:['Fun fact','Sparkles']};
+
+/* Catatan contoh. Isi hanya **tebal**, *miring*; sama dengan ExplainRichText. */
+const NOTES={
+ n1:{k:'reason',a:'a',t:'Why the Hubble constant is only the start',b:'The constant gives today’s expansion rate, <strong>not the whole history</strong>. To run the clock backwards you also need how that rate <em>changed</em>.',age:'2 min ago'},
+ n2:{k:'fun_fact',a:'b',t:'Dark energy is about 68% of the universe',b:'Its share was found from distant supernovae that looked <strong>fainter than expected</strong> in 1998.',age:'2 min ago'},
+ n3:{k:'reason',a:'c',t:'Why the rate was not constant',b:'Early on, matter dominated and <strong>slowed</strong> expansion. Later, dark energy took over and <strong>sped it up</strong>.',age:'1 min ago'},
+ n4:{k:'reason',a:'b',t:'Why the composition model needs total density',b:'The approach must include the <em>total density parameter</em> because matter gravity and <em>dark energy</em> make the expansion rate non-constant over time. Using only today’s <strong>Hubble constant</strong> without accounting for past deceleration and present acceleration would put the age estimate far off. The model fits the <strong>cosmic microwave background</strong> to find how much matter and dark energy exist, then feeds those into the equations of general relativity. Small changes in the matter fraction shift the answer by hundreds of millions of years, which is why independent measurements (supernovae, galaxy clustering, lensing) are combined. The result converges on <strong>13.8 billion years</strong>. This note is intentionally long to show the height cap and inner scroll.',age:'just now'}};
+
+const STATES={
+ margin:{label:'Margin (On)',notes:['n1'],desc:'Keadaan dasar: Margin Explain On, SessionRail dan Side Chat tertutup, lebar cukup. Satu kartu, garis penunjuk lurus dari frasa ke header kartu.'},
+ hover:{label:'Hover/fokus',notes:['n1'],hover:'n1',tip:'Copy',desc:'Hover atau fokus keyboard pada kartu: tooltip “Copy” pada tombol, dan baris aksi (Explain again, Delete note) muncul. Aksi ini sama dengan yang ada di popover sekarang.'},
+ stack:{label:'Berdekatan',notes:['n1','n2','n3'],desc:'Tiga catatan; dua di antaranya (Dark energy, expansion rate) berada di baris yang sama. Aturan: urut menurut posisi frasa; top = max(posisi frasa − 22, bawah kartu sebelumnya + 8). Garis penunjuk menjadi siku bila kartu bergeser.'},
+ long:{label:'Catatan panjang',notes:['n1','n4'],desc:'Catatan panjang: tinggi kartu dibatasi 268 px, isi bergulir di dalam kartu (bayangan pudar di bawah menandai masih ada isi). Kartu lain tetap bergeser di bawahnya, tidak saling menimpa.'},
+ copied:{label:'Copy sukses',notes:['n1'],copied:'n1',tip:'Copied',desc:'Copy berhasil: ikon berganti centang hijau 1,5 detik dengan tooltip “Copied” (usulan). Alternatif toast ada di keputusan pemilik.'},
+ pinned:{label:'Pin aktif',notes:['n1','n2'],pinned:['n1'],desc:'Pin aktif pada kartu pertama: ikon pin terisi (warna tautan) dan bingkai aksen. Di mode fallback catatan yang dipin tetap tampil sebagai penanda terlihat. Tempat penyimpanan Pin: lihat panel “Pin menyimpan di mana?” (pertanyaan terbuka, belum ada di kode).'},
+ rail:{label:'SessionRail terbuka',rail:1,notes:['n1','n2'],pop:'n1',desc:'SessionRail terbuka: tidak ada kartu margin; kembali ke garis bawah titik-titik + popover 300 px yang sudah ada.'},
+ side:{label:'Side Chat terbuka',side:1,notes:['n1','n2'],pop:'n1',desc:'Side Chat terbuka: sama dengan SessionRail, fallback marker/popover. Kartu margin kembali sendiri saat panel ditutup.'},
+ off:{label:'Toggle Off',off:1,notes:['n1','n2'],pop:'n1',desc:'Margin Explain Off: hanya marker (garis bawah titik-titik, ikon penanda untuk frasa yang tidak ketemu) dan popover. Perilaku sama dengan sekarang.'},
+ 'menu-on':{label:'Menu ⋯ (On)',menu:1,notes:['n1','n2'],desc:'Menu ⋯ terbuka, baris baru “Margin Explain” dengan Switch 32×18 On. Baris adalah menuitemcheckbox (pola “Keep computer awake”), menu tetap terbuka saat diklik.'},
+ 'menu-off':{label:'Menu ⋯ (Off)',menu:1,off:1,notes:['n1','n2'],desc:'Menu ⋯ terbuka, Switch Off. Di belakang menu hanya marker.'}};
+const WS=[720,1280,1920];
+/* ambang: kolom 680 + 2 x (16 pad + 32 garis + 248 kartu) -> kartu hanya muat bila lebar area chat >= 1256 */
+const NEED=680+2*(16+32+248)-0, MIN=1256;
+
+const q=new URLSearchParams(location.search);
+let S={state:STATES[q.get('state')]?q.get('state'):'margin',theme:q.get('theme')==='dark'?'dark':'light',w:WS.includes(+q.get('w'))?+q.get('w'):1280};
+const shot=q.get('shot')==='1';
+if(shot)document.body.classList.add('shot');
+
+function btnGroup(id,items,key,fmt){const g=document.getElementById(id);g.querySelectorAll('button').forEach(b=>b.remove());
+ items.forEach(v=>{const b=document.createElement('button');b.className='mk-chip';b.textContent=fmt(v);b.setAttribute('aria-pressed',S[key]===v);b.onclick=()=>{S[key]=v;render()};g.appendChild(b)})}
+
+function rich(s){return s}
+function card(id,o){const n=NOTES[id],[kl,kic]=KIND[n.k],pinned=(o.pinned||[]).includes(id),copied=o.copied===id;
+ return `<aside class="mc${pinned?' pinned':''}${n.long||id==='n4'?' long':''}${o.hover===id?' hov':''}" data-n="${id}" role="note" aria-label="${kl}: ${n.t}">
+  <header><span class="k">${ic(kic,'sm')}${kl}</span>
+   <button class="ib s24" aria-label="Copy note" ${copied?'style="color:var(--success-text)"':''}>${ic(copied?'Check':'Copy','sm')}</button>
+   <button class="ib s24" aria-label="${pinned?'Unpin note':'Pin note'}" aria-pressed="${pinned}">${ic('Pin','sm'+(pinned?' fill':''))}</button></header>
+  <h3>${n.t}</h3><div class="tx"${id==='n4'?' style="--bodymax:160px"':''}>${n.b}</div>${id==='n4'?'<div class="fade"></div>':''}
+  <div class="ft"><span>Explained by Works · ${n.age}</span></div>
+  <div class="acts"><button class="btn24">Explain again</button><button class="btn24">Delete note</button></div></aside>`}
+
+function pop(id){const n=NOTES[id];return `<div class="pop" data-pop="${id}" role="dialog" aria-label="${n.t}"><h3>${n.t}</h3><div class="tx">${n.b}</div>
+ <div class="ft">Explained by Works · ${n.age}</div><div class="acts"><button class="btn24">Explain again</button><button class="btn24">Delete note</button></div></div>`}
+
+function menuHtml(on){const it=(t,d)=>`<div class="it"><span class="l">${t}${d?`<small>${d}</small>`:''}</span></div>`;
+ return `<div class="menu" role="menu" aria-label="Conversation menu">${it('Side chat')}${it('Background tasks')}${it('Plan')}${it('Set goal')}${it('Shorten history')}<hr>
+ <div class="it" role="menuitemcheckbox" aria-checked="false"><span class="l">Keep computer awake<small>Only while this chat runs</small></span><span class="sw" aria-checked="false"></span></div>
+ <div class="it new" role="menuitemcheckbox" aria-checked="${on}"><span class="l">Margin Explain<span class="tag">NEW</span><small>Show Explain notes beside the text when there is room</small></span><span class="sw" aria-checked="${on}"></span></div><hr>
+ ${it('Export')}${it('Rename')}${it('Branch from here')}${it('Archive')}${it('New incognito chat')}</div>`}
+
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ btnGroup('g-state',Object.keys(STATES),'state',k=>STATES[k].label);
+ btnGroup('g-theme',['light','dark'],'theme',v=>v==='light'?'Terang':'Gelap');
+ btnGroup('g-w',WS,'w',v=>v+' px');
+ const st=STATES[S.state],enabled=!st.off,railOpen=!!st.rail,sideOpen=!!st.side;
+ const room=S.w-(railOpen?296:sideOpen?356:0);
+ let mode,why='';
+ if(!enabled){mode='markers';why='toggle Margin Explain Off'}
+ else if(railOpen){mode='markers';why='SessionRail terbuka'}
+ else if(sideOpen){mode='markers';why='Side Chat terbuka'}
+ else if(S.w<MIN){mode='markers';why=`lebar ${S.w} px < ${MIN} px (kartu tidak muat)`}
+ else mode='margin';
+ const marginOn=mode==='margin';
+ document.getElementById('mode').innerHTML=`<span class="badge ${marginOn?'good':'warn'}">${marginOn?'Mode: kartu margin':'Mode: marker + popover (fallback)'}</span><span>${marginOn?'Margin Explain On · SessionRail tertutup · Side Chat tertutup · lebar ≥ '+MIN+' px':'Alasan: '+why}</span>`;
+ const ids=st.notes;
+ const popId=!marginOn&&(st.pop||(S.w<MIN&&enabled&&!st.menu?'n1':null))&&ids.includes(st.pop||'n1')?(st.pop||'n1'):null;
+ const text=`<div class="user">How do astronomers estimate the age of the universe?</div>
+ <div class="answer" id="ans">
+  <p>Astronomers start from the <span class="ph" data-a="a">Hubble constant</span>, the rate at which distant galaxies recede from us. Run the expansion backwards and every galaxy converges on a single moment, the Big Bang.</p>
+  <p>That simple division fails, though. Gravity from matter slows the expansion while <span class="ph" data-a="b">dark energy</span> speeds it up, so the <span class="ph" data-a="c">expansion rate</span> was never constant. Models fit the cosmic microwave background to find how much of each there is.</p>
+  <p>With those ingredients the best current estimate is about 13.8 billion years, and independent methods agree within a few percent.</p></div>`;
+ const pad=railOpen?296:sideOpen?356:0;
+ document.getElementById('stage').innerHTML=`<div class="win" style="width:${S.w}px" id="win">
+  <div class="tb"><h1>How old is the universe?</h1>
+   <button class="ib" aria-label="Session rail" aria-pressed="${railOpen}">${ic('PanelRight')}</button>
+   <button class="ib" aria-label="Side chat" aria-pressed="${sideOpen}">${ic('Chat')}</button>
+   <button class="ib" aria-label="More" aria-expanded="${!!st.menu}">${ic('Ellipsis')}</button></div>
+  <div class="body"><div class="sc" style="padding-right:${16+pad}px"><div class="col" id="col">${text}</div></div>
+   ${railOpen?'<aside class="float" style="width:280px"><header>Session rail</header><div class="sk" style="width:70%"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:55%"></div></aside>':''}
+   ${sideOpen?'<aside class="float" style="width:340px"><header>Side chat</header><div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div><div class="sk" style="width:85%"></div></aside>':''}
+   ${st.menu?menuHtml(enabled):''}</div></div>`;
+ document.getElementById('win').style.setProperty('--r',room);
+ layout(st,marginOn,ids,popId);
+ document.getElementById('doc').innerHTML=docHtml(st);
+}
+
+function layout(st,marginOn,ids,popId){
+ const col=document.getElementById('col');
+ const phs={};col.querySelectorAll('.ph').forEach(p=>phs[p.dataset.a]=p);
+ const anchored=ids.map(id=>({id,ph:phs[NOTES[id].a]})).sort((x,y)=>(x.ph.offsetTop+x.ph.offsetLeft/1e4)-(y.ph.offsetTop+y.ph.offsetLeft/1e4));
+ anchored.forEach(a=>a.ph.classList.toggle('on',!!(st.hover===a.id||st.copied===a.id)));
+ const pinnedSet=st.pinned||[];
+ if(marginOn){
+  const layer=document.createDocumentFragment();let prevBottom=-Infinity;const html=[];
+  const holder=document.createElement('div');holder.innerHTML=anchored.map(a=>card(a.id,st)).join('');
+  const cards=[...holder.children];cards.forEach(c=>{c.style.visibility='hidden';col.appendChild(c)});
+  anchored.forEach((a,i)=>{
+   const c=cards[i],y=a.ph.offsetTop+a.ph.offsetHeight/2,head=14,want=y-head-6;
+   const top=Math.max(want,prevBottom+8);c.style.top=top+'px';c.style.visibility='';prevBottom=top+c.offsetHeight;
+   const hy=top+6+head,dx=col.clientWidth;
+   const dot=document.createElement('i');dot.className='dot';dot.style.left=dx+4+'px';dot.style.top=y+'px';col.appendChild(dot);
+   const shift=hy-y,mk=(l,t,w,h,b)=>{const e=document.createElement('i');e.className='ln';e.style.cssText=`left:${l}px;top:${t}px;width:${w}px;height:${h}px;${b}`;e.setAttribute('aria-hidden','true');col.appendChild(e)};
+   if(Math.abs(shift)<2)mk(dx+4,y,28,0,'border-top-width:1px');
+   else{mk(dx+4,y,14,Math.abs(shift),'border-top-width:1px;border-right-width:1px;border-top-right-radius:6px'+(shift<0?';transform:scaleY(-1);transform-origin:top':''));mk(dx+18,hy,14,0,'border-top-width:1px')}
+   if(st.tip&&(st.hover===a.id||st.copied===a.id)){const t=document.createElement('span');t.className='tip';t.textContent=st.tip;t.style.left=dx+32+248-64+'px';t.style.top=top+34+'px';col.appendChild(t)}
+  });
+ }else{
+  // fallback: marker ikon bila frasa "tidak ketemu" (n2) atau catatan dipin; frasa lain hanya garis bawah titik-titik
+  anchored.forEach(a=>{const n=NOTES[a.id],pinned=pinnedSet.includes(a.id);
+   if(a.id==='n2'||pinned){const s=document.createElement('span');s.className='mk-ic';s.innerHTML=`<button class="ib s24" style="color:var(--link)" aria-label="${KIND[n.k][0]}: ${n.t}">${ic(KIND[n.k][1],'sm'+(pinned?' fill':''))}</button>`;a.ph.parentNode.appendChild(s)}});
+  if(popId){const ph=phs[NOTES[popId].a],h=document.createElement('div');h.innerHTML=pop(popId);const p=h.firstChild;p.style.left=Math.min(ph.offsetLeft,col.clientWidth-300)+'px';p.style.top=ph.offsetTop+ph.offsetHeight+6+'px';col.appendChild(p);ph.classList.add('on')}
+ }
+}
+
+function docHtml(st){
+ return `<section><h2>Keadaan ini</h2><p>${st.desc}</p></section>
+ <section><h2>Kapan kartu margin tampil</h2><table><tr><th>Syarat (semua)</th><th>Nilai</th></tr>
+  <tr><td>Margin Explain</td><td>On (menu ⋯)</td></tr><tr><td>SessionRail</td><td>tertutup</td></tr><tr><td>Side Chat / SidePanel</td><td>tertutup</td></tr>
+  <tr><td>Lebar area chat</td><td>≥ ${MIN} px (kolom 680 + 2 × (16 + 32 + 248))</td></tr></table>
+  <p>Kolom chat tetap di tengah dan tidak bergeser (K3); kartu melayang di luar alur. Lebar 720: tidak muat, fallback. 1280: muat (margin kanan 300 px). 1920: muat dengan ruang lega.</p></section>
+ <section><h2>Aturan penumpukan</h2><ol><li>Catatan diurutkan menurut posisi frasa di kolom (atas ke bawah, lalu kiri ke kanan).</li><li><code>top = max(yFrasa − 20, bawahKartuSebelumnya + 8)</code>; hanya bergeser ke bawah, tidak pernah ke atas.</li><li>Garis penunjuk <code>•───</code> lurus bila tidak bergeser; bila bergeser menjadi siku <code>•─┐ ┌─</code> ke header kartu.</li><li>Tinggi maks kartu 268 px; isi bergulir di dalam kartu.</li><li>Posisi dihitung sekali per frame dari posisi frasa saja, tanpa state yang bergantung pada geometri kartu (syarat K3; gutter lama dihapus di 14b karena umpan balik layout, crash #185).</li></ol></section>
+ <section><h2>Pin menyimpan di mana? (pertanyaan terbuka)</h2><p>Di kode sekarang <b>tidak ada</b> Pin untuk catatan Explain: <code>ExplainNote</code> tidak punya field <code>pinned</code>, backend tidak menyimpannya. Usulan (belum ada):</p>
+  <div class="pinflow"><span>klik Pin</span>→<code>PATCH explain-notes/{id} {pinned}</code>→<code>explain_notes.pinned</code> (SQLite)→kartu pin terisi; di fallback marker tetap terlihat</div>
+  <p>Alternatif: simpan di klien saja (localStorage per percakapan), atau tanpa Pin di versi pertama. Lihat keputusan pemilik.</p></section>
+ <section><h2>Ukuran dan primitif</h2><ul><li>Kartu 248 px, radius 12, <code>--surface-2</code> + <code>--border-strong</code>, tanpa bayangan (sama dengan popover).</li><li>Copy/Pin: IconButton 24, ikon 14; tombol aksi: Button 24.</li><li>Switch 32×18; baris menu = <code>menuitemcheckbox</code>.</li><li>Ikon lucide (set app): Lightbulb, Sparkles, Copy, Pin, Check.</li><li>Teks UI bahasa Inggris, kapital kalimat (kategori “Why”, bukan “Alasan”).</li></ul></section>`}
+render();
+</script>
+</body>
+</html>
