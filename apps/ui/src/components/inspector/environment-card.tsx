@@ -1,6 +1,7 @@
 import { Cpu, Folder, Laptop, Radio, Settings } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { ProviderLogo } from "@/components/provider-logo";
 import { IconButton } from "@/components/icon-button";
 import { GitRow } from "@/components/inspector/git-row";
 import { InspectorCard, RailRow } from "@/components/inspector/session-rail";
@@ -63,7 +64,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
       <div className="space-y-px">
         <RailRow icon={Cpu}>
           <span className="min-w-0 truncate text-foreground">{model.data.model ?? "Auto"}</span>
-          {provider && provider.toLowerCase() !== (model.data.model ?? "Auto").toLowerCase() ? <span className="shrink-0">· {provider}</span> : null}
+          {provider && provider.toLowerCase() !== (model.data.model ?? "Auto").toLowerCase() ? <span className="inline-flex shrink-0 items-center gap-1">· <ProviderLogo providerId={provider} />{provider}</span> : null}
         </RailRow>
         {folder ? (
           <RailRow icon={Folder} className="group -mx-1.5 rounded-control px-1.5 hover:bg-surface focus-within:bg-surface">

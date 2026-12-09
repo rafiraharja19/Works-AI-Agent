@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ChevronUp, MoreHorizontal, X, Cpu } from "lucide-react";
+import { ProviderLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -239,7 +240,7 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
                 <span aria-hidden className={`size-2 shrink-0 rounded-full ${rejected ? "bg-status-danger" : !localOff && provider.enabled && (provider.has_key || isLocal) ? "bg-success" : "bg-warning"}`} />
                 <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                   <span className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-medium">{provider.name}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium"><ProviderLogo providerId={provider.id} />{provider.name}</span>
                     <span className={`text-footnote ${rejected ? "text-destructive-text" : "text-muted-foreground"}`}>{detail}</span>
                   </span>
                   {count > 1 ? (
