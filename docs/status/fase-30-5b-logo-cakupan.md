@@ -6,3 +6,12 @@
 - Hanya dicatat (DI LUAR PLAN): judul langkah "Connect {provider}", judul kartu "Get Ollama models", logo layanan pencarian/token agen.
 - Tes: assertion logo ditambahkan di `keys-section.test.tsx`, `usage-section.test.tsx`, `provider-quick-add.test.tsx`; skrip Electron `apps/desktop/test/30-5b-logo-cakupan-interaksi.mjs` 77/77 (terang/gelap x 720/1280/1920); screenshot di `docs/design/screenshots/fase-30-5b-logo-cakupan/`.
 - Catatan: `tsc --noEmit` gagal di `ui/context-menu.tsx` (modul `@radix-ui/react-context-menu` tidak terpasang di worktree), tidak terkait irisan ini.
+
+## Perluasan pemilik 2026-12-09 (produk/layanan pihak ketiga) — status sesi
+
+Langkah 1 selesai: `docs/design/cakupan-logo-penyedia.md` memuat tabel (d) C1–C22 dan B7–B9 dinaikkan menjadi MASUK. Sesi ini sudah dua kali compact, sehingga sesuai aturan proyek pekerjaan dihentikan di sini dan sisanya dipecah oleh main chat.
+
+Sisa pekerjaan, urut:
+1. Langkah 2: cari logo yang belum ada (GitHub, Google/Drive/Gmail, Telegram, WhatsApp, Tavily, Brave, Claude Code, Codex, Playwright, Edge/Chrome, MCP umum). Unduh ke folder kosong di `$env:TEMP`, hanya SVG, sanitasi, hapus folder sesudahnya; catat di `apps/ui/src/assets/logos/PROVENANCE.md`; tambah uji penjaga SVG aman.
+2. Langkah 3: perluas pemetaan `ProviderLogo` (id produk + resolver nama MCP/plugin), tambah prop `icon` pada `PaneCard` (perubahan kit; tanyakan pemilik lewat `orca orchestration ask`), pasang di C1–C18 dan B7–B9, uji, skrip Electron + screenshot terang/gelap 720/1280/1920.
+3. Catatan di `docs/design/rencana-fase-27-36.md` butir C1, deskripsi PR #909, CI hijau, worker_done.

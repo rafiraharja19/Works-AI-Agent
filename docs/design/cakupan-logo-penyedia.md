@@ -21,9 +21,9 @@ Dokumen ini mendaftar semua tempat UI yang menampilkan nama penyedia/model dan a
 | B4 | `components/settings/key-import-dialog.tsx:165` | Judul dialog "Import {provider} keys" | MASUK | Heading dialog yang memuat nama penyedia. |
 | B5 | `components/settings/usage-section.tsx:284` | Ringkasan per model: nama penyedia sebagai `hint` | MASUK | Sama dengan A3 tetapi di ringkasan bulanan; memakai prop `icon` `PaneRow` yang sudah ada. |
 | B6 | `components/settings/provider-quick-add.tsx:216` | Daftar preset penyedia (langkah 1 "Add provider") | MASUK | Daftar nama penyedia; id yang tidak dikenal tampil sebagai huruf awal netral. Tinggi baris tidak berubah (ikon 16 px sebaris teks). |
-| B7 | `components/settings/provider-quick-add.tsx:232` | Judul langkah "Connect {provider}" | DI LUAR PLAN | Judul sheet berupa string pada API sheet bersama; memasang logo berarti mengubah API komponen sheet. Cukup logo di daftar B6. |
-| B8 | `components/settings/local-model-catalog.tsx:826` | Judul kartu "Get Ollama models" | DI LUAR PLAN | `PaneCard.title` bertipe `string`; memasang logo berarti mengubah API `kit.tsx` yang dipakai semua pane. |
-| B9 | `components/settings/keys-section.tsx:415` (`tavily_api_key`, `brave_api_key`, `claude_code_oauth_token`) | Layanan pencarian web dan token agen | DI LUAR PLAN | Bukan penyedia model; tidak ada di `KNOWN_PROVIDER_LOGOS`, logo layanan tidak tercakup 30.5 ("Semua penyedia"). |
+| B7 | `components/settings/provider-quick-add.tsx:232` | Judul langkah "Connect {provider}" | MASUK (diperluas pemilik 2026-12-09) | Judul sheet berupa string pada API sheet bersama; memasang logo berarti mengubah API komponen sheet. Cukup logo di daftar B6. |
+| B8 | `components/settings/local-model-catalog.tsx:826` | Judul kartu "Get Ollama models" | MASUK (diperluas pemilik 2026-12-09) | `PaneCard.title` bertipe `string`; memasang logo berarti mengubah API `kit.tsx` yang dipakai semua pane. |
+| B9 | `components/settings/keys-section.tsx:415` (`tavily_api_key`, `brave_api_key`, `claude_code_oauth_token`) | Layanan pencarian web dan token agen | MASUK (diperluas pemilik 2026-12-09) | Bukan penyedia model; tidak ada di `KNOWN_PROVIDER_LOGOS`, logo layanan tidak tercakup 30.5 ("Semua penyedia"). |
 | B10 | `components/settings/providers-section.tsx:457` | Combobox "Provider" di form tambah/ubah penyedia | TIDAK PERLU | Kontrol form dengan teks pilihan; opsi bukan kartu/heading/mention. |
 | B11 | `components/settings/chat-section.tsx:124`, `local-model-catalog.tsx` (kalimat status/catatan), `keys-section.tsx:199,279,295` (konfirmasi, label aksesibilitas), `providers-section.tsx:225,247,272,309` | Nama penyedia di dalam kalimat, tooltip, `aria-label`, konfirmasi | TIDAK PERLU | Teks berjalan atau label aksesibilitas; logo di dalam kalimat tidak berguna. |
 | B12 | `components/model-picker.tsx` (tombol pemicu) | Tombol menampilkan nama model saja | TIDAK PERLU | Tidak menampilkan nama penyedia. |
@@ -32,8 +32,37 @@ Dokumen ini mendaftar semua tempat UI yang menampilkan nama penyedia/model dan a
 
 Pencarian (`provider`, `provider_id`, `providerId`, nama penyedia literal) di `components/` dan `routes/` di luar Settings tidak menemukan nama penyedia/model/konektor di: popover mention, chat block, header percakapan, penanda agen di transkrip, Inbox, Tasks, Knowledge, side chat, kartu artefak/sumber. Tidak ada elemen untuk diberi logo; menambahkan nama penyedia di sana berarti fitur baru, jadi TIDAK PERLU. Satu-satunya tempat non-Settings dengan nama penyedia adalah A1 dan A4.
 
+## (d) Produk dan layanan pihak ketiga selain penyedia model (perluasan 2026-12-09)
+
+Pemilik memperluas cakupan (item 90): B7, B8, B9 kini MASUK, ditambah produk/layanan pihak ketiga. Batas tetap: logo hanya dipasang di elemen yang SUDAH menampilkan nama; tanpa fitur, layar, atau perilaku baru. Id server MCP dan nama plugin ditentukan pengguna, jadi logo dipetakan lewat pengenal merek yang dikenal (nama cocok persis, huruf kecil); yang tidak dikenal memakai ikon generik yang sudah ada.
+
+| # | Lokasi | Elemen dan nama produk | Klasifikasi | Catatan |
+|---|---|---|---|---|
+| C1 | `settings/access-section.tsx:516` | Daftar server MCP: `{server.id}` | MASUK | Logo bila id dikenal (github, notion, slack, linear, dll.); lainnya ikon `Plug` generik. |
+| C2 | `settings/access-section.tsx:298` | Judul dialog "Configure {server.id}" | MASUK | Pemetaan sama dengan C1. |
+| C3 | `inspector/connectors-card.tsx:37` | Kartu Connectors: baris `{server.id}` dan tombol "Sign in to {id}" | MASUK | Logo di kiri nama; tombol tetap memakai `aria-label`. |
+| C4 | `settings/plugins-section.tsx:53,163,200` | Server MCP milik plugin dan baris plugin: `{plugin.name}` | MASUK | Hanya bila nama dikenal; plugin buatan sendiri tanpa logo. |
+| C5 | `knowledge/catalog-tab.tsx:34` | Entri katalog skill/server/plugin: `{item.name}` | MASUK | Pemetaan nama merek yang sama. |
+| C6 | `inspector/git-row.tsx:139,145,147` | "Connect GitHub" dan baris repo | MASUK | Ganti glyph lucide `Github` dengan logo GitHub (mono `currentColor`). |
+| C7 | `settings/remote-section.tsx:160` | Kartu Telegram (glyph buatan sendiri) | MASUK | Ganti `TelegramIcon` dengan logo resmi Telegram. |
+| C8 | `settings/whatsapp-card.tsx:68` | Kartu WhatsApp (glyph buatan sendiri) | MASUK | Ganti `WhatsAppIcon` dengan logo resmi WhatsApp. |
+| C9 | `settings/notifications-section.tsx:93` | Baris "Telegram notifications" | MASUK | Logo Telegram. |
+| C10 | `settings/email-card.tsx:38-79` | Baris Gmail dan "Connect Gmail", "Google sign-in client" | MASUK | Logo Gmail dan Google. |
+| C11 | `settings/google-section.tsx:286` | Kartu "Google Drive" dan heading klien OAuth Google | MASUK | Logo Google Drive (sudah ada `google-drive-icon.tsx`) dan Google. |
+| C12 | `files/save-menu.tsx:57`, `files/attach-menu.tsx` | "Save to Google Drive" | TIDAK PERLU | Sudah berlogo Drive berwarna (A-kategori); attach-menu hanya status teks. |
+| C13 | `settings/external-agents-section.tsx:42-77,161`, `style-dashboard.tsx:126,181`, `keys-section.tsx` (`claude_code_oauth_token`) | "Claude Code", "Codex" | MASUK | Logo Claude Code dan Codex (OpenAI) di baris/judul; B9 sebagian. |
+| C14 | `settings/keys-section.tsx` (`tavily_api_key`, `brave_api_key`) | Tavily, Brave Search (B9) | MASUK | Logo Tavily dan Brave. |
+| C15 | `settings/developer-section.tsx:30,136` | Label agen `openclaw`, `hermes`, `claude` | MASUK bila logo ada | Tanpa logo resmi: ikon generik, dilaporkan. |
+| C16 | `settings/browser-section.tsx:88-121` | "Playwright Extension", Edge, Chrome | MASUK | Logo Playwright, Microsoft Edge, Google Chrome. |
+| C17 | `provider-quick-add.tsx:232` | Judul "Connect {provider}" (B7) | MASUK | Logo di judul sheet; perlu prop ikon pada judul (lihat C18). |
+| C18 | `settings/local-model-catalog.tsx:826` | `PaneCard title="Get Ollama models"` (B8) | MASUK | Tambah prop `icon` opsional pada `PaneCard` (`kit.tsx`); default tidak berubah, jadi pane lain tidak terpengaruh. |
+| C19 | `settings/providers-section.tsx:363-370` | Label sumber harga models.dev, OpenRouter | TIDAK PERLU | Teks berjalan di catatan harga. |
+| C20 | `knowledge/tools-card.tsx:110`, `inbox-page.tsx:36`, `tasks/activity-tab.tsx:40` | "Manage MCP servers", ikon jenis (plugin/mcp), "Needs sign-in" | TIDAK PERLU | Kategori generik, bukan nama produk. |
+| C21 | Kartu interaktif Connect/Authorize/OAuth di chat (`question-card`, kartu aksi) | Tidak ada nama produk pihak ketiga | TIDAK PERLU | Pencarian `connect`, `authorize`, `oauth`, `sign in` di komponen chat hanya menemukan C3 (Inspector) dan C6; kartu chat tidak menampilkan nama produk, jadi tidak ada yang diberi logo. Menambahkan nama = fitur baru (DI LUAR PLAN). |
+| C22 | Obsidian, Notion, Slack, Linear, Discord, Figma, Supabase | Tidak ada string di kode UI | DI LUAR PLAN | Hanya muncul sebagai id MCP buatan pengguna (C1-C5); tidak diimplementasikan sebagai fitur. |
+
 ## Ringkasan
 
-- MASUK (diimplementasikan di PR ini): B1–B6.
-- DI LUAR PLAN (hanya dicatat): B7, B8, B9.
-- TIDAK PERLU: B10–B12 dan semua tempat non-Settings.
+- MASUK (diimplementasikan di PR ini): B1–B6; B7–B9 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (tahap kode dan logo baru menyusul).
+- TIDAK PERLU: B10–B12, C12, C19–C21 dan semua tempat non-Settings.
+- DI LUAR PLAN (hanya dicatat): C22.
