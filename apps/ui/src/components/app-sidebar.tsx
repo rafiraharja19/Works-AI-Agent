@@ -175,7 +175,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
           )}
         </div>
         {rail ? (
-          <IconButton label="Expand sidebar" showTooltip data-no-drag="" className="size-9 self-center" onClick={toggleRail}>
+          <IconButton label="Expand sidebar" size={36} showTooltip data-no-drag="" className="self-center" onClick={toggleRail}>
             <PanelLeftOpen aria-hidden="true" />
           </IconButton>
         ) : null}
