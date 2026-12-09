@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
+import { ProviderLogo } from "@/components/provider-logo";
 import { Badge, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -356,7 +357,8 @@ export function UsageSection() {
                     <td className="whitespace-nowrap py-2 pr-3">{row.day}</td>
                     <td className="py-2 pr-3">
                       <span className="font-mono text-footnote">{row.model_id}</span>
-                      <span className="ml-2 text-footnote text-muted-foreground" title={row.provider_id}>
+                      <span className="ml-2 inline-flex items-center gap-1 align-middle text-footnote text-muted-foreground" title={row.provider_id}>
+                        <ProviderLogo providerId={row.provider_id} />
                         {providerName(row.provider_id)}
                       </span>
                     </td>
