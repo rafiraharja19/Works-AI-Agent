@@ -26,6 +26,8 @@ export type ExplainNote = {
   /** Versi (maks 5, tertua dulu); `kind/title/body` di atas selalu cermin versi aktif `current`. */
   versions: ExplainVersion[];
   current: number;
+  /** Bendera backend (30.8a): catatan dipin tetap terlihat sebagai marker di mode fallback. Opsional/false bila server belum mengirim. */
+  pinned?: boolean;
 };
 
 export const MAX_EXPLAIN_NOTES = 20; // sama dengan explain_notes.MAX_TOTAL_NOTES
@@ -96,6 +98,7 @@ export function parseExplainNotes(raw: unknown): ExplainNote[] {
       ...(fromSelection && typeof quote === "string" && quote.trim() ? { quote: quote.trim() } : {}),
       versions,
       current: index,
+      ...(item.pinned === true ? { pinned: true } : {}),
     });
     if (notes.length >= MAX_EXPLAIN_NOTES) break;
   }

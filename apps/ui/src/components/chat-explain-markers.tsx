@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, CircleAlert, Lightbulb, Puzzle, Sparkles, SquareCode } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, Sparkles } from "lucide-react";
+import { KIND_ICON, KIND_LABEL } from "@/components/chat-explain-kinds";
 import { ChatSelectionToolbar, type ExplainRequest, type ExplainStatus } from "@/components/chat-selection-toolbar";
 import { ExplainRichText } from "@/components/explain-rich-text";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { findPhraseRange, matchNoteToBlock } from "@/lib/explain-anchor";
-import { againExplainNote, createExplainNote, deleteExplainNote, type ExplainResult } from "@/lib/explain-notes-api";
+import { ChatExplainMargin } from "@/components/chat-explain-margin";
+import { againExplainNote, createExplainNote, deleteExplainNote, pinExplainNote, type ExplainResult } from "@/lib/explain-notes-api";
 import { removeExplainNote, upsertExplainNote } from "@/lib/chat-store";
 import { stripInlineMarkdown } from "@/lib/math-text";
 import type { ChatMessage } from "@/lib/chat/types";
-import { explainAge, MAX_EXPLAIN_NOTES, type ExplainKind, type ExplainNote } from "@/lib/explain-notes";
+import { explainAge, MAX_EXPLAIN_NOTES, type ExplainNote } from "@/lib/explain-notes";
 
 /**
  * Mode Explain (14b.5a + 7.9a + 7.9b, menutup I9.1/crash #185): frasa `anchorQuote` (atau `quote` untuk catatan dari seleksi)
@@ -20,8 +22,6 @@ import { explainAge, MAX_EXPLAIN_NOTES, type ExplainKind, type ExplainNote } fro
  * bergantung pada geometri layout: penanda dipasang ke blok DOM lewat portal, dan pemasangan ulang hanya mengubah state bila
  * himpunan (kunci, elemen) benar-benar berbeda. Titik popover memuat/galat Explain dari seleksi dibaca sekali oleh toolbar.
  */
-const KIND_ICON: Record<ExplainKind, typeof Lightbulb> = { reason: Lightbulb, fun_fact: Sparkles, code_breakdown: SquareCode, context: Puzzle };
-const KIND_LABEL: Record<ExplainKind, string> = { reason: "Why", fun_fact: "Fun fact", code_breakdown: "Code breakdown", context: "Context" };
 const HIGHLIGHT = "explain-note";
 
 type Target = { key: string; messageId: string; note: ExplainNote; host: HTMLElement; range: Range | null };
@@ -63,7 +63,7 @@ function Marker({ note, visible, onOpen }: { note: ExplainNote; visible: boolean
       data-explain-marker={note.id}
       onClick={(event) => onOpen(event.currentTarget)}
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" className={note.pinned ? "fill-current" : undefined} />
     </IconButton>
   );
 }
@@ -244,7 +244,8 @@ function PendingCard({ pending, onClose, onRetry }: { pending: Pending; onClose:
   );
 }
 
-export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMessage[]; contentRef: RefObject<HTMLDivElement | null> }) {
+/** `margin` = mode kartu margin (syarat tampil dihitung pemanggil lewat `marginCardsAllowed`); selain itu marker + popover. */
+export function ChatExplainMarkers({ messages, contentRef, margin = false }: { messages: ChatMessage[]; contentRef: RefObject<HTMLDivElement | null>; margin?: boolean }) {
   const [targets, setTargets] = useState<Target[]>([]);
   const hosts = useRef(new Map<string, HTMLElement>());
 
@@ -326,7 +327,7 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     const column = contentRef.current;
     if (!column) return;
     const onClick = (event: MouseEvent) => {
-      if (!window.getSelection()?.isCollapsed) return;
+      if (margin || !window.getSelection()?.isCollapsed) return;
       const caret = caretAt(event.clientX, event.clientY);
       if (!caret) return;
       const hit = targets.find((target) => {
@@ -340,7 +341,7 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     };
     column.addEventListener("click", onClick);
     return () => column.removeEventListener("click", onClick);
-  }, [contentRef, targets]);
+  }, [contentRef, targets, margin]);
 
   // Explain dari seleksi (7.9b): kartu memuat/galat di titik seleksi, lalu popover catatan baru.
   const pendingSeq = useRef(0);
@@ -371,6 +372,12 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     return result;
   };
 
+  const onPin = async (target: Target): Promise<ExplainResult> => {
+    const result = await pinExplainNote(target.messageId, target.note.id, !target.note.pinned);
+    if (result.ok) upsertExplainNote(target.messageId, result.note);
+    return result;
+  };
+
   const statusOf = useCallback(
     (messageId: string): ExplainStatus => {
       const message = messages.find((item) => item.id === messageId);
@@ -388,7 +395,9 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
 
   return (
     <>
-      {targets.map(({ key, note, host, range }) => createPortal(<Marker note={note} visible={!range} onOpen={(el) => setOpen({ key, at: el })} />, host, key))}
+      {/* Fallback: marker terlihat bila frasa tidak ketemu atau catatan dipin (keputusan 1); mode margin: kartu menggantikan marker dan klik frasa. */}
+      {(margin ? [] : targets).map(({ key, note, host, range }) => createPortal(<Marker note={note} visible={!range || note.pinned === true} onOpen={(el) => setOpen({ key, at: el })} />, host, key))}
+      {margin ? <ChatExplainMargin contentRef={contentRef} targets={targets} onPin={onPin} onAgain={onAgain} onDelete={onDelete} /> : null}
       {open && openTarget ? <NoteCard key={open.key} target={openTarget} at={open.at} onClose={() => setOpen(null)} onDelete={onDelete} onAgain={onAgain} /> : null}
       {pending ? <PendingCard key={pending.id} pending={pending} onClose={() => setPending(null)} onRetry={() => void run({ messageId: pending.messageId, quote: pending.quote, at: pending.at })} /> : null}
       <ChatSelectionToolbar

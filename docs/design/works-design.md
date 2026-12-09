@@ -303,6 +303,7 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 | Badge | pil 11 px: netral, good, warn, bad, info | — |
 | Status dot | titik 8 px + teks 13 px | ok, peringatan, gagal, nonaktif |
 | Switch | 32×18, aksen saat nyala | nyala, mati, nonaktif |
+| Switch sm | 28×16, knob 12, untuk menu dan rail (`size="sm"`) | nyala, mati, nonaktif |
 | Segmented control | trek `surface-2`, tombol aktif latar kartu + bayangan tipis + 600; varian `fill` lebar penuh | tiap nilai terpilih |
 | Input / Textarea / Select | garis `border-emphasis`, radius 8 | kosong + placeholder, terisi, galat inline, nonaktif |
 | Card | kepala (judul 15 + catatan 12 + aksi kanan) lalu baris dipisah garis rambut; `pnote` 12 px di kaki | isi, kosong (`empty` 28 px tengah) |
@@ -323,6 +324,8 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 | Chip | pil garis kontrol 12 px; `on` latar aksen lembut | mati, nyala, terbuka |
 | Toast | kartu melayang 330 px, judul tebal + kalimat kecil | — |
 | Pesan kanal | bubble ponsel (saya biru, bot `surface`), tombol inline Telegram, balas angka WhatsApp | sesuai irisan |
+
+Baris sakelar di menu dan popover (menu ⋯, rail) memakai `Switch size="sm"` (28×16); `Switch` bawaan 32×18 hanya untuk Settings dan panel lebar.
 
 ## 9. Pola
 

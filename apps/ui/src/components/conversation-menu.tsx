@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowDownToLine, Bookmark, Coffee, Download, GitFork, ListChecks, MessageSquare, Minimize2, MoreHorizontal, Pencil, Play, Target, VenetianMask } from "lucide-react";
+import { Archive, ArrowDownToLine, Bookmark, Coffee, Download, GitFork, ListChecks, MessageSquare, Lightbulb, Minimize2, MoreHorizontal, Pencil, Play, Target, VenetianMask } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import type { ConversationExportFormat } from "@/lib/chat-export";
+import { useMarginExplain, writeMarginExplain } from "@/lib/margin-explain";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,6 +67,7 @@ function useKeepAwake() {
 export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCompact, onRunInBackground, onExport, onIncognito, incognito = false, onChapters, hasChapters = false }: ConversationMenuProps) {
   const [dialog, setDialog] = useState<"rename" | "goal" | "export" | null>(null);
   const keepAwake = useKeepAwake();
+  const marginExplain = useMarginExplain();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hasConversation = Boolean(conversation);
   return (
@@ -78,7 +80,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" wide>
-          {/* KT-5, C-03: 12 butir tetap di menu utama; kelompok dipisah garis. */}
+          {/* KT-5, C-03: 13 butir tetap di menu utama (sakelar Margin Explain ikut grup sakelar, 30.8b); kelompok dipisah garis. */}
           <DropdownMenuItem disabled={!onSideChat} onSelect={() => onSideChat?.()}>
             <MessageSquare aria-hidden="true" />
             Side chat
@@ -126,6 +128,11 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
               <Switch size="sm" checked={keepAwake.value} onCheckedChange={() => {}} tabIndex={-1} aria-hidden="true" className="pointer-events-none" />
             </DropdownMenuItem>
           ) : null}
+          <DropdownMenuItem role="menuitemcheckbox" aria-checked={marginExplain} onSelect={(event) => { event.preventDefault(); writeMarginExplain(!marginExplain); }}>
+            <Lightbulb aria-hidden="true" />
+            <DropdownMenuItemText description="Notes beside the text">Margin Explain</DropdownMenuItemText>
+            <Switch size="sm" checked={marginExplain} onCheckedChange={() => {}} tabIndex={-1} aria-hidden="true" className="pointer-events-none" />
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!onExport} onSelect={() => setDialog("export")}>
             <Download aria-hidden="true" />
