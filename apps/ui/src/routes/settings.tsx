@@ -6,7 +6,7 @@ import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageS
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
-import { PaneNav, isNewIn, revealInScroller } from "@/components/settings/pane-nav";
+import { isNewIn, revealInScroller } from "@/components/settings/pane-nav";
 import { AutomationsSection } from "@/components/settings/automations-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
@@ -63,9 +63,6 @@ const PANES = [
   { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection, blurb: "Check that Works is healthy and turn on Developer mode." },
   { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection, blurb: "Tools for building on top of Works, such as its connector server." },
 ] as const satisfies readonly Pane[];
-
-/** Pane panjang yang mendapat navigasi antarkartu (14g). Models & keys keluar sejak 22.2-r (satu segmen tampil sekaligus). Developer menyusul setelah L4.5 (berkasnya sedang dikerjakan jalur B). */
-const LONG_PANES: ReadonlySet<string> = new Set(["access", "subagents"]);
 
 type PaneId = (typeof PANES)[number]["id"];
 
@@ -194,8 +191,10 @@ function SettingsPage() {
         >
           {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
           <nav ref={paneList} aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
-            <DialogPrimitive.Title className="m-0 hidden px-2.5 pb-3 pt-0.5 text-headline font-semibold md:block">Settings</DialogPrimitive.Title>
-            <div className="relative mx-0.5 mb-1.5 hidden md:block">
+            {/* Judul dan kolom cari tetap di atas saat daftar pane bergulir (B5). */}
+            <div className="sticky top-0 -mx-2 -mt-3.5 hidden bg-surface px-2 pb-1.5 pt-3.5 md:block">
+            <DialogPrimitive.Title className="m-0 px-2.5 pb-3 pt-0.5 text-headline font-semibold">Settings</DialogPrimitive.Title>
+            <div className="relative mx-0.5">
               <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
               <input
                 type="search"
@@ -218,6 +217,7 @@ function SettingsPage() {
                 }}
                 className="h-[30px] w-full rounded-control border-[0.5px] border-(--border-strong) bg-background pl-7 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
+            </div>
             </div>
             {searching ? (
               <div id="settings-results" role="listbox" aria-label="Search results">
@@ -282,7 +282,6 @@ function SettingsPage() {
               </DialogPrimitive.Close>
             </div>
             <div ref={body} className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
-              {LONG_PANES.has(active.id) ? <PaneNav body={body} paneId={active.id} /> : null}
               <Active />
             </div>
           </div>
