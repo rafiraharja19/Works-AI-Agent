@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, PaneHeading, QueryState, textareaClass, useAction } from "@/components/kit";
-import { RemembersCard } from "@/components/settings/remembers-card";
 import { LearningCard } from "@/components/settings/learning-card";
 import { personalApi, type PersonalDocument, type PersonalKey, type PersonalVersion } from "@/lib/settings-api";
 import { formatWhen } from "@/lib/format-when";
@@ -112,9 +111,6 @@ export function PersonalSection() {
           </>
         ) : null}
       </QueryState>
-      <div className="mb-3">
-        <RemembersCard />
-      </div>
       <div className="flex flex-col gap-3">
         <LearningCard />
       </div>

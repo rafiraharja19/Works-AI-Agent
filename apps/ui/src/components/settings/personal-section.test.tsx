@@ -27,6 +27,13 @@ describe("Personal pane", () => {
     expect((screen.getByLabelText(/^Persona/) as HTMLTextAreaElement).value).toBe("");
   });
 
+  it("no longer shows the What Works remembers card", async () => {
+    stubBackend({ "GET /api/personal": ALL, "GET /api/personal/about_me/history": VERSIONS, "GET /api/personal/persona/history": { versions: [] } });
+    renderWithApp(<PersonalSection />);
+    await screen.findByLabelText(/^About you/);
+    expect(screen.queryByText("What Works remembers")).toBeNull();
+  });
+
   it("hosts the Learning card with its weekly summary", async () => {
     stubBackend({
       "GET /api/personal": ALL,
