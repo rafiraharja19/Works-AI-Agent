@@ -186,7 +186,7 @@ Path relatif ke `src/renderer/src/components/settings/`. Tampilan mengikuti mock
 | Agents (`agents/`) | Default agent; Open agents as (Chat/Terminal, per agent, KO-9); katalog per agent (terdeteksi, versi, Install, path binary, argumen, env, chip izin); status hooks (off = hook terkelola dicopot); cek update CLI. Tanpa Full access (T-1) dan tanpa trust folder (T-3) | 37.11c *(baru)* |
 | Orchestration (`orchestration/`) | Nested worker depth (bawaan 1), Auto-close finished workers (2 menit); Works menambah batas worker serentak (bawaan 4, Orca hardcode `MAX_CONCURRENT_DEFAULT`) dan ambang circuit breaker hanya-baca (3). Tanpa coordinator approvals (T-2) | 39.7b |
 | Chat UI (`chat/`) | Queue follow-ups, Stop idle agents after, resume setelah restart, env shell allowlist, turn diffs/PR/CI lines; lanjut saat limit reset dan compact idle = opsional, mati bawaan (K-23) | 37.11 |
-| AI Provider Accounts (`accounts/providers/Antigravity*`) | Baris CLI `agy` (terpasang, versi, update), akun Google hanya-baca, notice `AGY_ADC_AUTH`; Works tidak menyimpan token | 40.4 |
+| AI Provider Accounts (`accounts/providers/Antigravity*`) | Baris CLI `agy` (terpasang, versi, update) di 37.11c; akun Google hanya-baca dan notice `AGY_ADC_AUTH` di 40.4; Works tidak menyimpan token | 37.11c, 40.4 |
 | MCP servers (`mcp-servers/`) | Toggle server per agent, konfirmasi sebelum mengubah berkas MCP milik agent, pindah ke Works dengan backup | 37.5 |
 | Bots (`bots/`) | Izin awal per Bot ("Own settings" / selalu mulai di mode X), tools turunan hanya-baca; Works menambah allowlist Bot↔Bot per Bot + batas laju (Orca hanya switch per komputer) | 35.x, 39.7b |
 | Notifications (`notifications/`) | Agent needs input, Agent task complete, suppress while focused | 34.5c, 39.3 |

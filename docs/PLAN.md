@@ -89,7 +89,20 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
 Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 hanya butuh 3).
 
-## Urutan berikutnya
+## Urutan berikutnya (2026-12-09)
+Urutan kerja aktif, dari fondasi ke permukaan. Rincian irisan dan gelombang ada di [design/rencana-fase-27-36.md](design/rencana-fase-27-36.md) §5 dan [design/rencana-fase-25-34.md](design/rencana-fase-25-34.md) §4; status hanya di tabel fase. Aturan Adopsi Orca (Aturan kerja) berlaku di semua langkah.
+
+| Langkah | Fase | Jalur paralel yang boleh (berkas berbeda) | Catatan efisiensi |
+|---|---|---|---|
+| 1 | 27 → 28 → 29 → 30 → 31 | 26b, 26c backend; 26c.3 setelah 29 | 31.3 menyalin `agent-cli-update` Orca dan menjadi dasar 37.11c serta 36.1 |
+| 2 | 32 (rilis 1.13.0 di 32.8) | R (riset) kapan saja | — |
+| 3 | 33 → 34 (rilis 1.13.1) | — | 34.4 PTY → 34.5b hook → 34.5c agent di terminal; hook per peluncuran, tanpa ubah konfigurasi global |
+| 4 | 35 (Bot) ∥ 37 (mesin CLI) | 35 di `bots`/`bot_policy`, 37 di `cli_engine/`; 37.11b menunggu 35.3 | Status CLI hanya di 37.11c; 40.4 menautkan ke sana |
+| 5 | 36 (setelah 34, 35) ∥ 38 (setelah 37) | — | 36.1 memakai updater 31.3 dan batas PTY 34.4 |
+| 6 | 39 (setelah 35, 37) | — | Satu model orkestrasi (39.1a–39.3b) dipakai sesi worktree, `dispatch_bot`, dan Bot↔Bot; pane Orchestration 39.7b |
+| 7 | 40 → 41 → 42 | — | 40.1 hanya dialek di atas ACP 37.6a |
+
+## Urutan awal (sejarah, Tahap A–C 2026-10)
 **Keputusan pemilik (2026-10-20):** (1) merge ke `main` **cepat**: setelah suite offline hijau + B0 + B1, uji nyata lain di `main` lewat cabang `fix-*`; (2) uji nyata B2–B8 **tidak** lewat skrip sementara, tetapi menjadi gerbang sub-fase 8 yang memakai fiturnya (sekali uji, lewat UI); (3) UI desktop = **SPA statis** (fungsi server TanStack Start dihapus, semua data lewat FastAPI lokal); (4) teks UI **bahasa Inggris saja**, i18n dihapus (bisa ditambah lagi nanti); pesan galat backend tetap seperti sekarang.
 **Aturan cabang:** setelah A5 semua pekerjaan (termasuk side chat) bercabang dari `main`; tidak ada lagi cabang bertumpuk di atas cabang fase lain.
 
