@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Folders, Github, GitBranch } from "lucide-react";
+import { Check, Folders, GitBranch } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { RailRow } from "@/components/inspector/session-rail";
@@ -8,6 +8,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { ApiError, apiJson } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/provider-logo";
 
 type GitInfo = { branch: string; is_worktree: boolean; repo: string | null; branches: string[]; worktrees: { path: string; branch: string; head: string }[] };
 type PrStatus =
@@ -136,13 +137,15 @@ export function GitRow({ conversationId, pending, folder }: { conversationId: st
           ) : null}
         </RailRow>
         {info.repo && pr?.github !== "not_connected" ? (
-          <RailRow icon={Github}>
+          <RailRow>
+            <BrandLogo name="github" size="sm" />
             <span className="min-w-0 truncate">{info.repo}</span>
           </RailRow>
         ) : null}
       </div>
       {pr?.github === "not_connected" ? (
-        <RailRow icon={Github}>
+        <RailRow>
+          <BrandLogo name="github" size="sm" />
           <UnstyledButton type="button" className="rounded-control text-caption text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/skills-tools", search: { tab: "catalog", item: pr.catalog_id } })}>
             Connect GitHub
           </UnstyledButton>

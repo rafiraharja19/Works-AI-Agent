@@ -192,6 +192,7 @@ export function ProviderSheet({
   );
 
   let title = "Add a provider";
+  let titleLogoId: string | null = null;
   let sub = "Step 1 of 3 · Choose where the models run";
   let body: ReactNode = null;
   let left: ReactNode = null;
@@ -232,6 +233,7 @@ export function ProviderSheet({
     main = { label: "Continue", disabled: !pick, onClick: () => pick && go(2) };
   } else if (step === 2 && pick) {
     title = `Connect ${pick.name}`;
+    titleLogoId = pick.id;
     sub = `Step 2 of 3 · ${pick.local ? "Check the address" : "Paste your API key"}`;
     body = pick.local ? (
       <form
@@ -371,7 +373,10 @@ export function ProviderSheet({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent data-sheet="provider" className="flex max-h-[88dvh] max-w-lg flex-col gap-0 p-0">
         <header className="px-4 pb-2 pt-3.5 pr-12">
-          <DialogTitle className="text-headline font-semibold">{title}</DialogTitle>
+          <DialogTitle className="inline-flex items-center gap-2 text-headline font-semibold">
+            {titleLogoId ? <ProviderLogo providerId={titleLogoId} /> : null}
+            {title}
+          </DialogTitle>
           <DialogDescription className="mt-0.5 text-footnote text-muted-foreground">{sub}</DialogDescription>
         </header>
         <div className="min-h-0 flex-1 overflow-auto px-4 pb-3 pt-1">{body}</div>

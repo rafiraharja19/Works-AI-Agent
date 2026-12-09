@@ -5,6 +5,7 @@ import { InspectorCard } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { mcpApi, type McpServer } from "@/lib/settings-api";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/provider-logo";
 
 type State = { label: string; tone: string; dot: string; signIn: boolean };
 
@@ -34,6 +35,7 @@ export function ConnectorsCard() {
           return (
             <li key={server.id} className="flex items-center gap-2 text-footnote">
               <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", state.dot)} />
+              <BrandLogo name={server.id} />
               <span className="min-w-0 flex-1 truncate text-foreground">{server.id}</span>
               {state.signIn ? (
                 <Button variant="secondary" size={24} aria-label={`Sign in to ${server.id}`} onClick={() => signIn.mutate(server.id)} disabled={signIn.isPending}>

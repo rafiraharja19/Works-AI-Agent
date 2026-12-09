@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, KeyRound } from "lucide-react";
@@ -118,7 +119,14 @@ function BrowserCard() {
         </Row>
         {personal ? (
           <>
-            <Row label="Playwright Extension" description={data?.extension_help ?? "Install it once in the browser you use every day and keep that browser open. The first connection asks you to allow it there."}>
+            <Row
+              label={
+                <span className="inline-flex items-center gap-2">
+                  <BrandLogo name="playwright" />
+                  Playwright Extension
+                </span>
+              }
+              description={data?.extension_help ?? "Install it once in the browser you use every day and keep that browser open. The first connection asks you to allow it there."}>
               {data?.extension === "connected" ? <Badge tone="good">Connected</Badge> : data?.extension === "missing" ? <Badge tone="bad">Not found</Badge> : <Badge tone="neutral">Not checked yet</Badge>}
               <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className="text-muted-foreground underline underline-offset-4">
                 Get the extension

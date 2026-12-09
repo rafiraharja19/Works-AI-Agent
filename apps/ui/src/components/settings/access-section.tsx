@@ -7,6 +7,7 @@ import { foldersApi, mcpApi, outsideApi, mcpApprovalText, mcpCommandLine, mcpRis
 import { Badge, Field, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Folder, FolderX, Plug, Settings } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { BrandLogo } from "@/components/provider-logo";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -295,7 +296,10 @@ function McpConfigureDialog({ server, open, onClose, onChanged }: { server: McpS
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Configure {server.id}</DialogTitle>
+          <DialogTitle className="inline-flex items-center gap-2">
+            <BrandLogo name={server.id} />
+            Configure {server.id}
+          </DialogTitle>
           <DialogDescription>Values are stored encrypted on this computer and are never shown again.</DialogDescription>
         </DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto">
@@ -512,6 +516,7 @@ function McpCard() {
                   <li key={server.id} className="border-t-[0.5px] border-border text-callout">
                     <div className="flex min-h-10 items-center gap-2.5 px-3.5">
                     <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${MCP_DOT[state.tone]}`} />
+                    <BrandLogo name={server.id} />
                     <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-[1.35]">
                       <span className="truncate">{server.id}</span>
                       {state.reason ? <span className="text-footnote text-muted-foreground">{state.reason}</span> : null}

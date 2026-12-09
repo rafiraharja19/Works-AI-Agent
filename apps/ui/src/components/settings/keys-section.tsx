@@ -11,7 +11,7 @@ import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { confirmAction } from "@/lib/confirm";
 import { providersApi, secretsApi, type Provider, type ProviderKey, type SecretStatus } from "@/lib/settings-api";
-import { ProviderLogo } from "@/components/provider-logo";
+import { BrandLogo, ProviderLogo } from "@/components/provider-logo";
 
 const KEYS_PAGE_SIZE = 8;
 
@@ -420,7 +420,7 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <span className="inline-flex items-center gap-1.5 text-foreground">
-            {KEY_PROVIDER[secret.name] ? <ProviderLogo providerId={KEY_PROVIDER[secret.name]!} /> : null}
+            {KEY_PROVIDER[secret.name] ? <ProviderLogo providerId={KEY_PROVIDER[secret.name]!} /> : <BrandLogo name={secret.name} />}
             {text.label}
           </span>
           {text.hint ? <span className="text-footnote text-muted-foreground">{text.hint}</span> : null}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { hasProviderSvg, KNOWN_PROVIDER_LOGOS, OFFICIAL_LOGOS, providerGroupLabel, ProviderLogo } from "@/components/provider-logo";
+import { BrandLogo, BRAND_LOGOS, hasBrandLogo, hasProviderSvg, KNOWN_PROVIDER_LOGOS, OFFICIAL_LOGOS, providerGroupLabel, ProviderLogo } from "@/components/provider-logo";
 
 afterEach(cleanup);
 
@@ -61,5 +61,25 @@ describe("ProviderLogo (25d.3)", () => {
     expect(providerGroupLabel("anthropic")).toBe("Anthropic");
     expect(providerGroupLabel("acme-gateway")).toBe("acme-gateway");
     expect(providerGroupLabel("")).toBe("Other");
+  });
+});
+
+describe("BrandLogo (30.5b)", () => {
+  it("tiap merek dikenal dirender sebagai logo dekoratif", () => {
+    for (const id of Object.keys(BRAND_LOGOS)) {
+      const { container, unmount } = render(<BrandLogo name={id} />);
+      const mark = container.querySelector(`[data-provider-logo="${id}"]`);
+      expect(mark, id).not.toBeNull();
+      expect(mark?.getAttribute("aria-hidden")).toBe("true");
+      unmount();
+    }
+  });
+  it("alias dan huruf besar dipetakan; nama tak dikenal memakai fallback", () => {
+    expect(hasBrandLogo("Claude-Code")).toBe(true);
+    expect(hasBrandLogo("tavily_api_key")).toBe(true);
+    expect(hasBrandLogo("constructor")).toBe(false);
+    const { container } = render(<BrandLogo name="my-own-server" fallback={<i data-testid="fb" />} />);
+    expect(container.querySelector("[data-testid=fb]")).not.toBeNull();
+    expect(container.querySelector("[data-provider-logo]")).toBeNull();
   });
 });

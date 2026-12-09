@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
+import { GoogleDriveIcon } from "@/components/files/google-drive-icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
@@ -173,7 +175,7 @@ export function GoogleSection() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="Google sign-in">
+      <PaneCard title="Google sign-in" icon={<BrandLogo name="google" />}>
         <PaneQuery query={query}>
           {data ? (
             clientSet ? (
@@ -283,7 +285,7 @@ export function GoogleSection() {
         </PaneQuery>
       </PaneCard>
 
-      <PaneCard title="Google Drive">
+      <PaneCard title="Google Drive" icon={<GoogleDriveIcon aria-hidden="true" className="icon-md shrink-0" />}>
         <PaneNote>
           Pick files from Drive in the attach menu and save downloads to Drive. Works only sees files you pick or files it saves (scope
           drive.file).

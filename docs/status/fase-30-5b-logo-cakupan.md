@@ -18,3 +18,6 @@ Sisa pekerjaan, urut:
 
 ## Langkah 2 selesai (sesi lanjutan)
 Logo baru di `assets/logos/` (sanitasi + PROVENANCE + penjaga di `provider-logo-provenance.test.ts` + THIRD_PARTY_NOTICES): Orca 12 (chrome, edge, brave, gitlab, notion, playwright, slack, supabase, google, gmail, hermes.png, openclaw.png), simple-icons 4 (github, telegram, whatsapp, linear; mono), lobe-icons 1 (tavily). Claude Code=anthropic.svg, Codex=openai.svg, Drive=`google-drive-icon.tsx` (tanpa berkas baru). Tetap generik: id agen lain di developer-section, MCP/plugin tak dikenal. Berikutnya: Langkah 3 (pasang).
+
+## Langkah 3 kode terpasang (belum screenshot/Electron)
+`BrandLogo` + `BRAND_LOGOS` di `provider-logo.tsx` (alias claude-code, tavily_api_key, dll.; id tak dikenal = tanpa logo). `PaneCard` dapat prop `icon` (aditif). Terpasang: C1-C5 (access, connectors-card, plugins, catalog-tab), C6 git-row, C7/C8 badge Telegram/WhatsApp, C9, C10, C11, C13 (external-agents, developer-section; style-dashboard hanya kalimat = dilewati), C14/B9 keys, C16 Playwright (Edge/Chrome hanya di kalimat = dilewati), B7 judul Connect, B8 Get Ollama models. Vitest settings/inspector/knowledge lulus, tsc dan eslint bersih. Sisa: perluas `apps/desktop/test/30-5b-logo-cakupan-interaksi.mjs`, screenshot, rencana-fase-27-36 C1, deskripsi PR, CI.

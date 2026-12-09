@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ProviderLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -823,7 +824,7 @@ export function OllamaCatalogCard({
   const note = pull?.state === "running" ? "1 downloading" : count ? `${count} in catalog` : undefined;
 
   return (
-    <PaneCard id="ollama-catalog-card" title="Get Ollama models" note={note}>
+    <PaneCard id="ollama-catalog-card" title="Get Ollama models" icon={<ProviderLogo providerId="ollama" />} note={note}>
       <LocalModelCatalog mode="card" registeredIds={registeredIds} onModelReady={onModelReady} onChooseRole={onChooseRole} />
       <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">
         {`Downloads go to Ollama's model folder${diskFree != null ? `, ${formatBytes(diskFree)} free` : ""}. Only models in this list can be downloaded here.`}
