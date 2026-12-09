@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { routeTree } from "@/routeTree.gen";
+import { stubBackend } from "@/test/render";
+
+const notifyError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/notify", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/notify")>()), notify: { error: notifyError, undo: vi.fn() } }));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= () => undefined;
+  Element.prototype.scrollTo ??= () => undefined;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  notifyError.mockClear();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+async function open(withMessages: boolean) {
+  vi.stubEnv("VITE_CONVERSATION_TREE", "false");
+  const now = "2026-11-15T00:00:00Z";
+  const conversation = { id: "c1", title: "Tes", archived: false, pinned: false, unread: false, ai_status: "idle", ai_status_at: now, running_summary: null, summary_upto: null, last_message_at: now, created_at: now, updated_at: now };
+  const row = (id: string, role: string, content: string) => ({ id, conversation_id: "c1", role, content, artifacts: null, attachments: null, images: null, image_url: null, model: null, response_protocol_version: 1, route: null, segments: null, sources: null, stages: null, created_at: now });
+  stubBackend(withMessages ? { "GET /api/conversations/latest": { conversation }, "GET /api/conversations/c1/messages": { messages: [row("m1", "user", "Halo"), row("m2", "assistant", "Hai")] } } : { "GET /api/conversations/latest": { conversation: null } });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ["/chat"] }) });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  if (withMessages) await screen.findByText("Hai", undefined, { timeout: 15_000 });
+  else await screen.findByRole("textbox", undefined, { timeout: 15_000 });
+}
+
+// Fase 30.2: seluruh inspector (components/inspector/) mati di New Chat dan tetap ada di percakapan nyata.
+describe("inspector gating", () => {
+  it("New Chat: tanpa rail, kartu, toggle, atau toolbar", async () => {
+    await open(false);
+    expect(document.querySelector("[data-session-rail]")).toBeNull();
+    expect(document.querySelector("[data-rail-toggle]")).toBeNull();
+    expect(screen.queryByText("Connectors")).toBeNull();
+    expect(document.querySelector("header.app-toolbar")).toBeNull();
+  });
+});

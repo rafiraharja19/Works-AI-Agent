@@ -83,6 +83,7 @@ async function suite(theme, width, convId) {
   }
   console.log("  INFO", await ev(`location.hash + " " + [...document.querySelectorAll("header.app-toolbar")].map((h) => h.innerText.slice(0, 40)).join("|")`));
   check(`${tag}: New Chat tanpa toolbar`, await ev(`!document.querySelector("header.app-toolbar")`));
+  check(`${tag}: New Chat tanpa inspector (rail, toggle, kartu Connectors)`, await ev(`!document.querySelector("[data-session-rail], [data-rail-toggle]") && !/Connectors/.test(document.body.innerText)`));
   check(`${tag}: tanpa scroll horizontal (New Chat)`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
   await shot(`${tag}-new-chat`);
   await ev(`location.hash = ${JSON.stringify(`#/chat?c=${convId}`)}`);

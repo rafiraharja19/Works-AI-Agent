@@ -12,3 +12,9 @@
 ## Verifikasi
 - Vitest `chat-dock`, `inspector`, `routes/chat`: 84 lulus. Lint 0 galat. `tsc`: hanya galat lingkungan `@radix-ui/react-context-menu` (node_modules bersama main checkout tak memuatnya, bukan dari irisan ini).
 - Electron `apps/desktop/test/30-2-shell-chat-interaksi.mjs`: 49/49, terang+gelap x 720/1280/1920; screenshot di `docs/design/screenshots/fase-30-2-shell-chat/`.
+
+## Perbaikan item 83: inspector mati di New Chat
+- `routes/chat.tsx`: satu gerbang `inspectorOff = isLanding && !openingConversation`. Di New Chat `SessionRail` (dan semua kartu `components/inspector/*`, termasuk `ConnectorsCard`) tidak dirender sehingga tak ada pemanggilan datanya; `railShown` false; toggle rail (`ChatToolbarActions`, prop `onToggleRail` kini opsional) tidak dirender; item menu "Background tasks" nonaktif. Tidak ada pintasan keyboard inspector (Ctrl+\ = sidebar). Setelah pesan pertama perilaku tak berubah. Incognito tanpa pesan ikut aturan New Chat.
+- Uji penjaga: `routes/chat-inspector-gating.test.tsx` (New Chat tanpa rail/toggle/Connectors/toolbar) dan `routes/chat-inspector-gating-conversation.test.tsx` (percakapan nyata: toggle dan rail ada). Dipisah per berkas karena state route bocor antar uji.
+- Rujukan desain: `docs/design/mockup-acuan.md`; `D:\Obsidian-Vaults\mockup-works-unified.html` (ChatLandingState/BotFirstScreen) dan `mockup-workspace-tabs-orca-works.html` tidak menggambar inspector/rail pada New Chat (diam), konsisten dengan permintaan pemilik.
+- Electron: 55/55, screenshot New Chat diambil ulang (terang/gelap x 720/1280/1920).

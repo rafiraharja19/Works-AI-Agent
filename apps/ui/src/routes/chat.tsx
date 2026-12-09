@@ -358,7 +358,7 @@ function BotPage() {
     observer.observe(dock);
     return () => observer.disconnect();
   });
-  const railShown = railOpen && !railAutoClosed;
+  const railWanted = railOpen && !railAutoClosed;
   const toggleRail = () => {
     // Rail tertutup otomatis: toggle membukanya lagi (pilihan tersimpan sudah "buka").
     if (railAutoClosed) {
@@ -423,6 +423,9 @@ function BotPage() {
     }
   }, [messages, artifactEntries, conversationId, previewFile]);
   const isLanding = messages.length === 0 && !chatStreaming ;
+  // New Chat (landing): seluruh inspector (rail, kartu, toggle, menu Background tasks) mati; hidup lagi setelah pesan pertama.
+  const inspectorOff = isLanding && !openingConversation;
+  const railShown = railWanted && !inspectorOff;
   // Landing -> percakapan (L4.1): composer turun dari posisi tengah, sapaan memudar; reduced motion tanpa animasi.
   const wasLandingRef = useRef(isLanding);
   const [greetingGhost, setGreetingGhost] = useState<typeof landingSnapshot.greeting>(null);
@@ -933,13 +936,13 @@ function BotPage() {
           <ChatToolbarActions
             conversationId={incognito ? null : conversationId}
             railOpen={railShown}
-            onToggleRail={toggleRail}
+            onToggleRail={inspectorOff ? undefined : toggleRail}
             running={chatStreaming}
             menu={
               <>
             <ConversationMenu
               conversation={incognito || !activeConversation ? null : activeConversation}
-              onBackgroundTasks={() => {
+              onBackgroundTasks={inspectorOff ? undefined : () => {
                 setRailOpen(true);
                 setRailAutoClosed(false);
                 writeRailOpen(true);
@@ -972,7 +975,7 @@ function BotPage() {
               main={
                 <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
                   {centerColumn}
-              <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
+              {!inspectorOff && <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
                 <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
@@ -999,7 +1002,7 @@ function BotPage() {
                 />
                 <SourcesCard messages={messages} />
                 <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
-              </SessionRail>
+              </SessionRail>}
                 </div>
               }
               panel={
