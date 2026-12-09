@@ -1,4 +1,4 @@
-/** Fase 29.9c: tombol Restore/Delete dialog arsip chat = 36 px; terang/gelap x 720/1280/1920. */
+/** Fase 29.9c: tombol Restore/Delete dialog arsip chat = 32 px; terang/gelap x 720/1280/1920. */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -70,7 +70,7 @@ async function suite(theme, width) {
   check(`${tag}: dialog arsip terbuka`, Boolean(open));
   if (!open) return;
   const dims = await ev(`[...document.querySelectorAll("[data-chat-archive] ul button[aria-label^='Restore'], [data-chat-archive] ul button[aria-label^='Delete']")].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)].join("x"); })`);
-  check(`${tag}: Restore/Delete ${width < 768 ? "40x40 (aturan sentuh <768px)" : "36x36"}`, dims.length > 0 && dims.every((d) => d === (width < 768 ? "40x40" : "36x36")), dims.join(","));
+  check(`${tag}: Restore/Delete 32x32`, dims.length > 0 && dims.every((d) => d === "32x32"), dims.join(","));
   check(`${tag}: tema ${theme}`, (await ev(`document.documentElement.dataset.theme`)) === theme, await ev(`getComputedStyle(document.body).backgroundColor`));
   check(`${tag}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= innerWidth`));
   await shot(`${tag}-dialog-arsip`);

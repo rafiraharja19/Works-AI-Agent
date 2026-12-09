@@ -203,7 +203,7 @@ export function ChatArchiveDialog({
                     </Button>
                     <IconButton
                       variant="secondary"
-                      size={36}
+                      data-archive-action=""
                       disabled={busy}
                       label={`${"Restore"}: ${row.title || "New chat"}`}
                       onClick={() => void mutate(() => services.change(row, false))}
@@ -212,7 +212,7 @@ export function ChatArchiveDialog({
                     </IconButton>
                     <IconButton
                       variant="secondary"
-                      size={36}
+                      data-archive-action=""
                       disabled={busy}
                       label={`${"Delete"}: ${row.title || "New chat"}`}
                       onClick={() => setDeleteTarget(row)}
