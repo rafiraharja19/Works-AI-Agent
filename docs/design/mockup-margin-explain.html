@@ -208,7 +208,7 @@ function pop(id){const n=NOTES[id];return `<div class="pop" data-pop="${id}" rol
 function menuHtml(on){const it=(t,d)=>`<div class="it"><span class="l">${t}${d?`<small>${d}</small>`:''}</span></div>`;
  return `<div class="menu" role="menu" aria-label="Conversation menu">${it('Side chat')}${it('Background tasks')}${it('Plan')}${it('Set goal')}${it('Shorten history')}<hr>
  <div class="it" role="menuitemcheckbox" aria-checked="false"><span class="l">Keep computer awake<small>Only while this chat runs</small></span><span class="sw" aria-checked="false"></span></div>
- <div class="it new" role="menuitemcheckbox" aria-checked="${on}"><span class="l">Margin Explain<span class="tag">NEW</span><small>Show Explain notes beside the text when there is room</small></span><span class="sw" aria-checked="${on}"></span></div><hr>
+ <div class="it new" role="menuitemcheckbox" aria-checked="${on}"><span class="l">Margin Explain<span class="tag">NEW</span><small>Notes beside the text</small></span><span class="sw" aria-checked="${on}"></span></div><hr>
  ${it('Export')}${it('Rename')}${it('Branch from here')}${it('Archive')}${it('New incognito chat')}</div>`}
 
 function render(){

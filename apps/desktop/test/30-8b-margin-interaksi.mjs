@@ -151,6 +151,18 @@ try {
     await sleep(500);
     report[`${theme}-toggle`].on = await state();
   }
+  // Menu ⋯ (deskripsi tidak terpotong) di lebar sempit/menengah, terang+gelap.
+  for (const theme of ["light", "dark"]) {
+    for (const width of [720, 1280]) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      await ev(`localStorage.setItem("works.theme", ${JSON.stringify(theme)}); localStorage.removeItem("works.marginExplain")`);
+      await go(`#/chat?c=${convId}`);
+      await click(`document.querySelector("button[aria-label='Chat actions']")`);
+      await sleep(400);
+      report[`${theme}-${width}-menu`] = await ev(`(() => { const d = [...document.querySelectorAll("[role='menuitemcheckbox']")].find((e) => /Margin Explain/.test(e.textContent))?.querySelector("p,span+span,span:last-child"); const all = [...document.querySelectorAll("[role='menuitemcheckbox'] *")].find((e) => e.children.length === 0 && e.textContent === "Notes beside the text"); return all ? all.scrollWidth <= all.clientWidth : null; })()`);
+      await shot(`${theme}-${width}-5-menu-on`);
+    }
+  }
   // Resize bolak-balik 1488 <-> 1712 <-> 720 tanpa galat konsol.
   const before = report.errors.length;
   for (let round = 0; round < 6; round += 1) {

@@ -130,7 +130,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           ) : null}
           <DropdownMenuItem role="menuitemcheckbox" aria-checked={marginExplain} onSelect={(event) => { event.preventDefault(); writeMarginExplain(!marginExplain); }}>
             <Lightbulb aria-hidden="true" />
-            <DropdownMenuItemText description="Show Explain notes beside the text when there is room">Margin Explain</DropdownMenuItemText>
+            <DropdownMenuItemText description="Notes beside the text">Margin Explain</DropdownMenuItemText>
             <Switch size="sm" checked={marginExplain} onCheckedChange={() => {}} tabIndex={-1} aria-hidden="true" className="pointer-events-none" />
           </DropdownMenuItem>
           <DropdownMenuSeparator />

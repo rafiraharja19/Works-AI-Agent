@@ -59,7 +59,7 @@ describe("ConversationMenu (14b.5g)", () => {
     const list = (await screen.findAllByRole("menuitemcheckbox")).concat(await screen.findAllByRole("menuitem")).map((i) => i.textContent?.trim() ?? "");
     expect(list.join("|")).not.toMatch(/Chapters|Collapse|Expand/);
     const all = Array.from(document.querySelectorAll('[role^="menuitem"]')).map((i) => i.textContent?.trim());
-    expect(all).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Keep computer awakeOnly while this chat runs", "Margin ExplainShow Explain notes beside the text when there is room", "Export", "Rename", "Branch from here", "Archive", "New incognito chat"]);
+    expect(all).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Keep computer awakeOnly while this chat runs", "Margin ExplainNotes beside the text", "Export", "Rename", "Branch from here", "Archive", "New incognito chat"]);
   });
 
   it("New incognito chat / Leave incognito chat memanggil onIncognito (G1)", async () => {
