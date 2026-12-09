@@ -54,6 +54,12 @@ describe("ComposerAttachmentTile persegi seragam (14b.10e-4)", () => {
     expect(onOpen).toHaveBeenCalled();
   });
 
+  it("latar tile = surface-2, beda dari latar composer (surface)", () => {
+    const { container } = tile(new File(["x"], "c.pdf", { type: "application/pdf" }));
+    expect(kindOf(container).className).toContain("bg-surface-2");
+    expect(kindOf(container).className).not.toMatch(/bg-surface(?!-2)/);
+  });
+
   it("galat dan kompresi tetap terlihat", () => {
     render(<ComposerAttachmentTile attachment={{ file: new File(["x"], "besar.png", { type: "image/png" }), name: "besar.png", compressing: true } as never} onRemove={() => {}} removeLabel="Remove attachment" busyLabel="Compressing…" />);
     expect(screen.getByText("Compressing…")).toBeTruthy();

@@ -98,6 +98,8 @@ async function suite(theme, width, convId, files) {
   const info = await ev(`[...document.querySelectorAll("[data-attachment-kind]")].map((t) => { const r = t.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), text: t.innerText.trim() }; })`);
   console.log("  INFO", JSON.stringify(info));
   check(`${tag}: tile persegi panjang bernama`, info.length >= 3 && info.every((t) => t.w > t.h && t.text.length > 0), JSON.stringify(info));
+  const bg = await ev(`({ tile: getComputedStyle(document.querySelector("[data-attachment-kind]")).backgroundColor, composer: getComputedStyle(document.querySelector(".composer-shell")).backgroundColor })`);
+  check(`${tag}: latar tile beda dari latar composer`, bg.tile !== bg.composer, JSON.stringify(bg));
   check(`${tag}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
   console.log("  INFO file-result:", await ev(`document.querySelectorAll("[data-file-result]").length`));
   await waitFor(() => ev(`!document.querySelector("[data-attachment-kind] [role=status], [data-attachment-kind] > span[role=status]")`), 15_000);
