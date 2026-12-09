@@ -1460,6 +1460,15 @@ button:not(:disabled):active {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   border-bottom-style: solid;
 }
+/* Dark: simbol/label yang bisa diklik berwarna hijau token --status-success-text (#30d158, 7.29:1 di atas --bg); garis titik-titik,
+   kursor, hover, dan fokus tetap jadi penanda non-warna. Terang tidak berubah. Angka dinamis tetap --fg. */
+.calc-eq [data-calc-chip-label] {
+  color: var(--muted);
+}
+:root:not([data-theme="light"], [data-theme="tasku-light"]) .calc-eq [data-var]:not([data-derived]),
+:root:not([data-theme="light"], [data-theme="tasku-light"]) .calc-eq [data-calc-chip-label] {
+  color: var(--status-success-text);
+}
 /* Variabel hasil tidak bisa diubah: tampil seperti simbol biasa (tanpa garis titik-titik, kursor, atau hover). */
 .calc-eq [data-var][data-derived] {
   cursor: default;
@@ -1498,7 +1507,7 @@ button:not(:disabled):active {
   font-variant-numeric: tabular-nums;
 }
 .calc-eq .calc-substitution {
-  color: var(--muted);
+  color: var(--fg); /* angka dinamis: kontras penuh, bukan --muted */
   font-size: 0.92em;
 }
 .calc-eq .calc-substitution .katex-display {
